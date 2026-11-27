@@ -69,6 +69,34 @@ contract MockQuoter {
         return (p.amountIn * r / 1e18, 0, 0, 0);
     }
 }
+// Dromos CL (Slipstream fork): the factory mapping is order-sensitive, so only the exact stored order
+// resolves — the engine tries both. Pools are minimal proxies here; only slot0 word 0 (Q96 sqrt price),
+// liquidity and factory() matter to the scanner.
+contract MockDromosFactory {
+    mapping(bytes32 => address) pools;
+    function setPool(address a, address b, uint24 f, address p) external { pools[keccak256(abi.encode(a, b, f))] = p; }
+    function getPool(address a, address b, uint24 f) external view returns (address) { return pools[keccak256(abi.encode(a, b, f))]; }
+    function owner() external view returns (address) { return address(this); }
+}
+contract MockDromosPool {
+    uint128 public liquidity;
+    uint160 public price;
+    address public factory;
+    constructor(uint128 l, uint160 p, address f) { liquidity = l; price = p; factory = f; }
+    function slot0() external view returns (uint160,int24,uint16,uint16,uint16,bool) {
+        return (price, 0, 0, 0, 0, true);
+    }
+}
+// The official MetaQuoter quotes one pool (not one pair+fee): a quoter serving another factory's pools
+// answers a different pool or reverts, and the engine treats both as no quote.
+contract MockMetaQuoter {
+    mapping(bytes32 => uint256) public rate;
+    function setRate(address pool, address tokenIn, uint256 r) external { rate[keccak256(abi.encode(pool, tokenIn))] = r; }
+    function quoteExactInputSingleV3(address pool, address tokenIn, uint256 amountIn, uint160) external returns (uint256 amountOut, uint160 s, uint32 t) {
+        uint256 r = rate[keccak256(abi.encode(pool, tokenIn))]; require(r != 0, "no rate");
+        return (amountIn * r / 1e18, 0, 0);
+    }
+}
 contract MockV2Factory {
     mapping(bytes32 => address) pairs;
     function setPair(address a, address b, address p) external { pairs[keccak256(abi.encode(a, b))] = p; pairs[keccak256(abi.encode(b, a))] = p; }

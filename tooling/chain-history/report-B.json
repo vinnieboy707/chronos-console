@@ -1,0 +1,6874 @@
+{
+ "at": "2026-11-27T22:21:18.368Z",
+ "window": {
+  "from": 528064580,
+  "to": 528104580,
+  "coveragePct": 100
+ },
+ "flashLoans": {
+  "balancer_v2": 12,
+  "morpho_blue": 69,
+  "aave_v3": 39,
+  "own capital": 322
+ },
+ "transactions": 199,
+ "succeeded": 199,
+ "profitableAfterGas": 72,
+ "medianProfitUsd": 0.035731349999999995,
+ "legs": {
+  "0": 50,
+  "1": 36,
+  "2": 194,
+  "3": 75,
+  "4": 24,
+  "5": 9,
+  "6": 11,
+  "7": 1,
+  "8": 2,
+  "9": 1,
+  "11": 2,
+  "12": 1,
+  "13": 1,
+  "14": 1
+ },
+ "venues": [
+  {
+   "venue": "uniswap_v3",
+   "swaps": 397
+  },
+  {
+   "venue": "pancake_v3",
+   "swaps": 176
+  },
+  {
+   "venue": "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+   "swaps": 97
+  },
+  {
+   "venue": "algebra_v1",
+   "swaps": 55
+  },
+  {
+   "venue": "camelot_v2",
+   "swaps": 30
+  },
+  {
+   "venue": "uniswap_v2",
+   "swaps": 27
+  },
+  {
+   "venue": "curve_stable",
+   "swaps": 25
+  },
+  {
+   "venue": "sushi_v2",
+   "swaps": 22
+  },
+  {
+   "venue": "sushi_v3",
+   "swaps": 13
+  },
+  {
+   "venue": "unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+   "swaps": 12
+  },
+  {
+   "venue": "unknown factory 0x015e379Ce0Ff195228b3A9eBDFA13F9afC155Dd7",
+   "swaps": 12
+  },
+  {
+   "venue": "unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+   "swaps": 12
+  },
+  {
+   "venue": "Curve (crypto)",
+   "swaps": 10
+  },
+  {
+   "venue": "Balancer pool",
+   "swaps": 9
+  },
+  {
+   "venue": "unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+   "swaps": 8
+  },
+  {
+   "venue": "unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+   "swaps": 8
+  },
+  {
+   "venue": "unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3",
+   "swaps": 7
+  },
+  {
+   "venue": "unknown factory 0xCb85E1222f715a81b8edaeB73b28182fa37cffA8",
+   "swaps": 5
+  },
+  {
+   "venue": "Curve",
+   "swaps": 4
+  },
+  {
+   "venue": "unknown factory 0x359F20Ad0F42D75a5077e65F30274cABe6f4F01a",
+   "swaps": 3
+  },
+  {
+   "venue": "unknown factory 0x1486397B3C0e6fEB8c483faD2F03E8c404cAEDe7",
+   "swaps": 2
+  },
+  {
+   "venue": "unknown factory 0x20fAfD2B0Ba599416D75Eb54f48cda9812964f46",
+   "swaps": 2
+  },
+  {
+   "venue": "pancake_v2",
+   "swaps": 2
+  },
+  {
+   "venue": "unknown factory 0xd394E9CC20f43d2651293756F8D320668E850F1b",
+   "swaps": 1
+  },
+  {
+   "venue": "unknown factory 0x734d84631f00dC0d3FCD18b04b6cf42BFd407074",
+   "swaps": 1
+  },
+  {
+   "venue": "v2",
+   "swaps": 1
+  },
+  {
+   "venue": "unknown factory 0x6EF065573Cd3fff4c375d4D36E6ca93CD6e3d499",
+   "swaps": 1
+  },
+  {
+   "venue": "unknown factory 0x44B678F32a2f6aBB72eeFA2df58f12D17c3eD403",
+   "swaps": 1
+  },
+  {
+   "venue": "unknown factory 0x947bc57CEFDd22420C9a6d61387FE4D4cf8A090d",
+   "swaps": 1
+  },
+  {
+   "venue": "unknown factory 0x8F086a081621bbc13B6d02A9e1123212CF07fdf8",
+   "swaps": 1
+  },
+  {
+   "venue": "unknown factory 0xFe8EC10Fe07A6a6f4A2584f8cD9FE232930eAF55",
+   "swaps": 1
+  },
+  {
+   "venue": "unknown factory 0xaE4EC9901c3076D0DdBe76A520F9E90a6227aCB7",
+   "swaps": 1
+  },
+  {
+   "venue": "unknown factory 0x824E9C1C1E94454b0128F271a75d819596C5a2A4",
+   "swaps": 1
+  },
+  {
+   "venue": "unknown factory 0x1C6E968f2E6c9DEC61DB874E28589fd5CE3E1f2c",
+   "swaps": 1
+  }
+ ],
+ "venuesYouLack": [
+  {
+   "factory": "0x88a60ee77392577c355c0acb2a8d476d5a4ec03a",
+   "swaps": 97
+  },
+  {
+   "factory": "0xaa2cd7477c451e703f3b9ba5663334914763edf8",
+   "swaps": 12
+  },
+  {
+   "factory": "0x015e379ce0ff195228b3a9ebdfa13f9afc155dd7",
+   "swaps": 12
+  },
+  {
+   "factory": "0xd0019e86edb35e1fedaab03aed5c3c60f115d28b",
+   "swaps": 12
+  },
+  {
+   "factory": "0x70fe4a44ea505cfa3a57b95cf2862d4fd5f0f687",
+   "swaps": 8
+  },
+  {
+   "factory": "0x9c2abd632771b433e5e7507bcaa41ca3b25d8544",
+   "swaps": 8
+  },
+  {
+   "factory": "0x71539d09d3890195dda87a6198b98b75211b72f3",
+   "swaps": 7
+  },
+  {
+   "factory": "0xcb85e1222f715a81b8edaeb73b28182fa37cffa8",
+   "swaps": 5
+  },
+  {
+   "factory": "0x359f20ad0f42d75a5077e65f30274cabe6f4f01a",
+   "swaps": 3
+  },
+  {
+   "factory": "0x1486397b3c0e6feb8c483fad2f03e8c404caede7",
+   "swaps": 2
+  },
+  {
+   "factory": "0x20fafd2b0ba599416d75eb54f48cda9812964f46",
+   "swaps": 2
+  },
+  {
+   "factory": "0xd394e9cc20f43d2651293756f8d320668e850f1b",
+   "swaps": 1
+  },
+  {
+   "factory": "0x734d84631f00dc0d3fcd18b04b6cf42bfd407074",
+   "swaps": 1
+  },
+  {
+   "factory": "0x6ef065573cd3fff4c375d4d36e6ca93cd6e3d499",
+   "swaps": 1
+  },
+  {
+   "factory": "0x44b678f32a2f6abb72eefa2df58f12d17c3ed403",
+   "swaps": 1
+  },
+  {
+   "factory": "0x947bc57cefdd22420c9a6d61387fe4d4cf8a090d",
+   "swaps": 1
+  },
+  {
+   "factory": "0x8f086a081621bbc13b6d02a9e1123212cf07fdf8",
+   "swaps": 1
+  },
+  {
+   "factory": "0xfe8ec10fe07a6a6f4a2584f8cd9fe232930eaf55",
+   "swaps": 1
+  },
+  {
+   "factory": "0xae4ec9901c3076d0ddbe76a520f9e90a6227acb7",
+   "swaps": 1
+  },
+  {
+   "factory": "0x824e9c1c1e94454b0128f271a75d819596c5a2a4",
+   "swaps": 1
+  },
+  {
+   "factory": "0x1c6e968f2e6c9dec61db874e28589fd5ce3e1f2c",
+   "swaps": 1
+  }
+ ],
+ "medianGas": 717200,
+ "topContracts": [
+  {
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "txs": 25,
+   "success": 25,
+   "medianLegs": 0,
+   "medianGas": 544830,
+   "medianGasUsd": 0.01811116,
+   "sources": [
+    "morpho_blue+own capital",
+    "morpho_blue"
+   ],
+   "keptUsd": 0
+  },
+  {
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "txs": 25,
+   "success": 25,
+   "medianLegs": 0,
+   "medianGas": 873197,
+   "medianGasUsd": 0.02896848,
+   "sources": [
+    "morpho_blue",
+    "morpho_blue+own capital"
+   ],
+   "keptUsd": -3.15
+  },
+  {
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "txs": 24,
+   "success": 24,
+   "medianLegs": 2,
+   "medianGas": 400030,
+   "medianGasUsd": 0.02319821,
+   "sources": [
+    "own capital"
+   ],
+   "keptUsd": 1.63
+  },
+  {
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "txs": 18,
+   "success": 18,
+   "medianLegs": 1,
+   "medianGas": 798451,
+   "medianGasUsd": 0.03047231,
+   "sources": [
+    "morpho_blue"
+   ],
+   "keptUsd": 0.68
+  },
+  {
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "txs": 14,
+   "success": 14,
+   "medianLegs": 2,
+   "medianGas": 442056,
+   "medianGasUsd": 0.01730258,
+   "sources": [
+    "own capital"
+   ],
+   "keptUsd": 0.13
+  },
+  {
+   "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "txs": 11,
+   "success": 11,
+   "medianLegs": 2,
+   "medianGas": 417469,
+   "medianGasUsd": 0.0586152,
+   "sources": [
+    "own capital"
+   ],
+   "keptUsd": 0.88
+  },
+  {
+   "contract": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "txs": 9,
+   "success": 9,
+   "medianLegs": 2,
+   "medianGas": 750105,
+   "medianGasUsd": 0.03729129,
+   "sources": [
+    "own capital"
+   ],
+   "keptUsd": 0.76
+  },
+  {
+   "contract": "0xbee162fa5ae892be74f3f3e01c23da89adbccccc",
+   "txs": 7,
+   "success": 7,
+   "medianLegs": 0,
+   "medianGas": 1281650,
+   "medianGasUsd": 0.06367873,
+   "sources": [
+    "aave_v3"
+   ],
+   "keptUsd": 0
+  },
+  {
+   "contract": "0x20f6eac763d1c0f6f6b6b8f636c22bbf5da60067",
+   "txs": 3,
+   "success": 3,
+   "medianLegs": 1,
+   "medianGas": 289634,
+   "medianGasUsd": 0.00959235,
+   "sources": [
+    "balancer_v2"
+   ],
+   "keptUsd": 0
+  },
+  {
+   "contract": "0x58aed1a810634171a944c59383587b9b8bdf3821",
+   "txs": 3,
+   "success": 3,
+   "medianLegs": 2,
+   "medianGas": 1227247,
+   "medianGasUsd": 0.04068977,
+   "sources": [
+    "aave_v3+own capital"
+   ],
+   "keptUsd": 0
+  }
+ ],
+ "signals": {
+  "trades": 199,
+  "wins": 72,
+  "numbers": {
+   "tradesStudied": 199,
+   "winners": 72,
+   "winPct": 36.2,
+   "revertPct": 0,
+   "lowestWinningNetUsd": 0.00006690999999999989,
+   "medianWinningNetUsd": 0.035731349999999995,
+   "winnerGasP50": 511974,
+   "winnerGasP90": 997301,
+   "winnerGweiP50": 0.023480697,
+   "winnerGweiP90": 0.035103999
+  },
+  "indicators": {
+   "lender": [
+    {
+     "key": "own capital",
+     "samples": 91,
+     "wins": 62,
+     "winPct": 68.1,
+     "revertPct": 0,
+     "medianNetUsd": 0.027301610000000004,
+     "totalNetUsd": 2144.3051,
+     "verdict": "exploit"
+    },
+    {
+     "key": "balancer_v2+own capital",
+     "samples": 7,
+     "wins": 3,
+     "winPct": 42.9,
+     "revertPct": 0,
+     "medianNetUsd": 0.1285712,
+     "totalNetUsd": 1.386,
+     "verdict": "exploit"
+    },
+    {
+     "key": "morpho_blue",
+     "samples": 63,
+     "wins": 7,
+     "winPct": 11.1,
+     "revertPct": 0,
+     "medianNetUsd": 0.04821298,
+     "totalNetUsd": 0.4672,
+     "verdict": "watch"
+    },
+    {
+     "key": "aave_v3",
+     "samples": 18,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "avoid"
+    },
+    {
+     "key": "aave_v3+own capital",
+     "samples": 9,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "avoid"
+    },
+    {
+     "key": "morpho_blue+own capital",
+     "samples": 6,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "avoid"
+    },
+    {
+     "key": "balancer_v2",
+     "samples": 5,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    }
+   ],
+   "legs": [
+    {
+     "key": "4",
+     "samples": 6,
+     "wins": 4,
+     "winPct": 66.7,
+     "revertPct": 0,
+     "medianNetUsd": 669.48307172,
+     "totalNetUsd": 1712.09,
+     "verdict": "exploit"
+    },
+    {
+     "key": "2",
+     "samples": 79,
+     "wins": 48,
+     "winPct": 60.8,
+     "revertPct": 0,
+     "medianNetUsd": 0.027985720000000006,
+     "totalNetUsd": 432.0701,
+     "verdict": "exploit"
+    },
+    {
+     "key": "3",
+     "samples": 19,
+     "wins": 11,
+     "winPct": 57.9,
+     "revertPct": 0,
+     "medianNetUsd": 0.0060800199999999985,
+     "totalNetUsd": 1.4211,
+     "verdict": "exploit"
+    },
+    {
+     "key": "1",
+     "samples": 36,
+     "wins": 7,
+     "winPct": 19.4,
+     "revertPct": 0,
+     "medianNetUsd": 0.04821298,
+     "totalNetUsd": 0.4672,
+     "verdict": "watch"
+    },
+    {
+     "key": "8",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.061217700000000014,
+     "totalNetUsd": 0.0612,
+     "verdict": "watch"
+    },
+    {
+     "key": "7",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.048714640000000003,
+     "totalNetUsd": 0.0487,
+     "verdict": "watch"
+    },
+    {
+     "key": "0",
+     "samples": 50,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "avoid"
+    },
+    {
+     "key": "6",
+     "samples": 4,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "5",
+     "samples": 3,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    }
+   ],
+   "venue": [
+    {
+     "key": "uniswap_v3",
+     "samples": 94,
+     "wins": 43,
+     "winPct": 45.7,
+     "revertPct": 0,
+     "medianNetUsd": 0.04236102,
+     "totalNetUsd": 2014.367,
+     "verdict": "exploit"
+    },
+    {
+     "key": "unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+     "samples": 6,
+     "wins": 4,
+     "winPct": 66.7,
+     "revertPct": 0,
+     "medianNetUsd": 669.48307172,
+     "totalNetUsd": 1713.7233,
+     "verdict": "exploit"
+    },
+    {
+     "key": "pancake_v3",
+     "samples": 44,
+     "wins": 22,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.027102850000000005,
+     "totalNetUsd": 964.955,
+     "verdict": "exploit"
+    },
+    {
+     "key": "algebra_v1",
+     "samples": 11,
+     "wins": 2,
+     "winPct": 18.2,
+     "revertPct": 0,
+     "medianNetUsd": 931.26222814,
+     "totalNetUsd": 931.2628,
+     "verdict": "watch"
+    },
+    {
+     "key": "curve_stable",
+     "samples": 10,
+     "wins": 2,
+     "winPct": 20,
+     "revertPct": 0,
+     "medianNetUsd": 128.87278454,
+     "totalNetUsd": 128.8916,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0xCb85E1222f715a81b8edaeB73b28182fa37cffA8",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.8960602,
+     "totalNetUsd": 0.8961,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+     "samples": 21,
+     "wins": 16,
+     "winPct": 76.2,
+     "revertPct": 0,
+     "medianNetUsd": 0.04098027,
+     "totalNetUsd": 0.8181,
+     "verdict": "exploit"
+    },
+    {
+     "key": "unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+     "samples": 3,
+     "wins": 2,
+     "winPct": 66.7,
+     "revertPct": 0,
+     "medianNetUsd": 0.47281013,
+     "totalNetUsd": 0.6494,
+     "verdict": "exploit"
+    },
+    {
+     "key": "uniswap_v2",
+     "samples": 8,
+     "wins": 4,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.059276159999999994,
+     "totalNetUsd": 0.188,
+     "verdict": "exploit"
+    },
+    {
+     "key": "unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+     "samples": 2,
+     "wins": 1,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.17654901,
+     "totalNetUsd": 0.1765,
+     "verdict": "watch"
+    },
+    {
+     "key": "Curve (crypto)",
+     "samples": 3,
+     "wins": 1,
+     "winPct": 33.3,
+     "revertPct": 0,
+     "medianNetUsd": 0.01962995,
+     "totalNetUsd": 0.0196,
+     "verdict": "exploit"
+    },
+    {
+     "key": "sushi_v3",
+     "samples": 5,
+     "wins": 2,
+     "winPct": 40,
+     "revertPct": 0,
+     "medianNetUsd": 0.01881586,
+     "totalNetUsd": 0.0193,
+     "verdict": "exploit"
+    },
+    {
+     "key": "Balancer pool",
+     "samples": 6,
+     "wins": 2,
+     "winPct": 33.3,
+     "revertPct": 0,
+     "medianNetUsd": 0.01881586,
+     "totalNetUsd": 0.0189,
+     "verdict": "exploit"
+    },
+    {
+     "key": "camelot_v2",
+     "samples": 2,
+     "wins": 1,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.00261894,
+     "totalNetUsd": 0.0026,
+     "verdict": "watch"
+    },
+    {
+     "key": "sushi_v2",
+     "samples": 9,
+     "wins": 6,
+     "winPct": 66.7,
+     "revertPct": 0,
+     "medianNetUsd": 0.0004126899999999994,
+     "totalNetUsd": 0.0019,
+     "verdict": "exploit"
+    },
+    {
+     "key": "unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3",
+     "samples": 3,
+     "wins": 2,
+     "winPct": 66.7,
+     "revertPct": 0,
+     "medianNetUsd": 0.0004665499999999996,
+     "totalNetUsd": 0.0006,
+     "verdict": "exploit"
+    },
+    {
+     "key": "unknown factory 0x8F086a081621bbc13B6d02A9e1123212CF07fdf8",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0004665499999999996,
+     "totalNetUsd": 0.0005,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x1486397B3C0e6fEB8c483faD2F03E8c404cAEDe7",
+     "samples": 2,
+     "wins": 2,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.00023870000000000054,
+     "totalNetUsd": 0.0004,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "Curve",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x015e379Ce0Ff195228b3A9eBDFA13F9afC155Dd7",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x359F20Ad0F42D75a5077e65F30274cABe6f4F01a",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x824E9C1C1E94454b0128F271a75d819596C5a2A4",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    }
+   ],
+   "venue-pair": [
+    {
+     "key": "uniswap_v3 + unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+     "samples": 4,
+     "wins": 3,
+     "winPct": 75,
+     "revertPct": 0,
+     "medianNetUsd": 669.48307172,
+     "totalNetUsd": 1712.0874,
+     "verdict": "exploit"
+    },
+    {
+     "key": "algebra_v1 + uniswap_v3",
+     "samples": 5,
+     "wins": 1,
+     "winPct": 20,
+     "revertPct": 0,
+     "medianNetUsd": 931.26222814,
+     "totalNetUsd": 931.2622,
+     "verdict": "watch"
+    },
+    {
+     "key": "algebra_v1 + unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 931.26222814,
+     "totalNetUsd": 931.2622,
+     "verdict": "watch"
+    },
+    {
+     "key": "pancake_v3 + uniswap_v3",
+     "samples": 15,
+     "wins": 10,
+     "winPct": 66.7,
+     "revertPct": 0,
+     "medianNetUsd": 0.027102850000000005,
+     "totalNetUsd": 833.9513,
+     "verdict": "exploit"
+    },
+    {
+     "key": "pancake_v3 + unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+     "samples": 4,
+     "wins": 3,
+     "winPct": 75,
+     "revertPct": 0,
+     "medianNetUsd": 111.34213108,
+     "totalNetUsd": 782.4611,
+     "verdict": "exploit"
+    },
+    {
+     "key": "curve_stable + pancake_v3",
+     "samples": 8,
+     "wins": 1,
+     "winPct": 12.5,
+     "revertPct": 0,
+     "medianNetUsd": 128.87278454,
+     "totalNetUsd": 128.8728,
+     "verdict": "watch"
+    },
+    {
+     "key": "uniswap_v3 + unknown factory 0xCb85E1222f715a81b8edaeB73b28182fa37cffA8",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.8960602,
+     "totalNetUsd": 0.8961,
+     "verdict": "watch"
+    },
+    {
+     "key": "uniswap_v3 + unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.47281013,
+     "totalNetUsd": 0.4728,
+     "verdict": "watch"
+    },
+    {
+     "key": "uniswap_v3 + unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+     "samples": 7,
+     "wins": 4,
+     "winPct": 57.1,
+     "revertPct": 0,
+     "medianNetUsd": 0.05591448,
+     "totalNetUsd": 0.1811,
+     "verdict": "exploit"
+    },
+    {
+     "key": "unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544 + unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.17654901,
+     "totalNetUsd": 0.1765,
+     "verdict": "watch"
+    },
+    {
+     "key": "uniswap_v2 + uniswap_v3",
+     "samples": 5,
+     "wins": 3,
+     "winPct": 60,
+     "revertPct": 0,
+     "medianNetUsd": 0.048714640000000003,
+     "totalNetUsd": 0.1287,
+     "verdict": "exploit"
+    },
+    {
+     "key": "uniswap_v2 + unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.059276159999999994,
+     "totalNetUsd": 0.0593,
+     "verdict": "watch"
+    },
+    {
+     "key": "pancake_v3 + unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+     "samples": 4,
+     "wins": 2,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.04098027,
+     "totalNetUsd": 0.0462,
+     "verdict": "exploit"
+    },
+    {
+     "key": "Curve (crypto) + pancake_v3",
+     "samples": 2,
+     "wins": 1,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.01962995,
+     "totalNetUsd": 0.0196,
+     "verdict": "watch"
+    },
+    {
+     "key": "Curve (crypto) + uniswap_v3",
+     "samples": 2,
+     "wins": 1,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.01962995,
+     "totalNetUsd": 0.0196,
+     "verdict": "watch"
+    },
+    {
+     "key": "curve_stable + sushi_v3",
+     "samples": 2,
+     "wins": 1,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.01881586,
+     "totalNetUsd": 0.0188,
+     "verdict": "watch"
+    },
+    {
+     "key": "Balancer pool + curve_stable",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.01881586,
+     "totalNetUsd": 0.0188,
+     "verdict": "watch"
+    },
+    {
+     "key": "Balancer pool + sushi_v3",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.01881586,
+     "totalNetUsd": 0.0188,
+     "verdict": "watch"
+    },
+    {
+     "key": "camelot_v2 + pancake_v3",
+     "samples": 2,
+     "wins": 1,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.00261894,
+     "totalNetUsd": 0.0026,
+     "verdict": "watch"
+    },
+    {
+     "key": "sushi_v2 + unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3",
+     "samples": 2,
+     "wins": 2,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0004665499999999996,
+     "totalNetUsd": 0.0006,
+     "verdict": "watch"
+    },
+    {
+     "key": "algebra_v1 + pancake_v3",
+     "samples": 2,
+     "wins": 1,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.0006190799999999993,
+     "totalNetUsd": 0.0006,
+     "verdict": "watch"
+    },
+    {
+     "key": "sushi_v2 + sushi_v3",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0004832299999999994,
+     "totalNetUsd": 0.0005,
+     "verdict": "watch"
+    },
+    {
+     "key": "sushi_v2 + unknown factory 0x8F086a081621bbc13B6d02A9e1123212CF07fdf8",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0004665499999999996,
+     "totalNetUsd": 0.0005,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3 + unknown factory 0x8F086a081621bbc13B6d02A9e1123212CF07fdf8",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0004665499999999996,
+     "totalNetUsd": 0.0005,
+     "verdict": "watch"
+    },
+    {
+     "key": "sushi_v2 + unknown factory 0x1486397B3C0e6fEB8c483faD2F03E8c404cAEDe7",
+     "samples": 2,
+     "wins": 2,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.00023870000000000054,
+     "totalNetUsd": 0.0004,
+     "verdict": "watch"
+    },
+    {
+     "key": "sushi_v2 + uniswap_v3",
+     "samples": 4,
+     "wins": 1,
+     "winPct": 25,
+     "revertPct": 0,
+     "medianNetUsd": 0.0004126899999999994,
+     "totalNetUsd": 0.0004,
+     "verdict": "watch"
+    },
+    {
+     "key": "Balancer pool + sushi_v2",
+     "samples": 2,
+     "wins": 1,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.00011654999999999999,
+     "totalNetUsd": 0.0001,
+     "verdict": "watch"
+    },
+    {
+     "key": "Balancer pool + unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.00011654999999999999,
+     "totalNetUsd": 0.0001,
+     "verdict": "watch"
+    },
+    {
+     "key": "Balancer pool + uniswap_v3",
+     "samples": 3,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "curve_stable + uniswap_v3",
+     "samples": 2,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "sushi_v3 + uniswap_v3",
+     "samples": 2,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "sushi_v2 + uniswap_v2",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "sushi_v3 + uniswap_v2",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "algebra_v1 + unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "uniswap_v3 + unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "pancake_v3 + uniswap_v2",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "Curve (crypto) + curve_stable",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "pancake_v3 + sushi_v3",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "curve_stable + unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "Balancer pool + unknown factory 0x015e379Ce0Ff195228b3A9eBDFA13F9afC155Dd7",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "uniswap_v3 + unknown factory 0x015e379Ce0Ff195228b3A9eBDFA13F9afC155Dd7",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "algebra_v1 + unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "pancake_v3 + unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "uniswap_v3 + unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544 + unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "Balancer pool + Curve (crypto)",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "Balancer pool + algebra_v1",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "Curve (crypto) + algebra_v1",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "algebra_v1 + unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "pancake_v3 + unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "uniswap_v3 + unknown factory 0x824E9C1C1E94454b0128F271a75d819596C5a2A4",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    }
+   ],
+   "asset": [
+    {
+     "key": "USDC",
+     "samples": 66,
+     "wins": 9,
+     "winPct": 13.6,
+     "revertPct": 0,
+     "medianNetUsd": 0.050654880000000006,
+     "totalNetUsd": 1.8265,
+     "verdict": "watch"
+    },
+    {
+     "key": "wstETH",
+     "samples": 3,
+     "wins": 1,
+     "winPct": 33.3,
+     "revertPct": 0,
+     "medianNetUsd": 0.026702169999999997,
+     "totalNetUsd": 0.0267,
+     "verdict": "exploit"
+    },
+    {
+     "key": "WETH",
+     "samples": 34,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "avoid"
+    },
+    {
+     "key": "WBTC",
+     "samples": 15,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "avoid"
+    },
+    {
+     "key": "ARB",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "rETH",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    }
+   ],
+   "contract": [
+    {
+     "key": "0x74e6afef5705beb126c6d3bf46f8fad8f3e07825",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 931.26222814,
+     "totalNetUsd": 931.2622,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x9dda6ef3d919c9bc8885d5560999a3640431e8e6",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 669.48307172,
+     "totalNetUsd": 669.4831,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x2d01411773c8c24805306e89a41f7855c3c4fe65",
+     "samples": 2,
+     "wins": 2,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 238.33465894,
+     "totalNetUsd": 238.889,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x0000000000001ff3684f28c67538d4d072c22734",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 128.87278454,
+     "totalNetUsd": 128.8728,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xc36442b4a4522e871399cd717abdd847ab11fe88",
+     "samples": 3,
+     "wins": 2,
+     "winPct": 66.7,
+     "revertPct": 0,
+     "medianNetUsd": 111.34213108,
+     "totalNetUsd": 111.3576,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae",
+     "samples": 2,
+     "wins": 1,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 52.96974497,
+     "totalNetUsd": 52.9697,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x6569127598a37ec37873bdd45d3e4e702a8889ee",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 4.1257909,
+     "totalNetUsd": 4.1258,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x953c1ba7029c92741a1739dcd18a8a462109b618",
+     "samples": 2,
+     "wins": 2,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 2.40061356,
+     "totalNetUsd": 3.6313,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x09f94b5fc68e227c323a6fbae3bd98c97fd8c849",
+     "samples": 2,
+     "wins": 1,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 1.63586845,
+     "totalNetUsd": 1.6359,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x32a4e6384c44687f9061977c662949779a39e802",
+     "samples": 24,
+     "wins": 20,
+     "winPct": 83.3,
+     "revertPct": 0,
+     "medianNetUsd": 0.04098027,
+     "totalNetUsd": 1.1207,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0x0729e2a4716d9f7dd17858d5d504426d228697f7",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.8960602,
+     "totalNetUsd": 0.8961,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+     "samples": 9,
+     "wins": 2,
+     "winPct": 22.2,
+     "revertPct": 0,
+     "medianNetUsd": 0.47281013,
+     "totalNetUsd": 0.6494,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+     "samples": 18,
+     "wins": 7,
+     "winPct": 38.9,
+     "revertPct": 0,
+     "medianNetUsd": 0.04821298,
+     "totalNetUsd": 0.4672,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0xfe6508f0015c778bdcc1fb5465ba5ebe224c9912",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.34269961,
+     "totalNetUsd": 0.3427,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xf7c70a04d2c0bba340fffb1816d30a25dd3562f6",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.1285712,
+     "totalNetUsd": 0.1286,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xfc9cac67e02db61b6d5a36f2e00941a2f40970d4",
+     "samples": 2,
+     "wins": 2,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.061217700000000014,
+     "totalNetUsd": 0.1099,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+     "samples": 11,
+     "wins": 11,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.005255199999999995,
+     "totalNetUsd": 0.0969,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+     "samples": 14,
+     "wins": 5,
+     "winPct": 35.7,
+     "revertPct": 0,
+     "medianNetUsd": 0.0020006599999999996,
+     "totalNetUsd": 0.041,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0x455d4006ae3fc0dce12561a21a6c8d1a2d373b3f",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.03719078,
+     "totalNetUsd": 0.0372,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x9aff01e61f8f3df896bf4737286e811f5a0cebc8",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.026702169999999997,
+     "totalNetUsd": 0.0267,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x1c04808ee9d755f7b3b2d7fe7933f4aec8d8ee0e",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0060800199999999985,
+     "totalNetUsd": 0.0061,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x998d7c178a1f9607b47ea3a8e22426451b3ce707",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.005936649999999998,
+     "totalNetUsd": 0.0059,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x0b194e7e5c21c562775954489ee19aec29319e2a",
+     "samples": 3,
+     "wins": 3,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0006190799999999993,
+     "totalNetUsd": 0.0016,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0xca205425e7e166ce55b34a30f5e1464fc94dff55",
+     "samples": 3,
+     "wins": 3,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.00023870000000000054,
+     "totalNetUsd": 0.0009,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+     "samples": 25,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "avoid"
+    },
+    {
+     "key": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+     "samples": 25,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "avoid"
+    },
+    {
+     "key": "0xbee162fa5ae892be74f3f3e01c23da89adbccccc",
+     "samples": 7,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "avoid"
+    },
+    {
+     "key": "0x20f6eac763d1c0f6f6b6b8f636c22bbf5da60067",
+     "samples": 3,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x58aed1a810634171a944c59383587b9b8bdf3821",
+     "samples": 3,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x8f5835e9d756c9bd934bce527157a4b0ef3c5cb7",
+     "samples": 3,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x94a3c2c3ddbfafaee2209548d8135a6e5972783e",
+     "samples": 2,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x9da8b48441583a2b93e2ef8213aad0ec0b392c69",
+     "samples": 2,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x6e8b93499bfd74c211003e4d95cb51d5151f61e3",
+     "samples": 2,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xf49f7bb6f4f50d272a0914a671895c4384696e5a",
+     "samples": 2,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x5b8d5d42a2c4dc8cf0fcea610286dbb34474620a",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x275c221684277d8640f03d6cdbe834e28029e175",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x65a8f7eab927149336aef5bc641933afc8fcbc1c",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x30f4a032f63df12e9d35d187c2e163acbc6c5f1c",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x2132400e8ab7afe2d574478a0b05143f84958d4b",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x957064ef5c6a43737eeec3e85fec9868b68faa92",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xd776641c27cd5a39908408a3c80e03da3b48afaa",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x0b2d9635b6bb953d31891b8710c2bf549ce8de1e",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x3a1b9226af7d67bcab6bee4ebd7b0817b9c7c775",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x1da802833a24e9f0d3f37d6daa7616e6fafaa2c1",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x8ad0d011473480919037263ce76de4f11edee50c",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x8fb4169e0afeda691de9525d942fbbe5b5c69f58",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x2112074169bc6b0b613b3af36b261003b866fe2b",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xe4719f2d5b85f589b809ac8a1b9463238836325c",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xa5679c4272a056bb83f039961fae7d99c48529f5",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x7efc5e7f2632dd72722cd9d752ccae78185def8f",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x0a6414d8acea7f5a6028d5331f2f5436ed7ca53f",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xec1fa101e9db63dd80d490691f15602a2e3aaab7",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x5d0acd0864ad07ba4e1e0474ae69da87482e14a9",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    }
+   ],
+   "sender": [
+    {
+     "key": "0x830bd766d283a073fad76b3fcf1cb12f557fcf6a",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 931.26222814,
+     "totalNetUsd": 931.2622,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x791327e40bdd5d449866131a5f375dec0be0667c",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 669.48307172,
+     "totalNetUsd": 669.4831,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xc8e818a25003562a92e64600c2521dfc5bab02f5",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 238.33465894,
+     "totalNetUsd": 238.3347,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x4377df1967c1ce84fd40231f27b25e322171071f",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 128.87278454,
+     "totalNetUsd": 128.8728,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xe25d9fbe91e9e87d821ed0e3f6af6fe5a9a58b56",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 111.34213108,
+     "totalNetUsd": 111.3421,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xb843de66d048e87d986c6dda826a79e9a724d894",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 52.96974497,
+     "totalNetUsd": 52.9697,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x91276d7852de300906bc0a4dfbee2e56013f0395",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 4.1257909,
+     "totalNetUsd": 4.1258,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x953c1ba7029c92741a1739dcd18a8a462109b618",
+     "samples": 2,
+     "wins": 2,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 2.40061356,
+     "totalNetUsd": 3.6313,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x5ddb4a070086a4a37508e9d0240de2beb65960f5",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 1.63586845,
+     "totalNetUsd": 1.6359,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x36642ca394c595d5fbdb1c55e5de5c58ba3e7d97",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.8960602,
+     "totalNetUsd": 0.8961,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x4cdba844ceb949567ea18b9ef185515fa626c69d",
+     "samples": 6,
+     "wins": 2,
+     "winPct": 33.3,
+     "revertPct": 0,
+     "medianNetUsd": 0.47281013,
+     "totalNetUsd": 0.6494,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0x38937bd69d75a6d7d7bed8d0a30c921ab255dad2",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.55434091,
+     "totalNetUsd": 0.5543,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+     "samples": 18,
+     "wins": 7,
+     "winPct": 38.9,
+     "revertPct": 0,
+     "medianNetUsd": 0.04821298,
+     "totalNetUsd": 0.4672,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0x2d39bb3abd0bcefcec3c5dc0d8febc80307f5e63",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.34269961,
+     "totalNetUsd": 0.3427,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x100ca0e5931d3403b7815e4f3a60d6092759d9c0",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.23651958999999997,
+     "totalNetUsd": 0.2365,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x4140e9e8d5ac00918932dba07ae15480f97fa850",
+     "samples": 2,
+     "wins": 2,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.09317251000000001,
+     "totalNetUsd": 0.1578,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xd0867b40d11d085cb7373ed126d9365b1e29e1ec",
+     "samples": 2,
+     "wins": 2,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.08936794,
+     "totalNetUsd": 0.1308,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x3de7e4a06757a5fac43c78a2f3eef1ab74ea64ee",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.1285712,
+     "totalNetUsd": 0.1286,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x7ec03807b69eb2677780bc6a2f6e8fe9f569b4b0",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.11803513999999998,
+     "totalNetUsd": 0.118,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x99999bc829ac80fe1753e683a33d012867f1c03d",
+     "samples": 2,
+     "wins": 2,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.061217700000000014,
+     "totalNetUsd": 0.1099,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x8b0b75457eaf32e2c98ce477edc04640a6e17064",
+     "samples": 3,
+     "wins": 3,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.027333529999999998,
+     "totalNetUsd": 0.107,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0xcd4e58c2935449ce46b1b7b17425afad88a66c1a",
+     "samples": 3,
+     "wins": 3,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.027102850000000005,
+     "totalNetUsd": 0.0842,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0xeb8e42fb44c34cc05b58ef5f52c77133253d06ce",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.07482872,
+     "totalNetUsd": 0.0748,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x3cb241b9a17387df4dbcb9fc34f9547ccf72a477",
+     "samples": 2,
+     "wins": 1,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.059276159999999994,
+     "totalNetUsd": 0.0593,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xf27b3328a18139238ec49a0f2023c48bd365054f",
+     "samples": 2,
+     "wins": 2,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.027301610000000004,
+     "totalNetUsd": 0.0525,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xc3e4e910d41d61d84747e376fb862cff3e97bd7d",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.04098027,
+     "totalNetUsd": 0.041,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xa41ba195a6065e29f8f30646eee8212471a6869f",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.03719078,
+     "totalNetUsd": 0.0372,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xfabaff9dea8ac8d352baa986a90996d6119ef5f8",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.027985720000000006,
+     "totalNetUsd": 0.028,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x2ecc3729e57fd18d594fd96c9c2c3bff3330b437",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.026702169999999997,
+     "totalNetUsd": 0.0267,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xdb659aac347be6b1e54ba75db979d56d1c6b4d94",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.02640647,
+     "totalNetUsd": 0.0264,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x8c8778d11a745d14142273ac49221ff4e514094e",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.02438227,
+     "totalNetUsd": 0.0244,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xf352261836a9b70247697818335fe502ea41174b",
+     "samples": 3,
+     "wins": 1,
+     "winPct": 33.3,
+     "revertPct": 0,
+     "medianNetUsd": 0.01962995,
+     "totalNetUsd": 0.0196,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0xcc03d638aaa89949b16688aa9b652533b00b155c",
+     "samples": 3,
+     "wins": 2,
+     "winPct": 66.7,
+     "revertPct": 0,
+     "medianNetUsd": 0.01881586,
+     "totalNetUsd": 0.0193,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0x0ad200f69f3df68bc1dc85a100f995498c3ce3c4",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.018767409999999998,
+     "totalNetUsd": 0.0188,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x546f609695a0f4e46eb666decc38e8ccd85a1c2b",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.018183310000000008,
+     "totalNetUsd": 0.0182,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xf25a65624534186a21db6f2fb9b5721db407297d",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.01551605,
+     "totalNetUsd": 0.0155,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x9d2eddf02cb8d3b1eada794057a524e0ea2fdd19",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.01068073,
+     "totalNetUsd": 0.0107,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xc6aa7357470f0114c121ff0a98756b65588584a2",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.00853195,
+     "totalNetUsd": 0.0085,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xce70133ea724609264bd335453e7bd295abf5580",
+     "samples": 2,
+     "wins": 1,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.007859360000000003,
+     "totalNetUsd": 0.0079,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x1483d1d17da70152ee75bad118d529d479985c4d",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0060800199999999985,
+     "totalNetUsd": 0.0061,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x07ae8551be970cb1cca11dd7a11f47ae82e70e67",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.005936649999999998,
+     "totalNetUsd": 0.0059,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xbcb6bd6e058d883c90a86dce9b94617b8ffc6cee",
+     "samples": 2,
+     "wins": 2,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.005255199999999995,
+     "totalNetUsd": 0.0054,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x871883e7dac81a9e9a3a59184c7531dbb933b336",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.00261894,
+     "totalNetUsd": 0.0026,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x5b17d24e50261dec3097c40b7970dc1a6c48c199",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0021802500000000016,
+     "totalNetUsd": 0.0022,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x8107aa0c3dc8bacdeeaca66f73451e7b05a62b90",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0021306599999999995,
+     "totalNetUsd": 0.0021,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x845b993e92f823bb9e3b44975e101313f000bf18",
+     "samples": 3,
+     "wins": 1,
+     "winPct": 33.3,
+     "revertPct": 0,
+     "medianNetUsd": 0.0020006599999999996,
+     "totalNetUsd": 0.002,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0xd399fb541093789af17e089a5fc26ac7be7aa564",
+     "samples": 3,
+     "wins": 3,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0006190799999999993,
+     "totalNetUsd": 0.0016,
+     "verdict": "exploit"
+    },
+    {
+     "key": "0x0c9efac2ea4064e3a44bbfa4f5e302bf89edd1ee",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0004832299999999994,
+     "totalNetUsd": 0.0005,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xab87977d07feb99d4b6cc58a211ceaa093fe4654",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0004126899999999994,
+     "totalNetUsd": 0.0004,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x19dd53ad1df24c97f5e4a89fbab32520d4b02f7d",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.00017325999999999973,
+     "totalNetUsd": 0.0002,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x0b0312900af831f8edd9f0445f9ade412d19356e",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.00023870000000000054,
+     "totalNetUsd": 0.0002,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xf62f2fc1e0b8d37963f5033194caed2d99fef655",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.00011654999999999999,
+     "totalNetUsd": 0.0001,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+     "samples": 25,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "avoid"
+    },
+    {
+     "key": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+     "samples": 25,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "avoid"
+    },
+    {
+     "key": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+     "samples": 12,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "avoid"
+    },
+    {
+     "key": "0xe4a78b41436531217cfa6d61f6185e258c1ffa4a",
+     "samples": 4,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x15b5050c0734c073a5275043321a0e0dfbb7225a",
+     "samples": 3,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xbcd31510c58c44d1ae82bc80338e9164cb7bd639",
+     "samples": 3,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xbee156a1f0c92a1c1da9b31595e4b88d163dcccc",
+     "samples": 3,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xbee242d3a94420551c65f5b16d9a1c918910cccd",
+     "samples": 2,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xbee355e5a9b1c5359796cf907138448b27f0ccca",
+     "samples": 2,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x94c8702a7b3dcbb097c71cf5e5e39dcbe7eee72c",
+     "samples": 2,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xb093bfe907d94e8624ce919ac3875c67c464286d",
+     "samples": 2,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x03d9964f4d93a24b58c0fc3a8df3474b59ba8557",
+     "samples": 2,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x053017c41b2cf81be030fb3110428f193827db79",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x9a270b6d21339fd5733df2fc50691f9a06bdb7e4",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x5c3593481cba011737e36ded62f1797c9f6afce1",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xf62b10b2a9c717f4a1e8a327d4494cf972aaa156",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x061fd2518143546fa6171dfc27839e6a1c160daa",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x2835ad8be3b0ae4c067d3c79e3ca203bc1827f82",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x3d3b14b4e521b87b0a0ce45b92c89748753ad084",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x5aed6fee8b9ecb5da0bf79d75da5dc865d7916e7",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x05ece1283c5462ab55dd5e606cbada1063a09f3b",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xd49cf89361274f5d612bac538bfcec0fdcad9365",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x9c4113329250ae6e173a655a0d097edb4cd0bb8a",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x3b774d3cbb2fbfc0617acef9ecf1b787c98a4798",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x5e4a575a7d5f10269a0a8625905262e23069257b",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x71eec51752e04b7d6cf56bf94041c66c65bff2f3",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x545ad404d7e4f4d047a0dccdd9b7f77bc93f4bdf",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xa5f47eb2ca7043e491bf63ef883ae7fe13b17f58",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x5c1279aff46a022e561b8cb78db295c611c85cfe",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x9416d72257d80b0736d570d4df54963f10d3d6c3",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0x98bc2a1680a4441749bb1d35a69ac148904e4a87",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "0xfe34d5605f3f689ce1913bc1d15c69789a2efd95",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    }
+   ],
+   "hour": [],
+   "unknown-venue": [
+    {
+     "key": "unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+     "samples": 6,
+     "wins": 4,
+     "winPct": 66.7,
+     "revertPct": 0,
+     "medianNetUsd": 669.48307172,
+     "totalNetUsd": 1713.7233,
+     "verdict": "exploit"
+    },
+    {
+     "key": "unknown factory 0xCb85E1222f715a81b8edaeB73b28182fa37cffA8",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.8960602,
+     "totalNetUsd": 0.8961,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+     "samples": 21,
+     "wins": 16,
+     "winPct": 76.2,
+     "revertPct": 0,
+     "medianNetUsd": 0.04098027,
+     "totalNetUsd": 0.8181,
+     "verdict": "exploit"
+    },
+    {
+     "key": "unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+     "samples": 3,
+     "wins": 2,
+     "winPct": 66.7,
+     "revertPct": 0,
+     "medianNetUsd": 0.47281013,
+     "totalNetUsd": 0.6494,
+     "verdict": "exploit"
+    },
+    {
+     "key": "unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+     "samples": 2,
+     "wins": 1,
+     "winPct": 50,
+     "revertPct": 0,
+     "medianNetUsd": 0.17654901,
+     "totalNetUsd": 0.1765,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3",
+     "samples": 3,
+     "wins": 2,
+     "winPct": 66.7,
+     "revertPct": 0,
+     "medianNetUsd": 0.0004665499999999996,
+     "totalNetUsd": 0.0006,
+     "verdict": "exploit"
+    },
+    {
+     "key": "unknown factory 0x8F086a081621bbc13B6d02A9e1123212CF07fdf8",
+     "samples": 1,
+     "wins": 1,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.0004665499999999996,
+     "totalNetUsd": 0.0005,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x1486397B3C0e6fEB8c483faD2F03E8c404cAEDe7",
+     "samples": 2,
+     "wins": 2,
+     "winPct": 100,
+     "revertPct": 0,
+     "medianNetUsd": 0.00023870000000000054,
+     "totalNetUsd": 0.0004,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x015e379Ce0Ff195228b3A9eBDFA13F9afC155Dd7",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x359F20Ad0F42D75a5077e65F30274cABe6f4F01a",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    },
+    {
+     "key": "unknown factory 0x824E9C1C1E94454b0128F271a75d819596C5a2A4",
+     "samples": 1,
+     "wins": 0,
+     "winPct": 0,
+     "revertPct": 0,
+     "medianNetUsd": null,
+     "totalNetUsd": 0,
+     "verdict": "watch"
+    }
+   ]
+  }
+ },
+ "rows": [
+  {
+   "tx": "0x969b149099c5e9b78b3f470809acbd9bf6a237d2fa7a9f2d02a14c4cb521d38c",
+   "block": 528066395,
+   "source": "balancer_v2",
+   "contract": "0x5b8d5d42a2c4dc8cf0fcea610286dbb34474620a",
+   "receiver": "0x5b8d5d42a2c4dc8cf0fcea610286dbb34474620a",
+   "sender": "0x053017c41b2cf81be030fb3110428f193827db79",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 321876,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.01066017,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x13348ceb128e4c101fe52390018910cfaf4ba11443da292ebaf11e5d0562de3e",
+   "block": 528064855,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 822161,
+   "gasPriceGwei": 0.023,
+   "gasUsd": 0.03131342,
+   "keptUsd": null,
+   "keptUsdPartial": 0.11409
+  },
+  {
+   "tx": "0x9da4981eb7abf539bcf1b96aa620b854d4e1e76551ec1c20713d8658806950a5",
+   "block": 528065376,
+   "source": "morpho_blue+own capital",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "algebra_v1"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 846291,
+   "gasPriceGwei": 0.020104,
+   "gasUsd": 0.02817396,
+   "keptUsd": null,
+   "keptUsdPartial": 0.0302733
+  },
+  {
+   "tx": "0x5f883a657108057d48958967d8338f5e9fb218fb263f23a65f70c77ec93a1c2f",
+   "block": 528068516,
+   "source": "aave_v3",
+   "contract": "0xbee162fa5ae892be74f3f3e01c23da89adbccccc",
+   "receiver": "0xdecc46a4b09162f5369c5c80383aaa9159bcf192",
+   "sender": "0xbee242d3a94420551c65f5b16d9a1c918910cccd",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1329651,
+   "gasPriceGwei": 0.03,
+   "gasUsd": 0.06605485,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xab32374e408b3580bda03a9ff28777329b6bb8f780a29be13fbaa217526e15e6",
+   "block": 528067378,
+   "source": "balancer_v2",
+   "contract": "0x20f6eac763d1c0f6f6b6b8f636c22bbf5da60067",
+   "receiver": "0x20f6eac763d1c0f6f6b6b8f636c22bbf5da60067",
+   "sender": "0x15b5050c0734c073a5275043321a0e0dfbb7225a",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 289634,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.00959235,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x746d7b4fe12dcc2f369c07ea85cc2a63ad2ee33cb3a9f2baefcb83722712d87d",
+   "block": 528067385,
+   "source": "balancer_v2",
+   "contract": "0x20f6eac763d1c0f6f6b6b8f636c22bbf5da60067",
+   "receiver": "0x20f6eac763d1c0f6f6b6b8f636c22bbf5da60067",
+   "sender": "0x15b5050c0734c073a5275043321a0e0dfbb7225a",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 285236,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.0094467,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x48e2bfe071287a759c11cb1e311dc175d9128d2f097f8031da400a15df103cf3",
+   "block": 528068147,
+   "source": "morpho_blue",
+   "contract": "0x275c221684277d8640f03d6cdbe834e28029e175",
+   "receiver": "0xc3841d482c85910082295c51d425b674ff2ffc7a",
+   "sender": "0x9a270b6d21339fd5733df2fc50691f9a06bdb7e4",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "pancake_v3"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 2733032,
+   "gasPriceGwei": 0.02001,
+   "gasUsd": 0.09056024,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x5cbb173bc1b93863ed3f120c11e06ef7fd3787fa36269701a100121a98936038",
+   "block": 528068460,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 801951,
+   "gasPriceGwei": 0.0230874,
+   "gasUsd": 0.03065975,
+   "keptUsd": null,
+   "keptUsdPartial": 0.08609921
+  },
+  {
+   "tx": "0x53c345f0426cadd78afb53ea503183bd32ed1f9f810f24bc28e0b1b1ffeccf62",
+   "block": 528068543,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 787960,
+   "gasPriceGwei": 0.023,
+   "gasUsd": 0.03001081,
+   "keptUsd": null,
+   "keptUsdPartial": 0.48593852
+  },
+  {
+   "tx": "0x3b53bc819e0b3aaeb4be9fb3a4f0f9e2be30566087ffa81599a9cd934c3f255f",
+   "block": 528068982,
+   "source": "aave_v3",
+   "contract": "0xbee162fa5ae892be74f3f3e01c23da89adbccccc",
+   "receiver": "0xdecc46a4b09162f5369c5c80383aaa9159bcf192",
+   "sender": "0xbee355e5a9b1c5359796cf907138448b27f0ccca",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "pancake_v3"
+   ],
+   "assets": [
+    "0x912ce59144191c1204e64559fe8253a0e49e6548"
+   ],
+   "gas": 1015126,
+   "gasPriceGwei": 0.030016,
+   "gasUsd": 0.05045666,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x4acb536674ec101efeaac49f1bf98e26f7b29f03485dbf6a32ec034494a05d1d",
+   "block": 528070116,
+   "source": "aave_v3",
+   "contract": "0x94a3c2c3ddbfafaee2209548d8135a6e5972783e",
+   "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+   "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "pancake_v3"
+   ],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1422884,
+   "gasPriceGwei": 0.02019,
+   "gasUsd": 0.04757202,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x6682b978cb278ecf4856e005cba92b30ee460b873814e31daf90c245ef874da9",
+   "block": 528070143,
+   "source": "aave_v3",
+   "contract": "0x65a8f7eab927149336aef5bc641933afc8fcbc1c",
+   "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+   "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1251898,
+   "gasPriceGwei": 0.020066,
+   "gasUsd": 0.04159829,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x583d0c1aaa905707caaf1806d764a546e2d9d056eac2f47d0efc0c9961adae00",
+   "block": 528070149,
+   "source": "aave_v3",
+   "contract": "0x9da8b48441583a2b93e2ef8213aad0ec0b392c69",
+   "receiver": "0xdecc46a4b09162f5369c5c80383aaa9159bcf192",
+   "sender": "0x5c3593481cba011737e36ded62f1797c9f6afce1",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1169914,
+   "gasPriceGwei": 0.0220704,
+   "gasUsd": 0.04275726,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x99c2b0d092ee92dfd1f3044f10492250fe8501caf2dafbe928acf2de31c2b56a",
+   "block": 528070169,
+   "source": "aave_v3+own capital",
+   "contract": "0x58aed1a810634171a944c59383587b9b8bdf3821",
+   "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+   "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3",
+    "pancake_v3"
+   ],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1227247,
+   "gasPriceGwei": 0.020022,
+   "gasUsd": 0.04068977,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x780847c66a72b9c659b0167301bb18de05682a2ee6d4e8c3ec246d5964087c2a",
+   "block": 528070182,
+   "source": "aave_v3",
+   "contract": "0x30f4a032f63df12e9d35d187c2e163acbc6c5f1c",
+   "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+   "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1250939,
+   "gasPriceGwei": 0.020004,
+   "gasUsd": 0.04143799,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x1135994a742489de84773b1a1057ac296aa8015d8f9f2f9c8765396efd3f7207",
+   "block": 528070196,
+   "source": "aave_v3",
+   "contract": "0x2132400e8ab7afe2d574478a0b05143f84958d4b",
+   "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+   "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "pancake_v3"
+   ],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1418879,
+   "gasPriceGwei": 0.020026,
+   "gasUsd": 0.04705278,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x3a266beff3921f809adf71798e0c57cddd797676c024f1b792271ab1b38b3917",
+   "block": 528070198,
+   "source": "aave_v3",
+   "contract": "0x957064ef5c6a43737eeec3e85fec9868b68faa92",
+   "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+   "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "pancake_v3"
+   ],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1418822,
+   "gasPriceGwei": 0.020106,
+   "gasUsd": 0.04723885,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x278dd7df691a6c9a2ed6182637e1f1cbfe96154f9c5d93ede95512a491dbdfcd",
+   "block": 528068617,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 787937,
+   "gasPriceGwei": 0.023,
+   "gasUsd": 0.03000994,
+   "keptUsd": null,
+   "keptUsdPartial": 0.17552006
+  },
+  {
+   "tx": "0x286b4ff32578803286bf76003d46c972e9c84d9906cd7c02d99d853945b595e0",
+   "block": 528069290,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 800920,
+   "gasPriceGwei": 0.0230184,
+   "gasUsd": 0.03052882,
+   "keptUsd": null,
+   "keptUsdPartial": 0.15242351
+  },
+  {
+   "tx": "0x78a5e2edb26e4686c41bfcfce6e0dcb8f9cdaec46c3ab8361e12cb44552ff933",
+   "block": 528070256,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 816985,
+   "gasPriceGwei": 0.0235543,
+   "gasUsd": 0.03186618,
+   "keptUsd": null,
+   "keptUsdPartial": 0.0647719
+  },
+  {
+   "tx": "0xca3047927fa1bc6811a4fbd9ff56acca3200d4965a1735458273e177c1c855cd",
+   "block": 528070332,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 785987,
+   "gasPriceGwei": 0.0230391,
+   "gasUsd": 0.02998656,
+   "keptUsd": null,
+   "keptUsdPartial": 0.15382272
+  },
+  {
+   "tx": "0x91c6997126ae8a3997f8a2682de7d62bc93c3558aa0a4a31d7c43d0cef7e7cf7",
+   "block": 528071152,
+   "source": "aave_v3+own capital",
+   "contract": "0xd776641c27cd5a39908408a3c80e03da3b48afaa",
+   "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+   "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3",
+    "sushi_v2"
+   ],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1168929,
+   "gasPriceGwei": 0.020166,
+   "gasUsd": 0.03903495,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0xbd18a30fa0d92dd2a5d28e0a83228c6bfa11e7efc8845dbc0893b5f032df6efa",
+   "block": 528070641,
+   "source": "balancer_v2+own capital",
+   "contract": "0x0b2d9635b6bb953d31891b8710c2bf549ce8de1e",
+   "receiver": "0x0b2d9635b6bb953d31891b8710c2bf549ce8de1e",
+   "sender": "0xf62b10b2a9c717f4a1e8a327d4494cf972aaa156",
+   "ok": true,
+   "legs": 5,
+   "venues": [
+    "unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3"
+   ],
+   "assets": [
+    "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8"
+   ],
+   "gas": 1522362,
+   "gasPriceGwei": 0.020154,
+   "gasUsd": 0.05080716,
+   "keptUsd": null,
+   "keptUsdPartial": 0.6621134399999999
+  },
+  {
+   "tx": "0x6be8048ffd0a806f91568763c5a8e7ff0e4f32d2ffa72247742df78331c53acf",
+   "block": 528070713,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 701443,
+   "gasPriceGwei": 0.020000001,
+   "gasUsd": 0.02323101,
+   "keptUsd": -0.05777686,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xa25c1ea62cabb9c1d340efa7088273d8a86f11afeaa1e7fb93b836ceffeb7990",
+   "block": 528070723,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 701551,
+   "gasPriceGwei": 0.020000001,
+   "gasUsd": 0.02323459,
+   "keptUsd": -0.09202081,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x3bc930b5f287623f35bffe2869cf042771b5dc0e909dac76a9ab8a7fc390deba",
+   "block": 528070729,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 701527,
+   "gasPriceGwei": 0.020140001,
+   "gasUsd": 0.02339643,
+   "keptUsd": -0.157446,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xf07feb2eba26413713de9ee56b884cedcadbf3a0df1e12255d5e3281634b8000",
+   "block": 528070735,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 972639,
+   "gasPriceGwei": 0.020256001,
+   "gasUsd": 0.03262505,
+   "keptUsd": -0.14935571,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x79b1a6019bed03ea6a3c170eed2b2808cd736a8565b2e629a690206d13b6e364",
+   "block": 528070888,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 938678,
+   "gasPriceGwei": 0.020048001,
+   "gasUsd": 0.03116258,
+   "keptUsd": -0.16649519,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x29b9bf3901eb1128eb9f9e6b006331602b5485a3e483c046ab3519f6360e16b6",
+   "block": 528070923,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 935343,
+   "gasPriceGwei": 0.020072001,
+   "gasUsd": 0.03108904,
+   "keptUsd": -0.17345557,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x03047454774bef5b950f1ebc4614e55d1d73da2da56af2f6ccfabe325b623474",
+   "block": 528070953,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 701465,
+   "gasPriceGwei": 0.020000001,
+   "gasUsd": 0.02323174,
+   "keptUsd": -0.12453092,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x7be77af6a84ca0bef4af7a55d8a7ee93c865fd91f77d149a672a390838fa2f2d",
+   "block": 528070973,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 309595,
+   "gasPriceGwei": 0.020080001,
+   "gasUsd": 0.01029445,
+   "keptUsd": -0.13286318,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x66eccd2f468d844f474f5464cb67689c79577ff69a263d4d72fd43e695c59395",
+   "block": 528071174,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 795307,
+   "gasPriceGwei": 0.023,
+   "gasUsd": 0.03029063,
+   "keptUsd": null,
+   "keptUsdPartial": 0.10485753
+  },
+  {
+   "tx": "0xbe25b37c73016a71aa85437f48ad029f481b9ddd7f28e999a7c4fe6f78f4c984",
+   "block": 528071254,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 1001561,
+   "gasPriceGwei": 0.020000001,
+   "gasUsd": 0.03317059,
+   "keptUsd": -0.14008254,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xedda99fe23a08301a073df626ba4e7c87853d4ce3b8fe82525bf2cd815c61afb",
+   "block": 528071277,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 700876,
+   "gasPriceGwei": 0.020012001,
+   "gasUsd": 0.02322616,
+   "keptUsd": -0.10429072,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x7a9775ef0bc8ad16fbde06ca61673af532abc32463eb755d0905965d03b9deb2",
+   "block": 528071435,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 696856,
+   "gasPriceGwei": 0.020010001,
+   "gasUsd": 0.02309063,
+   "keptUsd": -0.01603357,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xa5edf6b12c3692359108f92c12e32e2f3b80b746103be88dbb346da1ed276ea7",
+   "block": 528071618,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 796504,
+   "gasPriceGwei": 0.0230368,
+   "gasUsd": 0.03038476,
+   "keptUsd": 0.22309575,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xcf25207cdff645ed233571267b9f1926469d5f35dcf8152200f9d008b8f1629c",
+   "block": 528071757,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 782566,
+   "gasPriceGwei": 0.0232208,
+   "gasUsd": 0.0300915,
+   "keptUsd": 0.0888071,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x6071caaad520a9805cb357f706f1a78afd436903319236de07494f3f2f2a262e",
+   "block": 528071896,
+   "source": "morpho_blue+own capital",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "algebra_v1"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 875532,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.02899664,
+   "keptUsd": null,
+   "keptUsdPartial": 0.0291884
+  },
+  {
+   "tx": "0x2614e323da6a3530dae6a19bdae6d83cf82ac3f74dad6ec6045aad43b1a07492",
+   "block": 528071934,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 796497,
+   "gasPriceGwei": 0.023,
+   "gasUsd": 0.03033596,
+   "keptUsd": 0.07269698,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x55d0c4241aceaccd015eb16f02ed9880f1ce42a37ff54444b658b42d3c756b2a",
+   "block": 528072455,
+   "source": "morpho_blue+own capital",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "algebra_v1"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 729904,
+   "gasPriceGwei": 0.02036,
+   "gasUsd": 0.02460873,
+   "keptUsd": null,
+   "keptUsdPartial": 0.03086725
+  },
+  {
+   "tx": "0x18d0b3cc5e069841eaa98ac7d7604b5e1480ea2512228ac8aab8355daee87cc3",
+   "block": 528073184,
+   "source": "aave_v3+own capital",
+   "contract": "0x3a1b9226af7d67bcab6bee4ebd7b0817b9c7c775",
+   "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+   "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "uniswap_v2",
+    "sushi_v2",
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1620886,
+   "gasPriceGwei": 0.02003,
+   "gasUsd": 0.05376247,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x023730f5d6e8b09b67a3ba11b580f215c36d255f30bc196b4716a3f9d8880a92",
+   "block": 528073201,
+   "source": "aave_v3+own capital",
+   "contract": "0x1da802833a24e9f0d3f37d6daa7616e6fafaa2c1",
+   "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+   "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "sushi_v3",
+    "uniswap_v2"
+   ],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1195927,
+   "gasPriceGwei": 0.020072,
+   "gasUsd": 0.03975036,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x4b9224dd7bad7a0fdef0faa13bc85d751bc9b3e0e8ee4bfc6b0b8336bb8acd39",
+   "block": 528073301,
+   "source": "aave_v3",
+   "contract": "0xbee162fa5ae892be74f3f3e01c23da89adbccccc",
+   "receiver": "0xdecc46a4b09162f5369c5c80383aaa9159bcf192",
+   "sender": "0xbee355e5a9b1c5359796cf907138448b27f0ccca",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f"
+   ],
+   "gas": 1274791,
+   "gasPriceGwei": 0.03,
+   "gasUsd": 0.06332949,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xa2fb0ea662e9496961d105f9d61a9ef76e7880181860c8d00ced673fe61a9550",
+   "block": 528073425,
+   "source": "aave_v3+own capital",
+   "contract": "0x6e8b93499bfd74c211003e4d95cb51d5151f61e3",
+   "receiver": "0x352423e2fa5d5c99343d371c9e3bc56c87723cc7",
+   "sender": "0xbcd31510c58c44d1ae82bc80338e9164cb7bd639",
+   "ok": true,
+   "legs": 6,
+   "venues": [
+    "unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+    "algebra_v1",
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x5979d7b546e38e414f7e9822514be443a4800529"
+   ],
+   "gas": 1974561,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.06539527,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xe2ccd7836890f717ec9dd6181c36094c141e1d0918fa01693016ef245f3f2e33",
+   "block": 528073573,
+   "source": "aave_v3",
+   "contract": "0xbee162fa5ae892be74f3f3e01c23da89adbccccc",
+   "receiver": "0xdecc46a4b09162f5369c5c80383aaa9159bcf192",
+   "sender": "0xbee156a1f0c92a1c1da9b31595e4b88d163dcccc",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1301447,
+   "gasPriceGwei": 0.030102,
+   "gasUsd": 0.06487354,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xa107781f233ad8393bdab1242c023bedcbb3d6609b1c0ba63f6f635a5cb97526",
+   "block": 528074185,
+   "source": "aave_v3",
+   "contract": "0xbee162fa5ae892be74f3f3e01c23da89adbccccc",
+   "receiver": "0xdecc46a4b09162f5369c5c80383aaa9159bcf192",
+   "sender": "0xbee242d3a94420551c65f5b16d9a1c918910cccd",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f"
+   ],
+   "gas": 1365416,
+   "gasPriceGwei": 0.030036,
+   "gasUsd": 0.06791299,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x4e1a133c1bc6324765850522745bb5f5a1849f236261f35a2ccc4588838278f7",
+   "block": 528074204,
+   "source": "aave_v3+own capital",
+   "contract": "0x94a3c2c3ddbfafaee2209548d8135a6e5972783e",
+   "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+   "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v2",
+    "pancake_v3"
+   ],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1314731,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.04354243,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x513b528f99f7e1764a85de71c4d56f31c37ec0bae16999d72acdf0d1ae924d4d",
+   "block": 528074243,
+   "source": "aave_v3+own capital",
+   "contract": "0x58aed1a810634171a944c59383587b9b8bdf3821",
+   "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+   "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1166937,
+   "gasPriceGwei": 0.02003,
+   "gasUsd": 0.03870563,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x6cf2c28732567db76417583be24f8ccb1b7cddcb37019357dc8bf362a0c78599",
+   "block": 528074396,
+   "source": "aave_v3",
+   "contract": "0x8f5835e9d756c9bd934bce527157a4b0ef3c5cb7",
+   "receiver": "0xdecc46a4b09162f5369c5c80383aaa9159bcf192",
+   "sender": "0x061fd2518143546fa6171dfc27839e6a1c160daa",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1031028,
+   "gasPriceGwei": 0.07078694,
+   "gasUsd": 0.12085632,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x9ef8a3d13fb3009bcf088fb9e18b21e889b863feebea5de64d26f443ae45409b",
+   "block": 528072733,
+   "source": "balancer_v2+own capital",
+   "contract": "0x9aff01e61f8f3df896bf4737286e811f5a0cebc8",
+   "receiver": "0x9aff01e61f8f3df896bf4737286e811f5a0cebc8",
+   "sender": "0x2ecc3729e57fd18d594fd96c9c2c3bff3330b437",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x5979d7b546e38e414f7e9822514be443a4800529"
+   ],
+   "gas": 720770,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.0238711,
+   "keptUsd": 0.05057327,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x7f2b88c988b3eaebddc908f0a364c27e08a9d8cd9e4dd1b193cb103673617281",
+   "block": 528072752,
+   "source": "balancer_v2",
+   "contract": "0x20f6eac763d1c0f6f6b6b8f636c22bbf5da60067",
+   "receiver": "0x20f6eac763d1c0f6f6b6b8f636c22bbf5da60067",
+   "sender": "0x15b5050c0734c073a5275043321a0e0dfbb7225a",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 292258,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.00967926,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x4197f0a656e814985b2546c98d18d07f8da7b63b7c2f60b41b6438aece3938d5",
+   "block": 528074005,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 796874,
+   "gasPriceGwei": 0.023,
+   "gasUsd": 0.03035032,
+   "keptUsd": 0.0785633,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x8631e814e1b250f21975dd7e83e3bfbab846804782ad5995bad0384eb99ace35",
+   "block": 528074345,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 882731,
+   "gasPriceGwei": 0.020048001,
+   "gasUsd": 0.02930523,
+   "keptUsd": -0.06360434,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x5571c4957c5978eb66e4241c8847b4464ae2e585d7d0fa5101a93ceca8455e88",
+   "block": 528075209,
+   "source": "aave_v3",
+   "contract": "0x8f5835e9d756c9bd934bce527157a4b0ef3c5cb7",
+   "receiver": "0xdecc46a4b09162f5369c5c80383aaa9159bcf192",
+   "sender": "0x2835ad8be3b0ae4c067d3c79e3ca203bc1827f82",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f"
+   ],
+   "gas": 1091143,
+   "gasPriceGwei": 0.0707,
+   "gasUsd": 0.12774587,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xd21d10755385731ee08da703c87fe6d7f9cd5d494b28b55bb3989f5c6bd949ec",
+   "block": 528075229,
+   "source": "aave_v3",
+   "contract": "0x8f5835e9d756c9bd934bce527157a4b0ef3c5cb7",
+   "receiver": "0xdecc46a4b09162f5369c5c80383aaa9159bcf192",
+   "sender": "0x3d3b14b4e521b87b0a0ce45b92c89748753ad084",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 930458,
+   "gasPriceGwei": 0.07078487,
+   "gasUsd": 0.10906439,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xff3c8a3c261a24023ddc7d7efe74e50701d0019f041719cd75d0703fd9fee8a8",
+   "block": 528076486,
+   "source": "aave_v3",
+   "contract": "0xbee162fa5ae892be74f3f3e01c23da89adbccccc",
+   "receiver": "0xdecc46a4b09162f5369c5c80383aaa9159bcf192",
+   "sender": "0xbee156a1f0c92a1c1da9b31595e4b88d163dcccc",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1014404,
+   "gasPriceGwei": 0.030166,
+   "gasUsd": 0.05067275,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x20ce94750e7df0d111fd51d58f04c8fff65076167f4748ec987253d0425978d8",
+   "block": 528076200,
+   "source": "balancer_v2+own capital",
+   "contract": "0x8ad0d011473480919037263ce76de4f11edee50c",
+   "receiver": "0x8ad0d011473480919037263ce76de4f11edee50c",
+   "sender": "0x5aed6fee8b9ecb5da0bf79d75da5dc865d7916e7",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 760454,
+   "gasPriceGwei": 0.022611305,
+   "gasUsd": 0.02847373,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xaa23f8daa46418b3f598f3d3f85bea435ec1f4636bad728a44720b861ebe78f8",
+   "block": 528075666,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 816791,
+   "gasPriceGwei": 0.023,
+   "gasUsd": 0.03110889,
+   "keptUsd": null,
+   "keptUsdPartial": 0.12903496
+  },
+  {
+   "tx": "0x8dfd66b081b6e36575397d3c8c720925bb8f497289029a4353cf74f8ad7b291d",
+   "block": 528076828,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 795251,
+   "gasPriceGwei": 0.0231426,
+   "gasUsd": 0.03047629,
+   "keptUsd": null,
+   "keptUsdPartial": 0.14485308
+  },
+  {
+   "tx": "0xd29de63c087d33c6a32ac57e43e56858cff2ba3df4549d2a1754c4ae860e06cc",
+   "block": 528077135,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 553918,
+   "gasPriceGwei": 0.020104,
+   "gasUsd": 0.01844054,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02450182
+  },
+  {
+   "tx": "0x2c624e11adf5838d3ac132d112f7c7ab7a6a1360adb44c6c78cb7ceabfb085f6",
+   "block": 528077565,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 555656,
+   "gasPriceGwei": 0.020196,
+   "gasUsd": 0.01858305,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02188705
+  },
+  {
+   "tx": "0x5d5e66d48c3bfd6842b595e33807d78051bd0f214b99385c69da1dbb636dc722",
+   "block": 528078626,
+   "source": "aave_v3",
+   "contract": "0x8fb4169e0afeda691de9525d942fbbe5b5c69f58",
+   "receiver": "0x352423e2fa5d5c99343d371c9e3bc56c87723cc7",
+   "sender": "0xbcd31510c58c44d1ae82bc80338e9164cb7bd639",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "Curve"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 1406957,
+   "gasPriceGwei": 0.02002,
+   "gasUsd": 0.04664345,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x2e51a43d07468213a5ae7f4108a9e85a436f8ff8f5ba295024a25c26e31c84fa",
+   "block": 528079385,
+   "source": "balancer_v2+own capital",
+   "contract": "0x6e8b93499bfd74c211003e4d95cb51d5151f61e3",
+   "receiver": "0x352423e2fa5d5c99343d371c9e3bc56c87723cc7",
+   "sender": "0xbcd31510c58c44d1ae82bc80338e9164cb7bd639",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "uniswap_v3",
+    "algebra_v1"
+   ],
+   "assets": [
+    "0x5979d7b546e38e414f7e9822514be443a4800529"
+   ],
+   "gas": 1834009,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.06074034,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x87ce65e2fbbac772e9887b08245964be43f978198eeafae3a66cc9111bb9f50d",
+   "block": 528080143,
+   "source": "balancer_v2+own capital",
+   "contract": "0xf7c70a04d2c0bba340fffb1816d30a25dd3562f6",
+   "receiver": "0xf7c70a04d2c0bba340fffb1816d30a25dd3562f6",
+   "sender": "0x3de7e4a06757a5fac43c78a2f3eef1ab74ea64ee",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 1190626,
+   "gasPriceGwei": 0.02501,
+   "gasUsd": 0.04930998,
+   "keptUsd": 0.17788118,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xcdb201a7db9cd08f143520f1a6bccc4473991355a9af0437a0b78d6d7e12aa9d",
+   "block": 528079472,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 551894,
+   "gasPriceGwei": 0.020106,
+   "gasUsd": 0.01837499,
+   "keptUsd": null,
+   "keptUsdPartial": 0.04612589
+  },
+  {
+   "tx": "0x43c5a2733b9781888a661c64deeec566271da1fe3f78cac698c097475493f166",
+   "block": 528079930,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 816014,
+   "gasPriceGwei": 0.0231334,
+   "gasUsd": 0.03125956,
+   "keptUsd": 0.08191444,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xf8fbec64879591b99afc15830dc3a3fdab6c97689ed9130007194bebe7f2254a",
+   "block": 528081126,
+   "source": "balancer_v2+own capital",
+   "contract": "0x2112074169bc6b0b613b3af36b261003b866fe2b",
+   "receiver": "0x2112074169bc6b0b613b3af36b261003b866fe2b",
+   "sender": "0x05ece1283c5462ab55dd5e606cbada1063a09f3b",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 2911587,
+   "gasPriceGwei": 0.020046,
+   "gasUsd": 0.09665032,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0xf252b701d16fc09994413554f0775aeaa0faff4963c2415d314b3fae35275b88",
+   "block": 528080930,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 548862,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.0181777,
+   "keptUsd": null,
+   "keptUsdPartial": 0.0404564
+  },
+  {
+   "tx": "0x8d1bca5c368d0cb0d2dd5c370b9565d0eff2e1b105e08ab59be812fe7ee29934",
+   "block": 528081355,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 798451,
+   "gasPriceGwei": 0.023,
+   "gasUsd": 0.03041038,
+   "keptUsd": 0.06614173,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x3b18345233db7e4479277d991d4e74a3c8fa44b30f57a3db06596bdcbebe7b07",
+   "block": 528081628,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 798480,
+   "gasPriceGwei": 0.023046,
+   "gasUsd": 0.03047231,
+   "keptUsd": 0.06924569,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xb062fa72146880829693633e84054ca9c191e70be97a62330e9e5f03f37f0b11",
+   "block": 528083132,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 545892,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.01807933,
+   "keptUsd": null,
+   "keptUsdPartial": 0.03717169
+  },
+  {
+   "tx": "0x25e8538d0893c6a661ec446fc84c4bc0e0eb0068212d3fd0f48b342bd8d972e4",
+   "block": 528085041,
+   "source": "aave_v3",
+   "contract": "0xbee162fa5ae892be74f3f3e01c23da89adbccccc",
+   "receiver": "0xdecc46a4b09162f5369c5c80383aaa9159bcf192",
+   "sender": "0xbee156a1f0c92a1c1da9b31595e4b88d163dcccc",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "pancake_v3"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1281650,
+   "gasPriceGwei": 0.030004,
+   "gasUsd": 0.06367873,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x46406aa5e1ec2089144e21a4e22bf60b25a475a1d6f625ea4c27e0acae3e8e14",
+   "block": 528085588,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544569,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.01803552,
+   "keptUsd": null,
+   "keptUsdPartial": 0.04307217
+  },
+  {
+   "tx": "0xfa9ab389b517816affbb3499a349d4fcfc6450e7572582c3dc90c700960d6d91",
+   "block": 528085613,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544611,
+   "gasPriceGwei": 0.020012,
+   "gasUsd": 0.01804773,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02861845
+  },
+  {
+   "tx": "0x1a2ec68de1ed507ccc812d448d033283aa39c27488661f237b720da3e6c30f1c",
+   "block": 528086597,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 545046,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.01805131,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02773453
+  },
+  {
+   "tx": "0xab118d27daabf54ceb22e43c43bb5829e93c012f73d7b475bf8d8d89a3646bbb",
+   "block": 528087293,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544957,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.01804837,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02622266
+  },
+  {
+   "tx": "0xa28a11fc605331c4f55ad9e3ff7d7c8e7d64642d1fe071964a75ad8fe81c313e",
+   "block": 528088167,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544973,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.0180489,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02495178
+  },
+  {
+   "tx": "0xc6df39ab693e826173a89b3531ea8f9feea4d86852a43bad942282a02f70cc2b",
+   "block": 528088190,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 901034,
+   "gasPriceGwei": 0.020000001,
+   "gasUsd": 0.02984124,
+   "keptUsd": -0.05287229,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x0245f9f614dd65d57fa6082b2d02a7df2ac849a76308866edf792b4852e65a47",
+   "block": 528088209,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 873096,
+   "gasPriceGwei": 0.020000001,
+   "gasUsd": 0.02891597,
+   "keptUsd": -0.16601823,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xaef8da2ae3cd3842cb6ee74c52a47aa4c4aa10924b92bcc13652e95509b60619",
+   "block": 528088222,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 901150,
+   "gasPriceGwei": 0.020036001,
+   "gasUsd": 0.02989881,
+   "keptUsd": -0.07469535,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xc0562cff43731b4076b7c069d5990de4fb004fe41bcad295e1d8cc425ff97632",
+   "block": 528088226,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 873197,
+   "gasPriceGwei": 0.020034001,
+   "gasUsd": 0.02896848,
+   "keptUsd": -0.15923884,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xb8d33351ea21abadf15eef01dec68816810719aa558df6a6ec1f0642feac1c51",
+   "block": 528088280,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 697149,
+   "gasPriceGwei": 0.020000001,
+   "gasUsd": 0.0230888,
+   "keptUsd": -0.05681694,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x850d403c966b64c08e9e7a1831969a310c3168cf288f5d923a5afefcac44544e",
+   "block": 528089078,
+   "source": "balancer_v2+own capital",
+   "contract": "0x953c1ba7029c92741a1739dcd18a8a462109b618",
+   "receiver": "0x953c1ba7029c92741a1739dcd18a8a462109b618",
+   "sender": "0x953c1ba7029c92741a1739dcd18a8a462109b618",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8"
+   ],
+   "gas": 851599,
+   "gasPriceGwei": 0.02007,
+   "gasUsd": 0.02830272,
+   "keptUsd": 1.25903804,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x46c3a2bc46792eb92bd02f7fd6047de2527b6a51e35e501d8281564417e3e3b9",
+   "block": 528088690,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544837,
+   "gasPriceGwei": 0.020074,
+   "gasUsd": 0.01811116,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02635165
+  },
+  {
+   "tx": "0x679d01d48e23d025c93291dd5ce52166487ec2704904675ed91edff9f174d937",
+   "block": 528089083,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544830,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.01804416,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02423784
+  },
+  {
+   "tx": "0xcd7c3ddd4c07cff0c7efc335267dafb86093c7b321902eb867a17ed867bcf82c",
+   "block": 528092082,
+   "source": "aave_v3+own capital",
+   "contract": "0x9da8b48441583a2b93e2ef8213aad0ec0b392c69",
+   "receiver": "0xdecc46a4b09162f5369c5c80383aaa9159bcf192",
+   "sender": "0x4cdba844ceb949567ea18b9ef185515fa626c69d",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xec70dcb4a1efa46b8f2d97c310c9c4790ba5ffa8"
+   ],
+   "gas": 1355739,
+   "gasPriceGwei": 0.030024,
+   "gasUsd": 0.06740474,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x9f6ab39a9c70c0ffad49c207db2a6e3bfbb59daf0505d49766d6c12e51662882",
+   "block": 528091379,
+   "source": "balancer_v2",
+   "contract": "0xe4719f2d5b85f589b809ac8a1b9463238836325c",
+   "receiver": "0xc3841d482c85910082295c51d425b674ff2ffc7a",
+   "sender": "0xd49cf89361274f5d612bac538bfcec0fdcad9365",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "pancake_v3"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1893317,
+   "gasPriceGwei": 0.020034,
+   "gasUsd": 0.06281115,
+   "keptUsd": 0,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xfc0092900b6524ff060a7fb5a717c22fbac0dca2c7a66f67c70c532881e8328a",
+   "block": 528092542,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544603,
+   "gasPriceGwei": 0.020116,
+   "gasUsd": 0.01814126,
+   "keptUsd": null,
+   "keptUsdPartial": 0.0235259
+  },
+  {
+   "tx": "0x31a04fa3c584d306a55e0af507e076fcf5e08565dc9f39d7a08764f1a793f5b1",
+   "block": 528092601,
+   "source": "aave_v3",
+   "contract": "0xa5679c4272a056bb83f039961fae7d99c48529f5",
+   "receiver": "0xf715724abba480d4d45f4cb52bef5ce5e3513ccc",
+   "sender": "0x9c4113329250ae6e173a655a0d097edb4cd0bb8a",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 2324784,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.07699426,
+   "keptUsd": null,
+   "keptUsdPartial": 236.93380134
+  },
+  {
+   "tx": "0xeed3e1c09b2a7e0a38336a8149061d8ae104e00557f9ad43ac22a6016dc935b3",
+   "block": 528093820,
+   "source": "morpho_blue",
+   "contract": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "receiver": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+   "sender": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 815898,
+   "gasPriceGwei": 0.0230621,
+   "gasUsd": 0.03115878,
+   "keptUsd": null,
+   "keptUsdPartial": 0.06652793
+  },
+  {
+   "tx": "0x9d2a7ea402c34d300890207401a6973f5ad01d9dfb9d812698355175e1c9c88b",
+   "block": 528094219,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1067615,
+   "gasPriceGwei": 0.020000001,
+   "gasUsd": 0.03535822,
+   "keptUsd": -0.17338591,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xf57fe21668a8e7f80687db8643711162cb090e3988444a51986984f104bf953a",
+   "block": 528094517,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544515,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.01803373,
+   "keptUsd": null,
+   "keptUsdPartial": 0.03114023
+  },
+  {
+   "tx": "0x9e8fab35311708b0381aceed286f49ade1a5c7e0f9d7ab54613c93d5964e1cbd",
+   "block": 528094606,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544536,
+   "gasPriceGwei": 0.0201,
+   "gasUsd": 0.0181246,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02122311
+  },
+  {
+   "tx": "0xb4348d4c501ef798288f3825c2659aa3146f65a9e160f568efbf49c6ab3335db",
+   "block": 528095312,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544537,
+   "gasPriceGwei": 0.020034,
+   "gasUsd": 0.01806512,
+   "keptUsd": null,
+   "keptUsdPartial": 0.03460092
+  },
+  {
+   "tx": "0xce2e2853e275dfdd121f7f8af39fcea04b959fd4aca9fddaf70735de5184398b",
+   "block": 528095726,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544537,
+   "gasPriceGwei": 0.020092,
+   "gasUsd": 0.01811742,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02618767
+  },
+  {
+   "tx": "0x16d1a4c6f74203938930dae02920e7edde52d405499bcf0f35d04f4e66876f99",
+   "block": 528096053,
+   "source": "morpho_blue+own capital",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 4,
+   "venues": [
+    "pancake_v3",
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1998481,
+   "gasPriceGwei": 0.020000001,
+   "gasUsd": 0.06618747,
+   "keptUsd": -0.13741624,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xc3669bcaccfe8e9cf4eb06c86471aff6bbd4513b5602fbd9fe5ee88ef90cbf93",
+   "block": 528096744,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544441,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.01803128,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02412385
+  },
+  {
+   "tx": "0xbb9c763cd143339539ced7729ff449b4b200242b26d5220544dfdeb5cad5c2db",
+   "block": 528097992,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 480105,
+   "gasPriceGwei": 0.020000001,
+   "gasUsd": 0.01590054,
+   "keptUsd": -0.15340381,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x1667733bbc2170aabb34c7de3fbd7ce4b14fe22f009f1ec435147a3b5c0a49d2",
+   "block": 528098050,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 973929,
+   "gasPriceGwei": 0.020014001,
+   "gasUsd": 0.03227802,
+   "keptUsd": -0.16638981,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x1e044050dfc84066315dc79ccc0c391e4b821d6dbc764c7747d300a74453dd89",
+   "block": 528098933,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544352,
+   "gasPriceGwei": 0.020026,
+   "gasUsd": 0.01805177,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02178606
+  },
+  {
+   "tx": "0xeead7115c29de3630140e8e3a08ff808c5fa68a905a9d20a75cfb7a0dce2d253",
+   "block": 528098940,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 310356,
+   "gasPriceGwei": 0.020010001,
+   "gasUsd": 0.01028378,
+   "keptUsd": -0.12847522,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x467fc5bfad73c73968ee150dc2e09b6a11c8e01ae9bdb036cfeea350624ee89e",
+   "block": 528099081,
+   "source": "morpho_blue",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 1,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 349197,
+   "gasPriceGwei": 0.020040001,
+   "gasUsd": 0.01158814,
+   "keptUsd": -0.16568569,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x32981f6c16e47b9ee817bfac0f7092bda3362f19d60eae2428ff20b82064a2b9",
+   "block": 528099124,
+   "source": "morpho_blue+own capital",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 6,
+   "venues": [
+    "uniswap_v3",
+    "pancake_v3",
+    "Curve (crypto)",
+    "curve_stable"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1690969,
+   "gasPriceGwei": 0.020000001,
+   "gasUsd": 0.05600302,
+   "keptUsd": -0.16970464,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x7a622e724bad886292194bbf2288bd08d077ec19ee9898d09a39ab2e6b0c75f4",
+   "block": 528099189,
+   "source": "morpho_blue+own capital",
+   "contract": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "receiver": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+   "sender": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+   "ok": true,
+   "legs": 6,
+   "venues": [
+    "sushi_v3",
+    "uniswap_v3",
+    "pancake_v3",
+    "curve_stable"
+   ],
+   "assets": [
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1150273,
+   "gasPriceGwei": 0.020002001,
+   "gasUsd": 0.03809957,
+   "keptUsd": -0.16476908,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x0de1b5f27809fe9eae6779d2c5673bbd4a895d9948c1a22e092cee9414ce2dcb",
+   "block": 528102300,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544792,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.0180429,
+   "keptUsd": null,
+   "keptUsdPartial": 0.03107223
+  },
+  {
+   "tx": "0xf958b525a5d5936f6cea1c91cf89cdfae0c5d3a5c62fa9e570353a0dd00ca6dd",
+   "block": 528102543,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 544789,
+   "gasPriceGwei": 0.020164,
+   "gasUsd": 0.01819075,
+   "keptUsd": null,
+   "keptUsdPartial": 0.03241711
+  },
+  {
+   "tx": "0x584f10eb51193cd3a1763c19c13b6d95df2e48b4903a644b7da04a4576ac47db",
+   "block": 528103677,
+   "source": "aave_v3+own capital",
+   "contract": "0x58aed1a810634171a944c59383587b9b8bdf3821",
+   "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+   "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "sushi_v3",
+    "uniswap_v3"
+   ],
+   "assets": [
+    "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+    "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+   ],
+   "gas": 1234138,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.04087328,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0xdd689b146e1f5aea03962cc247c271e6b7e85dbf2915bf426cc8890d9d5d0274",
+   "block": 528103431,
+   "source": "morpho_blue",
+   "contract": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "receiver": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+   "sender": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+   "ok": true,
+   "legs": 0,
+   "venues": [],
+   "assets": [
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+   ],
+   "gas": 542046,
+   "gasPriceGwei": 0.020196,
+   "gasUsd": 0.01812789,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02274697
+  },
+  {
+   "tx": "0xd1998cb9816ce1f37ea81c2abd52eb0fe601fe12aef996df34c3990a488a21de",
+   "block": 528089977,
+   "source": "own capital",
+   "contract": "0xfc9cac67e02db61b6d5a36f2e00941a2f40970d4",
+   "receiver": "0xfc9cac67e02db61b6d5a36f2e00941a2f40970d4",
+   "sender": "0x99999bc829ac80fe1753e683a33d012867f1c03d",
+   "ok": true,
+   "legs": 8,
+   "venues": [
+    "uniswap_v3",
+    "uniswap_v2"
+   ],
+   "assets": [],
+   "gas": 3287968,
+   "gasPriceGwei": 0.02065562,
+   "gasUsd": 0.1124635,
+   "keptUsd": 0.1736812,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x2055fd147516607a0195c9ecf7934077c9898e292cdf39f90baf963354064c69",
+   "block": 528090002,
+   "source": "own capital",
+   "contract": "0x998d7c178a1f9607b47ea3a8e22426451b3ce707",
+   "receiver": "0x998d7c178a1f9607b47ea3a8e22426451b3ce707",
+   "sender": "0x07ae8551be970cb1cca11dd7a11f47ae82e70e67",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 464020,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.01536782,
+   "keptUsd": 0.02130447,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xd9cacc2aaec056e976517805fc1ab340a1a09d7c6435e54880a7f01656981285",
+   "block": 528090123,
+   "source": "own capital",
+   "contract": "0x2d01411773c8c24805306e89a41f7855c3c4fe65",
+   "receiver": "0x2d01411773c8c24805306e89a41f7855c3c4fe65",
+   "sender": "0xc8e818a25003562a92e64600c2521dfc5bab02f5",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 370757,
+   "gasPriceGwei": 0.020006,
+   "gasUsd": 0.01228274,
+   "keptUsd": 238.34694168,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xb6b09e87406e77478c4b063fbd47867bd017d7c41922f92459171f811023e806",
+   "block": 528090130,
+   "source": "own capital",
+   "contract": "0xca205425e7e166ce55b34a30f5e1464fc94dff55",
+   "receiver": "0xca205425e7e166ce55b34a30f5e1464fc94dff55",
+   "sender": "0x0c9efac2ea4064e3a44bbfa4f5e302bf89edd1ee",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "sushi_v2",
+    "sushi_v3"
+   ],
+   "assets": [],
+   "gas": 180387,
+   "gasPriceGwei": 0.020079908,
+   "gasUsd": 0.00599808,
+   "keptUsd": 0.00648131,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x3df885e413339a550b1df3c2af6efe7583ef0fa723f0f59d599026caa006022b",
+   "block": 528090167,
+   "source": "own capital",
+   "contract": "0xca205425e7e166ce55b34a30f5e1464fc94dff55",
+   "receiver": "0xca205425e7e166ce55b34a30f5e1464fc94dff55",
+   "sender": "0x19dd53ad1df24c97f5e4a89fbab32520d4b02f7d",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "sushi_v2",
+    "unknown factory 0x1486397B3C0e6fEB8c483faD2F03E8c404cAEDe7"
+   ],
+   "assets": [],
+   "gas": 162704,
+   "gasPriceGwei": 0.020088411,
+   "gasUsd": 0.00541239,
+   "keptUsd": 0.00558565,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xab885fc6c2ba92e89cd2e9a9a8f88826bc3c89d1ae00669b0e2c8c9b71e73b0b",
+   "block": 528090196,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0xf62f2fc1e0b8d37963f5033194caed2d99fef655",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "sushi_v2",
+    "Balancer pool",
+    "unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3"
+   ],
+   "assets": [],
+   "gas": 273003,
+   "gasPriceGwei": 0.023480697,
+   "gasUsd": 0.0106151,
+   "keptUsd": 0.01073165,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x514d11069cd9e856dec3c0163a8c504624422a2e8db647360911ed636bee2a7e",
+   "block": 528090360,
+   "source": "own capital",
+   "contract": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "receiver": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "sender": "0x4cdba844ceb949567ea18b9ef185515fa626c69d",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+    "unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8"
+   ],
+   "assets": [],
+   "gas": 717200,
+   "gasPriceGwei": 0.030012,
+   "gasUsd": 0.03564355,
+   "keptUsd": 0.21219256,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x83852407716c492da2a5cea5643d3cb2074abfc5d2866be3a2bfe16e4b0d8f62",
+   "block": 528090514,
+   "source": "own capital",
+   "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "sender": "0xab87977d07feb99d4b6cc58a211ceaa093fe4654",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "sushi_v2",
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 167135,
+   "gasPriceGwei": 0.020263509,
+   "gasUsd": 0.00560825,
+   "keptUsd": 0.00602094,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x951cf04d3d6db207cb9a48dccea94559dad98dd3677351b41f63cd218b878cee",
+   "block": 528090718,
+   "source": "own capital",
+   "contract": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "receiver": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "sender": "0x4cdba844ceb949567ea18b9ef185515fa626c69d",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+    "curve_stable"
+   ],
+   "assets": [],
+   "gas": 536315,
+   "gasPriceGwei": 0.03004,
+   "gasUsd": 0.02667876,
+   "keptUsd": 0.00522835,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x4c554af9d523a042b4ce0f83c42bd4602f8ab9648bde6753e2ce640bafb2608f",
+   "block": 528090774,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0xf352261836a9b70247697818335fe502ea41174b",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 278206,
+   "gasPriceGwei": 0.024987182,
+   "gasUsd": 0.01151143,
+   "keptUsd": null,
+   "keptUsdPartial": 0.01186194
+  },
+  {
+   "tx": "0x14e426514f1bc75d282263a99decd03f49cb80e13aec4ae6f7c759bdf1dbd0cd",
+   "block": 528090879,
+   "source": "own capital",
+   "contract": "0xf49f7bb6f4f50d272a0914a671895c4384696e5a",
+   "receiver": "0xf49f7bb6f4f50d272a0914a671895c4384696e5a",
+   "sender": "0x94c8702a7b3dcbb097c71cf5e5e39dcbe7eee72c",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 1659172,
+   "gasPriceGwei": 0.020010001,
+   "gasUsd": 0.05497741,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0xb8e0efdc6aa87cdb31a04e19a993e6fdd8cf5f991c5d96a7ac2d4ce32e6cac86",
+   "block": 528091693,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0xf27b3328a18139238ec49a0f2023c48bd365054f",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3"
+   ],
+   "assets": [],
+   "gas": 269576,
+   "gasPriceGwei": 0.035023999,
+   "gasUsd": 0.01563481,
+   "keptUsd": 0.04293642,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x73617032bf6c6a2b49ac066dec52f2469f78781f7df1d9ae6fd3d3116b8b8cc9",
+   "block": 528091921,
+   "source": "own capital",
+   "contract": "0x0b194e7e5c21c562775954489ee19aec29319e2a",
+   "receiver": "0x0b194e7e5c21c562775954489ee19aec29319e2a",
+   "sender": "0xd399fb541093789af17e089a5fc26ac7be7aa564",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "algebra_v1",
+    "pancake_v3"
+   ],
+   "assets": [],
+   "gas": 247063,
+   "gasPriceGwei": 0.021512927,
+   "gasUsd": 0.00880142,
+   "keptUsd": 0.0094205,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x4d028e4b8d2cab1595892d6e5ae66d3c9d69f6a266278b342e86275d5e000aaf",
+   "block": 528091953,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0xf27b3328a18139238ec49a0f2023c48bd365054f",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 253926,
+   "gasPriceGwei": 0.034999999,
+   "gasUsd": 0.01471705,
+   "keptUsd": 0.03995472,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x527547c2c59b5f78ab0e8de8a506b127891bc2a93289f6605efab4efdf0cbfe7",
+   "block": 528092212,
+   "source": "own capital",
+   "contract": "0x0b194e7e5c21c562775954489ee19aec29319e2a",
+   "receiver": "0x0b194e7e5c21c562775954489ee19aec29319e2a",
+   "sender": "0xd399fb541093789af17e089a5fc26ac7be7aa564",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "pancake_v3"
+   ],
+   "assets": [],
+   "gas": 329688,
+   "gasPriceGwei": 0.021014,
+   "gasUsd": 0.01147248,
+   "keptUsd": 0.01153939,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xe64cf06a0750df63eec5646b33c35f830ac8f8fe77a79cff152ce588defcda7e",
+   "block": 528092548,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0x3b774d3cbb2fbfc0617acef9ecf1b787c98a4798",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "curve_stable"
+   ],
+   "assets": [],
+   "gas": 679136,
+   "gasPriceGwei": 0.020028449,
+   "gasUsd": 0.02252422,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02507417
+  },
+  {
+   "tx": "0x0c3c00d0e9dd2cbcf0c2ed7a7f5ba06c448a979c9a69bfaf7cbdb06680654075",
+   "block": 528092682,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0x7ec03807b69eb2677780bc6a2f6e8fe9f569b4b0",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 761693,
+   "gasPriceGwei": 0.03,
+   "gasUsd": 0.03783964,
+   "keptUsd": 0.15587478,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x42cab87d6d8d3fe0480eb4905bded0797b9cba8f56ea6e342475345ea9ea70a8",
+   "block": 528092921,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0x845b993e92f823bb9e3b44975e101313f000bf18",
+   "ok": true,
+   "legs": 4,
+   "venues": [
+    "uniswap_v3",
+    "sushi_v2",
+    "Balancer pool"
+   ],
+   "assets": [],
+   "gas": 368300,
+   "gasPriceGwei": 0.02001754,
+   "gasUsd": 0.01220838,
+   "keptUsd": null,
+   "keptUsdPartial": 0.000003
+  },
+  {
+   "tx": "0xf90f2374f64a8c8b6b6c3aa9cdb3b6a1428614b8623120b3e51d1594305e9287",
+   "block": 528093145,
+   "source": "own capital",
+   "contract": "0x9dda6ef3d919c9bc8885d5560999a3640431e8e6",
+   "receiver": "0x9dda6ef3d919c9bc8885d5560999a3640431e8e6",
+   "sender": "0x791327e40bdd5d449866131a5f375dec0be0667c",
+   "ok": true,
+   "legs": 4,
+   "venues": [
+    "pancake_v3",
+    "uniswap_v3",
+    "unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b"
+   ],
+   "assets": [],
+   "gas": 717691,
+   "gasPriceGwei": 0.020000001,
+   "gasUsd": 0.02376913,
+   "keptUsd": 669.50684085,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x4017d1ec899b8ee2182d2e983ecaec9309e7c8e9981b376d4cd79d2e3664306a",
+   "block": 528094427,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0xeb8e42fb44c34cc05b58ef5f52c77133253d06ce",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 247836,
+   "gasPriceGwei": 0.030018,
+   "gasUsd": 0.01231946,
+   "keptUsd": 0.08714818,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xc76e215dda8ac1ab49e622c5d618cd563ac05341a7764e54cac85ddf62eb6ed4",
+   "block": 528094428,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0xc3e4e910d41d61d84747e376fb862cff3e97bd7d",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 706004,
+   "gasPriceGwei": 0.030064,
+   "gasUsd": 0.03514792,
+   "keptUsd": 0.07612819,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x7a218a747d786838a79eaef69ac8a8473926cdc0953b384bf1619fc07c5e42d2",
+   "block": 528094765,
+   "source": "own capital",
+   "contract": "0xca205425e7e166ce55b34a30f5e1464fc94dff55",
+   "receiver": "0xca205425e7e166ce55b34a30f5e1464fc94dff55",
+   "sender": "0x0b0312900af831f8edd9f0445f9ade412d19356e",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "sushi_v2",
+    "unknown factory 0x1486397B3C0e6fEB8c483faD2F03E8c404cAEDe7"
+   ],
+   "assets": [],
+   "gas": 162588,
+   "gasPriceGwei": 0.020113529,
+   "gasUsd": 0.0054153,
+   "keptUsd": 0.005654,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xa648f3e907da4ba94da2e558c539f1ecfc6fe49950a89280669e1e9a402ef310",
+   "block": 528094964,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0xcc03d638aaa89949b16688aa9b652533b00b155c",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "sushi_v2",
+    "unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3",
+    "unknown factory 0x8F086a081621bbc13B6d02A9e1123212CF07fdf8"
+   ],
+   "assets": [],
+   "gas": 241435,
+   "gasPriceGwei": 0.020026635,
+   "gasUsd": 0.0080067,
+   "keptUsd": 0.00847325,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x63c9368580ab2c4fbc2fc828147b5d9db0c5319e8d32b6ecfa9c72b7cc97c083",
+   "block": 528095017,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0x5e4a575a7d5f10269a0a8625905262e23069257b",
+   "ok": true,
+   "legs": 5,
+   "venues": [
+    "unknown factory 0x015e379Ce0Ff195228b3A9eBDFA13F9afC155Dd7",
+    "uniswap_v3",
+    "Balancer pool"
+   ],
+   "assets": [],
+   "gas": 520632,
+   "gasPriceGwei": 0.020069396,
+   "gasUsd": 0.01730258,
+   "keptUsd": null,
+   "keptUsdPartial": 0.01806523
+  },
+  {
+   "tx": "0x9a202df2e6e195ce02d415d87b76e4723c1dd9eeb49292f16a3255ba11b9ff0d",
+   "block": 528095219,
+   "source": "own capital",
+   "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "sender": "0xbcb6bd6e058d883c90a86dce9b94617b8ffc6cee",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 1107383,
+   "gasPriceGwei": 0.030303548,
+   "gasUsd": 0.05556958,
+   "keptUsd": 0.05574504,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xa4842114359547c03f5c9dbd6dc42c2e0cf8550bac582ca5ce56f7e2548c69d2",
+   "block": 528095237,
+   "source": "own capital",
+   "contract": "0x0b194e7e5c21c562775954489ee19aec29319e2a",
+   "receiver": "0x0b194e7e5c21c562775954489ee19aec29319e2a",
+   "sender": "0xd399fb541093789af17e089a5fc26ac7be7aa564",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "uniswap_v3",
+    "pancake_v3"
+   ],
+   "assets": [],
+   "gas": 477479,
+   "gasPriceGwei": 0.021970341,
+   "gasUsd": 0.01737148,
+   "keptUsd": 0.01826213,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x47793a09f8ce53c1897957b48d1cf7f3a908f2b9a5da3b8ef2949a7c9b7d1b9e",
+   "block": 528095245,
+   "source": "own capital",
+   "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "sender": "0xc6aa7357470f0114c121ff0a98756b65588584a2",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 930060,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.03080255,
+   "keptUsd": 0.0393345,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x6719879a396cce94d005e14a88e87594be0ffc0a7557444c31d9e99a3531780c",
+   "block": 528095259,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0x845b993e92f823bb9e3b44975e101313f000bf18",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 389650,
+   "gasPriceGwei": 0.020123908,
+   "gasUsd": 0.01298472,
+   "keptUsd": 0.01498538,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x90adaa3c77c86dc57e8703a77ae90506b3afacaac68ab807fcfdd681ee38c446",
+   "block": 528095260,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0x3cb241b9a17387df4dbcb9fc34f9547ccf72a477",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "uniswap_v2"
+   ],
+   "assets": [],
+   "gas": 668175,
+   "gasPriceGwei": 0.034999999,
+   "gasUsd": 0.03872612,
+   "keptUsd": 0.09800228,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xc07db3101cffe2b7073e7194c1e73bbe964496b47e42ecf9cc2d6f7472faae27",
+   "block": 528095897,
+   "source": "own capital",
+   "contract": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "receiver": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "sender": "0xe4a78b41436531217cfa6d61f6185e258c1ffa4a",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "uniswap_v3",
+    "algebra_v1"
+   ],
+   "assets": [],
+   "gas": 1362100,
+   "gasPriceGwei": 0.0222552,
+   "gasUsd": 0.05019798,
+   "keptUsd": 0.01127881,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xe98393261995ec0f96adef7e3febb0b302ecf2b50e59c0077b3e0cf5a7c25d8f",
+   "block": 528096216,
+   "source": "own capital",
+   "contract": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "receiver": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "sender": "0xe4a78b41436531217cfa6d61f6185e258c1ffa4a",
+   "ok": true,
+   "legs": 6,
+   "venues": [
+    "uniswap_v3",
+    "unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+    "unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+    "pancake_v3"
+   ],
+   "assets": [],
+   "gas": 1466621,
+   "gasPriceGwei": 0.0220176,
+   "gasUsd": 0.05347289,
+   "keptUsd": 0.00382965,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x8d15ab14b5c8e7637059d63fbb0f9eed36f1e5437f1fbb944dba6ddda8b0aab5",
+   "block": 528096342,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0xcc03d638aaa89949b16688aa9b652533b00b155c",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "sushi_v3",
+    "curve_stable",
+    "Balancer pool"
+   ],
+   "assets": [],
+   "gas": 620496,
+   "gasPriceGwei": 0.021733717,
+   "gasUsd": 0.02233154,
+   "keptUsd": 0.0411474,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x95502d3c3fdf6b384511df2e7a81fdc9686a625e904edb7d3edb8c6f0901d180",
+   "block": 528096378,
+   "source": "own capital",
+   "contract": "0xc36442b4a4522e871399cd717abdd847ab11fe88",
+   "receiver": "0xc36442b4a4522e871399cd717abdd847ab11fe88",
+   "sender": "0x71eec51752e04b7d6cf56bf94041c66c65bff2f3",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 1760593,
+   "gasPriceGwei": 0.020002,
+   "gasUsd": 0.05831472,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x9579093ac11fd056ac41037cc162acab837b119739bfaa50eb86060b87cec0cf",
+   "block": 528096544,
+   "source": "own capital",
+   "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "sender": "0x871883e7dac81a9e9a3a59184c7531dbb933b336",
+   "ok": true,
+   "legs": 4,
+   "venues": [
+    "camelot_v2",
+    "pancake_v3"
+   ],
+   "assets": [],
+   "gas": 344046,
+   "gasPriceGwei": 0.023383268,
+   "gasUsd": 0.01332194,
+   "keptUsd": 0.01594088,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x4d04619eca229712a45e35ac4ac4f27a70492b1796085b984aed5e06c796d7b1",
+   "block": 528096549,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0xf352261836a9b70247697818335fe502ea41174b",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "uniswap_v3",
+    "pancake_v3",
+    "Curve (crypto)"
+   ],
+   "assets": [],
+   "gas": 724091,
+   "gasPriceGwei": 0.025142384,
+   "gasUsd": 0.03014709,
+   "keptUsd": 0.04977704,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xda7d7e5a341c999afae753a5d53831f7e9393a6f27502dff5aea79c136694744",
+   "block": 528097024,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0xd0867b40d11d085cb7373ed126d9365b1e29e1ec",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3",
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 400030,
+   "gasPriceGwei": 0.035019999,
+   "gasUsd": 0.02319821,
+   "keptUsd": 0.11256615,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xedd87fea22d5d939d8e2742ae715662abd6965e0e6ab1d6c30ef1b813076b98f",
+   "block": 528097025,
+   "source": "own capital",
+   "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "sender": "0xfabaff9dea8ac8d352baa986a90996d6119ef5f8",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 417469,
+   "gasPriceGwei": 0.101649293,
+   "gasUsd": 0.07027071,
+   "keptUsd": 0.09825643,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xc5bdc969dfab9a9e931919c45e5123584146ff636e71626c9b385715d0c396c7",
+   "block": 528097025,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0x100ca0e5931d3403b7815e4f3a60d6092759d9c0",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 714527,
+   "gasPriceGwei": 0.03,
+   "gasUsd": 0.03549651,
+   "keptUsd": 0.2720161,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x1e0662b6ce35662ff3a44f0233a2ef6e163e1acc282bdb8b5feffd95e54c7275",
+   "block": 528097112,
+   "source": "own capital",
+   "contract": "0xf49f7bb6f4f50d272a0914a671895c4384696e5a",
+   "receiver": "0xf49f7bb6f4f50d272a0914a671895c4384696e5a",
+   "sender": "0x94c8702a7b3dcbb097c71cf5e5e39dcbe7eee72c",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0x359F20Ad0F42D75a5077e65F30274cABe6f4F01a"
+   ],
+   "assets": [],
+   "gas": 1495589,
+   "gasPriceGwei": 0.020002001,
+   "gasUsd": 0.0495372,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0xabb432ddaf9e88e79df175a23a5966de80273b696c76071e0e646b4ec9afc492",
+   "block": 528097183,
+   "source": "own capital",
+   "contract": "0x953c1ba7029c92741a1739dcd18a8a462109b618",
+   "receiver": "0x953c1ba7029c92741a1739dcd18a8a462109b618",
+   "sender": "0x953c1ba7029c92741a1739dcd18a8a462109b618",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 1689129,
+   "gasPriceGwei": 0.020002,
+   "gasUsd": 0.05594767,
+   "keptUsd": 2.45656123,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xbb7e3ed10552a9e139c88b67cd2b83c9acc0789132cf7664870fb2c97390eeb5",
+   "block": 528097408,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0x545ad404d7e4f4d047a0dccdd9b7f77bc93f4bdf",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 241775,
+   "gasPriceGwei": 0.035053999,
+   "gasUsd": 0.01403442,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x826608b686bda5fceefec19d0a2cd6f00575fa15f34ec7d6e2c1f14de761755e",
+   "block": 528097858,
+   "source": "own capital",
+   "contract": "0x74e6afef5705beb126c6d3bf46f8fad8f3e07825",
+   "receiver": "0x74e6afef5705beb126c6d3bf46f8fad8f3e07825",
+   "sender": "0x830bd766d283a073fad76b3fcf1cb12f557fcf6a",
+   "ok": true,
+   "legs": 4,
+   "venues": [
+    "uniswap_v3",
+    "algebra_v1",
+    "unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b"
+   ],
+   "assets": [],
+   "gas": 1155970,
+   "gasPriceGwei": 0.0243264,
+   "gasUsd": 0.04656613,
+   "keptUsd": 931.30879427,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x20ac51f3d9b96ff0d67709c416c92544c55bf716c7012aee7ea3d2ab68993291",
+   "block": 528098041,
+   "source": "own capital",
+   "contract": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "receiver": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "sender": "0xe4a78b41436531217cfa6d61f6185e258c1ffa4a",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "algebra_v1",
+    "Curve (crypto)",
+    "Balancer pool"
+   ],
+   "assets": [],
+   "gas": 1311959,
+   "gasPriceGwei": 0.0220022,
+   "gasUsd": 0.04780047,
+   "keptUsd": 0.0026384,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x5eaf7f8be1644c8bdfde87f2080344d40aaf491fdcb67c5ff0b7f0cb66e6d844",
+   "block": 528098076,
+   "source": "own capital",
+   "contract": "0xfe6508f0015c778bdcc1fb5465ba5ebe224c9912",
+   "receiver": "0xfe6508f0015c778bdcc1fb5465ba5ebe224c9912",
+   "sender": "0x2d39bb3abd0bcefcec3c5dc0d8febc80307f5e63",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3"
+   ],
+   "assets": [],
+   "gas": 247133,
+   "gasPriceGwei": 0.020118,
+   "gasUsd": 0.00823306,
+   "keptUsd": 0.35093267,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x397f3a61ee7a6d3165ca02eef39c628ee19fc9b08939434710ccd81592e76ce1",
+   "block": 528098220,
+   "source": "own capital",
+   "contract": "0x455d4006ae3fc0dce12561a21a6c8d1a2d373b3f",
+   "receiver": "0x455d4006ae3fc0dce12561a21a6c8d1a2d373b3f",
+   "sender": "0xa41ba195a6065e29f8f30646eee8212471a6869f",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 646319,
+   "gasPriceGwei": 0.021004,
+   "gasUsd": 0.02247991,
+   "keptUsd": 0.05967069,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xd9bc01615f6a8a18fa2384f4c5abd4b2f4cdfd14a40838336a5962a70ad0fb61",
+   "block": 528098471,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0x8c8778d11a745d14142273ac49221ff4e514094e",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3"
+   ],
+   "assets": [],
+   "gas": 278974,
+   "gasPriceGwei": 0.034999999,
+   "gasUsd": 0.01616879,
+   "keptUsd": 0.04055106,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x8046494392ad0678a6927b65fac8a22dcd046bca91e6165de110ab83005c7d2c",
+   "block": 528098673,
+   "source": "own capital",
+   "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "sender": "0x5b17d24e50261dec3097c40b7970dc1a6c48c199",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 946027,
+   "gasPriceGwei": 0.029882158,
+   "gasUsd": 0.04681244,
+   "keptUsd": 0.04899269,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x076003883a8d5d695a48a6c898987d43c5b9bdb23724e1849d529f800693b1e8",
+   "block": 528098797,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0xd0867b40d11d085cb7373ed126d9365b1e29e1ec",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 239831,
+   "gasPriceGwei": 0.035097999,
+   "gasUsd": 0.01393905,
+   "keptUsd": 0.05540217,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xb30d42c6918a4e72dfbe753d3d9e419574f0d4f8e0ef078e270aa98bb678361a",
+   "block": 528098941,
+   "source": "own capital",
+   "contract": "0xc36442b4a4522e871399cd717abdd847ab11fe88",
+   "receiver": "0xc36442b4a4522e871399cd717abdd847ab11fe88",
+   "sender": "0xe25d9fbe91e9e87d821ed0e3f6af6fe5a9a58b56",
+   "ok": true,
+   "legs": 4,
+   "venues": [
+    "pancake_v3",
+    "uniswap_v3",
+    "unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b"
+   ],
+   "assets": [],
+   "gas": 1685885,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.05583464,
+   "keptUsd": 111.39796572,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x0692db50fd56b07ccbf517e1e264cbc0db7a52de136f7a30a0ed3a3e115c2267",
+   "block": 528099342,
+   "source": "own capital",
+   "contract": "0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae",
+   "receiver": "0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae",
+   "sender": "0xb843de66d048e87d986c6dda826a79e9a724d894",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 569717,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.01886839,
+   "keptUsd": 52.98861336,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xd6f39a7f06252224a7804b3cd63da1062d6311fb0ecc07bd8315ac0d50302171",
+   "block": 528099492,
+   "source": "own capital",
+   "contract": "0xc36442b4a4522e871399cd717abdd847ab11fe88",
+   "receiver": "0xc36442b4a4522e871399cd717abdd847ab11fe88",
+   "sender": "0xf25a65624534186a21db6f2fb9b5721db407297d",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 786280,
+   "gasPriceGwei": 0.024,
+   "gasUsd": 0.03124886,
+   "keptUsd": 0.04676491,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x05f512d89c5ce1b932c8bb10218259dfa5661a7d29ec2e82ffb1871bb49afedd",
+   "block": 528099744,
+   "source": "own capital",
+   "contract": "0x7efc5e7f2632dd72722cd9d752ccae78185def8f",
+   "receiver": "0x7efc5e7f2632dd72722cd9d752ccae78185def8f",
+   "sender": "0xa5f47eb2ca7043e491bf63ef883ae7fe13b17f58",
+   "ok": true,
+   "legs": 5,
+   "venues": [
+    "uniswap_v3",
+    "uniswap_v2"
+   ],
+   "assets": [],
+   "gas": 612245,
+   "gasPriceGwei": 0.0301,
+   "gasUsd": 0.03051669,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x1e957f2bb227f564685a5d0618f9fc2635ef889b1fc05368f3cbc787b93b6230",
+   "block": 528099745,
+   "source": "own capital",
+   "contract": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "receiver": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "sender": "0x4cdba844ceb949567ea18b9ef185515fa626c69d",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "algebra_v1",
+    "pancake_v3",
+    "unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8"
+   ],
+   "assets": [],
+   "gas": 750105,
+   "gasPriceGwei": 0.030022,
+   "gasUsd": 0.03729129,
+   "keptUsd": 0.01290985,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x8d775e1a04bd2a4cb21cb2b04fa91eff4a169ac1a67b5fec551610535d0e65e0",
+   "block": 528100385,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0x4140e9e8d5ac00918932dba07ae15480f97fa850",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 694001,
+   "gasPriceGwei": 0.035103999,
+   "gasUsd": 0.04034247,
+   "keptUsd": 0.10498268,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x4c13de08f28c9d6ef098c84497aea99c63881910b7736306719d0e21ee1374a7",
+   "block": 528100453,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0x4140e9e8d5ac00918932dba07ae15480f97fa850",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 652893,
+   "gasPriceGwei": 0.034999999,
+   "gasUsd": 0.03784041,
+   "keptUsd": 0.13101292,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xb6d67002cb48c3e999dd013505df2008318a4497d99a04bb7029ad1bca2a744d",
+   "block": 528100454,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0x845b993e92f823bb9e3b44975e101313f000bf18",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "curve_stable"
+   ],
+   "assets": [],
+   "gas": 442056,
+   "gasPriceGwei": 0.031872057,
+   "gasUsd": 0.02333099,
+   "keptUsd": null,
+   "keptUsdPartial": 0.023769850000000002
+  },
+  {
+   "tx": "0x80d32f44ec1c5e6f2e10e9f8b67425fc953d429500d1eb99fc4dc9e2cb300ab7",
+   "block": 528100548,
+   "source": "own capital",
+   "contract": "0x1c04808ee9d755f7b3b2d7fe7933f4aec8d8ee0e",
+   "receiver": "0x1c04808ee9d755f7b3b2d7fe7933f4aec8d8ee0e",
+   "sender": "0x1483d1d17da70152ee75bad118d529d479985c4d",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 997301,
+   "gasPriceGwei": 0.02,
+   "gasUsd": 0.0330295,
+   "keptUsd": 0.03910952,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xc6a5ad3c5b1a6aba62b3960392fd702c92b19c36577b52ebe36702fd792b8037",
+   "block": 528100803,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0x8b0b75457eaf32e2c98ce477edc04640a6e17064",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3"
+   ],
+   "assets": [],
+   "gas": 320656,
+   "gasPriceGwei": 0.034999999,
+   "gasUsd": 0.01858459,
+   "keptUsd": 0.04591812,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xba24691103b8112976f0088dc77e23ab30411863bb70c98de7d4e6ccbb856c2a",
+   "block": 528100872,
+   "source": "own capital",
+   "contract": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "receiver": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "sender": "0x4cdba844ceb949567ea18b9ef185515fa626c69d",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3",
+    "unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8"
+   ],
+   "assets": [],
+   "gas": 460286,
+   "gasPriceGwei": 0.030002,
+   "gasUsd": 0.02286776,
+   "keptUsd": 0.49567789,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xfb4cde0277c2a1236350555c15c913978520b7ed842eb59943f60e6ac72b8854",
+   "block": 528100987,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0x8b0b75457eaf32e2c98ce477edc04640a6e17064",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 495979,
+   "gasPriceGwei": 0.035023999,
+   "gasUsd": 0.02876569,
+   "keptUsd": 0.08468017,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x3e793bbd719ab0b23f4cd899d3020de95e675758da92bfb9e63d3669093f0202",
+   "block": 528101000,
+   "source": "own capital",
+   "contract": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "receiver": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "sender": "0x4cdba844ceb949567ea18b9ef185515fa626c69d",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3",
+    "pancake_v3"
+   ],
+   "assets": [],
+   "gas": 638370,
+   "gasPriceGwei": 0.030072,
+   "gasUsd": 0.03178927,
+   "keptUsd": 0.00704357,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xcc5a5100037bfd16bb4aaad92ca3e9fcc0565451e1af9bde9fdcf21c922536f1",
+   "block": 528101009,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0xcd4e58c2935449ce46b1b7b17425afad88a66c1a",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 262901,
+   "gasPriceGwei": 0.034999999,
+   "gasUsd": 0.01523723,
+   "keptUsd": 0.04234008,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x32652fd1cd4d6e946c6a07d26cf8e9afabed1358621f20eb0ee0b7d7f5945907",
+   "block": 528101013,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0xcd4e58c2935449ce46b1b7b17425afad88a66c1a",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 254063,
+   "gasPriceGwei": 0.034999999,
+   "gasUsd": 0.01472499,
+   "keptUsd": 0.03995472,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x5f068f3ece48bb5fff7dd7e9cebf86d9a4db34368f827c7266cbd708be853ed6",
+   "block": 528101277,
+   "source": "own capital",
+   "contract": "0xfc9cac67e02db61b6d5a36f2e00941a2f40970d4",
+   "receiver": "0xfc9cac67e02db61b6d5a36f2e00941a2f40970d4",
+   "sender": "0x99999bc829ac80fe1753e683a33d012867f1c03d",
+   "ok": true,
+   "legs": 7,
+   "venues": [
+    "uniswap_v2",
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 2462640,
+   "gasPriceGwei": 0.02060412,
+   "gasUsd": 0.0840235,
+   "keptUsd": 0.13273814,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x9b1131f0248c004b9d4f1cd5617347d0c0c976b1dc2d149a27ece68addd561df",
+   "block": 528101464,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0xcd4e58c2935449ce46b1b7b17425afad88a66c1a",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 304231,
+   "gasPriceGwei": 0.035003999,
+   "gasUsd": 0.01763465,
+   "keptUsd": 0.04949615,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xf405a1bf2925f34a91561cec988aa28b1e647454a75b97bda0e06e18a9f5c32b",
+   "block": 528101630,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0xb093bfe907d94e8624ce919ac3875c67c464286d",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "curve_stable"
+   ],
+   "assets": [],
+   "gas": 690897,
+   "gasPriceGwei": 0.02017815,
+   "gasUsd": 0.02308556,
+   "keptUsd": null,
+   "keptUsdPartial": 0.025336630000000002
+  },
+  {
+   "tx": "0xfea1ce585ae1669194eb28cfef4935f93d99220ae04bd0acf741e491943034fd",
+   "block": 528101676,
+   "source": "own capital",
+   "contract": "0x6569127598a37ec37873bdd45d3e4e702a8889ee",
+   "receiver": "0x6569127598a37ec37873bdd45d3e4e702a8889ee",
+   "sender": "0x91276d7852de300906bc0a4dfbee2e56013f0395",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 894083,
+   "gasPriceGwei": 0.020006,
+   "gasUsd": 0.02961992,
+   "keptUsd": 4.15541082,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x10cac8d8a08353b74896943226442fbbc9276b3461bcf93394a433af7b2c4909",
+   "block": 528101797,
+   "source": "own capital",
+   "contract": "0x0729e2a4716d9f7dd17858d5d504426d228697f7",
+   "receiver": "0x0729e2a4716d9f7dd17858d5d504426d228697f7",
+   "sender": "0x36642ca394c595d5fbdb1c55e5de5c58ba3e7d97",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3",
+    "unknown factory 0xCb85E1222f715a81b8edaeB73b28182fa37cffA8"
+   ],
+   "assets": [],
+   "gas": 347193,
+   "gasPriceGwei": 0.020046,
+   "gasUsd": 0.01152509,
+   "keptUsd": 0.90758529,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x8df8986b8b46c860ac15f6fc916771ec19a216a66c346d0e120478c1cadb68ed",
+   "block": 528102190,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0x5c1279aff46a022e561b8cb78db295c611c85cfe",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3",
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 442140,
+   "gasPriceGwei": 0.035019999,
+   "gasUsd": 0.02564021,
+   "keptUsd": 0.01908285,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x6d58dfab7cafb1f10f427b4cd4b9bb663ee4d5a0f30d64a3f54a3f9499a715b0",
+   "block": 528102229,
+   "source": "own capital",
+   "contract": "0x0a6414d8acea7f5a6028d5331f2f5436ed7ca53f",
+   "receiver": "0x0a6414d8acea7f5a6028d5331f2f5436ed7ca53f",
+   "sender": "0x03d9964f4d93a24b58c0fc3a8df3474b59ba8557",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 1066631,
+   "gasPriceGwei": 0.0250075,
+   "gasUsd": 0.04417029,
+   "keptUsd": 0.00004957,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x304cdd8995eb2a79606b417930bd197dce376ac30a5732e8d9b67412e561ee84",
+   "block": 528102322,
+   "source": "own capital",
+   "contract": "0xec1fa101e9db63dd80d490691f15602a2e3aaab7",
+   "receiver": "0xec1fa101e9db63dd80d490691f15602a2e3aaab7",
+   "sender": "0x03d9964f4d93a24b58c0fc3a8df3474b59ba8557",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 1291485,
+   "gasPriceGwei": 0.025025,
+   "gasUsd": 0.05351915,
+   "keptUsd": null,
+   "keptUsdPartial": 0.00022121
+  },
+  {
+   "tx": "0xbf02374960fdcad0584fadb4af93ab393e9d472d611cf7192e7bf21741b3f9c2",
+   "block": 528102434,
+   "source": "own capital",
+   "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "sender": "0x9d2eddf02cb8d3b1eada794057a524e0ea2fdd19",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 277118,
+   "gasPriceGwei": 0.223688676,
+   "gasUsd": 0.10264895,
+   "keptUsd": 0.11332968,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xcb027f196a777258dd9b41d9e856d2814f9de9092c8e1b1788eb57f242e03ae4",
+   "block": 528102449,
+   "source": "own capital",
+   "contract": "0x0000000000001ff3684f28c67538d4d072c22734",
+   "receiver": "0x0000000000001ff3684f28c67538d4d072c22734",
+   "sender": "0x4377df1967c1ce84fd40231f27b25e322171071f",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "curve_stable"
+   ],
+   "assets": [],
+   "gas": 621522,
+   "gasPriceGwei": 0.020048,
+   "gasUsd": 0.02063352,
+   "keptUsd": 128.89341806,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x2f71f2ee530f077e2c53490a37927afe8d39c64f61efc16e289156dde0809018",
+   "block": 528102467,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0xb093bfe907d94e8624ce919ac3875c67c464286d",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3",
+    "unknown factory 0x824E9C1C1E94454b0128F271a75d819596C5a2A4"
+   ],
+   "assets": [],
+   "gas": 378238,
+   "gasPriceGwei": 0.020218572,
+   "gasUsd": 0.01266372,
+   "keptUsd": null,
+   "keptUsdPartial": 0.019516910000000002
+  },
+  {
+   "tx": "0xa831787aa44666da19846a354ee28519e1d94949aedc7b78c3091a50526d8f91",
+   "block": 528102551,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0x3cb241b9a17387df4dbcb9fc34f9547ccf72a477",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 520293,
+   "gasPriceGwei": 0.035427999,
+   "gasUsd": 0.03052392,
+   "keptUsd": 0.01702279,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x7c39439e532f478226aa11bc94a533917b1ececd69c4058249bf09adc9ac1a0e",
+   "block": 528102565,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0xce70133ea724609264bd335453e7bd295abf5580",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3",
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 492034,
+   "gasPriceGwei": 0.034999999,
+   "gasUsd": 0.02851733,
+   "keptUsd": 0.03637669,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x31a31965d4ad40c76898a6238c26426caf016ecc92a3ed2d9876306ef18dcb0e",
+   "block": 528102565,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0xce70133ea724609264bd335453e7bd295abf5580",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3",
+    "algebra_v1"
+   ],
+   "assets": [],
+   "gas": 404300,
+   "gasPriceGwei": 0.034999999,
+   "gasUsd": 0.02343244,
+   "keptUsd": 0.00178901,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x7f0eca51acb4c665032c904476cfa176da162f8cdb27c112e499495d94f0225c",
+   "block": 528102588,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0xcc03d638aaa89949b16688aa9b652533b00b155c",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "curve_stable"
+   ],
+   "assets": [],
+   "gas": 742138,
+   "gasPriceGwei": 0.020079429,
+   "gasUsd": 0.0246764,
+   "keptUsd": null,
+   "keptUsdPartial": 0.02854518
+  },
+  {
+   "tx": "0x55da2f79cebcabc37eb38167cc0fd43458cade75c5c8885959390f53f16b92b5",
+   "block": 528102603,
+   "source": "own capital",
+   "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "sender": "0x8107aa0c3dc8bacdeeaca66f73451e7b05a62b90",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 939454,
+   "gasPriceGwei": 0.037678097,
+   "gasUsd": 0.0586152,
+   "keptUsd": 0.06074586,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xe982feb7d32e1a439bc2804bf6b14774f13401aab13995f3fcc5d8c48ca59cc2",
+   "block": 528102636,
+   "source": "own capital",
+   "contract": "0x5d0acd0864ad07ba4e1e0474ae69da87482e14a9",
+   "receiver": "0x5d0acd0864ad07ba4e1e0474ae69da87482e14a9",
+   "sender": "0x9416d72257d80b0736d570d4df54963f10d3d6c3",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 2221254,
+   "gasPriceGwei": 0.020272,
+   "gasUsd": 0.07456596,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x97b3210d8b011fbd66505a762d2ea3d233d9c92e4338ce1da219bc4cedd22bbe",
+   "block": 528102640,
+   "source": "own capital",
+   "contract": "0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae",
+   "receiver": "0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae",
+   "sender": "0x98bc2a1680a4441749bb1d35a69ac148904e4a87",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 952729,
+   "gasPriceGwei": 0.022007809,
+   "gasUsd": 0.03472098,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x307fcccd7fa953579060ec6e714c7918f0ba9333474cfed2c4f8d103fc62794a",
+   "block": 528102640,
+   "source": "own capital",
+   "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "sender": "0x0ad200f69f3df68bc1dc85a100f995498c3ce3c4",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v2",
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 165229,
+   "gasPriceGwei": 0.445642675,
+   "gasUsd": 0.12193232,
+   "keptUsd": 0.14069973,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x34f4379153efb3706493efb8add1ebac65bd54a4ed0ec268e2a385284bef20c7",
+   "block": 528102689,
+   "source": "own capital",
+   "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "sender": "0x546f609695a0f4e46eb666decc38e8ccd85a1c2b",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 288516,
+   "gasPriceGwei": 0.454999813,
+   "gasUsd": 0.21738367,
+   "keptUsd": 0.23556698,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x78bf614091d8f4557009f4508804278b82cf0c73048e956b0bdcd32a8898e69b",
+   "block": 528102691,
+   "source": "own capital",
+   "contract": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "receiver": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+   "sender": "0xf352261836a9b70247697818335fe502ea41174b",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "Balancer pool",
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 407578,
+   "gasPriceGwei": 0.020162637,
+   "gasUsd": 0.01360829,
+   "keptUsd": null,
+   "keptUsdPartial": 0.019083179999999998
+  },
+  {
+   "tx": "0x5038d4d7a5d855ada73543259c145e92e5913a263a83fe1b52a2d8297f446591",
+   "block": 528102895,
+   "source": "own capital",
+   "contract": "0x09f94b5fc68e227c323a6fbae3bd98c97fd8c849",
+   "receiver": "0x09f94b5fc68e227c323a6fbae3bd98c97fd8c849",
+   "sender": "0xfe34d5605f3f689ce1913bc1d15c69789a2efd95",
+   "ok": true,
+   "legs": 3,
+   "venues": [
+    "pancake_v3",
+    "camelot_v2"
+   ],
+   "assets": [],
+   "gas": 584113,
+   "gasPriceGwei": 0.024,
+   "gasUsd": 0.02321421,
+   "keptUsd": null,
+   "keptUsdPartial": 0
+  },
+  {
+   "tx": "0x5399d60d0ebd9d7f8e33dfc5ac1ec1a1feddb29201e9d93051bfe3392f6109f6",
+   "block": 528103124,
+   "source": "own capital",
+   "contract": "0x2d01411773c8c24805306e89a41f7855c3c4fe65",
+   "receiver": "0x2d01411773c8c24805306e89a41f7855c3c4fe65",
+   "sender": "0x38937bd69d75a6d7d7bed8d0a30c921ab255dad2",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 278391,
+   "gasPriceGwei": 0.04008,
+   "gasUsd": 0.01847688,
+   "keptUsd": 0.57281779,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x2107c53eabd77d0400534c1101d1f282c46058ddecd89ad5b839af916bf3edc1",
+   "block": 528103209,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0x8b0b75457eaf32e2c98ce477edc04640a6e17064",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3"
+   ],
+   "assets": [],
+   "gas": 279405,
+   "gasPriceGwei": 0.035005999,
+   "gasUsd": 0.01619654,
+   "keptUsd": 0.03995472,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0x92f27367d5e3f1f638f96093368cee7bcddcaca5250f9095ec07afa8802de4ce",
+   "block": 528103360,
+   "source": "own capital",
+   "contract": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "receiver": "0x32a4e6384c44687f9061977c662949779a39e802",
+   "sender": "0xdb659aac347be6b1e54ba75db979d56d1c6b4d94",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "uniswap_v3"
+   ],
+   "assets": [],
+   "gas": 243520,
+   "gasPriceGwei": 0.035075999,
+   "gasUsd": 0.01414459,
+   "keptUsd": 0.04055106,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xb83932f9026ebab9a5270fc3713a49a2d6c7ede1366ba41ade82afa479dbcbce",
+   "block": 528103599,
+   "source": "own capital",
+   "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+   "sender": "0xbcb6bd6e058d883c90a86dce9b94617b8ffc6cee",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a"
+   ],
+   "assets": [],
+   "gas": 511974,
+   "gasPriceGwei": 0.070290234,
+   "gasUsd": 0.0595921,
+   "keptUsd": 0.0648473,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xd3a42eea3813a3c1e51d10f902ffbc255f59a1aef1570038eca67190c78fc843",
+   "block": 528103607,
+   "source": "own capital",
+   "contract": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "receiver": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+   "sender": "0xe4a78b41436531217cfa6d61f6185e258c1ffa4a",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "curve_stable"
+   ],
+   "assets": [],
+   "gas": 1477266,
+   "gasPriceGwei": 0.0220242,
+   "gasUsd": 0.05387715,
+   "keptUsd": 0.01339696,
+   "keptUsdPartial": null
+  },
+  {
+   "tx": "0xc16cb01608d356855169e14ec71d46196d4132ae6524026a2e8a0ab44e9ec9c6",
+   "block": 528103678,
+   "source": "own capital",
+   "contract": "0x09f94b5fc68e227c323a6fbae3bd98c97fd8c849",
+   "receiver": "0x09f94b5fc68e227c323a6fbae3bd98c97fd8c849",
+   "sender": "0x5ddb4a070086a4a37508e9d0240de2beb65960f5",
+   "ok": true,
+   "legs": 2,
+   "venues": [
+    "pancake_v3",
+    "unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b"
+   ],
+   "assets": [],
+   "gas": 398003,
+   "gasPriceGwei": 0.022508618,
+   "gasUsd": 0.01483477,
+   "keptUsd": 1.65070322,
+   "keptUsdPartial": null
+  }
+ ],
+ "reportLines": [
+  "CHAIN SIGNALS: 199 flash-loan trades studied · 72 won (36.2%) · 0% reverted · winners kept $0.04 median, $0.00 lowest",
+  "  winners' gas: 511974 units median (p90 997301) at 0.023480697 gwei (p90 0.035103999)",
+  "  exploit · lenders: own capital (62/91 won, $0.03 median), balancer_v2+own capital (3/7 won, $0.13 median) · legs: 4 (4/6 won, $669.48 median), 2 (48/79 won, $0.03 median), 3 (11/19 won, $0.01 median) · venues: uniswap_v3 (43/94 won, $0.04 median), unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b (4/6 won, $669.48 median), pancake_v3 (22/44 won, $0.03 median)",
+  "  exploit · venue pairs: uniswap_v3 + unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b (3/4 won, $669.48 median), pancake_v3 + uniswap_v3 (10/15 won, $0.03 median) · tokens: wstETH (1/3 won, $0.03 median)",
+  "  leaders: 0xc36442b4a4522e871399cd717abdd847ab11fe88 (2/3 won, $111.34 median), 0x32a4e6384c44687f9061977c662949779a39e802 (20/24 won, $0.04 median), 0xede356e2cd283f14502a12508b2ad396b7e6fcfb (7/18 won, $0.05 median) · venues to add: 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b (4 wins), 0xCb85E1222f715a81b8edaeB73b28182fa37cffA8 (1 wins), 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a (16 wins)",
+  "  avoid: lender aave_v3 (0% reverted), lender aave_v3+own capital (0% reverted), legs 0 (0% reverted), asset WETH (0% reverted)"
+ ]
+}

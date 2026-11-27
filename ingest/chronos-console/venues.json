@@ -80,6 +80,44 @@
       "source": "Verified on Arbitrum One 2026-11-27: factory source is AlgebraFactory (Etherscan chain 42161); factory.poolByPair(WETH, USDC) returns this pool (the pool itself exposes no token getters on this Algebra version, so the factory mapping is the proof); liquidity is non-zero. No verified Algebra quoter exists, so quote-only: priced for indicators, never quoted or approved — exactly like camelot_v2"
     },
     {
+      "id": "dromos_v3",
+      "kind": "dromos",
+      "executable": false,
+      "factory": "0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+      "quoter": "0x1dDfeC5058180C207F55BB77D95AcDd0d8227868",
+      "router": "0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418",
+      "pools": [
+        {
+          "address": "0x30c83aaECC7ceAbea96b881a62729A1DF366eFd5",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "fee": 100,
+          "name": "WETH/USDC (Dromos CL)"
+        },
+        {
+          "address": "0x7Ce41882Fa62c0e8e9f00b4fe52550460383bbEB",
+          "coins": [
+            "0xf97f4df75117a78c1A5a0dBb814AF92458539FB4",
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1"
+          ],
+          "fee": 100,
+          "name": "LINK/WETH (Dromos CL)"
+        },
+        {
+          "address": "0x951a73d70A22179710a41668898f58f671345E9a",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9"
+          ],
+          "fee": 100,
+          "name": "WETH/USDT0 (Dromos CL)"
+        }
+      ],
+      "source": "Verified on Arbitrum One 2026-11-27: Arbiscan labels 0x88a6 'Dromos: CL Factory' (verified source, contract name CLFactory); Dromos Labs official repo metadex-slipstream-public/deployment-addresses/cl-arbitrum.json lists it as clFactory (with clPoolImplementation 0x1642634C matching the EIP-1167 implementation extracted on-chain from pool 0x30c83a); factory.getPool returns each listed pool and each pool's factory() returns the factory; liquidity non-zero on all three; live quote test via official metaquoter passed ($10 WETH -> $9.9977 USDC, $10 USDC -> $9.9936 WETH at latest block). Quote-only until the contract allowlists the factory+router (owner YES): priced for indicators, never approved"
+    },
+    {
       "id": "uniswap_v2",
       "kind": "v2",
       "executable": true,

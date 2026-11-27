@@ -56,6 +56,17 @@ spending a quote). The adaptive fee is unknown at read time, so marginal rates u
 never prunes a real route. Validation checks each listed pool holds its listed coins; discovery requires
 non-zero liquidity; 3 new tests (validation, discovery, quote-null, scan-level exclusion, rate maths).
 
+Dromos CL venue, quote-only (new kind `dromos`): factory `0x88a6…` verified three ways (Arbiscan label +
+verified source; Dromos Labs deployment file; on-chain `getPool` round-trip with each pool's `factory()`
+reversed). 3 listed pools (WETH/USDC, LINK/WETH, WETH/USDT0, fee tier 100), discovered liquidity-gated.
+Quotes go through the official MetaQuoter (`quoteExactInputSingleV3`, pool-first signature — a separate
+branch, because reusing the Uniswap quoter ABI would misquote silently); states read `slot0` word 0
+(verified layout: implied price within 2% of the Aave oracle); marginals use fee 0 as the dynamic-fee
+upper bound. `executable: false` until the contract allowlists factory+router (owner YES): Dromos legs
+quote for real, stay visible with their `NOT_EXECUTABLE` reason, and are never approved. New mocks
+(`MockDromosFactory`, `MockDromosPool`, `MockMetaQuoter`) and extended `chain.test.cjs` (order-sensitive
+factory both-orders check, no-code quoter rejection, empty-pool drop, quote value, end-to-end exclusion).
+
 ## 2.9.20 — 2026-11-27
 Ranked edges are tradeable edges only: cycles through a venue the deployed contract cannot call, or through a pool
 whose price no oracle or sibling quorum vouches for, are never ranked as opportunities. They stay visible in

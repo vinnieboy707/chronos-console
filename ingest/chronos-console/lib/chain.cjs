@@ -37,6 +37,14 @@ const ABI = {
   // so Algebra markets are quote-only: discovered and priced for indicators, never quoted or approved.
   algebraFactory: ['function poolByPair(address,address) view returns (address)'],
   algebraPool: ['function globalState() view returns (uint160,int24,uint16,uint16,uint16,uint8,uint8,bool)', 'function liquidity() view returns (uint128)'],
+  // Dromos CL (Slipstream fork, factory 0x88a6… verified 2026-11-27 against the Dromos Labs deployment file).
+  // UniV3-style getPool(tokenA, tokenB, fee) but ORDER-SENSITIVE: both orders are tried at validation.
+  // slot0 word 0 is the Q96 sqrt price (verified live: implied WETH/USDT0 price matched the oracle within 2%).
+  // Quotes go through the official MetaQuoter (pool, tokenIn, amountIn, limit) — a different signature from
+  // Uniswap QuoterV2, so Dromos has its own quoter branch (reusing the V3 quoter ABI would silently misquote).
+  dromosFactory: ['function getPool(address,address,uint24) view returns (address)', 'function owner() view returns (address)'],
+  metaquoter: ['function quoteExactInputSingleV3(address pool,address tokenIn,uint256 amountIn,uint160 sqrtPriceLimitX96) returns (uint256 amountOut,uint160 sqrtPriceX96After,uint32 initializedTicksCrossed)'],
+  dromosPool: ['function slot0() view returns (uint160,int24,uint16,uint16,uint16,bool)', 'function liquidity() view returns (uint128)', 'function factory() view returns (address)'],
 };
 
 function limiter(n) {
@@ -169,6 +177,27 @@ async function validateVenues(provider, venuesCfg, lim) {
         if (!pools.length) return { v, ok: false, why: 'the Algebra factory does not map the listed coins to the listed pool' };
         return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
       }
+      if (v.kind === 'dromos') {
+        // Dromos CL: each listed pool must be returned by the factory's getPool for its coins (either order —
+        // the factory mapping is order-sensitive) AND report that factory from its own factory(). The MetaQuoter
+        // exposes no factory() getter, so it and the router are proven by code presence only; the quoter proves
+        // itself the first time it quotes (a quoter serving another factory's pools returns no match here).
+        const pools = [];
+        const fc = new ethers.Contract(v.factory, ABI.dromosFactory, provider);
+        for (const pl of v.pools || []) {
+          try {
+            const [a, b] = [pl.coins[0], pl.coins[1]]; const fee = Number(pl.fee || 100);
+            const fwd = await retry(() => fc.getPool(a, b, fee));
+            const hit = fwd.toLowerCase() === pl.address.toLowerCase() ? fwd : await retry(() => fc.getPool(b, a, fee));
+            if (hit.toLowerCase() !== pl.address.toLowerCase()) continue;
+            const pc = new ethers.Contract(pl.address, ABI.dromosPool, provider);
+            const back = await retry(() => pc.factory());
+            if (back.toLowerCase() === v.factory.toLowerCase()) pools.push(pl);
+          } catch (_) { /* factory unreachable, pair maps elsewhere, or pool disagrees: dropped */ }
+        }
+        if (!pools.length) return { v, ok: false, why: 'the Dromos factory does not map the listed coins to the listed pool (both orders tried)' };
+        return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
+      }
       if (v.kind === 'v3') {
         const [ts, qf, rf] = await Promise.all([
           retry(() => new ethers.Contract(v.factory, ABI.v3Factory, provider).feeAmountTickSpacing(500)),
@@ -256,7 +285,22 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
       markets.push({ id: `${l.v.id}:${l.address.slice(0, 8)}`, venueId: l.v.id, kind: 'v2', fee: 0, pair: l.pair, address: l.address.toLowerCase(), executable: l.v.executable, router: l.v.router, factory: l.v.factory.toLowerCase() });
     }
   }));
-  markets.push(...curveMarkets, ...algebraMarkets);
+      // Dromos CL: listed pools whose coins are both in the token universe, that hold liquidity right now and
+    // whose factory round-trips (the factory mapping is order-sensitive, so discovery does not depend on it —
+    // validation already proved each pool). Fees are dynamic per pool, so discovery stores fee 0 and every
+    // marginal rate stays an upper bound (same policy as Algebra).
+    const dp = new ethers.Interface(ABI.dromosPool);
+    const dromosMarkets = [];
+    await Promise.all(venues.filter((v) => v.kind === 'dromos').flatMap((v) => (v.pools || []).map(async (pl) => {
+      const coins = pl.coins.map((x) => x.toLowerCase());
+      if (!coins.every((x) => tokSet.has(x))) return;
+      const r = await b.call(pl.address, dp.encodeFunctionData('liquidity'));
+      if (!r.ok) return;
+      try { if (dp.decodeFunctionResult('liquidity', r.data)[0] === 0n) return; } catch (_) { return; }
+      const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
+      dromosMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'dromos', fee: 0, pair: [tok(coins[0]), tok(coins[1])], address: pl.address.toLowerCase(), executable: v.executable, quoter: v.quoter, router: v.router, factory: (v.factory || '').toLowerCase() });
+    })));
+    markets.push(...curveMarkets, ...algebraMarkets, ...dromosMarkets);
   markets.sort((x, y) => (x.id < y.id ? -1 : 1));
   if (cacheFile && cacheMin > 0) {
     try { fs.mkdirSync(path.dirname(cacheFile), { recursive: true }); fs.writeFileSync(cacheFile, JSON.stringify({ key, at: Date.now(), markets })); } catch (_) { /* cache is optional */ }
@@ -294,6 +338,18 @@ function makeQuoter(provider, counter, batcher) {
           if (!r.ok) { counter.fail++; return null; }
           const out = BigInt(q2.decodeFunctionResult('quoteExactInputSingle', r.data)[0]);
           return out > 0n ? out : null;
+        }
+        if (market.kind === 'dromos') {
+          // the official MetaQuoter quotes one POOL (not one pair+fee): pool address first, no fee argument.
+          // A quoter serving another factory's pools answers a different pool or reverts: either way the
+          // engine treats it as no quote (validateVenues already pinned quoter code + factory round-trip).
+          const mq = new ethers.Interface(ABI.metaquoter);
+          const r = await b.call(market.quoter, mq.encodeFunctionData('quoteExactInputSingleV3', [market.address, tokenIn, amountIn, 0]));
+          if (!r.ok) { counter.fail++; return null; }
+          try {
+            const out = BigInt(mq.decodeFunctionResult('quoteExactInputSingleV3', r.data)[0]);
+            return out > 0n ? out : null;
+          } catch (_) { counter.fail++; return null; }
         }
         const r = await b.call(market.router, v2.encodeFunctionData('getAmountsOut', [amountIn, [tokenIn, tokenOut]]));
         if (!r.ok) { counter.fail++; return null; }

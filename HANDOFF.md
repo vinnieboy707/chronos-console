@@ -104,3 +104,14 @@ DEADLINE_SECONDS=300 SCAN_MAX_LEGS=4 SCAN_QUOTE_CYCLES=400 node scan.cjs
    `setRouter`/`setFactory` allowlisting → shadow preflight.
 5. Investigate the enumerated-vs-quoted counter mismatch; add shared-pacer
    wiring in `daemon.cjs` if T1 keys land first.
+
+## Standing orders (owner-set, always on)
+
+1. **Honeycomb on queue**: whenever a prompt/task is queued, deploy the honeycomb
+   mindstate — `node tooling/org/org.mjs dispatch-all "<goal>"` fans one direction
+   out to every role cell (briefs in `tooling/org/queue/`), each cell works its
+   mandate slice only, reports against the elite bar (`org.mjs elite`).
+2. **Bottlenecks every wave**: each cell identifies the single bottleneck in its
+   slice holding back mainnet profit, with the command output that proves it.
+   Wave reports live in `tooling/org/waves/`. First run: 2026-11-27 — three cells
+   converge on the 0x88a6 venue gap, two on 0/17 secrets.
