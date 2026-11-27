@@ -11,7 +11,8 @@
 //
 // Nothing here prints or stores a secret: it only schedules timing.
 const DEFAULT_GAPS = {
-  'api.etherscan.io': 350,      // free tier 3 calls/s
+  'alchemy.com': 250,           // free tier 300 CU/s: 4/s keeps mixed eth_call/getLogs load under budget
+  'api.etherscan.io': 350,      // free tier 3 calls/s; Arbitrum reads prefer Alchemy (shared Free pool)
   'api.blockscout.com': 220,    // free tier 5 req/s (+ margin)
   'arbitrum.blockscout.com': 220,
   'openrouter.ai': 1000,        // advisory only: keep LLM calls sparse

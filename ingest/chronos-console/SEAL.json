@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-27T23:21:45.915Z",
+  "sealedAt": "2026-11-27T23:59:37.280Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "0a3280b4b51503821b55dd27718eb1667f40822f064938cabd5aec96e8b8b337",
@@ -20,7 +20,7 @@
     "lib/agentllm.cjs": "734438aaaf9553f5f1c20912169ae725235477d7cb9c6af020618cb950794491",
     "lib/agentmodel.cjs": "150356e8cdf4f2e39c3eec071a6feb2cb8d139136083e663c673e7301d9f288b",
     "lib/agents.cjs": "87a1fe8299fe66f2f3a251538b5aa69e3a5de6281b3f8bdda8c453a1a2109edf",
-    "lib/apipace.cjs": "cc64467d527685ba905df0c92b0be96743fc7aac600737467213e7c995dee9bb",
+    "lib/apipace.cjs": "233c0fa13f3122ef27356129cd5484d6d28f7011346532ff336c805ea30bfa01",
     "lib/assist.cjs": "3a729581dfe38c8dd16f73c84ad02811a84ffad727197bbc9123736f17869ced",
     "lib/audit.cjs": "532e253c8b7aac12d0a45f5d22c8737e638cdc5f7c9a31fb8a23fc6703d6ab46",
     "lib/autopilot.cjs": "6b98542d5f54830c57d79813307ad9f8985e6ad59f500ed92e5ef9e5e5b9b640",
@@ -163,6 +163,7 @@
     "packages": 9
   },
   "shipped": [
+    ".env",
     ".env.scanner.example",
     "CHANGELOG.md",
     "README.md",
