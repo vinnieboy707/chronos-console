@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-27T21:44:36.200Z",
+  "sealedAt": "2026-11-27T21:49:16.139Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "050116d7fd409d42a2e0d974af30993615e40f338d7707318747ee089e4e3857",
@@ -95,7 +95,7 @@
     "lib/resolver.cjs": "14058c7d9dbde297fb0db2786190efae0767f4187114ee959a86ae1b217c75ea",
     "lib/roles.cjs": "9e1019a37f2d42f7202a678b45df28287a30e72e92dc46ea4100cf1fc9d7aabd",
     "lib/safety.cjs": "49e643f57d6d6d57879d9e17cc5ca988249ecefddf74b30a89da7a2ed16b9101",
-    "lib/scan.cjs": "098ca02312ca6b340ce9bd61c73c1e6d2d0d17a101880b68d4af913f6d036e4b",
+    "lib/scan.cjs": "3bfb50bddea5f96e89c28fc05aa510405f59fdbc3ba3ee0ac5de5bba908d9ae3",
     "lib/service.cjs": "27d86b88ba0086510f239afd6ce633502c7df9bb8b78bcd262d52baaf8ab2150",
     "lib/session.cjs": "8b303a7ff6e2ef8c4387964aab5a72c5541edba773964955a5db9416e522d88d",
     "lib/settingswatch.cjs": "8ab347d151746885d9003c38345f1ae218209c2652addc225f8595ac6d46581e",
@@ -120,7 +120,7 @@
     "package-lock.json": "de8a3ae2b105a7e3a79b6f3554d6d53aa790ae1fed45157faf72df6eeeef2ce2",
     "package.json": "4aa060562a94aa782b23f3165c3e1584fadffc3e07e9d815e6563d6591b926d9",
     "registry_audit.cjs": "1f587cec07a5f7d0ff06d69866b8c430b4a08b054e7b23121223a0c74f831fbf",
-    "scan.cjs": "44a718313d7c64a8ed1d1f4bb5df48d63b000531ac7d9075a8556c95187f475c",
+    "scan.cjs": "5d29897680865ca05c7eb1a03ff4c4632f02cd4ca4e822c49d3d41dc1977cfcb",
     "server/DEPLOYED.json": "89b4201e62ffaf7fba24541d9f7721194ddd50041231aba109839010a5eae793",
     "server/functions/alerts/auth.ts": "355824be35cdb998e7d91d14abc12538ed441676a3fecb4d3f502e17b8f43f85",
     "server/functions/alerts/index.ts": "8f3f641723f4d22f2557014880b0289c010efba9ebe0318da285b6afcb8ec8fe",
