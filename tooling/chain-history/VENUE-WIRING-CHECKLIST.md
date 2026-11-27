@@ -16,7 +16,7 @@ Keyless evidence throughout (public RPC + official docs/repos). No secrets, no s
 | 8 | Mocks (`MockDromosFactory`, `MockDromosPool`, `MockMetaQuoter`) + `test/chain.test.cjs` (validate/discover/quote/e2e quote-only exclusion); full suite green; resealed | this commit | DONE | engine |
 | 9 | Contract allowlisting: `setFactory(0x88a6…)` + `setRouter(0x9Ee35Bf1…)` on ChronosFlashArb, then verify | PENDING | **owner YES required** |
 | 10 | Flip `executable: true`, rescan, confirm first executable Dromos quote clears decide | PENDING after 9 | engine |
-| 11 | Full pool census via `PoolCreated` events (only 3/66 major pairs found so far — the venue is young; events give the complete list incl. long-tail pairs winners use) | PENDING | engine |
+| 11 | Full pool census DONE 2026-11-27: factory `allPoolsLength` = **78 pools** (`tooling/chain-history/dromos-census.json` + `dromos-census.cjs`, 0 read errors, all 78 `factory()`` = 0x88a6). 47 hold liquidity across 46 pairs (35 involve WETH/USDC/USDT0/LINK). Verified fee map: ts 1/10/50/100/150/200/250 -> 1/5/30/100/150/200/250 bps. Top adds queued for post-flip wiring: USDC/USDT0 0x412c (ts10), WBTC/WETH 0x6938 (ts10), ARB/USDC 0xb66B (ts100), WBTC/USDC 0x8e7D (ts50), GHO/USDC 0xAD33 (ts1), USDG/USDC 0x0932 (ts1), WETH/UNI 0xCc36 (ts50) | DONE | engine |
 
 Live pool inventory (verified `factory()` + liquidity + `getPool` both-orders map, 2026-11-27):
 - `0x30c83a…` WETH/USDC fee 100 (engine quote: 10 WETH → 16,071 USDC)

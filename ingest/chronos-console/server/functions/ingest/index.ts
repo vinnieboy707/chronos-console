@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
   if (!spec) return out(400, { error: 'unknown table' });
   if (!Array.isArray(body.rows) || body.rows.length === 0 || body.rows.length > 500) return out(400, { error: 'rows 1..500' });
   const rows = body.rows.map((r: Record<string, unknown>) => Object.fromEntries(spec.cols.filter((c) => r[c] !== undefined).map((c) => [c, r[c]])));
-  if (body.table === 'reports' && rows.some((r: any) => !['daily-report', 'alert', 'build-request', 'audit'].includes(r.kind) || typeof r.title !== 'string' || r.title.length > 200)) return out(400, { error: 'bad report' });
+  if (body.table === 'reports' && rows.some((r: any) => !['daily-report', 'alert', 'build-request', 'audit', 'handoff'].includes(r.kind) || typeof r.title !== 'string' || r.title.length > 200)) return out(400, { error: 'bad report' });
   if (body.table === 'route_stats') {
     if (rows.some((r: any) => !KILLERS.includes(r.killer) || typeof r.route_key !== 'string' || !Number.isFinite(r.net_usd))) return out(400, { error: 'bad route_stats row' });
     for (const r of rows) r.device = a.device;

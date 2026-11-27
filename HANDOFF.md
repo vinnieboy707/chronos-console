@@ -168,3 +168,17 @@ nothing to add, just do not set them to off.
 - Portal project `qpjbikkfpkzymyzanrgv` is not visible to this connection: unaudited.
 - Engine wiring still needs: `SUPABASE_URL=https://cgahfflzotplqsanetbb.supabase.co`
   + `SUPABASE_SERVICE_KEY` in Settings → Secrets. First engine heartbeat proves writes.
+
+## Supabase functions + census 2026-11-27
+
+- Edge functions audited (6/6 complete): fixed 2 real gaps — ingest rejected
+  kind `handoff` (now accepted), and the vault route called RPC
+  `chronos_set_secret`, which did not exist (added to schema.sql + live DB,
+  name/shape-guarded, service-role only; refusal proven live with a bad name).
+  Suite green, resealed, DEPLOYED.json re-fingerprinted.
+- Dromos census: 78 pools, 47 with liquidity, 46 pairs — full list in
+  `tooling/chain-history/dromos-census.json`. Top 7 adds queued in the checklist.
+- Doctor: blocked only on env (12 settings, no RPC) — everything else ENFORCED.
+- WSS/RPC backups: engine already fails over (primary override, ARB_RPC_URL_2-5,
+  keyless dRPC via CHRONOS_PUBLIC_NODES=on). Nothing to code — needs keys:
+  set CHRONOS_PUBLIC_NODES=on now (no secret), add Tier-3 keys if throttled.

@@ -687,3 +687,21 @@ select count(*) as trades, count(*) filter (where win) as wins,
 from t;
 revoke all on public.chain_indicators, public.chain_numbers from anon, authenticated;
 grant select on public.chain_indicators, public.chain_numbers to authenticated;
+
+-- ── secrets into Vault from approved devices (the vault edge function calls this; only it can) ──────────────
+-- Only the two names the vault route accepts; anything else is refused here too, so a direct caller cannot
+-- stash arbitrary secrets. The value is never logged or returned. Revoked from everyone: only the service
+-- role (edge functions) can execute it.
+create extension if not exists supabase_vault;
+create or replace function public.chronos_set_secret(p_name text, p_secret text) returns void
+language plpgsql security definer set search_path = public, vault, pg_temp as $$
+declare sid uuid;
+begin
+  if p_name not in ('resend_api_key', 'alert_email') then raise exception 'bad secret name'; end if;
+  if p_name = 'resend_api_key' and p_secret !~ '^re_[A-Za-z0-9_]{10,200}$' then raise exception 'bad resend key shape'; end if;
+  if p_name = 'alert_email' and p_secret !~ '^[^[:space:]@]{1,64}@[^[:space:]@]{1,255}\.[A-Za-z]{2,}$' then raise exception 'bad email shape'; end if;
+  select id into sid from vault.secrets where name = p_name;
+  if sid is null then perform vault.create_secret(p_secret, p_name);
+  else perform vault.update_secret(sid, p_secret); end if;
+end $$;
+revoke all on function public.chronos_set_secret(text, text) from public, anon, authenticated;

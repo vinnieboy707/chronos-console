@@ -1,0 +1,1077 @@
+{
+  "at": "2026-11-27T23:22:07.188Z",
+  "factory": "0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+  "poolCount": 78,
+  "tickSpacings": [
+    1,
+    10,
+    50,
+    100,
+    150,
+    200,
+    250
+  ],
+  "fees": {
+    "1": 100,
+    "10": 500,
+    "50": 3000,
+    "100": 10000,
+    "150": 15000,
+    "200": 20000,
+    "250": 25000
+  },
+  "pools": [
+    {
+      "address": "0x30c83aaECC7ceAbea96b881a62729A1DF366eFd5",
+      "token0": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 100,
+      "fee": 10000,
+      "liquidity": "19217790451523332",
+      "factoryOk": true,
+      "sqrtPriceX96": "3224935183871641503976583",
+      "price1per0": 1656.8485550493547
+    },
+    {
+      "address": "0x6938F149a2B1CA7F4737109Ab7d0DF0C50b69087",
+      "token0": "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f",
+      "token1": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "36601622696493424",
+      "factoryOk": true,
+      "sqrtPriceX96": "47612009292657242926683903776604808",
+      "price1per0": 36.113855158736484
+    },
+    {
+      "address": "0x8e7Dfd89dE71E4A206295CA68760B2fc58ce053c",
+      "token0": "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "281651239229",
+      "factoryOk": true,
+      "sqrtPriceX96": "1937838977130648307320048026519",
+      "price1per0": 59824.104492635386
+    },
+    {
+      "address": "0xBdF6749254C8760B42F38b9985BaAf1CeCF17617",
+      "token0": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "token1": "0x912CE59144191C1204E64559FE8253a0e49E6548",
+      "tickSpacing": 100,
+      "fee": 10000,
+      "liquidity": "304211416995127060780957",
+      "factoryOk": true,
+      "sqrtPriceX96": "9540086379016624162742865739308",
+      "price1per0": 14499.246938442673
+    },
+    {
+      "address": "0xdf07bd0427Ac1eD9b14B5dB3e989bBE2C36bC320",
+      "token0": "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f",
+      "token1": "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "1089946440",
+      "factoryOk": true,
+      "sqrtPriceX96": "1938414426967706944516737244733",
+      "price1per0": 59859.63983177466
+    },
+    {
+      "address": "0x951a73d70A22179710a41668898F58F671345E9a",
+      "token0": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "token1": "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9",
+      "tickSpacing": 100,
+      "fee": 10000,
+      "liquidity": "589390843883",
+      "factoryOk": true,
+      "sqrtPriceX96": "3259668211635647951847922",
+      "price1per0": 1692.7297497900752
+    },
+    {
+      "address": "0x16d55D1dE665028f7EF5001819318abB7cC57EE3",
+      "token0": "0x0c880f6761F1af8d9Aa9C466984b80DAb9a8c9e8",
+      "token1": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "tickSpacing": 100,
+      "fee": 10000,
+      "liquidity": "851795146253127895328",
+      "factoryOk": true,
+      "sqrtPriceX96": "2140439636221001757779558400",
+      "price1per0": 0.0007298721654419174
+    },
+    {
+      "address": "0xb66Bea36e999bCdb6cfCca6D72E18af2163Ffc96",
+      "token0": "0x912CE59144191C1204E64559FE8253a0e49E6548",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 100,
+      "fee": 10000,
+      "liquidity": "1243572988345",
+      "factoryOk": true,
+      "sqrtPriceX96": "26904834191765701830086",
+      "price1per0": 0.11531916056189473
+    },
+    {
+      "address": "0x412cF90dc0e435E9f68d2d810B24fE7D2904085b",
+      "token0": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "token1": "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "2373567528429390",
+      "factoryOk": true,
+      "sqrtPriceX96": "79263247678362469822138914806",
+      "price1per0": 1.0008858701625631
+    },
+    {
+      "address": "0x7Ce41882Fa62c0E8e9f00B4fE52550460383bBeb",
+      "token0": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "token1": "0xf97f4df75117a78c1A5a0DBb814Af92458539FB4",
+      "tickSpacing": 100,
+      "fee": 10000,
+      "liquidity": "889431620417730278",
+      "factoryOk": true,
+      "sqrtPriceX96": "1065484098453623236597345438712",
+      "price1per0": 180.856773064169
+    },
+    {
+      "address": "0x05F2ACf796E9Bc643beD1F53c8c8D6ea89D56f30",
+      "token0": "0x0c880f6761F1af8d9Aa9C466984b80DAb9a8c9e8",
+      "token1": "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "306315236624492",
+      "factoryOk": true,
+      "sqrtPriceX96": "87181228706318287134700",
+      "price1per0": 1.2108401232205241
+    },
+    {
+      "address": "0xCc36eF6fcB8eAC5971e96A064Ea7A7DeEae767C6",
+      "token0": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "token1": "0xFa7F8980b0f1E64A2062791cc3b0871572f1F7f0",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "1184846950109820178",
+      "factoryOk": true,
+      "sqrtPriceX96": "1467136768532085823173914719874",
+      "price1per0": 342.9114881863826
+    },
+    {
+      "address": "0x6D5D1Ca77285D128f2BA30B87fbaC5454c3987cC",
+      "token0": "0x6985884C4392D348587B19cb9eAAf157F13271cd",
+      "token1": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "41325294470167871966",
+      "factoryOk": true,
+      "sqrtPriceX96": "2022109934951800649476472832",
+      "price1per0": 0.0006514039060383159
+    },
+    {
+      "address": "0x0F941169E1e7596CE8c40A024f12d9bb468BF3A3",
+      "token0": "0x11cDb42B0EB46D95f990BeDD4695A6e3fA034978",
+      "token1": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "71438747676980174387",
+      "factoryOk": true,
+      "sqrtPriceX96": "815987538832639130329638530",
+      "price1per0": 0.00010607374097133877
+    },
+    {
+      "address": "0xe3293A7a0F18e639f889b40255F459f24D334302",
+      "token0": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "token1": "0xfc5A1A6EB076a2C7aD06eD22C90d7E710E35ad0a",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "3774854055059093",
+      "factoryOk": true,
+      "sqrtPriceX96": "1163785533495740316698986917847",
+      "price1per0": 215.76785355232602
+    },
+    {
+      "address": "0x97A9B1760280ea0741F4791933F674566bB56223",
+      "token0": "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f",
+      "token1": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+      "tickSpacing": 1,
+      "fee": 100,
+      "liquidity": "1569978",
+      "factoryOk": true,
+      "sqrtPriceX96": "79118122382667661666472641762",
+      "price1per0": 0.9972241255976982
+    },
+    {
+      "address": "0x2AF1F961A1a462234014ef3e4277892851Bb6711",
+      "token0": "0x0C1c1C109FE34733fca54b82d7B46B75CFb71F6e",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "5275026589058634",
+      "factoryOk": true,
+      "sqrtPriceX96": "13115624850985156424822",
+      "price1per0": 0.027404305758186455
+    },
+    {
+      "address": "0xb7743F516C8126F770F59Cde2444A56a2223Cf63",
+      "token0": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "token1": "0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "10563549351246740",
+      "factoryOk": true,
+      "sqrtPriceX96": "3247604360500256021034620717947",
+      "price1per0": 1680.2235373823466
+    },
+    {
+      "address": "0x37B89d176Dcc3b8cf59a6CaffF3EaCD80F88cD5C",
+      "token0": "0x5979D7b546E38E414F7E9822514be443A4800529",
+      "token1": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "tickSpacing": 1,
+      "fee": 100,
+      "liquidity": "92719112281746798317",
+      "factoryOk": true,
+      "sqrtPriceX96": "88546976704885949770948847591",
+      "price1per0": 1.2490743999535674
+    },
+    {
+      "address": "0x5C158B22E66Ca8529423278EF362826D05570b18",
+      "token0": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "token1": "0xba5DdD1f9d7F570dc94a51479a000E3BCE967196",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "279853931274193292",
+      "factoryOk": true,
+      "sqrtPriceX96": "330551572725057694339561701994",
+      "price1per0": 17.40681397834286
+    },
+    {
+      "address": "0xAD33DEca3cD8604Fb9E5bF22d67A91da75739c34",
+      "token0": "0x7dfF72693f6A4149b17e7C6314655f6A9F7c8B33",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 1,
+      "fee": 100,
+      "liquidity": "856109518556214",
+      "factoryOk": true,
+      "sqrtPriceX96": "79208410482094795147648",
+      "price1per0": 0.9995014507620591
+    },
+    {
+      "address": "0x39bc119b46b50235b91B354eb25b6c3Ca8798d4b",
+      "token0": "0x35751007a407ca6FEFfE80b3cB397736D2cf4dbe",
+      "token1": "0x5979D7b546E38E414F7E9822514be443A4800529",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "190150015673983",
+      "factoryOk": true,
+      "sqrtPriceX96": "74658697970176941327044402809",
+      "price1per0": 0.8879768749293242
+    },
+    {
+      "address": "0x8F41E20eb0FFf40E492301e1527B00D0E66Bd924",
+      "token0": "0x6c84a8f1c29108F47a79964b5Fe888D4f4D0dE40",
+      "token1": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "4653899172815810445",
+      "factoryOk": true,
+      "sqrtPriceX96": "474235430155832363848669223336",
+      "price1per0": 35.82851651857657
+    },
+    {
+      "address": "0x71D897DFADc759251442DF5aF89F0a3A57226fB8",
+      "token0": "0x7189fb5B6504bbfF6a852B13B7B82a3c118fDc27",
+      "token1": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "13495664176516018",
+      "factoryOk": true,
+      "sqrtPriceX96": "1290510655525503407590286035",
+      "price1per0": 0.00026531635494072035
+    },
+    {
+      "address": "0xf1d2aB99fd80d66A556F56D4868232331DC58E81",
+      "token0": "0x13Ad51ed4F1B7e9Dc168d8a00cB3f4dDD85EfA60",
+      "token1": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "87659431710547109973",
+      "factoryOk": true,
+      "sqrtPriceX96": "943243907857764219906167435",
+      "price1per0": 0.00014173883222174326
+    },
+    {
+      "address": "0xbd8057EB971Ef7FEC2Aa90158d6608c28c614088",
+      "token0": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "token1": "0xEC70Dcb4A1EFa46b8F2D97C310C9c4790ba5ffA8",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "205999373562036",
+      "factoryOk": true,
+      "sqrtPriceX96": "73160617696156957245794418688",
+      "price1per0": 0.8526986190950293
+    },
+    {
+      "address": "0x5353b992e3e6A0050c988aCA3819cb2c8989ab7f",
+      "token0": "0x912CE59144191C1204E64559FE8253a0e49E6548",
+      "token1": "0xFF970A61A04b1cA14834A43f5dE4533eBDDB5CC8",
+      "tickSpacing": 100,
+      "fee": 10000,
+      "liquidity": "1243546495183",
+      "factoryOk": true,
+      "sqrtPriceX96": "26680559916207886843157",
+      "price1per0": 0.11340461051146364
+    },
+    {
+      "address": "0x319D28Ce8f1aea7b284A8fe2002f4330109B5DC8",
+      "token0": "0x0B2b2B2076d95dda7817e785989fE353fe955ef9",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 1,
+      "fee": 100,
+      "liquidity": "2290609764303239870",
+      "factoryOk": true,
+      "sqrtPriceX96": "83879394021471675645114",
+      "price1per0": 1.1208600781067128
+    },
+    {
+      "address": "0x892e22fa419cdBFa48DdFaA8bc012F0bdC3b3Ff7",
+      "token0": "0x0A1a1A107E45b7Ced86833863f482BC5f4ed82EF",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 1,
+      "fee": 100,
+      "liquidity": "1513315055647602",
+      "factoryOk": true,
+      "sqrtPriceX96": "79215832871066265382912",
+      "price1per0": 0.9996887802663823
+    },
+    {
+      "address": "0x4e67F9B516c71F9FBb1D8E046D76Be82044C75E9",
+      "token0": "0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34",
+      "token1": "0x7dfF72693f6A4149b17e7C6314655f6A9F7c8B33",
+      "tickSpacing": 1,
+      "fee": 100,
+      "liquidity": "1746324557792789729026",
+      "factoryOk": true,
+      "sqrtPriceX96": "79229564564948078712665548967",
+      "price1per0": 1.0000353930482508
+    },
+    {
+      "address": "0x14CecB8A37013853Ad071FC877705a8EcC9e77B7",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "tickSpacing": 100,
+      "fee": 10000,
+      "liquidity": "1903244316650213",
+      "factoryOk": true,
+      "sqrtPriceX96": "1947050763349350544242658690252763",
+      "price1per0": 0.0006039422069086085
+    },
+    {
+      "address": "0x346b3E6BC9C654c5C2437e6B005e2cCd3A43Ddd5",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "1838813984",
+      "factoryOk": true,
+      "sqrtPriceX96": "3240027388833407887127236060",
+      "price1per0": 0.000016723924388878728
+    },
+    {
+      "address": "0xE41723a9fcA1EAC0F18728D4583510aa7377901b",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x912CE59144191C1204E64559FE8253a0e49E6548",
+      "tickSpacing": 100,
+      "fee": 10000,
+      "liquidity": "6980516032542316260",
+      "factoryOk": true,
+      "sqrtPriceX96": "234244431025525897851748803695087846",
+      "price1per0": 8.741367557760675
+    },
+    {
+      "address": "0x09328BE718d89228A985471bb470988a34d0B162",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 1,
+      "fee": 100,
+      "liquidity": "30500780249488097",
+      "factoryOk": true,
+      "sqrtPriceX96": "79230840808917941714936785989",
+      "price1per0": 1.0000676108050028
+    },
+    {
+      "address": "0x81659867a8cE20BB57Be82FD9184F2fF1f887605",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9",
+      "tickSpacing": 1,
+      "fee": 100,
+      "liquidity": "5784209871402794",
+      "factoryOk": true,
+      "sqrtPriceX96": "79265824782453418711372188249",
+      "price1per0": 1.000950955282798
+    },
+    {
+      "address": "0xE95E4fdc3F666909Ec06B809Cd02861f0453f053",
+      "token0": "0x436a085B2751cB87db270FFa66f8d698F87bEC82",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 200,
+      "fee": 20000,
+      "liquidity": "107252664039821008",
+      "factoryOk": true,
+      "sqrtPriceX96": "49335475098019330382536",
+      "price1per0": 0.3877568352008472
+    },
+    {
+      "address": "0xaC03bbA2Ae195715fDd07bB22F28d5168BF5dBC0",
+      "token0": "0x0B2b2B2076d95dda7817e785989fE353fe955ef9",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "83687219569196952312690",
+      "price1per0": 1.1157299999999999
+    },
+    {
+      "address": "0xA648cC664D51Be16Aee8144Ceb4348C50E40f550",
+      "token0": "0x436a085B2751cB87db270FFa66f8d698F87bEC82",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 250,
+      "fee": 25000,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "53365487119894399639244",
+      "price1per0": 0.45369269697971226
+    },
+    {
+      "address": "0x02DC75d5Cb86983fC1b99277e7Fb17586E26c17f",
+      "token0": "0x436a085B2751cB87db270FFa66f8d698F87bEC82",
+      "token1": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "tickSpacing": 250,
+      "fee": 25000,
+      "liquidity": "20879297148182103099",
+      "factoryOk": true,
+      "sqrtPriceX96": "1210142324165901589636671230",
+      "price1per0": 0.00023329945992144058
+    },
+    {
+      "address": "0x340598806C7F4A5FDBAfb7b4aD41d34d8fa1F2d6",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x0C1c1C109FE34733fca54b82d7B46B75CFb71F6e",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "378927028314456168184223850759172304",
+      "price1per0": 22.874520573367686
+    },
+    {
+      "address": "0x8894b9061beA08fD839C7C3F0310807440C43bB0",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x3b8db18e69d6686Ad9371A423aFe3Dd1065C94f1",
+      "tickSpacing": 100,
+      "fee": 10000,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "274519806689923075218188184204763794",
+      "price1per0": 12.005719748053496
+    },
+    {
+      "address": "0xCAD1301B0E9F1Ac6CBD64F9469A874773C39da82",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0xfc5A1A6EB076a2C7aD06eD22C90d7E710E35ad0a",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "28105673058698599096821604516062512",
+      "price1per0": 0.1258429274181256
+    },
+    {
+      "address": "0x9778AB78eb62FA947b763b35Fc15af76F07D57Bd",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x11e969e9B3f89cB16D686a03Cd8508C9fC0361AF",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "684459780189542815980439116829",
+      "price1per0": 74.6339967784922
+    },
+    {
+      "address": "0xAddD4d5e31a222715d477DbB4Ec9918901f42171",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0xf97f4df75117a78c1A5a0DBb814Af92458539FB4",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "23541511233315868102664845720686891",
+      "price1per0": 0.08828959199817672
+    },
+    {
+      "address": "0xfd021ebF090a13A08cB11779b496D9ec60366Ee0",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x0c880f6761F1af8d9Aa9C466984b80DAb9a8c9e8",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "58169959482655840628560716159746847",
+      "price1per0": 0.5390615492398702
+    },
+    {
+      "address": "0x15049835e87d0Ffd78E84Fc43A28b418A9906546",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0xaBa5e0C80e9f58E391214689fB342049C0d31892",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "26153245284",
+      "factoryOk": true,
+      "sqrtPriceX96": "4267790022103930941169127715175546",
+      "price1per0": 0.002901662652699997
+    },
+    {
+      "address": "0x1c0e9a94F7d673087390a474FE2E0E9C933B243f",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x25118290e6A5f4139381D072181157035864099d",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "998914462799852184786580449726264871",
+      "price1per0": 158.96350673520655
+    },
+    {
+      "address": "0x255419F287a8A08b58e1D99e7875db5A4FFf18B3",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x861A85a78C371bc0A02675bbe00a4cbC0826b421",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "58705125003",
+      "factoryOk": true,
+      "sqrtPriceX96": "11342937080592697194097825948514953",
+      "price1per0": 0.020497074452204802
+    },
+    {
+      "address": "0x9Fb2D00C3a34F077EF89357bc7ebf6E6941821b8",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x485cb1ED5662a911EbA7f8547EB9E253cF43b8aE",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "54235154060",
+      "factoryOk": true,
+      "sqrtPriceX96": "8594006327828515660279476247911778",
+      "price1per0": 0.01176609012825038
+    },
+    {
+      "address": "0xdc069851d5518Ad3b430967a961b7EE7578168B4",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x548Cc634A64301A346F174071A90efa93daE4EB3",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "2663616843046223958374000104289939",
+      "price1per0": 0.001130275561181816
+    },
+    {
+      "address": "0x4A6187b223045194B7bD5b0010f7102b398ba95f",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x0a85b6EBe3C150A1979a65656E304033D62b1E12",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "5538400020041095568811734349886908",
+      "price1per0": 0.004886630179827991
+    },
+    {
+      "address": "0x63F3Faf3c74d35407F85DAe22B0B0FbbFE32Ac2a",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x6760E0064Eee21c89C21F6C00b752E37CB1cD6De",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "3015094212665587596518942379906113",
+      "price1per0": 0.0014482468971310232
+    },
+    {
+      "address": "0x1CE0d0F07D7BeDc8F5E406473AB0904899C81118",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x8c61758C719780D62d17470ec94362433bdFD8D5",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "6486054873116721165634722393206464",
+      "price1per0": 0.006701963675356881
+    },
+    {
+      "address": "0x5EFECB137509A5Da879c754A7dD50AE3A78B2be5",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x5181b7Dd097B42d7787ee78Efab86f43D4E12f44",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "42147812322",
+      "factoryOk": true,
+      "sqrtPriceX96": "6825956977113516563129007112608035",
+      "price1per0": 0.007422802850356294
+    },
+    {
+      "address": "0x7f0a610558f82768a261a1669D96DfC7f176A81A",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x9a0fda21276F245b89d2B7f1120F42e4466b1cb5",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "2882034171314657556679692152208488",
+      "price1per0": 0.0013232414121632354
+    },
+    {
+      "address": "0x6a6b359fec65e644B4EdEc3ec2663fB12e9874AA",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0xf912911C9c8D5131929c758e66e6dc54e65cF3ba",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "3962349295448066925881677732010751",
+      "price1per0": 0.0025011880643305566
+    },
+    {
+      "address": "0xe1891b00E309f70a99AEC045BcCF50664d15753C",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0xFa7F8980b0f1E64A2062791cc3b0871572f1F7f0",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "30029578734011372936320861280053444",
+      "price1per0": 0.14366114123314225
+    },
+    {
+      "address": "0x9A185fcd7F0D70B8D409C67BD038AE51e0f88467",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x6fBBbD8bFB1cd3986B1D05e7861a0f62F87DB74b",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "409704653183740766371732089687752653",
+      "price1per0": 26.741306723471308
+    },
+    {
+      "address": "0xAD05fdF462950F1A97C7Ae73Eb4997A222B4226b",
+      "token0": "0x42D5691bC13c41E2e24A45018EE7609d97b2e7C7",
+      "token1": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "tickSpacing": 250,
+      "fee": 25000,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "1030065293874899007713611583",
+      "price1per0": 0.0001690325494748765
+    },
+    {
+      "address": "0x7E1FAFF725F298c7d20113047b45575E7469b866",
+      "token0": "0x42D5691bC13c41E2e24A45018EE7609d97b2e7C7",
+      "token1": "0x8B0E6f19Ee57089F7649A455D89D7bC6314D04e8",
+      "tickSpacing": 250,
+      "fee": 25000,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "46328731596595179091106765324",
+      "price1per0": 0.3419335008144706
+    },
+    {
+      "address": "0x4B2F67BCc9a43A7261Ca73dfEC8b7141A7cDB87D",
+      "token0": "0x40461291347e1eCbb09499F3371D3f17f10d7159",
+      "token1": "0xfEb4DfC8C4Cf7Ed305bb08065D08eC6ee6728429",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "79099127395338138708637458878487004",
+      "price1per0": 0.9967453481648104
+    },
+    {
+      "address": "0x214C84FE20B013A5C410e0B0707f192Bd4615826",
+      "token0": "0x3e76BB02286BFeAA89DD35f11253f2CbCE634F91",
+      "token1": "0x40461291347e1eCbb09499F3371D3f17f10d7159",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "80340569465717107812770",
+      "price1per0": 1.0282782363854903
+    },
+    {
+      "address": "0xf234DaD1B82EDE63444CFF6B03d9Bd80aE1Ae737",
+      "token0": "0x3e76BB02286BFeAA89DD35f11253f2CbCE634F91",
+      "token1": "0x40461291347e1eCbb09499F3371D3f17f10d7159",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "79968457510231276799011",
+      "price1per0": 1.0187749802611292
+    },
+    {
+      "address": "0xFfFeeB8A1f309bDD707E6F10343990A4cba76E9b",
+      "token0": "0x40461291347e1eCbb09499F3371D3f17f10d7159",
+      "token1": "0xfEb4DfC8C4Cf7Ed305bb08065D08eC6ee6728429",
+      "tickSpacing": 50,
+      "fee": 3000,
+      "liquidity": "23268025915657",
+      "factoryOk": true,
+      "sqrtPriceX96": "79062132384268289401560990962800568",
+      "price1per0": 0.9958132018012453
+    },
+    {
+      "address": "0x565FB52B053811319dF8bEC38C58DC6e4F73F26F",
+      "token0": "0xaBa5e0C80e9f58E391214689fB342049C0d31892",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "26443924424",
+      "factoryOk": true,
+      "sqrtPriceX96": "1498040934493477798262691",
+      "price1per0": 357.51000000000005
+    },
+    {
+      "address": "0x63b47cae154EC91b7b8CA52295b2701c9d3dA791",
+      "token0": "0x861A85a78C371bc0A02675bbe00a4cbC0826b421",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "63200065525",
+      "factoryOk": true,
+      "sqrtPriceX96": "522381714148859285694400",
+      "price1per0": 43.47271508102943
+    },
+    {
+      "address": "0xb17Fe64e5E8af6cd6316e8ca32e86933Ec55a21F",
+      "token0": "0x485cb1ED5662a911EbA7f8547EB9E253cF43b8aE",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "56480771796",
+      "factoryOk": true,
+      "sqrtPriceX96": "701372874296392644643706",
+      "price1per0": 78.368
+    },
+    {
+      "address": "0xEc632f26201541E8b8a997E5A88fEe688Ab5a714",
+      "token0": "0x548Cc634A64301A346F174071A90efa93daE4EB3",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "2193608779982868298873064",
+      "price1per0": 766.5830000000001
+    },
+    {
+      "address": "0xd4C3C3C733608C003eeae568e30C0E58bb6b9d3b",
+      "token0": "0x0a85b6EBe3C150A1979a65656E304033D62b1E12",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "1008646390398801591566895",
+      "price1per0": 162.07600000000002
+    },
+    {
+      "address": "0x721eb8C6A2354EE67EBf939B53586848e976A1D8",
+      "token0": "0x6760E0064Eee21c89C21F6C00b752E37CB1cD6De",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "2063479202745898081985215",
+      "price1per0": 678.3299999999999
+    },
+    {
+      "address": "0xf666fD9Ab7dA3909f391be055b82a2a38ea4Ec71",
+      "token0": "0x8c61758C719780D62d17470ec94362433bdFD8D5",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "906773155931681357167449",
+      "price1per0": 130.99
+    },
+    {
+      "address": "0xC95FDCe1b8F28C224ef5B8ba8DE3A531298F2e2d",
+      "token0": "0x5181b7Dd097B42d7787ee78Efab86f43D4E12f44",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "42256203613",
+      "factoryOk": true,
+      "sqrtPriceX96": "937473740417025853743241",
+      "price1per0": 140.01
+    },
+    {
+      "address": "0xbdE3Ff2D24ADc3465CfaAe108B877d2F14b38d98",
+      "token0": "0x9a0fda21276F245b89d2B7f1120F42e4466b1cb5",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "2173625757620397467055555",
+      "price1per0": 752.6800000000001
+    },
+    {
+      "address": "0x48A1d9d88Cea4cdF49333f19bAf6c9342a69F921",
+      "token0": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "token1": "0xf912911C9c8D5131929c758e66e6dc54e65cF3ba",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "4006535467329397538888172604511620",
+      "price1per0": 0.0025572831423895256
+    },
+    {
+      "address": "0x07DA3A4a95A846ff897DA3faf9991D3a9FC16010",
+      "token0": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "token1": "0x912CE59144191C1204E64559FE8253a0e49E6548",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "9158063536638055809097264725069",
+      "price1per0": 13361.282208999115
+    },
+    {
+      "address": "0x601cF86cf0e94535EF881384f3287676A034c749",
+      "token0": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 10,
+      "fee": 500,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "3496273750646072505637707",
+      "price1per0": 1947.384422741675
+    },
+    {
+      "address": "0x78fCB599EE6030178f6C850568307104E897e284",
+      "token0": "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f",
+      "token1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "tickSpacing": 1,
+      "fee": 100,
+      "liquidity": "0",
+      "factoryOk": true,
+      "sqrtPriceX96": "1934968681492096296264769242606",
+      "price1per0": 59647.014756000564
+    },
+    {
+      "address": "0x8a85B8178953ca40DEEA78b638A9d82960F6f8F4",
+      "token0": "0x004B506865409877C9fA29bfb1ebA929984B9bbC",
+      "token1": "0x0c06cCF38114ddfc35e07427B9424adcca9F44F8",
+      "tickSpacing": 1,
+      "fee": 100,
+      "liquidity": "9010911139708134730",
+      "factoryOk": true,
+      "sqrtPriceX96": "75620909894324150222012516604993591",
+      "price1per0": 0.9110131162934259
+    }
+  ],
+  "tokens": {
+    "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1": {
+      "symbol": "WETH",
+      "decimals": 18
+    },
+    "0xaf88d065e77c8cC2239327C5EDb3A432268e5831": {
+      "symbol": "USDC",
+      "decimals": 6
+    },
+    "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f": {
+      "symbol": "WBTC",
+      "decimals": 8
+    },
+    "0x912CE59144191C1204E64559FE8253a0e49E6548": {
+      "symbol": "ARB",
+      "decimals": 18
+    },
+    "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9": {
+      "symbol": "USD₮0",
+      "decimals": 6
+    },
+    "0x0c880f6761F1af8d9Aa9C466984b80DAb9a8c9e8": {
+      "symbol": "PENDLE",
+      "decimals": 18
+    },
+    "0xf97f4df75117a78c1A5a0DBb814Af92458539FB4": {
+      "symbol": "LINK",
+      "decimals": 18
+    },
+    "0xFa7F8980b0f1E64A2062791cc3b0871572f1F7f0": {
+      "symbol": "UNI",
+      "decimals": 18
+    },
+    "0x6985884C4392D348587B19cb9eAAf157F13271cd": {
+      "symbol": "ZRO",
+      "decimals": 18
+    },
+    "0x11cDb42B0EB46D95f990BeDD4695A6e3fA034978": {
+      "symbol": "CRV",
+      "decimals": 18
+    },
+    "0xfc5A1A6EB076a2C7aD06eD22C90d7E710E35ad0a": {
+      "symbol": "GMX",
+      "decimals": 18
+    },
+    "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf": {
+      "symbol": "cbBTC",
+      "decimals": 8
+    },
+    "0x0C1c1C109FE34733fca54b82d7B46B75CFb71F6e": {
+      "symbol": "CHIP",
+      "decimals": 18
+    },
+    "0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1": {
+      "symbol": "DAI",
+      "decimals": 18
+    },
+    "0x5979D7b546E38E414F7E9822514be443A4800529": {
+      "symbol": "wstETH",
+      "decimals": 18
+    },
+    "0xba5DdD1f9d7F570dc94a51479a000E3BCE967196": {
+      "symbol": "AAVE",
+      "decimals": 18
+    },
+    "0x7dfF72693f6A4149b17e7C6314655f6A9F7c8B33": {
+      "symbol": "GHO",
+      "decimals": 18
+    },
+    "0x35751007a407ca6FEFfE80b3cB397736D2cf4dbe": {
+      "symbol": "weETH",
+      "decimals": 18
+    },
+    "0x6c84a8f1c29108F47a79964b5Fe888D4f4D0dE40": {
+      "symbol": "tBTC",
+      "decimals": 18
+    },
+    "0x7189fb5B6504bbfF6a852B13B7B82a3c118fDc27": {
+      "symbol": "ETHFI",
+      "decimals": 18
+    },
+    "0x13Ad51ed4F1B7e9Dc168d8a00cB3f4dDD85EfA60": {
+      "symbol": "LDO",
+      "decimals": 18
+    },
+    "0xEC70Dcb4A1EFa46b8F2D97C310C9c4790ba5ffA8": {
+      "symbol": "rETH",
+      "decimals": 18
+    },
+    "0xFF970A61A04b1cA14834A43f5dE4533eBDDB5CC8": {
+      "symbol": "USDC",
+      "decimals": 6
+    },
+    "0x0B2b2B2076d95dda7817e785989fE353fe955ef9": {
+      "symbol": "sUSDai",
+      "decimals": 18
+    },
+    "0x0A1a1A107E45b7Ced86833863f482BC5f4ed82EF": {
+      "symbol": "USDai",
+      "decimals": 18
+    },
+    "0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34": {
+      "symbol": "USDe",
+      "decimals": 18
+    },
+    "0x004B506865409877C9fA29bfb1ebA929984B9bbC": {
+      "symbol": "USDG",
+      "decimals": 6
+    },
+    "0x436a085B2751cB87db270FFa66f8d698F87bEC82": {
+      "symbol": "xAERO",
+      "decimals": 18
+    },
+    "0x3b8db18e69d6686Ad9371A423aFe3Dd1065C94f1": {
+      "symbol": "ESP",
+      "decimals": 18
+    },
+    "0x11e969e9B3f89cB16D686a03Cd8508C9fC0361AF": {
+      "symbol": "LAVA",
+      "decimals": 6
+    },
+    "0xaBa5e0C80e9f58E391214689fB342049C0d31892": {
+      "symbol": "rAAPL",
+      "decimals": 18
+    },
+    "0x25118290e6A5f4139381D072181157035864099d": {
+      "symbol": "RAIN",
+      "decimals": 18
+    },
+    "0x861A85a78C371bc0A02675bbe00a4cbC0826b421": {
+      "symbol": "rCRCL",
+      "decimals": 18
+    },
+    "0x485cb1ED5662a911EbA7f8547EB9E253cF43b8aE": {
+      "symbol": "rHOOD",
+      "decimals": 18
+    },
+    "0x548Cc634A64301A346F174071A90efa93daE4EB3": {
+      "symbol": "rMU",
+      "decimals": 18
+    },
+    "0x0a85b6EBe3C150A1979a65656E304033D62b1E12": {
+      "symbol": "rNVDA",
+      "decimals": 18
+    },
+    "0x6760E0064Eee21c89C21F6C00b752E37CB1cD6De": {
+      "symbol": "rQQQ",
+      "decimals": 18
+    },
+    "0x8c61758C719780D62d17470ec94362433bdFD8D5": {
+      "symbol": "rSKHY",
+      "decimals": 18
+    },
+    "0x5181b7Dd097B42d7787ee78Efab86f43D4E12f44": {
+      "symbol": "rSPCX",
+      "decimals": 18
+    },
+    "0x9a0fda21276F245b89d2B7f1120F42e4466b1cb5": {
+      "symbol": "rSPY",
+      "decimals": 18
+    },
+    "0xf912911C9c8D5131929c758e66e6dc54e65cF3ba": {
+      "symbol": "rTSLA",
+      "decimals": 18
+    },
+    "0x6fBBbD8bFB1cd3986B1D05e7861a0f62F87DB74b": {
+      "symbol": "VSN",
+      "decimals": 18
+    },
+    "0x42D5691bC13c41E2e24A45018EE7609d97b2e7C7": {
+      "symbol": "GOLD",
+      "decimals": 18
+    },
+    "0x8B0E6f19Ee57089F7649A455D89D7bC6314D04e8": {
+      "symbol": "DMT",
+      "decimals": 18
+    },
+    "0x40461291347e1eCbb09499F3371D3f17f10d7159": {
+      "symbol": "XAUt0",
+      "decimals": 6
+    },
+    "0xfEb4DfC8C4Cf7Ed305bb08065D08eC6ee6728429": {
+      "symbol": "PAXG",
+      "decimals": 18
+    },
+    "0x3e76BB02286BFeAA89DD35f11253f2CbCE634F91": {
+      "symbol": "PGOLD",
+      "decimals": 18
+    },
+    "0x0c06cCF38114ddfc35e07427B9424adcca9F44F8": {
+      "symbol": "EURe",
+      "decimals": 18
+    }
+  }
+}
