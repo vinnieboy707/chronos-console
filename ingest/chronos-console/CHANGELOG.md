@@ -67,6 +67,19 @@ quote for real, stay visible with their `NOT_EXECUTABLE` reason, and are never a
 (`MockDromosFactory`, `MockDromosPool`, `MockMetaQuoter`) and extended `chain.test.cjs` (order-sensitive
 factory both-orders check, no-code quoter rejection, empty-pool drop, quote value, end-to-end exclusion).
 
+Ramses V3 venue, quote-only (new kind `ramses`): factory `0xd0019e…` verified three ways (official docs +
+code + `getPool`/pool-`factory()` round-trip). The factory key is an int24 TICK SPACING (10/50/100 mapping to
+pools `0xaF4C…`/`0x3111…`/`0xA9e6…`, both token orders) — a uint24 ABI encodes the same values but selects the
+wrong function and reverts, so the ABI must say int24 (proven by reverted probes). Quoter `0x00d4FeA3…`
+verified (official docs + Blockscout contract identity, partial source match disclosed; 5,823 bytes; live
+staticCall quotes return values). The quoter is NON-view (simulates the swap): quoted through eth_call /
+Multicall3 like Uniswap V3's, tuple params with explicit tickSpacing, first return decoded. `executable: false`
+(router still unverified: null). Today's mainnet state: ts10/ts50 pools hold ZERO liquidity (discovery drops
+them), ts100 holds dust — engine-path proof shows validation 3 of 3, discovery 1 market, quote $8.99 for
+10 WETH (bit-identical to the direct probe, proving the tuple encoding). New mocks (`MockRamsesFactory`,
+`MockRamsesPool`, NON-view `MockRamsesQuoter`) and extended tests (tickSpacing mapping, non-view quote value,
+end-to-end exclusion).
+
 ## 2.9.20 — 2026-11-27
 Ranked edges are tradeable edges only: cycles through a venue the deployed contract cannot call, or through a pool
 whose price no oracle or sibling quorum vouches for, are never ranked as opportunities. They stay visible in

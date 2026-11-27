@@ -58,6 +58,12 @@ test('chain.cjs against local mocks: Aave reads, venue validation, pool discover
   // stored order only (U,W): the engine must find it asking (W,U) first, then the reverse
   await drof.setPool(U, W, 100, await addr(dro));
   await droq.setRate(await addr(dro), U, 5n * 10n ** 26n); // USDC->WETH on Dromos at the V3 rate
+  // Ramses V3: int24 tickSpacing key (not a fee), non-view quoter, mock stricter than real (exact order only)
+  const ramf = await dep('MockRamsesFactory'), ramq = await dep('MockRamsesQuoter');
+  const ram = await dep('MockRamsesPool', 10n ** 18n, 2n ** 96n, await addr(ramf));
+  const ramEmpty = await dep('MockRamsesPool', 0n, 2n ** 96n, await addr(ramf));
+  await ramf.setPool(U, W, 100, await addr(ram));
+  await ramq.setRate(U, W, 100, 5n * 10n ** 26n); // USDC->WETH on Ramses at the V3 rate
 
   const provider = await C.connect({ rpcUrl: 'unused' }).catch(() => null);
   assert.strictEqual(provider, null, 'connect() needs a real url; expected to fail on a fake one');
@@ -85,19 +91,26 @@ test('chain.cjs against local mocks: Aave reads, venue validation, pool discover
     { id: 'dro_like', kind: 'dromos', executable: false, factory: await addr(drof), quoter: await addr(droq), router: null, pools: [{ address: await addr(dro), coins: [W, U], fee: 100 }, { address: await addr(droEmpty), coins: [U, W], fee: 100 }] },
     { id: 'dro_bad', kind: 'dromos', executable: false, factory: await addr(drof), quoter: await addr(droq), pools: [{ address: await addr(pair), coins: [U, W], fee: 100 }] },
     { id: 'dro_noquoter', kind: 'dromos', executable: false, factory: await addr(drof), quoter: '0x1111111111111111111111111111111111111111', pools: [{ address: await addr(dro), coins: [U, W], fee: 100 }] },
+    // Ramses V3: tickSpacing 100 stored in fee; listed coins REVERSED vs stored order (both orders tried);
+    // the empty pool validates (it maps) but discovery drops it for zero liquidity — today's mainnet state
+    { id: 'ram_like', kind: 'ramses', executable: false, factory: await addr(ramf), quoter: await addr(ramq), router: null, pools: [{ address: await addr(ram), coins: [W, U], fee: 100 }, { address: await addr(ramEmpty), coins: [U, W], fee: 100 }] },
+    { id: 'ram_bad', kind: 'ramses', executable: false, factory: await addr(ramf), quoter: await addr(ramq), pools: [{ address: await addr(pair), coins: [U, W], fee: 100 }] },
+    { id: 'ram_noquoter', kind: 'ramses', executable: false, factory: await addr(ramf), quoter: '0x1111111111111111111111111111111111111111', pools: [{ address: await addr(ram), coins: [U, W], fee: 100 }] },
   ] };
   const { good, report } = await C.validateVenues(bp, venuesCfg, lim);
-  assert.deepStrictEqual(good.map((v) => v.id), ['uni_like', 'v2_like', 'alg_like', 'dro_like']);
+  assert.deepStrictEqual(good.map((v) => v.id), ['uni_like', 'v2_like', 'alg_like', 'dro_like', 'ram_like']);
   assert.strictEqual(report.find((r) => r.id === 'dro_bad').ok, false, 'a pool the Dromos factory does not map is dropped');
   assert.match(report.find((r) => r.id === 'dro_noquoter').why, /no code at/, 'a Dromos quoter with no code on chain is switched off');
+  assert.strictEqual(report.find((r) => r.id === 'ram_bad').ok, false, 'a pool the Ramses factory does not map at that tickSpacing is dropped');
+  assert.match(report.find((r) => r.id === 'ram_noquoter').why, /no code at/, 'a Ramses quoter with no code on chain is switched off');
   assert.strictEqual(report.find((r) => r.id === 'alg_bad').ok, false, 'a pool the factory does not map is dropped');
   assert.match(report.find((r) => r.id === 'wrong_quoter').why, /quoter\.factory\(\)/, 'valid V3 factory but its quoter belongs to another factory: switched off for that reason');
   assert.strictEqual(report.find((r) => r.id === 'not_a_v3_factory').ok, false);
 
   const tokens = [U.toLowerCase(), W.toLowerCase()];
   const markets = await C.discoverMarkets(bp, good, tokens, lim, null, 0);
-  assert.strictEqual(markets.length, 4);
-  assert.deepStrictEqual(markets.map((m) => m.kind).sort(), ['algebra', 'dromos', 'v2', 'v3']);
+  assert.strictEqual(markets.length, 5);
+  assert.deepStrictEqual(markets.map((m) => m.kind).sort(), ['algebra', 'dromos', 'ramses', 'v2', 'v3']);
 
   await oracle.setUnit(10n ** 18n);
   const aavAddr = await addr(aav);
@@ -113,6 +126,9 @@ test('chain.cjs against local mocks: Aave reads, venue validation, pool discover
   const mD = markets.find((m) => m.kind === 'dromos');
   assert.strictEqual(mD.executable, false); assert.ok(/^0x[0-9a-fA-F]{40}$/.test(mD.quoter || ''), 'quote-only keeps its verified quoter'); assert.strictEqual(mD.fee, 0, 'dynamic Dromos fees: marginal rates stay an upper bound');
   assert.strictEqual(await quote(mD, U, W, 1000n * 10n ** 6n), 5n * 10n ** 17n, 'MetaQuoter branch quotes the Dromos pool');
+  const mR = markets.find((m) => m.kind === 'ramses');
+  assert.strictEqual(mR.executable, false); assert.ok(/^0x[0-9a-fA-F]{40}$/.test(mR.quoter || ''), 'quote-only keeps its verified quoter'); assert.strictEqual(mR.fee, 0, 'marginals stay fee 0 (upper bound)'); assert.strictEqual(mR.tickSpacing, 100, 'the quoter needs the real tickSpacing');
+  assert.strictEqual(await quote(mR, U, W, 1000n * 10n ** 6n), 5n * 10n ** 17n, 'Ramses quoter branch quotes the pool');
   const mA = markets.find((m) => m.kind === 'algebra');
   assert.strictEqual(mA.executable, false); assert.strictEqual(mA.quoter, null); assert.strictEqual(mA.fee, 0);
   const n0 = counter.n, f0 = counter.fail;
@@ -132,6 +148,9 @@ test('chain.cjs against local mocks: Aave reads, venue validation, pool discover
   const rejD = res.candidates.filter((c) => (c.reasons || []).some((r) => /NOT_EXECUTABLE.*dro_like/.test(r)));
   assert.ok(rejD.length > 0, 'quoted Dromos routes stay visible with their rejection reason but are never approved while quote-only');
   assert.ok(rejD.every((c) => !c.approved), 'no Dromos route approved while the venue is quote-only');
+  const rejR = res.candidates.filter((c) => (c.reasons || []).some((r) => /NOT_EXECUTABLE.*ram_like/.test(r)));
+  assert.ok(rejR.length > 0, 'quoted Ramses routes stay visible with their rejection reason but are never approved while quote-only');
+  assert.ok(rejR.every((c) => !c.approved), 'no Ramses route approved while the venue is quote-only');
 });
 
 test('quote-only Algebra venue: priced for indicators, never ranked or approved', async () => {
@@ -144,6 +163,7 @@ test('quote-only Algebra venue: priced for indicators, never ranked or approved'
   ];
   const algM = { id: 'alg_stub:pool', venueId: 'alg_stub', kind: 'algebra', fee: 0, pair: [U, W], address: '0xb1026b8e7276e7ac75410f1fcbbe21796e8f2526', executable: false, quoter: null, router: null, factory: '0x1a3c9b1d2f0529d97f2afc5136cc23e58f1fd35b' };
   const droM = { id: 'dro_stub:pool', venueId: 'dro_stub', kind: 'dromos', fee: 0, pair: [U, W], address: '0x30c83aaecc7ceabea96b881a62729a1df366efd5', executable: false, quoter: '0x1dDfeC5058180C207F55BB77D95AcDd0d8227868', router: '0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418', factory: '0x88a60ee77392577c355C0acb2A8d476D5a4EC03a' };
+  const ramM = { id: 'ram_stub:pool', venueId: 'ram_stub', kind: 'ramses', fee: 0, tickSpacing: 100, pair: [U, W], address: '0xA9e604D04b959b973E306103DD4C5312BF2c7f9E', executable: false, quoter: '0x00d4FeA3Dd90C4480992f9c7Ea13b8a6A8F7E124', router: null, factory: '0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b' };
   const v2M = { id: 'v2_stub:pair', venueId: 'v2_stub', kind: 'v2', fee: 30, pair: [U, W], address: '0x3333333333333333333333333333333333333333', executable: true, router: '0x4444444444444444444444444444444444444444', factory: '0x5555555555555555555555555555555555555555' };
   const states = new Map([
     // Algebra: 1 USDC buys 5e8 raw WETH units (~2000 USDC per WETH); V2 pays ~1% more the other way
@@ -152,10 +172,10 @@ test('quote-only Algebra venue: priced for indicators, never ranked or approved'
   ]);
   const quote = async (m, tin, tout, amount) => (m.kind === 'algebra' ? null : amount * 201n / 200n);
   const cfg = { MIN_NET_PROFIT_USD: 0.35, MAX_SLIPPAGE_BPS: 35, GAS_CEILING_GWEI: 0.05, GAS_UNITS_ASSUMED: 900000, SCREEN_SIZE_USD: 1000, SCAN_TOPK: 10, OPT_REFINE_ITERS: 6, MIN_PROFIT_CAPTURE_BPS: 5000, SLIPPAGE_PROBE_USD: 10, DEADLINE_SECONDS: 120, SIZE_LADDER_USD: [500, 1000, 2000] };
-  const res = await runScan(cfg, { assets, ethUsd: 2000, gasPriceWei: 20000000n, premiumBps: 5, markets: [algM, droM, v2M], quote, blockNumber: 1, nowSec: 1700000000 });
-  assert.strictEqual(res.candidates.filter((c) => c.approved).length, 0, 'every route needs the Algebra leg (quote null) or the Dromos leg (quote-only): nothing approved');
-  assert.ok(res.candidates.length > 0, 'Dromos legs quote for real, so their routes survive screening and optimisation (unlike null-quote Algebra legs)');
-  assert.ok(res.candidates.every((c) => !c.approved && (c.reasons || []).some((r) => /NOT_EXECUTABLE.*dro_stub/.test(r))), 'every Dromos route carries its rejection reason: ' + JSON.stringify(res.candidates.map((c) => c.reasons)));
+  const res = await runScan(cfg, { assets, ethUsd: 2000, gasPriceWei: 20000000n, premiumBps: 5, markets: [algM, droM, ramM, v2M], quote, blockNumber: 1, nowSec: 1700000000 });
+  assert.strictEqual(res.candidates.filter((c) => c.approved).length, 0, 'every route needs the Algebra leg (quote null) or a quote-only leg: nothing approved');
+  assert.ok(res.candidates.length > 0, 'Dromos/Ramses legs quote for real, so their routes survive screening and optimisation (unlike null-quote Algebra legs)');
+  assert.ok(res.candidates.every((c) => !c.approved && (c.reasons || []).some((r) => /NOT_EXECUTABLE.*(dro_stub|ram_stub)/.test(r))), 'every quote-only route carries its rejection reason: ' + JSON.stringify(res.candidates.map((c) => c.reasons)));
   const ex = res.indicators.excludedEdges;
   assert.ok(ex.some((r) => r.venues.includes('alg_stub:pool') && /venue not executable: alg_stub/.test(r.excluded || '')), 'the Algebra cycle stays visible as evidence, excluded for the venue being quote-only: ' + JSON.stringify(ex));
   assert.strictEqual(res.indicators.bestEdges.length, 0, 'nothing executable and profitable: no ranked edge');

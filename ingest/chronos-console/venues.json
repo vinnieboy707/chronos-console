@@ -118,6 +118,44 @@
       "source": "Verified on Arbitrum One 2026-11-27: Arbiscan labels 0x88a6 'Dromos: CL Factory' (verified source, contract name CLFactory); Dromos Labs official repo metadex-slipstream-public/deployment-addresses/cl-arbitrum.json lists it as clFactory (with clPoolImplementation 0x1642634C matching the EIP-1167 implementation extracted on-chain from pool 0x30c83a); factory.getPool returns each listed pool and each pool's factory() returns the factory; liquidity non-zero on all three; live quote test via official metaquoter passed ($10 WETH -> $9.9977 USDC, $10 USDC -> $9.9936 WETH at latest block). Quote-only until the contract allowlists the factory+router (owner YES): priced for indicators, never approved"
     },
     {
+      "id": "ramses_v3",
+      "kind": "ramses",
+      "executable": false,
+      "factory": "0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+      "quoter": "0x00d4FeA3Dd90C4480992f9c7Ea13b8a6A8F7E124",
+      "router": null,
+      "pools": [
+        {
+          "address": "0xaF4CD193243908589E4E586629d24c7DF1964146",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "fee": 10,
+          "name": "WETH/USDC (Ramses V3, tickSpacing 10)"
+        },
+        {
+          "address": "0x3111cb840f7354885d9152971BC795c762E87038",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "fee": 50,
+          "name": "WETH/USDC (Ramses V3, tickSpacing 50)"
+        },
+        {
+          "address": "0xA9e604D04b959b973E306103DD4C5312BF2c7f9E",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "fee": 100,
+          "name": "WETH/USDC (Ramses V3, tickSpacing 100)"
+        }
+      ],
+      "source": "Verified on Arbitrum One 2026-11-27: official Ramses docs list factory 0xd0019e (code 3423 bytes, non-proxy) and quoter 0x00d4FeA3 (code 5823 bytes, Blockscout identifies QuoterV2.sol, partial source match); factory.getPool(int24 tickSpacing) maps each listed pool both token orders and each pool's factory() returns the factory (10/50/100 -> 0xaF4C/0x3111/0xA9e6); pool slot0 prices oracle-fair. fee here is the Ramses tickSpacing (quoter takes tickSpacing, not a Uniswap fee). No verified SwapRouter found yet: router null. CURRENT STATE: ts10/ts50 pools hold ZERO liquidity, ts100 holds dust — the engine discovers nothing tradeable today and quotes stay evidence-only. Quote-only until liquidity returns AND the contract allowlists factory+router (owner YES): priced for indicators, never approved"
+    },
+    {
       "id": "uniswap_v2",
       "kind": "v2",
       "executable": true,

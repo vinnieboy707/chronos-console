@@ -31,14 +31,32 @@ hex (bad EIP-55 checksums). ethers v6 throws on bad-checksum encoding, and the e
 pool) rather than guessing. Fix: all Dromos addresses canonicalized via `getAddress()`; audit showed every
 other venue was already canonical. Lesson: checksum-case is consensus-critical data, not formatting.
 
-## Ramses V3 — status: FACTORY VERIFIED, QUOTER BLOCKED
+## Ramses V3 — status: QUOTE-ONLY WIRED (this change)
 
 | # | Step | Evidence / address | Status | Owner |
 |---|---|---|---|---|
 | 1 | Identify factory | Official Ramses docs (ramses.xyz Contract Addresses, Arbitrum V3 AMM): `RamsesV3Factory 0xd0019e86…` | DONE | — |
-| 2 | On-chain proof | Code present (3,423 bytes, non-proxy); `getPool` works both token orders; 3 live WETH/USDC pools: tickSpacing 10 → `0xaF4C…`, 50 → `0x3111…`, 100 → `0xA9e6…`; no `owner()` (AccessHub governance — matches Ramses docs) | DONE | — |
-| 3 | Verify quoter | BLOCKED: both doc pages list malformed (odd-length) QuoterV2 addresses; cannot verify, no live quote test possible | BLOCKED | docs fix or repo lookup |
-| 4 | Wire (same 11-step pattern as Dromos once quoter is verified) | PENDING after 3 | engine |
+| 2 | On-chain proof | Code present (3,423 bytes, non-proxy); `getPool(address,address,int24)` — the key is a TICK SPACING, not a fee (uint24 ABI reverts); maps both token orders; 3 live WETH/USDC pools: ts 10 → `0xaF4CD1…`, 50 → `0x3111cb…`, 100 → `0xA9e604…`; each pool's `factory()` returns the factory | DONE | — |
+| 3 | Verify quoter | DONE: `0x00d4FeA3…` — official docs listing + Blockscout identifies `QuoterV2.sol` (PARTIAL source match, disclosed); code 5,823 bytes; live quote test via staticCall returns values (ts100: 10 WETH → $8.99 — the pool is drained, the quoter is honest) | DONE | — |
+| 4 | `venues.json` entry (`ramses_v3`, kind `ramses`, `executable: false`, factory+quoter, router null — no verified SwapRouter found; 3 pools with tickSpacing in `fee`) | DONE | engine |
+| 5 | `lib/chain.cjs`: ramses ABI (int24 factory, tuple quoter), `validateVenues` ramses branch (both orders + `factory()` reverse check), `discoverMarkets` listed-pools branch (liquidity-gated, carries `tickSpacing`, fee 0), `makeQuoter` ramses branch (tuple encode, first return) | DONE | engine |
+| 6 | `lib/live.cjs` states via slot0 word 0 (layout verified: ts100 implied $1646.23 vs ~$1667 oracle) | DONE | engine |
+| 7 | `lib/cycles.cjs`: ramses in rate(), feeAdj→0, V2-depth-floor skip, spreads, pairPrices | DONE | engine |
+| 8 | Mocks (`MockRamsesFactory` exact-order + `MockRamsesQuoter` NON-view tuple, stricter than real) + `test/chain.test.cjs` (validate/discover/quote/e2e exclusion); full suite green; resealed | DONE | engine |
+| 9 | Contract allowlisting: `setFactory(0xd0019e…)` + SwapRouter (unverified — must be found first) on ChronosFlashArb, then verify | PENDING | **owner YES required** |
+| 10 | Flip `executable: true`, rescan, confirm first executable Ramses quote clears decide | PENDING after 9 | engine |
+| 11 | Pool census: today's 3 major pools are DEAD (ts10/ts50 zero liquidity → discovery drops them; ts100 dust → quotes dust, never clears economics). Re-census before the executable flip — if liquidity returns elsewhere (long-tail pairs), add those pools first | PENDING | engine |
+
+Engine-path proof (public RPC, keyless, this change): `validateVenues` → ramses_v3 ok **3 of 3**;
+`discoverMarkets` → 1 market (ts100; the two zero-liquidity pools correctly dropped); `makeQuoter` →
+1 call, 0 failures, 8,993,653 (= $8.99 — bit-identical to the direct staticCall probe, so the tuple
+encoding is proven). The QuoterV2 is NON-view (simulates the swap): it works through eth_call/Multicall3
+`aggregate3` (regular CALL inside the simulation, `allowFailure` isolates a reverting quote) — the same path
+as the already-proven Dromos quoter.
+
+Quoter caveat, on the record: Blockscout marks the quoter source match PARTIAL. The address is corroborated
+by the official docs listing + contract identity + live behavior, but it is not an exact bytecode match.
+If the executable flip ever behaves unexpectedly, re-verify this address first.
 
 Why Ramses matters: the old-block audit's single biggest median win ($669, 4-leg, 5/7 won) routes
 `uniswap_v3 + 0xd0019e…` — proven winner flow on this factory.

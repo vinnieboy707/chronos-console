@@ -25,7 +25,7 @@ function rate(m, tokenIn, state, v2FeeBps) {
   }
   // Algebra V1 pools expose the same Q96 sqrt price as Uniswap V3. Their fee is adaptive per pool and
   // unknown at read time, so the rate uses fee 0: an upper bound, which never prunes a real route.
-  if (m.kind === 'v3' || m.kind === 'algebra' || m.kind === 'dromos') {
+  if (m.kind === 'v3' || m.kind === 'algebra' || m.kind === 'dromos' || m.kind === 'ramses') {
     if (state.sqrtPriceX96 === undefined || state.sqrtPriceX96 === null) return Infinity;
     const s = Number(state.sqrtPriceX96) / Q96; const p = s * s; // token1 per token0
     if (!(p > 0) || !Number.isFinite(p)) return p === 0 ? 0 : Infinity;
@@ -58,7 +58,7 @@ function saneMarkets(markets, states, v2Fees, usdPerRaw = new Map(), maxDevBps =
   const info = markets.map((m) => {
     const [a, b] = m.pair; const st = states.get(m.id);
     const r = rate(m, a, st, v2Fees ? v2Fees[m.venueId] : undefined); // raw b per raw a, after fee
-    const feeAdj = m.kind === 'v3' ? (m.fee || 0) / 1e6 : ((m.kind === 'algebra' || m.kind === 'dromos') ? 0 : (v2Fees && v2Fees[m.venueId] ? v2Fees[m.venueId] / 1e4 : 0));
+    const feeAdj = m.kind === 'v3' ? (m.fee || 0) / 1e6 : ((m.kind === 'algebra' || m.kind === 'dromos' || m.kind === 'ramses') ? 0 : (v2Fees && v2Fees[m.venueId] ? v2Fees[m.venueId] / 1e4 : 0));
     return { m, a, b, r: Number.isFinite(r) && r > 0 ? r / (1 - feeAdj) : null };
   });
   const byPair = new Map();
@@ -68,7 +68,7 @@ function saneMarkets(markets, states, v2Fees, usdPerRaw = new Map(), maxDevBps =
   // smallest trade: its "gap" is a price nobody bothers to correct, and it took every shortlist slot (865 of 865
   // samples on 2026-11-25 lost 98-100%). Only sides with a known USD price are judged; unknown never hides a route.
   const thinSide = (m) => {
-    if (!(minSideUsd > 0) || m.kind === 'v3' || m.kind === 'curve' || m.kind === 'dromos') return null;
+    if (!(minSideUsd > 0) || m.kind === 'v3' || m.kind === 'curve' || m.kind === 'dromos' || m.kind === 'ramses') return null;
     const st = states.get(m.id); if (!st || st.r0 === undefined || st.r0 === null) return null;
     const t0 = m.pair[0] < m.pair[1] ? m.pair[0] : m.pair[1]; const t1 = t0 === m.pair[0] ? m.pair[1] : m.pair[0];
     const u0 = usdPerRaw.get(t0), u1 = usdPerRaw.get(t1);
@@ -225,7 +225,7 @@ function spreads(markets, states) {
   for (const m of markets) {
     const st = states && states.get(m.id); if (!st) continue;
     const [a, b] = m.pair; const t0 = a < b ? a : b;
-    const raw = (m.kind === 'v3' || m.kind === 'dromos') ? rate({ ...m, fee: 0 }, t0, st) : rate(m, t0, st, 0);
+    const raw = (m.kind === 'v3' || m.kind === 'dromos' || m.kind === 'ramses') ? rate({ ...m, fee: 0 }, t0, st) : rate(m, t0, st, 0);
     if (!(raw > 0) || !Number.isFinite(raw)) continue;
     const k = a < b ? a + '|' + b : b + '|' + a;
     if (!by.has(k)) by.set(k, []);
@@ -247,7 +247,7 @@ function pairPrices(markets, states) {
   for (const m of markets) {
     const st = states && states.get(m.id); if (!st) continue;
     const [a, b] = m.pair; const t0 = a < b ? a : b; const t1 = a < b ? b : a;
-    const p = (m.kind === 'v3' || m.kind === 'dromos') ? rate({ ...m, fee: 0 }, t0, st) : rate(m, t0, st, 0);
+    const p = (m.kind === 'v3' || m.kind === 'dromos' || m.kind === 'ramses') ? rate({ ...m, fee: 0 }, t0, st) : rate(m, t0, st, 0);
     if (!(p > 0) || !Number.isFinite(p)) continue;
     const k = t0 + '|' + t1; if (!by.has(k)) by.set(k, { pair: [t0, t1], ps: [] });
     by.get(k).ps.push(p);

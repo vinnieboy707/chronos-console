@@ -97,6 +97,33 @@ contract MockMetaQuoter {
         return (amountIn * r / 1e18, 0, 0);
     }
 }
+// Ramses V3: the factory key is an int24 TICK SPACING (not a Uniswap fee) — the ABI must say int24 or the
+// selector is wrong and every call reverts. The real factory maps both token orders; the mock stores the exact
+// order only (stricter than real) so the test proves the engine tries both. The official QuoterV2 is NON-view
+// (it simulates the swap): the mock mirrors that, proving the batcher path handles non-view quoters.
+contract MockRamsesFactory {
+    mapping(bytes32 => address) pools;
+    function setPool(address a, address b, int24 ts, address p) external { pools[keccak256(abi.encode(a, b, ts))] = p; }
+    function getPool(address a, address b, int24 ts) external view returns (address) { return pools[keccak256(abi.encode(a, b, ts))]; }
+}
+contract MockRamsesPool {
+    uint128 public liquidity;
+    uint160 public price;
+    address public factory;
+    constructor(uint128 l, uint160 p, address f) { liquidity = l; price = p; factory = f; }
+    function slot0() external view returns (uint160,int24,uint16,uint16,uint16,bool) {
+        return (price, 0, 0, 0, 0, true);
+    }
+}
+contract MockRamsesQuoter {
+    struct Quote { address tokenIn; address tokenOut; uint256 amountIn; int24 tickSpacing; uint160 sqrtPriceLimitX96; }
+    mapping(bytes32 => uint256) public rate;
+    function setRate(address tokenIn, address tokenOut, int24 ts, uint256 r) external { rate[keccak256(abi.encode(tokenIn, tokenOut, ts))] = r; }
+    function quoteExactInputSingle(Quote memory p) external returns (uint256 amountOut, uint160 s, uint32 t, uint256 g) {
+        uint256 r = rate[keccak256(abi.encode(p.tokenIn, p.tokenOut, p.tickSpacing))]; require(r != 0, "no rate");
+        return (p.amountIn * r / 1e18, 0, 0, 0);
+    }
+}
 contract MockV2Factory {
     mapping(bytes32 => address) pairs;
     function setPair(address a, address b, address p) external { pairs[keccak256(abi.encode(a, b))] = p; pairs[keccak256(abi.encode(b, a))] = p; }

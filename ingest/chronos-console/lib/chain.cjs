@@ -45,6 +45,15 @@ const ABI = {
   dromosFactory: ['function getPool(address,address,uint24) view returns (address)', 'function owner() view returns (address)'],
   metaquoter: ['function quoteExactInputSingleV3(address pool,address tokenIn,uint256 amountIn,uint160 sqrtPriceLimitX96) returns (uint256 amountOut,uint160 sqrtPriceX96After,uint32 initializedTicksCrossed)'],
   dromosPool: ['function slot0() view returns (uint160,int24,uint16,uint16,uint16,bool)', 'function liquidity() view returns (uint128)', 'function factory() view returns (address)'],
+  // Ramses V3 (Slipstream family, factory 0xd0019e… verified 2026-11-27 against the official Ramses docs +
+  // on-chain getPool/pool.factory() round-trip). The factory key is an int24 TICK SPACING (10/50/100 mapped to
+  // 0xaF4C/0x3111/0xA9e6, both token orders), not a Uniswap fee — the ABI must say int24 or the selector is
+  // wrong and every call reverts. The official QuoterV2 is NON-view (like Uniswap V3's): it is quoted through
+  // eth_call/Multicall3 simulation, never a send. Quoter code 5823 bytes; Blockscout identifies QuoterV2.sol
+  // (partial source match — disclosed, not hidden). No verified SwapRouter found: router stays null until one is.
+  ramsesFactory: ['function getPool(address,address,int24) view returns (address)'],
+  ramsesQuoter: ['function quoteExactInputSingle((address tokenIn,address tokenOut,uint256 amountIn,int24 tickSpacing,uint160 sqrtPriceLimitX96)) returns (uint256 amountOut,uint160 sqrtPriceX96After,uint32 initializedTicksCrossed,uint256 gasEstimate)'],
+  ramsesPool: ['function slot0() view returns (uint160,int24,uint16,uint16,uint16,bool)', 'function liquidity() view returns (uint128)', 'function factory() view returns (address)'],
 };
 
 function limiter(n) {
@@ -198,6 +207,27 @@ async function validateVenues(provider, venuesCfg, lim) {
         if (!pools.length) return { v, ok: false, why: 'the Dromos factory does not map the listed coins to the listed pool (both orders tried)' };
         return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
       }
+      if (v.kind === 'ramses') {
+        // Ramses V3: each listed pool must be returned by the factory's getPool for its coins and tickSpacing
+        // (both orders tried — the real factory maps both) AND report the factory from its own factory().
+        // The entry's `fee` IS the tickSpacing (10/50/100); the quoter takes it explicitly, so it is kept on
+        // the market as tickSpacing while marginals stay fee 0 (same upper-bound policy as Dromos/Algebra).
+        const pools = [];
+        const fc = new ethers.Contract(v.factory, ABI.ramsesFactory, provider);
+        for (const pl of v.pools || []) {
+          try {
+            const [a, b] = [pl.coins[0], pl.coins[1]]; const ts = Number(pl.fee || 0);
+            const fwd = await retry(() => fc.getPool(a, b, ts));
+            const hit = fwd.toLowerCase() === pl.address.toLowerCase() ? fwd : await retry(() => fc.getPool(b, a, ts));
+            if (hit.toLowerCase() !== pl.address.toLowerCase()) continue;
+            const pc = new ethers.Contract(pl.address, ABI.ramsesPool, provider);
+            const back = await retry(() => pc.factory());
+            if (back.toLowerCase() === v.factory.toLowerCase()) pools.push(pl);
+          } catch (_) { /* factory unreachable, pair maps elsewhere, or pool disagrees: dropped */ }
+        }
+        if (!pools.length) return { v, ok: false, why: 'the Ramses factory does not map the listed coins+tickSpacing to the listed pool (both orders tried)' };
+        return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
+      }
       if (v.kind === 'v3') {
         const [ts, qf, rf] = await Promise.all([
           retry(() => new ethers.Contract(v.factory, ABI.v3Factory, provider).feeAmountTickSpacing(500)),
@@ -300,7 +330,22 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
       const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
       dromosMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'dromos', fee: 0, pair: [tok(coins[0]), tok(coins[1])], address: pl.address.toLowerCase(), executable: v.executable, quoter: v.quoter, router: v.router, factory: (v.factory || '').toLowerCase() });
     })));
-    markets.push(...curveMarkets, ...algebraMarkets, ...dromosMarkets);
+    // Ramses V3: listed pools whose coins are both in the token universe, that hold liquidity right now.
+    // The quoter needs the tickSpacing explicitly, so the market carries tickSpacing (from the entry fee)
+    // while fee stays 0 for marginals. Zero-liquidity pools are dropped here — the two empty Ramses pools
+    // (ts 10/50, verified 0 liq on 2026-11-27) vanish from discovery until liquidity returns, automatically.
+    const rp = new ethers.Interface(ABI.ramsesPool);
+    const ramsesMarkets = [];
+    await Promise.all(venues.filter((v) => v.kind === 'ramses').flatMap((v) => (v.pools || []).map(async (pl) => {
+      const coins = pl.coins.map((x) => x.toLowerCase());
+      if (!coins.every((x) => tokSet.has(x))) return;
+      const r = await b.call(pl.address, rp.encodeFunctionData('liquidity'));
+      if (!r.ok) return;
+      try { if (rp.decodeFunctionResult('liquidity', r.data)[0] === 0n) return; } catch (_) { return; }
+      const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
+      ramsesMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'ramses', fee: 0, tickSpacing: Number(pl.fee || 0), pair: [tok(coins[0]), tok(coins[1])], address: pl.address.toLowerCase(), executable: v.executable, quoter: v.quoter, router: v.router || null, factory: (v.factory || '').toLowerCase() });
+    })));
+    markets.push(...curveMarkets, ...algebraMarkets, ...dromosMarkets, ...ramsesMarkets);
   markets.sort((x, y) => (x.id < y.id ? -1 : 1));
   if (cacheFile && cacheMin > 0) {
     try { fs.mkdirSync(path.dirname(cacheFile), { recursive: true }); fs.writeFileSync(cacheFile, JSON.stringify({ key, at: Date.now(), markets })); } catch (_) { /* cache is optional */ }
@@ -332,6 +377,19 @@ function makeQuoter(provider, counter, batcher) {
           if (!r.ok) { counter.fail++; return null; }
           const out = BigInt(cv.decodeFunctionResult('get_dy', r.data)[0]);
           return out > 0n ? out : null;
+        }
+        if (market.kind === 'ramses') {
+          // the official QuoterV2 is NON-view: it simulates the swap, so it is quoted through eth_call /
+          // Multicall3 like Uniswap V3's quoter (which the batcher already handles). Tuple params, tickSpacing
+          // (not fee), four returns — first is amountOut. A quoter serving another factory's pools answers a
+          // different pool or reverts: either way the engine treats it as no quote.
+          const rq = new ethers.Interface(ABI.ramsesQuoter);
+          const r = await b.call(market.quoter, rq.encodeFunctionData('quoteExactInputSingle', [[tokenIn, tokenOut, amountIn, market.tickSpacing || 0, 0]]));
+          if (!r.ok) { counter.fail++; return null; }
+          try {
+            const out = BigInt(rq.decodeFunctionResult('quoteExactInputSingle', r.data)[0]);
+            return out > 0n ? out : null;
+          } catch (_) { counter.fail++; return null; }
         }
         if (market.kind === 'v3') {
           const r = await b.call(market.quoter, q2.encodeFunctionData('quoteExactInputSingle', [{ tokenIn, tokenOut, amountIn, fee: market.fee, sqrtPriceLimitX96: 0 }]));
