@@ -70,10 +70,18 @@ function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: 
     add('F5', 'Fastest safe', 'parallel read-only first, bounded waits, fail-closed; sends only via LIVE rules', [],
       problems.length ? 'CHECK' : 'ENFORCED', problems.length ? problems[0] : 'read-only first, then verify, then file');
     // F6/F7: every prompt sweeps connections + integrations + skills first, then routes to a specialist
-    const sw = F.sweep(get);
+    const snap = F.readProbeCache();
+    const fresh = snap && (Date.now() - Date.parse(snap.at) < 24 * 3600 * 1000);
+    const sw = F.sweep(get, { probe: fresh ? snap : null });
     const ready = sw.connections.filter((c) => c.state !== 'missing').length;
-    add('F6', 'Connection sweep', 'every prompt scans connections, integrations and skills first (names only, never a value)', [],
-      'ENFORCED', `${ready}/${sw.connections.length} connections ready · ${sw.skills.length} skills · missing: ${sw.connections.filter((c) => c.state === 'missing').map((c) => c.id).join(', ') || 'none'}`);
+    const probed = sw.connections.filter((c) => c.probe && c.probe !== 'not-run' && c.probe !== 'not-probeable');
+    const tally = (s) => probed.filter((c) => c.probe === s).length;
+    add('F6', 'Connection sweep', 'every prompt probes connections, integrations and skills live (names only, never a value)', [],
+      fresh ? 'ENFORCED' : 'CHECK',
+      `${ready}/${sw.connections.length} env keys set · engine-env ${sw.engineEnv.length} · tool-only ${sw.toolOnly.length}` +
+      (fresh
+        ? ` · probed ${probed.length}: ${tally('ok')} ok, ${tally('refused')} refused, ${tally('no-key')} no key, ${tally('unreachable') + tally('timeout')} unreachable (${new Date(snap.at).toISOString().slice(0, 16)}Z)`
+        : ' · no fresh probe: run  chronos connections'));
     add('F7', 'Specialist delegation', 'large asks go to the specialist with terminal + web, under the same rules as the VP', ['CHRONOS_DELEGATE'],
       params.CHRONOS_DELEGATE === 'on' ? 'ENFORCED' : 'CHECK', params.CHRONOS_DELEGATE === 'on' ? `${F.SPECIALISTS.length} specialists on call: terminal, web, no secret printing, read-only unless owner YES` : 'delegation off: the VP does everything itself');
   } catch (e) { add('F1', 'Ten-ahead', 'every prompt expands to 10 ordered steps (lib/foresight.cjs plan10)', [], 'FAIL', 'lib/foresight.cjs missing: re-add it and reseal'); }

@@ -56,6 +56,50 @@ t('a provider API key alone is a usable RPC; a junk key still fails closed', () 
   assert.equal(loadConfig(null, base).problems.length, 1);
 });
 
+t('probeConnections really requests each connection and reports ok/refused/no-key', async () => {
+  const realFetch = global.fetch;
+  const seen = [];
+  global.fetch = async (url, opts = {}) => {
+    seen.push(String(url));
+    if (String(url).includes('arb-mainnet.g.alchemy.com')) return { status: 200, text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0xa4b1' }) };
+    if (String(url).includes('api.etherscan.io')) return { status: 200, text: async () => JSON.stringify({ jsonrpc: '2.0', result: '0x1f7a6d99' }) };
+    if (String(url).includes('openrouter.ai')) return { status: 401, text: async () => '{}' };
+    return { status: 200, text: async () => '{}' };
+  };
+  try {
+    const snap = await F.probeConnections({ get: (k) => ({ ALCHEMY_API_KEY: 'a'.repeat(32), ETHERSCAN_API_KEY: 'A'.repeat(34), OPENROUTER_API_KEY: 'sk-or-v1-' + 'b'.repeat(64) })[k] });
+    assert.equal(snap.results.alchemy.status, 'ok');
+    assert.match(snap.results.alchemy.detail, /Arbitrum One/);
+    assert.equal(snap.results.etherscan.status, 'ok');
+    assert.equal(snap.results.openrouter.status, 'refused');
+    assert.equal(snap.results.anthropic.status, 'no-key');
+    assert.ok(seen.some((u) => u.includes('alchemy')), 'alchemy was never requested');
+    const dump = JSON.stringify(snap);
+    assert.ok(!dump.includes('a'.repeat(32)) && !dump.includes('b'.repeat(64)), 'a key leaked into the probe snapshot');
+  } finally { global.fetch = realFetch; }
+});
+
+t('sweep separates engine env keys from assistant tool connections', () => {
+  const snap = { at: new Date().toISOString(), results: { github: { status: 'ok', detail: 'reachable', ms: 5 } } };
+  const s = F.sweep((k) => (k === 'ALCHEMY_API_KEY' ? 'x'.repeat(32) : undefined), { probe: snap });
+  assert.deepEqual(s.toolOnly, ['github', 'gmail', 'uniswap']);
+  assert.ok(s.engineEnv.includes('alchemy') && s.engineEnv.includes('etherscan') && s.engineEnv.includes('supabase'));
+  assert.ok(!s.engineEnv.includes('github'), 'a tool connection was counted as an engine key');
+  assert.equal(s.connections.find((c) => c.id === 'github').probe, 'ok');
+  assert.equal(s.connections.find((c) => c.id === 'alchemy').probe, 'not-run');
+});
+
+t('the probe cache round-trips and holds no value', () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-probe-'));
+  const snap = { at: new Date().toISOString(), results: { alchemy: { status: 'ok', detail: 'key answers as Arbitrum One (42161)', ms: 12 } } };
+  assert.equal(F.writeProbeCache(snap, dir), true);
+  const back = F.readProbeCache(dir);
+  assert.equal(back.results.alchemy.status, 'ok');
+  assert.ok(!fs.readFileSync(path.join(dir, F.PROBE_CACHE), 'utf8').includes('a'.repeat(32)));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 t('policies include F1-F7 enforcement', () => {
   const P = require('../lib/policies.cjs');
   const cfg = require('../lib/config.cjs').loadConfig(null, {

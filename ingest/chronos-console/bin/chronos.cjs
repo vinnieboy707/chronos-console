@@ -42,6 +42,7 @@ const HELP = `
   chronos measure       timed measurement run with GO / NO-GO (sends nothing)
   chronos audit         check src/registry.ts pools on-chain
   chronos gas 0xTX…     measured gas from your real transactions
+  chronos connections   probe every connection and integration live (read-only; names only)
   chronos doctor        check settings, policies, nodes and services
   chronos assist [Q]    help agent: finds every problem, says what is fixed automatically and what needs you; answers Q (--fix: run the safe fixes, each verified)
   chronos test          run the test suite
@@ -227,6 +228,27 @@ const HELP = `
       const M = require('../tui/mainnet.cjs'); let r;
       try { r = await M.runMainnet(M.realDeps()); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (nothing further was sent; run chronos mainnet again)'); process.exit(1); }
       process.exit(r.left.length ? 1 : 0);
+    }
+    case 'connections': case 'conns': {
+      // live, read-only probe of every connection; names only, values never printed
+      const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+      const F = require('../lib/foresight.cjs');
+      console.log('\n◆ CHRONOS connections — one read-only request each, paced; values are never printed\n');
+      const snap = await F.probeConnections({ get });
+      F.writeProbeCache(snap, live.DATA);
+      const sw = F.sweep(get, { probe: snap });
+      const mark = { ok: '✓', refused: '✗', 'no-key': '·', unreachable: '!', timeout: '!', 'not-probeable': '·', 'not-run': '·' };
+      for (const c of sw.connections) {
+        const kind = c.kind === 'tool' ? 'tool' : 'engine';
+        console.log(`  ${(mark[c.probe] || '·').padEnd(2)} ${c.id.padEnd(14)} ${kind.padEnd(7)} ${c.state.padEnd(9)} ${c.probe.padEnd(14)} ${c.probeDetail || ''}${c.probeMs != null ? ` (${c.probeMs} ms)` : ''}`);
+      }
+      const t = (s) => sw.connections.filter((c) => c.probe === s).length;
+      console.log(`\n  engine-env: ${sw.engineEnv.join(', ')}`);
+      console.log(`  tool-only (assistant OAuth, never reaches the engine): ${sw.toolOnly.join(', ')}`);
+      console.log(`  ${t('ok')} ok · ${t('refused')} refused · ${t('no-key')} no key · ${t('unreachable') + t('timeout')} unreachable · ${t('not-probeable')} not probeable`);
+      console.log(`\n  saved: data/${F.PROBE_CACHE} (names and status words only)\n`);
+      process.exit(t('refused') + t('unreachable') + t('timeout') ? 1 : 0);
     }
     case 'verify-real': {
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
