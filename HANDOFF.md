@@ -115,3 +115,41 @@ DEADLINE_SECONDS=300 SCAN_MAX_LEGS=4 SCAN_QUOTE_CYCLES=400 node scan.cjs
    slice holding back mainnet profit, with the command output that proves it.
    Wave reports live in `tooling/org/waves/`. First run: 2026-11-27 — three cells
    converge on the 0x88a6 venue gap, two on 0/17 secrets.
+3. **File-agent feedback loop**: every file touched by the honeycomb carries an
+   INPUT / OUTPUT / OWNER / REVIEWER contract; every output is reviewed by a
+   different cell with a re-run, never a glance. Errors resolve in the same turn
+   with the exact failing command output. Multi-file changes batch in one tool
+   block, one unlock-test-seal cycle per change-set. Doctrine:
+   `tooling/org/FEEDBACK-POLICY.md`.
+4. **Staged, not started**: `tooling/org/queue/pending-dromos-live-flip.md` runs
+   when keys land (gates: ALCHEMY_API_KEY + ETHERSCAN_API_KEY, then owner YES
+   for allowlisting). Nothing transacts before that.
+
+## Keys needed (Settings -> Project settings -> Secrets; never paste in chat)
+
+TIER 0 — engine runs (add these first):
+- `ALCHEMY_API_KEY` — primary Arbitrum RPC (URL is derived from the key alone)
+- `ETHERSCAN_API_KEY` — 34-char key: contract/pool lookups, receipts, research
+- `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` — reports, handoff, portal data
+
+TIER 1 — profitable execution:
+- `CHRONOS_FLASH_ARB_ADDRESS` + `CONTRACT_ADDRESS` — deployed contract (public addresses, not secret)
+- `PAYOUT_WALLET_ADDRESS`, `GAS_WALLET_ADDRESS`, `TAX_RESERVE_VAULT`, `OPERATING_TREASURY` — money flow (public)
+- `CHRONOS_EXECUTOR_ADDRESS` — executor/operator address (public)
+
+TIER 2 — AI agents + data (optional for engine, needed for research depth):
+- `OPENROUTER_API_KEY` (+ `_2`..`_5` fallbacks), `ANTHROPIC_API_KEY`, `ONEINCH_API_KEY`
+
+TIER 3 — redundancy/rate limits (only if throttled): `ARB_RPC_URL_2/3/4/5`,
+`INFURA_API_KEY`, `ARBITRUM_WSS_URL` (block feed for same-block reaction).
+
+NEVER add: raw private keys (`PRIVATE_KEY`, `DEPLOYER_PRIVATE_KEY`, etc.). Signing
+is keystore/MetaMask via `CHRONOS_OWNER_SIGNER` — the console never asks for a key.
+Fee-free flash (Morpho Blue, UniV4 PoolManager) is already default-on in the engine;
+nothing to add, just do not set them to off.
+
+## Dromos-live gate (blocked items, in order)
+
+1. Tier-0 keys land -> `chronos doctor` green -> keyed rescan (10 venues, Dromos included).
+2. Owner YES -> `setFactory`/`setRouter` allowlisting on ChronosFlashArb (needs signing, not a secret).
+3. Flip brief runs (`pending-dromos-live-flip.md`): executable flip, rescan, first live quote proof.
