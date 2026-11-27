@@ -196,7 +196,7 @@ create table public.reports (
   body jsonb not null default '{}'::jsonb,
   critical boolean not null default false,
   constraint reports_pkey PRIMARY KEY (id),
-  constraint reports_kind_check CHECK ((kind = ANY (ARRAY['daily-report'::text, 'alert'::text, 'build-request'::text, 'audit'::text])))
+  constraint reports_kind_check CHECK ((kind = ANY (ARRAY['daily-report'::text, 'alert'::text, 'build-request'::text, 'audit'::text, 'handoff'::text])))
 );
 alter table public.reports enable row level security;
 
@@ -511,7 +511,7 @@ create trigger chronos_email_report after insert on public.reports for each row 
 
 -- reports also carries the VP's audits (lib/vpaudit.cjs files them with kind 'audit')
 alter table public.reports drop constraint if exists reports_kind_check;
-alter table public.reports add constraint reports_kind_check CHECK ((kind = ANY (ARRAY['daily-report'::text, 'alert'::text, 'build-request'::text, 'audit'::text])));
+alter table public.reports add constraint reports_kind_check CHECK ((kind = ANY (ARRAY['daily-report'::text, 'alert'::text, 'build-request'::text, 'audit'::text, 'handoff'::text])));
 
 create table public.chain_trades (
   tx_hash text not null,

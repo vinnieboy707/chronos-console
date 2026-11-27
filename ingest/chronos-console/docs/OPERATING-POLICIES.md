@@ -63,6 +63,16 @@ enforces it, so an audit can verify it instead of trusting this file.
   token pair (and fee / tick spacing / coin indexes). Callbacks are accepted only
   from the pool being swapped, for at most the amount in.
 
+## 7. Foresight: 10 steps ahead, truthful, easiest, pre-resolved, fastest-safe
+
+- Enforced by `lib/foresight.cjs` + `lib/policies.cjs` F1–F5 (shown in `chronos doctor`, evaluated every daemon loop; `FAIL`/`BLOCKING` surfaces in health).
+- F1 ten-ahead: `plan10()` expands every prompt to 10 ordered steps (restate, unknowns, truth-check, preflight, compress/batch/offset, read-only step, verify, one-command ease pass, file receipt, next bottleneck).
+- F2 never lie: unknowns are said, never guessed (P0 + truth gate); secrets redacted via `lib/safety.cjs`; params `CHRONOS_TRUTH_STRICT=on`.
+- F3 easiest: every answer ends with one copy-paste command + short only-you list (`CHRONOS_EASE_ONE_CMD=on`).
+- F4 pre-resolve: `preflight()` checks integrity, `.env` 0600, RPC presence, money settings, `lib/apipace.cjs` pacing before work (`CHRONOS_PREFLIGHT=on`).
+- F5 fastest-safe: parallel read-only first, bounded waits, fail-closed; sends only via LIVE rules. Fixed `CHRONOS_FORESIGHT_STEPS=10`.
+- Tests: `test/foresight.test.cjs` (10-step shape, defaults, secret-safe preflight, F1–F5 present).
+
 ## 6. What Chronos never does with your crypto
 
 - Chronos never custodies funds and never rotates your wallet into "top gainers".

@@ -25,6 +25,11 @@ feature list. A version number is used only once its milestone is real.
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
 ## 2.9.21 — 2026-11-27
+`chronos handoff [file]` files the handoff note in Supabase `reports` (kind `handoff`, day in America/Los_Angeles,
+title from the first line, body with text, version and host, never critical). Read-only-safe: it refuses when the
+text looks like it holds a secret (private keys, 0x 64-hex, sk-/fc-/eyJ tokens) and never prints env values.
+`reports` now also accepts kind `handoff`. 4 new tests.
+
 Algebra V1 venue, quote-only: the verified Algebra factory's WETH/USDC pool is discovered, priced from its
 `globalState` sqrt price (the same Q96 layout as Uniswap V3 `slot0`), and shown in spreads, prices and
 `excludedEdges` — never ranked, quoted or approved, because no verified Algebra quoter exists yet

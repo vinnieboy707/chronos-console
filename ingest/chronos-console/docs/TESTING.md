@@ -26,7 +26,7 @@ Version **2.9.21**.
 ## Suite
 
 <!-- GENERATED:tests -->
-**319 tests in 62 files; 269 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**326 tests in 65 files; 269 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -43,6 +43,7 @@ Version **2.9.21**.
 | `test/visuals.test.cjs` | 4 | The Visuals tab shows real on-chain data only (P0): nothing before the first real scan; every screen names its |
 | `test/alerts.test.cjs` | 4 | Where alerts go by default (your project's alerts function, device-signed), how `off` and your own url win, and |
 | `test/handoff.test.cjs` | 4 | The executor hand-off: the cloud engine offers the address it derived from its KMS key; this phone saves it |
+| `test/handoffreport.test.cjs` | 4 | The handoff command files HANDOFF.md in Supabase reports (kind 'handoff') only when the text holds no secret. |
 | `test/insights.test.cjs` | 4 | Path to profit: the closest routes of each scan are uploaded with their full cost breakdown and the one thing that |
 | `test/milestones.test.cjs` | 7 | The road to cash: every milestone verified from its real source, the VP notifying you of each verified step (with |
 | `test/success.test.cjs` | 4 | Building on success: real wins are noticed and told (first route above the floor, closest-ever route, shadow wins, |
@@ -81,6 +82,8 @@ Version **2.9.21**.
 | `test/resolver.test.cjs` | 9 | Incident resolver: researched resolutions in order, each verified, never repeated; the AI agent may only pick |
 | `test/company.test.cjs` | 13 | The company: departments report from real state; the VP runs experiments toward profit one at a time, verifies each |
 | `test/batch.test.cjs` | 2 | Batching + block pinning against a local chain. Proves: one scan = one block, batched requests return exactly what |
+| `test/apipace.test.cjs` | 3 | ApiPacer: compress + batch + offset. No network: fake clock. |
+| `test/foresight.test.cjs` | 0 | Foresight enforcement: 10 steps, truth, ease, pre-resolve, fastest-safe. |
 | `test/realized.test.cjs` | 3 | Realized profit is read from receipts of YOUR contract (the real Drive ChronosFlashArb bytecode is used here). |
 | `test/execution.test.cjs` | 8 | Shadow test → automatic live execution, end to end, with your real ChronosFlashArb bytecode on a local chain and a |
 | `test/sync.test.cjs` | 8 | Engine to portal sync: device-signed requests, offline queue, retries, and only allowlisted fields leave the device. |

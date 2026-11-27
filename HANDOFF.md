@@ -1,6 +1,7 @@
-# HANDOFF — Chronos 2.9.21 + api pacing (seal 2026-11-27T18:36:46Z)
+# HANDOFF — Chronos 2.9.21 + api pacing + foresight (seal 2026-11-27T21:03:32Z) — same project as 2.9.19
 
 For the next AI assistant taking over. No secrets or keys in this file, ever.
+Same project lineage: 2.9.19 (burst + small-trades) → 2.9.20 (tradeable-edges) → 2.9.21 (handoff + Algebra quote-only + pacer + foresight). Folder `ingest/chronos-console`, branch `freebuff/eecd6abad102a9b3bac8e85d`, seal 155 files PASS.
 
 ## What changed since the last handoff
 
