@@ -253,7 +253,7 @@ async function runScan(cfg, deps) {
     quotes: deps.counter ? { unique: deps.counter.n, failed: deps.counter.fail, reused: deps.counter.cached || 0 } : null,
     status: gasGate ? 'STANDBY_GAS_WAIT' : 'SCANNED',
     gasGwei, gasCostUsdAssumed: gasUsd, premiumBps: deps.premiumBps,
-    marketsFound: deps.allMarkets.length, marketsUsable: deps.markets.length, brokenPools: sane.broken.length, routesEnumerated: routes.length, routesScreened: screened.length, optimised: candidates.length,
+    marketsFound: deps.allMarkets.length, marketsUsable: deps.markets.length, brokenPools: sane.broken.length, routesEnumerated: routes.length, routesScreened: screened.length, routesDead: deadRoutes, optimised: candidates.length,
     approved: candidates.filter((c) => c.approved).length,
     candidates, indicators, hot: base.slice(0, num(cfg.HOT_CYCLES, 40)).map(CY.keyOf), tookMs: Date.now() - t0,
   });
