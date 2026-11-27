@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-27T21:03:32.321Z",
+  "sealedAt": "2026-11-27T21:33:05.181Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "582fc07d5c47a5a78417664bf456e7655e87a3e88c6e787b979bf9bbdd164623",
@@ -53,7 +53,7 @@
     "lib/executor.cjs": "f21e4ae79299c4b1cfd0c4216561588cedf305a46833158783341d5e054da30d",
     "lib/fan.cjs": "04a39f55dea25ff66cc7d06ea4911a4fa0eb38f13f7c0c34c34395757d64915a",
     "lib/fixers.cjs": "694efe654f3fa662b5cf94b518d05979703119d2b2a32c00f4a466766b0a8027",
-    "lib/foresight.cjs": "db168c02ed9817cdef97086ac6aa9a6741d802fca55df674ae7de87923121aca",
+    "lib/foresight.cjs": "9fe3ecf80c72fd76901f00ce801f16169ea2d3b248fe17ea483ead25c9a7aa8a",
     "lib/gas.cjs": "0c30544062018adf533c42887d935b5e9a1391d797b4e69cc9d74ce6b4b82b91",
     "lib/handoff.cjs": "68bf2b1ef7cc52e3b0a411ae71dcb033dab0c91eb43657ff711191c30ec58a96",
     "lib/handoffreport.cjs": "45e5f9a69d7d8176ccc9580c0b3543d07d8f228ad5ed6f74a91457d2e5c2a6f5",
@@ -82,7 +82,7 @@
     "lib/notify.cjs": "e52e0c40b3bcaa49e7d7bb838db712de65676a7482eb99c2530be25897618ab0",
     "lib/payout.cjs": "24b1477f1e30a90bc93f88c63af3955ce2fb570337852a178cb39065e8df8279",
     "lib/phone.cjs": "fc5dc669655af12508446d131bfa8eae010d6f645b5b56b64b94dcdff88b58b3",
-    "lib/policies.cjs": "4954ee6f8d228942ad700391239626caa135e5bfebd8efbee454bff7000b5447",
+    "lib/policies.cjs": "f5651bc562c598437230a8d4d5b36a876b2164ccf9ed166d20c1949a6d02d3ed",
     "lib/profit.cjs": "c0f791cb8b1de6f681f5e25fecd95edeff2d3db9fdca19efbef6178416672bbe",
     "lib/providers.cjs": "1bb30853a6d1c2efce67ff513ffca7e4f749d99a7d6e2a1375d811c12a075e1c",
     "lib/realcheck.cjs": "dde130fe10c0046892e12e2cd667c3dbd2b1ce47ae01ba49c5578c8c7e215ab0",

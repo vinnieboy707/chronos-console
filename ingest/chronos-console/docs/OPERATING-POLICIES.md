@@ -71,7 +71,9 @@ enforces it, so an audit can verify it instead of trusting this file.
 - F3 easiest: every answer ends with one copy-paste command + short only-you list (`CHRONOS_EASE_ONE_CMD=on`).
 - F4 pre-resolve: `preflight()` checks integrity, `.env` 0600, RPC presence, money settings, `lib/apipace.cjs` pacing before work (`CHRONOS_PREFLIGHT=on`).
 - F5 fastest-safe: parallel read-only first, bounded waits, fail-closed; sends only via LIVE rules. Fixed `CHRONOS_FORESIGHT_STEPS=10`.
-- Tests: `test/foresight.test.cjs` (10-step shape, defaults, secret-safe preflight, F1–F5 present).
+- F6 connection sweep: `sweep()` scans every connection, integration and skill before work starts, reporting `set`/`missing` by NAME only — a value never enters the result (`CHRONOS_DELEGATE` guards F7).
+- F7 specialist delegation: `delegate(prompt)` routes large asks to one of the 7 org roles (`tooling/org/org.json`: scout, router, risk, hunter, auditor, ops, stealth). Every specialist gets terminal + web and the same five rules as the VP: read-only unless the owner typed YES, never print or store a secret, names-only env checks, chain/docs or unknown, one copy-paste command.
+- Tests: `test/foresight.test.cjs` (10-step shape, defaults, secret-safe preflight, sweep leaks no value, delegation carries terminal+web+rules, F1–F7 present).
 
 ## 6. What Chronos never does with your crypto
 

@@ -25,6 +25,11 @@ feature list. A version number is used only once its milestone is real.
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
 ## 2.9.21 — 2026-11-27
+Every prompt now sweeps first: `lib/foresight.cjs` `sweep()` reports every connection, integration and skill as
+`set`/`missing` by NAME only (a value never enters the result), and `delegate(prompt)` routes large asks to one of
+the seven org roles with terminal + web under the VP's same five rules. Policies F6 (connection sweep) and F7
+(specialist delegation, `CHRONOS_DELEGATE`) show in `chronos doctor` and every daemon loop. 2 new tests.
+
 `chronos handoff [file]` files the handoff note in Supabase `reports` (kind `handoff`, day in America/Los_Angeles,
 title from the first line, body with text, version and host, never critical). Read-only-safe: it refuses when the
 text looks like it holds a secret (private keys, 0x 64-hex, sk-/fc-/eyJ tokens) and never prints env values.

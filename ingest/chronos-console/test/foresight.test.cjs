@@ -26,7 +26,24 @@ t('preflight never prints values and lists unknowns', () => {
   assert.ok(!r.risks.join(' ').includes('sk-'));
 });
 
-t('policies include F1-F5 enforcement', () => {
+t('sweep scans connections by name and never a value', () => {
+  const s = F.sweep((k) => (k === 'ALCHEMY_API_KEY' ? 'secret-value-here' : undefined));
+  const al = s.connections.find((c) => c.id === 'alchemy');
+  assert.equal(al.state, 'set');
+  assert.equal(s.connections.find((c) => c.id === 'etherscan').state, 'missing');
+  assert.ok(!JSON.stringify(s).includes('secret-value-here'), 'a value leaked into the sweep');
+  assert.ok(s.skills.length > 10 && s.specialists.length === 7);
+});
+
+t('delegate routes a prompt to a specialist with terminal + web', () => {
+  const r = F.delegate('find the competitor gap on this venue');
+  assert.equal(r[0].specialist, 'hunter');
+  assert.ok(r[0].resources.includes('terminal') && r[0].resources.includes('web'));
+  assert.ok(r[0].rules.some((x) => /never print or store a secret/.test(x)));
+  assert.equal(F.delegate('something unrelated').length, 1);
+});
+
+t('policies include F1-F7 enforcement', () => {
   const P = require('../lib/policies.cjs');
   const cfg = require('../lib/config.cjs').loadConfig(null, {
     MIN_NET_PROFIT_USD: '0.5', MAX_SLIPPAGE_BPS: '50', GAS_CEILING_GWEI: '5',
@@ -35,5 +52,5 @@ t('policies include F1-F5 enforcement', () => {
     DEADLINE_SECONDS: '120', SIZE_LADDER_USD: '100,200',
   });
   const rows = P.evaluatePolicies({ envFile: null, cfg, record: null, lastRes: null, integrity: null, realized: null });
-  for (const id of ['F1', 'F2', 'F3', 'F4', 'F5']) assert.ok(rows.some((r) => r.id === id), 'missing ' + id);
+  for (const id of ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7']) assert.ok(rows.some((r) => r.id === id), 'missing ' + id);
 });

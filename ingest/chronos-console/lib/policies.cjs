@@ -69,13 +69,20 @@ function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: 
       params.CHRONOS_PREFLIGHT !== 'on' ? 'preflight off' : pf.ok ? 'no blocking bottleneck seen' : pf.risks.slice(0, 2).join(' · '));
     add('F5', 'Fastest safe', 'parallel read-only first, bounded waits, fail-closed; sends only via LIVE rules', [],
       problems.length ? 'CHECK' : 'ENFORCED', problems.length ? problems[0] : 'read-only first, then verify, then file');
+    // F6/F7: every prompt sweeps connections + integrations + skills first, then routes to a specialist
+    const sw = F.sweep(get);
+    const ready = sw.connections.filter((c) => c.state !== 'missing').length;
+    add('F6', 'Connection sweep', 'every prompt scans connections, integrations and skills first (names only, never a value)', [],
+      'ENFORCED', `${ready}/${sw.connections.length} connections ready · ${sw.skills.length} skills · missing: ${sw.connections.filter((c) => c.state === 'missing').map((c) => c.id).join(', ') || 'none'}`);
+    add('F7', 'Specialist delegation', 'large asks go to the specialist with terminal + web, under the same rules as the VP', ['CHRONOS_DELEGATE'],
+      params.CHRONOS_DELEGATE === 'on' ? 'ENFORCED' : 'CHECK', params.CHRONOS_DELEGATE === 'on' ? `${F.SPECIALISTS.length} specialists on call: terminal, web, no secret printing, read-only unless owner YES` : 'delegation off: the VP does everything itself');
   } catch (e) { add('F1', 'Ten-ahead', 'every prompt expands to 10 ordered steps (lib/foresight.cjs plan10)', [], 'FAIL', 'lib/foresight.cjs missing: re-add it and reseal'); }
   return P;
 }
 
 const PARAM_HELP = { ...REQUIRED_NUMBERS, ...REQUIRED_LISTS,
   CHRONOS_FORESIGHT_STEPS: 'lookahead steps per prompt (fixed at 10)', CHRONOS_TRUTH_STRICT: 'on: unknown is said, never guessed',
-  CHRONOS_EASE_ONE_CMD: 'on: every answer ends with one copy-paste command', CHRONOS_PREFLIGHT: 'on: preflight bottlenecks before work',
+  CHRONOS_EASE_ONE_CMD: 'on: every answer ends with one copy-paste command',   CHRONOS_PREFLIGHT: 'on: preflight bottlenecks before work', CHRONOS_DELEGATE: 'on: route large asks to a specialist (terminal + web)',
   MEASURE_INTERVAL_SEC: 'seconds between scans', GO_MIN_EPISODES: 'GO needs at least this many opportunity episodes',
   GO_MIN_DISTINCT_BLOCKS: 'GO needs opportunities in this many different blocks', GO_MIN_USD_PER_DAY: 'GO needs this projected $/day (upper bound)',
   HURDLE_BPS: 'your hurdle rate (shown for reference)', MIN_TRADE_USD: 'smallest trade (reference)', FLASH_LOAN_BORROW_USD: 'legacy borrow size (reference)' };

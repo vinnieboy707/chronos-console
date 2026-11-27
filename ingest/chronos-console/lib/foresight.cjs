@@ -16,6 +16,7 @@ const PARAMS = {
   CHRONOS_TRUTH_STRICT: { def: 'on', re: /^(on|off)$/, help: 'on: unknown is said, never guessed' },
   CHRONOS_EASE_ONE_CMD: { def: 'on', re: /^(on|off)$/, help: 'on: every answer ends with one copy-paste command' },
   CHRONOS_PREFLIGHT: { def: 'on', re: /^(on|off)$/, help: 'on: preflight bottlenecks before work' },
+  CHRONOS_DELEGATE: { def: 'on', re: /^(on|off)$/, help: 'on: route large asks to a specialist (terminal + web)' },
 };
 
 function get(getter, k) {
@@ -96,4 +97,60 @@ function easeOneCommand(suggest) {
   return String(suggest || '').slice(0, 300);
 }
 
-module.exports = { STEPS, PARAMS, plan10, unknowns, preflight, checkParams, easeOneCommand };
+// ── Sweep: every prompt starts by scanning connections, integrations and skills ───────────────────────────────
+// Names only. A value is never read, printed or stored: `set`/`missing` comes from whether the NAME is non-empty.
+const CONNECTIONS = [
+  { id: 'alchemy', needs: ['ALCHEMY_API_KEY'], unlocks: 'authenticated Arbitrum RPC, token prices, portfolio' },
+  { id: 'etherscan', needs: ['ETHERSCAN_API_KEY'], unlocks: 'competitor trades, receipts, liquidations, verification' },
+  { id: 'supabase', needs: ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY'], unlocks: 'portal data + handoff filing (reports kind=handoff)' },
+  { id: 'github', needs: [], unlocks: 'connected: repo push needs a remote, not a key' },
+  { id: 'gmail', needs: [], unlocks: 'connected: daily report email delivery' },
+  { id: 'googledrive', needs: ['GOOGLE_APPLICATION_CREDENTIALS'], unlocks: 'document archive + env-file import' },
+  { id: 'anthropic', needs: ['ANTHROPIC_API_KEY'], unlocks: 'Claude reasoning for ask/VP' },
+  { id: 'openrouter', needs: ['OPENROUTER_API_KEY'], unlocks: 'AI fallback rotation' },
+  { id: 'gemini', needs: ['GEMINI_API_KEY'], unlocks: 'Google AI models (not used by the engine yet)' },
+  { id: 'oneinch', needs: ['ONEINCH_API_KEY'], unlocks: 'routing/prices breadth' },
+  { id: 'uniswap', needs: [], unlocks: 'connected: pool data' },
+  { id: 'bykaranteli', needs: ['BYKARANTELI_API_KEY'], unlocks: 'derivatives context: funding, OI, liquidations' },
+];
+
+const SKILLS = [
+  'systematic-debugging', 'nodejs-backend-patterns', 'api-design-principles', 'workers-best-practices',
+  'codebase-design', 'improve-codebase-architecture', 'brainstorming', 'find-skills', 'skill-creator',
+  'mcp-builder', 'agent-browser', 'frontend-design', 'accessibility', 'tailwind-design-system',
+  'multi-stage-dockerfile', 'python-performance-optimization', 'azure-ai', 'azure-kubernetes', 'azure-diagnostics',
+];
+
+// The specialists from tooling/org/org.json. Each one gets terminal + web and obeys the same rules as the VP.
+const SPECIALISTS = [
+  { id: 'scout', kinds: ['scan', 'opportunity', 'arbitrage', 'quote'], resources: ['terminal', 'web', 'chain'] },
+  { id: 'router', kinds: ['route', 'size', 'lender', 'gas-path'], resources: ['terminal', 'web', 'chain'] },
+  { id: 'risk', kinds: ['risk', 'limit', 'slippage', 'drawdown', 'policy'], resources: ['terminal', 'web'] },
+  { id: 'hunter', kinds: ['competitor', 'research', 'venue', 'gap'], resources: ['terminal', 'web', 'etherscan'] },
+  { id: 'auditor', kinds: ['mainnet', 'release', 'verify', 'audit', 'deploy'], resources: ['terminal', 'web', 'chain'] },
+  { id: 'ops', kinds: ['service', 'node', 'uptime', 'alert', 'backup', 'update'], resources: ['terminal', 'web'] },
+  { id: 'stealth', kinds: ['opsec', 'leak', 'public-artifact'], resources: ['terminal', 'web'] },
+];
+const SAME_RULES = [
+  'read-only unless the owner typed YES', 'never print or store a secret value', 'names-only env checks',
+  'chain/docs or unknown, never a guess', 'one copy-paste command at the end',
+];
+
+/** Which connections are set (by NAME), which skills exist, which specialists can take the work. Never a value. */
+function sweep(get = () => undefined) {
+  const conns = CONNECTIONS.map((c) => {
+    const set = c.needs.filter((k) => { const v = get(k); return v !== undefined && v !== ''; });
+    return { id: c.id, state: !c.needs.length ? 'connected' : set.length === c.needs.length ? 'set' : 'missing', missing: c.needs.filter((k) => !set.includes(k)), unlocks: c.unlocks };
+  });
+  return { connections: conns, ready: conns.filter((c) => c.state !== 'missing').map((c) => c.id), skills: SKILLS, specialists: SPECIALISTS, rules: SAME_RULES };
+}
+
+/** Map one prompt to the specialists that should take it, with their resources. Keyword routing, no guessing. */
+function delegate(prompt) {
+  const words = String(prompt || '').toLowerCase();
+  const hit = SPECIALISTS.filter((s) => s.kinds.some((k) => words.includes(k)));
+  const chosen = hit.length ? hit : [SPECIALISTS.find((s) => s.id === 'auditor')];
+  return chosen.map((s) => ({ specialist: s.id, resources: s.resources, rules: SAME_RULES }));
+}
+
+module.exports = { STEPS, PARAMS, CONNECTIONS, SKILLS, SPECIALISTS, SAME_RULES, plan10, unknowns, preflight, checkParams, easeOneCommand, sweep, delegate };
