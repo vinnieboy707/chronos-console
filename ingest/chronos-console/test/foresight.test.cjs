@@ -56,26 +56,58 @@ t('a provider API key alone is a usable RPC; a junk key still fails closed', () 
   assert.equal(loadConfig(null, base).problems.length, 1);
 });
 
-t('probeConnections really requests each connection and reports ok/refused/no-key', async () => {
+t('probeConnections uses the catalog tests, so setup and probe agree (ok/refused/no-key/unverified/invalid)', async () => {
   const realFetch = global.fetch;
   const seen = [];
+  // a Response-shaped stub: ethers' provider needs arrayBuffer/headers/ok, catalog tests need status/text
+  const resp = (status, bodyObj) => {
+    const s = typeof bodyObj === 'string' ? bodyObj : JSON.stringify(bodyObj);
+    return { status, statusText: status === 200 ? 'OK' : 'Error', ok: status >= 200 && status < 300,
+      headers: { get: () => 'application/json' }, text: async () => s, arrayBuffer: async () => Buffer.from(s), json: async () => JSON.parse(s) };
+  };
   global.fetch = async (url, opts = {}) => {
     seen.push(String(url));
-    if (String(url).includes('arb-mainnet.g.alchemy.com')) return { status: 200, text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0xa4b1' }) };
-    if (String(url).includes('api.etherscan.io')) return { status: 200, text: async () => JSON.stringify({ jsonrpc: '2.0', result: '0x1f7a6d99' }) };
-    if (String(url).includes('openrouter.ai')) return { status: 401, text: async () => '{}' };
-    return { status: 200, text: async () => '{}' };
+    const body = (() => { try { return JSON.parse(opts.body || '{}'); } catch (_) { return {}; } })();
+    // NOTE: ethers v6 does not use global fetch in Node — it uses http/https directly — so the Alchemy path
+    // (catalog testRpc via JsonRpcProvider) is intercepted below with FetchRequest.registerGetUrl instead.
+    if (String(url).includes('api.etherscan.io')) return resp(200, { status: '1', message: 'OK', result: '0x1f7a6d99' });
+    if (String(url).includes('openrouter.ai')) return resp(401, { error: 'Unauthorized' });
+    if (String(url).includes('/auth/v1/health')) return resp(200, { version: 'x', name: 'GoTrue', description: 'ok' });
+    if (String(url).includes('/rest/v1/reports')) return resp(200, []);
+    return resp(200, {});
   };
   try {
-    const snap = await F.probeConnections({ get: (k) => ({ ALCHEMY_API_KEY: 'a'.repeat(32), ETHERSCAN_API_KEY: 'A'.repeat(34), OPENROUTER_API_KEY: 'sk-or-v1-' + 'b'.repeat(64) })[k] });
-    assert.equal(snap.results.alchemy.status, 'ok');
-    assert.match(snap.results.alchemy.detail, /Arbitrum One/);
-    assert.equal(snap.results.etherscan.status, 'ok');
+    const { FetchRequest } = require('ethers');
+    const seenEthers = [];
+    FetchRequest.registerGetUrl(async (req) => {
+      seenEthers.push(req.url);
+      if (req.url.includes('arb-mainnet.g.alchemy.com')) {
+        // ethers batches parallel sends into one HTTP request: answer every id in the batch
+        let payloads = [];
+        try { const j = JSON.parse(Buffer.from(req.body || []).toString()); payloads = Array.isArray(j) ? j : [j]; } catch (_) { payloads = [{ id: 1 }]; }
+        const out = payloads.map((q) => ({ jsonrpc: '2.0', id: q.id ?? 1, result: '0xa4b1' }));
+        return { statusCode: 200, statusMessage: 'OK', headers: { 'content-type': 'application/json' }, body: Buffer.from(JSON.stringify(payloads.length > 1 ? out : out[0])) };
+      }
+      return { statusCode: 500, statusMessage: 'not stubbed', headers: {}, body: null };
+    });
+    const A32 = 'a'.repeat(32), E34 = 'A'.repeat(34), OR = 'sk-or-v1-' + 'b'.repeat(64);
+    const snap = await F.probeConnections({ get: (k) => ({ ALCHEMY_API_KEY: A32, ETHERSCAN_API_KEY: E34, OPENROUTER_API_KEY: OR, SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co', SUPABASE_SERVICE_KEY: 's'.repeat(40) })[k] });
+    assert.equal(snap.results.alchemy.status, 'ok', JSON.stringify(snap.results.alchemy));
+    assert.ok(seenEthers.some((u) => u.includes('alchemy')), 'the catalog test never reached the Alchemy host');
+    assert.equal(snap.results.etherscan.status, 'ok', JSON.stringify(snap.results.etherscan));
     assert.equal(snap.results.openrouter.status, 'refused');
     assert.equal(snap.results.anthropic.status, 'no-key');
-    assert.ok(seen.some((u) => u.includes('alchemy')), 'alchemy was never requested');
+    assert.equal(snap.results.supabase.status, 'ok', JSON.stringify(snap.results.supabase));
+    assert.match(snap.results.supabase.detail, /reports table present/);
+    assert.ok(seenEthers.some((u) => u.includes('alchemy')), 'the catalog test never requested the Alchemy host (ethers bypasses global fetch in Node)');
     const dump = JSON.stringify(snap);
-    assert.ok(!dump.includes('a'.repeat(32)) && !dump.includes('b'.repeat(64)), 'a key leaked into the probe snapshot');
+    assert.ok(!dump.includes(A32) && !dump.includes(OR), 'a key leaked into the probe snapshot');
+    // a format-level pass that never reaches the network is unverified, never ok
+    const snap2 = await F.probeConnections({ ids: ['openrouter'], get: (k) => (k === 'OPENROUTER_API_KEY' ? 'sk-or-v1-TESTKEYxx' : undefined) });
+    assert.equal(snap2.results.openrouter.status, 'unverified');
+    // a malformed value is invalid, not refused
+    const snap3 = await F.probeConnections({ ids: ['alchemy'], get: (k) => (k === 'ALCHEMY_API_KEY' ? 'x' : undefined) });
+    assert.equal(snap3.results.alchemy.status, 'invalid');
   } finally { global.fetch = realFetch; }
 });
 

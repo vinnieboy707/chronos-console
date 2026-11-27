@@ -80,7 +80,7 @@ function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: 
       fresh ? 'ENFORCED' : 'CHECK',
       `${ready}/${sw.connections.length} env keys set · engine-env ${sw.engineEnv.length} · tool-only ${sw.toolOnly.length}` +
       (fresh
-        ? ` · probed ${probed.length}: ${tally('ok')} ok, ${tally('refused')} refused, ${tally('no-key')} no key, ${tally('unreachable') + tally('timeout')} unreachable (${new Date(snap.at).toISOString().slice(0, 16)}Z)`
+        ? ` · probed ${probed.length}: ${tally('ok')} ok, ${tally('unverified')} format-only, ${tally('invalid')} malformed, ${tally('refused')} refused, ${tally('no-key')} no key, ${tally('unreachable') + tally('timeout')} unreachable (${new Date(snap.at).toISOString().slice(0, 16)}Z)`
         : ' · no fresh probe: run  chronos connections'));
     add('F7', 'Specialist delegation', 'large asks go to the specialist with terminal + web, under the same rules as the VP', ['CHRONOS_DELEGATE'],
       params.CHRONOS_DELEGATE === 'on' ? 'ENFORCED' : 'CHECK', params.CHRONOS_DELEGATE === 'on' ? `${F.SPECIALISTS.length} specialists on call: terminal, web, no secret printing, read-only unless owner YES` : 'delegation off: the VP does everything itself');

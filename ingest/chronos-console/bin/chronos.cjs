@@ -238,7 +238,7 @@ const HELP = `
       const snap = await F.probeConnections({ get });
       F.writeProbeCache(snap, live.DATA);
       const sw = F.sweep(get, { probe: snap });
-      const mark = { ok: '✓', refused: '✗', 'no-key': '·', unreachable: '!', timeout: '!', 'not-probeable': '·', 'not-run': '·' };
+      const mark = { ok: '✓', unverified: '~', invalid: '?', refused: '✗', 'no-key': '·', unreachable: '!', timeout: '!', 'not-probeable': '·', 'not-run': '·' };
       for (const c of sw.connections) {
         const kind = c.kind === 'tool' ? 'tool' : 'engine';
         console.log(`  ${(mark[c.probe] || '·').padEnd(2)} ${c.id.padEnd(14)} ${kind.padEnd(7)} ${c.state.padEnd(9)} ${c.probe.padEnd(14)} ${c.probeDetail || ''}${c.probeMs != null ? ` (${c.probeMs} ms)` : ''}`);
@@ -246,7 +246,7 @@ const HELP = `
       const t = (s) => sw.connections.filter((c) => c.probe === s).length;
       console.log(`\n  engine-env: ${sw.engineEnv.join(', ')}`);
       console.log(`  tool-only (assistant OAuth, never reaches the engine): ${sw.toolOnly.join(', ')}`);
-      console.log(`  ${t('ok')} ok · ${t('refused')} refused · ${t('no-key')} no key · ${t('unreachable') + t('timeout')} unreachable · ${t('not-probeable')} not probeable`);
+      console.log(`  ${t('ok')} ok · ${t('unverified')} format-only · ${t('invalid')} malformed · ${t('refused')} refused · ${t('no-key')} no key · ${t('unreachable') + t('timeout')} unreachable · ${t('not-probeable')} not probeable`);
       console.log(`\n  saved: data/${F.PROBE_CACHE} (names and status words only)\n`);
       process.exit(t('refused') + t('unreachable') + t('timeout') ? 1 : 0);
     }

@@ -118,58 +118,62 @@ async function fetchJson(url, opts = {}, ms = PROBE_MS) {
   } finally { clearTimeout(t); }
 }
 
+/**
+ * Run the catalog's own test for KEY — the exact function `chronos set` uses to accept the key and the one
+ * verify-real `data-apis` calls for Etherscan/1inch. One implementation, three callers: a key that passes here
+ * passes there, so the probe can never disagree with the setup screen about the same key.
+ * Maps to status words only; the catalog message (which may name a block or an HTTP code, never a value)
+ * is never echoed — details use fixed words.
+ */
+function catalogProbeResult(r) {
+  if (r && r.ok && r.level === 'verified') return { status: 'ok', detail: 'verified live against the service' };
+  if (r && r.ok) return { status: 'unverified', detail: 'format looks right; not verified live' };
+  const m = String((r && (r.msg || r.message)) || '');
+  if (/reject|refus|401|402|403|invalid key|unknown key|wrong_key/.test(m)) return { status: 'refused', detail: 'the service refused the key' };
+  if (/timed out|timeout|no connection|could not reach|not reachable|ENOTFOUND|EAI_AGAIN|abort/i.test(m)) return { status: 'unreachable', detail: 'the service did not answer' };
+  return { status: 'invalid', detail: 'does not look like a key for this service' };
+}
+
+async function catalogProbe(get, key) {
+  const v = get(key);
+  if (!v) return { status: 'no-key', detail: `${key} not set` };
+  const entry = require('./catalog.cjs').SECRETS.find((s) => s.key === key);
+  if (!entry) return { status: 'not-probeable', detail: 'no test for this key' };
+  try { return catalogProbeResult(await entry.test(v)); }
+  catch (_) { return { status: 'unreachable', detail: 'the test itself failed' }; }
+}
+
 const CONNECTIONS = [
-  { id: 'alchemy', kind: 'engine-env', needs: ['ALCHEMY_API_KEY'], unlocks: 'authenticated Arbitrum RPC, token prices, portfolio',
-    probe: async (get) => {
-      const k = get('ALCHEMY_API_KEY');
-      if (!k) return { status: 'no-key', detail: 'ALCHEMY_API_KEY not set' };
-      const r = await fetchJson(`https://arb-mainnet.g.alchemy.com/v2/${encodeURIComponent(k)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }) });
-      if (r.status === 401 || r.status === 403) return { status: 'refused', detail: `the key was refused (HTTP ${r.status})` };
-      if (r.json && r.json.result && BigInt(r.json.result) === 42161n) return { status: 'ok', detail: 'key answers as Arbitrum One (42161)' };
-      if (r.status === 200) return { status: 'ok', detail: 'key answers (chain not confirmed)' };
-      return { status: 'unreachable', detail: `HTTP ${r.status}` };
-    } },
-  { id: 'etherscan', kind: 'engine-env', needs: ['ETHERSCAN_API_KEY'], unlocks: 'competitor trades, receipts, liquidations, verification',
-    probe: async (get) => {
-      const k = get('ETHERSCAN_API_KEY');
-      if (!k) return { status: 'no-key', detail: 'ETHERSCAN_API_KEY not set' };
-      const r = await fetchJson(`https://api.etherscan.io/v2/api?chainid=42161&module=proxy&action=eth_blockNumber&apikey=${encodeURIComponent(k)}`);
-      if (r.status === 401 || r.status === 403) return { status: 'refused', detail: `the key was refused (HTTP ${r.status})` };
-      if (r.json && typeof r.json.result === 'string' && /^0x[0-9a-f]+$/i.test(r.json.result)) return { status: 'ok', detail: 'key answers Arbitrum One block height' };
-      if (r.json && /invalid|missing/i.test(String(r.json.result || r.json.message || ''))) return { status: 'refused', detail: 'the service rejected the key' };
-      return { status: 'unreachable', detail: `HTTP ${r.status}` };
-    } },
-  { id: 'supabase', kind: 'engine-env', needs: ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY'], unlocks: 'portal data + handoff filing (reports kind=handoff)',
+  { id: 'alchemy', kind: 'engine-env', needs: ['ALCHEMY_API_KEY'], unlocks: 'authenticated Arbitrum RPC, token prices, portfolio', paceHost: 'arb-mainnet.g.alchemy.com',
+    probe: (get) => catalogProbe(get, 'ALCHEMY_API_KEY') },
+  { id: 'etherscan', kind: 'engine-env', needs: ['ETHERSCAN_API_KEY'], unlocks: 'competitor trades, receipts, liquidations, verification', paceHost: 'api.etherscan.io',
+    probe: (get) => catalogProbe(get, 'ETHERSCAN_API_KEY') },
+  { id: 'supabase', kind: 'engine-env', needs: ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY'], unlocks: 'portal data + handoff filing (reports kind=handoff)', paceHost: 'supabase.co',
+    // same question realcheck `portal-backend` asks of the shared portal DB, asked here of your own project:
+    // does it answer, and does the one table the handoff needs exist? Logic mirrors realcheck's table check —
+    // 200 with rows (or an empty array) means the table is there; 404/PGRST205/42P01 means it is missing.
     probe: async (get) => {
       const u = get('SUPABASE_URL'); const k = get('SUPABASE_SERVICE_KEY');
       if (!u) return { status: 'no-key', detail: 'SUPABASE_URL not set' };
-      const r = await fetchJson(String(u).replace(/\/+$/, '') + '/auth/v1/health', k ? { headers: { apikey: k } } : {});
-      if (r.status === 200) return { status: 'ok', detail: 'the project answers' + (k ? '' : ' (no service key yet)') };
-      return { status: 'unreachable', detail: `HTTP ${r.status}` };
+      const base = String(u).replace(/\/+$/, '');
+      const h = await fetchJson(base + '/auth/v1/health', k ? { headers: { apikey: k } } : {});
+      if (h.status !== 200) return { status: 'unreachable', detail: `HTTP ${h.status}` };
+      if (!k) return { status: 'ok', detail: 'the project answers (no service key yet)' };
+      const t = await fetchJson(base + '/rest/v1/reports?select=*&limit=1', { headers: { apikey: k, authorization: `Bearer ${k}` } });
+      if (t.status === 200) return { status: 'ok', detail: 'the project answers · reports table present' };
+      if (t.status === 404 || /PGRST205|42P01|does not exist/i.test(t.text)) return { status: 'refused', detail: 'the project answers · reports table missing (run server/schema.sql)' };
+      if (t.status === 401 || t.status === 403) return { status: 'refused', detail: 'the key cannot read reports' };
+      return { status: 'unreachable', detail: `HTTP ${t.status}` };
     } },
-  { id: 'github', kind: 'tool', needs: [], unlocks: 'assistant OAuth: repo reads; pushing needs a git remote, not a key', probe: async () => { const r = await fetchJson('https://api.github.com/rate_limit', { headers: { 'user-agent': 'chronos' } }); return r.status === 200 ? { status: 'ok', detail: 'reachable' } : { status: 'unreachable', detail: `HTTP ${r.status}` }; } },
+  { id: 'github', kind: 'tool', needs: [], unlocks: 'assistant OAuth: repo reads; pushing needs a git remote, not a key', paceHost: 'api.github.com', probe: async () => { const r = await fetchJson('https://api.github.com/rate_limit', { headers: { 'user-agent': 'chronos' } }); return r.status === 200 ? { status: 'ok', detail: 'reachable' } : { status: 'unreachable', detail: `HTTP ${r.status}` }; } },
   { id: 'gmail', kind: 'tool', needs: [], unlocks: 'assistant OAuth: daily report email delivery', probe: async () => ({ status: 'not-probeable', detail: 'OAuth only: the engine sends mail through its own key, never this connection' }) },
   { id: 'googledrive', kind: 'engine-env', needs: ['GOOGLE_APPLICATION_CREDENTIALS'], unlocks: 'document archive + env-file import',
     probe: async (get) => { const p = get('GOOGLE_APPLICATION_CREDENTIALS'); if (!p) return { status: 'no-key', detail: 'no service-account path set' }; return require('fs').existsSync(p) ? { status: 'ok', detail: 'service-account file present' } : { status: 'refused', detail: 'the path does not exist on this machine' }; } },
-  { id: 'anthropic', kind: 'engine-env', needs: ['ANTHROPIC_API_KEY'], unlocks: 'Claude reasoning for ask/VP',
-    probe: async (get) => {
-      const k = get('ANTHROPIC_API_KEY');
-      if (!k) return { status: 'no-key', detail: 'ANTHROPIC_API_KEY not set' };
-      const r = await fetchJson('https://api.anthropic.com/v1/models', { headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01' } });
-      if (r.status === 200) return { status: 'ok', detail: 'the key is accepted' };
-      if (r.status === 401 || r.status === 403) return { status: 'refused', detail: 'the key was refused' };
-      return { status: 'unreachable', detail: `HTTP ${r.status}` };
-    } },
-  { id: 'openrouter', kind: 'engine-env', needs: ['OPENROUTER_API_KEY'], unlocks: 'AI fallback rotation',
-    probe: async (get) => {
-      const k = get('OPENROUTER_API_KEY');
-      if (!k) return { status: 'no-key', detail: 'OPENROUTER_API_KEY not set' };
-      const r = await fetchJson('https://openrouter.ai/api/v1/key', { headers: { authorization: `Bearer ${k}` } });
-      if (r.status === 200) return { status: 'ok', detail: 'the key is accepted' };
-      if (r.status === 401 || r.status === 403) return { status: 'refused', detail: 'the key was refused' };
-      return { status: 'unreachable', detail: `HTTP ${r.status}` };
-    } },
-  { id: 'gemini', kind: 'engine-env', needs: ['GEMINI_API_KEY'], unlocks: 'Google AI models (not used by the engine yet)',
+  { id: 'anthropic', kind: 'engine-env', needs: ['ANTHROPIC_API_KEY'], unlocks: 'Claude reasoning for ask/VP', paceHost: 'api.anthropic.com',
+    probe: (get) => catalogProbe(get, 'ANTHROPIC_API_KEY') },
+  { id: 'openrouter', kind: 'engine-env', needs: ['OPENROUTER_API_KEY'], unlocks: 'AI fallback rotation', paceHost: 'openrouter.ai',
+    probe: (get) => catalogProbe(get, 'OPENROUTER_API_KEY') },
+  { id: 'gemini', kind: 'engine-env', needs: ['GEMINI_API_KEY'], unlocks: 'Google AI models (not used by the engine yet)', paceHost: 'generativelanguage.googleapis.com',
     probe: async (get) => {
       const k = get('GEMINI_API_KEY');
       if (!k) return { status: 'no-key', detail: 'GEMINI_API_KEY not set' };
@@ -178,17 +182,10 @@ const CONNECTIONS = [
       if (r.status === 400 || r.status === 401 || r.status === 403) return { status: 'refused', detail: 'the key was refused' };
       return { status: 'unreachable', detail: `HTTP ${r.status}` };
     } },
-  { id: 'oneinch', kind: 'engine-env', needs: ['ONEINCH_API_KEY'], unlocks: 'routing/prices breadth',
-    probe: async (get) => {
-      const k = get('ONEINCH_API_KEY');
-      if (!k) return { status: 'no-key', detail: 'ONEINCH_API_KEY not set' };
-      const r = await fetchJson('https://api.1inch.com/gas-price/v1.6/42161', { headers: { authorization: `Bearer ${k}`, accept: 'application/json' } });
-      if (r.status === 200) return { status: 'ok', detail: 'the key is accepted' };
-      if ([401, 402, 403].includes(r.status)) return { status: 'refused', detail: `the service refused the key (HTTP ${r.status})` };
-      return { status: 'unreachable', detail: `HTTP ${r.status}` };
-    } },
+  { id: 'oneinch', kind: 'engine-env', needs: ['ONEINCH_API_KEY'], unlocks: 'routing/prices breadth', paceHost: 'api.1inch.com',
+    probe: (get) => catalogProbe(get, 'ONEINCH_API_KEY') },
   { id: 'uniswap', kind: 'tool', needs: [], unlocks: 'assistant OAuth: pool data', probe: async () => ({ status: 'not-probeable', detail: 'OAuth only: the engine reads pools from the chain' }) },
-  { id: 'bykaranteli', kind: 'engine-env', needs: ['BYKARANTELI_API_KEY'], unlocks: 'derivatives context: funding, OI, liquidations',
+  { id: 'bykaranteli', kind: 'engine-env', needs: ['BYKARANTELI_API_KEY'], unlocks: 'derivatives context: funding, OI, liquidations', paceHost: 'bykaranteli.com',
     probe: async (get) => {
       const k = get('BYKARANTELI_API_KEY');
       const r = await fetchJson('https://bykaranteli.com/api/public/symbols', k ? { headers: { authorization: `Bearer ${k}` } } : {});
@@ -238,7 +235,7 @@ async function probeConnections({ get = () => undefined, ids = null, now = () =>
     let out;
     try {
       const run = () => c.probe(get);
-      out = pacer ? await pacer.run('https://' + (c.id === 'bykaranteli' ? 'bykaranteli.com' : c.id + '.probe'), run) : await run();
+      out = pacer ? await pacer.run('https://' + (c.paceHost || 'chronos.local'), run) : await run();
     } catch (e) {
       const m = String((e && (e.name === 'AbortError' ? 'timeout' : e.message)) || e);
       out = { status: /abort|timeout/i.test(m) ? 'timeout' : 'unreachable', detail: /abort|timeout/i.test(m) ? 'no answer in time' : 'request failed' };

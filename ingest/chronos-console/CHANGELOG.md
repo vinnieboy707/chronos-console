@@ -25,11 +25,18 @@ feature list. A version number is used only once its milestone is real.
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
 ## 2.9.21 — 2026-11-27
+F6 deduplicated against realcheck: alchemy/etherscan/1inch/anthropic/openrouter probes now call the catalog
+`SECRETS` tests — the exact functions `chronos set` uses to accept a key and verify-real `data-apis`/`ai-agent`
+exercise — instead of keeping parallel fetch code. One implementation, three callers: a key proven here is proven
+there. The owner's own Supabase probe mirrors realcheck `portal-backend`'s table logic (`reports` present vs missing).
+Statuses gain `unverified` (format right, not verified live) and `invalid` (not shaped like a key for that service).
+
 F6 probes instead of trusting a list: `probeConnections()` makes one real read-only request per connection (6 s bound,
-shared pacer) and reports `ok · refused · no-key · unreachable · timeout · not-probeable`; `chronos connections` prints
-the table and caches it in `data/connections.json` (0600, names and status words only). The sweep now separates
-**engine-env** keys (what the engine reads from `.env`/Secrets) from **tool** connections (assistant OAuth, never
-reaches the engine), so an OAuth connection can never be mistaken for a working engine key. 3 new tests.
+shared pacer) and reports `ok · unverified · invalid · refused · no-key · unreachable · timeout · not-probeable`;
+`chronos connections` prints the table and caches it in `data/connections.json` (0600, names and status words only).
+The sweep now separates **engine-env** keys (what the engine reads from `.env`/Secrets) from **tool** connections
+(assistant OAuth, never reaches the engine), so an OAuth connection can never be mistaken for a working engine key.
+3 new tests.
 
 Every prompt now sweeps first: `lib/foresight.cjs` `sweep()` reports every connection, integration and skill as
 `set`/`missing` by NAME only (a value never enters the result), and `delegate(prompt)` routes large asks to one of
