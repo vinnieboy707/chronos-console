@@ -1,0 +1,1521 @@
+{
+  "at": "2026-11-27T10:17:33.430Z",
+  "mode": "shadow",
+  "nothingSent": true,
+  "preflight": {
+    "rpc": "https://arb1.arbitrum.io/rpc",
+    "checks": [
+      {
+        "check": "chainId is Arbitrum One (42161)",
+        "ok": true,
+        "value": "0xa4b1"
+      },
+      {
+        "check": "block advancing",
+        "ok": true,
+        "value": 527979930
+      },
+      {
+        "check": "gas under ceiling",
+        "ok": true,
+        "value": "0.0201 gwei"
+      },
+      {
+        "check": "shadow-only runner (no executor configured)",
+        "ok": true,
+        "value": "shadow"
+      }
+    ],
+    "latencyMs": 301,
+    "block": 527979930,
+    "gasGwei": 0.020098
+  },
+  "runs": [
+    {
+      "i": 0,
+      "at": "2026-11-27T10:17:42.488Z",
+      "wallMs": 8755,
+      "exit": 0,
+      "tail": [
+        " 10   USDC->USDC→USD₮0→DAI uniswap_v3:100 -> panca      200     -0.22     0.10   0.062     -0.39  1/1     rejected: NOT_EXECUTABLE: contract has no adapter for camelot_v2",
+        " 11   USD₮0->DAI→USDC→USDC uniswap_v3:100 -> camel      200     -0.22     0.10   0.062     -0.39  1/8     rejected: NOT_EXECUTABLE: contract has no adapter for camelot_v2",
+        " 12   USDC->USDC→USD₮0→DAI uniswap_v3:100 -> unisw      200     -0.22     0.10   0.062     -0.39  1/1     rejected: NOT_EXECUTABLE: contract has no adapter for camelot_v2",
+        "",
+        "approved: 0. These are quotes at one block, not trades. Nothing was sent.",
+        "full detail (incl. contract run params for approved routes): data/last_scan.json"
+      ],
+      "block": 527979937,
+      "status": "SCANNED",
+      "gasGwei": 0.02,
+      "premiumBps": 5,
+      "markets": {
+        "found": 417,
+        "usable": 194,
+        "broken": 39
+      },
+      "cycles": {
+        "checked": 15882,
+        "pricesAllow": 9264,
+        "nearMiss10bps": 2006,
+        "quoted": 460,
+        "positiveAtScreenSize": 0,
+        "approved": 0
+      },
+      "quotes": {
+        "unique": 2034,
+        "failed": 0,
+        "reused": 1195
+      },
+      "approved": 0,
+      "candidates": [
+        {
+          "approved": false,
+          "reasons": [
+            "NOT_EXECUTABLE: contract has no adapter for camelot_v2, curve_stable",
+            "net $-0.2843 below floor $0.0621"
+          ],
+          "borrowSymbol": "USDC",
+          "otherSymbol": "USD₮0",
+          "buyOn": "camelot_v2:0x1C31fB",
+          "sellOn": "curve_stable:0x7f9012",
+          "legsCount": 2,
+          "path": [
+            "USDC",
+            "USD₮0",
+            "USDC"
+          ],
+          "pathAddr": [
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8"
+          ],
+          "legs": [
+            {
+              "market": "camelot_v2:0x1C31fB",
+              "venue": "camelot_v2",
+              "kind": "v2",
+              "from": "USDC",
+              "to": "USD₮0",
+              "fee": 0,
+              "impactBps": 8,
+              "executable": false
+            },
+            {
+              "market": "curve_stable:0x7f9012",
+              "venue": "curve_stable",
+              "kind": "curve",
+              "from": "USD₮0",
+              "to": "USDC",
+              "fee": 0,
+              "impactBps": 1,
+              "executable": true
+            }
+          ],
+          "spotEdgeBps": 1830.7,
+          "key": "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8|camelot_v2:0x1C31fB:ff970a>curve_stable:0x7f9012:fd086b",
+          "cycleKey": "camelot_v2:0x1C31fB:0xff970a61a04b1ca14834a43f5de4533ebddb5cc8>curve_stable:0x7f9012:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+          "loopPath": [
+            "USDC",
+            "USD₮0",
+            "USDC"
+          ],
+          "flip": null,
+          "flipOf": null,
+          "amountUsd": 199.99999919,
+          "grossUsd": -0.15323885,
+          "premiumUsd": 0.10000015,
+          "gasUsdAssumed": 0.03107438901162,
+          "netUsd": -0.28431332,
+          "impact1": 8,
+          "impact2": 1,
+          "impacts": [
+            8,
+            1
+          ],
+          "flash": {
+            "provider": "aave_v3",
+            "feeBps": 5
+          },
+          "alt": {
+            "provider": "uniswap_v4",
+            "feeBps": 0,
+            "feeUsd": 0,
+            "netUsd": -0.18431316999999997,
+            "needsContractChange": true
+          },
+          "quote": {
+            "amount": "200023686",
+            "outs": [
+              "200094553",
+              "199870429"
+            ],
+            "out1": "200094553",
+            "out2": "199870429",
+            "premium": "100012",
+            "contractProfit": "-253269",
+            "net": "-284347"
+          }
+        },
+        {
+          "approved": false,
+          "reasons": [
+            "NOT_EXECUTABLE: contract has no adapter for curve_stable, camelot_v2",
+            "net $-0.2843 below floor $0.0621"
+          ],
+          "borrowSymbol": "USD₮0",
+          "otherSymbol": "USDC",
+          "buyOn": "curve_stable:0x7f9012",
+          "sellOn": "camelot_v2:0x1C31fB",
+          "legsCount": 2,
+          "path": [
+            "USD₮0",
+            "USDC",
+            "USD₮0"
+          ],
+          "pathAddr": [
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9"
+          ],
+          "legs": [
+            {
+              "market": "curve_stable:0x7f9012",
+              "venue": "curve_stable",
+              "kind": "curve",
+              "from": "USD₮0",
+              "to": "USDC",
+              "fee": 0,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "camelot_v2:0x1C31fB",
+              "venue": "camelot_v2",
+              "kind": "v2",
+              "from": "USDC",
+              "to": "USD₮0",
+              "fee": 0,
+              "impactBps": 8,
+              "executable": false
+            }
+          ],
+          "spotEdgeBps": 1830.7,
+          "key": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9|curve_stable:0x7f9012:fd086b>camelot_v2:0x1C31fB:ff970a",
+          "cycleKey": "camelot_v2:0x1C31fB:0xff970a61a04b1ca14834a43f5de4533ebddb5cc8>curve_stable:0x7f9012:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+          "loopPath": [
+            "USDC",
+            "USD₮0",
+            "USDC"
+          ],
+          "flip": null,
+          "flipOf": null,
+          "amountUsd": 199.99999901,
+          "grossUsd": -0.15324113,
+          "premiumUsd": 0.10000083,
+          "gasUsdAssumed": 0.03107438901162,
+          "netUsd": -0.28431546,
+          "impact1": 1,
+          "impact2": 8,
+          "impacts": [
+            1,
+            8
+          ],
+          "flash": {
+            "provider": "aave_v3",
+            "feeBps": 5
+          },
+          "alt": {
+            "provider": "uniswap_v4",
+            "feeBps": 0,
+            "feeUsd": 0,
+            "netUsd": -0.18431463000000003,
+            "needsContractChange": true
+          },
+          "quote": {
+            "amount": "200254322",
+            "outs": [
+              "200030019",
+              "200100886"
+            ],
+            "out1": "200030019",
+            "out2": "200100886",
+            "premium": "100128",
+            "contractProfit": "-253564",
+            "net": "-284677"
+          }
+        },
+        {
+          "approved": false,
+          "reasons": [
+            "NOT_EXECUTABLE: contract has no adapter for camelot_v2",
+            "net $-0.3383 below floor $0.0932"
+          ],
+          "borrowSymbol": "USD₮0",
+          "otherSymbol": "USDC→USDC",
+          "buyOn": "pancake_v3:100:0x7e928a",
+          "sellOn": "camelot_v2:0x1C31fB",
+          "legsCount": 3,
+          "path": [
+            "USD₮0",
+            "USDC",
+            "USDC",
+            "USD₮0"
+          ],
+          "pathAddr": [
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9"
+          ],
+          "legs": [
+            {
+              "market": "pancake_v3:100:0x7e928a",
+              "venue": "pancake_v3",
+              "kind": "v3",
+              "from": "USD₮0",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "uniswap_v3:100:0x8e2957",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USDC",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "camelot_v2:0x1C31fB",
+              "venue": "camelot_v2",
+              "kind": "v2",
+              "from": "USDC",
+              "to": "USD₮0",
+              "fee": 0,
+              "impactBps": 8,
+              "executable": false
+            }
+          ],
+          "spotEdgeBps": 1822.5,
+          "key": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9|pancake_v3:100:0x7e928a:fd086b>uniswap_v3:100:0x8e2957:af88d0>camelot_v2:0x1C31fB:ff970a",
+          "cycleKey": "camelot_v2:0x1C31fB:0xff970a61a04b1ca14834a43f5de4533ebddb5cc8>pancake_v3:100:0x7e928a:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9>uniswap_v3:100:0x8e2957:0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "loopPath": [
+            "USDC",
+            "USD₮0",
+            "USDC",
+            "USDC"
+          ],
+          "flip": null,
+          "flipOf": null,
+          "amountUsd": 199.99999901,
+          "grossUsd": -0.1916443,
+          "premiumUsd": 0.10000083,
+          "gasUsdAssumed": 0.04661158351743,
+          "netUsd": -0.33825586,
+          "impact1": 1,
+          "impact2": 8,
+          "impacts": [
+            1,
+            1,
+            8
+          ],
+          "flash": {
+            "provider": "aave_v3",
+            "feeBps": 5
+          },
+          "alt": {
+            "provider": "uniswap_v4",
+            "feeBps": 0,
+            "feeUsd": 0,
+            "netUsd": -0.23825503000000003,
+            "needsContractChange": true
+          },
+          "quote": {
+            "amount": "200254322",
+            "outs": [
+              "199999710",
+              "199991566",
+              "200062434"
+            ],
+            "out1": "199999710",
+            "out2": "200062434",
+            "premium": "100128",
+            "contractProfit": "-292016",
+            "net": "-338686"
+          }
+        },
+        {
+          "approved": false,
+          "reasons": [
+            "NOT_EXECUTABLE: contract has no adapter for camelot_v2",
+            "net $-0.3383 below floor $0.0932"
+          ],
+          "borrowSymbol": "USDC",
+          "otherSymbol": "USDC→USD₮0",
+          "buyOn": "uniswap_v3:100:0x8e2957",
+          "sellOn": "pancake_v3:100:0x7e928a",
+          "legsCount": 3,
+          "path": [
+            "USDC",
+            "USDC",
+            "USD₮0",
+            "USDC"
+          ],
+          "pathAddr": [
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+          ],
+          "legs": [
+            {
+              "market": "uniswap_v3:100:0x8e2957",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USDC",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "camelot_v2:0x1C31fB",
+              "venue": "camelot_v2",
+              "kind": "v2",
+              "from": "USDC",
+              "to": "USD₮0",
+              "fee": 0,
+              "impactBps": 8,
+              "executable": false
+            },
+            {
+              "market": "pancake_v3:100:0x7e928a",
+              "venue": "pancake_v3",
+              "kind": "v3",
+              "from": "USD₮0",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            }
+          ],
+          "spotEdgeBps": 1822.5,
+          "key": "0xaf88d065e77c8cc2239327c5edb3a432268e5831|uniswap_v3:100:0x8e2957:af88d0>camelot_v2:0x1C31fB:ff970a>pancake_v3:100:0x7e928a:fd086b",
+          "cycleKey": "camelot_v2:0x1C31fB:0xff970a61a04b1ca14834a43f5de4533ebddb5cc8>pancake_v3:100:0x7e928a:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9>uniswap_v3:100:0x8e2957:0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "loopPath": [
+            "USDC",
+            "USD₮0",
+            "USDC",
+            "USDC"
+          ],
+          "flip": null,
+          "flipOf": null,
+          "amountUsd": 199.99999919,
+          "grossUsd": -0.1916533,
+          "premiumUsd": 0.10000015,
+          "gasUsdAssumed": 0.04661158351743,
+          "netUsd": -0.33826493,
+          "impact1": 1,
+          "impact2": 1,
+          "impacts": [
+            1,
+            8,
+            1
+          ],
+          "flash": {
+            "provider": "aave_v3",
+            "feeBps": 5
+          },
+          "alt": {
+            "provider": "uniswap_v4",
+            "feeBps": 0,
+            "feeUsd": 0,
+            "netUsd": -0.23826478,
+            "needsContractChange": true
+          },
+          "quote": {
+            "amount": "200023686",
+            "outs": [
+              "200015541",
+              "200086409",
+              "199832010"
+            ],
+            "out1": "200015541",
+            "out2": "199832010",
+            "premium": "100012",
+            "contractProfit": "-291688",
+            "net": "-338305"
+          }
+        },
+        {
+          "approved": false,
+          "reasons": [
+            "NOT_EXECUTABLE: contract has no adapter for camelot_v2",
+            "net $-0.3383 below floor $0.0932"
+          ],
+          "borrowSymbol": "USDC",
+          "otherSymbol": "USD₮0→USDC",
+          "buyOn": "camelot_v2:0x1C31fB",
+          "sellOn": "uniswap_v3:100:0x8e2957",
+          "legsCount": 3,
+          "path": [
+            "USDC",
+            "USD₮0",
+            "USDC",
+            "USDC"
+          ],
+          "pathAddr": [
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8"
+          ],
+          "legs": [
+            {
+              "market": "camelot_v2:0x1C31fB",
+              "venue": "camelot_v2",
+              "kind": "v2",
+              "from": "USDC",
+              "to": "USD₮0",
+              "fee": 0,
+              "impactBps": 8,
+              "executable": false
+            },
+            {
+              "market": "pancake_v3:100:0x7e928a",
+              "venue": "pancake_v3",
+              "kind": "v3",
+              "from": "USD₮0",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "uniswap_v3:100:0x8e2957",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USDC",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            }
+          ],
+          "spotEdgeBps": 1822.5,
+          "key": "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8|camelot_v2:0x1C31fB:ff970a>pancake_v3:100:0x7e928a:fd086b>uniswap_v3:100:0x8e2957:af88d0",
+          "cycleKey": "camelot_v2:0x1C31fB:0xff970a61a04b1ca14834a43f5de4533ebddb5cc8>pancake_v3:100:0x7e928a:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9>uniswap_v3:100:0x8e2957:0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "loopPath": [
+            "USDC",
+            "USD₮0",
+            "USDC",
+            "USDC"
+          ],
+          "flip": null,
+          "flipOf": null,
+          "amountUsd": 199.99999919,
+          "grossUsd": -0.1916573,
+          "premiumUsd": 0.10000015,
+          "gasUsdAssumed": 0.04661158351743,
+          "netUsd": -0.33826893,
+          "impact1": 8,
+          "impact2": 1,
+          "impacts": [
+            8,
+            1,
+            1
+          ],
+          "flash": {
+            "provider": "aave_v3",
+            "feeBps": 5
+          },
+          "alt": {
+            "provider": "uniswap_v4",
+            "feeBps": 0,
+            "feeUsd": 0,
+            "netUsd": -0.23826878,
+            "needsContractChange": true
+          },
+          "quote": {
+            "amount": "200023686",
+            "outs": [
+              "200094553",
+              "199840144",
+              "199832006"
+            ],
+            "out1": "200094553",
+            "out2": "199832006",
+            "premium": "100012",
+            "contractProfit": "-291692",
+            "net": "-338309"
+          }
+        },
+        {
+          "approved": false,
+          "reasons": [
+            "NOT_EXECUTABLE: contract has no adapter for curve_stable, camelot_v2",
+            "net $-0.3431 below floor $0.0932"
+          ],
+          "borrowSymbol": "USD₮0",
+          "otherSymbol": "USDC→USDC",
+          "buyOn": "curve_stable:0x49b720",
+          "sellOn": "camelot_v2:0x1C31fB",
+          "legsCount": 3,
+          "path": [
+            "USD₮0",
+            "USDC",
+            "USDC",
+            "USD₮0"
+          ],
+          "pathAddr": [
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9"
+          ],
+          "legs": [
+            {
+              "market": "curve_stable:0x49b720",
+              "venue": "curve_stable",
+              "kind": "curve",
+              "from": "USD₮0",
+              "to": "USDC",
+              "fee": 0,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "uniswap_v3:100:0x8e2957",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USDC",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "camelot_v2:0x1C31fB",
+              "venue": "camelot_v2",
+              "kind": "v2",
+              "from": "USDC",
+              "to": "USD₮0",
+              "fee": 0,
+              "impactBps": 8,
+              "executable": false
+            }
+          ],
+          "spotEdgeBps": 1828.4,
+          "key": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9|curve_stable:0x49b720:fd086b>uniswap_v3:100:0x8e2957:af88d0>camelot_v2:0x1C31fB:ff970a",
+          "cycleKey": "camelot_v2:0x1C31fB:0xff970a61a04b1ca14834a43f5de4533ebddb5cc8>curve_stable:0x49b720:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9>uniswap_v3:100:0x8e2957:0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "loopPath": [
+            "USDC",
+            "USD₮0",
+            "USDC",
+            "USDC"
+          ],
+          "flip": null,
+          "flipOf": null,
+          "amountUsd": 199.99999901,
+          "grossUsd": -0.1964402,
+          "premiumUsd": 0.10000083,
+          "gasUsdAssumed": 0.04661158351743,
+          "netUsd": -0.34305177,
+          "impact1": 1,
+          "impact2": 8,
+          "impacts": [
+            1,
+            1,
+            8
+          ],
+          "flash": {
+            "provider": "aave_v3",
+            "feeBps": 5
+          },
+          "alt": {
+            "provider": "uniswap_v4",
+            "feeBps": 0,
+            "feeUsd": 0,
+            "netUsd": -0.24305094,
+            "needsContractChange": true
+          },
+          "quote": {
+            "amount": "200254322",
+            "outs": [
+              "199994908",
+              "199986764",
+              "200057632"
+            ],
+            "out1": "199994908",
+            "out2": "200057632",
+            "premium": "100128",
+            "contractProfit": "-296818",
+            "net": "-343488"
+          }
+        },
+        {
+          "approved": false,
+          "reasons": [
+            "NOT_EXECUTABLE: contract has no adapter for camelot_v2, curve_stable",
+            "net $-0.3431 below floor $0.0932"
+          ],
+          "borrowSymbol": "USDC",
+          "otherSymbol": "USDC→USD₮0",
+          "buyOn": "uniswap_v3:100:0x8e2957",
+          "sellOn": "curve_stable:0x49b720",
+          "legsCount": 3,
+          "path": [
+            "USDC",
+            "USDC",
+            "USD₮0",
+            "USDC"
+          ],
+          "pathAddr": [
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+          ],
+          "legs": [
+            {
+              "market": "uniswap_v3:100:0x8e2957",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USDC",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "camelot_v2:0x1C31fB",
+              "venue": "camelot_v2",
+              "kind": "v2",
+              "from": "USDC",
+              "to": "USD₮0",
+              "fee": 0,
+              "impactBps": 8,
+              "executable": false
+            },
+            {
+              "market": "curve_stable:0x49b720",
+              "venue": "curve_stable",
+              "kind": "curve",
+              "from": "USD₮0",
+              "to": "USDC",
+              "fee": 0,
+              "impactBps": 1,
+              "executable": true
+            }
+          ],
+          "spotEdgeBps": 1828.4,
+          "key": "0xaf88d065e77c8cc2239327c5edb3a432268e5831|uniswap_v3:100:0x8e2957:af88d0>camelot_v2:0x1C31fB:ff970a>curve_stable:0x49b720:fd086b",
+          "cycleKey": "camelot_v2:0x1C31fB:0xff970a61a04b1ca14834a43f5de4533ebddb5cc8>curve_stable:0x49b720:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9>uniswap_v3:100:0x8e2957:0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "loopPath": [
+            "USDC",
+            "USD₮0",
+            "USDC",
+            "USDC"
+          ],
+          "flip": null,
+          "flipOf": null,
+          "amountUsd": 199.99999919,
+          "grossUsd": -0.19644473,
+          "premiumUsd": 0.10000015,
+          "gasUsdAssumed": 0.04661158351743,
+          "netUsd": -0.34305637,
+          "impact1": 1,
+          "impact2": 1,
+          "impacts": [
+            1,
+            8,
+            1
+          ],
+          "flash": {
+            "provider": "aave_v3",
+            "feeBps": 5
+          },
+          "alt": {
+            "provider": "uniswap_v4",
+            "feeBps": 0,
+            "feeUsd": 0,
+            "netUsd": -0.24305622,
+            "needsContractChange": true
+          },
+          "quote": {
+            "amount": "200023686",
+            "outs": [
+              "200015541",
+              "200086409",
+              "199827218"
+            ],
+            "out1": "200015541",
+            "out2": "199827218",
+            "premium": "100012",
+            "contractProfit": "-296480",
+            "net": "-343097"
+          }
+        },
+        {
+          "approved": false,
+          "reasons": [
+            "NOT_EXECUTABLE: contract has no adapter for camelot_v2, curve_stable",
+            "net $-0.3431 below floor $0.0932"
+          ],
+          "borrowSymbol": "USDC",
+          "otherSymbol": "USD₮0→USDC",
+          "buyOn": "camelot_v2:0x1C31fB",
+          "sellOn": "uniswap_v3:100:0x8e2957",
+          "legsCount": 3,
+          "path": [
+            "USDC",
+            "USD₮0",
+            "USDC",
+            "USDC"
+          ],
+          "pathAddr": [
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8"
+          ],
+          "legs": [
+            {
+              "market": "camelot_v2:0x1C31fB",
+              "venue": "camelot_v2",
+              "kind": "v2",
+              "from": "USDC",
+              "to": "USD₮0",
+              "fee": 0,
+              "impactBps": 8,
+              "executable": false
+            },
+            {
+              "market": "curve_stable:0x49b720",
+              "venue": "curve_stable",
+              "kind": "curve",
+              "from": "USD₮0",
+              "to": "USDC",
+              "fee": 0,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "uniswap_v3:100:0x8e2957",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USDC",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            }
+          ],
+          "spotEdgeBps": 1828.4,
+          "key": "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8|camelot_v2:0x1C31fB:ff970a>curve_stable:0x49b720:fd086b>uniswap_v3:100:0x8e2957:af88d0",
+          "cycleKey": "camelot_v2:0x1C31fB:0xff970a61a04b1ca14834a43f5de4533ebddb5cc8>curve_stable:0x49b720:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9>uniswap_v3:100:0x8e2957:0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "loopPath": [
+            "USDC",
+            "USD₮0",
+            "USDC",
+            "USDC"
+          ],
+          "flip": null,
+          "flipOf": null,
+          "amountUsd": 199.99999919,
+          "grossUsd": -0.19644873,
+          "premiumUsd": 0.10000015,
+          "gasUsdAssumed": 0.04661158351743,
+          "netUsd": -0.34306036,
+          "impact1": 8,
+          "impact2": 1,
+          "impacts": [
+            8,
+            1,
+            1
+          ],
+          "flash": {
+            "provider": "aave_v3",
+            "feeBps": 5
+          },
+          "alt": {
+            "provider": "uniswap_v4",
+            "feeBps": 0,
+            "feeUsd": 0,
+            "netUsd": -0.24306021,
+            "needsContractChange": true
+          },
+          "quote": {
+            "amount": "200023686",
+            "outs": [
+              "200094553",
+              "199835351",
+              "199827214"
+            ],
+            "out1": "200094553",
+            "out2": "199827214",
+            "premium": "100012",
+            "contractProfit": "-296484",
+            "net": "-343101"
+          }
+        },
+        {
+          "approved": false,
+          "reasons": [
+            "NOT_EXECUTABLE: contract has no adapter for camelot_v2",
+            "net $-0.3857 below floor $0.1243"
+          ],
+          "borrowSymbol": "USD₮0",
+          "otherSymbol": "DAI→USDC→USDC",
+          "buyOn": "uniswap_v3:100:0x7f580f",
+          "sellOn": "camelot_v2:0x1C31fB",
+          "legsCount": 4,
+          "path": [
+            "USD₮0",
+            "DAI",
+            "USDC",
+            "USDC",
+            "USD₮0"
+          ],
+          "pathAddr": [
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+            "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1",
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9"
+          ],
+          "legs": [
+            {
+              "market": "uniswap_v3:100:0x7f580f",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USD₮0",
+              "to": "DAI",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "pancake_v3:100:0xd5d1F8",
+              "venue": "pancake_v3",
+              "kind": "v3",
+              "from": "DAI",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "uniswap_v3:100:0x8e2957",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USDC",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "camelot_v2:0x1C31fB",
+              "venue": "camelot_v2",
+              "kind": "v2",
+              "from": "USDC",
+              "to": "USD₮0",
+              "fee": 0,
+              "impactBps": 8,
+              "executable": false
+            }
+          ],
+          "spotEdgeBps": 1820.6,
+          "key": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9|uniswap_v3:100:0x7f580f:fd086b>pancake_v3:100:0xd5d1F8:da1000>uniswap_v3:100:0x8e2957:af88d0>camelot_v2:0x1C31fB:ff970a",
+          "cycleKey": "camelot_v2:0x1C31fB:0xff970a61a04b1ca14834a43f5de4533ebddb5cc8>uniswap_v3:100:0x7f580f:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9>pancake_v3:100:0xd5d1F8:0xda10009cbd5d07dd0cecc66161fc93d7c9000da1>uniswap_v3:100:0x8e2957:0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "loopPath": [
+            "USDC",
+            "USD₮0",
+            "DAI",
+            "USDC",
+            "USDC"
+          ],
+          "flip": null,
+          "flipOf": null,
+          "amountUsd": 199.99999901,
+          "grossUsd": -0.22352476,
+          "premiumUsd": 0.10000083,
+          "gasUsdAssumed": 0.06214877802324,
+          "netUsd": -0.38567357,
+          "impact1": 1,
+          "impact2": 8,
+          "impacts": [
+            1,
+            1,
+            1,
+            8
+          ],
+          "flash": {
+            "provider": "aave_v3",
+            "feeBps": 5
+          },
+          "alt": {
+            "provider": "uniswap_v4",
+            "feeBps": 0,
+            "feeUsd": 0,
+            "netUsd": -0.28567274000000004,
+            "needsContractChange": true
+          },
+          "quote": {
+            "amount": "200254322",
+            "outs": [
+              "200003138196051810325",
+              "199967785",
+              "199959643",
+              "200030513"
+            ],
+            "out1": "200003138196051810325",
+            "out2": "200030513",
+            "premium": "100128",
+            "contractProfit": "-323937",
+            "net": "-386164"
+          }
+        },
+        {
+          "approved": false,
+          "reasons": [
+            "NOT_EXECUTABLE: contract has no adapter for camelot_v2",
+            "net $-0.3857 below floor $0.1243"
+          ],
+          "borrowSymbol": "USDC",
+          "otherSymbol": "USDC→USD₮0→DAI",
+          "buyOn": "uniswap_v3:100:0x8e2957",
+          "sellOn": "pancake_v3:100:0xd5d1F8",
+          "legsCount": 4,
+          "path": [
+            "USDC",
+            "USDC",
+            "USD₮0",
+            "DAI",
+            "USDC"
+          ],
+          "pathAddr": [
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+            "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1",
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+          ],
+          "legs": [
+            {
+              "market": "uniswap_v3:100:0x8e2957",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USDC",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "camelot_v2:0x1C31fB",
+              "venue": "camelot_v2",
+              "kind": "v2",
+              "from": "USDC",
+              "to": "USD₮0",
+              "fee": 0,
+              "impactBps": 8,
+              "executable": false
+            },
+            {
+              "market": "uniswap_v3:100:0x7f580f",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USD₮0",
+              "to": "DAI",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "pancake_v3:100:0xd5d1F8",
+              "venue": "pancake_v3",
+              "kind": "v3",
+              "from": "DAI",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            }
+          ],
+          "spotEdgeBps": 1820.6,
+          "key": "0xaf88d065e77c8cc2239327c5edb3a432268e5831|uniswap_v3:100:0x8e2957:af88d0>camelot_v2:0x1C31fB:ff970a>uniswap_v3:100:0x7f580f:fd086b>pancake_v3:100:0xd5d1F8:da1000",
+          "cycleKey": "camelot_v2:0x1C31fB:0xff970a61a04b1ca14834a43f5de4533ebddb5cc8>uniswap_v3:100:0x7f580f:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9>pancake_v3:100:0xd5d1F8:0xda10009cbd5d07dd0cecc66161fc93d7c9000da1>uniswap_v3:100:0x8e2957:0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "loopPath": [
+            "USDC",
+            "USD₮0",
+            "DAI",
+            "USDC",
+            "USDC"
+          ],
+          "flip": null,
+          "flipOf": null,
+          "amountUsd": 199.99999919,
+          "grossUsd": -0.22354652,
+          "premiumUsd": 0.10000015,
+          "gasUsdAssumed": 0.06214877802324,
+          "netUsd": -0.38569532,
+          "impact1": 1,
+          "impact2": 1,
+          "impacts": [
+            1,
+            8,
+            1,
+            1
+          ],
+          "flash": {
+            "provider": "aave_v3",
+            "feeBps": 5
+          },
+          "alt": {
+            "provider": "uniswap_v4",
+            "feeBps": 0,
+            "feeUsd": 0,
+            "netUsd": -0.28569517,
+            "needsContractChange": true
+          },
+          "quote": {
+            "amount": "200023686",
+            "outs": [
+              "200015541",
+              "200086409",
+              "199835436083692654809",
+              "199800113"
+            ],
+            "out1": "200015541",
+            "out2": "199800113",
+            "premium": "100012",
+            "contractProfit": "-323585",
+            "net": "-385741"
+          }
+        },
+        {
+          "approved": false,
+          "reasons": [
+            "NOT_EXECUTABLE: contract has no adapter for camelot_v2",
+            "net $-0.3866 below floor $0.1243"
+          ],
+          "borrowSymbol": "USD₮0",
+          "otherSymbol": "DAI→USDC→USDC",
+          "buyOn": "uniswap_v3:100:0x7f580f",
+          "sellOn": "camelot_v2:0x1C31fB",
+          "legsCount": 4,
+          "path": [
+            "USD₮0",
+            "DAI",
+            "USDC",
+            "USDC",
+            "USD₮0"
+          ],
+          "pathAddr": [
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+            "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1",
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9"
+          ],
+          "legs": [
+            {
+              "market": "uniswap_v3:100:0x7f580f",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USD₮0",
+              "to": "DAI",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "uniswap_v3:100:0x7CF803",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "DAI",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "uniswap_v3:100:0x8e2957",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USDC",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "camelot_v2:0x1C31fB",
+              "venue": "camelot_v2",
+              "kind": "v2",
+              "from": "USDC",
+              "to": "USD₮0",
+              "fee": 0,
+              "impactBps": 8,
+              "executable": false
+            }
+          ],
+          "spotEdgeBps": 1820.5,
+          "key": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9|uniswap_v3:100:0x7f580f:fd086b>uniswap_v3:100:0x7CF803:da1000>uniswap_v3:100:0x8e2957:af88d0>camelot_v2:0x1C31fB:ff970a",
+          "cycleKey": "camelot_v2:0x1C31fB:0xff970a61a04b1ca14834a43f5de4533ebddb5cc8>uniswap_v3:100:0x7f580f:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9>uniswap_v3:100:0x7CF803:0xda10009cbd5d07dd0cecc66161fc93d7c9000da1>uniswap_v3:100:0x8e2957:0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "loopPath": [
+            "USDC",
+            "USD₮0",
+            "DAI",
+            "USDC",
+            "USDC"
+          ],
+          "flip": null,
+          "flipOf": null,
+          "amountUsd": 199.99999901,
+          "grossUsd": -0.22446556,
+          "premiumUsd": 0.10000083,
+          "gasUsdAssumed": 0.06214877802324,
+          "netUsd": -0.38661437,
+          "impact1": 1,
+          "impact2": 8,
+          "impacts": [
+            1,
+            1,
+            1,
+            8
+          ],
+          "flash": {
+            "provider": "aave_v3",
+            "feeBps": 5
+          },
+          "alt": {
+            "provider": "uniswap_v4",
+            "feeBps": 0,
+            "feeUsd": 0,
+            "netUsd": -0.28661354,
+            "needsContractChange": true
+          },
+          "quote": {
+            "amount": "200254322",
+            "outs": [
+              "200003138196051810325",
+              "199966843",
+              "199958701",
+              "200029571"
+            ],
+            "out1": "200003138196051810325",
+            "out2": "200029571",
+            "premium": "100128",
+            "contractProfit": "-324879",
+            "net": "-387106"
+          }
+        },
+        {
+          "approved": false,
+          "reasons": [
+            "NOT_EXECUTABLE: contract has no adapter for camelot_v2",
+            "net $-0.3866 below floor $0.1243"
+          ],
+          "borrowSymbol": "USDC",
+          "otherSymbol": "USDC→USD₮0→DAI",
+          "buyOn": "uniswap_v3:100:0x8e2957",
+          "sellOn": "uniswap_v3:100:0x7CF803",
+          "legsCount": 4,
+          "path": [
+            "USDC",
+            "USDC",
+            "USD₮0",
+            "DAI",
+            "USDC"
+          ],
+          "pathAddr": [
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+            "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+            "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+            "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1",
+            "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+          ],
+          "legs": [
+            {
+              "market": "uniswap_v3:100:0x8e2957",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USDC",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "camelot_v2:0x1C31fB",
+              "venue": "camelot_v2",
+              "kind": "v2",
+              "from": "USDC",
+              "to": "USD₮0",
+              "fee": 0,
+              "impactBps": 8,
+              "executable": false
+            },
+            {
+              "market": "uniswap_v3:100:0x7f580f",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "USD₮0",
+              "to": "DAI",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            },
+            {
+              "market": "uniswap_v3:100:0x7CF803",
+              "venue": "uniswap_v3",
+              "kind": "v3",
+              "from": "DAI",
+              "to": "USDC",
+              "fee": 100,
+              "impactBps": 1,
+              "executable": true
+            }
+          ],
+          "spotEdgeBps": 1820.5,
+          "key": "0xaf88d065e77c8cc2239327c5edb3a432268e5831|uniswap_v3:100:0x8e2957:af88d0>camelot_v2:0x1C31fB:ff970a>uniswap_v3:100:0x7f580f:fd086b>uniswap_v3:100:0x7CF803:da1000",
+          "cycleKey": "camelot_v2:0x1C31fB:0xff970a61a04b1ca14834a43f5de4533ebddb5cc8>uniswap_v3:100:0x7f580f:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9>uniswap_v3:100:0x7CF803:0xda10009cbd5d07dd0cecc66161fc93d7c9000da1>uniswap_v3:100:0x8e2957:0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "loopPath": [
+            "USDC",
+            "USD₮0",
+            "DAI",
+            "USDC",
+            "USDC"
+          ],
+          "flip": null,
+          "flipOf": null,
+          "amountUsd": 199.99999919,
+          "grossUsd": -0.22448841,
+          "premiumUsd": 0.10000015,
+          "gasUsdAssumed": 0.06214877802324,
+          "netUsd": -0.3866372,
+          "impact1": 1,
+          "impact2": 1,
+          "impacts": [
+            1,
+            8,
+            1,
+            1
+          ],
+          "flash": {
+            "provider": "aave_v3",
+            "feeBps": 5
+          },
+          "alt": {
+            "provider": "uniswap_v4",
+            "feeBps": 0,
+            "feeUsd": 0,
+            "netUsd": -0.28663705,
+            "needsContractChange": true
+          },
+          "quote": {
+            "amount": "200023686",
+            "outs": [
+              "200015541",
+              "200086409",
+              "199835436083692654809",
+              "199799171"
+            ],
+            "out1": "200015541",
+            "out2": "199799171",
+            "premium": "100012",
+            "contractProfit": "-324527",
+            "net": "-386683"
+          }
+        }
+      ],
+      "bestEdges": [],
+      "realOpportunities": [],
+      "suspects": [],
+      "untradable": [],
+      "excluded": [
+        {
+          "path": [
+            "USDC",
+            "USDC",
+            "USD₮0",
+            "USDC"
+          ],
+          "reason": "venue not executable: camelot_v2",
+          "edgeBps": 2343.1,
+          "venues": [
+            "camelot_v2:0xc1ad23",
+            "camelot_v2:0x1C31fB",
+            "curve_stable:0x49b720"
+          ]
+        },
+        {
+          "path": [
+            "USDC",
+            "USD₮0",
+            "USDC",
+            "USDC"
+          ],
+          "reason": "venue not executable: camelot_v2",
+          "edgeBps": 2343.1,
+          "venues": [
+            "camelot_v2:0x1C31fB",
+            "curve_stable:0x49b720",
+            "camelot_v2:0xc1ad23"
+          ]
+        },
+        {
+          "path": [
+            "USD₮0",
+            "USDC",
+            "USDC",
+            "USD₮0"
+          ],
+          "reason": "venue not executable: curve_stable",
+          "edgeBps": 2343.1,
+          "venues": [
+            "curve_stable:0x49b720",
+            "camelot_v2:0xc1ad23",
+            "camelot_v2:0x1C31fB"
+          ]
+        },
+        {
+          "path": [
+            "USDC",
+            "USDC",
+            "USD₮0",
+            "WETH",
+            "USDC"
+          ],
+          "reason": "venue not executable: camelot_v2",
+          "edgeBps": 2337.9,
+          "venues": [
+            "camelot_v2:0xc1ad23",
+            "camelot_v2:0x1C31fB",
+            "pancake_v3:100:0x389938",
+            "algebra_v1:0xb1026b"
+          ]
+        },
+        {
+          "path": [
+            "USD₮0",
+            "WETH",
+            "USDC",
+            "USDC",
+            "USD₮0"
+          ],
+          "reason": "venue not executable: algebra_v1",
+          "edgeBps": 2337.9,
+          "venues": [
+            "pancake_v3:100:0x389938",
+            "algebra_v1:0xb1026b",
+            "camelot_v2:0xc1ad23",
+            "camelot_v2:0x1C31fB"
+          ]
+        },
+        {
+          "path": [
+            "USDC",
+            "USD₮0",
+            "WETH",
+            "USDC",
+            "USDC"
+          ],
+          "reason": "venue not executable: camelot_v2",
+          "edgeBps": 2337.9,
+          "venues": [
+            "camelot_v2:0x1C31fB",
+            "pancake_v3:100:0x389938",
+            "algebra_v1:0xb1026b",
+            "camelot_v2:0xc1ad23"
+          ]
+        },
+        {
+          "path": [
+            "WETH",
+            "USDC",
+            "USDC",
+            "USD₮0",
+            "WETH"
+          ],
+          "reason": "venue not executable: algebra_v1",
+          "edgeBps": 2337.9,
+          "venues": [
+            "algebra_v1:0xb1026b",
+            "camelot_v2:0xc1ad23",
+            "camelot_v2:0x1C31fB",
+            "pancake_v3:100:0x389938"
+          ]
+        },
+        {
+          "path": [
+            "USDC",
+            "USDC",
+            "USD₮0",
+            "WETH",
+            "USDC"
+          ],
+          "reason": "venue not executable: camelot_v2",
+          "edgeBps": 2337.1,
+          "venues": [
+            "camelot_v2:0xc1ad23",
+            "camelot_v2:0x1C31fB",
+            "uniswap_v3:500:0x641C00",
+            "algebra_v1:0xb1026b"
+          ]
+        },
+        {
+          "path": [
+            "USD₮0",
+            "WETH",
+            "USDC",
+            "USDC",
+            "USD₮0"
+          ],
+          "reason": "venue not executable: algebra_v1",
+          "edgeBps": 2337.1,
+          "venues": [
+            "uniswap_v3:500:0x641C00",
+            "algebra_v1:0xb1026b",
+            "camelot_v2:0xc1ad23",
+            "camelot_v2:0x1C31fB"
+          ]
+        },
+        {
+          "path": [
+            "WETH",
+            "USDC",
+            "USDC",
+            "USD₮0",
+            "WETH"
+          ],
+          "reason": "venue not executable: algebra_v1",
+          "edgeBps": 2337.1,
+          "venues": [
+            "algebra_v1:0xb1026b",
+            "camelot_v2:0xc1ad23",
+            "camelot_v2:0x1C31fB",
+            "uniswap_v3:500:0x641C00"
+          ]
+        }
+      ],
+      "interpretation": "No route cleared the floor. 2006 cycle(s) were within 10 bps of break-even: spreads exist but gas + loan premium + fees eat them. Tighten gas (calibrate GAS_UNITS_ASSUMED) and cover more venues before expecting fills.",
+      "tookMs": 5873
+    }
+  ],
+  "summary": {
+    "scans": 1,
+    "errors": 0,
+    "totalApproved": 0,
+    "totalRealCandidates": 0,
+    "totalSuspects": 0,
+    "totalUntradable": 0,
+    "totalExcluded": 10
+  }
+}

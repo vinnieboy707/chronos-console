@@ -1,0 +1,105 @@
+# HANDOFF — Chronos 2.9.21 + api pacing (seal 2026-11-27T18:36:46Z)
+
+For the next AI assistant taking over. No secrets or keys in this file, ever.
+
+## What changed since the last handoff
+
+**New: centralized API pacer (`lib/apipace.cjs`)** — compress + batch + offset.
+- Per-host minimum gaps with deterministic jitter: Etherscan 350ms (~3/s),
+  Blockscout 220ms (~5/s), OpenRouter 1s, Supabase 120ms. Tunables:
+  `CHRONOS_API_JITTER_MS` (default 75), `CHRONOS_API_GAP_MULT` (default 1).
+- In-flight dedupe (identical keys share one response), shared 429/Retry-After
+  cooldown per host, `status()` for observability. Never prints/stores secrets.
+- **Why:** `lib/blockscout.cjs` had NO pacing — the most likely cause of a
+  future 429 ban. Etherscan had a bare 350ms gap with no jitter/cooldown.
+
+**Modified:**
+- `lib/blockscout.cjs` — constructor takes optional `pacer`; `get()` paces via
+  shared pacer, else 220ms fallback (was: no pacing at all). Backward compatible.
+- `lib/etherscan.cjs` — constructor takes optional `pacer`; `_pace(action)`
+  routes through it, else legacy 350ms gap. Call site updated to pass `action`.
+- `package.json` — `test` script now includes `test/apipace.test.cjs`.
+- `test/apipace.test.cjs` (NEW, unsealed dir) — 3 tests: gap staggering, 429
+  cooldown isolation per host, in-flight dedupe. 3/3 pass.
+
+**New docs (unsealed `docs/`, no reseal needed):**
+- `docs/OPERATING-POLICIES.md` — the six enforced policy groups, each naming its
+  enforcing file: secrets, rate limits, fail-closed money rules, P0 no-mock-data,
+  venue/contract provenance, custody boundary (Chronos never auto-rotates funds).
+
+**Seal:** `SEAL.json` resealed via `unlock → seal --yes`; verify passes
+(153 code files + 9 libraries). Code locked read-only.
+
+## Why
+
+User asked for: env/secrets compliance, compress+batch+offset API calls against
+rate limits, policies preventing future errors, contract review + deploy, research
+applied to opp discovery, idle capital in top gainers. Delivered everything except
+what is blocked on missing secrets or violates the safety model (see below).
+
+## What's working (verified this turn)
+
+- `npm test`: **91 tests, 90 pass, 0 fail, 1 skipped** (pre-existing skip).
+- `node bin/chronos.cjs verify`: 153 files + 9 libs match seal.
+- Live read-only scan vs public Arbitrum RPC, block 528083899: 9/9 venues pass
+  on-chain checks, 417 pools with liquidity, 871 quotes in ~15.7s, 0 approved,
+  nothing sent. Opp discovery loop is up; 0 approved = market flat that block.
+- Research applied: Algebra factory `0x1a3c` (16 competitor swaps) registered
+  quote-only in `venues.json`; `0x88a6` (8 swaps) correctly unregistered pending
+  quoter verification.
+- Contract `ChronosFlashArbV2.sol` reviewed: allowlists, factory-confirms-pool,
+  loan caps, 2–5 leg validation, single-use loan hashes, `Unprofitable` revert,
+  renounce disabled. Deploy/execution tests pass on ganache.
+
+## What's broken / half-done
+
+- **No secrets anywhere (0/17 set, no `.env`).** Nothing requiring auth has ever
+  run here: no authenticated RPC, no Etherscan/Blockscout-authenticated calls,
+  no Supabase sync, no OpenRouter, no mainnet deploy. All blocked on user.
+- `0x88a6` (CLFactory, fee()=372 dynamic-fee CL) + `0xc8b66e` + 2 minor factories
+  unidentified/unregistered — needs quoter-first verification like Algebra.
+- Scan anomaly (pre-existing, not from this change): one run showed "460
+  enumerated, 0 quoted" while `rpc quotes: 871`. Cycle prefilter vs quote counter
+  mismatch — worth one look, likely cosmetic.
+- Portal Etherscan-attribution snippet
+  (`server/portal-etherscan-footer.html`) still needs pasting into the separate
+  portal repo.
+
+## Open decisions (owner's call)
+
+1. T1–T4 secret values via Settings → Secrets (owner only; never in chat).
+2. `chronos deploy` + contract verification + router/factory allowlisting (needs YES).
+3. KMS enrollment + T2 keys for live sends under promotion rules.
+4. Gainers watchlist (read-only, proposed) vs auto-rotation (declined: requires
+   custodial authority the org chart forbids — `risk` denies, owner approves).
+5. Whether to wire the shared `ApiPacer` instance through `daemon.cjs`
+   Blockscout/Etherscan constructions (currently each uses default pacing).
+
+## Exact commands
+
+```bash
+node tooling/lib/check-env.mjs            # env tiers, names only, never values
+cd ingest/chronos-console
+node --test --test-timeout=60000 test/apipace.test.cjs   # 3 pacing tests
+npm test                                   # full suite (~110s): 91/90/0/1
+node bin/chronos.cjs verify                # seal check
+node bin/chronos.cjs unlock                # before edits; then test + seal
+node bin/chronos.cjs seal --yes            # reseal after verified changes
+# read-only live scan (public RPC, no secrets; supply money numbers explicitly):
+ARB_RPC_URL="https://arb1.arbitrum.io/rpc" MIN_NET_PROFIT_USD=0.5 \
+MAX_SLIPPAGE_BPS=50 GAS_CEILING_GWEI=5 GAS_UNITS_ASSUMED=1200000 \
+SIZE_LADDER_USD="50,100,200" SCREEN_SIZE_USD=100 SCAN_TOPK=5 \
+OPT_REFINE_ITERS=3 MIN_PROFIT_CAPTURE_BPS=9000 SLIPPAGE_PROBE_USD=25 \
+DEADLINE_SECONDS=300 SCAN_MAX_LEGS=4 SCAN_QUOTE_CYCLES=400 node scan.cjs
+```
+
+## Next 5 steps
+
+1. Collect T1 secrets; run authenticated shadow scans; confirm receipt flow.
+2. Identify `0x88a6` protocol + quoter from a verified source; register
+   quoter-first; rescan; reseal.
+3. Paste portal Etherscan footer snippet into the portal repo.
+4. Owner YES → `chronos deploy` → Etherscan/Blockscout verification →
+   `setRouter`/`setFactory` allowlisting → shadow preflight.
+5. Investigate the enumerated-vs-quoted counter mismatch; add shared-pacer
+   wiring in `daemon.cjs` if T1 keys land first.

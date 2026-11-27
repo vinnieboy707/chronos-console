@@ -1,0 +1,17 @@
+# Secrets — never commit
+.env
+.env.*
+*.key
+*.pem
+*.enc
+chronos-keys.enc
+quarantine/
+
+# Dependencies — reinstall from lockfiles
+node_modules/
+
+# Runtime data, logs, caches (rebuilt per run)
+ingest/chronos-console/data/
+tooling/**/data/
+*.log
+.DS_Store

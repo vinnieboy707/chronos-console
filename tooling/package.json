@@ -1,0 +1,15 @@
+{
+  "name": "chronos-tooling",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check lib/*.js && echo STRICT_OK",
+    "audit": "npm audit --omit=dev"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.47.0",
+    "firebase": "^11.0.0",
+    "@mendable/firecrawl-js": "^1.0.0"
+  }
+}

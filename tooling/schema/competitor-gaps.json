@@ -1,0 +1,194 @@
+{
+  "at": "2026-11-27T10:22:54.758Z",
+  "rule": "no estimated numbers: every count names its source file, every claim names its study",
+  "coverage": [
+    {
+      "family": "uniswap_v3",
+      "status": "covered"
+    },
+    {
+      "family": "uniswap_v4",
+      "status": "absent"
+    },
+    {
+      "family": "uniswap_v2",
+      "status": "covered"
+    },
+    {
+      "family": "sushi_v3",
+      "status": "covered"
+    },
+    {
+      "family": "sushi_v2",
+      "status": "covered"
+    },
+    {
+      "family": "pancake_v3",
+      "status": "covered"
+    },
+    {
+      "family": "pancake_v2",
+      "status": "covered"
+    },
+    {
+      "family": "camelot_v3",
+      "status": "absent"
+    },
+    {
+      "family": "fluid",
+      "status": "absent"
+    },
+    {
+      "family": "curve",
+      "status": "covered"
+    },
+    {
+      "family": "balancer",
+      "status": "lender-only"
+    }
+  ],
+  "covered": [
+    "uniswap_v3",
+    "uniswap_v2",
+    "sushi_v3",
+    "sushi_v2",
+    "pancake_v3",
+    "pancake_v2",
+    "curve",
+    "balancer"
+  ],
+  "notCovered": [
+    {
+      "family": "uniswap_v4",
+      "status": "absent"
+    },
+    {
+      "family": "camelot_v3",
+      "status": "absent"
+    },
+    {
+      "family": "fluid",
+      "status": "absent"
+    }
+  ],
+  "researchUsed": "tooling/schema/research-2026-11-27.json",
+  "gaps": [
+    {
+      "gap": "venue:unknown:0x1a3c9b1d",
+      "basis": "measured-local",
+      "evidence": "16 competitor swaps in our own research window (527937010 to 527965810, file tooling/schema/research-2026-11-27.json) through factory 0x1a3c9b1d2f0529d97f2afc5136cc23e58f1fd35b that we do not cover. Identified on-chain as AlgebraFactory (Algebra V1.9 directional-fee concentrated-liquidity factory; contracts/AlgebraFactory.sol).",
+      "fix": "Verify one pool's quoter against this factory, register the venue with its quoter, then allowlist the factory on the contract.",
+      "cost": "code",
+      "needsOwnerApproval": false
+    },
+    {
+      "gap": "venue:unknown:0x88a60ee7",
+      "basis": "measured-local",
+      "evidence": "8 competitor swaps in our own research window (527937010 to 527965810, file tooling/schema/research-2026-11-27.json) through factory 0x88a60ee77392577c355c0acb2a8d476d5a4ec03a that we do not cover. Identified on-chain as CLFactory (concentrated-liquidity factory with voter/gauge; contracts/core/CLFactory.sol).",
+      "fix": "Verify one pool's quoter against this factory, register the venue with its quoter, then allowlist the factory on the contract.",
+      "cost": "code",
+      "needsOwnerApproval": false
+    },
+    {
+      "gap": "venue:unknown:0xc8b66e63",
+      "basis": "measured-local",
+      "evidence": "4 competitor swaps in our own research window (527937010 to 527965810, file tooling/schema/research-2026-11-27.json) through factory 0xc8b66e63976670d25feeaad28fe317212766d823 that we do not cover. Source unverified on Etherscan — identity still open.",
+      "fix": "Identify the venue behind that factory (Etherscan source + one pool read), then register or adapt it.",
+      "cost": "code",
+      "needsOwnerApproval": false
+    },
+    {
+      "gap": "venue:unknown:0x70fe4a44",
+      "basis": "measured-local",
+      "evidence": "1 competitor swaps in our own research window (527937010 to 527965810, file tooling/schema/research-2026-11-27.json) through factory 0x70fe4a44ea505cfa3a57b95cf2862d4fd5f0f687 that we do not cover. Source unverified on Etherscan — identity still open.",
+      "fix": "Identify the venue behind that factory (Etherscan source + one pool read), then register or adapt it.",
+      "cost": "code",
+      "needsOwnerApproval": false
+    },
+    {
+      "gap": "venue:unknown:0x9c2abd63",
+      "basis": "measured-local",
+      "evidence": "1 competitor swaps in our own research window (527937010 to 527965810, file tooling/schema/research-2026-11-27.json) through factory 0x9c2abd632771b433e5e7507bcaa41ca3b25d8544 that we do not cover. Source unverified on Etherscan — identity still open.",
+      "fix": "Identify the venue behind that factory (Etherscan source + one pool read), then register or adapt it.",
+      "cost": "code",
+      "needsOwnerApproval": false
+    },
+    {
+      "gap": "venue:uniswap_v4",
+      "basis": "published-study",
+      "evidence": "Uniswap V4 (hooks + flash accounting) (dynamic/hook). published-study: Arbitrum bots observed using V4 flash accounting (Devils in the Opcodes); v4 launched on Arbitrum Jan 2025 (Arbitrum H1 2025 report). We borrow from V4; we do not route swaps through it. Status in our config: not registered.",
+      "fix": "Find the canonical factory/quoter addresses, verify factory() and one pool on-chain, then register the venue.",
+      "cost": "code",
+      "needsOwnerApproval": false
+    },
+    {
+      "gap": "venue:camelot_v3",
+      "basis": "published-study",
+      "evidence": "Camelot V3 (Algebra, dynamic fee) (dynamic). published-study: Algebra-based dynamic fees in the winner set (arXiv 2511.18328; Eco/Camelot docs). camelot_v2 is registered but executable=false. Status in our config: not registered.",
+      "fix": "Find the canonical factory/quoter addresses, verify factory() and one pool on-chain, then register the venue.",
+      "cost": "code",
+      "needsOwnerApproval": false
+    },
+    {
+      "gap": "venue:fluid",
+      "basis": "published-study",
+      "evidence": "Fluid (dynamic). published-study: named among the winner venues (arXiv 2511.18328). Not registered. Status in our config: not registered.",
+      "fix": "Find the canonical factory/quoter addresses, verify factory() and one pool on-chain, then register the venue.",
+      "cost": "code",
+      "needsOwnerApproval": false
+    },
+    {
+      "gap": "fee-model:dynamic",
+      "basis": "published-study",
+      "evidence": "Camelot V3 (Algebra), Fluid and Uniswap V4 hooks price per pool or per hook. A static tier table mis-prices them, so their best pools are silently dropped. (arXiv 2511.18328; Camelot docs)",
+      "fix": "Quote dynamic-fee venues through their own quoter each block; treat the quote as ground truth and the fee as derived.",
+      "cost": "code",
+      "needsOwnerApproval": false
+    },
+    {
+      "gap": "latency:mempool",
+      "basis": "published-study",
+      "evidence": "Arbitrum holds transactions private until sequencing; there is no public pending pool to watch. (Arbitrum sequencer docs)",
+      "fix": "React to materialised state only. Remove any pending-tx assumption from the roadmap.",
+      "cost": "code",
+      "needsOwnerApproval": false
+    },
+    {
+      "gap": "probe:cheap-reverts",
+      "basis": "published-study",
+      "evidence": "One observed Arbitrum operator: 1,984 txs over 666 blocks, 8 profitable, $6.55 revenue, $2.53 net — reverts as price probes. (Devils in the Opcodes)",
+      "fix": "Bounded probe mode: N atomic attempts per block, each self-checking profitability on-chain and reverting under the floor; hard-cap probes per day and count failed-probe gas in the daily spend cap.",
+      "cost": "code",
+      "needsOwnerApproval": true
+    },
+    {
+      "gap": "sizing:ladder",
+      "basis": "published-study",
+      "evidence": "Median DEX-DEX winner ≈ $0.02, mean ≈ $0.78 (arXiv 2509.22143v3). Fixed large sizes price out of most of the distribution.",
+      "fix": "Size per opportunity from the impact curve (marginal net positive); keep the ladder as the hard ceiling.",
+      "cost": "code",
+      "needsOwnerApproval": false
+    },
+    {
+      "gap": "latency:ordering",
+      "basis": "published-study",
+      "evidence": "Arbitrum One moved to a priority-gas auction in 125 ms rounds with a paid Fast Feed on 23 Sep 2026; Timeboost is off. (Arbitrum PGA/Fast Feed docs)",
+      "fix": "Subscribe to the sequencer feed / Fast Feed, recompute on each state change, attach a priority fee derived from expected net (capped by GAS_CEILING_GWEI).",
+      "cost": "ops",
+      "needsOwnerApproval": false
+    },
+    {
+      "gap": "cex-gap",
+      "basis": "published-study",
+      "evidence": "Nine of the top ten timeboosted contracts were CEX-DEX bots; three entities won 99.74% of Timeboost auctions (Apr 2025-Apr 2026, arXiv 2509.22143v3). A DEX-only scanner cannot see those trades.",
+      "fix": "Stay DEX-DEX and specialise in long-tail pools, or add a read-only CEX reference feed for a sanity signal only (trading it needs inventory).",
+      "cost": "ops",
+      "needsOwnerApproval": true
+    }
+  ],
+  "topThree": [
+    "venue:unknown:0x1a3c9b1d",
+    "venue:unknown:0x88a60ee7",
+    "venue:unknown:0xc8b66e63"
+  ]
+}

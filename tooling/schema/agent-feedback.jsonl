@@ -1,0 +1,4 @@
+{"ts":"2026-11-27T09:00:16.744Z","incident":"quote-failures","action":null,"outcome":"escalated","role":"scout"}
+{"ts":"2026-11-27T09:00:16.744Z","incident":"settings-missing","action":null,"outcome":"escalated","role":"auditor"}
+{"ts":"2026-11-27T09:00:27.410Z","incident":"suspect-stale-edge","action":"rescan","outcome":"unchanged","role":"scout","evidence":{"exit":0,"block":527963917,"approved":0,"suspects":10}}
+{"ts":"2026-11-27T09:00:27.410Z","incident":"zero-approved","action":"rescan","outcome":"unchanged","role":"hunter","evidence":{"exit":0,"block":527963917,"approved":0,"suspects":10}}
