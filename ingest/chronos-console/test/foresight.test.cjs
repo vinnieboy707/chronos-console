@@ -43,6 +43,19 @@ t('delegate routes a prompt to a specialist with terminal + web', () => {
   assert.equal(F.delegate('something unrelated').length, 1);
 });
 
+t('a provider API key alone is a usable RPC; a junk key still fails closed', () => {
+  const { loadConfig } = require('../lib/config.cjs');
+  const base = { MIN_NET_PROFIT_USD: '0.5', MAX_SLIPPAGE_BPS: '50', GAS_CEILING_GWEI: '5', GAS_UNITS_ASSUMED: '900000', SCREEN_SIZE_USD: '100', SCAN_TOPK: '5', OPT_REFINE_ITERS: '3', MIN_PROFIT_CAPTURE_BPS: '5000', SLIPPAGE_PROBE_USD: '25', DEADLINE_SECONDS: '120', SIZE_LADDER_USD: '100,200' };
+  const ok = loadConfig(null, { ...base, ALCHEMY_API_KEY: '0123456789abcdef0123456789abcdef' });
+  assert.equal(ok.rpcEnvKey, 'ALCHEMY_API_KEY');
+  assert.match(ok.rpcUrl, /^https:\/\/arb-mainnet\.g\.alchemy\.com\/v2\//);
+  assert.equal(ok.problems.length, 0);
+  const junk = loadConfig(null, { ...base, ALCHEMY_API_KEY: 'x' });
+  assert.equal(junk.rpcUrl, null);
+  assert.equal(junk.problems.length, 1);
+  assert.equal(loadConfig(null, base).problems.length, 1);
+});
+
 t('policies include F1-F7 enforcement', () => {
   const P = require('../lib/policies.cjs');
   const cfg = require('../lib/config.cjs').loadConfig(null, {

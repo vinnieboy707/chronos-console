@@ -79,6 +79,9 @@ const has = (k) => {
   const v = process.env[k] ?? file.get(k);
   return typeof v === 'string' && v.length > 0 && !/^(off)$/i.test(v) ? 'set' : 'missing';
 };
+// A provider API key alone is a usable RPC: lib/providers.cjs builds that provider's Arbitrum url from it.
+const RPC_ALTERNATIVES = ['ALCHEMY_API_KEY', 'INFURA_API_KEY', 'SWIFTNODES_API_KEY', 'GETBLOCK_API_KEY'];
+const hasRpc = () => has('ARB_RPC_URL') === 'set' || RPC_ALTERNATIVES.some((k) => has(k) === 'set');
 
 const report = {
   root: ROOT,
@@ -90,8 +93,9 @@ const report = {
     return { id: t.id, title: t.title, set, total: rows.length, rows };
   }),
 };
+report.rpc = { direct: has('ARB_RPC_URL') === 'set', providerKey: RPC_ALTERNATIVES.filter((k) => has(k) === 'set') };
 report.ready = {
-  'read-only scan': report.tiers[0].set === report.tiers[0].total,
+  'read-only scan': report.tiers[0].set + (report.rpc.direct || report.rpc.providerKey.length ? 1 : 0) === report.tiers[0].total,
   'live trading': report.tiers[0].set === report.tiers[0].total && report.tiers[1].set === report.tiers[1].total,
 };
 report.missing = report.tiers.flatMap((t) => t.rows.filter((r) => r.state === 'missing').map((r) => r.key));
@@ -106,6 +110,7 @@ if (asJson) {
     for (const r of t.rows) console.log(`  ${r.state === 'set' ? '✓' : '·'} ${r.key.padEnd(32)} ${r.state === 'set' ? 'set' : 'missing — ' + r.why}`);
     console.log('');
   }
+  console.log(`rpc: ${report.rpc.direct ? 'ARB_RPC_URL set' : report.rpc.providerKey.length ? 'derived from ' + report.rpc.providerKey.join(', ') : 'NONE: set ARB_RPC_URL or a provider key (ALCHEMY_API_KEY, INFURA_API_KEY, SWIFTNODES_API_KEY, GETBLOCK_API_KEY)'}`);
   console.log(`read-only scan ready: ${report.ready['read-only scan'] ? 'YES' : 'NO'}`);
   console.log(`live trading ready:   ${report.ready['live trading'] ? 'YES' : 'NO'}`);
   if (report.missing.length) console.log(`\nmissing: ${report.missing.join(', ')}`);

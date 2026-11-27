@@ -49,9 +49,21 @@ function loadConfig(envPath, overrides = {}) {
   const cfg = { raw: {} };
 
   const rpcKey = RPC_KEYS.find((k) => get(k));
-  if (!rpcKey) problems.push('no RPC url: set one of ' + RPC_KEYS.join(', '));
   cfg.rpcUrl = rpcKey ? get(rpcKey) : null;
   cfg.rpcEnvKey = rpcKey || null;
+  // A provider API key alone is enough: providers.cjs knows each provider's Arbitrum URL template
+  // (ALCHEMY_API_KEY, INFURA_API_KEY, SWIFTNODES_API_KEY, GETBLOCK_API_KEY). A key that cannot build an
+  // https url leaves rpcUrl null, so the run still fails closed.
+  if (!cfg.rpcUrl) {
+    const PR = require('./providers.cjs');
+    for (const [key, build] of Object.entries(PR.KEY_URLS)) {
+      const v = get(key);
+      if (!v || !/^[A-Za-z0-9_-]{8,128}$/.test(String(v))) continue; // same shape providers.cjs requires
+      let u = null; try { u = build(v, get); } catch (_) { u = null; }
+      if (/^https?:\/\//.test(String(u || ''))) { cfg.rpcUrl = u; cfg.rpcEnvKey = key; break; }
+    }
+  }
+  if (!cfg.rpcUrl) problems.push('no RPC url: set one of ' + RPC_KEYS.join(', ') + ' (or a provider key: ' + Object.keys(require('./providers.cjs').KEY_URLS).join(', ') + ')');
   cfg.rpcBatchMax = cfg.rpcUrl ? require('./providers.cjs').batchMax(cfg.rpcUrl, get) : null;
   cfg.envGet = get; // the daemon re-reads provider plans when it switches node
 
