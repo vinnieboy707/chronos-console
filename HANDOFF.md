@@ -153,3 +153,18 @@ nothing to add, just do not set them to off.
 1. Tier-0 keys land -> `chronos doctor` green -> keyed rescan (10 venues, Dromos included).
 2. Owner YES -> `setFactory`/`setRouter` allowlisting on ChronosFlashArb (needs signing, not a secret).
 3. Flip brief runs (`pending-dromos-live-flip.md`): executable flip, rescan, first live quote proof.
+
+## Supabase audit 2026-11-27 (all green on Chronos)
+
+- **Chronos** `cgahfflzotplqsanetbb` (us-west-2, ACTIVE_HEALTHY): was empty, now
+  carries the full `server/schema.sql`: 18/18 tables, 8/8 views, 8 functions,
+  20 owner-only policies, 3 pg_cron jobs (watchdog/retention/prune-moves),
+  `releases` bucket, RLS on every table, owner trigger on auth.users.
+  Verified live: `reports_kind_check` accepts `handoff`; killer list includes
+  `venue not executable`; releases semver check tested working; email pipeline
+  present (Resend keys go in Vault later — `email_log` explains if missing).
+- **trade-profit-secure** `bduqkwjticrykuwucgoh`: different system (54 tables),
+  left untouched — has `executions`/`opportunities` of its own shape, no `reports`.
+- Portal project `qpjbikkfpkzymyzanrgv` is not visible to this connection: unaudited.
+- Engine wiring still needs: `SUPABASE_URL=https://cgahfflzotplqsanetbb.supabase.co`
+  + `SUPABASE_SERVICE_KEY` in Settings → Secrets. First engine heartbeat proves writes.
