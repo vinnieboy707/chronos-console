@@ -86,7 +86,7 @@ The words in the checked columns (outcomes, severities, modes, stages, statuses,
 <!-- /GENERATED:schema -->
 
 To recreate the database in a new, empty Supabase project, run `server/schema.sql` in its SQL editor, then deploy the
-three functions from `server/functions/` (Supabase dashboard → Edge Functions, or `supabase functions deploy`), with
+six functions from `server/functions/` (ingest, insights, alerts, decisions, release, vault) (Supabase dashboard → Edge Functions, or `supabase functions deploy`), with
 JWT verification off (they check device signatures themselves).
 
 ## Checking the live project

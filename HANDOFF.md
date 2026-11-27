@@ -182,3 +182,11 @@ nothing to add, just do not set them to off.
 - WSS/RPC backups: engine already fails over (primary override, ARB_RPC_URL_2-5,
   keyless dRPC via CHRONOS_PUBLIC_NODES=on). Nothing to code — needs keys:
   set CHRONOS_PUBLIC_NODES=on now (no secret), add Tier-3 keys if throttled.
+
+## Ops hub 2026-11-27
+
+- Live links (dashboards, tables, functions, logs, chain, docs):
+  `tooling/org/LIVE-LINKS.md`.
+- Per-version release runbook (core files → schema → endpoints → webhooks →
+  workflows → journey → API → Supabase push → seal): `tooling/org/RELEASE-RUNBOOK.md`.
+  Garbage rule adopted: a version ships only with a profit-path note.
