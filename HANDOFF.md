@@ -201,3 +201,12 @@ nothing to add, just do not set them to off.
   cgahfflzotplqsanetbb` from repo root, then functions deploy.
 - Layout note: edge functions live in `ingest/chronos-console/server/functions/`,
   CLI defaults to `supabase/functions/` — map at deploy time, do not move code.
+
+## First keyed scan 2026-11-27 (Tier-0 live)
+
+- `doctor`: G1/GAS/PROFIT/SLIP ENFORCED, all 11 parameters ✓, verdict
+  "ready: run chronos". `.env` holds tuning only (chmod 600); keys via Secrets.
+- `chronos scan` on ALCHEMY key, block 528142722: 11 venues ok, 421 pools,
+  460 routes, 2154 quotes (0 failed), gas 0.02 gwei. Approved 0 — top spreads
+  stable-stable ≈ -$0.26 net, all NOT_EXECUTABLE (quote-only legs). Nothing sent.
+- Still missing: SUPABASE_ACCESS_TOKEN (CLI link + function deploy).
