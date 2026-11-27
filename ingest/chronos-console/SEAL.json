@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-27T22:47:08.815Z",
+  "sealedAt": "2026-11-27T22:56:27.119Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "0a3280b4b51503821b55dd27718eb1667f40822f064938cabd5aec96e8b8b337",
@@ -156,7 +156,7 @@
     "tui/widgets.cjs": "3e3daea5fa53c07de2c6dff01a14a4b7329b9d4b1b8444a2e07a7e9241a29996",
     "vendor/build-deps.sh": "559c4cdbf947be19ed1fbd30449a2c2712b2596f785278650a1a03a7e048fde0",
     "vendor/deps.tgz": "fad3316254421932d0635c9257ec1ce851dc826828a8a802826ef2cc6e2671df",
-    "venues.json": "35ffd9f550342b317387580f08f836a98bc0335cd0ae1f8412924aaf7bf24a5c"
+    "venues.json": "096ff1574b3d7c68d3dd9410155b893a58bf20abccb2ef32b8d4b64c92225c54"
   },
   "deps": {
     "digest": "44d57ef9c92f77aff51b2e6f27fc7a7a83b1ccc05f3ec1e58076a572605c1dbf",

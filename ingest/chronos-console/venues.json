@@ -97,16 +97,16 @@
           "name": "WETH/USDC (Dromos CL)"
         },
         {
-          "address": "0x7Ce41882Fa62c0e8e9f00b4fe52550460383bbEB",
+          "address": "0x7Ce41882Fa62c0E8e9f00B4fE52550460383bBeb",
           "coins": [
-            "0xf97f4df75117a78c1A5a0dBb814AF92458539FB4",
+            "0xf97f4df75117a78c1A5a0DBb814Af92458539FB4",
             "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1"
           ],
           "fee": 100,
           "name": "LINK/WETH (Dromos CL)"
         },
         {
-          "address": "0x951a73d70A22179710a41668898f58f671345E9a",
+          "address": "0x951a73d70A22179710a41668898F58F671345E9a",
           "coins": [
             "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
             "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9"

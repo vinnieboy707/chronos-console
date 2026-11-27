@@ -18,10 +18,18 @@ Keyless evidence throughout (public RPC + official docs/repos). No secrets, no s
 | 10 | Flip `executable: true`, rescan, confirm first executable Dromos quote clears decide | PENDING after 9 | engine |
 | 11 | Full pool census via `PoolCreated` events (only 3/66 major pairs found so far — the venue is young; events give the complete list incl. long-tail pairs winners use) | PENDING | engine |
 
-Live pool inventory (verified `factory()` + liquidity, 2026-11-27):
-- `0x30c83aaE…` WETH/USDC feeTier 100 (liq 2.5e17, CHANGED between reads — live)
-- `0x7Ce41882Fa…` LINK/WETH feeTier 100 (liq 8.9e17)
-- `0x951a73d70A…` WETH/USDT0 feeTier 100 (liq 5.9e11)
+Live pool inventory (verified `factory()` + liquidity + `getPool` both-orders map, 2026-11-27):
+- `0x30c83a…` WETH/USDC fee 100 (engine quote: 10 WETH → 16,071 USDC)
+- `0x7Ce41882…` LINK/WETH fee 100 (engine quote: 10 LINK → 0.0083 WETH ≈ oracle-consistent)
+- `0x951a73d7…` WETH/USDT0 fee 100 (thin pool: engine quote for 10 WETH returns dust — the quoter telling the truth about impact; the scanner's economics ignore it)
+
+Engine-path proof (public RPC, keyless, this change): `validateVenues` → dromos_v3 ok **3 of 3**;
+`discoverMarkets` → 3 markets fee=0 exec=false; `makeQuoter` → 3 calls, 0 failures (numbers above).
+
+Checksum incident (same day): the entry first validated **1 of 3** — two pool/coin strings had wrong-case
+hex (bad EIP-55 checksums). ethers v6 throws on bad-checksum encoding, and the engine fail-closes (drops the
+pool) rather than guessing. Fix: all Dromos addresses canonicalized via `getAddress()`; audit showed every
+other venue was already canonical. Lesson: checksum-case is consensus-critical data, not formatting.
 
 ## Ramses V3 — status: FACTORY VERIFIED, QUOTER BLOCKED
 
@@ -39,5 +47,6 @@ Why Ramses matters: the old-block audit's single biggest median win ($669, 4-leg
 
 1. Never reuse another family's quoter ABI for a new kind — a wrong-ABI quoter misquotes silently. New kind, new branch, new test.
 2. Validation must prove pool→factory→pool round-trip on-chain, not just code presence.
+3. Canonicalize every address via `getAddress()` before it enters config: a wrong-case checksum makes the engine silently drop the pool (fail-closed), which looks exactly like a dead venue.
 3. Quote-only first (`executable: false`): rescan, measure the spread it sees, then spend the owner's YES on allowlisting.
 4. Discovery pins `fee: 0` for dynamic-fee pools so marginals stay upper bounds (never prune real routes).
