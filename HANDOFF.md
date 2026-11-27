@@ -190,3 +190,14 @@ nothing to add, just do not set them to off.
 - Per-version release runbook (core files → schema → endpoints → webhooks →
   workflows → journey → API → Supabase push → seal): `tooling/org/RELEASE-RUNBOOK.md`.
   Garbage rule adopted: a version ships only with a profit-path note.
+
+## Supabase CLI 2026-11-27
+
+- CLI 3.4.0 via npx; `supabase init` scaffolded at repo-root `supabase/`
+  (console folder stays seal-clean). `link` to cgahfflzotplqsanetbb waits on
+  `SUPABASE_ACCESS_TOKEN` in Settings → Secrets (create at
+  supabase.com/dashboard/account/tokens; `supabase login` needs a browser and
+  cannot run here). After it lands: `supabase link --project-ref
+  cgahfflzotplqsanetbb` from repo root, then functions deploy.
+- Layout note: edge functions live in `ingest/chronos-console/server/functions/`,
+  CLI defaults to `supabase/functions/` — map at deploy time, do not move code.
