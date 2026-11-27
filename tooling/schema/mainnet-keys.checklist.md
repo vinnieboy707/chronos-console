@@ -36,3 +36,25 @@ No `.env` exists in workspace. No secrets are stored here.
 4. Never commit `.env`, never put SERVICE_KEY in frontend, never share KMS private material (there is none to share — HSM).
 
 Tell me which step you’ve done (e.g. “read-only Secrets saved”) and I’ll re-run the matching check without ever asking for the value.
+
+## Rotation (owner: defer until profitable — one hard rule)
+
+Known exposed: the Alchemy key pasted into chat on 2026-11-27 (also the Google `AQ.` key and one
+unidentified 40-char string). They are in the transcript; nothing here stores them.
+
+**The rule: safe to defer ONLY while the Alchemy account stays on the Free plan.**
+- Free = 30M CU/month, 300–500 CU/s, and **no overage billing**: past the cap Alchemy answers 429s until the
+  month resets. A leaked Free key costs you quota, not money. ([free tier](https://www.alchemy.com/support/free-tier-details))
+- Pay As You Go = **$0.45–0.52 per 1M CU, no included CU**, billed in arrears, and the 30M free CUs disappear the
+  moment you upgrade. A leaked PAYG key is a real invoice. ([PAYG FAQ](https://docs.alchemy.com/reference/pay-as-you-go-pricing-faq) · [billing](https://support.alchemy.com/articles/2300474614-understanding-alchemy-s-pay-as-you-go-billing-model))
+- So: **rotate Alchemy BEFORE the first PAYG upgrade, not after the first profit.** Whichever comes first.
+
+Order when you do rotate (each step is one minute):
+1. Alchemy dashboard → regenerate key → `ALCHEMY_API_KEY` in Settings → Project settings → Secrets.
+2. Etherscan → regenerate → `ETHERSCAN_API_KEY` (only if it was ever shared; the connected one is OAuth).
+3. Google `AQ.` key → regenerate in AI Studio → `GEMINI_API_KEY`.
+4. OpenRouter/Anthropic → regenerate → `OPENROUTER_API_KEY` / `ANTHROPIC_API_KEY`.
+5. Supabase service key → rotate in Settings → API → `SUPABASE_SERVICE_KEY`.
+6. After each: `node tooling/lib/check-env.mjs` shows `set` by name; `chronos doctor` proves the engine still starts.
+
+Not covered by rotation: signing keys. Those are KMS/HSM (never in a file) and the owner keystore (passphrase-only).
