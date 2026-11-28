@@ -210,3 +210,11 @@ nothing to add, just do not set them to off.
   460 routes, 2154 quotes (0 failed), gas 0.02 gwei. Approved 0 — top spreads
   stable-stable ≈ -$0.26 net, all NOT_EXECUTABLE (quote-only legs). Nothing sent.
 - Still missing: SUPABASE_ACCESS_TOKEN (CLI link + function deploy).
+
+## API quota audit 2026-11-27
+
+- Researched current Free-tier limits (Alchemy CU/s, Etherscan V2 3/s + Arbitrum
+  shared pool, Blockscout, Supabase caps): `tooling/org/API-QUOTA-POLICY.md`.
+- Gap found: no Alchemy entry in the pacer (fell through to 120 ms default ≈
+  8.3/s — over budget for getLogs-heavy loads). Fixed: 250 ms gap + Arbitrum
+  preference comment. Pacer tests pass, docs current, resealed + verified.
