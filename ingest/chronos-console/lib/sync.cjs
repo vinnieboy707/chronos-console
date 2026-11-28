@@ -56,7 +56,7 @@ function createSync({ url, dataDir, fetchImpl = globalThis.fetch, log = () => {}
   }
   async function post(table, rows) {
     if (!fs.existsSync(DV.KEYFILE)) throw new Error('this device is not enrolled yet: chronos device');
-    const body = JSON.stringify(rows);
+    const body = JSON.stringify({ table, rows });
     const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 10000);
     try {
       const r = await fetchImpl(url, { method: 'POST', headers: signedHeaders(body), body, signal: ac.signal });
