@@ -86,3 +86,14 @@ test('inject saves shell keys the .env lacks, keeps what is set, rejects failure
   assert.ok(out.join('\n').includes('1 saved'), 'counts only, values never printed');
   assert.ok(!out.join('\n').includes('fc-test-key-123'));
 });
+
+test('pruneBackups removes only this tool\'s .env.bak-* debris', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'keys-bak-'));
+  fs.writeFileSync(path.join(dir, '.env'), 'A=1\n');
+  fs.writeFileSync(path.join(dir, '.env.bak-20261128-020101'), 'A=0\n');
+  fs.writeFileSync(path.join(dir, '.env.example'), 'X=\n');
+  const gone = K.pruneBackups(dir, '.env');
+  assert.deepStrictEqual(gone, ['.env.bak-20261128-020101']);
+  assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['.env', '.env.example']);
+  assert.deepStrictEqual(K.pruneBackups(path.join(dir, 'missing'), '.env'), []);
+});

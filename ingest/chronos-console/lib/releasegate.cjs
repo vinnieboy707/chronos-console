@@ -72,10 +72,24 @@ const STEPS = [
   }],
   ['planted-bugs', 'every planted bug targets real code', () => { const r = run(process.execPath, ['test/mutate.cjs', ROOT], { env: { ...process.env, MUTANT_CHECK: '1' } }); const miss = (r.stdout + r.stderr).split('\n').filter((l) => /MISSING|not found/i.test(l)); return r.status === 0 && !miss.length ? { ok: true, detail: 'all anchors present' } : { ok: false, detail: miss.slice(0, 3).join(' · ') || 'see test/mutate.cjs', fix: 'repoint each planted bug at the code it guards' }; }],
   ['tests', 'the full suite passes', () => { const r = run(process.execPath, ['bin/chronos.cjs', 'test']); const m = (r.stdout + r.stderr).match(/# pass (\d+)[\s\S]*# fail (\d+)/); return r.status === 0 ? { ok: true, detail: m ? `${m[1]} passed` : 'passed' } : { ok: false, detail: m ? `${m[2]} failing` : 'failed', fix: 'chronos test, then fix each failure' }; }],
+  ['stable', 'no file changed while the gate ran', () => {
+    const drifted = snapFiles().filter(([f, h]) => fileHash(f) !== h).map(([f]) => f);
+    return drifted.length ? { ok: false, detail: `changed mid-run: ${drifted.slice(0, 4).join(', ')}${drifted.length > 4 ? ` (+${drifted.length - 4} more)` : ''}`, fix: 're-run the gate without editing files at the same time' } : { ok: true, detail: 'tree identical before and after' };
+  }],
 ];
+
+// every error class this gate ever raced: a background gate plus a foreground edit used to report the edit as a
+// test/docs failure. The fingerprint is taken when the gate starts and compared when it ends; drift fails loudly.
+let SNAP = null;
+function fileHash(f) { try { return require('crypto').createHash('sha256').update(require('fs').readFileSync(require('path').join(__dirname, '..', f))).digest('hex'); } catch (_) { return null; } }
+function snapFiles() {
+  if (!SNAP) { const I = require('./integrity.cjs'); SNAP = [...new Set([...I.codeFiles(), ...require('fs').readdirSync(require('path').join(__dirname, '..', 'test')).filter((x) => x.endsWith('.cjs')).map((x) => 'test/' + x)])].map((f) => [f, fileHash(f)]); }
+  return SNAP;
+}
 
 /** run every step in order (none skipped) → { ok, results } */
 function check({ only = null, log = () => {} } = {}) {
+  SNAP = null; snapFiles(); // fingerprint BEFORE the first step, so a mid-run edit cannot masquerade as a failure
   const results = [];
   for (const [id, title, fn] of STEPS) {
     if (only && !only.includes(id)) continue;

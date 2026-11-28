@@ -139,7 +139,7 @@ t('the probe cache round-trips and holds no value', () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-t('policies include F1-F7 enforcement', () => {
+t('policies include F1-F7 enforcement', () => { // hermetic-exempt: full overrides, nothing about absence asserted
   const P = require('../lib/policies.cjs');
   const cfg = require('../lib/config.cjs').loadConfig(null, {
     MIN_NET_PROFIT_USD: '0.5', MAX_SLIPPAGE_BPS: '50', GAS_CEILING_GWEI: '5',

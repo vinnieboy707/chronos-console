@@ -13,7 +13,7 @@ const HELP = `
   chronos autopilot     do everything that does not need you, then list what does
   chronos setup         import keys from this phone, paste missing ones, settings, action checklist
   chronos set KEY       change one setting or key (checked; secrets are typed hidden)
-  chronos release-check run the release gate (docs, syntax, settings, contract, server deployed, counterparts, planted bugs, tests)
+  chronos release-check  run the release gate (docs, syntax, settings, contract, server deployed, counterparts, planted bugs, tests)
   chronos role R        this device's role: primary (your laptop: does the heavy work, the only sender) or standby
   chronos vault set N   save resend_api_key or alert_email in your Supabase Vault, typed hidden (for alert emails)
   chronos ask "…"       ask the VP's analyst (docs, logs, mind-state, Blockscout, allowlisted web; read-only)
@@ -167,10 +167,7 @@ const HELP = `
           log: (s) => console.log(s),
         });
         try { require('fs').chmodSync(f, 0o600); } catch (_) { /* S0 is checked by doctor */ }
-        try { // the .env backup this save made would fail the wiring test (top-level file nothing uses); Secrets stay the source of truth
-          const fs = require('fs'); const dir = require('path').dirname(f); const base = require('path').basename(f);
-          for (const x of fs.readdirSync(dir)) if (x.startsWith(base + '.bak-')) fs.unlinkSync(require('path').join(dir, x));
-        } catch (_) { /* a leftover backup is harmless */ }
+        require('../tui/keys.cjs').pruneBackups(require('path').dirname(f), require('path').basename(f));
         process.exit(code);
       }
       if (!process.stdin.isTTY) { console.log('chronos keys asks for each key at a hidden prompt: run it in a terminal.'); process.exit(2); }

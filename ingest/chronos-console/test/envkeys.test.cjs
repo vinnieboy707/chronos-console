@@ -47,3 +47,15 @@ test('the example .env lists every setting you can set (secrets only as names, n
   for (const k of [...C.SETTINGS.map((s) => s.key), ...C.SECRETS.map((s) => s.key), ...P.POLICY.map((p) => p.key), ...D.DEPLOY_POLICY.map((p) => p.key)]) assert.match(ex, new RegExp(`^#? ?${k}=`, 'm'), k);
   for (const s of C.SECRETS.filter((x) => x.secret)) assert.match(ex, new RegExp(`^# ${s.key}=$`, 'm'), `${s.key} is a secret: name only, set it with chronos set`);
 });
+
+test('no test reads the workspace .env unless it neutralizes it first (hermetic suite)', () => {
+  // a live key in this shell or in .env once broke a no-key assertion; the pattern is: move the workspace
+  // .env aside (hermetic-aside) around the assertion, or mark the call exempt when full overrides are passed
+  // and nothing about absence is asserted (hermetic-exempt)
+  const bad = [];
+  for (const f of fs.readdirSync(path.join(ROOT, 'test')).filter((x) => x.endsWith('.test.cjs'))) {
+    const t = fs.readFileSync(path.join(ROOT, 'test', f), 'utf8');
+    if (/loadConfig\(\s*(null)?\s*,/.test(t) && !/hermetic-aside/.test(t) && !/hermetic-exempt/.test(t)) bad.push(f);
+  }
+  assert.deepStrictEqual(bad, [], 'neutralize the workspace .env (hermetic-aside) or mark exempt (hermetic-exempt)');
+});

@@ -6,8 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const G = require('../lib/releasegate.cjs');
 
-test('release gate: all nine checks, in order; the shipped server is what was deployed', () => {
-  assert.deepStrictEqual(G.STEPS.map((s) => s[0]), ['version', 'syntax', 'docs', 'settings', 'contract', 'server', 'counterparts', 'planted-bugs', 'tests']);
+test('release gate: all ten checks, in order; the shipped server is what was deployed', () => {
+  assert.deepStrictEqual(G.STEPS.map((s) => s[0]), ['version', 'syntax', 'docs', 'settings', 'contract', 'server', 'counterparts', 'planted-bugs', 'tests', 'stable']);
   const rec = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'server', 'DEPLOYED.json'), 'utf8'));
   assert.deepStrictEqual({ schema: rec.schema, functions: rec.functions }, G.serverFingerprint(), 'server/DEPLOYED.json is current');
   const r = G.check({ only: ['version', 'contract', 'server'] });

@@ -18,7 +18,9 @@ first and wait for you to type YES.
 | `chronos autopilot` | do everything that does not need you, then list what does |
 | `chronos setup` | import keys from this phone, paste missing ones, settings, action checklist |
 | `chronos set KEY` | change one setting or key (checked; secrets are typed hidden) |
+| `chronos release-check` | run the release gate (docs, syntax, settings, contract, server deployed, counterparts, planted bugs, tests) |
 | `chronos role R` | this device's role: primary (your laptop: does the heavy work, the only sender) or standby |
+| `chronos vault set N` | save resend_api_key or alert_email in your Supabase Vault, typed hidden (for alert emails) |
 | `chronos ask "…"` | ask the VP's analyst (docs, logs, mind-state, Blockscout, allowlisted web; read-only) |
 | `chronos archive` | the VP's documentation archive: search <words> · sync (copies your Drive documents, never secrets) |
 | `chronos nodes` | every node and websocket: provider, plan limits (from their docs), its turn in the scans (alias: providers) |
@@ -34,6 +36,7 @@ first and wait for you to type YES.
 | `chronos owner save` | keep your owner private key encrypted here: deploy and payouts then ask only its passphrase |
 | `chronos progress` | the road to cash: each milestone, verified from the chain, receipts and your checks |
 | `chronos executor` | save the HSM executor your cloud engine offered (address + KMS key name; nothing to copy) |
+| `chronos liquidations [days] [--arbitrum|--base]` | read-only: every Aave liquidation on Arbitrum and Base, what winners kept, the auction's share, build or not (Etherscan key) |
 | `chronos narrate` | the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start |
 | `chronos update` | get the newest private release for this device, install it, deploy, open the dashboard |
 | `chronos publish [F]` | publish a release (newest chronos-console*.tgz in Downloads) to your approved devices |

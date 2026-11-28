@@ -172,4 +172,13 @@ async function injectFromEnv(d) {
   return out.failed.length ? 1 : 0;
 }
 
-module.exports = { runKeys, wssFromRpc, realDeps, ORDER, exportBundle, importBundle, ownerCmd, injectFromEnv, NEVER_PLAIN };
+/** remove this tool's own `.env.bak-*` debris from dir (automation must leave the tree wiring-clean;
+ * interactive `chronos set` backups stay: setup tells the user how to restore from them). → names removed. */
+function pruneBackups(dir, base) {
+  const fs = require('fs'); const path = require('path'); const out = [];
+  let files = []; try { files = fs.readdirSync(dir); } catch (_) { return out; }
+  for (const x of files) if (x.startsWith(base + '.bak-')) { try { fs.unlinkSync(path.join(dir, x)); out.push(x); } catch (_) { /* keep going */ } }
+  return out;
+}
+
+module.exports = { runKeys, wssFromRpc, realDeps, ORDER, exportBundle, importBundle, ownerCmd, injectFromEnv, pruneBackups, NEVER_PLAIN };

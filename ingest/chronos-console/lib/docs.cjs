@@ -45,7 +45,7 @@ const blocks = {
   modules: () => ['| File | Purpose |', '| --- | --- |', ...modules().map((m) => `| \`${m.file}\` | ${cell(m.purpose || '(no header)')} |`)].join('\n'),
   commands: () => {
     const help = read('bin/chronos.cjs').match(/const HELP = `([\s\S]*?)`;/)[1];
-    const rows = help.split('\n').map((l) => l.match(/^ {2}(chronos(?: [^ ]+(?: [^ ]+)?)?)\s{2,}(.+)$/)).filter(Boolean);
+    const rows = help.split('\n').map((l) => l.match(/^ {2}(chronos(?: [^ ]+(?: [^ ]+(?: [^ ]+)?)?)?)\s{2,}(.+)$/)).filter(Boolean);
     const tail = help.split('\n').filter((l) => /^ {2}Sends happen|^ {2}and chronos payout/.test(l)).map((l) => l.trim()).join(' ');
     return ['| Command | What it does |', '| --- | --- |', ...rows.map((r) => `| \`${r[1].trim()}\` | ${cell(r[2].trim())} |`), '', tail].join('\n');
   },
@@ -176,10 +176,19 @@ function codeText() {
   for (const dir of ['bin', 'lib', 'tui', 'cloud']) for (const f of fs.readdirSync(path.join(ROOT, dir))) if (/\.(cjs|sh)$/.test(f)) files.push(`${dir}/${f}`);
   return [...files, 'go.sh', 'install.sh', 'scan.cjs', 'measure.cjs'].filter((f) => fs.existsSync(path.join(ROOT, f)) && f !== 'lib/docs.cjs').map(read).join('\n');
 }
+// help lines the COMMANDS table generator cannot split (multi-form commands): every other `chronos …`
+// help line must match the row pattern, or a well-formed line would silently vanish from the docs
+// (as `chronos session [close]` once did with a single space). Debt, not coverage: tune has no row at all.
+const EXEMPT_HELP_LINES = ['chronos tune small-trades | undo', 'chronos executor import | unlock | lock | status'];
 function consistency(docs = DOCS.filter((f) => fs.existsSync(path.join(ROOT, f))).map((f) => [f, read(f)])) {
   const problems = []; const code = codeText();
   const help = read('bin/chronos.cjs').match(/const HELP = `([\s\S]*?)`;/)[1];
   const commands = new Set([...help.matchAll(/^ {2}chronos(?: ([a-z-]+))?/gm)].map((m) => m[1] || ''));
+  for (const l of help.split('\n')) {
+    if (!/^ {2}chronos\b/.test(l) || /^ {2}(Sends happen|and chronos payout)/.test(l)) continue;
+    if (!/^ {2}(chronos(?: [^ ]+(?: [^ ]+(?: [^ ]+)?)?)?)\s{2,}(.+)$/.test(l) && !EXEMPT_HELP_LINES.some((x) => l.includes(x)))
+      problems.push(`bin/chronos.cjs help line has no COMMANDS.md row (single space?): ${l.trim().slice(0, 80)}`);
+  }
   for (const [f, t] of docs) {
     const body = t.replace(/<!-- GENERATED:\w+ -->[\s\S]*?<!-- \/GENERATED:\w+ -->/g, '');
     for (const m of body.matchAll(/`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)`/g)) if (!code.includes(m[1])) problems.push(`${f}: mentions setting ${m[1]}, which the code does not use`);
