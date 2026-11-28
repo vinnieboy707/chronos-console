@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-28T03:09:48.629Z",
+  "sealedAt": "2026-11-28T03:30:40.764Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "4d0480c36fdecd90f7d3aeea7ecd64b3aa37e79ac72f753715b4538209e4a27e",
@@ -30,7 +30,7 @@
     "lib/batch.cjs": "539d73ea8de4240e7af84ccc57bf155c2aaeb03c1207ca80753e54bc928e4b94",
     "lib/blockfeed.cjs": "2d2d0ea24f5ac71ea319fc0752da414bb19969caaae6ac5d5cf933fe868cfab1",
     "lib/blockscout.cjs": "8bd0dc169492bc4559dca35f8ad80f29af7915f7155805fddbee450ac40d05e6",
-    "lib/capabilities.cjs": "3a78fcfd18b915ec4c1a750a22b6aba1de32017fc0e059fbf4f92e0e363c7df4",
+    "lib/capabilities.cjs": "9a345cfa2313c5c57386d0559926e8f0cd6ea20d7673768b160b65774e67e1bf",
     "lib/catalog.cjs": "1fb75698003d8dfd3545ee2edb22fa001445196987756c5701b6102dfaa231a0",
     "lib/chain.cjs": "967d3539c7f7d0826acb2e207411675c31d80ccf37f71df7278898d280265e2a",
     "lib/chainsignals.cjs": "0e7769b4320d3d457fbb3b33ea933f9265ba21878d69e99f775107dd2518239f",
