@@ -22,7 +22,7 @@ function sections(root = ROOT) {
   for (const f of files(root)) {
     const rel = path.relative(root, f); let head = rel; let buf = [];
     const push = () => { const t = buf.join('\n').trim(); if (t) for (let i = 0; i < t.length; i += 1500) out.push({ file: rel, heading: head, text: t.slice(i, i + 1500) }); buf = []; };
-    for (const line of fs.readFileSync(f, 'utf8').split('\n')) { const m = /^#{1,4}\s+(.*)/.exec(line); if (m) { push(); head = m[1].trim(); } else buf.push(line); } // PHONE-PATCH-KNOWLEDGE-HEADING-REGEX
+    for (const line of fs.readFileSync(f, 'utf8').split('\n')) { const m = /^#{1,4}\s+(.*)/.exec(line); if (m) { push(); head = m[1].trim(); } else buf.push(line); }
     push();
   }
   return out;
