@@ -36,7 +36,7 @@ const ageH = (iso, now) => (iso ? (now - Date.parse(iso)) / 3600000 : null);
 const SUCCESS = [
   ['S03', 'pools priced this scan', (x) => n(x.res && x.res.marketsFound), (v) => v >= 100],
   ['S04', 'cycles checked', (x) => n(I_(x) && I_(x).cycles.checked), (v) => v > 0],
-  ['S05', 'cycles the pool prices allow', (x) => n(I_(x) && I_(x).cycles.pricesAllow), (v) => v > 0],
+  ['S05', 'cycles the pool prices allow', (x) => n(I_(x) && I_(x).pricesAllow), (v) => v > 0],
   ['S06', 'routes approved', (x) => n(x.res && x.res.approved), (v) => v > 0],
   ['S08', 'best net minus your floor ($)', (x) => { const b = n(I_(x) && I_(x).best && I_(x).best.netUsd), f = n(x.cfg && x.cfg.MIN_NET_PROFIT_USD); return b !== null && f !== null ? b - f : null; }, (v) => v >= 0],
   ['S09', 'routes within $1 of your floor', (x) => { const c = cands(x), f = n(x.cfg && x.cfg.MIN_NET_PROFIT_USD); return c && f !== null ? c.filter((y) => Number.isFinite(y.netUsd) && y.netUsd >= f - 1).length : null; }, (v) => v > 0],
@@ -59,7 +59,7 @@ const SUCCESS = [
   ['S31', 'profitable mirrors below your floor', (x) => n(x.mirror && x.mirror.last && x.mirror.last.leads), (v) => v > 0],
   ['S32', 'route patterns in the playbook', (x, D) => n(D.playbook), (v) => v > 0],
   ['S33', 'playbook best net ($)', (x, D) => n(D.playbookBest), (v) => v > 0],
-  ['S34', 'road-to-cash steps werified', (x, D) => n(D.roadDone), (v) => v >= 2],
+  ['S34', 'road-to-cash steps verified', (x, D) => n(D.roadDone), (v) => v >= 2],
   ['S35', 'real checks passing', (x) => rcCount(x, 'pass'), (v) => v >= 10],
   ['S36', 'real checks fresh (hours old)', (x) => ageH(x.realcheck && x.realcheck.at, x.now), (v) => v <= 26],
   ['S37', 'successes today (ledger)', (x, D) => n(D.ledger && D.ledger.daySuccesses), (v) => v > 0],
@@ -84,7 +84,7 @@ const FAILURE = [
   ['F08', 'routes stopped by the flash-loan fee (share)', (x) => killerShare(x, 'flash-loan fee'), (v) => v >= 0.5],
   ['F09', 'routes with no price gap (share)', (x) => killerShare(x, 'no price gap'), (v) => v >= 0.5],
   ['F10', 'routes below your floor (share)', (x) => killerShare(x, 'below your floor'), (v) => v >= 0.5],
-  ['F11', 'router blocked by the price-impact cap (share)', (x) => share(x, /impact/), (v) => v >= 0.3],
+  ['F11', 'routes blocked by the price-impact cap (share)', (x) => share(x, /impact/), (v) => v >= 0.3],
   ['F12', 'routes through venues not executable (share)', (x) => share(x, /NOT_EXECUTABLE/), (v) => v >= 0.3],
   ['F13', 'routes short of flash liquidity (share)', (x) => share(x, /liquidity|flash-loanable/), (v) => v >= 0.3],
   ['F14', 'sends reverted today', (x) => n(x.today && x.today.reverted), (v) => v > 0],
@@ -107,7 +107,7 @@ const FAILURE = [
   ['F45', 'Aave flash fee (bps)', (x) => n(I_(x) && I_(x).breakEven.flashFeeBps.aave_v3), (v) => v >= 5],
   ['F46', 'mirrors where both directions lose', (x) => (x.mirror && x.mirror.last ? x.mirror.last.failures - x.mirror.last.successes - x.mirror.last.leads : null), (v) => v > 0],
   ['F47', 'fee wall of the closest mirror ($)', (x) => n(x.mirror && x.mirror.last && x.mirror.last.best && x.mirror.last.best.wallUsd), (v) => v >= 1],
-  ['F49', 'hours since the last success', (x, D) => (D.lastSeccessAt ? (x.now - D.lastSeccessAt) / 3600000 : null), (v) => v >= 24],
+  ['F49', 'hours since the last success', (x, D) => (D.lastSuccessAt ? (x.now - D.lastSuccessAt) / 3600000 : null), (v) => v >= 24],
   ['F50', 'days without a verified profit', (x, D, R) => (D.since ? ((R.treasury.kpis.realizedNetUsdAllTime || 0) > 0 ? 0 : (x.now - D.since) / DAY) : null), (v) => v >= 1],
 ];
 
@@ -117,7 +117,7 @@ const DUPLICATES = Object.freeze({
   S12: 'S11 (widest spread)', S15: 'S13 (pools that moved)', S16: 'S17 (feeds up)', S23: 'S20 (tax reserve is 30% of profit)', S38: 'S37 and F26 (the ledger)',
   S47: 'F43 (gas in dollars)', F04: 'S06 (routes approved)', F05: 'S08 (best net)', F06: 'S08 (best net)', F15: 'F14 (reverts)', F17: 'S21 (net 24 h)',
   F18: 'S24 (executor ready)', F19: 'S25 (executor gas)', F20: 'S26 (contract v2)', F23: 'S36 (real-check age)', F27: 'S37 and F26 (the ledger)',
-  F28: 'S34 (road steps werified)', F31: 'S40 (rows waiting)', F32: 'S41 (portal reachable)', F34: 'S17 (feeds up)', F35: 'S17 (feeds up)',
+  F28: 'S34 (road steps verified)', F31: 'S40 (rows waiting)', F32: 'S41 (portal reachable)', F34: 'S17 (feeds up)', F35: 'S17 (feeds up)',
   F40: 'S42 (code seal)', F42: 'F43 (gas in dollars)', F48: 'S46 (best-net slope)',
 });
 
@@ -133,7 +133,7 @@ class Indicators {
     if (this.file) try { this.st = { ...this.st, ...JSON.parse(fs.readFileSync(this.file, 'utf8')) }; } catch (_) { /* first run */ }
   }
 
-  save() { if (!this.file) return; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify(this.st), { mode: 0o600 }); } catch (_) { /* next cycle */ } }
+  save() { if (!this.file) return; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(JSON.stringify(this.file, JSON.stringify(this.st), { mode: 0o600 }); } catch (_) { /* next cycle */ } }
 
   /** one cycle: measure all 100, learn, retire or reinstate, and return the summary the VP uses */
   observe(x, R, extra = {}) {
@@ -152,7 +152,8 @@ class Indicators {
       const firing = !!d.fires(v);
       s.n += 1; if (firing) { s.fired += 1; s.lastFiredAt = now; if (s.retired) { s.retired = false; s.reinstatedAt = now; } }
       s.hist.push(v); if (s.hist.length > HIST) s.hist.shift();
-      const z = zScore(s.hist); zNow[d.id] = z;
+      const z = zScore(s.hist);
+      zNow[d.id] = z;
       // correlation of last cycle's z with what happened to best net since
       const pz = y.prevZ && Number.isFinite(y.prevZ[d.id]) ? y.prevZ[d.id] : null;
       if (pz !== null && dy !== null) { s.w = LAMBDA * s.w + 1; s.sx = LAMBDA * s.sx + pz; s.sxx = LAMBDA * s.sxx + pz * pz; s.sxy = LAMBDA * s.sxy + pz * dy; s.sy = LAMBDA * s.sy + dy; s.syy = LAMBDA * s.syy + dy * dy; }
@@ -170,7 +171,7 @@ class Indicators {
     const sd = y.w > 1 ? Math.sqrt(Math.max(0, y.syy / y.w - (y.sy / y.w) ** 2)) : null;
     const den = proven.reduce((a, p) => a + Math.abs(p.rho), 0);
     const forecast = proven.length && sd !== null && den > 0 ? (sd * proven.reduce((a, p) => a + p.rho * clamp(p.r.z), 0)) / den : null;
-    const drivers = proven.map((p) => ({ id: p.r.id, name: p.r.name, side: p.r.side, rho: p.rho, z: clamp(p.r.z), effect: p.rho * clamp(p.r.z) })).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect)).slice(0, 5);
+    const drivers = proven.map((p) => ({ id: p.r.id, name: p.r.name, side: p.r.side, rho: p.rho, z: clamp(p.r.z), effect: p.r.rho * clamp(p.r.z) })).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect)).slice(0, 5);
     this.save();
     const pick = (side) => active.filter((r) => r.side === side && r.firing).map((r) => ({ id: r.id, name: r.name, value: r.value }));
     return {
@@ -197,7 +198,7 @@ Indicators.prototype.dedupe = function dedupe() {
   }
 };
 function corr(xs, ys) {
-  const k = ys.length; const mx = xs.reduce((p, q) => p + q, 0) / k, my = ys.reduce((p, q) => p + q, 0) / k;
+  const k = xs.length; const mx = xs.reduce((p, q) => p + q, 0) / k, my = ys.reduce((p, q) => p + q, 0) / k;
   let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < k; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2; }
   return sxx > 1e-12 && syy > 1e-12 ? sxy / Math.sqrt(sxx * syy) : null;
 }
