@@ -81,6 +81,46 @@
         "venues-real",
         "real-quote"
       ]
+    },
+    "MockDromosFactory": {
+      "real": "Dromos CLFactory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a on Arbitrum One",
+      "checks": [
+        "venues-real"
+      ]
+    },
+    "MockDromosPool": {
+      "real": "the real Dromos CL pools that factory returns",
+      "checks": [
+        "venues-real",
+        "real-quote"
+      ]
+    },
+    "MockMetaQuoter": {
+      "real": "the official Dromos MetaQuoter 0x1DDfeC5058180C207F55BB77D95AcDd0d8227868",
+      "checks": [
+        "venues-real",
+        "real-quote"
+      ]
+    },
+    "MockRamsesFactory": {
+      "real": "Ramses V3 factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b on Arbitrum One",
+      "checks": [
+        "venues-real"
+      ]
+    },
+    "MockRamsesPool": {
+      "real": "the real Ramses V3 pools that factory returns",
+      "checks": [
+        "venues-real",
+        "real-quote"
+      ]
+    },
+    "MockRamsesQuoter": {
+      "real": "the official Ramses QuoterV2 0x00d4FeA3Dd90C4480992f9c7Ea13b8a6A8F7E124",
+      "checks": [
+        "venues-real",
+        "real-quote"
+      ]
     }
   },
   "fixtures": {
@@ -349,7 +389,7 @@
       ]
     },
     "server:blockfeed.test.cjs": {
-      "real": "your real websocket nodes (ARBITRUM_WSS_URL\u2026) through the block feed",
+      "real": "your real websocket nodes (ARBITRUM_WSS_URL…) through the block feed",
       "checks": [
         "wss-feed"
       ]
@@ -403,7 +443,7 @@
       ]
     },
     "fakeNode": {
-      "real": "your RPC nodes (ARB_RPC_URL\u2026), each through the fast-fail client",
+      "real": "your RPC nodes (ARB_RPC_URL…), each through the fast-fail client",
       "checks": [
         "burst-nodes"
       ]
@@ -412,6 +452,18 @@
       "real": "a rate-limited or hung real RPC node",
       "checks": [
         "burst-nodes"
+      ]
+    },
+    "server:handoffreport.test.cjs": {
+      "real": "your Supabase reports table (PostgREST /rest/v1/reports)",
+      "checks": [
+        "portal-backend"
+      ]
+    },
+    "fetch:handoffreport.test.cjs": {
+      "real": "your Supabase reports table (PostgREST /rest/v1/reports)",
+      "checks": [
+        "portal-backend"
       ]
     }
   }

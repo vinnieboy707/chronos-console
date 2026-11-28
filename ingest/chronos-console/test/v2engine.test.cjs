@@ -51,7 +51,7 @@ test('reads the deployed contract: v2, its vault, which factories it allows and 
   const w = await world();
   const info = await CI.read(w.provider, w.arbA, w.factories);
   assert.strictEqual(info.kind, 2); assert.strictEqual(info.vault, w.vault);
-  assert.deepStrictEqual(w.factories.map((f) => info.factories[f]), [{ allowed: true, v2FeeBps: 0 }, { allowed: true, v2FeeBps: 30 }, { allowed: false, v2FeeBps: 0 }]);
+  assert.deepStrictEqual(w.factories.map((f) => info.factories[f]), [{ allowed: true, v2FeeBps: 0, lookup: 0 }, { allowed: true, v2FeeBps: 30, lookup: 0 }, { allowed: false, v2FeeBps: 0, lookup: 0 }]); // v3Lookup defaults 0 on-chain; only mode 1 routes pool-direct
   assert.deepStrictEqual([CI.legMode(info, w.mk.pool), CI.legMode(info, w.mk.pair), CI.legMode(info, w.mk.viaRouter)], ['pool', 'pair', 'router']);
   const v1 = await CI.read(w.provider, w.aavePool, []); // anything without VAULT() is treated as v1
   assert.strictEqual(v1.kind, 1);
@@ -111,10 +111,25 @@ const art2 = () => art(['..', 'contracts', 'v2'], 'ChronosFlashArbV2');
 test('v2 factory settings: V3 fee 0, V2 measured fee rounded up, unmeasured V2 left to its router, unchecked venues left out', () => {
   const D = require('../lib/deploy.cjs');
   const a = (n) => '0x' + n.repeat(40);
-  const venues = [{ id: 'uni3', kind: 'v3', executable: true, factory: a('1') }, { id: 'uni2', kind: 'v2', executable: true, factory: a('2') }, { id: 'cake2', kind: 'v2', executable: true, factory: a('3') }, { id: 'bad', kind: 'v3', executable: true, factory: a('4') }, { id: 'camelot', kind: 'v2', executable: false, factory: a('5') }];
-  const r = D.v2Factories(venues, new Set(['uni3', 'uni2', 'cake2', 'camelot']), { uni2: 29, camelot: 30 });
-  assert.deepStrictEqual(r.factories.map((f) => [f.id, f.fee]), [['uni3', 0], ['uni2', 30]]);
+  const venues = [{ id: 'uni3', kind: 'v3', executable: true, factory: a('1') }, { id: 'uni2', kind: 'v2', executable: true, factory: a('2') }, { id: 'cake2', kind: 'v2', executable: true, factory: a('3') }, { id: 'bad', kind: 'v3', executable: true, factory: a('4') }, { id: 'camelot', kind: 'v2', executable: false, factory: a('5') }, { id: 'dro', kind: 'dromos', executable: true, factory: a('6') }, { id: 'ram', kind: 'ramses', executable: true, factory: a('7') }];
+  const r = D.v2Factories(venues, new Set(['uni3', 'uni2', 'cake2', 'camelot', 'dro', 'ram']), { uni2: 29, camelot: 30 });
+  assert.deepStrictEqual(r.factories.map((f) => [f.id, f.fee]), [['uni3', 0], ['uni2', 30], ['dro', 0], ['ram', 0]]);
   assert.deepStrictEqual(r.skipped, ['cake2']);
+  const lk = D.v2Lookups(venues, new Set(['uni3', 'dro', 'ram', 'camelot']));
+  assert.deepStrictEqual(lk.map((l) => [l.id, l.mode]), [['dro', 1], ['ram', 1]], 'only executable CL venues resolve by tick spacing');
+});
+
+test('CL venues go pool-direct once the factory is allowed with lookup mode 1; the leg fee carries the tick spacing', () => {
+  const CI = require('../lib/contractinfo.cjs'); const E = require('../lib/engine.cjs');
+  const F = '0x' + 'ab'.repeat(20), R = '0x' + 'cd'.repeat(20), P = '0x' + 'ef'.repeat(20);
+  const m = { id: 'dro:x', venueId: 'dro', kind: 'dromos', fee: 0, tickSpacing: 100, pair: ['0x' + '11'.repeat(20), '0x' + '22'.repeat(20)], address: P.toLowerCase(), executable: true, router: R, factory: F.toLowerCase() };
+  const noLookup = { kind: 2, factories: { [F.toLowerCase()]: { allowed: true, v2FeeBps: 0, lookup: 0 } } };
+  assert.strictEqual(CI.legMode(noLookup, m), 'router', 'lookup not set yet: router leg (needs the router allowlisted too)');
+  const yesLookup = { kind: 2, factories: { [F.toLowerCase()]: { allowed: true, v2FeeBps: 0, lookup: 1 } } };
+  assert.strictEqual(CI.legMode(yesLookup, m), 'pool', 'lookup mode 1: direct pool leg');
+  assert.strictEqual(CI.legMode({ kind: 2, factories: {} }, { ...m, router: null }), 'none', 'no lookup, no router (ramses today): honestly untradeable');
+  const p = E.buildRunParams({ asset: m.pair[0], tokenB: m.pair[1], amount: 1000000n, cand: { contractProfit: 5000n, premium: 5n, gasUsd: 0.02, outs: [1005000n, 1010000n] }, route: { markets: [m, m], path: [m.pair[0], m.pair[1], m.pair[0]] }, cfg: { MAX_SLIPPAGE_BPS: 50, MIN_PROFIT_CAPTURE_BPS: 5000, MIN_NET_PROFIT_USD: 0.01, DEADLINE_SECONDS: 60 }, assetPrice8: 100000000n, decimals: 6, nowSec: 1700000000, contract: yesLookup, source: 0 });
+  assert.deepStrictEqual(p.legs.map((l) => [l.v2dex, l.target, l.fee]), [[2, m.address, 100], [2, m.address, 100]], 'V3Pool legs pinned to the pool with tickSpacing 100');
 });
 
 test('deploy plan for v2: deploy with the vault → factories, operator, routers, caps → second plan sends nothing; a v1 address is replaced and kept', async () => {
@@ -131,6 +146,11 @@ test('deploy plan for v2: deploy with the vault → factories, operator, routers
   const again = await D.plan({ ...base, contract: d.address });
   assert.deepStrictEqual(again.steps.filter((s) => s.fn), [], 'everything already in place');
   assert.ok(again.kept.some((k) => /v2f factory already allowed \(fee 30 bps\)/.test(k)));
+  // V3 lookup bookkeeping: mode 0 (plain V3) already the default, mode 1 (CL tick spacing) planned as its own step
+  const lkKept = await D.plan({ ...base, contract: d.address, v2: { ...v2, lookups: [{ id: 'v3f', address: v2.factories[0].address, mode: 0 }] } });
+  assert.ok(lkKept.kept.some((k) => /lookup already mode 0/), JSON.stringify(lkKept.kept));
+  const lkWant = await D.plan({ ...base, contract: d.address, v2: { ...v2, lookups: [{ id: 'clf', address: v2.factories[0].address, mode: 1 }] } });
+  assert.deepStrictEqual(lkWant.steps.filter((s) => s.fn).map((s) => [s.fn, s.args[1]]), [['setV3Lookup', 1]]);
   // a fee set below the measured one would make every pair swap revert: the plan corrects it
   const arbD = new ethers.Contract(d.address, D.IFACE, owner); await (await arbD.setFactory(v2.factories[1].address, true, 20)).wait();
   const fix = await D.plan({ ...base, contract: d.address });

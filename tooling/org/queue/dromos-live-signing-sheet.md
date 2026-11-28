@@ -1,8 +1,12 @@
 # Dromos live flip — signing sheet (owner action required)
 
-Status: PREP ONLY. Nothing sent, nothing edited. Two transactions for the owner
+Status: PREP ONLY. Nothing sent, nothing edited. THREE transactions for the owner
 wallet to sign on **Arbitrum One (chain 42161)**, value 0, to the deployed
 **ChronosFlashArbV2** contract at `0x31837899Aa8e17a5EF802A17e86149216545D076`.
+
+Call 3 is new (2026-11-28): the engine now routes Dromos pool-direct, which
+needs `v3Lookup(factory) = 1` (pools resolve by tick spacing). Without it the
+legs revert at lookup — the flip's proof scan would fail closed.
 
 ## Target verified live 2026-11-28 (Alchemy, read-only)
 
@@ -28,11 +32,17 @@ wallet to sign on **Arbitrum One (chain 42161)**, value 0, to the deployed
 - DATA: `0xc691e87f00000000000000000000000088a60ee77392577c355c0acb2a8d476d5a4ec03a00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000`
 - Decodes as: `setFactory(0x88a60ee77392577c355C0acb2A8d476D5a4EC03a, true, 0)`
 - Why: fee 0 = V3-style factory (`_checkV3Pool` requires `v2FeeBps == 0`).
-  Current legs route via router so this is forward cover for pool-direct +
-  consistency with the shadow gate — harmless, no behavior change today.
-- Deliberately NOT included: `setV3Lookup(factory, 1)`. The engine never emits
-  V3Pool legs for kind `dromos` (legMode returns router), so the lookup mode is
-  never read. Revisit only if pool-direct routing is built.
+
+## Call 3 — set the CL lookup mode (pool-direct needs it)
+
+- TO: `0x31837899Aa8e17a5EF802A17e86149216545D076`
+- VALUE: 0
+- DATA: `0xdee53ecf00000000000000000000000088a60ee77392577c355c0acb2a8d476d5a4ec03a0000000000000000000000000000000000000000000000000000000000000001`
+- Decodes as: `setV3Lookup(0x88a60ee77392577c355C0acb2A8d476D5a4EC03a, 1)`
+- Why: Dromos legs are V3Pool legs carrying tickSpacing; the contract resolves
+  them via `getPool(a, b, tickSpacing)` only in mode 1. Default 0 would revert
+  every Dromos leg at lookup. Read-back: `v3Lookup(factory) → 1`
+  (calldata `0xae216be0…`).
 
 ## Before signing (30 seconds, on Arbiscan)
 

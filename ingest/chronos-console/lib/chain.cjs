@@ -330,7 +330,7 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
       if (!r.ok) return;
       try { if (dp.decodeFunctionResult('liquidity', r.data)[0] === 0n) return; } catch (_) { return; }
       const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
-      dromosMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'dromos', fee: 0, pair: [tok(coins[0]), tok(coins[1])], address: pl.address.toLowerCase(), executable: v.executable, quoter: v.quoter, router: v.router, factory: (v.factory || '').toLowerCase() });
+      dromosMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'dromos', fee: 0, tickSpacing: Number(pl.fee || 0), pair: [tok(coins[0]), tok(coins[1])], address: pl.address.toLowerCase(), executable: v.executable, quoter: v.quoter, router: v.router, factory: (v.factory || '').toLowerCase() });
     })));
     // Ramses V3: listed pools whose coins are both in the token universe, that hold liquidity right now.
     // The quoter needs the tickSpacing explicitly, so the market carries tickSpacing (from the entry fee)

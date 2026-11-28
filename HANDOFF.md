@@ -268,3 +268,27 @@ nothing to add, just do not set them to off.
   differs from cloud proof-scan params — flip proof must use phone's floor.
 - Executor path still open: KMS/cloud-engine setup pending; phone key agent
   locked. Either unlocks live sends after shadow wins.
+
+## Profit push wave 2026-11-28 (items 1-12)
+
+- Honeycomb deployed first (7 cells, one direction). One sealed change-set.
+- #1: allowlist re-read at block 528153183 — still false/false. Signing sheet
+  now 3 calls (added setV3Lookup(factory,1) with verified calldata 0xdee53e…).
+- #4 pool-direct CL routing shipped (engine-only, no contract change):
+  tickSpacing on dromos markets, legMode pool iff allowed+fee0+lookup1,
+  leg fee carries spacing, deploy plans factories+lookups, contractinfo reads
+  v3Lookup. Tests: new CL legMode + leg-fee cases, lookup plan steps.
+- #5 Ramses hunt: docs disagree; only 0x4730e03E… has code (8052 bytes, V3-style
+  exactInputSingle). Incompatible with the contract's V2 router path → Ramses
+  goes pool-direct; router recorded for reference. Dromos router code 10060.
+- #6 hermetic tests: foresight, engine-service e2e, realcheck scrub live RPC keys.
+- #7 `chronos watch-allow` (+ help line, + test, + docs regen).
+- #8 `tooling/lib/settings-drift.mjs` (phone vs cloud money-key diff).
+- #9 +3 Dromos pools, all verified live (factory round-trip, back-pointer,
+  liquidity, slot0): WETH/ARB, PENDLE/WETH (ts100), wstETH/WETH (ts1).
+- Bin-suite gaps fixed (pre-existing, npm subset never ran them): GEMINI +
+  BYKARANTELI catalog SECRETS + example, JITTER/GAP_MULT envkeys, 6 mocks + 2
+  fakes counterparts, mutate SKIP anchor, `conns` alias registered.
+- #2 release: gate re-run pending (was 7/9: planted-bugs + tests fixed above).
+- Owner-side still: signatures, executor (phone unlock or KMS), Base tier
+  decision, Blockscout fallback, phone boot/battery, packaging after 9/9.

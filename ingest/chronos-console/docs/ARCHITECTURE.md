@@ -82,7 +82,7 @@ through the engine.
 | `camelot_v2` | v2 | quote only | `0xc873fEcbd354f5A56E00E710B90EF4201db2448d` | `0x6EcCab422D763aC031210895C81787E87B43A652` |
 | `algebra_v1` | algebra | quote only | — | `0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B` |
 | `dromos_v3` | dromos | quote only | `0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418` | `0x88a60ee77392577c355C0acb2A8d476D5a4EC03a` |
-| `ramses_v3` | ramses | quote only | — | `0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b` |
+| `ramses_v3` | ramses | quote only | `0x4730e03EB4a58A5e20244062D5f9A99bCf5770a6` | `0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b` |
 | `uniswap_v2` | v2 | yes | `0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24` | `0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9` |
 | `pancake_v2` | v2 | yes | `0x8cFe327CEc66d1C090Dd72bd0FF11d690C33a2Eb` | `0x02a84c1b3BBD7401a5f7fa98a384EBC70bB5749E` |
 | `curve_stable` | curve | yes, through contract v2.3+ (each pool allowlisted) | — (direct pool swaps) | 4 listed pools |
@@ -110,6 +110,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/agentllm.cjs` | AI diagnosis of a new engine problem through OpenRouter. Read-only by design: it returns an explanation and a |
 | `lib/agentmodel.cjs` | Which OpenRouter model the AI agent uses. CHRONOS_AGENT_MODEL if you set one; otherwise the newest Claude Sonnet |
 | `lib/agents.cjs` | Agents that run inside the engine. What each may do on its own, and what waits for you: |
+| `lib/allowwatch.cjs` | Allowlist watcher (read-only, never sends): what your deployed contract allows versus what your |
 | `lib/apipace.cjs` | Central API pacer: compress + batch + offset all outbound third-party calls so no |
 | `lib/assist.cjs` | chronos assist: a help agent you can run at any time. It checks this device and its engine, maps what it finds to |
 | `lib/audit.cjs` | Registry audit as a function: is each pool in src/registry.ts the exchange, pair and fee tier it claims? |

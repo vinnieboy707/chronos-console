@@ -57,7 +57,7 @@ async function runDeploy({ planOnly = false, v2 = false, ask = null, log = say, 
     // Curve pools: only on a contract that has setCurvePool (v2.3+), only pools discovered and checked this run
     const curveAble = art.abi.some((x) => x.type === 'function' && x.name === 'setCurvePool');
     const curvePools = curveAble ? st.markets.filter((m) => m.kind === 'curve').map((m) => ({ id: m.id, address: ethers.getAddress(m.address) })) : [];
-    v2cfg = { vault: ethers.getAddress(String(st.balancer.vault).toLowerCase()), factories: fx.factories, curvePools };
+    v2cfg = { vault: ethers.getAddress(String(st.balancer.vault).toLowerCase()), factories: fx.factories, lookups: D.v2Lookups(venues, okIds), curvePools };
   }
   const execRaw = get('CHRONOS_EXECUTOR_ADDRESS');
   const executor = /^0x[0-9a-fA-F]{40}$/.test(execRaw || '') ? ethers.getAddress(execRaw.toLowerCase()) : null;

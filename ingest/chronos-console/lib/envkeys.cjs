@@ -5,6 +5,8 @@
 // that is in none of these lists, or if a variable listed here is no longer read. Documented in CONFIGURATION.md.
 const ENV_KEYS = [
   // advanced tuning (leave unset unless you have a reason)
+  { key: 'CHRONOS_API_JITTER_MS', kind: 'advanced', def: '75', what: 'deterministic jitter added to every pacer gap (ms, 0-2000)' },
+  { key: 'CHRONOS_API_GAP_MULT', kind: 'advanced', def: '1', what: 'multiplier on every pacer gap (1-5; raise it when a provider throttles you)' },
   { key: 'SCAN_CONCURRENCY', kind: 'advanced', def: '6', what: 'parallel chain reads during market discovery' },
   { key: 'SCAN_PARALLEL', kind: 'advanced', def: '64', what: 'parallel quote calls during a scan (the resolver halves it under load)' },
   { key: 'QUOTE_BATCH', kind: 'advanced', def: '100', what: 'calls per Multicall3 batch to start with (it grows per node while the node accepts full batches)' },

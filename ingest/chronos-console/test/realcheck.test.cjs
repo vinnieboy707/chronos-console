@@ -63,7 +63,7 @@ test('the guard objects to an orphan stand-in, a stale entry and a check that do
 test('a check that could not run is reported as not run, never as a pass', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rc-')); const env = path.join(dir, '.env');
   fs.writeFileSync(env, 'ARB_RPC_URL=\nCHRONOS_ALERT_WEBHOOK_URL=off\n', { mode: 0o600 }); // off: the default (your portal) is checked against the real project by verify-real
-  const keep = {}; for (const k of ['ARBITRUM_WSS_URL', 'CHRONOS_EXECUTOR_KMS_KEY', 'CHRONOS_ALERT_WEBHOOK_URL', 'OPENROUTER_API_KEY', 'CHRONOS_FLASH_ARB_ADDRESS', 'CONTRACT_ADDRESS']) { keep[k] = process.env[k]; delete process.env[k]; }
+  const keep = {}; for (const k of Object.keys(process.env)) if (/^(ARBITRUM_WSS_URL|ARB_WSS_URL|ALCHEMY_WSS_URL|CHRONOS_EXECUTOR_KMS_KEY|CHRONOS_ALERT_WEBHOOK_URL|OPENROUTER_API_KEY|CHRONOS_FLASH_ARB_ADDRESS|CONTRACT_ADDRESS|ARB_RPC_URL|RPC_URL|ARBITRUM_RPC_URL|ALCHEMY_RPC_URL|ARB_PRIVATE_RPC|ALCHEMY_API_KEY|INFURA_API_KEY|SWIFTNODES_API_KEY|GETBLOCK_API_KEY)$/.test(k) || /^(DRPC|ANKR|CHAINSTACK|GETBLOCK)_/.test(k)) { keep[k] = process.env[k]; delete process.env[k]; } // hermetic: live RPC keys in this shell would satisfy loadConfig and flip the expected fail
   try {
     const r = await RC.verifyReal({ envFile: env, only: ['wss-feed', 'kms-signer', 'alert-webhook', 'ai-agent', 'contract-deployed', 'rpc-is-arbitrum'], dataDir: dir });
     const by = Object.fromEntries(r.results.map((x) => [x.id, x.status]));

@@ -26,8 +26,9 @@ const IFACE = new ethers.Interface([
   'function owner() view returns (address)', 'function POOL() view returns (address)', 'function MAX_LEGS() view returns (uint8)',
   'function operators(address) view returns (bool)', 'function allowedRouters(address) view returns (bool)', 'function maxLoan(address) view returns (uint256)',
   'function setOperator(address,bool)', 'function setRouter(address,bool)', 'function setMaxLoan(address,uint256)',
-  'function VAULT() view returns (address)', 'function allowedFactories(address) view returns (bool)', 'function v2FeeBps(address) view returns (uint16)',
-  'function setFactory(address,bool,uint16)',
+  'function VAULT() view returns (address)',   'function allowedFactories(address) view returns (bool)', 'function v2FeeBps(address) view returns (uint16)',
+  'function setFactory(address,bool,uint16)', 'function v3Lookup(address) view returns (uint8)',
+  'function setV3Lookup(address,uint8)',
   'function allowedCurvePools(address) view returns (bool)', 'function setCurvePool(address,bool)',
 ]);
 const DEPLOY_POLICY = [
@@ -102,6 +103,12 @@ async function plan(a) {
     const [ok, fee] = has ? await Promise.all([call(provider, c, 'allowedFactories', [f.address]), call(provider, c, 'v2FeeBps', [f.address])]) : [false, 0n];
     if (ok && Number(fee) === f.fee) out.kept.push(`${f.id} factory already allowed${f.fee ? ` (fee ${f.fee} bps)` : ''}`);
     else out.steps.push({ id: 'factory:' + f.id, title: `setFactory(${f.address}, true, ${f.fee})`, why: f.fee ? `${f.id} pairs swapped directly; fee ${f.fee} bps (measured on-chain, rounded up)${ok ? `, was ${fee}` : ''}` : `${f.id} pools swapped directly`, fn: 'setFactory', args: [f.address, true, f.fee] });
+  }
+  // CL factories must ALSO resolve pools by tick spacing (mode 1), or pool-direct legs revert at lookup
+  for (const l of (a.v2 && a.v2.lookups) || []) {
+    let cur = null; try { cur = has ? Number(await call(provider, c, 'v3Lookup', [l.address])) : null; } catch (_) { cur = null; }
+    if (cur === l.mode) out.kept.push(`${l.id} factory lookup already mode ${l.mode}`);
+    else out.steps.push({ id: 'lookup:' + l.id, title: `setV3Lookup(${l.address}, ${l.mode})`, why: `${l.id} pools resolve by tick spacing (mode ${l.mode})`, fn: 'setV3Lookup', args: [l.address, l.mode] });
   }
   // v2.3: the Curve stable pools that passed their on-chain check (coins at their indexes) and are in the token universe
   for (const p of (a.v2 && a.v2.curvePools) || []) {
@@ -204,10 +211,20 @@ function v2Factories(venues, okIds, v2Fees) {
   const out = [], skipped = [];
   for (const v of venues.filter((x) => okIds.has(x.id) && x.executable && x.factory)) {
     if (v.kind === 'v3') out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: 0 });
+    // CL venues (dromos/ramses) trade pool-direct: fee 0 like V3, plus a v3Lookup mode 1 step (see v2Lookups)
+    else if (v.kind === 'dromos' || v.kind === 'ramses') out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: 0 });
     else if (Number.isFinite(v2Fees[v.id])) out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: Math.min(9999, v2Fees[v.id] + 1) });
     else skipped.push(v.id);
   }
   return { factories: out, skipped };
 }
+/** V3 lookup modes for executable CL venues: the contract finds pools by tick spacing (mode 1). */
+function v2Lookups(venues, okIds) {
+  const out = [];
+  for (const v of venues.filter((x) => okIds.has(x.id) && x.executable && x.factory)) {
+    if (v.kind === 'dromos' || v.kind === 'ramses') out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), mode: 1 });
+  }
+  return out;
+}
 
-module.exports = { plan, txFor, price, sendAll, deployContract, ctorArgs, loadArtifact, capFor, readDeployPolicy, v2Factories, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2 };
+module.exports = { plan, txFor, price, sendAll, deployContract, ctorArgs, loadArtifact, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2 };

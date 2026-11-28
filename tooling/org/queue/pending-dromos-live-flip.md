@@ -19,9 +19,10 @@ Dromos quotes clearing decide or evidence why not, reseal + commit.
 ## Procedure (in order, stop at the first red)
 
 1. Keys present? `chronos doctor` shows engine-env RPC + Etherscan ok. If not: STOP, report which key.
-2. Owner YES → `setFactory(0x88a60ee77392577c355C0acb2A8d476D5a4EC03a)` +
-   `setRouter(0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418)` on ChronosFlashArb; verify
-   both read back on-chain (Blockscout).
+2. Owner YES → `setFactory(0x88a60e…c03a, true, 0)` +
+   `setRouter(0x9Ee35B…D418, true)` + `setV3Lookup(0x88a60e…c03a, 1)` on
+   ChronosFlashArbV2 0x31837899Aa8e17a5EF802A17e86149216545D076; verify all three
+   read back on-chain (`chronos watch-allow`). Pool-direct legs need the lookup.
 3. Flip `dromos_v3` `executable: true`; unlock → edit → test → seal → verify → commit.
 4. Keyed rescan; confirm fee-free lenders active (Morpho/UniV4 defaults, not off);
    confirm a Dromos quote clears decide or file the evidence.

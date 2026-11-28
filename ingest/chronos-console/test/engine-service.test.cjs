@@ -98,6 +98,9 @@ test('engine end to end: scans, signs state, alerts, obeys scan-now / pause / st
   const dataDir = path.join(tmp, 'data'); const bin = fakeNotifyBin(tmp); const phoneLog = path.join(tmp, 'phone.log');
   const hook = await webhookServer();
   const env = { ...process.env, ...dc.env, CHRONOS_DATA_DIR: dataDir, PATH: bin + path.delimiter + process.env.PATH, FAKE_NOTIFY_LOG: phoneLog, CHRONOS_WEBHOOK_URL: hook.url, TUI_REFRESH_SEC: '300' };
+  // hermetic: live provider keys in this shell must not leak into the test daemon (it would scan mainnet
+  // instead of the local devchain and time out waiting for deliberate spreads)
+  for (const k of Object.keys(env)) if (/^(ARB_RPC_URL|RPC_URL|ARBITRUM_RPC_URL|ALCHEMY_RPC_URL|ARB_PRIVATE_RPC|ALCHEMY_API_KEY|INFURA_API_KEY|SWIFTNODES_API_KEY|GETBLOCK_API_KEY|DRPC_|ANKR_|CHAINSTACK_|GETBLOCK_|ARBITRUM_WSS_URL|ARB_WSS_URL|ALCHEMY_WSS_URL|CHRONOS_WS|CHRONOS_SYNC_URL|CHRONOS_RELEASE_BASE)/.test(k)) delete env[k];
   const eng = spawn(NODE, [path.join(copy, 'bin', 'chronos.cjs'), 'daemon'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let out = ''; eng.stdout.on('data', (d) => { out += d; }); eng.stderr.on('data', (d) => { out += d; });
   try {

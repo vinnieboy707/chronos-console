@@ -240,7 +240,7 @@ const M=[
  ['lib/emailreport.cjs',".replace(/</g, '&lt;')","",'text in the report email is not escaped (HTML injection)',['test/emailreport.test.cjs']],
  ['lib/emailreport.cjs',"const portal = /^https:\\/\\//.test(r.portalUrl || '')","const portal = !!(r.portalUrl || '')",'a non-https portal link is put in the email',['test/emailreport.test.cjs']],
  ['lib/milestones.cjs',"  const r = Math.max(0, Number(realizedUsd) || 0);","  const r = Math.abs(Number(realizedUsd) || 0);",'a loss counts as progress on the profit ladder',['test/emailreport.test.cjs']],
- ['lib/cycles.cjs',"    if (!(minSideUsd > 0) || m.kind === 'v3' || m.kind === 'curve') return null;","    return null;",'thin pools take every shortlist slot again (depth floor off)',['test/cycles.test.cjs']],
+ ['lib/cycles.cjs',"    if (!(minSideUsd > 0) || m.kind === 'v3' || m.kind === 'curve' || m.kind === 'dromos' || m.kind === 'ramses') return null;","    return null;",'thin pools take every shortlist slot again (depth floor off)',['test/cycles.test.cjs']],
  ['lib/scan.cjs',"  const screened = screenedRaw.filter((x) => x && !x.dead);","  const screened = screenedRaw.filter((x) => x);",'a route losing over 5% still takes a shortlist slot',['test/cycles.test.cjs']],
  ['lib/scan.cjs',"  if (typeof deps.saveBench === 'function') { try { deps.saveBench(bench); } catch (_) { /* best effort */ } }","",'the dead-pool bench is forgotten at every restart',['test/cycles.test.cjs']],
  ['lib/insights.cjs',"c.grossUsd < -0.05 * c.amountUsd) return 'dead pool';","false) return 'dead pool';",'a dead pool is reported as "no price gap" (hides the real cause)',['test/cycles.test.cjs']],

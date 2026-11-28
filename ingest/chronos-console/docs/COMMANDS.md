@@ -43,6 +43,7 @@ first and wait for you to type YES.
 | `chronos audit` | check src/registry.ts pools on-chain |
 | `chronos gas 0xTX…` | measured gas from your real transactions |
 | `chronos connections` | probe every connection and integration live (read-only; names only) |
+| `chronos watch-allow` | read-only diff: what your contract allows vs what executable venues need (exit 1 while anything is missing) |
 | `chronos doctor` | check settings, policies, nodes and services |
 | `chronos assist [Q]` | help agent: finds every problem, says what is fixed automatically and what needs you; answers Q (--fix: run the safe fixes, each verified) |
 | `chronos test` | run the test suite |

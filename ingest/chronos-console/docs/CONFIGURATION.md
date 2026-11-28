@@ -125,6 +125,8 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `OPENROUTER_API_KEY_4` | AI | another OpenRouter key (fallback in the rotation) | tested (live where the service allows) |
 | `OPENROUTER_API_KEY_5` | AI | another OpenRouter key (fallback in the rotation) | tested (live where the service allows) |
 | `ANTHROPIC_API_KEY` | AI | Anthropic API key: Claude directly, in the same rotation as your OpenRouter keys | tested (live where the service allows) |
+| `GEMINI_API_KEY` | AI | Google AI key (AI Studio): Gemini models (the engine does not use it yet; the probe accepts it so setup and probe agree) | tested (live where the service allows) |
+| `BYKARANTELI_API_KEY` | Derivatives | Bybit API key: derivatives context (funding, open interest, liquidations) | tested (live where the service allows) |
 | `CHRONOS_ANTHROPIC_MODEL` | AI | Claude model for ANTHROPIC_API_KEY (default claude-sonnet-5-5) | tested (live where the service allows) |
 | `CHRONOS_OWNER_SIGNER` | Safety | how owner actions (deploy, setup, payouts) are signed: metamask (you approve each one in MetaMask on a local page; the key never leaves MetaMask) or keystore (default: your encrypted keystore passphrase). One run: add --metamask | tested (live where the service allows) |
 | `CHRONOS_DAILY_SPEND_CAP_USD` | Safety | most a day (UTC) may cost in things no profit pays back: reverted trades' gas, AI calls (default 5). Anything that could go over it waits until the next day; trades that fit keep running | tested (live where the service allows) |
@@ -224,6 +226,8 @@ generated from the same lists.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
+| `CHRONOS_API_JITTER_MS` | 75 | deterministic jitter added to every pacer gap (ms, 0-2000) |
+| `CHRONOS_API_GAP_MULT` | 1 | multiplier on every pacer gap (1-5; raise it when a provider throttles you) |
 | `SCAN_CONCURRENCY` | 6 | parallel chain reads during market discovery |
 | `SCAN_PARALLEL` | 64 | parallel quote calls during a scan (the resolver halves it under load) |
 | `QUOTE_BATCH` | 100 | calls per Multicall3 batch to start with (it grows per node while the node accepts full batches) |

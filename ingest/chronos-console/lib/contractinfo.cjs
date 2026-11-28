@@ -5,7 +5,7 @@
 // Read-only. The engine only builds calls the deployed contract accepts; anything unknown falls back to router legs.
 const { ethers } = require('ethers');
 
-const ABI = ['function VAULT() view returns (address)', 'function MORPHO() view returns (address)', 'function V4() view returns (address)', 'function allowedFactories(address) view returns (bool)', 'function v2FeeBps(address) view returns (uint16)', 'function allowedCurvePools(address) view returns (bool)', 'function MAX_LEGS() view returns (uint8)'];
+const ABI = ['function VAULT() view returns (address)', 'function MORPHO() view returns (address)', 'function V4() view returns (address)', 'function allowedFactories(address) view returns (bool)', 'function v2FeeBps(address) view returns (uint16)', 'function v3Lookup(address) view returns (uint8)', 'function allowedCurvePools(address) view returns (bool)', 'function MAX_LEGS() view returns (uint8)'];
 
 /** → { kind: 1|2, vault: address|null, morpho: address|null, v4: address|null, factories: { lowercased factory: { allowed, v2FeeBps } } } */
 async function read(provider, address, factories = [], blockTag = 'latest', curvePools = []) {
@@ -23,22 +23,26 @@ async function read(provider, address, factories = [], blockTag = 'latest', curv
   await Promise.all([...new Set(factories.map((f) => f.toLowerCase()))].map(async (f) => {
     try {
       const [allowed, fee] = await Promise.all([c.allowedFactories(f, { blockTag }), c.v2FeeBps(f, { blockTag })]);
-      out.factories[f] = { allowed: !!allowed, v2FeeBps: Number(fee) };
-    } catch (_) { out.factories[f] = { allowed: false, v2FeeBps: 0 }; }
+      let lookup = null; try { lookup = Number(await c.v3Lookup(f, { blockTag })); } catch (_) { lookup = null; } // older builds have no lookup table
+      out.factories[f] = { allowed: !!allowed, v2FeeBps: Number(fee), lookup };
+    } catch (_) { out.factories[f] = { allowed: false, v2FeeBps: 0, lookup: null }; }
   }));
   return out;
 }
 
 /** how the contract can trade on this market: a direct pool/pair leg when it allows the market's factory as that
- * kind (V3 factories with fee 0, V2 factories with their fee), otherwise through the venue's router */
+ * kind (V3 factories with fee 0; CL factories — dromos/ramses — with fee 0 AND v3Lookup mode 1, so the leg's fee
+ * field carries the tick spacing; V2 factories with their fee), a router leg when the venue has a router,
+ * else 'none'. CL legs prefer pool-direct: no router contract in the path. */
 function legMode(info, m) {
   if (m.kind === 'curve') return info && info.kind === 2 && info.curvePools && info.curvePools[m.address] ? 'curve' : 'none'; // no router path for Curve
-  if (!info || info.kind !== 2 || !m.factory || !m.address) return 'router';
+  if (!info || info.kind !== 2 || !m.factory || !m.address) return m && m.router ? 'router' : 'none';
   const f = info.factories[m.factory];
-  if (!f || !f.allowed) return 'router';
+  if (!f || !f.allowed) return m.router ? 'router' : 'none';
   if (m.kind === 'v3' && f.v2FeeBps === 0) return 'pool';
+  if ((m.kind === 'dromos' || m.kind === 'ramses') && f.v2FeeBps === 0 && f.lookup === 1) return 'pool';
   if (m.kind === 'v2' && f.v2FeeBps > 0) return 'pair';
-  return 'router';
+  return m.router ? 'router' : 'none';
 }
 
 module.exports = { read, legMode, ABI };
