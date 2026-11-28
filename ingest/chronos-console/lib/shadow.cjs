@@ -59,7 +59,7 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
       { name: 'Balancer has the liquidity to lend', ok: !!flash && (flash.available === null || flash.available === undefined || amount <= BigInt(flash.available)) }]
     : [{ name: 'contract uses this Aave pool', ok: !!pool && !!aave && String(pool).toLowerCase() === String(aave.pool).toLowerCase() },
       { name: 'Aave reserve active, not frozen/paused, flash loans on', ok: !!(aave && aave.flashEnabled) },
-      { name: 'Aave has the liquidity to lend', ok: !aave || aave.availableLiquidity === null || aave.availableLiquidity === undefined || amount <= BigInt(aave.availableLiquidity)) }];
+      { name: 'Aave has the liquidity to lend', ok: !aave || aave.availableLiquidity === null || aave.availableLiquidity === undefined || amount <= BigInt(aave.availableLiquidity) }];
   const checks = [
     { name: 'contract deployed at this address', ok: !!code && code !== '0x' },
     { name: 'contract not paused', ok: !paused, fix: 'owner: unpause()' },
