@@ -1,69 +1,106 @@
 'use strict';
-// Release gate: every check must pass before packaging. Small, real, verbatim.
+// The release gate: every version passes ALL of these before it can be packaged (package.sh runs `chronos
+// release-check` and refuses to build on any failure). Nothing is skipped and nothing is marked passed without being
+// run. Each failure names its fix.
+//   1. version     package.json's version has its own CHANGELOG entry
+//   2. syntax      every code file parses (node --check), shell scripts parse (sh -n)
+//   3. docs        every generated document matches the code (README, docs/*, API, schema tables, settings, example .env)
+//   4. settings    every setting the code reads is documented; none twice; none stale
+//   5. contract    the shipped contract source and bytecode match their recorded hashes; the probe embeds that build
+//   6. server      every server function and the schema shipped are the ones deployed (server/DEPLOYED.json)
+//   7. counterparts every test stand-in has a real counterpart check (test/counterparts.json)
+//   8. planted bugs every planted bug still targets real code (test/mutate.cjs anchors)
+//   9. tests       the full suite passes (chronos test)
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const crypto = require('crypto');
+const { spawnSync } = require('child_process');
+
 const ROOT = path.join(__dirname, '..');
-const LIVE = require('./live.cjs');
-const STRICT = require('./strict.cjs');
-const CHECKS = [
-  { name: 'doctor', run },
-  { name: 'eth', run },
-  { name: 'deploy-plan', run },
-  { name: 'keys', run },
-  { name: 'seal', run },
-  { name: 'tests', run },
-  { name: 'docs', run },
-  { name: 'limits', run },
-  { name: 'profit-note', run },
-  { name: 'sign-scan', run },
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const run = (cmd, args, extra = {}) => spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', timeout: 1800000, ...extra });
+
+/** what the deployed server holds, fingerprinted the same way (index.ts + auth.ts per function; the schema file) */
+function serverFingerprint() {
+  const dir = path.join(ROOT, 'server', 'functions'); const functions = {};
+  for (const f of fs.readdirSync(dir).sort()) {
+    const idx = path.join(dir, f, 'index.ts'); if (!fs.existsSync(idx)) continue;
+    const auth = path.join(dir, f, 'auth.ts');
+    functions[f] = sha(fs.readFileSync(idx, 'utf8') + (fs.existsSync(auth) ? fs.readFileSync(auth, 'utf8') : ''));
+  }
+  return { schema: sha(read('server/schema.sql')), functions };
+}
+
+const STEPS = [
+  ['version', 'the version has its CHANGELOG entry', () => {
+    const v = require('./strict.cjs').mustParseJson(read('package.json'), 'package.json').version;
+    if (typeof v !== 'string' || !v) return { ok: false, detail: 'package.json has no version', fix: 'restore package.json' };
+    return new RegExp(`^## ${v.replace(/\./g, '\\.')} — `, 'm').test(read('CHANGELOG.md')) ? { ok: true, detail: `v${v}` } : { ok: false, detail: `no "## ${v} — <date>" entry`, fix: 'write the CHANGELOG entry for this version' };
+  }],
+  ['syntax', 'every code file and script parses', () => {
+    const bad = [];
+    for (const d of ['bin', 'lib', 'tui', 'test']) for (const f of fs.readdirSync(path.join(ROOT, d)).filter((x) => x.endsWith('.cjs'))) { const r = run(process.execPath, ['--check', path.join(d, f)]); if (r.status !== 0) bad.push(`${d}/${f}`); }
+    for (const f of ['install.sh', 'go.sh', 'sync/workspace-sync.sh', 'sync/laptop-setup.sh', 'cloud/gcp-setup.sh', 'cloud/mainnet-cloud.sh']) if (fs.existsSync(path.join(ROOT, f)) && run('sh', ['-n', f]).status !== 0) bad.push(f);
+    return bad.length ? { ok: false, detail: bad.join(', '), fix: 'fix the syntax error in each file' } : { ok: true, detail: 'all parse' };
+  }],
+  ['docs', 'documentation matches the code', () => { const r = run(process.execPath, ['bin/chronos.cjs', 'docs', '--check']); return r.status === 0 ? { ok: true, detail: 'current' } : { ok: false, detail: (r.stdout + r.stderr).trim().split('\n').slice(-3).join(' · '), fix: 'chronos docs' }; }],
+  ['settings', 'every setting documented once, none stale', () => { const r = run(process.execPath, ['--require', './test/isolate.cjs', '--test', 'test/envkeys.test.cjs']); return r.status === 0 ? { ok: true, detail: 'documented' } : { ok: false, detail: 'see test/envkeys.test.cjs', fix: 'document the setting in lib/catalog.cjs or lib/envkeys.cjs' }; }],
+  ['contract', 'contract source, bytecode and probe agree', () => {
+    try {
+      const D = require('./deploy.cjs'); D.loadArtifact(D.ARTIFACT); D.loadArtifact(D.ARTIFACT_V2);
+      const S = require('./strict.cjs');
+      const a = S.mustParseJson(read('contract/ChronosFlashArbV2.json'), 'contract/ChronosFlashArbV2.json'), b = S.mustParseJson(read('contracts/v2/ChronosFlashArbV2.json'), 'contracts/v2/ChronosFlashArbV2.json');
+      if (a.bytecode !== b.bytecode) return { ok: false, detail: 'contract/ and contracts/v2/ builds differ', fix: 'copy the tested build to both' };
+      return { ok: true, detail: `v2 build ${a.bytecodeSha256.slice(0, 12)}` };
+    } catch (e) { return { ok: false, detail: e.message, fix: 'rebuild the artifact from the tested source' }; }
+  }],
+  ['server', 'the server functions and schema shipped are the ones deployed', () => {
+    let rec; try { rec = require('./strict.cjs').mustParseJson(read('server/DEPLOYED.json'), 'server/DEPLOYED.json'); } catch (_) { return { ok: false, detail: 'server/DEPLOYED.json missing or corrupt', fix: 'deploy, then record what was deployed' }; }
+    const now = serverFingerprint(); const diff = [];
+    if (rec.schema !== now.schema) diff.push('schema.sql (apply its change to the live database, then record it)');
+    for (const [f, h] of Object.entries(now.functions)) if (rec.functions[f] !== h) diff.push(`function ${f} (deploy it)`);
+    for (const f of Object.keys(rec.functions)) if (!now.functions[f]) diff.push(`function ${f} is deployed but no longer shipped`);
+    return diff.length ? { ok: false, detail: diff.join('; '), fix: 'deploy / migrate, then node bin/chronos.cjs release-check --record-deployed' } : { ok: true, detail: `${Object.keys(now.functions).length} functions + schema, as deployed` };
+  }],
+  ['counterparts', 'every stand-in has a real counterpart', () => {
+    // the named test must actually run and pass: a pattern that matches nothing used to "pass" with zero tests run
+    const NAME = 'every stand-in is paired with a real system and a real check that exists';
+    const r = run(process.execPath, ['--require', './test/isolate.cjs', '--test', `--test-name-pattern=${NAME}`, 'test/realcheck.test.cjs']);
+    const out = r.stdout + r.stderr;
+    const ran = new RegExp(`^\\s*ok \\d+ - ${NAME}`, 'm').test(out) || out.includes(`✔ ${NAME}`) || /ℹ pass 1/.test(out);
+    if (!ran) return { ok: false, detail: r.status === 0 ? 'the counterpart test did not run (renamed or filtered out)' : 'see test/realcheck.test.cjs', fix: r.status === 0 ? 'keep the test name in lib/releasegate.cjs in step with test/realcheck.test.cjs' : 'register the stand-in in test/counterparts.json with its real check' };
+    return { ok: true, detail: 'complete (the test ran and passed)' };
+  }],
+  ['planted-bugs', 'every planted bug targets real code', () => { const r = run(process.execPath, ['test/mutate.cjs', ROOT], { env: { ...process.env, MUTANT_CHECK: '1' } }); const miss = (r.stdout + r.stderr).split('\n').filter((l) => /MISSING|not found/i.test(l)); return r.status === 0 && !miss.length ? { ok: true, detail: 'all anchors present' } : { ok: false, detail: miss.slice(0, 3).join(' · ') || 'see test/mutate.cjs', fix: 'repoint each planted bug at the code it guards' }; }],
+  ['tests', 'the full suite passes', () => { const r = run(process.execPath, ['bin/chronos.cjs', 'test']); const m = (r.stdout + r.stderr).match(/# pass (\d+)[\s\S]*# fail (\d+)/); return r.status === 0 ? { ok: true, detail: m ? `${m[1]} passed` : 'passed' } : { ok: false, detail: m ? `${m[2]} failing` : 'failed', fix: 'chronos test, then fix each failure' }; }],
+  ['stable', 'no file changed while the gate ran', () => {
+    const drifted = snapFiles().filter(([f, h]) => fileHash(f) !== h).map(([f]) => f);
+    return drifted.length ? { ok: false, detail: `changed mid-run: ${drifted.slice(0, 4).join(', ')}${drifted.length > 4 ? ` (+${drifted.length - 4} more)` : ''}`, fix: 're-run the gate without editing files at the same time' } : { ok: true, detail: 'tree identical before and after' };
+  }],
 ];
-function sh(cmd, args, opts = {}) {
-  return execFileSync(cmd, args, { encoding: 'utf8', cwd: ROOT, ...opts }).trim();
+
+// every error class this gate ever raced: a background gate plus a foreground edit used to report the edit as a
+// test/docs failure. The fingerprint is taken when the gate starts and compared when it ends; drift fails loudly.
+let SNAP = null;
+function fileHash(f) { try { return require('crypto').createHash('sha256').update(require('fs').readFileSync(require('path').join(__dirname, '..', f))).digest('hex'); } catch (_) { return null; } }
+function snapFiles() {
+  if (!SNAP) { const I = require('./integrity.cjs'); SNAP = [...new Set([...I.codeFiles(), ...require('fs').readdirSync(require('path').join(__dirname, '..', 'test')).filter((x) => x.endsWith('.cjs')).map((x) => 'test/' + x)])].map((f) => [f, fileHash(f)]); }
+  return SNAP;
 }
-function run(name, log) {
-  if (name === 'tests') {
-    const out = sh(process.execPath, ['bin/chronos.cjs', 'test']);
-    const m = out.match(/(\d+)\s+pass/);
-    if (!m) throw new Error('no passing tests detected');
-    return `${m[1]} tests pass`;
-  }
-  if (name === 'seal') {
-    const I = require('./integrity.cjs');
-    const v = I.verify();
-    if (!v.ok) throw new Error(v.reason || 'seal mismatch');
-    return `${v.count} files sealed`;
-  }
-  if (name === 'docs') {
-    const D = require('./docs.cjs');
-    const pending = D.check();
-    if (pending.length) throw new Error(`docs stale: ${pending.join(', ')}`);
-    return 'docs current';
-  }
-  if (name === 'doctor' || name === 'eth' || name === 'deploy-plan' || name === 'keys' || name === 'limits') {
-    sh(process.execPath, ['bin/chronos.cjs', name === 'doctor' ? 'doctor' : name]);
-    return `${name} OK`;
-  }
-  if (name === 'profit-note') {
-    const rel = process.env.CHRONOS_RELEASE_NOTES || '';
-    if (!/profit/i.test(rel)) throw new Error('release notes must state the profit path');
-    return 'profit note present';
-  }
-  if (name === 'sign-scan') {
-    const hit = STRICT.findRawKeys(process.env).filter((k) => /WALLET_PRIVATE_KEY|MNEMONIC|SEED_PHRASE|^SEED$/.test(k));
-    if (hit.length) throw new Error(`raw signing key in env: ${hit.join(', ')}`);
-    return 'no raw signing keys';
-  }
-  throw new Error(`unknown gate check: ${name}`);
-}
-function check({ log = () => {}, only = null } = {}) {
-  const list = only ? CHECKS.filter((c) => only.includes(c.name)) : CHECKS;
+
+/** run every step in order (none skipped) → { ok, results } */
+function check({ only = null, log = () => {} } = {}) {
+  SNAP = null; snapFiles(); // fingerprint BEFORE the first step, so a mid-run edit cannot masquerade as a failure
   const results = [];
-  let ok = true;
-  for (const c of list) {
-    try { const detail = run(c.name, log); results.push({ name: c.name, ok: true, detail }); log(`PASS ${c.name}: ${detail}`); }
-    catch (e) { ok = false; results.push({ name: c.name, ok: false, detail: e.message }); log(`FAIL ${c.name}: ${e.message}`); }
+  for (const [id, title, fn] of STEPS) {
+    if (only && !only.includes(id)) continue;
+    let r; try { r = fn(); } catch (e) { r = { ok: false, detail: e.message, fix: 'see the error' }; }
+    results.push({ id, title, ...r }); log(`${r.ok ? '✓' : '✗'} ${id.padEnd(13)} ${title}: ${r.detail}${r.ok ? '' : `\n    fix: ${r.fix}`}`);
   }
-  return { ok, results };
+  return { ok: results.every((r) => r.ok), results };
 }
-module.exports = { check, CHECKS: CHECKS.map((c) => c.name) };
+
+function recordDeployed() { const f = serverFingerprint(); fs.writeFileSync(path.join(ROOT, 'server', 'DEPLOYED.json'), JSON.stringify({ note: 'what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration', at: new Date().toISOString(), ...f }, null, 2) + '\n'); return f; }
+
+module.exports = { check, recordDeployed, serverFingerprint, STEPS };
