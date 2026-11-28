@@ -4,7 +4,7 @@
 //   r_t   = ln(p_t / p_{t-1})                                  one-scan log return
 //   μ, σ² = exponentially weighted mean and variance of r      (half-life H scans; default 20)
 //   n_eff = (Σw)² / Σw²                                         effective sample size of those weights
-//   t     = μ / (σ / √n_eff)                                     drift t-statistic
+//   t     = μ / (σ / √n_eff)                                    drift t-statistic
 //   direction = rising if t ≥ 2, falling if t ≤ −2, flat otherwise; confidence = 1 − 2·Φ(−|t|)
 //   ê     = μ · k                                               expected move over the next k scans (bps), if the drift holds
 // Plus, per pair with two or more pools, the cross-pool spread's z-score against its own history: a spread far above
@@ -55,7 +55,7 @@ class Direction {
       const s = this.series.get(x.key) || { pair: x.pair, ps: [] }; s.ps.push(x.p); if (s.ps.length > MAX_POINTS) s.ps.shift(); s.pair = x.pair; this.series.set(x.key, s);
     }
     for (const x of I.spreads || []) {
-      const k = (x.pair || []).join('|'); const s = this.spreads.get(k) || []; s.push(x.bps); if (s.length > MAX_POINTS) s.ps.shift(); this.spreads.set(k, s);
+      const k = (x.pair || []).join('|'); const s = this.spreads.get(k) || []; s.push(x.bps); if (s.length > MAX_POINTS) s.shift(); this.spreads.set(k, s);
     }
     return true;
   }
