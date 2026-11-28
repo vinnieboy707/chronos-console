@@ -23,7 +23,7 @@ LOCAL=$(ls -t /sdcard/Download/chronos-console*.tgz "$HOME"/storage/downloads/ch
 # the device helper: from your installed copy, else from the archive in Downloads (first device: nothing is published
 # yet), else from the newest published release
 if [ -f "$WS/chronos-console/lib/device.cjs" ]; then cp "$WS/chronos-console/lib/device.cjs" "$DEV"
-elif [ -n "$LOCAL" ] && tar -xzOf "$LOCAL" chronos-console*.tgz 2>/dev/null; then :
+elif [ -n "$LOCAL" ] && tar -xzOf "$LOCAL" chronos-console/lib/device.cjs > "$DEV" 2>/dev/null && [ -s "$DEV" ]; then :
 else curl -fsSL --retry 3 -o "$DEV" "$BASE?f=device.cjs" || { echo "  nothing is published yet and no chronos-console*.tgz is in Downloads: put it there and run this again."; exit 1; }; fi
 D() { CHRONOS_RELEASE_BASE="$BASE" node "$DEV" "$@"; }
 NAME="${CHRONOS_DEVICE_NAME:-$(uname -n 2>/dev/null || echo device)}"
