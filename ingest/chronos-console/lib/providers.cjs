@@ -59,6 +59,7 @@ const P = {
     getLogs: { maxResults: 10000, maxSeconds: 10, maxBlocks: null },
     batchMax: null,
     methods: { debug_traceCall: true, trace: false, archive: true, eth_getBlockReceipts: true },
+    // trace_* NOT verified for Arbitrum in Infura's Arbitrum method index (Ethereum trace docs list 300 credits but do not establish Arbitrum support): treated as unavailable here.
     onLimit: 'HTTP 402 when the daily credit quota is spent (service halted until 00:00 UTC reset, websockets severed); HTTP 429 for throughput/key limits (not charged). Honour Retry-After when present.',
     failover: 'Infura\'s own failover is on Growth/Custom plans only (mainnet)',
   },
@@ -74,11 +75,15 @@ const P = {
       pro: { perSec: 600, perMonth: Infinity, wsMsgPerSec: 250, wsConns: 200, wsLogs: true, batchMax: null, getLogsBlocks: null, debug: true, archive: true, burst: true },
       custom: { perSec: 600, perMonth: Infinity, wsMsgPerSec: Infinity, wsConns: Infinity, wsLogs: true, batchMax: null, getLogsBlocks: null, debug: true, archive: true, burst: true },
     },
+    // Arbitrum matrix: served ✓ eth_getBlockReceipts, eth_feeHistory, eth_getProof, eth_createAccessList, debug_traceCall,
+    // txpool_status, eth_getLogs, JSON-RPC batch, archive · unavailable ✗ trace_block, trace_filter, trace_transaction
     methods: { debug_traceCall: true, trace: false, archive: true, eth_getBlockReceipts: true, txpool_status: true },
     onLimit: 'HTTP 429 with Retry-After: 1 and {"error":"Rate limited"}; refused requests are not queued or billed; free keys stop at 250,000 a month',
     wsIdleCloseMin: 30,
   },
+  // Alchemy (https://www.alchemy.com/docs/reference/pricing-plans + /throughput, ingested 2026-11-27): Free 30M CU/month, 300 CU/s over 10 s window (~15 req/s); WS 100 conns Free / 2000 paid. No per-method CU table verified for Arbitrum here, so no pacing is invented (planOf stays null: burst mode excludes it as billing-unknown unless CHRONOS_BURST_NODES=all). Keys confidential per Terms.
   alchemy: { name: 'Alchemy', host: (h) => /\.g\.alchemy\.com$/.test(h) },
+  // QuickNode (https://quicknode.com/pricing + /api-credits/arb, ingested 2026-11-27): Arbitrum ~20 credits/call; trial 15/s, Build 50/s, Accelerate 125/s, Scale 250/s, Business 500/s. 429: exponential backoff + Retry-After. Endpoint URLs are credentials. No pacing invented (planOf stays null) for the same reason as Alchemy.
   quicknode: { name: 'QuickNode', host: (h) => /\.quiknode\.pro$/.test(h) },
   chainstack: {
     name: 'Chainstack', planKey: 'CHAINSTACK_PLAN', host: (h) => /\.core\.chainstack\.com$/.test(h), metered: 'requests',
@@ -92,12 +97,14 @@ const P = {
   },
   ankr: {
     name: 'Ankr', planKey: 'ANKR_PLAN', host: (h) => h === 'rpc.ankr.com', metered: 'requests', noWssBelow: 'premium',
+    // 1,800 requests a minute = 30 a second; freemium: 200M API credits a month at 200 per EVM call = 1,000,000 calls
     plans: { public: { perSec: 30, perMonth: Infinity, batchMax: 10, getLogsBlocks: 1000, ws: false }, freemium: { perSec: 30, perMonth: 1000000, batchMax: 100, getLogsBlocks: 3000, ws: false }, premium: { perSec: 1500, perMonth: Infinity, batchMax: 1000, getLogsBlocks: 10000, ws: true } },
     freePlan: 'public', onLimit: 'requests above about 1,800 a minute (public, freemium) may be refused; websocket only on premium',
   },
   getblock: {
     name: 'GetBlock', planKey: 'GETBLOCK_PLAN', host: (h) => /(^|\.)getblock\.io$/.test(h), metered: 'cu',
     http: 'https://shared.us-east-1.getblock.io/<TOKEN>/', wss: 'wss://shared.us-east-1.getblock.io/<TOKEN>/',
+    // CU = chain multiplier (Arbitrum 20) × method multiplier (1 for eth_call, eth_blockNumber, receipts) × archive (2)
     cuPerCall: 20, cuPerCallArchive: 40,
     plans: {
       free: { perDay: 50000, perSec: 20 }, starter: { perDay: 90e6 / 31, perSec: 250 }, growth: { perDay: 185e6 / 31, perSec: 300 },
@@ -110,28 +117,37 @@ const P = {
   public: { name: 'Arbitrum public RPC', host: (h) => /(^|\.)arbitrum\.io$/.test(h), noWss: true, note: 'rate-limited, no websocket, no txpool (docs.arbitrum.io)' },
 };
 
+/** which provider a url belongs to: { id, name } (id 'other' when unknown; never the url) */
 function identify(url) {
   let h; try { h = new URL(String(url || '').replace(/^wss:/, 'https:').replace(/^ws:/, 'http:')).hostname; } catch (_) { return { id: 'none', name: 'not a url' }; }
   for (const [id, p] of Object.entries(P)) if (p.host(h)) return { id, name: p.name };
   return { id: 'other', name: h.replace(/^([^.]+\.)?(?=[^.]+\.[^.]+$)/, '') };
 }
 
+/** the plan you set for that provider (INFURA_PLAN / SWIFTNODES_PLAN), else free */
 function planOf(id, get = () => undefined) {
   const p = P[id]; if (!p || !p.plans) return null;
   const v = String(get(p.planKey) || '').trim().toLowerCase();
   return p.plans[v] ? v : (p.freePlan || 'free');
 }
 
+/** facts for one url: provider, plan, limits; unknown providers get null limits (nothing is assumed) */
 function profile(url, get) {
   const who = identify(url); const p = P[who.id] || {}; const plan = planOf(who.id, get);
   return { ...who, plan, limits: plan ? p.plans[plan] : null, metered: p.metered || null, onLimit: p.onLimit || null, methods: p.methods || null };
 }
 
+/**
+ * Shortest scan interval (seconds) that keeps one url's daily use inside its plan, for a scan that makes `requests`
+ * node requests (mostly eth_call through Multicall3). null when the provider publishes no limit we know.
+ */
 function minScanInterval(url, get, usage) {
+  // usage: a number of requests, or a measured { posts, calls, credits } (chain.meter): what the provider really bills
   const u = typeof usage === 'object' && usage ? usage : { calls: usage };
   const requests = f0(u.posts) || f0(u.calls);
   const f = profile(url, get); if (!f.limits || !(requests > 0)) return null;
   if (f.id === 'getblock') {
+    // every call is billed (a batch is counted call by call: GetBlock does not say a batch is cheaper)
     const cu = f0(u.calls || u.posts) * (/archive/i.test(url) ? P.getblock.cuPerCallArchive : P.getblock.cuPerCall);
     const byDay = Number.isFinite(f.limits.perDay) ? (86400 * cu) / (f.limits.perDay * HEADROOM) : 0;
     const bySec = Number.isFinite(f.limits.perSec) ? f0(u.calls || u.posts) / (f.limits.perSec * HEADROOM) : 0;
@@ -140,7 +156,7 @@ function minScanInterval(url, get, usage) {
   if (f.id === 'infura') {
     const credits = f0(u.credits) || f0(u.calls) * P.infura.cost.eth_call;
     const byDay = (86400 * credits) / (f.limits.perDay * HEADROOM);
-    const bySec = credits / (f.limits.perSec * HEADROOM);
+    const bySec = credits / (f.limits.perSec * HEADROOM); // a scan's requests, spread at the per-second rate
     return Math.ceil(Math.max(byDay, bySec, 0));
   }
   if (['swiftnodes', 'drpc', 'ankr', 'chainstack'].includes(f.id)) {
@@ -152,9 +168,17 @@ function minScanInterval(url, get, usage) {
   return null;
 }
 
+/** largest JSON-RPC batch the plan accepts (ethers batches calls made together; its default is 100) */
 function batchMax(url, get) { const f = profile(url, get); return f.limits && f.limits.batchMax ? f.limits.batchMax : null; }
+
+/** largest eth_getLogs block range the plan accepts (null = no published block cap) */
 function logsMaxBlocks(url, get) { const f = profile(url, get); return f.limits && f.limits.getLogsBlocks ? f.limits.getLogsBlocks : null; }
 
+/**
+ * Should the live block feed use this websocket, and may it stream Swap logs on it?
+ * → { use, logs, why }. Cost is per block on Arbitrum (~345,600 a day), so a metered plan is checked against its
+ * daily allowance before the feed connects: a feed that spends the key's credits would also stop its HTTP calls.
+ */
 function feedPolicy(url, get) {
   const f = profile(url, get);
   if (f.id === 'public') return { use: false, logs: false, why: 'Arbitrum\'s public RPC has no websocket' };
@@ -180,11 +204,15 @@ function feedPolicy(url, get) {
 const f0 = (n) => (Number.isFinite(n) && n > 0 ? n : 0);
 const fmtM = (n) => (Number.isFinite(n) ? (n / 1e6).toFixed(0) + 'M' : 'unlimited');
 
+/**
+ * Rank node urls for the scanning role (the busiest one): unmetered or unknown first, then the biggest paid plan,
+ * free plans last, the public RPC very last. → [{ key, url, rank, profile }] best first (stable for equal ranks).
+ */
 function rankForScanning(entries, get) {
   const score = (url) => {
     const f = profile(url, get);
     if (f.id === 'public') return 0;
-    if (!f.limits) return 100;
+    if (!f.limits) return 100; // Alchemy, QuickNode, Chainstack, dRPC, your own node: no limit known here
     if (f.id === 'infura') return Math.min(90, 10 + Math.log10(f.limits.perDay) * 5);
     if (f.id === 'getblock') return Number.isFinite(f.limits.perDay) ? Math.min(90, 10 + Math.log10(f.limits.perDay / P.getblock.cuPerCall) * 5) : 100;
     if (['swiftnodes', 'drpc', 'ankr', 'chainstack'].includes(f.id)) return Math.min(90, 10 + Math.log10(Number.isFinite(f.limits.perMonth) ? f.limits.perMonth / 31 : f.limits.perSec * 86400) * 5);
@@ -193,18 +221,24 @@ function rankForScanning(entries, get) {
   return entries.map((e, i) => ({ ...e, i, rank: score(e.url), profile: profile(e.url, get) })).sort((a, b) => b.rank - a.rank || a.i - b.i);
 }
 
+/** recognise a provider's "limit reached" answer (so it is paced, not treated as a dead node) */
 function isLimitError(msg) { return /\b429\b|\b402\b|payment required|rate.?limit|too many requests|-32005|request rate exceeded|daily request count exceeded|monthly.*(exceeded|cap)|credits? (limit|exceeded)|compute units.*(exceeded|limit)|throughput/i.test(String(msg || '')); }
 
 const SCAN_NODE_KEYS = ['ARB_RPC_URL', 'ARBITRUM_RPC_URL', 'RPC_URL', 'ALCHEMY_RPC_URL', 'ARB_RPC_URL_2', 'ARB_RPC_URL_3', 'ARB_RPC_URL_4', 'ARB_RPC_URL_5', 'DRPC_ARB_URL', 'ANKR_ARB_URL', 'CHAINSTACK_ARB_URL', 'GETBLOCK_ARB_URL'];
+// a bare provider API key is a node too: its documented Arbitrum One endpoint
 const KEY_URLS = {
   ALCHEMY_API_KEY: (k) => `https://arb-mainnet.g.alchemy.com/v2/${k}`,
   INFURA_API_KEY: (k) => `https://arbitrum-mainnet.infura.io/v3/${k}`,
   SWIFTNODES_API_KEY: (k) => `https://rpc.swiftnodes.io/rpc/arbitrum?key=${encodeURIComponent(k)}`,
+  // GetBlock's API key is the access token of your Arbitrum One endpoint, in the path, at the region you picked
   GETBLOCK_API_KEY: (k, get = () => undefined) => `https://shared.${getblockRegion(get)}.getblock.io/${encodeURIComponent(k)}/`,
 };
 const GETBLOCK_REGIONS = ['us-east-1', 'eu-central-1', 'ap-southeast-1'];
+/** GETBLOCK_REGION (where you created the endpoint), default us-east-1 (New York) */
 function getblockRegion(get) { const r = String(get('GETBLOCK_REGION') || '').trim().toLowerCase(); return GETBLOCK_REGIONS.includes(r) ? r : 'us-east-1'; }
+// keyless public endpoints you can switch on (CHRONOS_PUBLIC_NODES=on): extra failover, each paced inside its free plan
 const PUBLIC_NODES = { DRPC_PUBLIC: 'https://arbitrum.drpc.org' };
+/** every https Arbitrum node you set (urls, then bare API keys), one entry per distinct url, in .env priority order */
 function nodeEntries(get) {
   const seen = new Set();
   const all = [...SCAN_NODE_KEYS.map((key) => ({ key, url: get(key) })), ...Object.entries(KEY_URLS).map(([key, f]) => ({ key, url: /^[A-Za-z0-9_-]{8,128}$/.test(String(get(key) || '')) ? f(get(key), get) : null })),
@@ -212,20 +246,22 @@ function nodeEntries(get) {
   return all.filter((e) => /^https:\/\//.test(e.url || '') && !seen.has(e.url) && seen.add(e.url));
 }
 
+/** the provider's websocket url for an https Arbitrum url, or null when the provider has none (the public RPC) */
 function wssFromRpc(url) {
   let u; try { u = new URL(String(url || '')); } catch (_) { return null; }
   if (u.protocol !== 'https:') return null;
   const h = u.hostname;
-  if (/(^|\.)arbitrum\.io$/.test(h)) return null;
+  if (/(^|\.)arbitrum\.io$/.test(h)) return null; // the public RPC: no websocket (docs.arbitrum.io)
   if (/\.g\.alchemy\.com$/.test(h)) return 'wss://' + h + u.pathname + u.search;
   if (/\.infura\.io$/.test(h)) return u.pathname.startsWith('/v3/') ? 'wss://' + h + '/ws' + u.pathname : null;
   if (/\.quiknode\.pro$/.test(h) || /\.core\.chainstack\.com$/.test(h)) return 'wss://' + h + u.pathname + u.search;
   if (h === 'lb.drpc.org' && u.pathname === '/ogrpc') return 'wss://' + h + '/ogws' + u.search;
   if (h === 'rpc.swiftnodes.io' && /^\/rpc\/arbitrum\/?$/.test(u.pathname)) return 'wss://' + h + '/ws/arbitrum' + u.search;
-  if (/^shared\.[a-z0-9-]+\.getblock\.io$/.test(h)) return 'wss://' + h + u.pathname;
+  if (/^shared\.[a-z0-9-]+\.getblock\.io$/.test(h)) return 'wss://' + h + u.pathname; // same access token (docs.getblock.io)
   return null;
 }
 
+/** lines for `chronos nodes` and the System tab */
 function lines(entries, get, requestsPerScan = null) {
   const out = [];
   for (const e of entries) {
