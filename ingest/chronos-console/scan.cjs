@@ -31,7 +31,7 @@ const fmt = (n, d = 2) => (n === null || n === undefined ? 'n/a' : Number(n).toF
   // "screened" is what survived the screen, not what was quoted: every enumerated route gets real quotes, and a
   // route losing most of its size at the screen size is benched as a drained pool. Say both, so 0 survivors next to
   // hundreds of quotes is never read as "nothing was quoted".
-  console.log(`routes: ${res.routesEnumerated} enumerated, ${res.routesScreened} survived the screen, ${res.routesDead || 0} drained pools benched | rpc quotes: ${deps.counter.n} (${deps.counter.fail} failed) | ${res.tookMs} ms\n`);
+  console.log(`routes: ${res.routesEnumerated} enumerated, ${res.routesScreened} survived the screen, ${res.routesDead || 0} drained pools benched, ${res.optimised} optimised | rpc quotes: ${deps.counter.n} (${deps.counter.fail} failed) | ${res.tookMs} ms\n`);
   console.log('RANK  ROUTE                                         SIZE$     GROSS$   FLASH$    GAS$      NET$   IMPACT  VERDICT');
   res.candidates.slice(0, 15).forEach((c, i) => {
     const route = `${c.borrowSymbol}->${c.otherSymbol} ${c.buyOn.split(':').slice(0, 2).join(':')} -> ${c.sellOn.split(':').slice(0, 2).join(':')}`;
