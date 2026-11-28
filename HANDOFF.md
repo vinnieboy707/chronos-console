@@ -252,3 +252,19 @@ nothing to add, just do not set them to off.
   No assertions weakened. Resealed + verified (155 files).
 - Still blocked: Dromos executable flip needs owner YES for
   setFactory/setRouter on-chain; Ramses router hunt; top-7 census adds post-flip.
+
+## Dromos target verified + version gap 2026-11-28
+
+- Phone pasted verify-real: 22 pass / 2 fail (executor key-agent locked after
+  restart: `chronos executor unlock`; Base liquidations Etherscan-Free blocked).
+  Contract v2 confirmed on phone; owner 0xbdf5cC…; engine running.
+- Cloud read-back (Alchemy) on 0x31837899Aa8e17a5EF802A17e86149216545D076:
+  owner yours, Aave pool + Balancer vault wired, MAX_LEGS 5 (v2.2+ — correct
+  target). Dromos router + factory both **false** → signatures not on-chain yet.
+  Signing sheet now names the concrete TO.
+- Version gap: phone runs release v2.9.19; cloud has 2.9.21 + daemon pacer +
+  policy matrix (unshipped — needs release packaging before `chronos update`
+  picks it up). Phone tuning (small-trades: floor $0.05, ladder from $25)
+  differs from cloud proof-scan params — flip proof must use phone's floor.
+- Executor path still open: KMS/cloud-engine setup pending; phone key agent
+  locked. Either unlocks live sends after shadow wins.
