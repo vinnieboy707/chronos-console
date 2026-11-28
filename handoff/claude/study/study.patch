@@ -1,0 +1,1575 @@
+--- /dev/null
++++ b/lib/study.cjs
+@@ -0,0 +1,494 @@
++'use strict';
++// chronos study (2.9.19 cell K): a read-only historical study of the arbitrage that landed on Arbitrum One, through
++// Etherscan API V2 with your ETHERSCAN_API_KEY (the free plan is enough). It answers one go/no-go question: what share
++// of the winning arbitrage could we reach with the pools in our own venues.json?
++// Method: each history day is cut into N equal block strata and one random window of W blocks is drawn in each
++// (seeded, so --resume draws the same windows). In each window every swap log of every venue family in
++// research.SWAPS is read (1,000 a page; a full page is split in two until none is full); a transaction that touched
++// two or more pools is a candidate; its receipt is classified by research.analyze; the arbitrages then get their
++// transaction (tip, calldata), their block's base fee (once per block) and their pools' factory() (once per pool,
++// cached on disk). Each day file is written after every window, so a stop loses nothing.
++// Prices: Etherscan's eth_call answers only at the latest block (docs.etherscan.io/api-reference/endpoint/ethcall,
++// read 2026-11-28), so an Aave oracle price AT a past block cannot be read with eth_call. Instead the Aave oracle's own
++// source for the token is found with eth_call now, and its price at each block is read from that Chainlink feed's
++// AnswerUpdated logs (the round Aave's oracle would have returned then). A token whose Aave source is not such a feed,
++// or whose feed does not match Aave's price now, is "unpriced": its rows carry no USD value. No price is ever assumed.
++// Nothing is signed or sent: only GET requests to api.etherscan.io.
++const fs = require('fs');
++const path = require('path');
++const { ethers } = require('ethers');
++const R = require('./research.cjs');
++const L = require('./liquidations.cjs');
++const { redact } = require('./safety.cjs');
++
++// Etherscan's documented limits (https://docs.etherscan.io/resources/rate-limits, fetched 2026-11-28): Free plan
++// 3 calls a second, up to 100,000 calls a day, blocked at the cap (no overage on Free). Arbitrum One (42161) is
++// "Free Tier Available" on https://docs.etherscan.io/supported-chains (fetched 2026-11-28).
++const DOCS = { perSecond: 3, dailyCap: 100000, fetched: '2026-11-28', rateUrl: 'https://docs.etherscan.io/resources/rate-limits', chainsUrl: 'https://docs.etherscan.io/supported-chains' };
++const DEFAULTS = { days: 30, windows: 24, windowBlocks: 240, budget: Math.min(20000, Math.floor(DOCS.dailyCap * 0.2)), gapMs: 350, timeoutMs: 20000 };
++const CALLS_PER_DAY = 3200; // the research cell's estimate for 24 windows of 240 blocks
++const GATE = { reachablePerDay: 50, medianNetUsd: 0.10 };
++const AAVE_POOL = '0x794a61358D6845594F94dc1DB02A252b5b4814aD';
++const BALANCER_VAULT = '0xba12222222228d8ba445958a75a0704d566bf2c8';
++const MORPHO = '0x6c247b1f6182318877311737bac0844baa518f5e';
++const WETH = R.WETH;
++const ANSWER_UPDATED = ethers.id('AnswerUpdated(int256,uint256,uint256)');
++const FEED_LOOKBACK = 345600; // one day of Arbitrum blocks: Chainlink feeds update at least once a day (heartbeat)
++const SOURCE_TX = '0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f';
++const IF = new ethers.Interface([
++  'function factory() view returns (address)', 'function ADDRESSES_PROVIDER() view returns (address)', 'function getPriceOracle() view returns (address)',
++  'function getSourceOfAsset(address) view returns (address)', 'function getAssetPrice(address) view returns (uint256)', 'function decimals() view returns (uint8)',
++  'function aggregator() view returns (address)', 'function ASSET_TO_USD_AGGREGATOR() view returns (address)', 'function getPriceCap() view returns (int256)', 'function latestAnswer() view returns (int256)',
++]);
++const realSleep = (ms) => new Promise((r) => setTimeout(r, ms));
++const hexN = (h) => (h === null || h === undefined ? null : Number(BigInt(h)));
++const med = (xs) => { const s = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
++const scrub = (s) => redact(String(s == null ? '' : s).replace(/apikey=[^&\s]*/gi, 'apikey=[redacted]'));
++
++// ---- stops: every limit or refusal ends the run cleanly, with its fix ----
++const FIX = {
++  plan: `Etherscan says your key's plan does not cover Arbitrum One. Its docs (${DOCS.chainsUrl}, read ${DOCS.fetched}) list Arbitrum One as "Free Tier Available", so check the key is an Etherscan key (not Arbiscan's old one): chronos set ETHERSCAN_API_KEY. If Etherscan moved Arbitrum to paid plans, a Lite plan covers it. Progress is saved: chronos study --resume`,
++  daily: `Etherscan's daily cap for your key is used up (Free: ${DOCS.dailyCap.toLocaleString('en-US')} calls a day, ${DOCS.rateUrl}). It resets at 00:00 UTC; then: chronos study --resume`,
++  rate: 'Etherscan refused for going over 3 calls a second twice in a row: another program is probably using the same key. Stop it (or wait a minute), then: chronos study --resume',
++  key: 'Etherscan rejected the key: chronos set ETHERSCAN_API_KEY (a new key can take a few minutes to start working), then chronos study --resume',
++  network: 'Etherscan did not answer (twice). Check this phone\'s connection, then: chronos study --resume',
++  budget: 'Today\'s study budget is spent. Tomorrow (UTC): chronos study --resume; or allow more today with --budget N (at most the documented daily cap)',
++  other: 'Run chronos study --resume; if the same message comes back, run chronos assist',
++};
++class Stop extends Error { constructor(kind, message, fix = FIX[kind] || FIX.other) { super(scrub(message)); this.kind = kind; this.fix = fix; } }
++/** an Etherscan message → the stop it means (null when it is not a limit or refusal) */
++function classify(text) {
++  const t = String(text || '');
++  if (/Free API access is not supported/i.test(t)) return new Stop('plan', 'Etherscan: Free API access is not supported for this chain');
++  if (/daily|per day|Community Free API limit/i.test(t)) return new Stop('daily', 'Etherscan: daily limit reached');
++  if (/rate limit|calls per sec|max calls/i.test(t)) return new Stop('rate', 'Etherscan: rate limit reached');
++  if (/invalid api key|missing\/invalid api key|invalid api key attempts/i.test(t)) return new Stop('key', 'Etherscan: invalid API key');
++  return null;
++}
++
++// ---- the calls budget, per UTC day, kept on disk ----
++class Budget {
++  constructor(file, limit, { today = () => new Date().toISOString().slice(0, 10) } = {}) {
++    this.file = file; this.limit = limit; this.today = today; this.ledger = {};
++    if (file) { try { this.ledger = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { this.ledger = {}; } }
++  }
++  used() { return this.ledger[this.today()] || 0; }
++  left() { return Math.max(0, this.limit - this.used()); }
++  take() {
++    const d = this.today(); const u = this.ledger[d] || 0;
++    if (u >= this.limit) throw new Stop('budget', `today's study budget of ${this.limit.toLocaleString('en-US')} Etherscan calls is spent`);
++    this.ledger[d] = u + 1; if ((u + 1) % 25 === 0) this.save();
++  }
++  save() { if (!this.file) return; try { writeJson(this.file, this.ledger); } catch (_) { /* best effort: the ledger is a guard, not data */ } }
++}
++
++// ---- the Etherscan client: liquidations' EtherscanV2 (its split paging), with a timeout, a budget and stops ----
++class StudyClient extends L.EtherscanV2 {
++  constructor(key, { fetchImpl = fetch, gapMs = DEFAULTS.gapMs, timeoutMs = DEFAULTS.timeoutMs, budget = null, sleep = realSleep, retryMs = 2000 } = {}) {
++    super(key, 42161, { fetchImpl, gapMs });
++    this.timeoutMs = timeoutMs; this.budget = budget; this.sleep = sleep; this.retryMs = retryMs; this.last = 0; this.truncated = 0;
++  }
++  async once(params) {
++    const wait = this.last + this.gapMs - Date.now(); if (this.calls && wait > 0) await this.sleep(wait); // at most one call per gapMs
++    if (this.budget) this.budget.take();
++    this.calls++; this.last = Date.now();
++    const q = new URLSearchParams({ chainid: String(this.chainId) });
++    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null) q.set(k, String(v));
++    q.set('apikey', this.key);
++    const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), this.timeoutMs);
++    try {
++      const r = await this.fetch('https://api.etherscan.io/v2/api?' + q.toString(), { signal: ac.signal, headers: { accept: 'application/json' } });
++      if (r.status === 429) throw new Stop('rate', 'Etherscan HTTP 429 (rate limit)');
++      if (!r.ok) throw Object.assign(new Error(`Etherscan HTTP ${r.status}`), { retry: r.status >= 500 });
++      return await r.json();
++    } catch (e) {
++      if (e instanceof Stop || e.retry !== undefined) throw e;
++      if (ac.signal.aborted) throw Object.assign(new Error(`Etherscan did not answer within ${Math.round(this.timeoutMs / 1000)} s`), { retry: true });
++      throw Object.assign(new Error('Etherscan unreachable: ' + scrub(e.message).slice(0, 80)), { retry: true });
++    } finally { clearTimeout(timer); }
++  }
++  parse(params, j) {
++    const text = [j && typeof j.result === 'string' ? j.result : '', j && j.message, j && j.error && j.error.message].filter(Boolean).join(' ');
++    const stop = classify(text); if (stop) throw stop;
++    if (/server too busy|unexpected err/i.test(text)) throw Object.assign(new Error('Etherscan: ' + text.slice(0, 80)), { retry: true });
++    if (/query timeout/i.test(text)) throw Object.assign(new Error('Etherscan: query timeout'), { queryTimeout: true });
++    if (params.module === 'proxy') {
++      if (j && j.error) throw new Error('Etherscan: ' + scrub(j.error.message).slice(0, 100));
++      if (j && j.jsonrpc && 'result' in j) return j.result; // a hex string, an object, or null (not found)
++      throw new Error('Etherscan: ' + scrub(text || 'no result').slice(0, 100));
++    }
++    if (j && j.status === '1') return j.result;
++    if (j && /no records found|no transactions found/i.test(String(j.message))) return [];
++    throw new Error('Etherscan: ' + scrub(text || 'no result').slice(0, 100));
++  }
++  /** one request: a limit or refusal stops; a timeout, a busy server or a per-second limit is tried once more */
++  async get(params) {
++    for (let attempt = 0; ; attempt++) {
++      try { return this.parse(params, await this.once(params)); }
++      catch (e) {
++        const again = (e instanceof Stop && e.kind === 'rate') || e.retry === true;
++        if (!again) throw e;
++        if (attempt >= 1) throw e instanceof Stop ? e : new Stop('network', e.message);
++        await this.sleep(this.retryMs);
++      }
++    }
++  }
++  /** every log in [from, to]: liquidations' paging (a full page of 1,000 is split), and a query timeout splits too */
++  async logs(address, topic0, from, to, depth = 0) {
++    try {
++      const page = await super.logs(address, topic0, from, to, depth);
++      if (from >= to && page.length >= 1000) this.truncated++; // one block with over 1,000 such logs: noted, not hidden
++      return page;
++    } catch (e) {
++      if (!e.queryTimeout || from >= to || depth > 24) throw e;
++      const mid = Math.floor((from + to) / 2);
++      return [...(await this.logs(address, topic0, from, mid, depth + 1)), ...(await this.logs(address, topic0, mid + 1, to, depth + 1))];
++    }
++  }
++  proxy(action, params = {}) { return this.get({ module: 'proxy', action, ...params }); }
++  callLatest(to, data) { return this.proxy('eth_call', { to, data, tag: 'latest' }); }
++  async blockAt(ts) { return Number(await this.get({ module: 'block', action: 'getblocknobytime', timestamp: String(ts), closest: 'after' })); }
++}
++
++// ---- windows: N strata a day, one seeded random window in each ----
++function hash32(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
++function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
++const seedFor = (day, windows, windowBlocks) => hash32(`chronos-study:${day}:${windows}:${windowBlocks}`);
++function windowsFor({ from, to, windows, windowBlocks, seed }) {
++  const r = rng(seed); const span = to - from + 1; const out = [];
++  for (let i = 0; i < windows; i++) {
++    const s = from + Math.floor((i * span) / windows), e = from + Math.floor(((i + 1) * span) / windows) - 1;
++    const room = Math.max(1, e - s + 1 - windowBlocks + 1);
++    const a = s + Math.floor(r() * room);
++    out.push({ i, from: a, to: Math.min(e, a + windowBlocks - 1) });
++  }
++  return out;
++}
++
++// ---- one transaction: receipt → arbitrage or not; then its tip, calldata, base fee and pools ----
++const normLog = (l) => ({ address: String(l.address).toLowerCase(), topics: (l.topics || []).filter((t) => t), data: l.data || '0x' });
++function toReceipt(r, baseFee = null) {
++  return { status: hexN(r.status), gasUsed: BigInt(r.gasUsed), effectiveGasPrice: BigInt(r.effectiveGasPrice || r.gasPrice || 0), from: r.from, to: r.to, index: hexN(r.transactionIndex), blockNumber: hexN(r.blockNumber), baseFee, logs: (r.logs || []).map(normLog) };
++}
++/** the lender, when the transaction borrowed: Aave, Balancer, Morpho or a V3 pool's flash() (with its receiver) */
++function flashOf(logs) {
++  const t = (x) => ethers.getAddress('0x' + x.slice(26)).toLowerCase();
++  for (const l of logs) {
++    const a = l.address, k = l.topics[0];
++    if (k === R.T.aaveFlash && a === AAVE_POOL.toLowerCase() && l.topics[1]) return { lender: 'aave_v3', receiver: t(l.topics[1]) };
++    if (k === R.T.balFlash && a === BALANCER_VAULT && l.topics[1]) return { lender: 'balancer_v2', receiver: t(l.topics[1]) };
++    if (k === R.T.morphoFlash && a === MORPHO && l.topics[1]) return { lender: 'morpho_blue', receiver: t(l.topics[1]) };
++    if (k === R.T.v3Flash && l.topics[2]) return { lender: 'v3 pool flash', receiver: t(l.topics[2]) };
++  }
++  return null;
++}
++/** the largest single token amount the trader sent out (the trade's size), raw */
++function sizeOf(rc, keep) {
++  const out = []; // [token, amount] the trader sent to someone outside it (a WETH burn is an unwrap, not a trade)
++  for (const l of rc.logs) {
++    if (l.topics[0] !== R.T.transfer || l.topics.length !== 3) continue;
++    const f = ('0x' + l.topics[1].slice(26)).toLowerCase(), to = ('0x' + l.topics[2].slice(26)).toLowerCase();
++    if (!keep.has(f) || keep.has(to) || to === R.WETH || /^0x0{40}$/.test(to)) continue; let amt; try { amt = BigInt(l.data); } catch (_) { continue; }
++    out.push([l.address, amt]);
++  }
++  if (!out.length) return null;
++  const tok = out.some(([t]) => t === WETH) ? WETH : out[0][0]; // WETH first: it is always priced
++  const amount = out.filter(([t]) => t === tok).reduce((m, [, a]) => (a > m ? a : m), 0n);
++  return { token: tok, amount: amount.toString() };
++}
++function classifyReceipt(hash, rc, block) {
++  const fl = flashOf(rc.logs);
++  const ev = [{ source: fl ? fl.lender : 'own capital', tx: hash, block, index: rc.index, receiver: fl ? fl.receiver : null }];
++  const res = R.analyze({ events: ev, receipts: new Map([[hash, rc]]), factoryOf: new Map(), venueOf: new Map(), price: () => null, ethPrice8: 0n });
++  return res.rows.length ? { row: res.rows[0], flash: fl } : null;
++}
++/** a candidate → a compact study row (null when it is not an arbitrage). ctx: { factories: Map, baseFees: Map, registryPools: Set } */
++async function readTx(es, hash, block, ctx) {
++  const raw = await es.proxy('eth_getTransactionReceipt', { txhash: hash });
++  if (!raw) return { skipped: 'no receipt' };
++  const first = classifyReceipt(hash, toReceipt(raw), block);
++  if (!first) return { row: null };
++  const tx = await es.proxy('eth_getTransactionByHash', { txhash: hash });
++  const bn = hexN(raw.blockNumber);
++  if (!ctx.baseFees.has(bn)) { const b = await es.proxy('eth_getBlockByNumber', { tag: '0x' + bn.toString(16), boolean: 'false' }); ctx.baseFees.set(bn, b && b.baseFeePerGas ? BigInt(b.baseFeePerGas).toString() : null); }
++  const bf = ctx.baseFees.get(bn);
++  const rc = toReceipt(raw, bf === null ? null : BigInt(bf));
++  const { row: a, flash } = classifyReceipt(hash, rc, bn);
++  const swaps = rc.logs.filter(R.isSwap); const pools = [...new Set(swaps.map(R.poolOf))];
++  const families = pools.map((p) => R.SWAPS[swaps.find((s) => R.poolOf(s) === p).topics[0]]);
++  const factories = [];
++  for (const p of pools) {
++    if (p.startsWith('v4:')) { factories.push(R.POOL_MANAGER); continue; }
++    if (ctx.registryPools.has(p)) { factories.push(null); continue; }
++    if (!ctx.factories.has(p)) {
++      try { ctx.factories.set(p, IF.decodeFunctionResult('factory', await es.callLatest(p, IF.encodeFunctionData('factory')))[0].toLowerCase()); }
++      catch (e) { if (e instanceof Stop) throw e; ctx.factories.set(p, null); } // no factory() (Balancer's vault, most Curve pools)
++      ctx.newFactories = true;
++    }
++    factories.push(ctx.factories.get(p));
++  }
++  const keep = new Set([rc.from.toLowerCase(), String(rc.to || '').toLowerCase(), ...(flash ? [flash.receiver] : [])]);
++  const input = tx && typeof tx.input === 'string' ? tx.input : null;
++  return { row: {
++    tx: hash, block: bn, txIndex: a.txIndex, contract: a.contract, sender: a.sender, capital: flash ? 'flash loan' : 'own capital', lender: flash ? flash.lender : null,
++    legs: a.legs, pools, families, factories, keptRaw: a.keptRaw, unwrappedWei: a.unwrappedWei, gasWei: (rc.gasUsed * rc.effectiveGasPrice).toString(), gas: a.gas,
++    tipGwei: a.tipGwei, baseFeeGwei: a.baseFeeGwei, maxPriorityGwei: tx && tx.maxPriorityFeePerGas ? Number(BigInt(tx.maxPriorityFeePerGas)) / 1e9 : null,
++    calldataBytes: input === null ? null : Math.max(0, (input.length - 2) / 2), emptyCalldata: input === null ? null : input === '0x', size: sizeOf(rc, keep),
++  } };
++}
++
++/** one window: every swap log of every family, grouped by transaction; candidates read one by one */
++async function studyWindow(es, w, ctx, log = () => {}) {
++  const byTx = new Map(); let n = 0;
++  for (const topic of Object.keys(R.SWAPS)) {
++    const logs = await es.logs(undefined, topic, w.from, w.to);
++    for (const l0 of logs) {
++      const l = normLog(l0); if (!R.isSwap(l)) continue; n++;
++      const h = String(l0.transactionHash).toLowerCase();
++      if (!byTx.has(h)) byTx.set(h, { block: hexN(l0.blockNumber), pools: new Set() });
++      byTx.get(h).pools.add(R.poolOf(l));
++    }
++  }
++  const cands = [...byTx].filter(([, x]) => x.pools.size >= 2);
++  const rows = []; let skipped = 0;
++  for (const [h, x] of cands) {
++    try { const r = await readTx(es, h, x.block, ctx); if (r.row) rows.push(r.row); else if (r.skipped) skipped++; }
++    catch (e) { if (e instanceof Stop) throw e; skipped++; log(`tx ${h.slice(0, 10)}…: ${scrub(e.message).slice(0, 60)} (skipped)`); }
++  }
++  return { i: w.i, from: w.from, to: w.to, swapLogs: n, candidates: cands.length, arbitrages: rows.length, skipped, done: true, rows };
++}
++
++// ---- prices at a block, from the Aave oracle's own Chainlink source ----
++/** Aave's source for a token, read now: { kind: 'feed', aggregator, cap, decimals } or { kind: 'none', why } (cached by caller) */
++async function priceSource(es, token, ctx) {
++  const dec = (fn, r) => IF.decodeFunctionResult(fn, r)[0];
++  const call = async (to, fn, args = []) => dec(fn, await es.callLatest(to, IF.encodeFunctionData(fn, args)));
++  const soft = async (to, fn, args = []) => { try { return await call(to, fn, args); } catch (e) { if (e instanceof Stop) throw e; return null; } };
++  if (!ctx.oracle) { const prov = await call(AAVE_POOL, 'ADDRESSES_PROVIDER'); ctx.oracle = String(await call(prov, 'getPriceOracle')).toLowerCase(); }
++  const src = await soft(ctx.oracle, 'getSourceOfAsset', [token]);
++  if (!src || src === ethers.ZeroAddress) return { kind: 'none', why: 'not priced by Aave' };
++  const now = await soft(ctx.oracle, 'getAssetPrice', [token]); const decimals = await soft(token, 'decimals');
++  if (!now || decimals === null) return { kind: 'none', why: 'Aave gives no price now' };
++  let agg = await soft(src, 'aggregator'); let cap = null;
++  if (!agg) { const base = await soft(src, 'ASSET_TO_USD_AGGREGATOR'); if (base) { agg = await soft(base, 'aggregator'); const c = await soft(src, 'getPriceCap'); cap = c === null ? null : BigInt(c); } }
++  if (!agg) return { kind: 'none', why: 'Aave prices it through an adapter whose history this study cannot read' };
++  const last = await soft(agg, 'latestAnswer');
++  if (last === null) return { kind: 'none', why: 'its Chainlink feed does not answer' };
++  let model = BigInt(last); if (cap !== null && model > cap) model = cap;
++  const diff = Number(model > BigInt(now) ? model - BigInt(now) : BigInt(now) - model) / Number(BigInt(now));
++  if (diff > 0.01) return { kind: 'none', why: `its Chainlink feed (${model}) does not match Aave's price now (${now})` };
++  return { kind: 'feed', aggregator: String(agg).toLowerCase(), cap: cap === null ? null : cap.toString(), decimals: Number(decimals) };
++}
++/** a feed's answers over [from, to] (with a day before, for the round in force at the first block) → [[block, answer]] */
++async function pricePath(es, src, from, to) {
++  const logs = await es.logs(src.aggregator, ANSWER_UPDATED, Math.max(0, from - FEED_LOOKBACK), to);
++  return logs.filter((l) => l.topics && l.topics[1]).map((l) => [hexN(l.blockNumber), BigInt.asIntN(256, BigInt(l.topics[1])).toString()]).sort((a, b) => a[0] - b[0]);
++}
++/** prices from a day's stored paths: (token, block) → { price8, decimals } or null (the round in force before that block) */
++function pricer(prices) {
++  return (token, block) => {
++    const p = prices && prices[String(token).toLowerCase()]; if (!p || p.kind !== 'feed' || !p.points || !p.points.length) return null;
++    let lo = 0, hi = p.points.length - 1, at = -1;
++    while (lo <= hi) { const m = (lo + hi) >> 1; if (p.points[m][0] < block) { at = m; lo = m + 1; } else hi = m - 1; }
++    if (at < 0) return null;
++    let v = BigInt(p.points[at][1]); if (p.cap !== null && p.cap !== undefined && v > BigInt(p.cap)) v = BigInt(p.cap);
++    return v > 0n ? { price8: v, decimals: p.decimals } : null;
++  };
++}
++
++// ---- files ----
++function writeJson(file, obj) { fs.mkdirSync(path.dirname(file), { recursive: true }); const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(obj, null, 1), { mode: 0o600 }); fs.renameSync(tmp, file); }
++function readJson(file, dflt) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return dflt; } }
++const dayList = (days, now) => { const t0 = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate()); const out = []; for (let k = days; k >= 1; k--) out.push(new Date(t0 - k * 86400000).toISOString().slice(0, 10)); return out; };
++
++/** the plan, before any call: calls, time, the share of today's budget, calendar days */
++function plan({ days, windows, windowBlocks, budget, dir, now = Date.now(), gapMs = DEFAULTS.gapMs, budgetUsed = 0 }) {
++  const list = dayList(days, now); const perWindow = (CALLS_PER_DAY / 24) * (windowBlocks / 240);
++  let left = 0, done = 0, complete = 0;
++  for (const d of list) {
++    const f = readJson(path.join(dir, d + '.json'), null);
++    const ok = f && f.windowsPlanned === windows && f.windowBlocks === windowBlocks ? f : null;
++    const w = ok ? (ok.windows || []).filter((x) => x.done).length : 0; done += w; if (ok && ok.status === 'complete') complete++;
++    left += (windows - w) * perWindow + (ok && ok.from ? 0 : 1) + (ok && ok.status === 'complete' ? 0 : 12); // + day range, + prices
++  }
++  const calls = Math.ceil(left + 40 + (complete === list.length ? 0 : 10)); // + revert reads, + the oracle sources once
++  const room = Math.max(0, budget - budgetUsed);
++  return { days: list, windows, windowBlocks, calls, seconds: Math.round(calls * Math.max(gapMs / 1000, 0.35) + calls * 0.15), budget, budgetUsed, todayShare: room ? Math.min(1, calls / room) : 1,
++    calendarDays: Math.max(1, Math.ceil((calls - room) / budget) + (calls > room ? 1 : 0)), windowsDone: done, daysComplete: complete, perDayCalls: Math.round(windows * perWindow + 13) };
++}
++
++// ---- the report (pure) ----
++function registryOf(venues) {
++  const factories = new Map(), pools = new Map(), exec = new Map();
++  for (const v of venues || []) {
++    if (typeof v.factory === 'string') factories.set(v.factory.toLowerCase(), v.id);
++    for (const x of v.pools || []) { const a = String(x.address || x).toLowerCase(); if (/^0x[0-9a-f]{40}$/.test(a)) pools.set(a, v.id); }
++    exec.set(v.id, !!v.executable);
++  }
++  return { factories, pools, exec };
++}
++const venueOfPool = (reg, p, f, family) => reg.pools.get(p) || (f && reg.factories.get(f)) || (f === R.POOL_MANAGER ? 'uniswap_v4 (not in venues.json)' : f ? `factory ${f}` : family);
++const ours = (reg, p, f) => reg.pools.has(p) || (!!f && reg.factories.has(f));
++
++/** values one stored row with its day's prices */
++function value(row, price) {
++  const eth = price(WETH, row.block); let kept = 0, priced = true;
++  for (const [t, d] of Object.entries(row.keptRaw || {})) { const p = price(t, row.block); if (!p) { priced = false; continue; } kept += Number((BigInt(d) * p.price8) / 10n ** BigInt(p.decimals)) / 1e8; }
++  const gasUsd = eth ? Number((BigInt(row.gasWei) * eth.price8) / 10n ** 18n) / 1e8 : null;
++  const keptUsd = priced ? kept : null; const netUsd = keptUsd !== null && gasUsd !== null ? keptUsd - gasUsd : null;
++  let sizeUsd = null; if (row.size) { const p = price(row.size.token, row.block); if (p) sizeUsd = Number((BigInt(row.size.amount) * p.price8) / 10n ** BigInt(p.decimals)) / 1e8; }
++  return { keptUsd, gasUsd, netUsd, sizeUsd, unpriced: netUsd === null, winner: netUsd !== null && netUsd > 0 };
++}
++
++/** every stored day → the report: contracts, missing venues, reachable share, daily totals, verdict */
++function aggregate(dayFiles, { venues, reverts = {}, top = 20 } = {}) {
++  const reg = registryOf(venues); const all = []; const daily = [];
++  for (const d of dayFiles) {
++    const price = pricer(d.prices); const done = (d.windows || []).filter((w) => w.done);
++    const sampled = done.reduce((s, w) => s + (w.to - w.from + 1), 0); const blocks = d.from && d.to ? d.to - d.from + 1 : 0;
++    const rows = done.flatMap((w) => w.rows || []).map((r) => { const v = value(r, price); const reach = r.pools.every((p, i) => ours(reg, p, r.factories[i])); return { ...r, ...v, day: d.day, reachable: reach }; });
++    all.push(...rows);
++    const win = rows.filter((r) => r.winner), rw = win.filter((r) => r.reachable); const scale = sampled ? blocks / sampled : 0;
++    daily.push({ day: d.day, status: d.status || 'in progress', windows: done.length, windowsPlanned: d.windowsPlanned, blocks, sampled, candidates: done.reduce((s, w) => s + w.candidates, 0), arbitrages: rows.length, winners: win.length, reachableWinners: rw.length, unpriced: rows.filter((r) => r.unpriced).length,
++      keptUsd: win.reduce((s, r) => s + r.keptUsd, 0), netUsd: win.reduce((s, r) => s + r.netUsd, 0), reachableNetUsd: rw.reduce((s, r) => s + r.netUsd, 0),
++      perDay: { arbitrages: rows.length * scale, winners: win.length * scale, reachableWinners: rw.length * scale, netUsd: win.reduce((s, r) => s + r.netUsd, 0) * scale } });
++  }
++  const sampledAll = daily.reduce((s, d) => s + d.sampled, 0), blocksAll = daily.filter((d) => d.sampled).reduce((s, d) => s + d.blocks, 0), nDays = daily.filter((d) => d.sampled).length;
++  const perDay = (n) => (sampledAll && nDays ? (n / sampledAll) * (blocksAll / nDays) : 0); // pooled: count per sampled block × blocks a day
++  const winners = all.filter((r) => r.winner), reach = winners.filter((r) => r.reachable);
++  // contracts
++  const by = new Map(); for (const r of all) { if (!by.has(r.contract)) by.set(r.contract, []); by.get(r.contract).push(r); }
++  const contracts = [...by].map(([c, rs]) => {
++    const w = rs.filter((r) => r.winner); const vs = {}; for (const r of rs) r.pools.forEach((p, i) => { const n = venueOfPool(reg, p, r.factories[i], r.families[i]); vs[n] = (vs[n] || 0) + 1; });
++    const ce = rs.filter((r) => r.emptyCalldata !== null); const rv = reverts[c];
++    return { contract: c, arbitrages: rs.length, perDay: perDay(rs.length), winners: w.length, keptUsd: w.reduce((s, r) => s + r.keptUsd, 0), netUsd: w.reduce((s, r) => s + r.netUsd, 0), unpriced: rs.filter((r) => r.unpriced).length,
++      successPct: rv && rv.total ? Math.round((1 - rv.reverted / rv.total) * 1000) / 10 : null, revertSample: rv ? rv.total : null,
++      medianSizeUsd: med(rs.map((r) => r.sizeUsd)), medianNetUsd: med(rs.map((r) => r.netUsd)), medianLegs: med(rs.map((r) => r.legs)), venues: Object.entries(vs).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([v]) => v),
++      medianTxIndex: med(rs.map((r) => r.txIndex)), medianTipGwei: med(rs.map((r) => r.tipGwei)), emptyCalldataPct: ce.length ? Math.round((ce.filter((r) => r.emptyCalldata).length / ce.length) * 100) : null,
++      flashPct: Math.round((rs.filter((r) => r.capital === 'flash loan').length / rs.length) * 100), activeDays: new Set(rs.map((r) => r.day)).size };
++  });
++  const byProfit = [...contracts].sort((a, b) => b.keptUsd - a.keptUsd || b.arbitrages - a.arbitrages).slice(0, top);
++  const byCount = [...contracts].sort((a, b) => b.arbitrages - a.arbitrages || b.keptUsd - a.keptUsd).slice(0, top);
++  // venues the winners use that venues.json lacks
++  const lack = new Map();
++  for (const r of winners) { const seen = new Set(); r.pools.forEach((p, i) => { const f = r.factories[i]; if (ours(reg, p, f)) return; const n = venueOfPool(reg, p, f, r.families[i]); const x = lack.get(n) || { venue: n, swaps: 0, txs: 0, keptUsd: 0 }; x.swaps++; if (!seen.has(n)) { x.txs++; x.keptUsd += r.keptUsd; seen.add(n); } lack.set(n, x); }); }
++  const keptW = winners.reduce((s, r) => s + r.keptUsd, 0), keptR = reach.reduce((s, r) => s + r.keptUsd, 0);
++  const reachable = { winners: winners.length, reachable: reach.length, sharePct: winners.length ? Math.round((reach.length / winners.length) * 1000) / 10 : null, keptUsd: keptR, keptSharePct: keptW > 0 ? Math.round((keptR / keptW) * 1000) / 10 : null,
++    perDay: perDay(reach.length), medianNetUsd: med(reach.map((r) => r.netUsd)), executableOnly: reach.filter((r) => r.pools.every((p, i) => reg.exec.get(reg.pools.get(p) || reg.factories.get(r.factories[i])))).length };
++  const unpriced = all.filter((r) => r.unpriced).length;
++  return { arbitrages: all.length, winners: winners.length, unpriced, perDayWinners: perDay(winners.length), byProfit, byCount, venuesLacking: [...lack.values()].sort((a, b) => b.keptUsd - a.keptUsd || b.txs - a.txs), reachable, daily,
++    verdict: verdict(reachable, { unpriced, arbitrages: all.length, complete: daily.length > 0 && daily.every((d) => d.status === 'complete'), sampled: sampledAll }) };
++}
++
++/** GO if at least 50 winning arbitrages a day were reachable at a median of at least $0.10 net; else NO-GO with the numbers */
++function verdict(reach, { unpriced = 0, arbitrages = 0, complete = true, sampled = 1 } = {}) {
++  const n = Math.round(reach.perDay * 10) / 10, m = reach.medianNetUsd;
++  const go = sampled > 0 && reach.perDay >= GATE.reachablePerDay && Number.isFinite(m) && m >= GATE.medianNetUsd;
++  const ms = Number.isFinite(m) ? '$' + m.toFixed(m < 0.1 ? 4 : 2) : 'none';
++  if (!sampled) return { go: false, line: 'NO VERDICT YET: no window has been studied (chronos study --resume)', gate: GATE, reachablePerDay: 0, medianNetUsd: null, provisional: true };
++  const notes = [];
++  if (!complete) notes.push('provisional: not every day is finished (chronos study --resume)');
++  if (unpriced) notes.push(`${unpriced} of ${arbitrages} arbitrages unpriced (left out, never guessed)`);
++  const line = go ? `GO: ${n} winning arbitrages a day were reachable with our pools, at a median of ${ms} net (gate: ${GATE.reachablePerDay} a day at $${GATE.medianNetUsd.toFixed(2)})`
++    : `NO-GO: ${n} winning arbitrages a day were reachable with our pools (gate ${GATE.reachablePerDay}), at a median of ${ms} net (gate $${GATE.medianNetUsd.toFixed(2)}); ${reach.reachable} of ${reach.winners} winners seen (${reach.sharePct ?? 0}%) used only our pools`;
++  return { go, line: line + (notes.length ? ' · ' + notes.join(' · ') : ''), gate: GATE, reachablePerDay: reach.perDay, medianNetUsd: m, provisional: !complete };
++}
++
++// ---- the run ----
++/**
++ * days, windows, windowBlocks, budget, resume; dataDir (files go to dataDir/study); venues (venues.json's list).
++ * Returns { plan, report, stopped: null | { kind, message, fix }, files }. Never throws for a limit, a refusal or a
++ * network failure: it stops, saves and says why.
++ */
++async function run({ key, days = DEFAULTS.days, windows = DEFAULTS.windows, windowBlocks = DEFAULTS.windowBlocks, budget = DEFAULTS.budget, resume = false, dataDir, venues = [], fetchImpl = fetch, gapMs = DEFAULTS.gapMs, timeoutMs = DEFAULTS.timeoutMs, now = Date.now(), today, sleep = realSleep, log = () => {} }) {
++  const dir = path.join(dataDir, 'study'); fs.mkdirSync(dir, { recursive: true });
++  const ledger = new Budget(path.join(dir, 'budget.json'), budget, today ? { today } : {});
++  const list = dayList(days, now); const files = list.map((d) => path.join(dir, d + '.json'));
++  const loadDays = () => files.map((f, i) => readJson(f, null) || { day: list[i], windows: [], windowsPlanned: windows, windowBlocks, status: 'not started' });
++  const finish = (stopped) => { ledger.save(); const reverts = readJson(path.join(dir, 'reverts.json'), {}); const ds = loadDays(); return { report: aggregate(ds, { venues, reverts: reverts.contracts || {} }), stopped, files: files.filter((f) => fs.existsSync(f)), dir, callsToday: ledger.used() }; };
++  if (!key) return finish({ kind: 'key', message: 'no ETHERSCAN_API_KEY', fix: 'chronos set ETHERSCAN_API_KEY (a free key from etherscan.io/myapikey), then chronos study' });
++  if (!resume) {
++    const had = files.filter((f) => { const x = readJson(f, null); return x && (x.windows || []).some((w) => w.done); });
++    if (had.length) return finish({ kind: 'exists', message: `progress already saved for ${had.length} of these days`, fix: 'chronos study --resume continues it (same windows); to start over, move the data/study folder aside first' });
++  }
++  const es = new StudyClient(key, { fetchImpl, gapMs, timeoutMs, budget: ledger, sleep });
++  const cacheF = path.join(dir, 'cache.json'); const cache = readJson(cacheF, { factories: {}, sources: {}, blocks: {} });
++  const ctx = { factories: new Map(Object.entries(cache.factories || {})), baseFees: new Map(), registryPools: registryOf(venues).pools, oracle: cache.oracle || null };
++  const saveCache = () => writeJson(cacheF, { ...cache, oracle: ctx.oracle, factories: Object.fromEntries(ctx.factories) });
++  let current = null;
++  try {
++    for (let k = 0; k < list.length; k++) {
++      const day = list[k]; const f = files[k];
++      let d = readJson(f, null);
++      if (d && (d.windowsPlanned !== windows || d.windowBlocks !== windowBlocks)) throw new Stop('other', `${day} was studied with ${d.windowsPlanned} windows of ${d.windowBlocks} blocks`, `run with --windows ${d.windowsPlanned} --window-blocks ${d.windowBlocks} to continue it, or move data/study aside to start over`);
++      if (d && d.status === 'complete') continue;
++      d = d || { v: 1, day, windowsPlanned: windows, windowBlocks, seed: seedFor(day, windows, windowBlocks), windows: [], prices: null, status: 'in progress' };
++      current = { d, f };
++      if (!d.from) {
++        const t = Date.parse(day + 'T00:00:00Z') / 1000;
++        const b = async (ts) => { if (cache.blocks[ts] === undefined) { cache.blocks[ts] = await es.blockAt(ts); saveCache(); } return cache.blocks[ts]; };
++        d.from = await b(t); d.to = (await b(t + 86400)) - 1; d.status = 'in progress'; writeJson(f, d);
++      }
++      const plannedW = windowsFor({ from: d.from, to: d.to, windows, windowBlocks, seed: d.seed });
++      for (const w of plannedW) {
++        if (d.windows.some((x) => x.i === w.i && x.done)) continue;
++        const res = await studyWindow(es, w, ctx, log);
++        d.windows = d.windows.filter((x) => x.i !== w.i).concat([res]).sort((a, b) => a.i - b.i);
++        if (es.truncated) { d.truncatedBlocks = (d.truncatedBlocks || 0) + es.truncated; es.truncated = 0; }
++        writeJson(f, d); if (ctx.newFactories) { saveCache(); ctx.newFactories = false; }
++        log(`${day} window ${w.i + 1}/${windows} (blocks ${w.from}–${w.to}): ${res.candidates} multi-pool, ${res.arbitrages} arbitrage · ${ledger.used()} calls today`);
++      }
++      // prices for every token this day's arbitrages kept or traded, and WETH (gas)
++      const tokens = new Set([WETH]); for (const w of d.windows) for (const r of w.rows) { for (const t of Object.keys(r.keptRaw || {})) tokens.add(t); if (r.size) tokens.add(r.size.token); }
++      d.prices = d.prices || {};
++      for (const t of tokens) {
++        if (d.prices[t]) continue;
++        if (!cache.sources[t]) { cache.sources[t] = await priceSource(es, t, ctx); saveCache(); }
++        const src = cache.sources[t];
++        d.prices[t] = src.kind === 'feed' ? { ...src, points: await pricePath(es, src, d.from, d.to) } : src;
++        writeJson(f, d);
++      }
++      d.status = 'complete'; delete d.stop; writeJson(f, d); current = null;
++      log(`${day}: complete`);
++    }
++    // revert rates of the top contracts: one account txlist call each, over the whole study span (cached)
++    const ds = loadDays(); const rep = aggregate(ds, { venues });
++    const span = { from: Math.min(...ds.map((d) => d.from)), to: Math.max(...ds.map((d) => d.to)) };
++    const rf = path.join(dir, 'reverts.json'); const rv = readJson(rf, { span, contracts: {} });
++    if (rv.span.from !== span.from || rv.span.to !== span.to) { rv.span = span; rv.contracts = {}; }
++    const want = [...new Set([...rep.byProfit, ...rep.byCount].map((c) => c.contract))].filter((c) => /^0x[0-9a-f]{40}$/.test(c));
++    for (const c of want) {
++      if (rv.contracts[c]) continue;
++      const txs = await es.get({ module: 'account', action: 'txlist', address: c, startblock: String(span.from), endblock: String(span.to), page: '1', offset: '1000', sort: 'desc' });
++      const to = (Array.isArray(txs) ? txs : []).filter((t) => String(t.to).toLowerCase() === c);
++      rv.contracts[c] = { total: to.length, reverted: to.filter((t) => String(t.isError) === '1').length };
++      writeJson(rf, rv);
++    }
++    saveCache();
++    return finish(null);
++  } catch (e0) {
++    const e = e0 instanceof Stop ? e0 : new Stop('other', scrub(e0 && (e0.shortMessage || e0.message) || String(e0)));
++    if (current) { current.d.status = 'stopped'; current.d.stop = { kind: e.kind, message: e.message, fix: e.fix, at: new Date().toISOString() }; try { writeJson(current.f, current.d); } catch (_) { /* reported below */ } }
++    try { saveCache(); } catch (_) { /* best effort */ }
++    return finish({ kind: e.kind, message: e.message, fix: e.fix });
++  }
++}
++
++/** verify-real: the real winner 0xd3248f read through Etherscan, classified; and WETH's Aave price feed read */
++async function sourceCheck({ key, fetchImpl = fetch, venues = [] }) {
++  const es = new StudyClient(key, { fetchImpl, budget: null });
++  const ctx = { factories: new Map(), baseFees: new Map(), registryPools: registryOf(venues).pools, oracle: null };
++  const r = await readTx(es, SOURCE_TX, 528356999, ctx);
++  if (!r.row) return { ok: false, detail: r.skipped ? 'Etherscan has no receipt for 0xd3248f…' : 'research.analyze did not classify 0xd3248f… as arbitrage' };
++  const row = r.row; const parts = [`0xd3248f… is an arbitrage by ${row.contract.slice(0, 10)}… (${row.legs} legs, position ${row.txIndex}, tip ${row.tipGwei} gwei)`];
++  let ok = row.contract === '0x8a1ba3d5b7864621a6214627a85a3f252b2e6180' && row.keptRaw[WETH] === '9456656665181';
++  if (!ok) parts.push('but not with the recorded contract and WETH kept');
++  try {
++    const src = await priceSource(es, WETH, ctx);
++    if (src.kind !== 'feed') { ok = false; parts.push(`WETH's Aave price history cannot be read: ${src.why}`); }
++    else { const head = Number(BigInt(await es.proxy('eth_blockNumber'))); const pts = await pricePath(es, src, head - 1000, head); parts.push(pts.length ? `WETH priced at a block from Aave's feed ${src.aggregator.slice(0, 10)}… (${pts.length} rounds in the last day)` : 'WETH feed found but no rounds in the last day'); if (!pts.length) ok = false; }
++  } catch (e) { ok = false; parts.push('price feed: ' + scrub(e.message).slice(0, 80)); }
++  return { ok, detail: parts.join(' · ') };
++}
++
++module.exports = { DOCS, DEFAULTS, GATE, CALLS_PER_DAY, FIX, Stop, classify, Budget, StudyClient, seedFor, windowsFor, rng, toReceipt, flashOf, classifyReceipt, readTx, studyWindow, priceSource, pricePath, pricer, value, aggregate, verdict, registryOf, plan, run, sourceCheck, dayList, SOURCE_TX, ANSWER_UPDATED };
+--- /dev/null
++++ b/tui/study.cjs
+@@ -0,0 +1,57 @@
++'use strict';
++// chronos study [--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume]: the read-only historical
++// study in lib/study.cjs, planned, run and printed in words; saved to data/study/<day>.json as it goes. Nothing is sent.
++const fs = require('fs');
++const path = require('path');
++const S = require('../lib/study.cjs');
++
++const $ = (v) => (Number.isFinite(v) ? (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) < 0.1 && v !== 0 ? 4 : 2, minimumFractionDigits: 2 }) : '—');
++const n1 = (v) => (Number.isFinite(v) ? (Math.round(v * 10) / 10).toLocaleString('en-US') : '—');
++const short = (a) => (a ? a.slice(0, 8) + '…' + a.slice(-4) : '—');
++const dur = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : `${Math.max(1, Math.round(s / 60))} min`);
++
++function args(a) {
++  const num = (k, d, lo, hi) => { const i = a.indexOf(k); const v = i >= 0 ? Number(a[i + 1]) : d; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d; };
++  const asked = num('--budget', S.DEFAULTS.budget, 100, 10 ** 9);
++  return { days: num('--days', S.DEFAULTS.days, 1, 90), windows: num('--windows', S.DEFAULTS.windows, 1, 96), windowBlocks: num('--window-blocks', S.DEFAULTS.windowBlocks, 10, 4800),
++    budget: Math.min(asked, S.DOCS.dailyCap), budgetCapped: asked > S.DOCS.dailyCap, resume: a.includes('--resume') };
++}
++
++function contractLines(c, i) {
++  return [`${String(i + 1).padStart(2)}. ${short(c.contract)}  kept ${$(c.keptUsd)} · ${n1(c.perDay)}/day · ${c.successPct === null ? '? ' : c.successPct + '%'} ok${c.revertSample ? ` (of ${c.revertSample})` : ''} · size ${$(c.medianSizeUsd)} · net ${$(c.medianNetUsd)} · ${c.medianLegs ?? '—'} legs`,
++    `    ${c.venues.join(', ') || '—'} · position ${c.medianTxIndex ?? '—'} · tip ${c.medianTipGwei ?? '—'} gwei · empty calldata ${c.emptyCalldataPct ?? '—'}% · ${c.flashPct >= 50 ? 'flash loan' : 'own capital'}${c.flashPct > 0 && c.flashPct < 100 ? ` (${c.flashPct}% flash)` : ''} · ${c.activeDays} day(s)${c.unpriced ? ` · ${c.unpriced} unpriced` : ''}`];
++}
++
++function printReport(r, out) {
++  out(`\nArbitrage seen: ${r.arbitrages} (${r.winners} winners after gas, about ${n1(r.perDayWinners)} a day; ${r.unpriced} unpriced, left out)`);
++  out('\nTop contracts by profit kept:'); r.byProfit.forEach((c, i) => contractLines(c, i).forEach((l) => out(l)));
++  out('\nTop contracts by count:'); r.byCount.forEach((c, i) => out(contractLines(c, i)[0]));
++  out('\nVenues the winners use that venues.json lacks:');
++  if (!r.venuesLacking.length) out('  none'); else for (const v of r.venuesLacking.slice(0, 15)) out(`  ${v.venue}: ${v.txs} winning tx, ${v.swaps} swaps, ${$(v.keptUsd)} kept`);
++  const x = r.reachable;
++  out(`\nReachable by us (every pool in venues.json): ${x.reachable} of ${x.winners} winners (${x.sharePct ?? 0}%) · ${$(x.keptUsd)} of their kept (${x.keptSharePct ?? 0}%) · about ${n1(x.perDay)} a day · median net ${$(x.medianNetUsd)} · ${x.executableOnly} only on venues our contract can trade`);
++  out('\nDaily totals (seen in the sampled windows; "a day" scales by blocks sampled):');
++  for (const d of r.daily) out(`  ${d.day} ${d.status === 'complete' ? '✓' : d.status}: ${d.windows}/${d.windowsPlanned} windows · ${d.candidates} multi-pool · ${d.arbitrages} arb · ${d.winners} won (${d.reachableWinners} reachable) · net ${$(d.netUsd)} · ≈${n1(d.perDay.winners)} winners/day`);
++  out(`\n→ ${r.verdict.line}`);
++}
++
++async function main({ args: a = [], get, dataDir, venues, out = (s) => console.log(s), fetchImpl, sleep } = {}) {
++  const o = args(a); const dir = path.join(dataDir, 'study');
++  let used = 0; try { used = JSON.parse(fs.readFileSync(path.join(dir, 'budget.json'), 'utf8'))[new Date().toISOString().slice(0, 10)] || 0; } catch (_) { used = 0; }
++  const p = S.plan({ ...o, dir, budgetUsed: used });
++  out(`◆ chronos study · Arbitrum One · last ${o.days} day(s) · ${o.windows} windows × ${o.windowBlocks} blocks a day · read-only (Etherscan API V2; nothing is sent)`);
++  out(`  Plan: about ${p.calls.toLocaleString('en-US')} Etherscan calls (≈${p.perDayCalls.toLocaleString('en-US')} per history day), ${dur(p.seconds)} at 3 calls a second`);
++  out(`  Budget: ${o.budget.toLocaleString('en-US')} calls a day (${used.toLocaleString('en-US')} used today); this run takes ${Math.round(p.todayShare * 100)}% of what is left today${p.calendarDays > 1 ? `, so it needs ${p.calendarDays} days: run chronos study --resume each day` : ''}`);
++  if (o.budgetCapped) out(`  (--budget lowered to Etherscan's documented free cap, ${S.DOCS.dailyCap.toLocaleString('en-US')} a day)`);
++  if (p.windowsDone) out(`  Already saved: ${p.windowsDone} windows, ${p.daysComplete} day(s) complete`);
++  out(`  Limits: Etherscan Free = ${S.DOCS.perSecond} calls/s, ${S.DOCS.dailyCap.toLocaleString('en-US')} calls/day (${S.DOCS.rateUrl}, read ${S.DOCS.fetched})`);
++  const r = await S.run({ key: get('ETHERSCAN_API_KEY'), ...o, dataDir, venues, log: (s) => out('  · ' + s), ...(fetchImpl ? { fetchImpl } : {}), ...(sleep ? { sleep } : {}) });
++  if (r.stopped) out(`\n■ Stopped: ${r.stopped.message}\n  Fix: ${r.stopped.fix}\n  Progress is saved${r.files.length ? ' in ' + r.dir : ''}.`);
++  printReport(r.report, out);
++  const sf = path.join(r.dir, `report-${new Date().toISOString().slice(0, 10)}.json`);
++  try { fs.writeFileSync(sf, JSON.stringify({ at: new Date().toISOString(), options: o, stopped: r.stopped, report: r.report }, null, 1), { mode: 0o600 }); out(`Saved: ${sf} (days: ${r.dir}/<day>.json)`); } catch (e) { out('Could not save the report: ' + e.message); }
++  out('Prices: the round of the Aave oracle\'s own Chainlink source in force before each block; a token without one is unpriced (never guessed).');
++  if (r.stopped) return 2; // stopped: nothing decided yet
++  return r.report.verdict.go ? 0 : 3;
++}
++module.exports = { main, args, printReport };
+--- /dev/null
++++ b/test/study.test.cjs
+@@ -0,0 +1,214 @@
++'use strict';
++// chronos study (lib/study.cjs): the historical arbitrage study through Etherscan API V2. Etherscan is played by
++// fakeEtherscanStudy, built from test/fixtures/study-etherscan.json: the real winner 0xd3248f (receipt, transaction,
++// block, pool factories, Aave's WETH source, as read on 2026-11-28) plus SYNTHETIC one-pool swaps, block times, oracle
++// rounds and a txlist answer (labelled in the fixture). Its real counterpart is api.etherscan.io with your key, checked
++// by chronos verify-real (study-source: the same transaction read live and classified as arbitrage).
++const test = require('node:test');
++const assert = require('node:assert');
++const fs = require('fs');
++const os = require('os');
++const path = require('path');
++const { ethers } = require('ethers');
++const S = require('../lib/study.cjs');
++const R = require('../lib/research.cjs');
++
++const FX = require('./fixtures/study-etherscan.json');
++const VENUES = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'venues.json'), 'utf8')).venues;
++const KEY = 'STUDYKEY' + 'Q'.repeat(26);
++const IF = new ethers.Interface(['function factory() view returns (address)', 'function ADDRESSES_PROVIDER() view returns (address)', 'function getPriceOracle() view returns (address)', 'function getSourceOfAsset(address) view returns (address)', 'function getAssetPrice(address) view returns (uint256)', 'function decimals() view returns (uint8)', 'function aggregator() view returns (address)', 'function latestAnswer() view returns (int256)']);
++const V3 = Object.keys(R.SWAPS).find((k) => R.SWAPS[k].startsWith('v3 (Uniswap'));
++const NOW = Date.parse('2026-11-29T06:00:00Z'); // the study day is 2026-11-28, which holds block 528,356,999
++const A = FX.synthetic.blockAtTime;
++const blockAt = (ts) => A.anchorBlock + (ts - A.anchorTs) * A.blocksPerSecond;
++const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'study-'));
++const pad = (a) => ethers.zeroPadValue(a, 32);
++
++/** SYNTHETIC one-pool swaps (each its own transaction and pool: never a candidate), spread over the study day */
++function synthSwaps(n, from, to) {
++  return Array.from({ length: n }, (_, i) => ({ address: '0x' + (i + 1).toString(16).padStart(40, '0'), topics: [V3, pad('0x' + '11'.repeat(20)), pad('0x' + '22'.repeat(20))], data: '0x', blockNumber: '0x' + (from + Math.floor(((to - from) * i) / n)).toString(16), transactionHash: '0x5e' + (i + 1).toString(16).padStart(62, '0'), transactionIndex: '0x1', logIndex: '0x0' }));
++}
++
++function fakeEtherscanStudy({ synth = 1500, refuseAt = null, refuseWith = null, hang = false, rateAlways = false } = {}) {
++  const dayFrom = blockAt(Date.parse('2026-11-28T00:00:00Z') / 1000), dayTo = blockAt(Date.parse('2026-11-29T00:00:00Z') / 1000) - 1;
++  const swaps = [...synthSwaps(synth, dayFrom, dayTo), ...FX.receipt.logs.filter((l) => R.SWAPS[l.topics[0]])];
++  const rounds = FX.synthetic.rounds.map(([b, v], i) => ({ address: FX.aave.wethAggregator.toLowerCase(), topics: [S.ANSWER_UPDATED, ethers.toBeHex(BigInt(v), 32), ethers.toBeHex(i + 1, 32)], data: '0x', blockNumber: '0x' + b.toString(16), transactionHash: '0x' + 'cd'.repeat(32) }));
++  const seen = [];
++  const f = async (url, opts = {}) => {
++    const q = Object.fromEntries(new URL(url).searchParams); seen.push(q);
++    if (hang) return new Promise((_, rej) => opts.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
++    if (rateAlways) return { ok: true, status: 200, json: async () => ({ status: '0', message: 'NOTOK', result: 'Max calls per sec rate limit reached (3/sec)' }) };
++    if (refuseAt !== null && seen.length >= refuseAt) return { ok: true, status: 200, json: async () => ({ status: '0', message: 'NOTOK', result: refuseWith }) };
++    const rpc = (result) => ({ ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: 1, result }) });
++    const api = (result) => ({ ok: true, status: 200, json: async () => (Array.isArray(result) && !result.length ? { status: '0', message: 'No records found', result: [] } : { status: '1', message: 'OK', result }) });
++    if (q.module === 'block' && q.action === 'getblocknobytime') return api(String(blockAt(Number(q.timestamp))));
++    if (q.module === 'logs') {
++      const a = Number(q.fromBlock), b = Number(q.toBlock);
++      const src = q.topic0 === S.ANSWER_UPDATED ? rounds : swaps;
++      return api(src.filter((l) => l.topics[0] === q.topic0 && (!q.address || l.address.toLowerCase() === q.address.toLowerCase()) && Number(BigInt(l.blockNumber)) >= a && Number(BigInt(l.blockNumber)) <= b).slice(0, Number(q.offset)));
++    }
++    if (q.module === 'account' && q.action === 'txlist') return api([{ to: q.address, isError: '0' }, { to: q.address, isError: '1' }, { to: q.address, isError: '0' }, { to: '0x' + '99'.repeat(20), isError: '1' }]);
++    if (q.module === 'proxy') {
++      if (q.action === 'eth_getTransactionReceipt') return rpc(q.txhash === FX.tx ? FX.receipt : null);
++      if (q.action === 'eth_getTransactionByHash') return rpc(q.txhash === FX.tx ? FX.transaction : null);
++      if (q.action === 'eth_getBlockByNumber') return rpc(Number(BigInt(q.tag)) === FX.blockNumber ? FX.block : null);
++      if (q.action === 'eth_blockNumber') return rpc('0x' + (FX.blockNumber + 100).toString(16));
++      if (q.action === 'eth_call') {
++        const fn = IF.parseTransaction({ data: q.data }).name; const to = q.to.toLowerCase(); const enc = (v) => rpc(IF.encodeFunctionResult(fn, [v]));
++        if (fn === 'factory') return FX.factories[to] ? enc(FX.factories[to]) : { ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: 1, error: { code: -32000, message: 'execution reverted' } }) };
++        if (fn === 'ADDRESSES_PROVIDER') return enc(FX.synthetic.addressesProvider);
++        if (fn === 'getPriceOracle') return enc(FX.aave.oracle);
++        if (fn === 'getSourceOfAsset') return enc(IF.parseTransaction({ data: q.data }).args[0].toLowerCase() === R.WETH ? FX.aave.wethSource : ethers.ZeroAddress);
++        if (fn === 'getAssetPrice') return enc(BigInt(FX.synthetic.wethPrice8));
++        if (fn === 'decimals') return enc(18);
++        if (fn === 'aggregator' && to === FX.aave.wethSource.toLowerCase()) return enc(FX.aave.wethAggregator);
++        if (fn === 'latestAnswer') return enc(BigInt(FX.synthetic.wethPrice8));
++        return { ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: 1, error: { code: -32000, message: 'execution reverted' } }) };
++      }
++    }
++    return { ok: false, status: 400, json: async () => ({}) };
++  };
++  f.seen = seen; f.dayFrom = dayFrom; f.dayTo = dayTo; return f;
++}
++const opts = (dataDir, f, more = {}) => ({ key: KEY, days: 1, windows: 2, windowBlocks: 172800, budget: 20000, dataDir, venues: VENUES, fetchImpl: f, gapMs: 0, now: NOW, sleep: async () => {}, ...more });
++
++test('windows: N strata a day, one seeded window in each; the same day and settings draw the same windows', () => {
++  const a = S.windowsFor({ from: 1000, to: 346599, windows: 24, windowBlocks: 240, seed: S.seedFor('2026-11-28', 24, 240) });
++  const b = S.windowsFor({ from: 1000, to: 346599, windows: 24, windowBlocks: 240, seed: S.seedFor('2026-11-28', 24, 240) });
++  const c = S.windowsFor({ from: 1000, to: 346599, windows: 24, windowBlocks: 240, seed: S.seedFor('2026-11-27', 24, 240) });
++  assert.deepStrictEqual(a, b, 'seeded: a resume repeats them'); assert.notDeepStrictEqual(a, c, 'another day, other windows');
++  assert.strictEqual(a.length, 24);
++  for (const w of a) { const s = 1000 + Math.floor((w.i * 345600) / 24), e = 1000 + Math.floor(((w.i + 1) * 345600) / 24) - 1; assert.ok(w.from >= s && w.to <= e && w.to - w.from + 1 === 240, `window ${w.i} inside its hour`); }
++  assert.ok(new Set(a.map((w) => w.from - (1000 + Math.floor((w.i * 345600) / 24)))).size > 12, 'random offsets, not the start of each hour');
++});
++
++test('the real winner 0xd3248f is found in a full day of swaps, classified, priced at its block, reachable; paging splits full pages; nothing is sent', async () => {
++  const dir = tmp(); const f = fakeEtherscanStudy({ synth: 3000 });
++  const out = await S.run(opts(dir, f));
++  assert.strictEqual(out.stopped, null, out.stopped && out.stopped.message);
++  const day = JSON.parse(fs.readFileSync(path.join(dir, 'study', '2026-11-28.json'), 'utf8'));
++  assert.strictEqual(day.status, 'complete');
++  assert.strictEqual(day.windows.reduce((s, w) => s + w.swapLogs, 0), 3002, 'every synthetic swap and both real ones read: 1,500 a window is over a page, so ranges were split');
++  assert.ok(f.seen.filter((q) => q.module === 'logs' && q.topic0 === V3).length > 2, 'the V3 range was split');
++  assert.ok(f.seen.every((q) => !q.offset || q.offset === '1000'), '1,000 a page');
++  const rows = day.windows.flatMap((w) => w.rows); assert.strictEqual(rows.length, 1); const r = rows[0];
++  assert.deepStrictEqual([r.tx, r.contract, r.capital, r.legs, r.txIndex, r.tipGwei, r.calldataBytes, r.emptyCalldata], [FX.tx, '0x8a1ba3d5b7864621a6214627a85a3f252b2e6180', 'own capital', 2, 20, 0.0024, 80, false]);
++  assert.deepStrictEqual(r.keptRaw, { [R.WETH]: '9456656665181' }); assert.deepStrictEqual(r.factories, ['0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865', '0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865']);
++  assert.strictEqual(f.seen.filter((q) => q.action === 'eth_getBlockByNumber').length, 1, 'base fee read once');
++  assert.strictEqual(f.seen.filter((q) => q.action === 'eth_getTransactionReceipt').length, 1, 'only the multi-pool transaction is read, never the 3,000 one-pool swaps');
++  const rep = out.report; const c = rep.byProfit[0];
++  assert.ok(Math.abs(c.keptUsd - 9456656665181 * 1644.41 / 1e18) < 1e-9, 'priced with the round in force before its block ($1,644.41), not the older one');
++  assert.ok(Math.abs(c.medianNetUsd - (9456656665181 - 299585 * 22400000) * 1644.41 / 1e18) < 1e-6, 'net = kept − gas');
++  assert.ok(Math.abs(c.medianSizeUsd - 0.036192543302958456 * 1644.41) < 1e-6, 'size: the WETH it sent into the cycle');
++  assert.strictEqual(c.successPct, 66.7, 'revert rate from one txlist call: 1 of its 3 calls reverted');
++  assert.strictEqual(f.seen.filter((q) => q.action === 'txlist').length, 1);
++  assert.deepStrictEqual([rep.reachable.winners, rep.reachable.reachable, rep.reachable.sharePct, rep.reachable.executableOnly], [1, 1, 100, 1], 'both pools are PancakeSwap V3 pools: in venues.json');
++  assert.deepStrictEqual(c.venues, ['pancake_v3']); assert.strictEqual(rep.venuesLacking.length, 0);
++  assert.strictEqual(rep.verdict.go, false); assert.match(rep.verdict.line, /^NO-GO: /);
++  assert.ok(f.seen.every((q) => q.chainid === '42161'), 'Arbitrum One');
++  assert.ok(f.seen.every((q) => !/send|sign/i.test(q.action || '')), 'read-only');
++  for (const x of fs.readdirSync(path.join(dir, 'study'))) assert.ok(!fs.readFileSync(path.join(dir, 'study', x), 'utf8').includes(KEY), 'the key is never written');
++});
++
++test('budget stop saves progress; --resume continues the same windows; without --resume saved progress is never overwritten', async () => {
++  const dir = tmp(); let today = '2026-11-29';
++  const f1 = fakeEtherscanStudy({ synth: 10 });
++  const a = await S.run(opts(dir, f1, { windows: 4, windowBlocks: 2000, budget: 12, today: () => today }));
++  assert.strictEqual(a.stopped.kind, 'budget'); assert.match(a.stopped.fix, /--resume/);
++  assert.strictEqual(f1.seen.length, 12, 'never a call over the budget');
++  const d1 = JSON.parse(fs.readFileSync(path.join(dir, 'study', '2026-11-28.json'), 'utf8'));
++  assert.strictEqual(d1.status, 'stopped'); assert.strictEqual(d1.stop.kind, 'budget');
++  const done1 = d1.windows.filter((w) => w.done); assert.ok(done1.length >= 1 && done1.length < 4, 'part of the day saved');
++  const ledger = JSON.parse(fs.readFileSync(path.join(dir, 'study', 'budget.json'), 'utf8')); assert.strictEqual(ledger['2026-11-29'], 12);
++  // same day: still spent, stops before any call
++  const f2 = fakeEtherscanStudy({ synth: 10 }); const b = await S.run(opts(dir, f2, { windows: 4, windowBlocks: 2000, budget: 12, resume: true, today: () => today }));
++  assert.strictEqual(b.stopped.kind, 'budget'); assert.strictEqual(f2.seen.length, 0);
++  // without --resume: refused, nothing called, nothing overwritten
++  const f3 = fakeEtherscanStudy({ synth: 10 }); const c = await S.run(opts(dir, f3, { windows: 4, windowBlocks: 2000, budget: 12, today: () => today }));
++  assert.strictEqual(c.stopped.kind, 'exists'); assert.strictEqual(f3.seen.length, 0);
++  // next UTC day: --resume finishes, and the windows already done are kept as they were
++  today = '2026-11-30';
++  const f4 = fakeEtherscanStudy({ synth: 10 }); const d = await S.run(opts(dir, f4, { windows: 4, windowBlocks: 2000, budget: 20000, resume: true, today: () => today }));
++  assert.strictEqual(d.stopped, null);
++  const d2 = JSON.parse(fs.readFileSync(path.join(dir, 'study', '2026-11-28.json'), 'utf8'));
++  assert.strictEqual(d2.status, 'complete'); assert.strictEqual(d2.windows.length, 4);
++  for (const w of done1) assert.deepStrictEqual(d2.windows.find((x) => x.i === w.i), w, 'a finished window is not read again');
++  assert.deepStrictEqual(d2.windows.map((w) => [w.from, w.to]), S.windowsFor({ from: d2.from, to: d2.to, windows: 4, windowBlocks: 2000, seed: S.seedFor('2026-11-28', 4, 2000) }).map((w) => [w.from, w.to]));
++  assert.ok(!f4.seen.some((q) => q.module === 'block'), 'the day\'s block range was saved, not read again');
++  assert.ok(!f4.seen.some((q) => q.module === 'logs' && q.topic0 !== S.ANSWER_UPDATED && done1.some((w) => Number(q.fromBlock) >= w.from && Number(q.toBlock) <= w.to)), 'no swap log of a finished window is read again');
++});
++
++test('Etherscan refusals stop cleanly with a fix: the free-plan message, the daily cap, a rate limit twice, no answer', async () => {
++  const plan = await S.run(opts(tmp(), fakeEtherscanStudy({ refuseAt: 4, refuseWith: 'Free API access is not supported for this chain. Please upgrade your api plan for full chain coverage.' })));
++  assert.strictEqual(plan.stopped.kind, 'plan'); assert.match(plan.report.verdict.line, /^NO VERDICT YET/, 'no window: no verdict, not a NO-GO'); assert.match(plan.stopped.fix, /Free Tier Available/); assert.match(plan.stopped.fix, /--resume/);
++  const daily = await S.run(opts(tmp(), fakeEtherscanStudy({ refuseAt: 1, refuseWith: 'Max daily rate limit reached. 100000 calls per day' })));
++  assert.strictEqual(daily.stopped.kind, 'daily'); assert.match(daily.stopped.fix, /00:00 UTC/);
++  const fr = fakeEtherscanStudy({ rateAlways: true }); const rate = await S.run(opts(tmp(), fr));
++  assert.strictEqual(rate.stopped.kind, 'rate'); assert.strictEqual(fr.seen.length, 2, 'tried once more, then stopped');
++  const fh = fakeEtherscanStudy({ hang: true }); const t0 = Date.now(); const hang = await S.run(opts(tmp(), fh, { timeoutMs: 50 }));
++  assert.strictEqual(hang.stopped.kind, 'network'); assert.ok(Date.now() - t0 < 5000, 'every call has a timeout'); assert.strictEqual(fh.seen.length, 2);
++  for (const x of [plan, daily, rate, hang]) { assert.ok(!JSON.stringify(x).includes(KEY), 'the key is never printed'); assert.ok(x.report && x.report.verdict, 'a report even when stopped'); }
++  const none = await S.run(opts(tmp(), fakeEtherscanStudy(), { key: '' })); assert.strictEqual(none.stopped.kind, 'key');
++  assert.strictEqual(S.classify('Max rate limit reached').kind, 'rate'); assert.strictEqual(S.classify('Invalid API Key').kind, 'key'); assert.strictEqual(S.classify('OK'), null);
++});
++
++test('paging: a full page of 1,000 is split until none is; a query timeout splits too; one block over 1,000 is counted, not hidden', async () => {
++  const seen = [];
++  const f = async (url) => { const q = Object.fromEntries(new URL(url).searchParams); seen.push([Number(q.fromBlock), Number(q.toBlock)]); const span = Number(q.toBlock) - Number(q.fromBlock);
++    if (span > 400) return { ok: true, status: 200, json: async () => ({ status: '0', message: 'NOTOK', result: 'Query Timeout occured. Please select a smaller result dataset' }) };
++    const a = Number(q.fromBlock), b = Number(q.toBlock); const n = span >= 100 || (a <= 7 && 7 <= b) ? 1000 : 3; return { ok: true, status: 200, json: async () => ({ status: '1', message: 'OK', result: Array.from({ length: n }, () => ({})) }) }; };
++  const es = new S.StudyClient(KEY, { fetchImpl: f, gapMs: 0 });
++  const logs = await es.logs(undefined, V3, 0, 1000);
++  assert.deepStrictEqual(seen[0], [0, 1000], 'asked wide first');
++  // the ranges that answered (no timeout, no full page) cover 0–1000 exactly once
++  const leaves = seen.filter(([a, b]) => b - a < 100 && !(a <= 7 && 7 <= b)).sort((x, y) => x[0] - y[0]);
++  assert.strictEqual(leaves[0][0], 0); for (let i = 1; i < leaves.length; i++) assert.ok(leaves[i][0] === leaves[i - 1][1] + 1 || (leaves[i - 1][1] === 6 && leaves[i][0] === 8), 'no gap, no overlap');
++  assert.strictEqual(leaves[leaves.length - 1][1], 1000);
++  assert.ok(logs.length > 0 && es.truncated === 1, 'block 7 returned a full page on its own: counted as truncated');
++});
++
++test('aggregation: per-day scaling, top contracts, missing venues, the reachable share, unpriced rows left out, and the verdict rule', () => {
++  // SYNTHETIC day files: 1,000 blocks, 100 sampled (scale ×10); WETH at $2,000
++  const W = R.WETH; const uni = '0x1f98431c8ad98523631ae4a59f267346ea31f984';
++  const row = (o) => ({ tx: '0x' + Math.random().toString(16).slice(2).padEnd(64, '0'), block: 150, txIndex: 3, contract: '0x' + 'aa'.repeat(20), sender: '0x' + 'bb'.repeat(20), capital: 'own capital', legs: 2, pools: ['0x' + '01'.repeat(20), '0x' + '02'.repeat(20)], families: ['v3', 'v3'], factories: [uni, uni], keptRaw: { [W]: String(10n ** 14n) }, gasWei: String(10n ** 13n), tipGwei: 0.001, calldataBytes: 40, emptyCalldata: false, size: { token: W, amount: String(10n ** 18n) }, ...o });
++  const prices = { [W]: { kind: 'feed', decimals: 18, cap: null, points: [[100, '200000000000']] }, ['0x' + 'cc'.repeat(20)]: { kind: 'none', why: 'not priced by Aave' } };
++  const day = (d, rows) => ({ day: d, status: 'complete', from: 1, to: 1000, windowsPlanned: 1, windowBlocks: 100, prices, windows: [{ i: 0, from: 101, to: 200, candidates: rows.length, done: true, rows }] });
++  const ours = Array.from({ length: 6 }, () => row({})); // $0.20 kept − $0.02 gas = $0.18 net, reachable
++  const theirs = [row({ contract: '0x' + 'dd'.repeat(20), keptRaw: { [W]: String(10n ** 15n) }, factories: [uni, '0x' + 'ee'.repeat(20)], families: ['v3', 'v2'] })]; // $1.98 net, not reachable
++  const unpriced = [row({ keptRaw: { ['0x' + 'cc'.repeat(20)]: '5' } })];
++  const early = [row({ block: 50 })]; // before the first round: no price, never guessed
++  const rep = S.aggregate([day('2026-11-01', [...ours, ...theirs, ...unpriced, ...early]), day('2026-11-02', ours.slice(0, 2))], { venues: VENUES });
++  assert.strictEqual(rep.winners, 9); assert.strictEqual(rep.unpriced, 2);
++  assert.deepStrictEqual([rep.reachable.reachable, rep.reachable.sharePct], [8, 88.9]);
++  assert.ok(Math.abs(rep.reachable.keptSharePct - Math.round((1.6 / 3.6) * 1000) / 10) < 1e-9, 'kept share: $1.60 of $3.60');
++  assert.strictEqual(rep.reachable.perDay, 40, '8 seen in 200 sampled blocks of 2 days of 1,000: 40 a day');
++  assert.ok(Math.abs(rep.reachable.medianNetUsd - 0.18) < 1e-9);
++  assert.strictEqual(rep.daily[0].perDay.winners, 70); assert.strictEqual(rep.daily[1].perDay.reachableWinners, 20);
++  assert.strictEqual(rep.byProfit[0].contract, '0x' + 'dd'.repeat(20), 'ranked by profit kept'); assert.strictEqual(rep.byCount[0].contract, '0x' + 'aa'.repeat(20), 'ranked by count');
++  assert.deepStrictEqual([rep.byCount[0].activeDays, rep.byCount[0].medianLegs, rep.byCount[0].emptyCalldataPct, rep.byCount[0].flashPct, rep.byCount[0].medianSizeUsd], [2, 2, 0, 0, 2000]);
++  assert.deepStrictEqual(rep.venuesLacking.map((v) => [v.venue, v.txs]), [['factory 0x' + 'ee'.repeat(20), 1]], 'the winner\'s pool from an unknown factory');
++  assert.strictEqual(rep.verdict.go, false); assert.match(rep.verdict.line, /^NO-GO: 40 winning arbitrages a day were reachable .*gate 50.*\$0\.18 net.*2 of \d+ arbitrages unpriced/);
++  // the rule's edges
++  const v = (perDay, m) => S.verdict({ perDay, medianNetUsd: m, winners: 1, reachable: 1, sharePct: 100 }).go;
++  assert.deepStrictEqual([v(50, 0.10), v(49.9, 5), v(500, 0.0999), v(50, null)], [true, false, false, false]);
++  assert.match(S.verdict({ perDay: 60, medianNetUsd: 0.12, winners: 1, reachable: 1 }).line, /^GO: 60 winning arbitrages a day were reachable with our pools, at a median of \$0\.12 net/);
++});
++
++test('the plan before any call: about 3,200 calls a history day at the defaults, time, today\'s budget share, calendar days', () => {
++  const p = S.plan({ days: 30, windows: 24, windowBlocks: 240, budget: S.DEFAULTS.budget, dir: tmp(), now: NOW });
++  assert.strictEqual(S.DEFAULTS.budget, 20000, '20% of the documented 100,000 free calls a day');
++  assert.ok(p.perDayCalls >= 3200 && p.perDayCalls < 3300); assert.ok(p.calls > 96000 && p.calls < 100000);
++  assert.strictEqual(p.todayShare, 1); assert.strictEqual(p.calendarDays, 5); assert.ok(p.seconds > 3600 * 9);
++  const b = new S.Budget(null, 2, { today: () => 'd' }); b.take(); b.take(); assert.throws(() => b.take(), (e) => e instanceof S.Stop && e.kind === 'budget');
++});
++
++test('verify-real study-source runs the study\'s own reader: passes on the recorded winner, fails when it is not classified; a flash loan is told from own capital', async () => {
++  const ok = await S.sourceCheck({ key: KEY, fetchImpl: fakeEtherscanStudy(), venues: VENUES });
++  assert.strictEqual(ok.ok, true, ok.detail); assert.match(ok.detail, /arbitrage by 0x8a1ba3d5/); assert.match(ok.detail, /2 rounds/);
++  const broken = fakeEtherscanStudy(); const f = async (url, o) => { const q = Object.fromEntries(new URL(url).searchParams); if (q.action === 'eth_getTransactionReceipt') return { ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: 1, result: { ...FX.receipt, logs: FX.receipt.logs.slice(0, 4) } }) }; return broken(url, o); };
++  assert.strictEqual((await S.sourceCheck({ key: KEY, fetchImpl: f, venues: VENUES })).ok, false, 'one swap is not an arbitrage');
++  const aave = { address: '0x794a61358d6845594f94dc1db02a252b5b4814ad', topics: [R.T.aaveFlash, pad('0x' + 'ab'.repeat(20)), pad(R.WETH), '0x' + '00'.repeat(32)], data: '0x' };
++  assert.deepStrictEqual(S.flashOf([aave]), { lender: 'aave_v3', receiver: '0x' + 'ab'.repeat(20) });
++  assert.strictEqual(S.flashOf([{ ...aave, address: '0x' + '12'.repeat(20) }]), null, 'a FlashLoan event from another contract is not Aave');
++  assert.strictEqual(S.flashOf(FX.receipt.logs.map((l) => ({ ...l, address: l.address.toLowerCase() }))), null, '0xd3248f used its own capital');
++});
+--- /dev/null
++++ b/test/fixtures/study-etherscan.json
+@@ -0,0 +1,194 @@
++{
++ "_source": {
++  "built": "2026-11-28 by wip/cellK-files/tools/make-study-fixture.cjs",
++  "real": [
++   "receipt: test/fixtures/arb-0xd3248f.json (copied from Blockscout), re-shaped as Etherscan proxy eth_getTransactionReceipt answers (hex quantities)",
++   "transaction: Blockscout get_transaction_info 0xd3248f… (2026-11-28): raw input, type 2, nonce 141834, maxFeePerGas 22498000, maxPriorityFeePerGas 2400000",
++   "block 528356999 baseFeePerGas 20000000 (Blockscout)",
++   "factory() of both pools = 0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865 (PancakeSwap V3 factory; Blockscout read_contract 2026-11-28)",
++   "Aave oracle 0xb56c2F0B… getSourceOfAsset(WETH) = 0xbD41b154…, its aggregator() = 0xa5E1a369… (Blockscout read_contract 2026-11-28)"
++  ],
++  "synthetic": "everything under \"synthetic\": one-pool swap logs, the block-by-time answers, the oracle price and the AnswerUpdated rounds, the txlist answer. They are made up to exercise paging, windows and pricing; they are NOT chain data.",
++  "realCounterpart": "api.etherscan.io (V2, chainid 42161) with your key: chronos verify-real study-source re-reads this transaction live"
++ },
++ "tx": "0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f",
++ "blockNumber": 528356999,
++ "receipt": {
++  "blockHash": "0xabababababababababababababababababababababababababababababababab",
++  "blockNumber": "0x1f7e1687",
++  "contractAddress": null,
++  "cumulativeGasUsed": "0xf4240",
++  "effectiveGasPrice": "0x155cc00",
++  "from": "0x00000049c57369dff287a832af31cd607cde4770",
++  "gasUsed": "0x49241",
++  "logs": [
++   {
++    "address": "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
++    "topics": [
++     "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
++     "0x0000000000000000000000004bfc22a4da7f31f8a912a79a7e44a822398b4390",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180"
++    ],
++    "data": "0x00000000000000000000000000000000000000000000000000000000000187ef",
++    "blockNumber": "0x1f7e1687",
++    "transactionHash": "0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f",
++    "transactionIndex": "0x14",
++    "logIndex": "0x15",
++    "removed": false
++   },
++   {
++    "address": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
++    "topics": [
++     "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
++     "0x00000000000000000000000054076c901d4fdf76c1fa1f77fafc3fc1022adbe5",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180"
++    ],
++    "data": "0x00000000000000000000000000000000000000000000000000809d86f3c087d5",
++    "blockNumber": "0x1f7e1687",
++    "transactionHash": "0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f",
++    "transactionIndex": "0x14",
++    "logIndex": "0x16",
++    "removed": false
++   },
++   {
++    "address": "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
++    "topics": [
++     "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180",
++     "0x00000000000000000000000054076c901d4fdf76c1fa1f77fafc3fc1022adbe5"
++    ],
++    "data": "0x00000000000000000000000000000000000000000000000000000000000187ef",
++    "blockNumber": "0x1f7e1687",
++    "transactionHash": "0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f",
++    "transactionIndex": "0x14",
++    "logIndex": "0x17",
++    "removed": false
++   },
++   {
++    "address": "0x54076c901d4fdf76c1fa1f77fafc3fc1022adbe5",
++    "topics": [
++     "0x19b47279256b2a23a1665c810c8d55a1758940ee09377d4f8d26497a3577dc83",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180"
++    ],
++    "data": "0x00000000000000000000000000000000000000000000000000000000000187efffffffffffffffffffffffffffffffffffffffffffffffffff7f62790c3f782b0000000000000000000000000000000000092aaecf5b1a4e2cadabe72578156b0000000000000000000000000000000000000000000000000000d424db96c5d60000000000000000000000000000000000000000000000000000000000040f9400000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000000",
++    "blockNumber": "0x1f7e1687",
++    "transactionHash": "0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f",
++    "transactionIndex": "0x14",
++    "logIndex": "0x18",
++    "removed": false
++   },
++   {
++    "address": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
++    "topics": [
++     "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180",
++     "0x0000000000000000000000004bfc22a4da7f31f8a912a79a7e44a822398b4390"
++    ],
++    "data": "0x000000000000000000000000000000000000000000000000008094ed27173d78",
++    "blockNumber": "0x1f7e1687",
++    "transactionHash": "0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f",
++    "transactionIndex": "0x14",
++    "logIndex": "0x19",
++    "removed": false
++   },
++   {
++    "address": "0x4bfc22a4da7f31f8a912a79a7e44a822398b4390",
++    "topics": [
++     "0x19b47279256b2a23a1665c810c8d55a1758940ee09377d4f8d26497a3577dc83",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180"
++    ],
++    "data": "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe7811000000000000000000000000000000000000000000000000008094ed27173d7800000000000000000000000000000000000929fa91f78c229b78ba2cf301287d000000000000000000000000000000000000000000000000000b18558425c1ff0000000000000000000000000000000000000000000000000000000000040f8e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000651eec9b53",
++    "blockNumber": "0x1f7e1687",
++    "transactionHash": "0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f",
++    "transactionIndex": "0x14",
++    "logIndex": "0x1a",
++    "removed": false
++   },
++   {
++    "address": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
++    "topics": [
++     "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180",
++     "0x0000000000000000000000000000000000000000000000000000000000000000"
++    ],
++    "data": "0x00000000000000000000000000000000000000000000000000000899cca94a5d",
++    "blockNumber": "0x1f7e1687",
++    "transactionHash": "0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f",
++    "transactionIndex": "0x14",
++    "logIndex": "0x1b",
++    "removed": false
++   },
++   {
++    "address": "0x8a1ba3d5b7864621a6214627a85a3f252b2e6180",
++    "topics": [
++     "0x927ca72beeafa042127c9b97483d6b6f5ada2790237a7b3310232cab8888ac27",
++     "0x00000000000000000000000082af49447d8a07e3bd95bd0d56f35241523fbab1",
++     "0x00000000000000000000000000000049c57369dff287a832af31cd607cde4770"
++    ],
++    "data": "0x00000000000000000000000000000000000000000000000000000899cca94a5d",
++    "blockNumber": "0x1f7e1687",
++    "transactionHash": "0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f",
++    "transactionIndex": "0x14",
++    "logIndex": "0x1c",
++    "removed": false
++   }
++  ],
++  "status": "0x1",
++  "to": "0x8a1ba3d5b7864621a6214627a85a3f252b2e6180",
++  "transactionHash": "0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f",
++  "transactionIndex": "0x14",
++  "type": "0x2"
++ },
++ "transaction": {
++  "blockNumber": "0x1f7e1687",
++  "from": "0x00000049c57369dff287a832af31cd607cde4770",
++  "gas": "0x7270e6",
++  "gasPrice": "0x155cc00",
++  "maxFeePerGas": "0x1574ad0",
++  "maxPriorityFeePerGas": "0x249f00",
++  "hash": "0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f",
++  "input": "0x00000000000000001f7e16870000000000000000008094ed27173d7800000002010000004bfc22a4da7f31f8a912a79a7e44a822398b43900100000054076c901d4fdf76c1fa1f77fafc3fc1022adbe5",
++  "nonce": "0x22a0a",
++  "to": "0x8a1ba3d5b7864621a6214627a85a3f252b2e6180",
++  "transactionIndex": "0x14",
++  "value": "0x0",
++  "type": "0x2"
++ },
++ "block": {
++  "number": "0x1f7e1687",
++  "baseFeePerGas": "0x1312d00",
++  "timestamp": "0x6b0b2703"
++ },
++ "factories": {
++  "0x54076c901d4fdf76c1fa1f77fafc3fc1022adbe5": "0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865",
++  "0x4bfc22a4da7f31f8a912a79a7e44a822398b4390": "0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865"
++ },
++ "aave": {
++  "oracle": "0xb56c2F0B653B2e0b10C9b928C8580Ac5Df02C7C7",
++  "wethSource": "0xbD41b1548a5A06544cBcf87c0c54864312842C00",
++  "wethAggregator": "0xa5E1a36938769cbd5a26f5e19D8FCB379f597c83"
++ },
++ "synthetic": {
++  "_note": "SYNTHETIC, not chain data",
++  "blockAtTime": {
++   "anchorBlock": 528356999,
++   "anchorTs": 1795892995,
++   "blocksPerSecond": 4
++  },
++  "wethPrice8": "164441000000",
++  "addressesProvider": "0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb",
++  "rounds": [
++   [
++    528306999,
++    "160000000000"
++   ],
++   [
++    528356989,
++    "164441000000"
++   ]
++  ],
++  "oneSwapPools": "the test makes one-pool V3 swaps in pools 0x00..01 to 0x00..ff, one per synthetic transaction: never candidates"
++ }
++}
+--- a/lib/realcheck.cjs
++++ b/lib/realcheck.cjs
+@@ -66,13 +66,18 @@
+           if (r.status === 429 || PR.isLimitError(txt)) { bad.push(`${n.key} (${f.name}${f.plan ? ' ' + f.plan : ''}): at its plan limit now (${r.status})`); continue; }
+           const j = JSON.parse(txt); const id = Array.isArray(j) ? j.find((y) => y.id === 1) : null;
+           if (!id || BigInt(id.result) !== 42161n) { bad.push(`${n.key}: batch not answered as Arbitrum One`); continue; }
+-          out.push(`${n.key} ${f.name}${f.plan ? ' ' + f.plan : ''}`);
++          out.push(`${n.key} ${f.name}${f.plan ? ' ' + f.plan : PR.P[f.id] && PR.P[f.id].planKey ? ' (plan not set)' : ''}`);
+         } catch (e) { bad.push(`${n.key}: ${redact(e.message).slice(0, 50)}`); }
+       }
+       const prim = PR.rankForScanning(nodes, x.get)[0];
+       const iv = PR.minScanInterval(prim.url, x.get, 236);
+       const pace = iv ? ` · scanning node ${prim.key} is paced to one scan per ${iv} s or more (its plan)` : ` · scanning node ${prim.key} has no published limit`;
+-      return bad.length ? { status: FAIL, detail: bad.join('; ') + pace } : { status: PASS, detail: out.join(', ') + pace };
++      // a node kept out of burst mode only because its plan is unknown: the one command that decides it
++      const hints = require('./fan.cjs').planHints(nodes, x.get).map((h) => ` · ${h.key} (${h.provider}) is kept out of burst mode only because its plan is unknown: ${h.cmd} (${h.plans.join(', ')})`).join('');
++      // keys you set that are not used as nodes at all (never the url)
++      const unused = PR.unusedNodes(x.get).map((u) => ` · ${u.key} not used: ${u.why}`).join('');
++      const tail = pace + hints + unused;
++      return bad.length ? { status: FAIL, detail: bad.join('; ') + tail } : { status: PASS, detail: out.join(', ') + tail };
+     },
+   },
+   'blockscout-witness': {
+@@ -264,7 +269,7 @@
+     async run(x) {
+       const V = require('./voice.cjs'); const b = V.backend(x.get);
+       if (!b) return { status: SKIP, detail: 'no speech engine here: on the phone install the Termux:API app, then pkg install termux-api' };
+-      const e = V.engines(); if (b.bin === 'termux-tts-speak' && (!e || !e.length)) return { status: FAIL, detail: 'termux-tts-speak is installed but no voice engine answered: open the Termux:API app once and allow it' };
++      const e = await V.engines(); if (b.bin === 'termux-tts-speak' && (!e || !e.length)) return { status: FAIL, detail: 'termux-tts-speak is installed but no voice engine answered: open the Termux:API app once and allow it' };
+       return { status: PASS, detail: `${b.name}${e && e.length ? ` · engines: ${e.map((y) => y.name + (y.default ? ' (default)' : '')).join(', ')}` : ''}` };
+     },
+   },
+@@ -281,6 +286,15 @@
+       return { status: bad ? FAIL : PASS, detail: out.join(' · ') };
+     },
+   },
++  'study-source': {
++    title: 'chronos study can read Arbitrum One through Etherscan: winner 0xd3248f… comes back (receipt, transaction, block) and is classified as arbitrage; WETH\'s Aave price feed has rounds to price at a block',
++    async run(x) {
++      const key = x.get('ETHERSCAN_API_KEY'); if (!key) return { status: SKIP, detail: 'no ETHERSCAN_API_KEY (chronos set ETHERSCAN_API_KEY)' };
++      const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(ROOT, 'venues.json'), 'utf8')).venues;
++      const r = await require('./study.cjs').sourceCheck({ key, fetchImpl: x.fetchImpl || fetch, venues });
++      return { status: r.ok ? PASS : FAIL, detail: redact(r.detail).slice(0, 300) };
++    },
++  },
+   'burst-nodes': {
+     title: 'burst mode: every node in it answers as Arbitrum One through the fast-fail client (no retry on a limit, short timeout); which nodes are kept out and why',
+     async run(x) {
+@@ -291,7 +305,7 @@
+       if (!m.members.length) return { status: SKIP, detail: 'no node can join burst mode: ' + (m.out.map((o) => `${o.key}: ${o.why}`).join('; ') || 'no https nodes') };
+       const res = await Promise.all(m.members.map(async (e) => { const t0 = Date.now(); try { const id = BigInt(await FAN.fastProvider(e.url, { get: x.get }).send('eth_chainId', [])); return id === 42161n ? `${e.key} ✓ ${Date.now() - t0} ms` : `${e.key} ✗ chain ${id}`; } catch (err) { return `${e.key} ✗ ${redact(err.shortMessage || err.message).slice(0, 50)}`; } }));
+       const bad = res.filter((r) => r.includes('✗'));
+-      return { status: bad.length === res.length ? FAIL : PASS, detail: `${res.join(' · ')}${m.out.length ? ' · kept out: ' + m.out.map((o) => o.key).join(', ') : ''}${bad.length && bad.length < res.length ? ' (a failing node only cools down; the others carry the scan)' : ''}` };
++      return { status: bad.length === res.length ? FAIL : PASS, detail: `${res.join(' · ')}${m.out.length ? ' · kept out: ' + m.out.map((o) => o.key).join(', ') : ''}${FAN.planHints(PR.nodeEntries(x.get), x.get).map((h) => ` · ${h.key}: plan unknown, ${h.cmd}`).join('')}${bad.length && bad.length < res.length ? ' (a failing node only cools down; the others carry the scan)' : ''}` };
+     },
+   },
+   'device-service': {
+@@ -302,12 +316,49 @@
+     },
+   },
+   'phone-notify': {
+-    title: 'a real notification reaches this phone',
++    title: 'a real notification reaches this phone (bounded: 15 s, the whole process group killed after)',
+     async run() {
+-      const { onPath } = require('./notify.cjs');
++      const { onPath, runBounded } = require('./notify.cjs');
+       if (!onPath('termux-notification')) return { status: SKIP, detail: 'termux-notification not installed (pkg install termux-api, plus the Termux:API app)' };
+-      const r = require('child_process').spawnSync('termux-notification', ['--id', 'chronos-verify', '--title', 'Chronos verify-real', '--content', 'Notifications work.'], { timeout: 15000 });
+-      return r.status === 0 ? { status: PASS, detail: 'sent: look for "Chronos verify-real" on your phone' } : { status: FAIL, detail: `termux-notification exited ${r.status}` };
++      if (!process.env.TERMUX_API_VERSION && process.env.TERMUX_APK_RELEASE) return { status: FAIL, detail: 'the Termux:API app is not installed, so termux-notification would wait forever (not called): install Termux:API from F-Droid, open it once' };
++      const r = await runBounded(onPath('termux-notification'), ['--id', 'chronos-verify', '--title', 'Chronos verify-real', '--content', 'Notifications work.'], { timeoutMs: 15000 });
++      if (r.timedOut) return { status: FAIL, detail: 'no answer in 15 s: the Termux:API app is missing, not allowed, or held by Android (open it once; chronos phone)' };
++      return r.code === 0 ? { status: PASS, detail: `sent in ${r.ms} ms: look for "Chronos verify-real" on your phone` } : { status: FAIL, detail: `termux-notification exited ${r.code}` };
++    },
++  },
++  'termux-api-app': {
++    title: 'the Termux:API app on this phone answers (TERMUX_API_VERSION, then one 8 s termux-battery-status)',
++    async run() {
++      const PH = require('./phone.cjs'); const d = PH.realDeps();
++      if (!PH.isTermux(d.env)) return { status: SKIP, detail: 'not a phone (no Termux here)' };
++      const a = await PH.termuxApi(d);
++      return a.ok ? { status: PASS, detail: a.detail } : { status: FAIL, detail: `${a.detail} · fix: ${a.fix}` };
++    },
++  },
++  'phone-watchdog': {
++    title: 'the phone watchdog: ~/.chronos/bin/chronos-watchdog.sh is current and executable and Android\'s job scheduler holds job 4242',
++    async run() {
++      const PH = require('./phone.cjs'); const d = PH.realDeps();
++      if (!PH.isTermux(d.env)) return { status: SKIP, detail: 'not a phone (no Termux here)' };
++      const SV = d.service; const ws = SV.scriptState(SV.WATCHDOG_FILE(), SV.watchdogScript());
++      if (ws !== 'on') return { status: FAIL, detail: `watchdog script ${ws}: chronos phone` };
++      const a = await PH.termuxApi(d); if (!a.ok) return { status: FAIL, detail: `cannot ask the job scheduler: ${a.detail} · fix: ${a.fix}` };
++      const r = await d.run('termux-job-scheduler', ['--pending'], { timeoutMs: 8000 });
++      if (r.timedOut) return { status: FAIL, detail: 'termux-job-scheduler --pending gave no answer in 8 s: open the Termux:API app once' };
++      return new RegExp(`Pending Job ${SV.JOB_ID}\\b`).test(r.stdout) ? { status: PASS, detail: `job ${SV.JOB_ID} pending (every 15 min, kept across reboots) · log data/logs/watchdog.log` } : { status: FAIL, detail: `job ${SV.JOB_ID} is not scheduled: chronos phone` };
++    },
++  },
++  'phone-termux': {
++    title: 'this phone\'s Termux keeps the engine alive: install source, Termux:Boot and its boot script, the Termux-open hook, PM2 and its socket, phantom process killer',
++    async run() {
++      const PH = require('./phone.cjs'); const d = PH.realDeps();
++      if (!PH.isTermux(d.env)) return { status: SKIP, detail: 'not a phone (no Termux here)' };
++      const items = await PH.phoneDoctor(d);
++      const must = ['Termux install source', 'Termux:Boot app', 'boot script', 'restart when Termux opens', 'restart hook reached at login', 'restart hook in fish', 'PM2', 'PM2 socket path', 'phantom process killer', 'stopped on purpose'];
++      const bad = items.filter((x) => must.includes(x.name) && x.state === 'todo');
++      const unk = items.filter((x) => must.includes(x.name) && x.state === 'unknown');
++      const tail = unk.length ? ` · unknown (not counted as a pass): ${unk.map((x) => x.name).join(', ')}` : '';
++      return bad.length ? { status: FAIL, detail: bad.map((x) => `${x.name}: ${x.detail} · fix: ${x.fix}`).join('; ') + tail } : { status: PASS, detail: `${items.filter((x) => must.includes(x.name) && x.state === 'ok').map((x) => x.name).join(', ')} ok${tail}` };
+     },
+   },
+   'alert-webhook': {
+--- a/bin/chronos.cjs
++++ b/bin/chronos.cjs
+@@ -22,7 +22,7 @@
+   chronos deploy        deploy your ChronosFlashArb and set it up (asks YES before each send; --plan shows costs only; --v2 deploys contract v2: Balancer loans and direct pool swaps)
+   chronos payout        move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS
+   chronos research [h]  what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept
+-  chronos service …     background engine: install | status | start | stop | restart | logs | uninstall
++  chronos service …     background engine: install | status | start | stop | restart | logs | uninstall (stop stays stopped: the watchdog, boot script and Termux hook leave it until start)
+   chronos cloud-pack    write chronos-settings.env (your settings, no secrets) for the Google Cloud engine
+   chronos keys          every wallet address and key in one sitting, in order (websocket derived from your node when it can be)
+   chronos keys export   seal every setting and your owner keystore into chronos-keys.enc (passphrase) for another device
+@@ -32,6 +32,7 @@
+   chronos executor      save the HSM executor your cloud engine offered (address + KMS key name; nothing to copy)
+   chronos tune small-trades | undo   smaller trade sizes ($25 up) and a gas-based floor ($0.05, 1.5× gas): shows before → after, asks YES
+   chronos liquidations [days] [--arbitrum|--base]   read-only: every Aave liquidation on Arbitrum and Base, what winners kept, the auction's share, build or not (Etherscan key)
++  chronos study         read-only, through your Etherscan key: the top arbitrage contracts of recent days on Arbitrum, the share of winners our own pools could reach, GO / NO-GO; saved as it goes ([--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume])
+   chronos narrate       the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start
+   chronos executor import | unlock | lock | status   your own operator key signs trades on this phone (encrypted keystore + key agent)
+   chronos update        get the newest private release for this device, install it, deploy, open the dashboard
+@@ -41,10 +42,10 @@
+   chronos measure       timed measurement run with GO / NO-GO (sends nothing)
+   chronos audit         check src/registry.ts pools on-chain
+   chronos gas 0xTX…     measured gas from your real transactions
+-  chronos doctor        check settings, policies, nodes and services
++  chronos doctor        check settings, policies, nodes and services; on a phone also Termux (install source, Termux:API, Termux:Boot, boot script, watchdog, phantom process killer, PM2, storage), each with its fix
+   chronos assist [Q]    help agent: finds every problem, says what is fixed automatically and what needs you; answers Q (--fix: run the safe fixes, each verified)
+   chronos test          run the test suite
+-  chronos phone         keep the engine running on this phone: starts it, restarts it whenever Termux opens, wake lock, boot start, battery setting, checks it reaches your portal
++  chronos phone         keep the engine running on this phone: starts a stopped engine (never restarts a running one), restarts it whenever Termux opens, wake lock, boot script, a watchdog job every 15 min, battery setting, checks it reaches your portal, then lists what only you can fix (off Termux: PM2 and the portal only)
+   chronos mainnet       every remaining step to trade on Arbitrum One, in order (settings, real checks, contract v2, executor); safe to run again
+   chronos verify-real   run every test stand-in's real counterpart: your RPC, Multicall3, Aave, venues, a real quote, websocket feed, deployed contract, contract v2 against the real protocols (one eth_call), KMS, release service, phone notification, webhook, AI agent. Sends nothing on chain
+   chronos docs          regenerate the reference sections of the docs from the code (--check: report stale docs)
+@@ -71,7 +72,7 @@
+         console.log('The tests need the test tools (ganache, solc: about 100 MB, not installed on purpose).\nRun:  chronos unlock && npm ci && chronos test && chronos seal --yes');
+         process.exit(2);
+       }
+-      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', '--test-timeout=600000', 'test/wiring.test.cjs', 'test/engine.test.cjs', 'test/chain.test.cjs', 'test/realcheck.test.cjs', 'test/v2engine.test.cjs', 'test/mainnet.test.cjs', 'test/autoupdate.test.cjs', 'test/phone.test.cjs', 'test/envkeys.test.cjs', 'test/server.test.cjs', 'test/visuals.test.cjs', 'test/alerts.test.cjs', 'test/handoff.test.cjs', 'test/insights.test.cjs', 'test/milestones.test.cjs', 'test/success.test.cjs', 'test/mirror.test.cjs', 'test/indicators.test.cjs', 'test/keys.test.cjs', 'test/keystore.test.cjs', 'test/keyagent.test.cjs', 'test/emailreport.test.cjs', 'test/drivepull.test.cjs', 'test/dataapis.test.cjs', 'test/witness.test.cjs', 'test/narrate.test.cjs', 'test/liquidations.test.cjs', 'test/tune.test.cjs', 'test/fan.test.cjs', 'test/providers.test.cjs', 'test/vpaudit.test.cjs', 'test/vpbrain.test.cjs', 'test/team.test.cjs', 'test/tempo.test.cjs', 'test/gas.test.cjs', 'test/chainsignals.test.cjs', 'test/relay.test.cjs', 'test/settingswatch.test.cjs', 'test/roles.test.cjs', 'test/spend.test.cjs', 'test/watchdog.test.cjs', 'test/walletbridge.test.cjs', 'test/releasegate.test.cjs', 'test/cycles.test.cjs', 'test/blockfeed.test.cjs', 'test/research.test.cjs', 'test/docs.test.cjs', 'test/assist.test.cjs', 'test/resolver.test.cjs', 'test/company.test.cjs', 'test/batch.test.cjs', 'test/realized.test.cjs', 'test/execution.test.cjs', 'test/sync.test.cjs', 'test/agents.test.cjs', 'test/deploy.test.cjs', 'test/payout.test.cjs', 'test/device.test.cjs', 'test/console.test.cjs', 'test/setup.test.cjs', 'test/engine-service.test.cjs', 'test/autopilot.test.cjs'], { cwd: ROOT, stdio: 'inherit' });
++      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', '--test-timeout=600000', 'test/wiring.test.cjs', 'test/engine.test.cjs', 'test/chain.test.cjs', 'test/realcheck.test.cjs', 'test/v2engine.test.cjs', 'test/mainnet.test.cjs', 'test/autoupdate.test.cjs', 'test/phone.test.cjs', 'test/envkeys.test.cjs', 'test/server.test.cjs', 'test/visuals.test.cjs', 'test/alerts.test.cjs', 'test/handoff.test.cjs', 'test/insights.test.cjs', 'test/milestones.test.cjs', 'test/success.test.cjs', 'test/mirror.test.cjs', 'test/indicators.test.cjs', 'test/keys.test.cjs', 'test/keystore.test.cjs', 'test/keyagent.test.cjs', 'test/emailreport.test.cjs', 'test/drivepull.test.cjs', 'test/dataapis.test.cjs', 'test/witness.test.cjs', 'test/narrate.test.cjs', 'test/liquidations.test.cjs', 'test/study.test.cjs', 'test/tune.test.cjs', 'test/fan.test.cjs', 'test/providers.test.cjs', 'test/vpaudit.test.cjs', 'test/vpbrain.test.cjs', 'test/team.test.cjs', 'test/tempo.test.cjs', 'test/gas.test.cjs', 'test/chainsignals.test.cjs', 'test/relay.test.cjs', 'test/settingswatch.test.cjs', 'test/roles.test.cjs', 'test/spend.test.cjs', 'test/watchdog.test.cjs', 'test/walletbridge.test.cjs', 'test/releasegate.test.cjs', 'test/cycles.test.cjs', 'test/blockfeed.test.cjs', 'test/research.test.cjs', 'test/docs.test.cjs', 'test/assist.test.cjs', 'test/resolver.test.cjs', 'test/company.test.cjs', 'test/batch.test.cjs', 'test/realized.test.cjs', 'test/execution.test.cjs', 'test/sync.test.cjs', 'test/agents.test.cjs', 'test/deploy.test.cjs', 'test/payout.test.cjs', 'test/device.test.cjs', 'test/console.test.cjs', 'test/setup.test.cjs', 'test/engine-service.test.cjs', 'test/autopilot.test.cjs'], { cwd: ROOT, stdio: 'inherit' });
+       process.exit(r.status);
+     }
+     case 'sync-key': { console.log('Not needed any more: the engine signs portal data with this device\'s approved key. Nothing to copy. Status: chronos device'); return; }
+@@ -142,7 +143,8 @@
+       for (const l of PR.lines([...http, ...wss], get, per)) console.log('  ' + l);
+       const ranked = PR.rankForScanning(http, get);
+       if (ranked.length) console.log(`\n  scanning node: ${get('CHRONOS_PRIMARY_NODE') || ranked[0].key} · backups (failover, balance checks, second broadcast): ${ranked.slice(1).map((x) => x.key).join(', ') || 'none: add ARB_RPC_URL_2 from another provider'}`);
+-      console.log(`  plans are read from INFURA_PLAN / SWIFTNODES_PLAN (default free): chronos set INFURA_PLAN developer`);
++      console.log(`  plans are read from INFURA_PLAN / SWIFTNODES_PLAN (default free): chronos set INFURA_PLAN developer · ALCHEMY_PLAN has no default (unset: kept out of burst mode): chronos set ALCHEMY_PLAN free`);
++      for (const u of PR.unusedNodes(get)) console.log(`  ${u.key} is not used: ${u.why}`);
+       return;
+     }
+     case 'keys': {
+@@ -182,11 +184,16 @@
+       const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+       try { process.exit(await require('../tui/liquidations.cjs').main({ args: rest, get, dataDir: live.DATA })); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (read-only: nothing was sent)'); process.exit(1); }
+     }
++    case 'study': {
++      const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
++      const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
++      try { const venues = JSON.parse(require('fs').readFileSync(live.VENUES_FILE, 'utf8')).venues; process.exit(await require('../tui/study.cjs').main({ args: rest, get, dataDir: live.DATA, venues })); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (read-only: nothing was sent; progress is saved: chronos study --resume)'); process.exit(1); }
++    }
+     case 'narrate': {
+       // the engine's live commentary, read aloud (lib/narrate.cjs, lib/voice.cjs)
+       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
+       const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+-      if (rest[0] === '--voices') { const e = require('../lib/voice.cjs').engines(); const b = require('../lib/voice.cjs').backend(get); console.log(b ? `speaking with: ${b.name}` : 'no speech engine found (phone: Termux:API app + pkg install termux-api)'); if (e) for (const x of e) console.log(`  ${x.name}${x.default ? '  (default)' : ''}  ${x.label || ''}  → chronos set CHRONOS_VOICE_ENGINE ${x.name}`); process.exit(0); }
++      if (rest[0] === '--voices') { const e = await require('../lib/voice.cjs').engines(); const b = require('../lib/voice.cjs').backend(get); console.log(b ? `speaking with: ${b.name}` : 'no speech engine found (phone: Termux:API app + pkg install termux-api)'); if (e) for (const x of e) console.log(`  ${x.name}${x.default ? '  (default)' : ''}  ${x.label || ''}  → chronos set CHRONOS_VOICE_ENGINE ${x.name}`); process.exit(0); }
+       if (rest[0] === '--from-start') require('../lib/narrate.cjs').writeCursor(live.DATA, 0);
+       process.exit(await require('../tui/narrate.cjs').run({ dataDir: live.DATA, get }));
+     }
+@@ -209,9 +216,11 @@
+       const P = require('../tui/prompt.cjs'); const PH = require('../lib/phone.cjs');
+       console.log('\n◆ CHRONOS phone — keeping the engine running on this phone\n');
+       const tty = !!process.stdin.isTTY;
+-      const checks = await PH.checkPhone(PH.realDeps({ ask: (q) => (tty ? P.confirm(q, true) : false) }));
++      const deps = PH.realDeps({ ask: async (q) => (tty ? P.confirm(q, true) : false) });
++      const checks = await PH.checkPhone(deps);
+       const left = checks.filter((c) => !c.ok);
+       console.log(left.length ? `\n${left.length} thing(s) only you can do, listed above with !.` : '\nEverything that keeps the engine running is in place.');
++      if (PH.isTermux(deps.env)) { console.log('\n  PHONE (Termux) — read-only, each with the one command that fixes it'); for (const l of PH.formatDoctor(await PH.phoneDoctor(deps))) console.log(l); }
+       process.exit(left.some((c) => c.name === 'engine running' || c.name === 'engine supervisor (PM2)') ? 1 : 0);
+     }
+     case 'mainnet': {
+@@ -284,7 +293,9 @@
+   if (sub === 'status') {
+     const s = SVC.status(); const ls = LS.read(live.DATA);
+     console.log(`  service     ${!s.pm2 ? 'PM2 not found (npm install -g pm2)' : s.installed ? `${s.status}${s.restarts ? ` · ${s.restarts} restarts` : ''}` : 'not installed (chronos service install)'}`);
+-    console.log(`  boot start  ${s.boot ? 'on' : s.bootAppReady ? 'off (chronos service install)' : 'off (install Termux:Boot, open it once)'}`);
++    if (s.pm2Slow) console.log('  PM2         slow: pm2 jlist gave no answer in 15 s (a busy phone); the daemon is not reported as down');
++    if (s.stopped) console.log('  stopped     on purpose (chronos service stop): the watchdog, boot script and Termux hook leave it stopped · chronos service start');
++    console.log(`  boot start  ${s.boot ? 'on' : s.bootState === 'stale' ? 'off: the boot script is old (chronos phone)' : s.bootState === 'not executable' ? 'off: the boot script is not executable (chronos phone)' : s.bootAppReady ? 'off (chronos phone)' : 'off (install Termux:Boot, open it once, then chronos phone)'}`);
+     if (ls.ok) { const st = ls.state; const ago = (ms) => (ms < 120000 ? Math.round(ms / 1000) + ' s' : ms < 7200000 ? Math.round(ms / 60000) + ' min' : (ms / 3600000).toFixed(1) + ' h'); const alive = LS.alive(st, 120000); console.log(`  engine      ${alive ? st.phase : 'NOT RUNNING (stopped ' + ago(Date.now() - st.heartbeat) + ' ago; start it: chronos phone)'} · heartbeat ${ago(Date.now() - st.heartbeat)} ago · last scan ${st.lastScanAt ? Math.round((Date.now() - st.lastScanAt) / 1000) + ' s ago' : 'none yet'}${st.error ? ' · ' + st.error : ''}`); if (st.res) console.log(`  last scan   block ${st.res.blockNumber} · ${st.res.approved} approved · best net ${st.res.candidates[0] ? '$' + st.res.candidates[0].netUsd.toFixed(2) : '—'}`); if (st.profit && st.profit.current) console.log(`  profit      NOT PROFITING · stage ${st.profit.current.n} of 7: ${st.profit.current.name}`); }
+     else console.log(`  engine      ${ls.reason === 'signature' ? 'state file failed its signature check' : 'no state yet'}`);
+     process.exit(0);
+@@ -385,5 +396,9 @@
+   console.log(`    PM2: ${s.source}`);
+   for (const a of s.apps) console.log(`    · ${a.name.padEnd(26)} ${a.status}`);
+   for (const a of sys.ecosystemApps(live.workspaceDir(envFile))) console.log(`    ${ok(a.exists)} ${a.name.padEnd(26)} ${a.exists ? 'script present' : 'script missing: ' + a.script}`);
++  const PH = require('../lib/phone.cjs'); const pd = PH.realDeps();
++  console.log('\n  PHONE (Termux)');
++  if (!PH.isTermux(pd.env)) console.log('    · not running in Termux: phone checks skipped');
++  else for (const l of PH.formatDoctor(await PH.phoneDoctor(pd))) console.log(l);
+   console.log(`\n  ${cfg.problems.length ? '✗ ' + cfg.problems.length + ' setting(s) to fix before the console can scan' : '✓ ready: run  chronos'}\n`);
+ }
+--- a/test/counterparts.json
++++ b/test/counterparts.json
+@@ -99,6 +99,13 @@
+         "contract-v2-probe"
+       ]
+     },
++    "arb-0xd3248f.json": {
++      "real": "the live Arbitrum One chain: transaction 0xd3248f32\u2026b00f (block 528,356,999) as read by chronos research (lib/research.cjs run, on the phone as primary device every RESEARCH_EVERY_MIN), through your node and re-readable on Blockscout",
++      "checks": [
++        "rpc-is-arbitrum",
++        "blockscout-witness"
++      ]
++    },
+     "v2/MockToken.json": {
+       "real": "USDC / WETH / DAI",
+       "checks": [
+@@ -200,6 +207,12 @@
+       "checks": [
+         "contract-v2-probe"
+       ]
++    },
++    "study-etherscan.json": {
++      "real": "api.etherscan.io (V2, chainid 42161) answering chronos study: the real winner 0xd3248f\u2026 (receipt, transaction, block, pool factories) re-read live; the synthetic swaps, block times, oracle rounds and txlist in the fixture stand in for live Etherscan answers",
++      "checks": [
++        "study-source"
++      ]
+     }
+   },
+   "fakes": {
+@@ -336,6 +349,24 @@
+         "executor-agent"
+       ]
+     },
++    "fakeOldAgent": {
++      "real": "a key agent of 2.9.18 or older still running at data/keystore/agent.sock on your phone: your real chronos executor unlock asks it to stop before starting the new one; chronos verify-real (executor-agent) then checks the new agent answers from ~/.chronos/agent",
++      "checks": [
++        "executor-agent"
++      ]
++    },
++    "server:keyagent.test.cjs": {
++      "real": "the old key agent's socket at data/keystore/agent.sock (2.9.18 and older) on your phone, retired by your real chronos executor unlock; the executor-agent check in chronos verify-real reaches the new agent",
++      "checks": [
++        "executor-agent"
++      ]
++    },
++    "fakeListenFail": {
++      "real": "listen() on your phone's real socket (the listen EINVAL of a 109-byte path): your real chronos executor unlock opens ~/.chronos/agent/a-<hash>.sock, and chronos verify-real (executor-agent) checks the agent answers there",
++      "checks": [
++        "executor-agent"
++      ]
++    },
+     "server:blockfeed.test.cjs": {
+       "real": "your real websocket nodes (ARBITRUM_WSS_URL\u2026) through the block feed",
+       "checks": [
+@@ -397,9 +428,38 @@
+       ]
+     },
+     "server:fan.test.cjs": {
+-      "real": "a rate-limited or hung real RPC node",
++      "real": "a rate-limited or hung real RPC node, and Alchemy refusing a key past its plan (429 over CU/s, 403 \"Monthly capacity limit exceeded.\"): verify-real burst-nodes and node-plans run against your real Alchemy key",
+       "checks": [
+-        "burst-nodes"
++        "burst-nodes",
++        "node-plans"
++      ]
++    },
++    "fakeTermuxBins": {
++      "real": "the termux-* commands of the termux-api package talking to the Termux:API app on your phone (termux-notification, termux-battery-status, termux-job-scheduler), plus Android's pm and getprop",
++      "checks": [
++        "termux-api-app",
++        "phone-notify",
++        "phone-watchdog"
++      ]
++    },
++    "fakePhone": {
++      "real": "your phone: Termux (its install source and version), Termux:Boot and the boot script, the watchdog job, the Termux-open hook, PM2 and its socket, Android's phantom process killer",
++      "checks": [
++        "phone-termux",
++        "phone-watchdog",
++        "termux-api-app"
++      ]
++    },
++    "fakeEtherscanStudy": {
++      "real": "api.etherscan.io (V2) with your key on Arbitrum One: logs, proxy receipts/transactions/blocks/eth_call, block by time, account txlist",
++      "checks": [
++        "study-source"
++      ]
++    },
++    "fetch:study.test.cjs": {
++      "real": "api.etherscan.io (V2) answering chronos study on Arbitrum One",
++      "checks": [
++        "study-source"
+       ]
+     }
+   }
+--- a/docs/OPERATIONS.md
++++ b/docs/OPERATIONS.md
+@@ -54,13 +54,96 @@
+ `chronos research 6` shows what flash-loan arbitrage actually landed on Arbitrum in the last 6 hours (contracts,
+ legs, venues, gas, kept), and the portal shows its summary.
+ 
++Research also finds own-capital arbitrage (no flash loan): every swap in the newest `RESEARCH_SWAP_BLOCKS` blocks,
++grouped by transaction; two or more pools in one transaction make a candidate, and it counts as arbitrage only when
++the sender and its contract ended with no token less and at least one more. Swaps include Uniswap V4 (the
++PoolManager's Swap log, one pool per poolId). WETH that the trader unwraps to ETH in the same transaction (a Withdrawal,
++or Arbitrum WETH's burn to 0x0) is counted as kept, not as tokens leaving, and a wrap is the trader's own ETH, not
++tokens arriving; before 2.9.19's fix a real winner (0xd3248f…, 28 Nov 2026) was dropped this way. Every arbitrage row
++in `data/research.json` records its position in the block (`txIndex`), its priority tip over the block's base fee
++(`tipGwei`, null when the base fee is not known), `baseFeeGwei`, `unwrappedWei` and the raw kept amount per token
++(`keptRaw`); the summary adds `medianTxIndex` and `medianTipGwei` for all rows, `profitableMedianTxIndex` and
++`profitableMedianTipGwei` for the profitable ones, and both medians per contract in `topContracts`.
++
+ ## Keeping the engine running on your phone
+ 
+-Android may close Termux (swiped away, battery optimisation, low memory), and the engine stops with it. `chronos phone`
+-fixes what can be fixed from Termux and lists the rest: it starts a stopped engine, makes Termux start it again every
+-time you open Termux, holds the wake lock, sets up boot start (needs the Termux:Boot app from F-Droid), opens the battery
+-settings (set Termux to Unrestricted), checks notifications (Termux:API) and checks the engine is reaching your portal.
+-It is safe to run any time; `chronos mainnet` runs it first.
++Android may close Termux (swiped away, battery optimisation, low memory, the phantom process killer), and PM2 and the
++engine stop with it. On 2026-11-27/28 all three engines went silent for 18–21 hours overnight, and the primary phone
++(H8S8: no Termux:Boot, battery not Unrestricted) stopped heartbeating at 10:39 PM. The causes this release removes:
++`termux-notification` and the other `termux-*` commands wait forever when the Termux:API app is missing or not allowed
++([termux-api-package#138](https://github.com/termux/termux-api-package/issues/138),
++[#80](https://github.com/termux/termux-api-package/issues/80)); a timeout used to kill only the shell wrapper, so the
++hung children piled up against Android 12+'s limit of 32 phantom processes for all apps together, and Android then
++killed Termux ([termux-app](https://github.com/termux/termux-app),
++[Android-Docs: phantom processes](https://github.com/agnostic-apollo/Android-Docs/blob/master/en/docs/apps/processes/phantom-cached-and-empty-processes.md)).
++Nothing then brought the engine back until Termux was opened again.
++
++What Chronos does now:
++
++- **Every phone call is bounded.** Each `termux-*`, `am`, `pm`, `getprop` and `pm2` call runs in its own process group
++  and the whole group is killed at its deadline (`runBounded` in `lib/notify.cjs`): notifications 8 s, the Termux:API
++  probe 8 s, the job scheduler 15 s, the wake lock and the battery screen 10 s, the clipboard 3 s, voice engines 15 s,
++  and spoken lines a deadline that grows with their length.
++- **Backoff.** After two notification timeouts in a row, phone notifications rest for 30 minutes. Your webhook keeps
++  carrying every alert, and `data/notifications.log` has a `PAUSE` line that says why.
++- **Termux:API detection.** Termux 0.118+ sets `TERMUX_API_VERSION` when the Termux:API app is installed and
++  `TERMUX_APK_RELEASE` always ([v0.118.0 release notes](https://github.com/termux/termux-app/releases/tag/v0.118.0)).
++  When the app is missing, Chronos names the fix and does not call anything that would hang. Otherwise it asks the
++  app once with an 8 s `termux-battery-status`.
++- **Watchdog.** `chronos phone` writes `~/.chronos/bin/chronos-watchdog.sh` and schedules it with
++  `termux-job-scheduler` (job 4242, every 15 minutes, the shortest period Android allows, kept across reboots,
++  `--network any`). It runs `pm2 resurrect` when the engine is down, runs one at a time (a lock), bounds every step, and
++  logs to `data/logs/watchdog.log`. This works without Termux:Boot and without the Unrestricted battery setting. Android
++  may still delay a job when the phone sleeps deeply.
++- **Boot script.** `~/.termux/boot/chronos-engine` uses absolute paths, bounds every step, takes the wake lock,
++  re-schedules the watchdog, then starts the engine from its PM2 config and falls back to `pm2 resurrect`. "Boot start
++  on" means this script is the current one and is executable. Termux:Boot runs every file in `~/.termux/boot/` after
++  it has been opened once ([termux-boot](https://github.com/termux/termux-boot)).
++- **No restarts to write it.** `chronos phone` writes the boot script only. It never deletes or restarts a running
++  engine. A stopped engine is started (`pm2 start`) and is only installed when it is missing.
++- **Stopped stays stopped.** `chronos service stop` leaves `~/.chronos/engine.stopped`. The watchdog, the boot script and
++  the Termux-open hook all leave the engine stopped while it is there. `chronos service start`, `restart` and `install`
++  remove it.
++- **Laptop.** Off Termux, `chronos phone` checks PM2 and the portal only, and writes nothing phone-only.
++
++### One-time setup on each phone
++
++1. Install Termux, Termux:API and Termux:Boot from one source, F-Droid. Builds from different sources are signed with
++   different keys and do not work together. If `chronos doctor` says Termux is the Google Play build or older than
++   0.118, run `chronos keys export` first and copy `chronos-keys.enc` off the phone, because uninstalling Termux deletes
++   its home folder. Then uninstall Termux and every plugin, reinstall all three from F-Droid, and run
++   `chronos keys import`.
++2. Open Termux:API once and allow it. Open Termux:Boot once. In Termux run `pkg install termux-api` and
++   `termux-setup-storage`.
++3. Turn off the phantom process killer (see the table below).
++4. Run `chronos phone`. Its last part is the same read-only list as the PHONE section of `chronos doctor`: one line per
++   item, each with the one command that fixes it.
++5. Optional: Settings → Apps → Termux → Battery → Unrestricted. If you decline it, the watchdog and the wake lock carry
++   the engine.
++
++### Android's phantom process killer
++
++Android 12 and later kill "phantom" processes beyond 32 for all apps together, and also kill ones that use too much
++CPU. `chronos doctor` reads the Android version (`getprop ro.build.version.release`, bounded) and the setting. When
++Termux cannot read the setting, it says "unknown", never "ok".
++
++| Android | Turn it off (once) | Check |
++| --- | --- | --- |
++| 11 and older | nothing to do | — |
++| 12 (API 31) | from a computer: `adb shell "device_config set_sync_disabled_for_tests persistent; device_config put activity_manager max_phantom_processes 2147483647"` (only the limit; Android 12 has no switch for the CPU kill) | `adb shell device_config get activity_manager max_phantom_processes` |
++| 12L and 13 (API 32–33) | from a computer: `adb shell settings put global settings_enable_monitor_phantom_procs false` | `adb shell settings get global settings_enable_monitor_phantom_procs` |
++| 14 and newer | Settings → System → Developer options → **Disable child process restrictions** on. Turning Developer options off turns it on again. | `chronos doctor` |
++
++Sources: [Android-Docs: phantom, cached and empty processes](https://github.com/agnostic-apollo/Android-Docs/blob/master/en/docs/apps/processes/phantom-cached-and-empty-processes.md)
++(with the commands to undo each), [termux-app README](https://github.com/termux/termux-app),
++[termux-boot README](https://github.com/termux/termux-boot),
++[termux-job-scheduler usage](https://github.com/termux/termux-api-package/blob/master/scripts/termux-job-scheduler.in),
++[termux-api-package#138](https://github.com/termux/termux-api-package/issues/138) and
++[#80](https://github.com/termux/termux-api-package/issues/80) (commands hang without the app),
++[termux-app v0.118.0](https://github.com/termux/termux-app/releases/tag/v0.118.0) (`TERMUX_API_VERSION`, `TERMUX_APK_RELEASE`).
++
++`chronos verify-real` checks all of this on the real phone: `termux-api-app`, `phone-watchdog`, `phone-termux` and
++`phone-notify` (bounded, 15 s). It is safe to run `chronos phone` any time, and `chronos mainnet` runs it first.
+ 
+ ## Your executor key on the phone (2.9.11)
+ 
+@@ -74,6 +157,19 @@
+    resumes it. Engine restarts never lock it.
+ 4. `chronos executor lock` stops it at any time (for example once the Cloud KMS executor is live).
+ 
++Where the key agent listens (2.9.19): on a socket in a private folder, `~/.chronos/agent/a-<12 hex>.sock` (the hex
++names your data folder, so each Chronos install has its own). On Termux that is
++`/data/data/com.termux/files/home/.chronos/agent/a-….sock`, 67 bytes. It used to be `data/keystore/agent.sock`, but a
++socket path may be at most 107 bytes on Linux and Android (103 on macOS), and a deep workspace went over that
++(`listen EINVAL`). If your home folder is too deep, the agent uses `chronos-agent-<uid>` in your temporary folder, then
++in `$PREFIX/tmp`; Termux empties `$PREFIX/tmp` whenever the app restarts (the agent is locked by then anyway, and the
++folder is made again at the next unlock). The folder must be yours and mode 700, and the folder above it must not be
++writable by others (unless it has the sticky bit, like /tmp); otherwise unlock refuses before it asks for the
++passphrase, and the engine refuses to talk through it. Unlock (and lock) also retires the old socket: an old agent
++still answering there is asked to stop, a dead socket is removed, and any other file there is moved to the
++`quarantine` folder next to `chronos-console`, never deleted. `chronos executor status` says why the agent cannot run
++when something is in the way.
++
+ ## Hearing what Chronos does (2.9.17)
+ 
+ `chronos narrate` reads the engine's live commentary aloud. Once on the phone: install the Termux:API app (F-Droid,
+@@ -98,6 +194,48 @@
+    holds enough of the asset (otherwise Aave), swaps directly on pools and pairs of allowed factories (routers
+    elsewhere), and shadow-tests each exact call against your contract before anything is sent, as before.
+ 
++## Historical study: is it worth it with our pools? (chronos study)
++
++`chronos study` answers one go/no-go question from the chain's history: **what share of the winning arbitrage on
++Arbitrum One could we reach with the pools in our own venues.json?** It is read-only (GET requests to Etherscan only;
++nothing is signed or sent) and runs on the phone with your free Etherscan key (`chronos set ETHERSCAN_API_KEY`).
++
++| Step | Command | Notes |
++| --- | --- | --- |
++| Start | `chronos study` | last 30 days, 24 windows of 240 blocks (about a minute) a day; prints its plan first |
++| Continue | `chronos study --resume` | after any stop, or the next day when the budget ran out; the same windows are drawn again (seeded), finished windows are never read again |
++| Smaller first run | `chronos study --days 3` | about 9,700 calls, about 1 hour 20 minutes |
++| Options | `--days N` (1–90) `--windows N` (strata a day) `--window-blocks N` `--budget N` | changing windows or window blocks for a day already started is refused (its saved windows would not match) |
++
++**What it does.** Each history day is split into equal block strata (an hour each at 24) and one random window is
++drawn in each. Every swap log of every venue family (Uniswap/Sushi/Camelot V3, PancakeSwap V3, V2, Balancer, Curve,
++Uniswap V4) in the window is read; a transaction touching two or more pools is a candidate; its receipt is classified
++by the same code as `chronos research`; arbitrages then get their transaction (tip, calldata), the block's base fee
++and each pool's `factory()` (cached in `data/study/cache.json`). The top contracts' revert rates come from one
++txlist call each (their last ≤1,000 calls in the study's blocks). Counts "a day" are scaled from the blocks sampled.
++
++**Prices.** Etherscan's eth_call answers only at the latest block, so Aave's oracle cannot be asked about a past
++block directly. The study asks the oracle now which Chainlink feed it uses for each token, checks that feed matches
++Aave's price now (within 1%), and takes the feed round in force before each block from its AnswerUpdated logs. A token
++priced another way (an adapter without readable history) is **unpriced**: its rows have no dollar value, are never
++winners and are counted in the verdict line. Nothing is ever assumed.
++
++**Budget.** Etherscan's free plan allows 3 calls a second and 100,000 calls a day (docs.etherscan.io rate limits,
++read 2026-11-28; Arbitrum One is "Free Tier Available"). The study paces itself to 3 a second and spends at most
++`--budget` calls a UTC day (default 20,000, a fifth of the cap, so the engine and other tools keep room on the same
++key); the ledger is `data/study/budget.json`. A history day costs about 3,200 calls (20 to 30 minutes), so the default
++30 days is about 97,000 calls: five days of `chronos study --resume` (about 4 hours a day while the day's 20,000
++last), 11 to 14 hours of running in all. The plan printed at the start gives the figures for your options.
++
++**Files.** `data/study/<YYYY-MM-DD>.json` per history day, written after every window; `data/study/report-<date>.json`
++the last report; `data/study/reverts.json` the revert reads.
++
++**The verdict.** GO when at least **50 winning arbitrages a day** were reachable with our pools at a **median of at
++least $0.10 net** (kept minus gas, at the block's price). Otherwise NO-GO with the numbers. "Reachable" means every
++pool the transaction swapped in belongs to a venue in venues.json (by factory, or a listed Curve pool); the line also
++says how many of those used only venues our contract can trade. The table "venues the winners use that venues.json
++lacks" is where to look first on a NO-GO. A verdict marked provisional comes from unfinished days.
++
+ ## Automatic resolution
+ 
+ Every problem the engine detects, and every error line in its log, opens an **incident**. For each incident the
+@@ -173,6 +311,15 @@
+ 
+ | Symptom | Cause | Fix |
+ | --- | --- | --- |
++| study: `Etherscan: Free API access is not supported for this chain` | Etherscan says the key's plan does not cover Arbitrum One (its docs list Arbitrum One as Free Tier Available, read 2026-11-28) | check it is an Etherscan key (`chronos set ETHERSCAN_API_KEY`), or a Lite plan if Etherscan moved Arbitrum to paid; then `chronos study --resume` |
++| study: `Etherscan: daily limit reached` | the key's daily cap (Free: 100,000 calls) is used up, by the study or another tool on the same key | wait for 00:00 UTC, then `chronos study --resume` |
++| study: `Etherscan: rate limit reached` (twice in a row) | something else uses the same key at the same time | stop the other program or wait a minute, then `chronos study --resume` |
++| study: `Etherscan: invalid API key` or `no ETHERSCAN_API_KEY` | key missing, mistyped or not active yet | `chronos set ETHERSCAN_API_KEY` (new keys take a few minutes), then `chronos study --resume` |
++| study: `Etherscan did not answer within 20 s` or `Etherscan unreachable` | the phone's connection, or Etherscan busy (tried twice) | check the connection, then `chronos study --resume` |
++| study: `today's study budget of N Etherscan calls is spent` | the run used its `--budget` for this UTC day | tomorrow `chronos study --resume`, or allow more today with `--budget N` (at most 100,000) |
++| study: `progress already saved for N of these days` | you ran `chronos study` again without `--resume` | `chronos study --resume`; to start over, move the `data/study` folder aside first |
++| study: `… was studied with N windows of M blocks` | the day was started with other window settings | run with those `--windows` and `--window-blocks`, or move `data/study` aside to start over |
++| study: many rows `unpriced` | Aave prices those tokens through an adapter whose history the study cannot read | nothing to fix: they are left out of the verdict, which says how many; the verdict line is a lower bound |
+ | `curl: (22) … 404` on the first device | nothing published yet | put the release archive in Downloads; the installer uses it |
+ | engine stops; logs show `WebSocket was closed before the connection was established` or `provider destroyed` (before 2.9.12) | a websocket feed error that nothing caught | update to 2.9.12 or newer; then `chronos service start` (and `chronos phone` on phones) |
+ | `Chronos engine cannot start: exceeded maximum retry limit` | your node is rate-limiting or out of quota | 2.9.12 moves to your next node each minute; add a second provider (`chronos set ARB_RPC_URL_2`) or a paid plan |
+@@ -189,6 +336,17 @@
+ | log: `burst: every node is cooling down` | every node in the burst hit its limit at once | nothing to do: the next scan starts when the first node is back; add a node (`chronos set ARB_RPC_URL_2`) for more room |
+ | log: `burst mode: no node can join it` | every node may bill per request, or you have one node | add a free node, or `chronos set CHRONOS_BURST_NODES all` if you accept per-request billing |
+ | `executor key is locked (the key agent is not running on this phone)` | the phone restarted, or `chronos executor lock` | `chronos executor unlock` |
++| `listen EINVAL: invalid argument …/data/keystore/agent.sock` (chronos executor unlock, 2.9.18 and older) | the socket path was over the 107-byte limit for a unix socket (109 bytes in a deep Termux workspace) | update to 2.9.19 or newer: the socket moves to `~/.chronos/agent` (67 bytes on Termux); then `chronos executor unlock` |
++| `the key agent cannot run here: its socket path would be N bytes` | your home folder and temporary folder are both too deep for a socket | point TMPDIR at a short folder you own: `mkdir -p ~/t && chmod 700 ~/t && export TMPDIR=~/t`, then `chronos executor unlock` |
++| `the key agent folder … can be opened by other users` | `~/.chronos/agent` (or the temporary-folder fallback) is not mode 700 | `chmod 700 ~/.chronos/agent`, then `chronos executor unlock` |
++| `the key agent folder … is a symbolic link, refused` | something replaced the agent folder with a link | move it aside (`mv ~/.chronos/agent ~/.chronos/agent.moved`, check what it points to), then `chronos executor unlock` |
++| `the key agent folder … belongs to another user` | the folder (often the `/tmp` fallback) was made by someone else | move it aside, or point TMPDIR at a short folder you own, then `chronos executor unlock` |
++| `… can be written by other users (mode …), so someone else could swap the key agent folder` | the folder above the agent folder (usually `~/.chronos`) is writable by others | `chmod go-w ~/.chronos`, then `chronos executor unlock` |
++| `refusing to talk to the key agent: …` | the engine found the agent folder unsafe (see the rows above) | fix the folder as its message says, then `chronos executor lock` and `chronos executor unlock` |
++| `another program holds the key agent socket` | something else is listening on the agent's socket | `chronos executor lock`, then `chronos executor unlock`; if it stays, find which program it is before removing anything |
++| `the key agent may not create its socket in … (permission denied)` | the agent folder is not writable by you | `chmod 700` that folder (it must be yours), or point TMPDIR at a folder you own |
++| `moved …/keystore/agent.sock (not a socket) to …/quarantine/…` | a file that was not a socket sat where 2.9.18 kept the agent socket | nothing was deleted: look at the file in `quarantine` and keep or remove it yourself |
++| `refused by the key agent: no max fee per gas` | a transaction without a max fee reached the agent (the gas cap cannot be checked) | nothing was signed; Chronos sets the fee on every trade, so if this repeats run `chronos assist` and `chronos update` |
+ | `refused by the key agent: …` | something asked the phone key to sign a non-trade (or over the gas cap) | nothing was signed; if it is a real trade over the cap, raise `CHRONOS_AGENT_MAX_TX_ETH`, then lock and unlock |
+ | `the executor keystore here is 0x… but CHRONOS_EXECUTOR_ADDRESS is 0x…` | the key you imported is for another account | `chronos executor import` with the key for your executor, or set the address to the imported one and make it an operator (`chronos deploy`) |
+ | `the agent was unlocked for contract 0x…, yours is now 0x…` | you deployed a new contract after unlocking | `chronos executor lock`, then `chronos executor unlock` |
+@@ -198,6 +356,28 @@
+ | `this device is not enrolled yet` | device key missing or not approved | `chronos device`, then approve the pairing code in the portal |
+ | Stage 2 not met, 0 errors | scans stale: engine stopped or dashboard not following it | `chronos service status`, then `chronos service restart` |
+ | Engine stops when the phone screen is off | Android killed Termux | run `termux-wake-lock` in Termux |
++| phone: `Termux:API app … not installed (Termux 0.118+ sets TERMUX_API_VERSION when it is)` | the termux-api package is there, the app is not; its commands would wait forever | install Termux:API from F-Droid (same source as Termux), open it once, then `chronos phone` |
++| phone: `termux-battery-status gave no answer in 8 s` | the Termux:API app is installed but not allowed, or Android holds it | open the Termux:API app once and allow it; Settings → Apps → Termux:API → Battery → not restricted; then `chronos phone` |
++| `notifications.log`: `PAUSE phone notifications for 30 min` | `termux-notification` timed out twice in a row | alerts still go to your webhook; fix Termux:API as in the row above; phone notifications resume after 30 min |
++| phone: `PM2 is slow: pm2 jlist gave no answer in 15 s` | a busy phone; the daemon is not down | nothing was started or restarted; wait a minute, then `chronos service status` |
++| phone: `stopped on purpose (chronos service stop)` | you stopped it; the watchdog, boot script and Termux hook leave it | `chronos service start` |
++| phone: `watchdog … scheduling it needs the Termux:API app` / `termux-job-scheduler gave no answer in 15 s` | no Termux:API app, or it is not allowed | fix Termux:API, then `chronos phone` (it schedules job 4242) |
++| `watchdog.log`: `engine still not running: open Termux and run chronos phone` | `pm2 resurrect` and the config start both failed | open Termux, run `chronos phone`, read `data/logs/engine.err.log` |
++| `watchdog.log`: `another watchdog run is active: skipped` | a run is still going (a lock under 10 min old) | nothing; a lock older than 10 min is taken over |
++| doctor: `boot script — older or different` / `not executable` | written by an older release, or edited | `chronos phone` rewrites it |
++| doctor: `Termux:Boot app — not installed` | nothing starts the engine after a reboot | install Termux:Boot from F-Droid, open it once, `chronos phone` |
++| doctor: `Termux … the Google Play build` / `older than 0.118` | the wrong Termux build | `chronos keys export` first (uninstalling deletes Termux's home folder), reinstall Termux and its plugins from F-Droid, `chronos keys import` |
++| doctor: `phantom process killer on` / `unknown` | Android 12+ kills Termux past 32 processes | the table in [Android's phantom process killer](#androids-phantom-process-killer) |
++| doctor: `~/.bash_profile does not read ~/.bashrc` | bash never runs the Termux-open hook | `echo '[ -f ~/.bashrc ] && . ~/.bashrc' >> ~/.bash_profile` |
++| phone: `your shell is fish` | fish never reads `~/.bashrc` | add the line `chronos phone` shows to `~/.config/fish/config.fish`, or `chsh -s bash` |
++| doctor: `PM2 socket path … over the 107-byte socket limit` | a long `PM2_HOME` | `export PM2_HOME="$HOME/.pm2"` (also in `~/.bashrc`), then `chronos phone` |
++| doctor: `no ~/storage` | shared storage never allowed | `termux-setup-storage` |
++| doctor: `temp folder … not writable (Termux has no /tmp)` | `TMPDIR` overridden | `export TMPDIR="$PREFIX/tmp"` |
++| doctor: `rclone … not installed` | no Drive key pull on update | `pkg install rclone`, then `rclone config` (a remote named gdrive) |
++| doctor: `Node.js … older than 18` | old Node | `pkg install nodejs-lts` |
++| verify-real: `phone-watchdog` `job 4242 is not scheduled` | the job was never scheduled, or was cancelled | `chronos phone` |
++| verify-real: `phone-notify` `no answer in 15 s` | Termux:API missing or not allowed | fix Termux:API as above, then `chronos verify-real` |
++| phone: `termux-wake-lock gave no answer in 10 s` | Termux started in the background, not from its icon | open Termux once from its icon, then `chronos phone` |
+ | `Code integrity check failed` | code differs from its seal | reinstall the release, or `chronos unlock` → change → `chronos seal` if deliberate |
+ | Foreign files reported by `chronos doctor` | files from another project in the Chronos folder | move them out (do not delete without checking what they are) |
+ | No routes approved for hours | real market: gaps closed or below your floor | read "blocked by" and `chronos research`; lower a limit only deliberately |
+--- a/docs/ARCHITECTURE.md
++++ b/docs/ARCHITECTURE.md
+@@ -165,7 +165,7 @@
+ | `lib/nodepool.cjs` | Every Arbitrum node you set works, staggered. Each scan goes to the node with the most room that is free right now: |
+ | `lib/notify.cjs` | Alerts that reach you without the dashboard open: an Android notification (Termux:API) and/or your webhook |
+ | `lib/payout.cjs` | chronos payout: moves the profit your contract holds to your wallets, Policy T1 applied. |
+-| `lib/phone.cjs` | `chronos phone`: keeps the engine running on an Android phone, checked and fixed in one go. |
++| `lib/phone.cjs` | `chronos phone`: keeps the engine running on an Android phone, checked and fixed in one go, then lists what is left. |
+ | `lib/policies.cjs` | Your policy baseline (POLICIES_AND_PROCEDURES_FLASHLOAN_ARB.md, POLICY_P0.md) as live checks. |
+ | `lib/profit.cjs` | "Running smoothly" means profiting. This is the path from where you are to verified on-chain profit. |
+ | `lib/providers.cjs` | What each node provider can do for Chronos, from its own documentation (sources below, checked 2026-11-25), so the |
+@@ -185,6 +185,7 @@
+ | `lib/settingswatch.cjs` | One workspace on every device (sync/workspace-sync.sh): when your .env changes because you edited it on another |
+ | `lib/shadow.cjs` | Shadow test: your contract's exact call against real chain state, with nothing sent. |
+ | `lib/spend.cjs` | The daily spending cap you approved: one ledger for every cost that a profit does not pay back, per UTC day. |
++| `lib/study.cjs` | chronos study (2.9.19 cell K): a read-only historical study of the arbitrage that landed on Arbitrum One, through |
+ | `lib/success.cjs` | Building on success, with the same care as handling failure. Every cycle the VP spends one pass on problems |
+ | `lib/sync.cjs` | Engine -> Supabase sync. One-way, signed, and never in the way of trading: a failure here is logged and |
+ | `lib/system.cjs` | Real system inventory: RPC nodes from your .env (names only, never URLs), PM2 services, capabilities. |
+@@ -215,6 +216,7 @@
+ | `tui/prompt.cjs` | Small interactive prompts for the setup screens: arrow-key menus, masked secret entry, validated input. |
+ | `tui/research.cjs` | `chronos research [hours]`: the flash-loan arbitrage that actually landed on Arbitrum One recently, read through your |
+ | `tui/setup.cjs` | chronos setup — guided, interactive setup in the terminal. |
++| `tui/study.cjs` | chronos study [--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume]: the read-only historical |
+ | `tui/tune.cjs` | chronos tune small-trades \| undo (2.9.19): research change #1 (2026-11-26), as one decision you approve. |
+ | `tui/widgets.cjs` | Dashboard building blocks: boxes, tables, bars, money and status chips drawn with the shared ANSI theme. |
+ | `go.sh` | Chronos in one command, on any device you approve: |
+--- a/docs/COMMANDS.md
++++ b/docs/COMMANDS.md
+@@ -25,7 +25,7 @@
+ | `chronos deploy` | deploy your ChronosFlashArb and set it up (asks YES before each send; --plan shows costs only; --v2 deploys contract v2: Balancer loans and direct pool swaps) |
+ | `chronos payout` | move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS |
+ | `chronos research [h]` | what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept |
+-| `chronos service …` | background engine: install \| status \| start \| stop \| restart \| logs \| uninstall |
++| `chronos service …` | background engine: install \| status \| start \| stop \| restart \| logs \| uninstall (stop stays stopped: the watchdog, boot script and Termux hook leave it until start) |
+ | `chronos cloud-pack` | write chronos-settings.env (your settings, no secrets) for the Google Cloud engine |
+ | `chronos keys` | every wallet address and key in one sitting, in order (websocket derived from your node when it can be) |
+ | `chronos keys export` | seal every setting and your owner keystore into chronos-keys.enc (passphrase) for another device |
+@@ -33,6 +33,7 @@
+ | `chronos owner save` | keep your owner private key encrypted here: deploy and payouts then ask only its passphrase |
+ | `chronos progress` | the road to cash: each milestone, verified from the chain, receipts and your checks |
+ | `chronos executor` | save the HSM executor your cloud engine offered (address + KMS key name; nothing to copy) |
++| `chronos study` | read-only, through your Etherscan key: the top arbitrage contracts of recent days on Arbitrum, the share of winners our own pools could reach, GO / NO-GO; saved as it goes ([--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume]) |
+ | `chronos narrate` | the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start |
+ | `chronos update` | get the newest private release for this device, install it, deploy, open the dashboard |
+ | `chronos publish [F]` | publish a release (newest chronos-console*.tgz in Downloads) to your approved devices |
+@@ -41,10 +42,10 @@
+ | `chronos measure` | timed measurement run with GO / NO-GO (sends nothing) |
+ | `chronos audit` | check src/registry.ts pools on-chain |
+ | `chronos gas 0xTX…` | measured gas from your real transactions |
+-| `chronos doctor` | check settings, policies, nodes and services |
++| `chronos doctor` | check settings, policies, nodes and services; on a phone also Termux (install source, Termux:API, Termux:Boot, boot script, watchdog, phantom process killer, PM2, storage), each with its fix |
+ | `chronos assist [Q]` | help agent: finds every problem, says what is fixed automatically and what needs you; answers Q (--fix: run the safe fixes, each verified) |
+ | `chronos test` | run the test suite |
+-| `chronos phone` | keep the engine running on this phone: starts it, restarts it whenever Termux opens, wake lock, boot start, battery setting, checks it reaches your portal |
++| `chronos phone` | keep the engine running on this phone: starts a stopped engine (never restarts a running one), restarts it whenever Termux opens, wake lock, boot script, a watchdog job every 15 min, battery setting, checks it reaches your portal, then lists what only you can fix (off Termux: PM2 and the portal only) |
+ | `chronos mainnet` | every remaining step to trade on Arbitrum One, in order (settings, real checks, contract v2, executor); safe to run again |
+ | `chronos verify-real` | run every test stand-in's real counterpart: your RPC, Multicall3, Aave, venues, a real quote, websocket feed, deployed contract, contract v2 against the real protocols (one eth_call), KMS, release service, phone notification, webhook, AI agent. Sends nothing on chain |
+ | `chronos docs` | regenerate the reference sections of the docs from the code (--check: report stale docs) |
