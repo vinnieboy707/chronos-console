@@ -40,7 +40,7 @@ function list(ctx) {
     fix: () => { fs.chmodSync(ctx.envFile, 0o600); return 'set to 600'; } });
 
   add({ id: 'settings', title: 'Fill in every required scanner setting',
-    check: () => { const c = loadConfig(ctx.envFile); return c.problems.length ? { state: 'todo', detail: `${c.problems.length} missing: ${c.problems.map((p) => p.split(' ')[0]).slice(0, 3).join(', ')}${c.problems.length > 3 ? '…' : ''}` } : { state: 'all present', detail: 'all present' }; },
+    check: () => { const c = loadConfig(ctx.envFile); return c.problems.length ? { state: 'todo', detail: `${c.problems.length} missing: ${c.problems.map((p) => p.split(' ')[0]).slice(0, 3).join(', ')}${c.problems.length > 3 ? '…' : ''}` } : { state: 'done', detail: 'all present' }; },
     steps: ['Open "Scanner settings" in this setup.', 'Choose "Fill every missing setting with the suggested value", or set each one yourself.'] });
 
   add({ id: 'drive-share', title: 'Restrict the 4 link-shared items in Google Drive',
