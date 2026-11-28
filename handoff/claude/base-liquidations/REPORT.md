@@ -1,0 +1,2 @@
+# Base liquidations on the free plan (accepted 2026-11-28, in 2.9.23)
+Base is read through BASE_RPC_URL, else Etherscan, else the public mainnet.base.org node (eth_getLogs, ranges halved when refused). A plan refusal is its own outcome. The verify-real check passes on Arbitrum alone and shows Base as not run (with its fix) when unreachable. Tests: 20/20. 17 planted bugs, all caught. The Base pool address is from the Aave address book; it gets checked on chain at the first run on the phone.
