@@ -25,6 +25,8 @@ function evaluate(S) {
     7: !!(rz && rz.profiting && rz.totalNetUsd > 0),
   };
   const stages = STAGES.map((s) => ({ ...s, met: met[s.n] }));
+  // Verified profit is the goal itself: once receipts prove it, nothing is "blocking" any more. Earlier checklist
+  // items that were never met stay unticked (they are not claimed), but they no longer block the verdict.
   const current = met[7] ? null : stages.find((s) => !s.met) || null;
   if (current && current.n === 7 && (!rz || !rz.contract)) current.next = 'deploy your contract (chronos mainnet; it saves CHRONOS_FLASH_ARB_ADDRESS) so profit can be verified from receipts';
   return { stages, current, profiting: met[7] };
