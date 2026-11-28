@@ -59,7 +59,7 @@ const SUCCESS = [
   ['S31', 'profitable mirrors below your floor', (x) => n(x.mirror && x.mirror.last && x.mirror.last.leads), (v) => v > 0],
   ['S32', 'route patterns in the playbook', (x, D) => n(D.playbook), (v) => v > 0],
   ['S33', 'playbook best net ($)', (x, D) => n(D.playbookBest), (v) => v > 0],
-  ['S34', 'road-to-cash steps werified', (x, D) => n(D.roadDone), (v) => v >= 2],
+  ['S34', 'road-to-cash steps verified', (x, D) => n(D.roadDone), (v) => v >= 2],
   ['S35', 'real checks passing', (x) => rcCount(x, 'pass'), (v) => v >= 10],
   ['S36', 'real checks fresh (hours old)', (x) => ageH(x.realcheck && x.realcheck.at, x.now), (v) => v <= 26],
   ['S37', 'successes today (ledger)', (x, D) => n(D.ledger && D.ledger.daySuccesses), (v) => v > 0],
@@ -84,7 +84,7 @@ const FAILURE = [
   ['F08', 'routes stopped by the flash-loan fee (share)', (x) => killerShare(x, 'flash-loan fee'), (v) => v >= 0.5],
   ['F09', 'routes with no price gap (share)', (x) => killerShare(x, 'no price gap'), (v) => v >= 0.5],
   ['F10', 'routes below your floor (share)', (x) => killerShare(x, 'below your floor'), (v) => v >= 0.5],
-  ['F11', 'router blocked by the price-impact cap (share)', (x) => share(x, /impact/), (v) => v >= 0.3],
+  ['F11', 'routes blocked by the price-impact cap (share)', (x) => share(x, /impact/), (v) => v >= 0.3],
   ['F12', 'routes through venues not executable (share)', (x) => share(x, /NOT_EXECUTABLE/), (v) => v >= 0.3],
   ['F13', 'routes short of flash liquidity (share)', (x) => share(x, /liquidity|flash-loanable/), (v) => v >= 0.3],
   ['F14', 'sends reverted today', (x) => n(x.today && x.today.reverted), (v) => v > 0],
@@ -107,7 +107,7 @@ const FAILURE = [
   ['F45', 'Aave flash fee (bps)', (x) => n(I_(x) && I_(x).breakEven.flashFeeBps.aave_v3), (v) => v >= 5],
   ['F46', 'mirrors where both directions lose', (x) => (x.mirror && x.mirror.last ? x.mirror.last.failures - x.mirror.last.successes - x.mirror.last.leads : null), (v) => v > 0],
   ['F47', 'fee wall of the closest mirror ($)', (x) => n(x.mirror && x.mirror.last && x.mirror.last.best && x.mirror.last.best.wallUsd), (v) => v >= 1],
-  ['F49', 'hours since the last success', (x, D) => (D.lastSeccessAt ? (x.now - D.lastSeccessAt) / 3600000 : null), (v) => v >= 24],
+  ['F49', 'hours since the last success', (x, D) => (D.lastSuccessAt ? (x.now - D.lastSuccessAt) / 3600000 : null), (v) => v >= 24],
   ['F50', 'days without a verified profit', (x, D, R) => (D.since ? ((R.treasury.kpis.realizedNetUsdAllTime || 0) > 0 ? 0 : (x.now - D.since) / DAY) : null), (v) => v >= 1],
 ];
 
@@ -117,7 +117,7 @@ const DUPLICATES = Object.freeze({
   S12: 'S11 (widest spread)', S15: 'S13 (pools that moved)', S16: 'S17 (feeds up)', S23: 'S20 (tax reserve is 30% of profit)', S38: 'S37 and F26 (the ledger)',
   S47: 'F43 (gas in dollars)', F04: 'S06 (routes approved)', F05: 'S08 (best net)', F06: 'S08 (best net)', F15: 'F14 (reverts)', F17: 'S21 (net 24 h)',
   F18: 'S24 (executor ready)', F19: 'S25 (executor gas)', F20: 'S26 (contract v2)', F23: 'S36 (real-check age)', F27: 'S37 and F26 (the ledger)',
-  F28: 'S34 (road steps werified)', F31: 'S40 (rows waiting)', F32: 'S41 (portal reachable)', F34: 'S17 (feeds up)', F35: 'S17 (feeds up)',
+  F28: 'S34 (road steps verified)', F31: 'S40 (rows waiting)', F32: 'S41 (portal reachable)', F34: 'S17 (feeds up)', F35: 'S17 (feeds up)',
   F40: 'S42 (code seal)', F42: 'F43 (gas in dollars)', F48: 'S46 (best-net slope)',
 });
 
@@ -197,7 +197,7 @@ Indicators.prototype.dedupe = function dedupe() {
   }
 };
 function corr(xs, ys) {
-  const k = ys.length; const mx = xs.reduce((p, q) => p + q, 0) / k, my = ys.reduce((p, q) => p + q, 0) / k;
+  const k = xs.length; const mx = xs.reduce((p, q) => p + q, 0) / k, my = ys.reduce((p, q) => p + q, 0) / k;
   let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < k; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2; }
   return sxx > 1e-12 && syy > 1e-12 ? sxy / Math.sqrt(sxx * syy) : null;
 }
