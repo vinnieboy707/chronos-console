@@ -32,7 +32,7 @@ function createDiagnoser({ apiKey, model, logTail = () => [], fetchImpl = global
       const j = await r.json();
       const text = String(j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || '');
       const m = text.match(/\{[\s\S]*\}/); if (!m) throw new Error('no JSON in the answer');
-      const d = JSON.parse(m[0]);
+      let d; try { d = JSON.parse(m[0]); } catch (e) { throw new Error('AI answer is not valid JSON: ' + String(e.message).slice(0, 120)); }
       if (typeof d.cause !== 'string' || typeof d.fix !== 'string') throw new Error('answer missing cause or fix');
       return { cause: redact(d.cause).slice(0, 400), fix: redact(d.fix).slice(0, 600), confidence: ['low', 'medium', 'high'].includes(d.confidence) ? d.confidence : 'low', model };
     } finally { clearTimeout(timer); }
@@ -61,7 +61,7 @@ function createActionAgent({ apiKey, model, fetchImpl = globalThis.fetch, endpoi
       if (!r.ok) throw new Error(`OpenRouter HTTP ${r.status}`);
       const j = await r.json();
       const m = String(j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || '').match(/\{[\s\S]*\}/);
-      const d = m ? JSON.parse(m[0]) : null;
+      let d = null; if (m) { try { d = JSON.parse(m[0]); } catch (e) { throw new Error('AI action answer is not valid JSON: ' + String(e.message).slice(0, 120)); } }
       return d && typeof d.action === 'string' ? { action: d.action, reason: String(d.reason || '').slice(0, 200) } : null;
     } finally { clearTimeout(timer); }
   };

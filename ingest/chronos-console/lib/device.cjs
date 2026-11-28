@@ -78,7 +78,10 @@ function engineName(host = require('os').hostname()) {
 /** Version of an archive: read from chronos-console/package.json inside it. */
 function archiveVersion(file) {
   const { execFileSync } = require('child_process');
-  const j = JSON.parse(execFileSync('tar', ['-xzOf', file, 'chronos-console/package.json'], { encoding: 'utf8' }));
+  let raw;
+  try { raw = execFileSync('tar', ['-xzOf', file, 'chronos-console/package.json'], { encoding: 'utf8' }); }
+  catch (e) { throw new Error(`release archive unreadable (${file}): ${String(e.message || e).slice(0, 120)}`); }
+  const j = require('./strict.cjs').mustParseJson(raw, `release archive ${file}:chronos-console/package.json`);
   if (!VER.test(j.version || '')) throw new Error('archive has no valid version');
   return j.version;
 }

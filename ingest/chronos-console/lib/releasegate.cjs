@@ -34,7 +34,8 @@ function serverFingerprint() {
 
 const STEPS = [
   ['version', 'the version has its CHANGELOG entry', () => {
-    const v = JSON.parse(read('package.json')).version;
+    const v = require('./strict.cjs').mustParseJson(read('package.json'), 'package.json').version;
+    if (typeof v !== 'string' || !v) return { ok: false, detail: 'package.json has no version', fix: 'restore package.json' };
     return new RegExp(`^## ${v.replace(/\./g, '\\.')} — `, 'm').test(read('CHANGELOG.md')) ? { ok: true, detail: `v${v}` } : { ok: false, detail: `no "## ${v} — <date>" entry`, fix: 'write the CHANGELOG entry for this version' };
   }],
   ['syntax', 'every code file and script parses', () => {
@@ -48,13 +49,14 @@ const STEPS = [
   ['contract', 'contract source, bytecode and probe agree', () => {
     try {
       const D = require('./deploy.cjs'); D.loadArtifact(D.ARTIFACT); D.loadArtifact(D.ARTIFACT_V2);
-      const a = JSON.parse(read('contract/ChronosFlashArbV2.json')), b = JSON.parse(read('contracts/v2/ChronosFlashArbV2.json'));
+      const S = require('./strict.cjs');
+      const a = S.mustParseJson(read('contract/ChronosFlashArbV2.json'), 'contract/ChronosFlashArbV2.json'), b = S.mustParseJson(read('contracts/v2/ChronosFlashArbV2.json'), 'contracts/v2/ChronosFlashArbV2.json');
       if (a.bytecode !== b.bytecode) return { ok: false, detail: 'contract/ and contracts/v2/ builds differ', fix: 'copy the tested build to both' };
       return { ok: true, detail: `v2 build ${a.bytecodeSha256.slice(0, 12)}` };
     } catch (e) { return { ok: false, detail: e.message, fix: 'rebuild the artifact from the tested source' }; }
   }],
   ['server', 'the server functions and schema shipped are the ones deployed', () => {
-    let rec; try { rec = JSON.parse(read('server/DEPLOYED.json')); } catch (_) { return { ok: false, detail: 'server/DEPLOYED.json missing', fix: 'deploy, then record what was deployed' }; }
+    let rec; try { rec = require('./strict.cjs').mustParseJson(read('server/DEPLOYED.json'), 'server/DEPLOYED.json'); } catch (_) { return { ok: false, detail: 'server/DEPLOYED.json missing or corrupt', fix: 'deploy, then record what was deployed' }; }
     const now = serverFingerprint(); const diff = [];
     if (rec.schema !== now.schema) diff.push('schema.sql (apply its change to the live database, then record it)');
     for (const [f, h] of Object.entries(now.functions)) if (rec.functions[f] !== h) diff.push(`function ${f} (deploy it)`);

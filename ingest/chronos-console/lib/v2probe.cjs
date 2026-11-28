@@ -30,7 +30,7 @@ function realConfig(R) {
 }
 
 async function runProbe(provider, cfg, dir, { from, value, override = false, gas = 300_000_000n, block = 'latest' } = {}) {
-  const art = (n) => JSON.parse(fs.readFileSync(path.join(dir, n + '.json'), 'utf8'));
+  const art = (n) => require('./strict.cjs').mustReadJson(path.join(dir, n + '.json'), `probe artifact ${n}.json`);
   const init = art('ForkProbe').bytecode + ethers.AbiCoder.defaultAbiCoder().encode([CFG], [cfg]).slice(2);
   const params = [{ from, data: init, value: ethers.toQuantity(value), gas: ethers.toQuantity(gas) }, block];
   if (override) params.push({ [from]: { balance: ethers.toQuantity(value * 2n) } });
@@ -46,7 +46,9 @@ async function runProbe(provider, cfg, dir, { from, value, override = false, gas
 
 /** against Arbitrum One through `provider` (chain already checked by chain.connect) */
 async function runV2Probe(provider, dir) {
-  const R = JSON.parse(fs.readFileSync(path.join(dir, 'real.json'), 'utf8')).real;
+  const parsed = require('./strict.cjs').mustReadJson(path.join(dir, 'real.json'), 'probe real.json');
+  const R = parsed.real;
+  if (!R || typeof R !== 'object') throw new Error('probe real.json has no .real object');
   const block = await provider.getBlockNumber();
   return runProbe(provider, realConfig(R), dir, { from: ethers.Wallet.createRandom().address, value: E(1000), override: true, block: ethers.toQuantity(block), gas: BigInt(process.env.CHRONOS_PROBE_GAS || 300_000_000) });
 }

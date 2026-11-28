@@ -193,6 +193,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/settingswatch.cjs` | One workspace on every device (sync/workspace-sync.sh): when your .env changes because you edited it on another |
 | `lib/shadow.cjs` | Shadow test: your contract's exact call against real chain state, with nothing sent. |
 | `lib/spend.cjs` | The daily spending cap you approved: one ledger for every cost that a profit does not pay back, per UTC day. |
+| `lib/strict.cjs` | Strict-mode safety net: every silent failure class gets one fail-closed helper. |
 | `lib/success.cjs` | Building on success, with the same care as handling failure. Every cycle the VP spends one pass on problems |
 | `lib/sync.cjs` | Engine -> Supabase sync. One-way, signed, and never in the way of trading: a failure here is logged and |
 | `lib/system.cjs` | Real system inventory: RPC nodes from your .env (names only, never URLs), PM2 services, capabilities. |

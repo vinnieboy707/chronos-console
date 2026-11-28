@@ -48,7 +48,8 @@ function readDeployPolicy(get) {
 
 /** The shipped build of your Drive contract; refuses to load if the bytecode does not match its recorded hash. */
 function loadArtifact(file = ARTIFACT) {
-  const a = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const a = require('./strict.cjs').mustReadJson(file, 'contract artifact');
+  if (!a || typeof a.bytecode !== 'string' || !a.bytecode.startsWith('0x')) throw new Error(`contract artifact ${file} has no bytecode; reinstall`);
   const sha = crypto.createHash('sha256').update(a.bytecode).digest('hex');
   if (sha !== a.bytecodeSha256) throw new Error('contract artifact bytecode does not match its recorded sha256; reinstall');
   const src = path.join(path.dirname(file), path.basename(a.source || ''));

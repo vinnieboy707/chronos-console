@@ -340,3 +340,13 @@ nothing to add, just do not set them to off.
   TAX_RESERVE 0x7e0E…350f (fresh EOA, 0 ETH), GAS 0xf98C…6362 (fresh EOA, 0.005 ETH);
   owner 0xbdf5cC…407a re-verified as on-chain `owner()` of 0x3183…6076 (nonce 856, ~0.0002 ETH —
   enough for simple txs, keep gas on it for the 3 allowlist signatures). Doctor ✓ ready.
+
+## Strict-mode + silent-failure wave 2026-11-28 (user: strict everything, audit every silent failure, firecrawl each, prevent recurrence)
+
+- Research first (Firecrawl key missing → web_search fallback, sources kept): empty-catch/hidden-rejection (Honeybadger/Priodemy/Codejump), unhandledRejection/uncaughtException last-resort + exit (Node docs, pkglog, Mayur Dabhi), safe JSON.parse with source + preview (devsmiths, cosmovex, Guance, Geonode), floating promises/setInterval-async (thenodebook, bytefork, debugly, bugsly). Firecrawl attempted live, refused cleanly: `FIRECRAWL_API_KEY missing` (no retry, no secret printed).
+- New `lib/strict.cjs` (sealed): mustParseJson/mustReadJson/tryReadJson (5 MB cap, source + 200-char preview), findRawKeys/assertNoRawKeys, noteSuppressed counter, installGlobalGuards (log redacted + exit, never resume), guarded() for interval bodies.
+- Fail-closed parses: agentllm (AI JSON), deploy loadArtifact (+shape), docs venues/version, device archiveVersion (tar + JSON), v2probe art/real, live venuesCfg, releasegate version/artifacts/DEPLOYED, apex-compliance mustParse. No bare JSON.parse on untrusted input remains.
+- No silent drops: daemon's 13 `.catch(()=>{})` → counted `noteSuppressed('daemon:notify')` (+log where a log exists); research fire-and-forget logs redacted; batch non-multicall gets a reject arm; enroll keeps its log catch.
+- Raw keys: found `GAS_WALLET_PRIVATE_KEY`, `TAX_RESERVE_WALLET_PRIVATE_KEY`, `PAYOUT_WALLET_PRIVATE_KEY` in process Secrets — code never reads them (grep proven), `keys inject` already skips NEVER_PLAIN. Bin now refuses deploy/payout/executor/owner when any `*WALLET_PRIVATE_KEY|MNEMONIC|SEED` is present; isolate scrubs them + live RPC keys from tests; engine-service devchain spawns hermetic. User must DELETE the three Secrets (rotate the wallets if the keys left the keystore) — Chronos never takes raw keys, only the encrypted keystore.
+- Strict enforced: 120/120 `.cjs` keep `'use strict'` (test asserts); tooling `.mjs` strict by spec; package `test` + bin test list both include `test/strict.test.cjs` (7 tests).
+- Results: `test/strict.test.cjs` 7/7; full `chronos test` 357 tests / 354 pass / 0 fail / 3 skipped (pre-existing); `docs --check` pass; release gate 10/10; seal 158 files + 9 libs verifies.

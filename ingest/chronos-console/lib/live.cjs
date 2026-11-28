@@ -62,7 +62,8 @@ async function init(cfg, step = () => {}) {
   const lim = C.limiter(cfg.CONCURRENCY);
   const multicall = await multicallAvailable(provider);
   const poolAddr = process.env.CHRONOS_AAVE_POOL || await C.resolveAavePool(provider, AAVE_PROVIDER);
-  const venuesCfg = JSON.parse(fs.readFileSync(VENUES_FILE, 'utf8'));
+  const venuesCfg = require('./strict.cjs').mustReadJson(VENUES_FILE, 'venues.json');
+  if (!venuesCfg || !Array.isArray(venuesCfg.venues)) throw new Error('venues.json has no venues array; reinstall');
   step('aave', 'run');
   step('venues', 'run');
   // Aave and the venue checks are independent: run them at the same time

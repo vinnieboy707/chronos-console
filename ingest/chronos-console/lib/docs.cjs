@@ -117,7 +117,8 @@ const blocks = {
       '', '| Action | What it does |', '| --- | --- |', ...Object.entries(R.ACTIONS).map(([a, w]) => `| \`${a}\` | ${cell(w)} |`)].join('\n');
   },
   venues: () => {
-    const V = JSON.parse(read('venues.json')).venues;
+    const V = require('./strict.cjs').mustParseJson(read('venues.json'), 'venues.json').venues;
+    if (!Array.isArray(V)) throw new Error('venues.json has no venues array; reinstall');
     return ['| Venue | Kind | Your contract can trade it | Router | Factory |', '| --- | --- | --- | --- | --- |', ...V.map((v) => v.kind === 'curve'
       ? `| \`${v.id}\` | curve | yes, through contract v2.3+ (each pool allowlisted) | — (direct pool swaps) | ${(v.pools || []).length} listed pools |`
       : `| \`${v.id}\` | ${v.kind} | ${v.executable && v.router ? 'yes' : 'quote only'} | ${v.router ? '`' + v.router + '`' : '—'} | \`${v.factory}\` |`), '', 'Every venue is checked on-chain at engine start (factory, router and quoter must agree; for Curve, each pool must hold the coins listed for it); one that fails is not used.'].join('\n');
@@ -126,7 +127,7 @@ const blocks = {
     const t = tests(); const total = t.reduce((a, x) => a + x.tests, 0);
     return [`**${total} tests in ${t.length} files; ${mutants()} planted bugs in \`test/mutate.cjs\`.** Run \`chronos test\`; run the planted-bug check with \`node test/mutate.cjs "$PWD"\`.`, '', '| Test file | Tests | Covers |', '| --- | --- | --- |', ...t.map((x) => `| \`${x.file}\` | ${x.tests} | ${cell(x.about || '')} |`)].join('\n');
   },
-  version: () => `Version **${JSON.parse(read('package.json')).version}**.`,
+  version: () => `Version **${require('./strict.cjs').mustParseJson(read('package.json'), 'package.json').version}**.`,
 };
 
 const DOCS = ['README.md', 'CHANGELOG.md', 'docs/README.md', 'docs/COMPANY.md', 'docs/ARCHITECTURE.md', 'docs/CONFIGURATION.md', 'docs/COMMANDS.md', 'docs/OPERATIONS.md', 'docs/SECURITY.md', 'docs/TESTING.md', 'docs/RELEASING.md', 'docs/API.md'];
@@ -212,7 +213,8 @@ function check() {
   }
   if (!fs.existsSync(path.join(ROOT, ENV_EXAMPLE)) || read(ENV_EXAMPLE) !== envExample()) problems.push(`${ENV_EXAMPLE} is out of date: run  chronos docs`);
   for (const m of modules()) if (!m.purpose) problems.push(`${m.file} has no one-line header comment (what it is for)`);
-  const v = JSON.parse(read('package.json')).version;
+  const v = require('./strict.cjs').mustParseJson(read('package.json'), 'package.json').version;
+  if (typeof v !== 'string' || !v) throw new Error('package.json has no version; reinstall');
   if (fs.existsSync(path.join(ROOT, 'CHANGELOG.md')) && !new RegExp(`^## ${v.replace(/\./g, '\\.')}\\b`, 'm').test(read('CHANGELOG.md'))) problems.push(`CHANGELOG.md has no "## ${v}" entry`);
   problems.push(...consistency());
   for (const f of testFiles()) if (!fs.existsSync(path.join(ROOT, f))) problems.push(`${f} is in the test list but does not exist`);

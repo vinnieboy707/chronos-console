@@ -29,7 +29,8 @@ function sealedCopy() {
 }
 async function devchain() {
   const port = 20000 + Math.floor(Math.random() * 20000);
-  const p = spawn(NODE, [path.join(ROOT, 'test', 'devchain.cjs')], { cwd: ROOT, env: { ...process.env, DEVCHAIN_PORT: String(port) }, stdio: ['ignore', 'pipe', 'ignore'] });
+  const scrubbed = { ...process.env }; for (const k of Object.keys(scrubbed)) if (/_WALLET_PRIVATE_KEY$/.test(k) || ['ALCHEMY_API_KEY','INFURA_API_KEY','ETHERSCAN_API_KEY','ARB_RPC_URL','ARB_RPC_URL_2','ARBITRUM_WSS_URL'].includes(k)) delete scrubbed[k]; // hermetic: live Secrets never steer the local test chain
+  const p = spawn(NODE, [path.join(ROOT, 'test', 'devchain.cjs')], { cwd: ROOT, env: { ...scrubbed, DEVCHAIN_PORT: String(port) }, stdio: ['ignore', 'pipe', 'ignore'] });
   const line = await new Promise((res, rej) => {
     let buf = ''; const t = setTimeout(() => rej(new Error('devchain timeout')), 90000);
     p.stdout.on('data', (d) => { buf += d; const i = buf.indexOf('\n'); if (i >= 0) { clearTimeout(t); res(buf.slice(0, i)); } });

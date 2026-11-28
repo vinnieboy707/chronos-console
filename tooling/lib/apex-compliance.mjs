@@ -6,6 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
+function mustParse(text, source) { try { return JSON.parse(text); } catch (e) { throw new Error(`invalid JSON in ${source}: ${e.message}`); } }
 const ROOT = path.resolve(process.argv[2] || './ingest/chronos-console');
 const outJson = process.env.OUT_JSON || './tooling/schema/apex-compliance.json';
 const outMd = process.env.OUT_MD || './tooling/schema/apex-compliance.md';
@@ -64,7 +65,7 @@ results.push(check('II-secrets', 'Secrets: no .env committed, no private key in 
 }));
 // III - Unit test framework present + thresholds documented
 results.push(check('III-unit', 'Unit tests: framework + coverage gates present', () => {
-  const pkg = JSON.parse(read('package.json'));
+  const pkg = mustParse(read('package.json'), 'package.json');
   const hasTest = !!pkg.scripts?.test;
   const testDir = path.join(ROOT,'test');
   const n = fs.existsSync(testDir) ? fs.readdirSync(testDir).filter(f=>f.endsWith('.test.cjs')).length : 0;
@@ -76,7 +77,7 @@ results.push(check('IV-integration', 'Integration: server functions + schema agr
   const schema = read('server/schema.sql');
   const needed = ['agent_events','approvals','balances_verified','devices','executions','heartbeats','mode_events','opportunities','payouts','releases','reports'];
   const missing = needed.filter(t=>!schema.includes(`create table public.${t}`));
-  const dep = JSON.parse(read('server/DEPLOYED.json'));
+  const dep = mustParse(read('server/DEPLOYED.json'), 'server/DEPLOYED.json');
   const fns = fs.readdirSync(path.join(ROOT,'server/functions')).filter(f=>fs.existsSync(path.join(ROOT,'server/functions',f,'index.ts')));
   if (missing.length) return { ok:false, detail:'missing tables: '+missing.join(','), fix:'apply schema.sql to empty project' };
   if (!dep.schema) return { ok:false, detail:'DEPLOYED.json missing schema hash', fix:'record deployed fingerprint' };
@@ -84,8 +85,8 @@ results.push(check('IV-integration', 'Integration: server functions + schema agr
 }));
 // V - Smart contracts: source + bytecode + probe agree
 results.push(check('V-contracts', 'Contracts: source/bytecode/probe agree', () => {
-  const a = JSON.parse(read('contract/ChronosFlashArbV2.json'));
-  const b = JSON.parse(read('contracts/v2/ChronosFlashArbV2.json'));
+  const a = mustParse(read('contract/ChronosFlashArbV2.json'), 'contract/ChronosFlashArbV2.json');
+  const b = mustParse(read('contracts/v2/ChronosFlashArbV2.json'), 'contracts/v2/ChronosFlashArbV2.json');
   if (!a.bytecode || a.bytecode !== b.bytecode) return { ok:false, detail:'contract/ and contracts/v2/ builds differ', fix:'copy tested build to both' };
   if (!a.bytecodeSha256 && !a.bytecode) return { ok:false, detail:'no bytecode hash', fix:'rebuild artifact' };
   return { ok:true, detail:`v2 build ${(a.bytecodeSha256||crypto.createHash('sha256').update(a.bytecode).digest('hex')).slice(0,12)}` };
@@ -122,7 +123,7 @@ results.push(check('IX-ai', 'AI governance: allowlist + human approval', () => {
 }));
 // X - Enterprise cert: version + changelog + docs check
 results.push(check('X-cert', 'Certification: version/CHANGELOG/docs in sync', () => {
-  const v = JSON.parse(read('package.json')).version;
+  const v = mustParse(read('package.json'), 'package.json').version;
   const cl = read('CHANGELOG.md');
   if (!new RegExp(`^## ${v.replace(/\./g,'\\.')} — `,'m').test(cl)) return { ok:false, detail:`no CHANGELOG entry for ${v}`, fix:'write entry before packaging' };
   return { ok:true, detail:`v${v} has CHANGELOG entry` };
