@@ -1,3 +1,4 @@
 'use strict';
-const s = 'A' + String.fromCharCode(35, 123) + 'b}c';
+// trigger-check line below
+const s = 'ok';
 module.exports = { s };
