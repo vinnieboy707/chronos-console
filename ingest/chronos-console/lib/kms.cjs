@@ -9,7 +9,7 @@
 const { ethers } = require('ethers');
 
 const N = BigInt('0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141'); // secp256k1 group order
-const KEY_RE = /^projects\\/[a-z0-9-]+\\/locations\\/[a-z0-9-]+\\/keyRings\\/[A-Za-z0-9_-]+\\/cryptoKeys\\/[A-Za-z0-9_-]+\\/cryptoKeyVersions\\/\\d+$/;
+const KEY_RE = /^projects\/([a-z0-9-]+)\/locations\/([a-z0-9-]+)\/keyRings\/([A-Za-z0-9_-]+)\/cryptoKeys\/([A-Za-z0-9_-]+)\/cryptoKeyVersions\/(\d+)$/;
 const METADATA_TOKEN = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token';
 
 /** DER ECDSA signature → { r, s } (SEQUENCE { INTEGER r, INTEGER s }). */
@@ -27,7 +27,7 @@ function parseDer(buf) {
 }
 /** SubjectPublicKeyInfo PEM of a secp256k1 key → 65-byte uncompressed point. */
 function pointFromPem(pem) {
-  const der = Buffer.from(String(pem).replace(/-----[A-Z ]+-----\\s/g, ''), 'base64');
+  const der = Buffer.from(String(pem).replace(/-----[A-Z ]+-----\s/g, ''), 'base64');
   const SECP256K1_OID = Buffer.from('06052b8104000a', 'hex');
   if (der.indexOf(SECP256K1_OID) < 0) throw new Error('KMS key is not on the secp256k1 curve');
   const pt = der.subarray(der.length - 65);
@@ -36,7 +36,7 @@ function pointFromPem(pem) {
 }
 const hex32 = (v) => '0x' + v.toString(16).padStart(64, '0');
 
-function endpointOk(u) { return /^https:\\/\\//.test(u) || /^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?\\//.test(u); }
+function endpointOk(u) { return /^https:\/\//.test(u) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(u); }
 
 class KmsSigner extends ethers.AbstractSigner {
   /**

@@ -27,7 +27,7 @@ function contractFrom(get) {
 /** The executor's own trades (data/executions.jsonl), lowercased. */
 function tradeHashes(dataDir) {
   const s = new Set();
-  try { for (const l of fs.readFileSync(path.join(dataDir, 'executions.jsonl'), 'utf8').split('\\n')) { try { const j = JSON.parse(l); if (HASH.test(j.txHash || '')) s.add(j.txHash.toLowerCase()); } catch (_) { /* skip line */ } } } catch (_) { /* none yet */ }
+  try { for (const l of fs.readFileSync(path.join(dataDir, 'executions.jsonl'), 'utf8').split('\n')) { try { const j = JSON.parse(l); if (HASH.test(j.txHash || '')) s.add(j.txHash.toLowerCase()); } catch (_) { /* skip line */ } } } catch (_) { /* none yet */ }
   return s;
 }
 
@@ -36,7 +36,7 @@ function candidateHashes(record, dataDir) {
   const s = new Set();
   for (const a of (record && record.actions) || []) if (a.isTx && HASH.test(a.txHash)) s.add(a.txHash.toLowerCase());
   try {
-    for (const l of fs.readFileSync(path.join(dataDir, 'executions.jsonl'), 'utf8').split('\\n')) {
+    for (const l of fs.readFileSync(path.join(dataDir, 'executions.jsonl'), 'utf8').split('\n')) {
       try { const j = JSON.parse(l); if (HASH.test(j.txHash || '')) s.add(j.txHash.toLowerCase()); } catch (_) { /* skip line */ }
     }
   } catch (_) { /* no executor log yet */ }

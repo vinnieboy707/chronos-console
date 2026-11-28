@@ -22,8 +22,8 @@ const HOOK = `${HOOK_START}\nif command -v pm2 >/dev/null 2>&1; then\n  ( ( pm2 
 function withHook(text) {
   const t = text || '';
   const a = t.indexOf(HOOK_START), b = t.indexOf(HOOK_END);
-  const rest = a >= 0 && b > a ? t.slice(0, a) + t.slice(b + HOOK_END.length).replace(/^\\n/, '') : t;
-  return (rest && !rest.endsWith('\\n') ? rest + '\\n' : rest) + HOOK + '\\n';
+  const rest = a >= 0 && b > a ? t.slice(0, a) + t.slice(b + HOOK_END.length).replace(/^\n/, '') : t;
+  return (rest && !rest.endsWith('\n') ? rest + '\n' : rest) + HOOK + '\n';
 }
 
 /**
@@ -83,7 +83,7 @@ function realDeps({ ask }) {
   const { onPath } = require('./notify.cjs');
   const { spawnSync } = require('child_process');
   return {
-    service: require('./service.cjs'), onPath, home: os.homedir(), now: Date.now(), ask, log: (s) => process.stdout.write(s + '\\n'),
+    service: require('./service.cjs'), onPath, home: os.homedir(), now: Date.now(), ask, log: (s) => process.stdout.write(s + '\n'),
     run: (cmd, args) => { const r = spawnSync(onPath(cmd) || cmd, args, { stdio: 'ignore', timeout: 15000 }); return r.status; },
     state: () => { try { return JSON.parse(fs.readFileSync(path.join(live.DATA, 'live', 'state.json'), 'utf8')); } catch (_) { return null; } },
     openBattery: () => { const am = onPath('am'); if (!am) return false; return spawnSync(am, ['start', '-a', 'android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS'], { stdio: 'ignore', timeout: 15000 }).status === 0; },

@@ -36,7 +36,7 @@ function writeConfig(envFile) {
     stop_exit_codes: [78], kill_timeout: 8000, time: true, merge_logs: true,
     out_file: path.join(DATA, 'logs', 'engine.out.log'), error_file: path.join(DATA, 'logs', 'engine.err.log'),
   };
-  fs.writeFileSync(CONF, `// written by chronos service install\\nmodule.exports = { apps: [${JSON.stringify(app, null, 2)}] };\\n`, { mode: 0o600 });
+  fs.writeFileSync(CONF, `// written by chronos service install\nmodule.exports = { apps: [${JSON.stringify(app, null, 2)}] };\n`, { mode: 0o600 });
   return CONF;
 }
 function install({ envFile } = {}) {
@@ -48,7 +48,7 @@ function install({ envFile } = {}) {
   try { pm2(['save']); steps.push({ ok: true, msg: 'PM2 process list saved' }); } catch (e) { steps.push({ ok: false, msg: 'pm2 save failed' }); }
   if (fs.existsSync(BOOT_DIR())) {
     const sh = process.env.PREFIX ? path.join(process.env.PREFIX, 'bin', 'sh') : '/bin/sh';
-    fs.writeFileSync(BOOT_FILE(), `#!${sh}\\n# written by chronos service install: start the engine when the phone boots\\ntermux-wake-lock\\npm2 resurrect\\n`, { mode: 0o700 });
+    fs.writeFileSync(BOOT_FILE(), `#!${sh}\n# written by chronos service install: start the engine when the phone boots\ntermux-wake-lock\npm2 resurrect\n`, { mode: 0o700 });
     steps.push({ ok: true, msg: 'starts at phone boot (Termux:Boot)' });
   } else steps.push({ ok: false, warn: true, msg: 'boot start not set: install Termux:Boot (F-Droid), open it once, then run: chronos service install' });
   const wl = onPath('termux-wake-lock');
