@@ -27,7 +27,7 @@ function parseDer(buf) {
 }
 /** SubjectPublicKeyInfo PEM of a secp256k1 key → 65-byte uncompressed point. */
 function pointFromPem(pem) {
-  const der = Buffer.from(String(pem).replace(/-----[A-Z ]+-----\s/g, ''), 'base64');
+  const der = Buffer.from(String(pem).replace(/-----[A-Z ]+-----|\s/g, ''), 'base64');
   const SECP256K1_OID = Buffer.from('06052b8104000a', 'hex');
   if (der.indexOf(SECP256K1_OID) < 0) throw new Error('KMS key is not on the secp256k1 curve');
   const pt = der.subarray(der.length - 65);

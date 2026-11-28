@@ -16,7 +16,11 @@ const os = require('os');
 
 const HOOK_START = '# >>> chronos: keep the engine running (written by chronos phone) >>>';
 const HOOK_END = '# <<< chronos <<<';
-const HOOK = `${HOOK_START}\nif command -v pm2 >/dev/null 2>&1; then\n  ( ( pm2 pid chronos-engine 2>/dev/null | grep -q '^[1-9]' || { termux-wake-lock 2>/dev/null; pm2 resurrect >/dev/null 2>&1; } ) >/dev/null 2>&1 & ) # silent: no job notice\nfi\n${HOOK_END}`;
+const HOOK = `${HOOK_START}
+if command -v pm2 >/dev/null 2>&1; then
+  ( ( pm2 pid chronos-engine 2>/dev/null | grep -q '^[1-9]' || { termux-wake-lock 2>/dev/null; pm2 resurrect >/dev/null 2>&1; } ) >/dev/null 2>&1 & ) # silent: no job notice
+fi
+${HOOK_END}`;
 
 /** the ~/.bashrc text with exactly one current hook (replaces an older one; everything else untouched) */
 function withHook(text) {

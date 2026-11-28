@@ -75,7 +75,7 @@ class Listener {
   }
   _retry(e) {
     if (this.stopped || this.retrying) return;
-    this.up = false; this.fails++; this.why = String((e && e.message) || e).slice(0, 80);
+    this.up = false; this.fails++; this.why = String((e && e.message) || e).slice(0, 80); clearInterval(this.hb);
     try { if (this.ws) this.ws.close(); } catch (_) { /* closing */ }
     this.retrying = true; const wait = Math.min(60000, 1000 * 2 ** Math.min(this.fails - 1, 6));
     setTimeout(() => { this.retrying = false; this._open(); }, wait).unref?.();
