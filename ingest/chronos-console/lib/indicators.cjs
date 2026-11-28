@@ -36,7 +36,7 @@ const ageH = (iso, now) => (iso ? (now - Date.parse(iso)) / 3600000 : null);
 const SUCCESS = [
   ['S03', 'pools priced this scan', (x) => n(x.res && x.res.marketsFound), (v) => v >= 100],
   ['S04', 'cycles checked', (x) => n(I_(x) && I_(x).cycles.checked), (v) => v > 0],
-  ['S05', 'cycles the pool prices allow', (x) => n(I_(x) && I_(x).pricesAllow), (v) => v > 0],
+  ['S05', 'cycles the pool prices allow', (x) => n(I_(x) && I_(x).cycles.pricesAllow), (v) => v > 0],
   ['S06', 'routes approved', (x) => n(x.res && x.res.approved), (v) => v > 0],
   ['S08', 'best net minus your floor ($)', (x) => { const b = n(I_(x) && I_(x).best && I_(x).best.netUsd), f = n(x.cfg && x.cfg.MIN_NET_PROFIT_USD); return b !== null && f !== null ? b - f : null; }, (v) => v >= 0],
   ['S09', 'routes within $1 of your floor', (x) => { const c = cands(x), f = n(x.cfg && x.cfg.MIN_NET_PROFIT_USD); return c && f !== null ? c.filter((y) => Number.isFinite(y.netUsd) && y.netUsd >= f - 1).length : null; }, (v) => v > 0],
@@ -133,7 +133,7 @@ class Indicators {
     if (this.file) try { this.st = { ...this.st, ...JSON.parse(fs.readFileSync(this.file, 'utf8')) }; } catch (_) { /* first run */ }
   }
 
-  save() { if (!this.file) return; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(JSON.stringify(this.file, JSON.stringify(this.st), { mode: 0o600 }); } catch (_) { /* next cycle */ } }
+  save() { if (!this.file) return; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify(this.st), { mode: 0o600 }); } catch (_) { /* next cycle */ } }
 
   /** one cycle: measure all 100, learn, retire or reinstate, and return the summary the VP uses */
   observe(x, R, extra = {}) {
@@ -152,8 +152,7 @@ class Indicators {
       const firing = !!d.fires(v);
       s.n += 1; if (firing) { s.fired += 1; s.lastFiredAt = now; if (s.retired) { s.retired = false; s.reinstatedAt = now; } }
       s.hist.push(v); if (s.hist.length > HIST) s.hist.shift();
-      const z = zScore(s.hist);
-      zNow[d.id] = z;
+      const z = zScore(s.hist); zNow[d.id] = z;
       // correlation of last cycle's z with what happened to best net since
       const pz = y.prevZ && Number.isFinite(y.prevZ[d.id]) ? y.prevZ[d.id] : null;
       if (pz !== null && dy !== null) { s.w = LAMBDA * s.w + 1; s.sx = LAMBDA * s.sx + pz; s.sxx = LAMBDA * s.sxx + pz * pz; s.sxy = LAMBDA * s.sxy + pz * dy; s.sy = LAMBDA * s.sy + dy; s.syy = LAMBDA * s.syy + dy * dy; }
@@ -171,7 +170,7 @@ class Indicators {
     const sd = y.w > 1 ? Math.sqrt(Math.max(0, y.syy / y.w - (y.sy / y.w) ** 2)) : null;
     const den = proven.reduce((a, p) => a + Math.abs(p.rho), 0);
     const forecast = proven.length && sd !== null && den > 0 ? (sd * proven.reduce((a, p) => a + p.rho * clamp(p.r.z), 0)) / den : null;
-    const drivers = proven.map((p) => ({ id: p.r.id, name: p.r.name, side: p.r.side, rho: p.rho, z: clamp(p.r.z), effect: p.r.rho * clamp(p.r.z) })).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect)).slice(0, 5);
+    const drivers = proven.map((p) => ({ id: p.r.id, name: p.r.name, side: p.r.side, rho: p.rho, z: clamp(p.r.z), effect: p.rho * clamp(p.r.z) })).sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect)).slice(0, 5);
     this.save();
     const pick = (side) => active.filter((r) => r.side === side && r.firing).map((r) => ({ id: r.id, name: r.name, value: r.value }));
     return {
