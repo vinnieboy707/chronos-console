@@ -68,3 +68,31 @@ function unknowns({ envFile, cfg, integrity } = {}) {
   } catch (_) { u.push('preflight read failed (unknown env state)'); }
   return u;
 }
+
+// Read-only bottleneck scan. Never prints values, never sends.
+function preflight({ envFile, cfg, integrity } = {}) {
+  const risks = [];
+  const getter = (k) => {
+    try {
+      const env = envFile ? parseEnvFile(envFile) : {};
+      return process.env[k] !== undefined ? process.env[k] : env[k];
+    } catch (_) { return process.env[k]; }
+  };
+  const { params, problems } = checkParams(getter);
+  for (const p of problems) risks.push(p);
+  if (params.CHRONOS_PREFLIGHT === 'off') return { ok: true, risks: ['preflight off: bottlenecks not pre-resolved'], unknowns: unknowns({ envFile, cfg, integrity }), params, steps: plan10('preflight off') };
+  if (integrity && !integrity.ok) risks.push('integrity failing: run chronos unlock, test, seal');
+  if (cfg && cfg.problems && cfg.problems.length) risks.push(`fail-closed: ${cfg.problems[0]}`);
+  let perms = null;
+  if (envFile) {
+    try { perms = fs.statSync(envFile).mode & 0o777; if ((perms & 0o077) !== 0) risks.push(`.env permissions ${perms.toString(8)}: run chmod 600`); }
+    catch (_) { risks.push('no .env file found'); }
+  }
+  let apipace = false;
+  try { require('./apipace.cjs'); apipace = true; } catch (_) { risks.push('lib/apipace.cjs missing: REST calls unpaced (429 risk)'); }
+  return { ok: risks.length === 0, risks, unknowns: unknowns({ envFile, cfg, integrity }), params, apipace, steps: plan10('task', { apipace }) };
+}
+
+function easeOneCommand(suggest) {
+  return String(suggest || '').slice(0, 300);
+}
