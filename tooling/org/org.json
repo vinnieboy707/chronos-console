@@ -88,6 +88,7 @@
     "Every owner request is split into: research, build, verify, report. VP assigns each part to exactly one role.",
     "A role's claim is accepted only with the command output that proves it.",
     "Two roles must never both hold signing authority. risk can deny; only the owner can approve.",
-    "Any change to contract, limits or secrets escalates to the owner before it takes effect."
+    "Any change to contract, limits or secrets escalates to the owner before it takes effect.",
+    "More than one action in a task: the VP deploys the honeycomb first (org.mjs dispatch-all), one direction fanned to every matching cell; single-action work goes direct."
   ]
 }
