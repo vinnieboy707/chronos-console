@@ -1,0 +1,671 @@
+--- a/tui/keys.cjs
++++ b/tui/keys.cjs
+@@ -61,7 +61,7 @@
+     const pk = PR.P[id] && PR.P[id].planKey; if (!pk) continue;
+     if (get(pk)) { log(`  ✓ ${pk} already set (${get(pk)})`); continue; }
+     log('');
+-    if (run(['set', pk], { CHRONOS_SET_LABEL: `${pk} (optional, default free): your ${PR.P[id].name} plan — ${Object.keys(PR.P[id].plans).join(', ')}. Chronos keeps inside its limits (chronos nodes)` }) === 0 && get(pk)) out.set.push(pk); else out.skipped.push(pk);
++    if (run(['set', pk], { CHRONOS_SET_LABEL: `${pk} (optional, default ${PR.P[id].noDefaultPlan ? 'unknown: kept out of burst mode' : 'free'}): your ${PR.P[id].name} plan — ${Object.keys(PR.P[id].plans).join(', ')}. Chronos keeps inside its limits (chronos nodes)` }) === 0 && get(pk)) out.set.push(pk); else out.skipped.push(pk);
+   }
+   if (out.set.length && d.restart) d.restart(); // once, for the whole sitting
+   log(`\n◆ ${out.set.length} saved · ${out.skipped.length} already set or skipped${out.missing.length ? ` · still needed: ${out.missing.join(', ')} (chronos keys again)` : ' · nothing required is missing'}`);
+--- a/.env.scanner.example
++++ b/.env.scanner.example
+@@ -63,6 +63,8 @@
+ # GETBLOCK_ARB_URL=
+ # your GetBlock plan: free (50,000 CU a day, 20 req/s: about 2,500 Arbitrum calls a day), starter (90M CU a month, 250 req/s), growth, advanced, scale, pro, premium or dedicated
+ # GETBLOCK_PLAN=
++# your Alchemy plan: free (30M compute units a month, 300 CU/s; refused past it, never billed: joins burst mode), payg (billed per compute unit: kept out of burst mode) or enterprise. Unset: unknown, kept out of burst mode
++# ALCHEMY_PLAN=
+ # your Chainstack plan: developer (25 req/s, logs 100 blocks), growth (250) or business (600)
+ # CHAINSTACK_PLAN=
+ # on: also use keyless public nodes (dRPC https://arbitrum.drpc.org) as paced failover
+--- a/test/fan.test.cjs
++++ b/test/fan.test.cjs
+@@ -90,3 +90,46 @@
+     const t1 = Date.now(); await assert.rejects(h._send({ jsonrpc: '2.0', id: 2, method: 'eth_blockNumber', params: [] })); assert.ok(Date.now() - t1 < 2000, 'a hung node costs the timeout, not 5 minutes');
+   } finally { srv.closeAllConnections(); srv.close(); }
+ });
++
++test('Alchemy in burst mode: free joins (refused past its allowance, never billed), payg and enterprise stay out (billed per CU), unset stays out with the command that decides it', () => {
++  const AL = 'https://arb-mainnet.g.alchemy.com/v2/K'; const SW = 'https://rpc.swiftnodes.io/rpc/arbitrum?key=K'; const PUB = 'https://arb1.arbitrum.io/rpc';
++  // the owner's phone: public RPC first (the send lane), SwiftNodes free, Alchemy
++  const entries = [{ key: 'ARB_RPC_URL', url: PUB }, { key: 'ALCHEMY_RPC_URL', url: AL }, { key: 'ARB_RPC_URL_2', url: SW }];
++  const plan = (p) => (k) => ({ ALCHEMY_PLAN: p })[k];
++  assert.deepStrictEqual(['free', 'payg', 'enterprise', undefined, 'nonsense'].map((p) => FAN.billsOverage(AL, plan(p))), [false, true, true, null, null]);
++  const free = FAN.members(entries, plan('free'), PUB, 'free');
++  assert.deepStrictEqual(free.members.map((e) => e.key), ['ALCHEMY_RPC_URL', 'ARB_RPC_URL_2'], 'Alchemy free now carries scans beside SwiftNodes');
++  assert.deepStrictEqual(FAN.planHints(entries, plan('free')), [], 'nothing left to set');
++  const payg = FAN.members(entries, plan('payg'), PUB, 'free');
++  assert.deepStrictEqual(payg.members.map((e) => e.key), ['ARB_RPC_URL_2']);
++  assert.match(payg.out.find((o) => o.key === 'ALCHEMY_RPC_URL').why, /bills per request past the allowance/);
++  const unset = FAN.members(entries, plan(undefined), PUB, 'free');
++  assert.deepStrictEqual(unset.members.map((e) => e.key), ['ARB_RPC_URL_2'], 'unset: nothing changes');
++  assert.match(unset.out.find((o) => o.key === 'ALCHEMY_RPC_URL').why, /plan unknown: .*chronos set ALCHEMY_PLAN/);
++  const h = FAN.planHints(entries, plan(undefined));
++  assert.deepStrictEqual(h.map((x) => [x.key, x.cmd, x.plans.join()]), [['ALCHEMY_RPC_URL', 'chronos set ALCHEMY_PLAN', 'free,payg,enterprise']]);
++  assert.deepStrictEqual(FAN.planHints([{ key: 'X', url: 'https://my-node.example/rpc' }], plan(undefined)), [], 'an unknown provider has no plan setting to suggest');
++  // the fan's batch size follows the smallest member cap: SwiftNodes free 20 (Alchemy sets none)
++  const fan = new FAN.FanProvider(free.members.map((e) => ({ ...e, provider: { _send: async () => [] } })), { get: plan('free') });
++  assert.strictEqual(fan._getOption('batchMaxCount'), 20);
++});
++
++test('the real fast-fail client against Alchemy\'s documented refusals: 403 "Monthly capacity limit exceeded." rests the node a day, 429 over CU/s a moment, the scan moves on', async () => {
++  const http = require('http');
++  // answers in the shapes Alchemy's error reference gives (HTTP 403 / -32600 and HTTP 429 / 429)
++  const srv = http.createServer((req, res) => {
++    if (req.url === '/month') { res.writeHead(403, { 'content-type': 'application/json' }); return res.end('{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"Monthly capacity limit exceeded."}}'); }
++    res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '1' }); res.end('{"jsonrpc":"2.0","id":1,"error":{"code":429,"message":"Your app has exceeded its compute units per second capacity."}}');
++  });
++  await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port;
++  try {
++    const t = Date.UTC(2026, 10, 27, 12, 0, 0);
++    const mk = (path) => { const p = FAN.fastProvider(`http://127.0.0.1:${port}${path}`, { timeoutMs: 1000 }); p._getConnection().allowInsecureAuthentication = true; return p; };
++    const ok = fakeNode('ok');
++    const fan = new FAN.FanProvider([{ key: 'MONTH', url: 'u1', provider: mk('/month') }, { key: 'CUPS', url: 'u2', provider: mk('/cups') }, ok], { now: () => t, make: () => { throw new Error('not used'); } });
++    const r = await call(fan); assert.ok(r[0].result, 'answered by the next node in the same call');
++    const st = Object.fromEntries(fan.status().map((x) => [x.key, x]));
++    assert.strictEqual(st.MONTH.why, 'monthly quota spent'); assert.strictEqual(st.MONTH.coolingS, 24 * 3600, 'a spent month is not hammered: one retry a day');
++    assert.strictEqual(st.CUPS.why, 'rate limit'); assert.ok(st.CUPS.coolingS <= 1, 'over CU/s: Retry-After, a second');
++  } finally { srv.closeAllConnections(); srv.close(); }
++});
+--- a/test/counterparts.json
++++ b/test/counterparts.json
+@@ -397,9 +397,10 @@
+       ]
+     },
+     "server:fan.test.cjs": {
+-      "real": "a rate-limited or hung real RPC node",
++      "real": "a rate-limited or hung real RPC node, and Alchemy refusing a key past its plan (429 over CU/s, 403 \"Monthly capacity limit exceeded.\"): verify-real burst-nodes and node-plans run against your real Alchemy key",
+       "checks": [
+-        "burst-nodes"
++        "burst-nodes",
++        "node-plans"
+       ]
+     }
+   }
+--- a/test/keys.test.cjs
++++ b/test/keys.test.cjs
+@@ -38,7 +38,8 @@
+ test('one sitting: imports what is on the device, derives the websocket, asks only for the rest, in order', async () => {
+   const r = rig({}, { answers: { ARB_RPC_URL: 'https://arb-mainnet.g.alchemy.com/v2/k', PAYOUT_WALLET_ADDRESS: A(2) } });
+   const o = await K.runKeys(r.d);
+-  assert.deepStrictEqual(r.runs, ['set ARB_RPC_URL', 'set ARB_RPC_URL_2', 'set ARB_RPC_URL_3', 'set PAYOUT_WALLET_ADDRESS', 'set OPENROUTER_API_KEY']);
++  // an Alchemy node: its plan is asked once (ALCHEMY_PLAN has no default: unset keeps it out of burst mode)
++  assert.deepStrictEqual(r.runs, ['set ARB_RPC_URL', 'set ARB_RPC_URL_2', 'set ARB_RPC_URL_3', 'set PAYOUT_WALLET_ADDRESS', 'set OPENROUTER_API_KEY', 'set ALCHEMY_PLAN']);
+   assert.strictEqual(r.e.ARBITRUM_WSS_URL, 'wss://arb-mainnet.g.alchemy.com/v2/k'); assert.deepStrictEqual(r.saved, ['ARBITRUM_WSS_URL']);
+   assert.match(r.out.join('\n'), /found on this device: 3 file\(s\) searched · 1 imported \(TAX_RESERVE_VAULT\)/);
+   assert.match(r.out.join('\n'), /ARBITRUM_WSS_URL derived from your node's provider and tested/);
+--- a/test/providers.test.cjs
++++ b/test/providers.test.cjs
+@@ -28,7 +28,9 @@
+   assert.strictEqual(PR.planOf('infura', env({})), 'free');
+   assert.strictEqual(PR.planOf('infura', env({ INFURA_PLAN: 'Team' })), 'team');
+   assert.strictEqual(PR.planOf('swiftnodes', env({ SWIFTNODES_PLAN: 'nonsense' })), 'free');
+-  assert.strictEqual(PR.planOf('alchemy', env({})), null, 'no published plan data: nothing assumed');
++  assert.strictEqual(PR.planOf('alchemy', env({})), null, 'ALCHEMY_PLAN unset: unknown (a key may be pay-as-you-go), nothing assumed');
++  assert.strictEqual(PR.planOf('alchemy', env({ ALCHEMY_PLAN: 'Free' })), 'free');
++  assert.strictEqual(PR.planOf('alchemy', env({ ALCHEMY_PLAN: 'growth' })), null, 'a plan Alchemy does not have is not guessed');
+ });
+ 
+ test('the documented numbers are the ones used', () => {
+@@ -49,7 +51,7 @@
+   assert.strictEqual(PR.minScanInterval(SW, env({}), 236), Math.ceil((86400 * 236) / ((250000 / 31) * 0.8)));
+   // paid SwiftNodes has no monthly cap: only the per-second rate binds
+   assert.strictEqual(PR.minScanInterval(SW, env({ SWIFTNODES_PLAN: 'growth' }), 236), Math.ceil(Math.max((86400 * 236) / (150 * 86400 * 0.8), 236 / (150 * 0.8))));
+-  assert.strictEqual(PR.minScanInterval(AL, env({}), 236), null, 'unknown limits: no pacing invented');
++  assert.strictEqual(PR.minScanInterval(AL, env({}), 236), null, 'ALCHEMY_PLAN unset: no pacing invented');
+   assert.strictEqual(PR.minScanInterval(INF, env({}), 0), null);
+ });
+ 
+@@ -58,6 +60,8 @@
+   const g = DM.governInterval(INF, env({}), 236, 12);
+   assert.strictEqual(g.interval, 680); assert.match(g.why, /Infura free allows one scan of 236 requests every 680 s/); assert.match(g.why, /INFURA_PLAN/);
+   assert.strictEqual(DM.governInterval(AL, env({}), 236, 12), null);
++  const ga = DM.governInterval(AL, env({ ALCHEMY_PLAN: 'free' }), 236, 12);
++  assert.strictEqual(ga.interval, 685); assert.match(ga.why, /Alchemy free allows one scan of 236 requests every 685 s at most \(30M CU a month, 300 CU\/s, 26 per eth_call\)/); assert.match(ga.why, /ALCHEMY_PLAN/);
+ });
+ 
+ test('websocket feed policy per plan', () => {
+@@ -70,13 +74,20 @@
+   const sw = PR.feedPolicy(SW_WS, env({}));
+   assert.deepStrictEqual([sw.use, sw.logs], [true, false], 'SwiftNodes free: newHeads only');
+   assert.deepStrictEqual([PR.feedPolicy(SW_WS, env({ SWIFTNODES_PLAN: 'starter' })).logs], [true]);
+-  assert.strictEqual(PR.feedPolicy('wss://arb-mainnet.g.alchemy.com/v2/k', env({})).use, true);
++  assert.strictEqual(PR.feedPolicy('wss://arb-mainnet.g.alchemy.com/v2/k', env({})).use, true, 'ALCHEMY_PLAN unset: unchanged');
++  const alf = PR.feedPolicy('wss://arb-mainnet.g.alchemy.com/v2/k', env({ ALCHEMY_PLAN: 'free' }));
++  assert.strictEqual(alf.use, false, 'Alchemy free: 345,600 blocks × ~40 CU = 13.8M CU a day against 30M a month'); assert.match(alf.why, /13\.8M CU a day/);
++  assert.deepStrictEqual(['payg', 'enterprise'].map((p) => { const f = PR.feedPolicy('wss://arb-mainnet.g.alchemy.com/v2/k', env({ ALCHEMY_PLAN: p })); return [f.use, f.logs]; }), [[true, false], [true, true]]);
+ });
+ 
+ test('batch and eth_getLogs caps come from the plan', () => {
+   assert.strictEqual(PR.batchMax(SW, env({})), 20); assert.strictEqual(PR.batchMax(SW, env({ SWIFTNODES_PLAN: 'pro' })), null);
+   assert.strictEqual(PR.batchMax(INF, env({})), null);
+   assert.strictEqual(PR.logsMaxBlocks(SW, env({})), 100); assert.strictEqual(PR.logsMaxBlocks(AL, env({})), null);
++  assert.strictEqual(PR.logsMaxBlocks(AL, env({ ALCHEMY_PLAN: 'free' })), 10, 'Alchemy free: 10 blocks per eth_getLogs on Arbitrum');
++  assert.strictEqual(PR.logsMaxBlocks(AL, env({ ALCHEMY_PLAN: 'payg' })), null);
++  assert.strictEqual(PR.P.alchemy.plans.free.httpBatchMax, 1000, 'Alchemy: 1,000 requests per HTTP batch (documented)');
++  assert.strictEqual(PR.batchMax(AL, env({ ALCHEMY_PLAN: 'free' })), null, 'but each call is billed and a post over 2.6 MB is refused: ethers keeps its 100');
+   const { loadConfig } = require('../lib/config.cjs');
+   const cfg = loadConfig('/nonexistent/.env', { ARB_RPC_URL: SW, SWIFTNODES_PLAN: 'free' });
+   assert.strictEqual(cfg.rpcBatchMax, 20, 'the scanning provider is built with the plan\'s batch cap');
+@@ -281,3 +292,63 @@
+   const c = corrected(src, rs); assert.strictEqual(c.changed, 1); assert.ok(c.text.includes(ethers.getAddress(REAL_USDCE_POOL)) && !c.text.includes(A('5')));
+   assert.strictEqual(fs.readFileSync(f, 'utf8'), src, 'your file is never changed');
+ });
++
++test('Alchemy (ALCHEMY_PLAN): documented compute units and plans, CU pacing, ranking, limit answers', () => {
++  // numbers from Alchemy's docs (sources in lib/providers.cjs and docs/PROVIDERS.md)
++  const A = PR.P.alchemy;
++  assert.deepStrictEqual([A.cost.eth_call, A.cost.eth_blockNumber, A.cost.eth_getLogs, A.cost.eth_chainId], [26, 10, 60, 0]);
++  assert.deepStrictEqual([A.plans.free.perMonth, A.plans.free.perSec, A.plans.free.getLogsBlocks, A.plans.payg.perSec], [30e6, 300, 10, 10000]);
++  assert.strictEqual(A.planKey, 'ALCHEMY_PLAN'); assert.ok(PR.SOURCES.alchemy.length >= 8 && PR.SOURCES.alchemy.every((x) => /^https:\/\//.test(x)));
++  const fr = env({ ALCHEMY_PLAN: 'free' });
++  // free: 236 eth_calls × 26 CU = 6,136 CU a scan; 30M a month / 31 days at 80% → one scan every 685 s
++  assert.strictEqual(PR.minScanInterval(AL, fr, 236), Math.ceil((86400 * 236 * 26) / ((30e6 / 31) * PR.HEADROOM)));
++  assert.strictEqual(PR.minScanInterval(AL, fr, 236), 685);
++  // measured compute units (chain.meter) win over the eth_call estimate; posts do not matter (a batch costs each call)
++  assert.strictEqual(PR.minScanInterval(AL, fr, { posts: 3, calls: 236, credits: 2360 }), Math.ceil((86400 * 2360) / ((30e6 / 31) * PR.HEADROOM)));
++  // the per-second capacity is part of it: 2,000 calls × 26 = 52,000 CU against 300 CU/s at 80%
++  assert.ok(PR.minScanInterval(AL, fr, 2000) >= Math.ceil(52000 / 240));
++  // pay as you go: no monthly cap, 10,000 CU/s (it bills, so burst mode keeps it out)
++  assert.strictEqual(PR.minScanInterval(AL, env({ ALCHEMY_PLAN: 'payg' }), 236), Math.ceil(Math.max((86400 * 6136) / (10000 * 86400 * PR.HEADROOM), 6136 / (10000 * PR.HEADROOM))));
++  assert.strictEqual(PR.minScanInterval(AL, env({ ALCHEMY_PLAN: 'enterprise' }), 236), 0, 'enterprise: no published limit, no pacing');
++  // ranking: Alchemy free (≈37,000 eth_calls a day) has more room than SwiftNodes free (≈8,000 requests a day)
++  const r = PR.rankForScanning([{ key: 'ARB_RPC_URL_2', url: SW }, { key: 'ALCHEMY_RPC_URL', url: AL }], fr);
++  assert.deepStrictEqual(r.map((x) => x.key), ['ALCHEMY_RPC_URL', 'ARB_RPC_URL_2']);
++  assert.strictEqual(PR.rankForScanning([{ key: 'ALCHEMY_RPC_URL', url: AL }], env({}))[0].rank, 100, 'unset: unchanged (no limit known)');
++  // the limit answers Alchemy documents are recognised as limits (paced, not a dead node)
++  assert.ok(PR.isLimitError('server response 403 Forbidden {"code":-32600,"message":"Monthly capacity limit exceeded."}'));
++  assert.ok(PR.isLimitError('Your app has exceeded its compute units per second capacity.'));
++  assert.ok(!PR.isLimitError('server response 403 Forbidden'), 'a plain 403 (bad key) is not a limit');
++  // lines for chronos nodes
++  assert.match(PR.lines([{ key: 'ALCHEMY_RPC_URL', url: AL }], fr, 236)[0], /Alchemy · plan free · 30,000,000 CU\/month, 300 CU\/s, logs ≤ 10 blocks · as the scanning node: one scan every 685 s/);
++  assert.match(PR.lines([{ key: 'ALCHEMY_RPC_URL', url: AL }], env({}), 236)[0], /plan unknown \(chronos set ALCHEMY_PLAN/);
++  // the catalog accepts exactly Alchemy's plans
++  const item = require('../lib/catalog.cjs').SECRETS.find((x) => x.key === 'ALCHEMY_PLAN');
++  assert.ok(item, 'ALCHEMY_PLAN is a setting'); assert.strictEqual(item.secret, false);
++  return Promise.all([item.test('free'), item.test('payg'), item.test('enterprise'), item.test('growth')]).then((t) => assert.deepStrictEqual(t.map((x) => x.ok), [true, true, true, false]));
++});
++
++test('node keys you set but the engine does not use are named with the reason, never the url', () => {
++  const e = { ARB_RPC_URL: PUB, ARB_RPC_URL_2: SW, ALCHEMY_RPC_URL: 'http://arb-mainnet.g.alchemy.com/v2/k', RPC_URL: SW, ARBITRUM_RPC_URL: 'arb-mainnet.g.alchemy.com/v2/k' };
++  const u = PR.unusedNodes(env(e));
++  assert.deepStrictEqual(u.map((x) => x.key).sort(), ['ALCHEMY_RPC_URL', 'ARBITRUM_RPC_URL', 'ARB_RPC_URL_2'], 'RPC_URL comes first in .env priority: ARB_RPC_URL_2 is the repeat');
++  const why = Object.fromEntries(u.map((x) => [x.key, x.why]));
++  assert.match(why.ALCHEMY_RPC_URL, /http:\/\/ url/); assert.match(why.ARBITRUM_RPC_URL, /not an https url/); assert.match(why.ARB_RPC_URL_2, /same url as RPC_URL/);
++  assert.ok(!JSON.stringify(u).includes('alchemy.com') && !JSON.stringify(u).includes('key=k1'), 'no url or key in the reasons');
++  assert.deepStrictEqual(PR.unusedNodes(env({ ARB_RPC_URL: SW })), []);
++});
++
++test('node pool and meter on Alchemy free: paced from the compute units really billed; a spent month (403) rests the node a day', async () => {
++  const { NodePool } = require('../lib/nodepool.cjs'); const C = require('../lib/chain.cjs');
++  // chain.meter counts Alchemy compute units by method (a batch is billed call by call)
++  const pr = { _send: async (x) => x }; C.meter(pr, AL, env({}));
++  await pr._send([{ method: 'eth_call' }, { method: 'eth_call' }, { method: 'eth_blockNumber' }, { method: 'eth_chainId' }, { method: 'eth_getLogs' }]);
++  assert.deepStrictEqual(pr.meter, { posts: 1, calls: 5, credits: 26 + 26 + 10 + 0 + 60 });
++  const t = 1_000_000; const e = { ALCHEMY_RPC_URL: AL, ALCHEMY_PLAN: 'free' };
++  const pool = new NodePool({ entries: PR.nodeEntries(env(e)), get: env(e), connect: async (u) => ({ url: u, meter: { posts: 0, calls: 0, credits: 0 } }), now: () => t, log: () => {} });
++  const p = pool.pick(); const prov = await pool.provider(p.node); const b = pool.snap(p.node);
++  prov.meter.posts += 12; prov.meter.calls += 236; prov.meter.credits += 236 * 26; pool.done(p.node, b);
++  assert.strictEqual(p.node.paceS, 685, 'Alchemy free: 6,136 CU a scan → one scan per 685 s on its own');
++  const err = Object.assign(new Error('server response 403 Forbidden'), { shortMessage: 'server response 403 Forbidden', info: { responseStatus: '403 Forbidden', responseBody: '{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"Monthly capacity limit exceeded."}}' } });
++  assert.strictEqual(pool.failed(p.node, err), 24 * 3600 * 1000);
++  assert.strictEqual(p.node.why, 'at its plan limit');
++});
+--- /dev/null
++++ b/alchemy-mutants.json
+@@ -0,0 +1,14 @@
++[
++ ["lib/fan.cjs","case 'alchemy': return f.plan === null ? null : f.plan !== 'free';","case 'alchemy': return f.plan === null ? null : false;","Alchemy pay-as-you-go joins burst mode and bills per CU",["test/fan.test.cjs"]],
++ ["lib/fan.cjs","case 'alchemy': return f.plan === null ? null : f.plan !== 'free';","case 'alchemy': return f.plan !== 'free' && f.plan !== null;","Alchemy with ALCHEMY_PLAN unset joins burst mode",["test/fan.test.cjs"]],
++ ["lib/fan.cjs"," + ' ' + String((e && e.info && e.info.responseBody) || '').slice(0, 200);",";","Alchemy's spent-month 403 not seen as a limit in burst mode (hammered every few seconds)",["test/fan.test.cjs"]],
++ ["lib/nodepool.cjs","if (PR.isLimitError(msg + ' ' + body)) {","if (PR.isLimitError(msg)) {","Alchemy's spent-month 403 not seen as a limit by the node pool",["test/providers.test.cjs"]],
++ ["lib/providers.cjs","return p.noDefaultPlan ? null : (p.freePlan || 'free');","return p.freePlan || 'free';","ALCHEMY_PLAN unset assumed free (an unknown, maybe billing key joins burst mode)",["test/providers.test.cjs","test/fan.test.cjs"]],
++ ["lib/providers.cjs","cost: { eth_call: 26, eth_blockNumber: 10,","cost: { eth_call: 2, eth_blockNumber: 10,","Alchemy eth_call priced at 2 CU (scans paced 13× too fast for the free plan)",["test/providers.test.cjs"]],
++ ["lib/providers.cjs","free: { perMonth: 30e6, perSec: 300,","free: { perMonth: 300e6, perSec: 300,","Alchemy free allowance taken as 300M CU a month",["test/providers.test.cjs"]],
++ ["lib/providers.cjs","|capacity limit exceeded|compute units per second capacity/i","/i","Alchemy's documented limit answers not recognised",["test/providers.test.cjs"]],
++ ["lib/providers.cjs","    if (f.plan === 'free') return { use: false, logs: false, why: `Alchemy free:","    if (false) return { use: false, logs: false, why: `Alchemy free:","Alchemy free websocket feed spends the month's CU in about 2 days",["test/providers.test.cjs"]],
++ ["lib/providers.cjs","const owner = used.get(v); if (owner && owner !== key) out.push","const owner = used.get(v); if (false) out.push","a node key repeating another key's url goes unreported",["test/providers.test.cjs"]],
++ ["lib/chain.cjs","if (id === 'alchemy') { const ac = PR.P.alchemy.cost;","if (false) { const ac = PR.P.alchemy.cost;","Alchemy compute units not metered (pacing falls back to estimates)",["test/providers.test.cjs"]],
++ ["lib/fan.cjs","if (billsOverage(e.url, get) !== null || !p || !p.planKey) continue;","if (!p || !p.planKey) continue;","verify-real tells you to set a plan you already set",["test/fan.test.cjs"]]
++]
+--- a/lib/fan.cjs
++++ b/lib/fan.cjs
+@@ -6,7 +6,9 @@
+ //     its reset). ethers' own retry (12 tries with growing waits on the SAME node) and its 5-minute timeout are off.
+ //   · no plan pacing between scans for nodes whose plan refuses past its limit (free tiers, flat plans): hitting the
+ //     limit costs a cool-down, never money. Nodes that can bill per use (dRPC pay-as-you-go, Ankr premium, Chainstack
+-//     paid, Alchemy, QuickNode, unknown) stay out unless CHRONOS_BURST_NODES=all, so a burst never runs up a bill.
++//     paid, Alchemy payg/enterprise, QuickNode, unknown) stay out unless CHRONOS_BURST_NODES=all, so a burst never runs
++//     up a bill. Alchemy free joins once you say so (ALCHEMY_PLAN=free): its docs answer 429 over 300 CU/s and 403
++//     "Monthly capacity limit exceeded." once 30M CU are spent, and Free has no per-CU price (docs/PROVIDERS.md).
+ //   · the send lane is never in the fan: your first node (ARB_RPC_URL) and Arbitrum's own public endpoint carry the
+ //     executor's reads, simulation and the signed trade, so a scan that spends every quota can never block a trade.
+ const { ethers } = require('ethers');
+@@ -26,7 +28,10 @@
+     case 'drpc': return f.plan === 'free' ? false : true; // pay-as-you-go above free
+     case 'ankr': return f.plan === 'premium' ? true : false; // premium is pay-as-you-go credits
+     case 'chainstack': return f.plan === 'developer' ? false : true; // paid plans bill extra requests
+-    default: return null; // Alchemy, QuickNode, anything else: unknown → treated as billing
++    // Alchemy: free is refused past its allowance (429 / 403 "Monthly capacity limit exceeded."), never billed; Pay As
++    // You Go bills every CU; enterprise is a contract (may bill). ALCHEMY_PLAN unset: unknown (sources in providers.cjs)
++    case 'alchemy': return f.plan === null ? null : f.plan !== 'free';
++    default: return null; // QuickNode, anything else: unknown → treated as billing
+   }
+ }
+ 
+@@ -40,7 +45,9 @@
+   return require('./chain.cjs').meter(p, url, get);
+ }
+ 
+-const limitMsg = (e) => String((e && (e.shortMessage || e.message)) || e) + ' ' + String((e && e.info && e.info.responseStatus) || '');
++// the error's status and the start of the node's answer: Alchemy's spent month is HTTP 403 whose body says
++// "Monthly capacity limit exceeded." (a bare 403 is a refused key, not a limit)
++const limitMsg = (e) => String((e && (e.shortMessage || e.message)) || e) + ' ' + String((e && e.info && e.info.responseStatus) || '') + ' ' + String((e && e.info && e.info.responseBody) || '').slice(0, 200);
+ const retryAfterMs = (e) => { try { const h = e && e.response && e.response.headers; const v = h && (h['retry-after'] || h['Retry-After']); const n = Number(v); return Number.isFinite(n) && n > 0 ? n * 1000 : null; } catch (_) { return null; } };
+ 
+ /**
+@@ -102,6 +109,20 @@
+ }
+ 
+ /**
++ * Nodes kept out of the fan only because their plan is unknown, with the setting that would decide it.
++ * → [{ key, provider, planKey, plans, cmd }] (only providers whose plan Chronos knows how to read)
++ */
++function planHints(entries, get) {
++  const out = [];
++  for (const e of entries.filter((x) => /^https:\/\//.test(x.url))) {
++    const f = PR.profile(e.url, get); const p = PR.P[f.id];
++    if (billsOverage(e.url, get) !== null || !p || !p.planKey) continue;
++    out.push({ key: e.key, provider: f.name, planKey: p.planKey, plans: Object.keys(p.plans), cmd: `chronos set ${p.planKey}` });
++  }
++  return out;
++}
++
++/**
+  * Which of your nodes go into the fan, and why the others do not. entries: PR.nodeEntries(get) · sendUrl: the node
+  * kept for trades (excluded when at least one other node remains) · mode: CHRONOS_BURST_NODES ('free' | 'all')
+  */
+@@ -110,7 +131,8 @@
+   const https = entries.filter((e) => /^https:\/\//.test(e.url));
+   for (const e of https) {
+     const bills = billsOverage(e.url, get);
+-    if (mode !== 'all' && bills !== false) { out.push({ key: e.key, why: bills === null ? 'plan unknown: it may bill per request (CHRONOS_BURST_NODES=all to include it)' : 'its plan bills per request past the allowance (CHRONOS_BURST_NODES=all to include it)' }); continue; }
++    const pk = PR.P[PR.identify(e.url).id] && PR.P[PR.identify(e.url).id].planKey;
++    if (mode !== 'all' && bills !== false) { out.push({ key: e.key, why: bills === null ? `plan unknown: it may bill per request (${pk ? `chronos set ${pk} to say your plan, or ` : ''}CHRONOS_BURST_NODES=all to include it)` : 'its plan bills per request past the allowance (CHRONOS_BURST_NODES=all to include it)' }); continue; }
+     inFan.push(e);
+   }
+   const keep = inFan.filter((e) => e.url !== sendUrl);
+@@ -118,4 +140,4 @@
+   return { members: keep.length ? keep : inFan, out };
+ }
+ 
+-module.exports = { FanProvider, fastProvider, billsOverage, members, SEQUENCER_RPC, DEFAULT_TIMEOUT_MS };
++module.exports = { FanProvider, fastProvider, billsOverage, planHints, members, SEQUENCER_RPC, DEFAULT_TIMEOUT_MS };
+--- a/lib/nodepool.cjs
++++ b/lib/nodepool.cjs
+@@ -48,12 +48,14 @@
+   /** a scan on n failed: a limit cools it down, anything else backs it off; → ms until n is tried again */
+   failed(n, err) {
+     const t = this.now(); const msg = String((err && (err.shortMessage || err.message)) || err);
++    // the node's own answer too: Alchemy's spent month is HTTP 403 whose body says "Monthly capacity limit exceeded."
++    const body = String((err && err.info && err.info.responseBody) || '').slice(0, 200);
+     n.fails++;
+     let ms;
+-    if (PR.isLimitError(msg)) {
++    if (PR.isLimitError(msg + ' ' + body)) {
+       // Infura's daily credits reset at 00:00 UTC; SwiftNodes says Retry-After: 1 (its monthly cap: wait a day and re-check)
+       if (/daily|count exceeded|credits?/i.test(msg)) { const d = new Date(t); ms = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - t; }
+-      else if (/month/i.test(msg)) ms = 24 * 3600 * 1000;
++      else if (/month/i.test(msg + ' ' + body)) ms = 24 * 3600 * 1000;
+       else ms = Math.min(60000, 1000 * 2 ** Math.min(n.fails - 1, 6));
+       n.why = 'at its plan limit';
+     } else { ms = Math.min(300000, 5000 * 2 ** Math.min(n.fails - 1, 6)); n.why = msg.slice(0, 60); }
+--- a/lib/realcheck.cjs
++++ b/lib/realcheck.cjs
+@@ -66,13 +66,18 @@
+           if (r.status === 429 || PR.isLimitError(txt)) { bad.push(`${n.key} (${f.name}${f.plan ? ' ' + f.plan : ''}): at its plan limit now (${r.status})`); continue; }
+           const j = JSON.parse(txt); const id = Array.isArray(j) ? j.find((y) => y.id === 1) : null;
+           if (!id || BigInt(id.result) !== 42161n) { bad.push(`${n.key}: batch not answered as Arbitrum One`); continue; }
+-          out.push(`${n.key} ${f.name}${f.plan ? ' ' + f.plan : ''}`);
++          out.push(`${n.key} ${f.name}${f.plan ? ' ' + f.plan : PR.P[f.id] && PR.P[f.id].planKey ? ' (plan not set)' : ''}`);
+         } catch (e) { bad.push(`${n.key}: ${redact(e.message).slice(0, 50)}`); }
+       }
+       const prim = PR.rankForScanning(nodes, x.get)[0];
+       const iv = PR.minScanInterval(prim.url, x.get, 236);
+       const pace = iv ? ` · scanning node ${prim.key} is paced to one scan per ${iv} s or more (its plan)` : ` · scanning node ${prim.key} has no published limit`;
+-      return bad.length ? { status: FAIL, detail: bad.join('; ') + pace } : { status: PASS, detail: out.join(', ') + pace };
++      // a node kept out of burst mode only because its plan is unknown: the one command that decides it
++      const hints = require('./fan.cjs').planHints(nodes, x.get).map((h) => ` · ${h.key} (${h.provider}) is kept out of burst mode only because its plan is unknown: ${h.cmd} (${h.plans.join(', ')})`).join('');
++      // keys you set that are not used as nodes at all (never the url)
++      const unused = PR.unusedNodes(x.get).map((u) => ` · ${u.key} not used: ${u.why}`).join('');
++      const tail = pace + hints + unused;
++      return bad.length ? { status: FAIL, detail: bad.join('; ') + tail } : { status: PASS, detail: out.join(', ') + tail };
+     },
+   },
+   'blockscout-witness': {
+@@ -291,7 +296,7 @@
+       if (!m.members.length) return { status: SKIP, detail: 'no node can join burst mode: ' + (m.out.map((o) => `${o.key}: ${o.why}`).join('; ') || 'no https nodes') };
+       const res = await Promise.all(m.members.map(async (e) => { const t0 = Date.now(); try { const id = BigInt(await FAN.fastProvider(e.url, { get: x.get }).send('eth_chainId', [])); return id === 42161n ? `${e.key} ✓ ${Date.now() - t0} ms` : `${e.key} ✗ chain ${id}`; } catch (err) { return `${e.key} ✗ ${redact(err.shortMessage || err.message).slice(0, 50)}`; } }));
+       const bad = res.filter((r) => r.includes('✗'));
+-      return { status: bad.length === res.length ? FAIL : PASS, detail: `${res.join(' · ')}${m.out.length ? ' · kept out: ' + m.out.map((o) => o.key).join(', ') : ''}${bad.length && bad.length < res.length ? ' (a failing node only cools down; the others carry the scan)' : ''}` };
++      return { status: bad.length === res.length ? FAIL : PASS, detail: `${res.join(' · ')}${m.out.length ? ' · kept out: ' + m.out.map((o) => o.key).join(', ') : ''}${FAN.planHints(PR.nodeEntries(x.get), x.get).map((h) => ` · ${h.key}: plan unknown, ${h.cmd}`).join('')}${bad.length && bad.length < res.length ? ' (a failing node only cools down; the others carry the scan)' : ''}` };
+     },
+   },
+   'device-service': {
+--- a/lib/providers.cjs
++++ b/lib/providers.cjs
+@@ -4,7 +4,9 @@
+ // limit cuts the key off (Infura severs websockets and refuses calls once the day's credits are spent; SwiftNodes
+ // stops at 250,000 requests a month), which would silence the engine for hours: the limits are applied before that.
+ //
+-// Your plan is read from INFURA_PLAN / SWIFTNODES_PLAN (default free, the safe assumption). Arbitrum One makes a block
++// Your plan is read from INFURA_PLAN / SWIFTNODES_PLAN (default free, the safe assumption). ALCHEMY_PLAN has no default:
++// an Alchemy key may be pay-as-you-go with a card on file (billed per compute unit), so until you say free, payg or
++// enterprise its plan stays unknown and nothing about it changes (no pacing, kept out of burst mode). Arbitrum One makes a block
+ // about every 250 ms (docs.arbitrum.io; SwiftNodes measures the same), about 345,600 blocks a day.
+ const BLOCKS_PER_DAY = 345600;
+ const HEADROOM = 0.8; // never plan to use more than 80% of a limit: the rest absorbs retries, balance checks, sends
+@@ -39,6 +41,24 @@
+     'https://docs.getblock.io/getting-started/plans-and-limits/cu-and-rate-limits (Free 50,000 CU a day and 20 RPS; Starter 90M CU a month and 250 RPS … Premium 1.6B and 800)',
+     'https://docs.getblock.io/getting-started/plans-and-limits/what-counts-as-a-cu (CU = chain multiplier × method multiplier × archive modifier; Arbitrum 20; eth_blockNumber 20 CU; archive endpoints ×2)',
+   ],
++  // Alchemy, checked 2026-11-27. Free: 30M CU a month, 300 CU/s; over 300 CU/s → HTTP 429 "Your app has exceeded its
++  // compute units per second capacity"; once the month's CU are spent → HTTP 403, -32600 "Monthly capacity limit
++  // exceeded." with the fix "Upgrade tiers to increase capacity": refused, not billed (Free has no per-CU price).
++  // Pay As You Go bills every CU used, by card ("charged for every CU consumed starting from zero"), capped only by a
++  // Usage Limit you set. Published PAYG prices differ by page ($0.525/M CU docs, $0.52/M pricing page, $0.45/M then
++  // $0.40/M above 300M support article): Chronos uses no price, only that it bills.
++  alchemy: [
++    'https://www.alchemy.com/docs/reference/pricing-plans.md (Free 30M CU/month, 300 CUPS; PAYG 10,000 CUPS, $0.525/M CU; Smart WebSockets on every plan; Debug/Trace API not on Free)',
++    'https://www.alchemy.com/support/free-tier-details.md (free: up to 30 million CU every month, up to 300 CU per second)',
++    'https://www.alchemy.com/docs/reference/compute-unit-costs.md (eth_call 26, eth_blockNumber 10, eth_getLogs 60, eth_chainId 0 …; a batch costs the CU of each method times the number of calls; websocket events 0.04 CU a byte, about 40 CU for a typical 1,000-byte event)',
++    'https://www.alchemy.com/docs/reference/error-reference.md (429 over the CU/s capacity; 403 / -32600 "Monthly capacity limit exceeded." → upgrade tiers; requests over 2,600,000 bytes → 413)',
++    'https://alchemy.com/docs/reference/throughput (429 with Retry-After on HTTP; JSON-RPC error 429 on websockets)',
++    'https://www.alchemy.com/docs/reference/pay-as-you-go-pricing-faq (PAYG metered per CU at a flat rate; a Usage Limit caps it)',
++    'https://support.alchemy.com/articles/2300474614-understanding-alchemy-s-pay-as-you-go-billing-model (PAYG: card with automatic collection, charged for every CU consumed; service stops at your usage limit)',
++    'https://www.alchemy.com/reference/eth-getlogs (eth_getLogs block range for Ethereum, Base, Optimism, Arbitrum, Polygon …: Free 10 blocks, PAYG and Enterprise unlimited; responses capped at 150MB)',
++    'https://www.alchemy.com/docs/reference/batch-requests.md (batch: at most 1,000 requests over HTTP, 20 over a websocket)',
++    'https://alchemy.com/pricing (Free 30M CU a month; PAYG $0.52/1M CU, 10,000 CU/s included)',
++  ],
+   chainstack: [
+     'https://chainstack.com/build-better-with-arbitrum/ (Arbitrum nodes)',
+     'https://docs.chainstack.com/docs/limits (eth_getLogs: Developer 100 blocks, paid 10,000)',
+@@ -78,7 +98,22 @@
+     onLimit: 'HTTP 429 with Retry-After: 1 and {"error":"Rate limited"}; refused requests are not queued or billed; free keys stop at 250,000 a month',
+     wsIdleCloseMin: 30,
+   },
+-  alchemy: { name: 'Alchemy', host: (h) => /\.g\.alchemy\.com$/.test(h) },
++  alchemy: {
++    name: 'Alchemy', planKey: 'ALCHEMY_PLAN', host: (h) => /\.g\.alchemy\.com$/.test(h), noDefaultPlan: true,
++    http: 'https://arb-mainnet.g.alchemy.com/v2/<KEY>', wss: 'wss://arb-mainnet.g.alchemy.com/v2/<KEY>',
++    metered: 'cu', // compute units, by method; a JSON-RPC batch costs each call inside it
++    cost: { eth_call: 26, eth_blockNumber: 10, eth_getLogs: 60, eth_chainId: 0, eth_getBalance: 20, eth_estimateGas: 20, eth_sendRawTransaction: 40, eth_gasPrice: 20, eth_feeHistory: 10, eth_getTransactionReceipt: 20, eth_getBlockReceipts: 20, eth_subscribe: 10, debug_traceCall: 40 },
++    ws: { cuPerByte: 0.04, eventCu: 40 }, // a typical event is about 1,000 bytes (Alchemy's own example): about 40 CU
++    // perMonth / perSec in compute units; Enterprise is a custom contract (no published number: nothing assumed)
++    // batchMax null: ethers keeps its own 100. Alchemy accepts 1,000 per HTTP batch but bills each call anyway (no saving)
++    // and refuses a request over 2,600,000 bytes (413), which 1,000 Multicall3 eth_calls can pass
++    plans: {
++      free: { perMonth: 30e6, perSec: 300, batchMax: null, httpBatchMax: 1000, wsBatchMax: 20, getLogsBlocks: 10, debug: false, trace: false },
++      payg: { perMonth: Infinity, perSec: 10000, batchMax: null, httpBatchMax: 1000, wsBatchMax: 20, getLogsBlocks: null, debug: true, trace: true },
++      enterprise: { perMonth: Infinity, perSec: Infinity, batchMax: null, httpBatchMax: 1000, wsBatchMax: 20, getLogsBlocks: null, debug: true, trace: true },
++    },
++    onLimit: 'free: HTTP 429 above 300 CU/s; HTTP 403 (-32600 "Monthly capacity limit exceeded.") once 30M CU are spent: refused, not billed. Pay As You Go bills every CU used unless you set a Usage Limit',
++  },
+   quicknode: { name: 'QuickNode', host: (h) => /\.quiknode\.pro$/.test(h) },
+   chainstack: {
+     name: 'Chainstack', planKey: 'CHAINSTACK_PLAN', host: (h) => /\.core\.chainstack\.com$/.test(h), metered: 'requests',
+@@ -119,11 +154,12 @@
+   return { id: 'other', name: h.replace(/^([^.]+\.)?(?=[^.]+\.[^.]+$)/, '') };
+ }
+ 
+-/** the plan you set for that provider (INFURA_PLAN / SWIFTNODES_PLAN), else free */
++/** the plan you set for that provider (INFURA_PLAN / SWIFTNODES_PLAN), else free; Alchemy: only what you set, else null */
+ function planOf(id, get = () => undefined) {
+   const p = P[id]; if (!p || !p.plans) return null;
+   const v = String(get(p.planKey) || '').trim().toLowerCase();
+-  return p.plans[v] ? v : (p.freePlan || 'free');
++  if (p.plans[v]) return v;
++  return p.noDefaultPlan ? null : (p.freePlan || 'free');
+ }
+ 
+ /** facts for one url: provider, plan, limits; unknown providers get null limits (nothing is assumed) */
+@@ -154,6 +190,15 @@
+     const bySec = credits / (f.limits.perSec * HEADROOM); // a scan's requests, spread at the per-second rate
+     return Math.ceil(Math.max(byDay, bySec, 0));
+   }
++  if (f.id === 'alchemy') {
++    // compute units: measured by method (chain.meter), else every call counted as an eth_call (26 CU); batches are
++    // billed call by call ("CU of method # times called"), so posts do not matter here
++    const cu = f0(u.credits) || f0(u.calls || u.posts) * P.alchemy.cost.eth_call;
++    const perDay = Number.isFinite(f.limits.perMonth) ? f.limits.perMonth / 31 : f.limits.perSec * 86400;
++    const byDay = Number.isFinite(perDay) ? (86400 * cu) / (perDay * HEADROOM) : 0;
++    const bySec = Number.isFinite(f.limits.perSec) ? cu / (f.limits.perSec * HEADROOM) : 0;
++    return Math.ceil(Math.max(byDay, bySec, 0));
++  }
+   if (['swiftnodes', 'drpc', 'ankr', 'chainstack'].includes(f.id)) {
+     const perDay = Number.isFinite(f.limits.perMonth) ? f.limits.perMonth / 31 : f.limits.perSec * 86400;
+     const byDay = (86400 * requests) / (perDay * HEADROOM);
+@@ -188,6 +233,13 @@
+     if (perDay > cap) return { use: false, logs: false, why: `GetBlock ${f.plan}: a block feed would cost about ${(perDay / 1e6).toFixed(1)}M CU a day (20 per block, assumed: GetBlock does not publish it) against ${fmtM(f.limits.perDay)} a day; blocks are polled instead` };
+     return { use: true, logs: false, why: `GetBlock ${f.plan}: new blocks (swap streams off: their cost is not published)` };
+   }
++  if (f.id === 'alchemy') {
++    if (!f.plan) return { use: true, logs: true, why: 'Alchemy: ALCHEMY_PLAN not set, so no limit is applied (chronos set ALCHEMY_PLAN free, payg or enterprise)' };
++    const perDay = BLOCKS_PER_DAY * P.alchemy.ws.eventCu;
++    if (f.plan === 'free') return { use: false, logs: false, why: `Alchemy free: new blocks alone would cost about ${(perDay / 1e6).toFixed(1)}M CU a day (about 40 CU an event) against ${(f.limits.perMonth / 31 / 1e6).toFixed(2)}M a day (30M a month): the key would be refused for the rest of the month. Blocks are polled instead` };
++    if (f.plan === 'payg') return { use: true, logs: false, why: `Alchemy payg: new blocks only (about ${(perDay / 1e6).toFixed(1)}M CU a day, billed per CU; swap streams would bill more)` };
++    return { use: true, logs: true, why: 'Alchemy enterprise: blocks and swaps (your contract sets the limits)' };
++  }
+   if (f.id === 'ankr' && !f.limits.ws) return { use: false, logs: false, why: `Ankr ${f.plan}: websocket is premium only (set ANKR_PLAN=premium if you have it)` };
+   if (f.id === 'swiftnodes') {
+     if (!f.limits.wsLogs) return { use: true, logs: false, why: `SwiftNodes ${f.plan}: one connection, 1 message a second, new blocks only (swap streams need a paid plan)` };
+@@ -210,6 +262,7 @@
+     if (!f.limits) return 100; // Alchemy, QuickNode, Chainstack, dRPC, your own node: no limit known here
+     if (f.id === 'infura') return Math.min(90, 10 + Math.log10(f.limits.perDay) * 5);
+     if (f.id === 'getblock') return Number.isFinite(f.limits.perDay) ? Math.min(90, 10 + Math.log10(f.limits.perDay / P.getblock.cuPerCall) * 5) : 100;
++    if (f.id === 'alchemy') { const perDay = Number.isFinite(f.limits.perMonth) ? f.limits.perMonth / 31 : f.limits.perSec * 86400; return Number.isFinite(perDay) ? Math.min(90, 10 + Math.log10(perDay / P.alchemy.cost.eth_call) * 5) : 100; }
+     if (['swiftnodes', 'drpc', 'ankr', 'chainstack'].includes(f.id)) return Math.min(90, 10 + Math.log10(Number.isFinite(f.limits.perMonth) ? f.limits.perMonth / 31 : f.limits.perSec * 86400) * 5);
+     return 50;
+   };
+@@ -217,7 +270,7 @@
+ }
+ 
+ /** recognise a provider's "limit reached" answer (so it is paced, not treated as a dead node) */
+-function isLimitError(msg) { return /\b429\b|rate.?limit|too many requests|-32005|request rate exceeded|daily request count exceeded|credits? (limit|exceeded)/i.test(String(msg || '')); }
++function isLimitError(msg) { return /\b429\b|rate.?limit|too many requests|-32005|request rate exceeded|daily request count exceeded|credits? (limit|exceeded)|capacity limit exceeded|compute units per second capacity/i.test(String(msg || '')); }
+ 
+ const SCAN_NODE_KEYS = ['ARB_RPC_URL', 'ARBITRUM_RPC_URL', 'RPC_URL', 'ALCHEMY_RPC_URL', 'ARB_RPC_URL_2', 'ARB_RPC_URL_3', 'ARB_RPC_URL_4', 'ARB_RPC_URL_5', 'DRPC_ARB_URL', 'ANKR_ARB_URL', 'CHAINSTACK_ARB_URL', 'GETBLOCK_ARB_URL'];
+ // a bare provider API key is a node too: its documented Arbitrum One endpoint
+@@ -241,6 +294,20 @@
+   return all.filter((e) => /^https:\/\//.test(e.url || '') && !seen.has(e.url) && seen.add(e.url));
+ }
+ 
++/**
++ * Node keys you set that the engine does not use, and why (never the url): not an https url, or the same url as an
++ * earlier key (each url counts once). → [{ key, why }]
++ */
++function unusedNodes(get) {
++  const used = new Map(nodeEntries(get).map((e) => [e.url, e.key])); const out = [];
++  for (const key of SCAN_NODE_KEYS) {
++    const v = get(key); if (v === undefined || v === null || String(v).trim() === '') continue;
++    if (!/^https:\/\//.test(v)) { out.push({ key, why: /^http:\/\//.test(v) ? 'an http:// url (Chronos only uses https)' : 'not an https url' }); continue; }
++    const owner = used.get(v); if (owner && owner !== key) out.push({ key, why: `the same url as ${owner} (counted once)` });
++  }
++  return out;
++}
++
+ /** the provider's websocket url for an https Arbitrum url, or null when the provider has none (the public RPC) */
+ function wssFromRpc(url) {
+   let u; try { u = new URL(String(url || '')); } catch (_) { return null; }
+@@ -265,6 +332,8 @@
+     const plan = f.plan ? ` · plan ${f.plan}` : '';
+     let lim = '';
+     if (f.id === 'infura') lim = ` · ${fmtM(f.limits.perDay)} credits/day, ${f.limits.perSec} credits/s`;
++    if (f.id === 'alchemy' && f.limits) lim = ` · ${Number.isFinite(f.limits.perMonth) ? f.limits.perMonth.toLocaleString('en-US') + ' CU/month, ' : ''}${Number.isFinite(f.limits.perSec) ? f.limits.perSec.toLocaleString('en-US') + ' CU/s' : 'custom limits'}${f.limits.getLogsBlocks ? `, logs ≤ ${f.limits.getLogsBlocks} blocks` : ''}`;
++    if (f.id === 'alchemy' && !f.limits) lim = ' · plan unknown (chronos set ALCHEMY_PLAN free, payg or enterprise)';
+     if (['swiftnodes', 'drpc', 'ankr', 'chainstack'].includes(f.id)) lim = ` · ${f.limits.perSec} req/s${Number.isFinite(f.limits.perMonth) ? `, ${f.limits.perMonth.toLocaleString('en-US')} req/month` : ''}${f.limits.batchMax ? `, batch ≤ ${f.limits.batchMax}` : ''}${f.limits.getLogsBlocks ? `, logs ≤ ${f.limits.getLogsBlocks} blocks` : ''}`;
+     const iv = !fp && requestsPerScan ? minScanInterval(e.url, get, requestsPerScan) : null;
+     out.push(`${e.key}: ${f.name}${plan}${lim}${fp ? ` · feed: ${fp.use ? (fp.logs ? 'blocks + swaps' : 'blocks only') : 'not used'} (${fp.why})` : ''}${iv ? ` · as the scanning node: one scan every ${iv} s at most (${requestsPerScan} requests a scan)` : ''}`);
+@@ -272,4 +341,4 @@
+   return out;
+ }
+ 
+-module.exports = { SCAN_NODE_KEYS, KEY_URLS, GETBLOCK_REGIONS, getblockRegion, PUBLIC_NODES, nodeEntries, wssFromRpc, P, SOURCES, BLOCKS_PER_DAY, HEADROOM, identify, planOf, profile, minScanInterval, batchMax, logsMaxBlocks, feedPolicy, rankForScanning, isLimitError, lines };
++module.exports = { SCAN_NODE_KEYS, KEY_URLS, GETBLOCK_REGIONS, getblockRegion, PUBLIC_NODES, nodeEntries, unusedNodes, wssFromRpc, P, SOURCES, BLOCKS_PER_DAY, HEADROOM, identify, planOf, profile, minScanInterval, batchMax, logsMaxBlocks, feedPolicy, rankForScanning, isLimitError, lines };
+--- a/lib/daemon.cjs
++++ b/lib/daemon.cjs
+@@ -107,7 +107,7 @@
+   const min = PR.minScanInterval(url, get, requests);
+   if (!min || current >= min) return null;
+   const f = PR.profile(url, get);
+-  return { interval: min, why: `plan pacing: ${f.name} ${f.plan} allows one scan of ${requests} requests every ${min} s at most (${f.id === 'infura' ? `${(PR.P.infura.plans[f.plan].perDay / 1e6).toFixed(0)}M credits a day, 80 per eth_call` : `${f.limits.perSec} req/s${Number.isFinite(f.limits.perMonth) ? `, ${f.limits.perMonth.toLocaleString('en-US')} a month` : ''}`}); fast lane paused 1 h. Add an unmetered node or set ${PR.P[f.id].planKey} to your plan` };
++  return { interval: min, why: `plan pacing: ${f.name} ${f.plan} allows one scan of ${requests} requests every ${min} s at most (${f.id === 'infura' ? `${(PR.P.infura.plans[f.plan].perDay / 1e6).toFixed(0)}M credits a day, 80 per eth_call` : f.id === 'alchemy' ? `${Number.isFinite(f.limits.perMonth) ? (f.limits.perMonth / 1e6).toFixed(0) + 'M CU a month, ' : ''}${f.limits.perSec} CU/s, ${PR.P.alchemy.cost.eth_call} per eth_call` : `${f.limits.perSec} req/s${Number.isFinite(f.limits.perMonth) ? `, ${f.limits.perMonth.toLocaleString('en-US')} a month` : ''}`}); fast lane paused 1 h. Add an unmetered node or set ${PR.P[f.id].planKey} to your plan` };
+ }
+ 
+ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.write(`${new Date().toISOString()} ${m}\n`) } = {}) {
+--- a/lib/catalog.cjs
++++ b/lib/catalog.cjs
+@@ -154,6 +154,7 @@
+   { group: 'Connection', key: 'GETBLOCK_REGION', secret: false, what: 'where your GetBlock endpoint was created: us-east-1 (New York, default), eu-central-1 (Frankfurt) or ap-southeast-1 (Singapore)', test: fmtOnly(/^(us-east-1|eu-central-1|ap-southeast-1)$/, 'one of us-east-1, eu-central-1, ap-southeast-1') },
+   { group: 'Connection', key: 'GETBLOCK_ARB_URL', secret: true, what: 'your GetBlock Arbitrum One endpoint (https://shared.<region>.getblock.io/<access token>/, from your GetBlock dashboard; paced inside GETBLOCK_PLAN)', test: async (u) => (/^https:\/\/[a-z0-9.-]*getblock\.io\/[A-Za-z0-9_-]{8,}\/?/.test(u) ? testRpc(u) : { ok: false, msg: 'expected an https getblock.io url with your access token' }) },
+   { group: 'Connection', key: 'GETBLOCK_PLAN', secret: false, what: 'your GetBlock plan: free (50,000 CU a day, 20 req/s: about 2,500 Arbitrum calls a day), starter (90M CU a month, 250 req/s), growth, advanced, scale, pro, premium or dedicated', test: fmtOnly(/^(free|starter|growth|advanced|scale|pro|premium|dedicated)$/, 'one of free, starter, growth, advanced, scale, pro, premium, dedicated') },
++  { group: 'Connection', key: 'ALCHEMY_PLAN', secret: false, what: 'your Alchemy plan: free (30M compute units a month, 300 CU/s; refused past it, never billed: joins burst mode), payg (billed per compute unit: kept out of burst mode) or enterprise. Unset: unknown, kept out of burst mode', test: fmtOnly(/^(free|payg|enterprise)$/, 'one of free, payg, enterprise') },
+   { group: 'Connection', key: 'CHAINSTACK_PLAN', secret: false, what: 'your Chainstack plan: developer (25 req/s, logs 100 blocks), growth (250) or business (600)', test: fmtOnly(/^(developer|growth|business)$/, 'one of developer, growth, business') },
+   { group: 'Connection', key: 'CHRONOS_PUBLIC_NODES', secret: false, what: 'on: also use keyless public nodes (dRPC https://arbitrum.drpc.org) as paced failover', test: fmtOnly(/^(on|off)$/, 'on or off') },
+   { group: 'Connection', key: 'CHRONOS_PRIMARY_NODE', secret: false, what: 'node key that scans (unset: chosen by plan)', test: fmtOnly(/^(ARB_RPC_URL|ARBITRUM_RPC_URL|RPC_URL|ALCHEMY_RPC_URL|ARB_RPC_URL_[2-5]|ALCHEMY_API_KEY|INFURA_API_KEY|SWIFTNODES_API_KEY)$/, 'a node key: ARB_RPC_URL, ARB_RPC_URL_2…_5, ARBITRUM_RPC_URL, RPC_URL, ALCHEMY_RPC_URL, or an API key name') },
+--- a/lib/chain.cjs
++++ b/lib/chain.cjs
+@@ -52,7 +52,7 @@
+ 
+ /**
+  * Count what a node really bills: HTTP posts (SwiftNodes bills one per post, a JSON-RPC batch included), calls, and
+- * Infura credits by method. provider.meter = { posts, calls, credits } (read before/after a scan for its usage).
++ * Infura credits / Alchemy compute units by method. provider.meter = { posts, calls, credits } (read before/after a scan for its usage).
+  */
+ function meter(provider, url, get) {
+   const PR = require('./providers.cjs'); const id = PR.identify(url).id; const cost = PR.P.infura.cost;
+@@ -62,6 +62,8 @@
+     const list = Array.isArray(payload) ? payload : [payload];
+     m.posts++; m.calls += list.length;
+     if (id === 'infura') for (const p of list) m.credits += cost[p.method] || (/^trace_/.test(p.method) ? cost.trace : 80);
++    // Alchemy compute units by method (a batch is billed call by call); a method not in its table counts as an eth_call
++    if (id === 'alchemy') { const ac = PR.P.alchemy.cost; for (const p of list) m.credits += ac[p.method] !== undefined ? ac[p.method] : ac.eth_call; }
+     return send(payload);
+   };
+   return provider;
+--- a/docs/PROVIDERS.md
++++ b/docs/PROVIDERS.md
+@@ -113,11 +113,62 @@
+ - **Not documented:** whether websocket messages count toward the 250,000 monthly requests. Watch your SwiftNodes
+   dashboard during the first day.
+ 
++## Alchemy (Arbitrum One)
++
++- Endpoints: `https://arb-mainnet.g.alchemy.com/v2/<KEY>` and `wss://arb-mainnet.g.alchemy.com/v2/<KEY>`.
++- Your plan is read from `ALCHEMY_PLAN` (`free`, `payg` or `enterprise`). It has **no default**: an Alchemy key can be
++  pay-as-you-go with a card on file, so while it is unset nothing about the node changes (no pacing, no limits
++  applied, kept out of burst mode) and `chronos verify-real` names the command: `chronos set ALCHEMY_PLAN`.
++
++| Plan (`ALCHEMY_PLAN`) | Compute units (CU) a month | CU a second | Past the allowance |
++|---|---|---|---|
++| free | 30,000,000 | 300 | refused: HTTP 429 over 300 CU/s; HTTP 403, `-32600` "Monthly capacity limit exceeded." once the month is spent. Free has no per-CU price: never billed |
++| payg | no cap | 10,000 (more as a paid add-on) | billed for every CU used, by card, unless you set a Usage Limit (then service stops at it) |
++| enterprise | custom | custom | your contract |
++
++Published pay-as-you-go prices differ by page ($0.525 per million CU in the docs, $0.52 on the pricing page, $0.45
++then $0.40 above 300M in a support article). Chronos uses no price, only the fact that it bills.
++
++**Compute units per method:**
++
++| Method or event | CU |
++|---|---|
++| `eth_call` | 26 |
++| `eth_blockNumber`, `eth_feeHistory`, `eth_subscribe` | 10 |
++| `eth_getLogs` | 60 |
++| `eth_getBalance`, `eth_estimateGas`, `eth_gasPrice`, `eth_getTransactionReceipt`, `eth_getBlockReceipts` | 20 |
++| `eth_sendRawTransaction`, `debug_traceCall` | 40 |
++| `eth_chainId` | 0 |
++| a JSON-RPC batch | the CU of each call in it |
++| websocket subscription events | 0.04 CU a byte (Alchemy's example: about 40 CU for a 1,000-byte event) |
++
++**Limits:**
++- JSON-RPC batch: at most 1,000 requests over HTTP, 20 over a websocket. A request is at most 2,600,000 bytes. Chronos
++  keeps ethers' own 100 per batch on Alchemy: each call is billed anyway, and 1,000 Multicall3 calls can pass 2.6 MB.
++- `eth_getLogs` on Arbitrum (and Ethereum, Base, Optimism, Polygon …): **10 blocks** per request on free, unlimited on
++  pay-as-you-go and enterprise; every response is capped at 150 MB.
++- Websockets ("Smart WebSockets") on every plan. Debug and Trace APIs are not on free.
++
++**What Chronos does:**
++- **Burst mode.** `ALCHEMY_PLAN=free` joins the fan: a limit costs a cool-down, never money. `payg` and `enterprise`
++  stay out (they bill per CU) unless `CHRONOS_BURST_NODES=all`. Unset stays out.
++- **Scan pace.** Compute units, measured by method (`chain.meter`), against 80% of the month's allowance divided by
++  31 days and of the per-second capacity. On free, a scan of 236 `eth_call`s (6,136 CU) can run at most once every
++  685 seconds on Alchemy alone (SwiftNodes free: once every 3,161 seconds). Ranked above SwiftNodes free for scanning.
++- **Websocket feed.** About 345,600 blocks a day × about 40 CU is about 13.8M CU a day: more than free's 30M a month,
++  so on free blocks are polled instead. On payg, blocks only (swap streams would bill more); on enterprise, both.
++- **Limit answers.** The 403 "Monthly capacity limit exceeded." rests the node for a day (re-tried daily until the
++  month resets); a 429 over CU/s rests it for its `Retry-After`. The scan moves to the next node at once.
++- **Logs.** Flash-loan research reads logs in 10-block ranges on free (6 hours of Arbitrum is about 8,640 requests,
++  about 0.5M CU).
++
+ ## Other providers
+ 
+-- **Alchemy, QuickNode, Chainstack, dRPC, your own node:** recognised, and their websockets are derived from the url.
++- **QuickNode, Chainstack, dRPC, your own node:** recognised, and their websockets are derived from the url.
+   Chronos knows no published limit for them here, so it invents none: they take every scan they are free for. A
+   429 from any of them still rests that node and moves the scan on.
++- **A node key Chronos does not use** (an `http://` url, or the same url as an earlier key): `chronos nodes` and
++  `chronos verify-real` (node-plans) name the key and the reason, never the url.
+ - **Arbitrum's public RPC:** rate-limited, with no websocket and no txpool (docs.arbitrum.io). It scans last.
+ 
+ ## Adding keys
+@@ -125,12 +176,25 @@
+ More keys mean more scans, each one inside its plan:
+ 1. `chronos set ARB_RPC_URL_4`, or the bare key: `chronos set INFURA_API_KEY` / `chronos set SWIFTNODES_API_KEY`.
+ 2. Set your plan if it is not free: `chronos set INFURA_PLAN developer`.
++3. Alchemy: always say your plan, free included: `chronos set ALCHEMY_PLAN free`.
+ 
+ A second key on the same Infura or SwiftNodes account shares that account's limits. Their plans are per key (SwiftNodes:
+ "limits apply per API key"), so separate accounts add capacity.
+ 
+ ## Sources
+ 
++Alchemy (checked 2026-11-27):
++- https://www.alchemy.com/docs/reference/pricing-plans.md
++- https://www.alchemy.com/support/free-tier-details.md
++- https://www.alchemy.com/docs/reference/compute-unit-costs.md
++- https://www.alchemy.com/docs/reference/error-reference.md
++- https://alchemy.com/docs/reference/throughput
++- https://www.alchemy.com/docs/reference/pay-as-you-go-pricing-faq
++- https://support.alchemy.com/articles/2300474614-understanding-alchemy-s-pay-as-you-go-billing-model
++- https://www.alchemy.com/reference/eth-getlogs
++- https://www.alchemy.com/docs/reference/batch-requests.md
++- https://alchemy.com/pricing
++
+ Infura:
+ - https://docs.infura.io/reference/arbitrum.md
+ - https://docs.infura.io/reference/arbitrum/json-rpc-methods.md
+--- a/docs/CONFIGURATION.md
++++ b/docs/CONFIGURATION.md
+@@ -182,6 +182,7 @@
+ | `GETBLOCK_REGION` | Connection | where your GetBlock endpoint was created: us-east-1 (New York, default), eu-central-1 (Frankfurt) or ap-southeast-1 (Singapore) | tested (live where the service allows) |
+ | `GETBLOCK_ARB_URL` | Connection | your GetBlock Arbitrum One endpoint (https://shared.<region>.getblock.io/<access token>/, from your GetBlock dashboard; paced inside GETBLOCK_PLAN) | tested (live where the service allows) |
+ | `GETBLOCK_PLAN` | Connection | your GetBlock plan: free (50,000 CU a day, 20 req/s: about 2,500 Arbitrum calls a day), starter (90M CU a month, 250 req/s), growth, advanced, scale, pro, premium or dedicated | tested (live where the service allows) |
++| `ALCHEMY_PLAN` | Connection | your Alchemy plan: free (30M compute units a month, 300 CU/s; refused past it, never billed: joins burst mode), payg (billed per compute unit: kept out of burst mode) or enterprise. Unset: unknown, kept out of burst mode | tested (live where the service allows) |
+ | `CHAINSTACK_PLAN` | Connection | your Chainstack plan: developer (25 req/s, logs 100 blocks), growth (250) or business (600) | tested (live where the service allows) |
+ | `CHRONOS_PUBLIC_NODES` | Connection | on: also use keyless public nodes (dRPC https://arbitrum.drpc.org) as paced failover | tested (live where the service allows) |
+ | `CHRONOS_PRIMARY_NODE` | Connection | node key that scans (unset: chosen by plan) | tested (live where the service allows) |
+--- a/bin/chronos.cjs
++++ b/bin/chronos.cjs
+@@ -142,7 +142,8 @@
+       for (const l of PR.lines([...http, ...wss], get, per)) console.log('  ' + l);
+       const ranked = PR.rankForScanning(http, get);
+       if (ranked.length) console.log(`\n  scanning node: ${get('CHRONOS_PRIMARY_NODE') || ranked[0].key} · backups (failover, balance checks, second broadcast): ${ranked.slice(1).map((x) => x.key).join(', ') || 'none: add ARB_RPC_URL_2 from another provider'}`);
+-      console.log(`  plans are read from INFURA_PLAN / SWIFTNODES_PLAN (default free): chronos set INFURA_PLAN developer`);
++      console.log(`  plans are read from INFURA_PLAN / SWIFTNODES_PLAN (default free): chronos set INFURA_PLAN developer · ALCHEMY_PLAN has no default (unset: kept out of burst mode): chronos set ALCHEMY_PLAN free`);
++      for (const u of PR.unusedNodes(get)) console.log(`  ${u.key} is not used: ${u.why}`);
+       return;
+     }
+     case 'keys': {
