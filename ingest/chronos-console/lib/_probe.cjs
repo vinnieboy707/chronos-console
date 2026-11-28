@@ -1,4 +1,3 @@
 'use strict';
-// trigger-check line below
-const s = 'ok';
-module.exports = { s };
+const m = /^a{1,4}/.exec('aa hi');
+module.exports = { m };
