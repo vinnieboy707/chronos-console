@@ -175,6 +175,8 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     log('BLOCKED integrity: ' + S.blocked); return finish(EXIT_SETUP);
   }
   S.cfg = loadConfig(envFile);
+  // daemon RPC posts honor the shared API pacer (Alchemy 250 ms gap), like scan.cjs: pool connect() forwards cfg.pacer via chain.cjs meter()
+  try { S.cfg.pacer = new (require('./apipace.cjs').ApiPacer)({ get: envGet }); } catch (_) { S.cfg.pacer = null; }
   // crash-loop breaker: several unclean starts in a row → safe mode (shadow only, fewer moving parts) until stable
   const crash = RM.onStart(DATA);
   if (crash.safeMode) {

@@ -1,6 +1,6 @@
 {
   "note": "what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration",
-  "at": "2026-11-27T23:19:38.517Z",
+  "at": "2026-11-28T00:23:50.439Z",
   "schema": "88a5f3801ec2f0d2c6ff74996db67aabd82c85c7989da453c42ee937c369e78c",
   "functions": {
     "alerts": "187506db418f25a27487749337b03bab7cc654c9512d77a66a491f765f585b13",

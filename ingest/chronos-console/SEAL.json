@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-28T00:04:44.970Z",
+  "sealedAt": "2026-11-28T00:38:33.565Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "0a3280b4b51503821b55dd27718eb1667f40822f064938cabd5aec96e8b8b337",
@@ -38,7 +38,7 @@
     "lib/config.cjs": "288c3fa34277d95401dec1d64cf2ae3f6376fde8d0b4e4be9cc36e68b339e58f",
     "lib/contractinfo.cjs": "ffe0f302fcd69a004578427dddefb7697848fd88958c9c0ffc9bb4f35aecde65",
     "lib/cycles.cjs": "14528922e534bdc92c96bce3eabdc87021fe9fdc37d0043119a6beee97bc8c63",
-    "lib/daemon.cjs": "ff5c0eabaef307942bfbba98377becfe481e399be90418f719393d946c043af2",
+    "lib/daemon.cjs": "0e9884bb66b2e043cd254a109ad695d6fe1019413c2f910501237ec24d0abc82",
     "lib/deploy.cjs": "cfab7e398154149ecdfbf1859de2150ac002cc8f782a6ff03593a0fb01f8ed3c",
     "lib/device.cjs": "1ad9ebf41741405780985e32e00ad70b925e4be30d28361b4816c9050ff371a8",
     "lib/direction.cjs": "bab3a8aa15b8d7906fd9e804c3257ff18b412bf631ba5864226304818f6563ed",
@@ -121,7 +121,7 @@
     "package.json": "4aa060562a94aa782b23f3165c3e1584fadffc3e07e9d815e6563d6591b926d9",
     "registry_audit.cjs": "1f587cec07a5f7d0ff06d69866b8c430b4a08b054e7b23121223a0c74f831fbf",
     "scan.cjs": "0fdfebe1ae77dd35e5bff4133461d233aca5620b9b8c06268b7f4bb047c3a5f3",
-    "server/DEPLOYED.json": "31db65ad7a54805268fb6bdf73bb56d8e0a39699511a9e96e82ddbfce3d1dea7",
+    "server/DEPLOYED.json": "5a60b6fd70103f35951f13562426884fd03c49ca401afd762a78a60f9bddf92a",
     "server/functions/alerts/auth.ts": "355824be35cdb998e7d91d14abc12538ed441676a3fecb4d3f502e17b8f43f85",
     "server/functions/alerts/index.ts": "8f3f641723f4d22f2557014880b0289c010efba9ebe0318da285b6afcb8ec8fe",
     "server/functions/decisions/auth.ts": "355824be35cdb998e7d91d14abc12538ed441676a3fecb4d3f502e17b8f43f85",

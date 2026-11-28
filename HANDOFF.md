@@ -231,3 +231,24 @@ nothing to add, just do not set them to off.
   no-pacer path instant). Docs regen, resealed + verified.
 - Proof scan block 528144262: 2184 quotes, 0 failed, 12.6 s (pacing visible),
   approved 0, nothing sent. Gas 0.02 gwei.
+
+## Supabase deploy + daemon pacer 2026-11-28
+
+- SUPABASE_ACCESS_TOKEN landed in Secrets → `supabase link --project-ref
+  cgahfflzotplqsanetbb` ok, deployed 6/6 functions with
+  `--no-verify-jwt --use-api --yes` (device-Ed25519 auth, not JWT):
+  alerts, decisions, ingest, insights, release, vault. Dashboard confirms.
+  Mapping is symlinks in `supabase/functions/` → console server dir (no code moved).
+- Daemon gap closed: `daemon.cjs` now attaches shared ApiPacer like scan.cjs;
+  pool `connect()` forwards `cfg.pacer` via chain.cjs `meter()`. apipace+chain 7/7.
+- Re-probe live: alchemy ok (102 ms), etherscan ok (141 ms), supabase ok
+  (reports table present). `doctor` green ("ready: run chronos").
+- Proof scan block 528149860: 421 pools, 894 quotes, 0 failed, 5.4 s,
+  approved 0, nothing sent.
+- Suite note: `npm test` in this Secrets-loaded shell shows 2 failures that are
+  environmental, proven green in clean env — foresight RPC-key test 10/10 with
+  live keys unset (loadConfig reads process.env), engine e2e passes stripped
+  (40.8 s) but times out with live keys inherited (daemon prefers live node).
+  No assertions weakened. Resealed + verified (155 files).
+- Still blocked: Dromos executable flip needs owner YES for
+  setFactory/setRouter on-chain; Ramses router hunt; top-7 census adds post-flip.
