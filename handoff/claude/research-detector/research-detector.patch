@@ -1,0 +1,1491 @@
+--- a/lib/research.cjs
++++ b/lib/research.cjs
+@@ -12,7 +12,20 @@
+   morphoFlash: id('FlashLoan(address,address,uint256)'), // Morpho Blue: caller, token (both indexed), assets
+   v3Flash: id('Flash(address,address,uint256,uint256,uint256,uint256)'),
+   transfer: id('Transfer(address,address,uint256)'),
++  // WETH9-style wrap/unwrap events (src/dst indexed). Arbitrum's WETH (aeWETH) burns with a Transfer to 0x0 instead;
++  // both shapes are read below
++  withdrawal: id('Withdrawal(address,uint256)'),
++  deposit: id('Deposit(address,uint256)'),
++  // Uniswap V4 PoolManager: one contract holds every pool, so its Swap log names the pool by id (bytes32), not address.
++  // Signature from Uniswap v4-core src/interfaces/IPoolManager.sol (fetched 2026-11-28):
++  // https://raw.githubusercontent.com/Uniswap/v4-core/main/src/interfaces/IPoolManager.sol
++  // event Swap(PoolId indexed id, address indexed sender, int128 amount0, int128 amount1, uint160 sqrtPriceX96,
++  //            uint128 liquidity, int24 tick, uint24 fee)
++  v4Swap: id('Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)'),
+ };
++const WETH = '0x82af49447d8a07e3bd95bd0d56f35241523fbab1'; // WETH on Arbitrum One
++const POOL_MANAGER = '0x360e68faccca8ca495c1b759fd9eee466db9fb32'; // Uniswap V4 PoolManager on Arbitrum One
++const ZERO = '0x0000000000000000000000000000000000000000';
+ // swap events of the venue families on Arbitrum (a log's topic says which family the pool belongs to)
+ const SWAPS = {
+   [id('Swap(address,address,int256,int256,uint160,uint128,int24)')]: 'v3 (Uniswap/Sushi/Camelot-style)',
+@@ -21,8 +34,12 @@
+   [id('Swap(bytes32,address,address,uint256,uint256)')]: 'Balancer pool',
+   [id('TokenExchange(address,int128,uint256,int128,uint256)')]: 'Curve',
+   [id('TokenExchange(address,uint256,uint256,uint256,uint256)')]: 'Curve (crypto)',
++  [T.v4Swap]: 'v4 (Uniswap PoolManager)',
+ };
+ const topicAddr = (t) => ethers.getAddress('0x' + t.slice(26));
++// a swap log, and the pool it traded in: a V4 Swap counts only from the PoolManager, and its pool is the poolId
++const isSwap = (l) => !!SWAPS[l.topics[0]] && (l.topics[0] !== T.v4Swap || String(l.address).toLowerCase() === POOL_MANAGER);
++const poolOf = (l) => (l.topics[0] === T.v4Swap ? 'v4:' + String(l.topics[1]).toLowerCase() : String(l.address).toLowerCase());
+ 
+ /** flash-loan events in [from, to], chunked (providers cap log ranges) */
+ async function flashEvents(provider, { aavePool, balancerVault, morpho = null, from, to, chunk = 2000, log = () => {} }) {
+@@ -43,6 +60,11 @@
+  * Pure analysis (unit-tested). events: from flashEvents. receipts: Map(tx → { status, gasUsed, effectiveGasPrice, from,
+  * to, logs: [{ address, topics, data }] }). factoryOf: Map(pool → factory|null). venueOf: Map(factory → venue id).
+  * price: (token) → { price8, decimals } | null. ethPrice8: BigInt.
++ * A receipt may also carry index (position in the block), baseFee (the block's base fee, wei) and internal (ETH value
++ * transfers from a trace: [{ from, to, value }]); without them those fields are null and ETH moves are not seen.
++ * WETH: an unwrap by the trader (Withdrawal, or a WETH burn to 0x0 / to the WETH contract) is profit kept as ETH, not
++ * tokens leaving; a wrap (Deposit, or a WETH mint from 0x0) is the trader's own ETH, not tokens arriving. A Withdrawal
++ * with a matching burn, and the ETH the WETH contract then pays out, are one flow, counted once.
+  */
+ function analyze({ events, receipts, factoryOf, venueOf, price, ethPrice8 }) {
+   const bySource = {};
+@@ -53,12 +75,12 @@
+   for (const h of txs) {
+     const r = receipts.get(h); if (!r) continue;
+     const ev = events.filter((e) => e.tx === h);
+-    const swaps = r.logs.filter((l) => SWAPS[l.topics[0]]);
++    const swaps = r.logs.filter(isSwap);
+     const legs = swaps.length;
+     legsDist[legs] = (legsDist[legs] || 0) + 1;
+     const txVenues = [];
+     for (const s of swaps) {
+-      const f = factoryOf.get(s.address.toLowerCase());
++      const f = factoryOf.get(poolOf(s));
+       const v = f ? venueOf.get(f.toLowerCase()) : null;
+       const name = v || (f ? `unknown factory ${f}` : SWAPS[s.topics[0]]);
+       venues[name] = (venues[name] || 0) + 1; txVenues.push(name);
+@@ -66,33 +88,61 @@
+     }
+     // what stayed with the transaction's sender or its contract: token in − token out, per token
+     const keep = new Set([r.from.toLowerCase(), (r.to || '').toLowerCase(), ...ev.filter((e) => e.receiver).map((e) => e.receiver.toLowerCase())]);
+-    const delta = new Map();
++    const delta = new Map(); const add = (k, v) => delta.set(k, (delta.get(k) || 0n) + v);
++    const burns = []; const withdrawals = []; let unwrapped = 0n;
+     for (const l of r.logs) {
++      const k = String(l.address).toLowerCase(); let amt;
++      if (k === WETH && (l.topics[0] === T.withdrawal || l.topics[0] === T.deposit) && l.topics.length === 2) {
++        // WETH9 style: no Transfer comes with these, so nothing entered delta; only an unwrap is noted (as kept)
++        if (l.topics[0] === T.withdrawal && keep.has(topicAddr(l.topics[1]).toLowerCase())) { try { withdrawals.push({ who: topicAddr(l.topics[1]).toLowerCase(), amt: BigInt(l.data) }); } catch (_) { /* malformed */ } }
++        continue;
++      }
+       if (l.topics[0] !== T.transfer || l.topics.length !== 3) continue;
+-      const fromA = topicAddr(l.topics[1]).toLowerCase(), toA = topicAddr(l.topics[2]).toLowerCase(); let amt;
++      const fromA = topicAddr(l.topics[1]).toLowerCase(), toA = topicAddr(l.topics[2]).toLowerCase();
+       try { amt = BigInt(l.data); } catch (_) { continue; }
+-      const k = l.address.toLowerCase();
+-      if (keep.has(toA) && !keep.has(fromA)) delta.set(k, (delta.get(k) || 0n) + amt);
+-      if (keep.has(fromA) && !keep.has(toA)) delta.set(k, (delta.get(k) || 0n) - amt);
++      if (k === WETH && keep.has(fromA) && (toA === ZERO || toA === WETH)) { burns.push({ who: fromA, amt }); continue; } // unwrap: stays with the trader as ETH
++      if (k === WETH && fromA === ZERO && keep.has(toA)) continue; // wrap: the trader's own ETH, not WETH arriving
++      if (keep.has(toA) && !keep.has(fromA)) add(k, amt);
++      if (keep.has(fromA) && !keep.has(toA)) add(k, -amt);
++    }
++    // one unwrap flow = a burn, or a Withdrawal; a Withdrawal matching a burn (same holder, same amount) is the same one
++    for (const b of burns) unwrapped += b.amt;
++    for (const w of withdrawals) { const i = burns.findIndex((b) => !b.used && b.who === w.who && b.amt === w.amt); if (i >= 0) burns[i].used = true; else unwrapped += w.amt; }
++    // ETH from a trace, valued as WETH: payouts by the WETH contract (the unwrap itself) and wraps (ETH to WETH) are
++    // already counted above, and moves between the sender and its contract are its own
++    for (const x of r.internal || []) {
++      const f = String(x.from || '').toLowerCase(), t = String(x.to || '').toLowerCase(); let v; try { v = BigInt(x.value); } catch (_) { continue; }
++      if (!v || f === WETH || t === WETH) continue;
++      if (keep.has(t) && !keep.has(f)) add(WETH, v);
++      if (keep.has(f) && !keep.has(t)) add(WETH, -v);
+     }
+     // an own-capital candidate is an arbitrage only if nothing net left the trader and something came back
+     if (ev.every((e) => e.source === 'own capital')) { const ds = [...delta.values()]; if (!ds.length || ds.some((d) => d < 0n) || !ds.some((d) => d > 0n)) continue; }
+     let keptUsd = 0, priced = true;
+     for (const [tok, d] of delta) { if (d === 0n) continue; const p = price(tok); if (!p) { priced = false; continue; } keptUsd += Number((d * p.price8) / 10n ** BigInt(p.decimals)) / 1e8; }
+     const gasUsd = Number((BigInt(r.gasUsed) * BigInt(r.effectiveGasPrice) * BigInt(ethPrice8)) / 10n ** 18n) / 1e8;
+-    rows.push({ tx: h, block: ev[0].block, source: [...new Set(ev.map((e) => e.source))].join('+'), contract: (r.to || '').toLowerCase(), receiver: (ev[0].receiver || r.to || '').toLowerCase(), sender: r.from.toLowerCase(), ok: Number(r.status) === 1, legs, venues: [...new Set(txVenues)], assets: [...new Set(ev.map((e) => e.asset).filter(Boolean))], gas: Number(r.gasUsed), gasPriceGwei: Number(BigInt(r.effectiveGasPrice)) / 1e9, gasUsd, keptUsd: priced ? keptUsd : null, keptUsdPartial: priced ? null : keptUsd });
++    // where it sat in the block, and what it paid above the base fee to sit there (null when not known)
++    const idx = r.index !== null && r.index !== undefined && Number.isInteger(Number(r.index)) ? Number(r.index) : (Number.isInteger(ev[0].index) ? ev[0].index : null);
++    const tipWei = r.baseFee !== null && r.baseFee !== undefined ? BigInt(r.effectiveGasPrice) - BigInt(r.baseFee) : null;
++    rows.push({ tx: h, block: ev[0].block, source: [...new Set(ev.map((e) => e.source))].join('+'), contract: (r.to || '').toLowerCase(), receiver: (ev[0].receiver || r.to || '').toLowerCase(), sender: r.from.toLowerCase(), ok: Number(r.status) === 1, legs, venues: [...new Set(txVenues)], assets: [...new Set(ev.map((e) => e.asset).filter(Boolean))], gas: Number(r.gasUsed), gasPriceGwei: Number(BigInt(r.effectiveGasPrice)) / 1e9, gasUsd, keptUsd: priced ? keptUsd : null, keptUsdPartial: priced ? null : keptUsd,
++      txIndex: idx, tipGwei: tipWei === null ? null : Number(tipWei) / 1e9, baseFeeGwei: tipWei === null ? null : Number(BigInt(r.baseFee)) / 1e9,
++      unwrappedWei: unwrapped > 0n ? unwrapped.toString() : null, keptRaw: Object.fromEntries([...delta].filter(([, d]) => d !== 0n).map(([t, d]) => [t, d.toString()])) });
+   }
+   const med = (xs) => { const s = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
+   const byContract = new Map();
+   for (const r of rows) { const k = r.contract; if (!byContract.has(k)) byContract.set(k, []); byContract.get(k).push(r); }
+-  const contracts = [...byContract].map(([c, rs]) => ({ contract: c, txs: rs.length, success: rs.filter((x) => x.ok).length, medianLegs: med(rs.map((x) => x.legs)), medianGas: med(rs.map((x) => x.gas)), medianGasUsd: med(rs.map((x) => x.gasUsd)), sources: [...new Set(rs.map((x) => x.source))], keptUsd: rs.reduce((s, x) => s + (x.keptUsd || 0), 0) })).sort((a, b) => b.txs - a.txs);
++  const contracts = [...byContract].map(([c, rs]) => ({ contract: c, txs: rs.length, success: rs.filter((x) => x.ok).length, medianLegs: med(rs.map((x) => x.legs)), medianGas: med(rs.map((x) => x.gas)), medianGasUsd: med(rs.map((x) => x.gasUsd)), sources: [...new Set(rs.map((x) => x.source))], keptUsd: rs.reduce((s, x) => s + (x.keptUsd || 0), 0), medianTxIndex: med(rs.map((x) => x.txIndex)), medianTipGwei: med(rs.map((x) => x.tipGwei)) })).sort((a, b) => b.txs - a.txs);
+   const profitable = rows.filter((r) => r.ok && r.keptUsd !== null && r.keptUsd - r.gasUsd > 0);
+   return {
+     flashLoans: bySource, transactions: rows.length, succeeded: rows.filter((r) => r.ok).length,
+     profitableAfterGas: profitable.length, medianProfitUsd: med(profitable.map((r) => r.keptUsd - r.gasUsd)),
+     legs: legsDist, venues: Object.entries(venues).sort((a, b) => b[1] - a[1]).map(([venue, swaps]) => ({ venue, swaps })),
+     venuesYouLack: [...unknownFactories].sort((a, b) => b[1] - a[1]).map(([factory, swaps]) => ({ factory, swaps })),
+-    medianGas: med(rows.map((r) => r.gas)), topContracts: contracts.slice(0, 10), rows,
++    medianGas: med(rows.map((r) => r.gas)),
++    // block position and priority tip of what landed (all rows, and the profitable ones): how early winners sit
++    medianTxIndex: med(rows.map((r) => r.txIndex)), medianTipGwei: med(rows.map((r) => r.tipGwei)),
++    profitableMedianTxIndex: med(profitable.map((r) => r.txIndex)), profitableMedianTipGwei: med(profitable.map((r) => r.tipGwei)),
++    topContracts: contracts.slice(0, 10), rows,
+   };
+ }
+ 
+@@ -101,13 +151,14 @@
+  * (6 of 8 flash loans traced on 2026-11-26 were not arbitrage at all). Every swap log in the newest `blocks` blocks,
+  * grouped by transaction: a transaction with swaps in two or more different pools is a candidate; analyze() then keeps
+  * it as an arbitrage only when the sender and its contract ended with no token less and at least one token more.
++ * A Uniswap V4 pool is its poolId inside the PoolManager (two V4 pools in one transaction are two pools).
+  */
+ async function swapCycles(provider, { from, to, chunk = 2000, log = () => {} }) {
+   const topics = [Object.keys(SWAPS)]; const byTx = new Map();
+   for (let a = from; a <= to; a += chunk) {
+     const b = Math.min(to, a + chunk - 1);
+     let logs = []; try { logs = await provider.getLogs({ fromBlock: a, toBlock: b, topics }); } catch (e) { log(`swap logs ${a}-${b}: ${String(e.shortMessage || e.message).slice(0, 60)}`); continue; }
+-    for (const l of logs) { const k = l.transactionHash; if (!byTx.has(k)) byTx.set(k, { block: l.blockNumber, index: l.transactionIndex, pools: new Set() }); byTx.get(k).pools.add(l.address.toLowerCase()); }
++    for (const l of logs) { const k = l.transactionHash; if (!byTx.has(k)) byTx.set(k, { block: l.blockNumber, index: l.transactionIndex, pools: new Set() }); if (isSwap(l)) byTx.get(k).pools.add(poolOf(l)); }
+   }
+   return [...byTx].filter(([, x]) => x.pools.size >= 2).map(([tx, x]) => ({ source: 'own capital', tx, block: x.block, index: x.index, receiver: null }));
+ }
+@@ -127,19 +178,26 @@
+   const txs = [...new Set([...[...flashTx].slice(-half), ...own.filter((e) => !flashTx.has(e.tx)).slice(-(maxTx - Math.min(half, flashTx.size))).map((e) => e.tx)])];
+   log(`${events.length} flash loans in ${new Set(events.map((e) => e.tx)).size} transactions; reading ${txs.length} receipts`);
+   const receipts = new Map();
+-  await Promise.all(txs.map(async (h) => { try { const r = await provider.getTransactionReceipt(h); if (r) receipts.set(h, { status: r.status, gasUsed: r.gasUsed, effectiveGasPrice: r.gasPrice, from: r.from, to: r.to, logs: r.logs.map((l) => ({ address: l.address, topics: l.topics, data: l.data })) }); } catch (_) { /* skipped */ } }));
+-  const pools = new Set(); for (const r of receipts.values()) for (const l of r.logs) if (SWAPS[l.topics[0]]) pools.add(l.address.toLowerCase());
++  await Promise.all(txs.map(async (h) => { try { const r = await provider.getTransactionReceipt(h); if (r) receipts.set(h, { status: r.status, gasUsed: r.gasUsed, effectiveGasPrice: r.gasPrice, from: r.from, to: r.to, index: r.index, blockNumber: r.blockNumber, baseFee: null, logs: r.logs.map((l) => ({ address: l.address, topics: l.topics, data: l.data })) }); } catch (_) { /* skipped */ } }));
++  // each block's base fee once, for the priority tip (a block that cannot be read leaves the tip unknown)
++  const baseFees = new Map();
++  await Promise.all([...new Set([...receipts.values()].map((r) => r.blockNumber))].map(async (n) => { try { const b = await provider.getBlock(n); if (b && b.baseFeePerGas !== null && b.baseFeePerGas !== undefined) baseFees.set(n, b.baseFeePerGas); } catch (_) { /* unknown */ } }));
++  for (const r of receipts.values()) if (baseFees.has(r.blockNumber)) r.baseFee = baseFees.get(r.blockNumber);
++  // V4 pools (poolIds) live inside the PoolManager and have no factory() to ask
++  const pools = new Set(); for (const r of receipts.values()) for (const l of r.logs) if (isSwap(l) && l.topics[0] !== T.v4Swap) pools.add(l.address.toLowerCase());
+   const fi = new ethers.Interface(['function factory() view returns (address)']);
+   const factoryOf = new Map();
+   await Promise.all([...pools].map(async (p) => { try { factoryOf.set(p, fi.decodeFunctionResult('factory', await provider.call({ to: p, data: fi.encodeFunctionData('factory') }))[0]); } catch (_) { factoryOf.set(p, null); } }));
+   // venues with a factory only: Curve's venue lists pools instead (since 2.9.8 v.factory.toLowerCase() threw here on
+   // every run, so research never finished and your chain_trades table stayed empty)
++  for (const r of receipts.values()) for (const l of r.logs) if (isSwap(l) && l.topics[0] === T.v4Swap) factoryOf.set(poolOf(l), POOL_MANAGER);
+   const venueOf = new Map(venues.filter((v) => typeof v.factory === 'string').map((v) => [v.factory.toLowerCase(), v.id]));
+   for (const v of venues) for (const x of v.pools || []) { const a = String(x.address || x).toLowerCase(); if (/^0x[0-9a-f]{40}$/.test(a)) { factoryOf.set(a, factoryOf.get(a) || a); venueOf.set(a, v.id); } }
+   const pm = new Map(assets.filter((a) => a.decimals !== null && a.price8 > 0n).map((a) => [a.address.toLowerCase(), { price8: a.price8, decimals: a.decimals }]));
++  if (!venueOf.has(POOL_MANAGER)) venueOf.set(POOL_MANAGER, 'uniswap_v4');
+   const res = analyze({ events: events.filter((e) => receipts.has(e.tx)), receipts, factoryOf, venueOf, price: (t) => pm.get(t) || null, ethPrice8 });
+   res.flashLoans = events.reduce((o, e) => { o[e.source] = (o[e.source] || 0) + 1; return o; }, {});
+   return { from, to: head, at: new Date().toISOString(), ...res };
+ }
+ 
+-module.exports = { T, SWAPS, flashEvents, swapCycles, analyze, run };
++module.exports = { T, SWAPS, WETH, POOL_MANAGER, isSwap, poolOf, flashEvents, swapCycles, analyze, run };
+--- a/lib/research.cjs
++++ b/lib/research.cjs
+@@ -0,0 +1,203 @@
++'use strict';
++// chronos research: what the arbitrage that actually lands on Arbitrum One looks like (flash loans and own-capital
++// cycles), read from the chain
++// through your own node. Every number comes from event logs and transaction receipts; nothing is estimated except the
++// USD value of a token amount (Aave oracle price at the latest block, only for tokens Aave prices). Read-only.
++const { ethers } = require('ethers');
++
++const id = (s) => ethers.id(s);
++const T = {
++  aaveFlash: id('FlashLoan(address,address,address,uint256,uint8,uint256,uint16)'),
++  balFlash: id('FlashLoan(address,address,uint256,uint256)'),
++  morphoFlash: id('FlashLoan(address,address,uint256)'), // Morpho Blue: caller, token (both indexed), assets
++  v3Flash: id('Flash(address,address,uint256,uint256,uint256,uint256)'),
++  transfer: id('Transfer(address,address,uint256)'),
++  // WETH9-style wrap/unwrap events (src/dst indexed). Arbitrum's WETH (aeWETH) burns with a Transfer to 0x0 instead;
++  // both shapes are read below
++  withdrawal: id('Withdrawal(address,uint256)'),
++  deposit: id('Deposit(address,uint256)'),
++  // Uniswap V4 PoolManager: one contract holds every pool, so its Swap log names the pool by id (bytes32), not address.
++  // Signature from Uniswap v4-core src/interfaces/IPoolManager.sol (fetched 2026-11-28):
++  // https://raw.githubusercontent.com/Uniswap/v4-core/main/src/interfaces/IPoolManager.sol
++  // event Swap(PoolId indexed id, address indexed sender, int128 amount0, int128 amount1, uint160 sqrtPriceX96,
++  //            uint128 liquidity, int24 tick, uint24 fee)
++  v4Swap: id('Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)'),
++};
++const WETH = '0x82af49447d8a07e3bd95bd0d56f35241523fbab1'; // WETH on Arbitrum One
++const POOL_MANAGER = '0x360e68faccca8ca495c1b759fd9eee466db9fb32'; // Uniswap V4 PoolManager on Arbitrum One
++const ZERO = '0x0000000000000000000000000000000000000000';
++// swap events of the venue families on Arbitrum (a log's topic says which family the pool belongs to)
++const SWAPS = {
++  [id('Swap(address,address,int256,int256,uint160,uint128,int24)')]: 'v3 (Uniswap/Sushi/Camelot-style)',
++  [id('Swap(address,address,int256,int256,uint160,uint128,int24,uint128,uint128)')]: 'v3 (PancakeSwap)',
++  [id('Swap(address,uint256,uint256,uint256,uint256,address)')]: 'v2',
++  [id('Swap(bytes32,address,address,uint256,uint256)')]: 'Balancer pool',
++  [id('TokenExchange(address,int128,uint256,int128,uint256)')]: 'Curve',
++  [id('TokenExchange(address,uint256,uint256,uint256,uint256)')]: 'Curve (crypto)',
++  [T.v4Swap]: 'v4 (Uniswap PoolManager)',
++};
++const topicAddr = (t) => ethers.getAddress('0x' + t.slice(26));
++// a swap log, and the pool it traded in: a V4 Swap counts only from the PoolManager, and its pool is the poolId
++const isSwap = (l) => !!SWAPS[l.topics[0]] && (l.topics[0] !== T.v4Swap || String(l.address).toLowerCase() === POOL_MANAGER);
++const poolOf = (l) => (l.topics[0] === T.v4Swap ? 'v4:' + String(l.topics[1]).toLowerCase() : String(l.address).toLowerCase());
++
++/** flash-loan events in [from, to], chunked (providers cap log ranges) */
++async function flashEvents(provider, { aavePool, balancerVault, morpho = null, from, to, chunk = 2000, log = () => {} }) {
++  const out = [];
++  for (let a = from; a <= to; a += chunk) {
++    const b = Math.min(to, a + chunk - 1);
++    const q = async (filter) => { try { return await provider.getLogs({ ...filter, fromBlock: a, toBlock: b }); } catch (e) { log(`logs ${a}-${b}: ${String(e.shortMessage || e.message).slice(0, 60)}`); return []; } };
++    const [av, bal, v3, mo] = await Promise.all([q({ address: aavePool, topics: [T.aaveFlash] }), balancerVault ? q({ address: balancerVault, topics: [T.balFlash] }) : [], q({ topics: [T.v3Flash] }), morpho ? q({ address: morpho, topics: [T.morphoFlash] }) : []]);
++    for (const l of av) out.push({ source: 'aave_v3', tx: l.transactionHash, block: l.blockNumber, receiver: topicAddr(l.topics[1]), asset: topicAddr(l.topics[2]).toLowerCase() });
++    for (const l of bal) out.push({ source: 'balancer_v2', tx: l.transactionHash, block: l.blockNumber, receiver: topicAddr(l.topics[1]), asset: topicAddr(l.topics[2]).toLowerCase() });
++    for (const l of v3) out.push({ source: 'v3 pool flash', tx: l.transactionHash, block: l.blockNumber, receiver: topicAddr(l.topics[2]), pool: l.address.toLowerCase() });
++    for (const l of mo) out.push({ source: 'morpho_blue', tx: l.transactionHash, block: l.blockNumber, receiver: topicAddr(l.topics[1]), asset: topicAddr(l.topics[2]).toLowerCase() });
++  }
++  return out;
++}
++
++/**
++ * Pure analysis (unit-tested). events: from flashEvents. receipts: Map(tx → { status, gasUsed, effectiveGasPrice, from,
++ * to, logs: [{ address, topics, data }] }). factoryOf: Map(pool → factory|null). venueOf: Map(factory → venue id).
++ * price: (token) → { price8, decimals } | null. ethPrice8: BigInt.
++ * A receipt may also carry index (position in the block), baseFee (the block's base fee, wei) and internal (ETH value
++ * transfers from a trace: [{ from, to, value }]); without them those fields are null and ETH moves are not seen.
++ * WETH: an unwrap by the trader (Withdrawal, or a WETH burn to 0x0 / to the WETH contract) is profit kept as ETH, not
++ * tokens leaving; a wrap (Deposit, or a WETH mint from 0x0) is the trader's own ETH, not tokens arriving. A Withdrawal
++ * with a matching burn, and the ETH the WETH contract then pays out, are one flow, counted once.
++ */
++function analyze({ events, receipts, factoryOf, venueOf, price, ethPrice8 }) {
++  const bySource = {};
++  for (const e of events) bySource[e.source] = (bySource[e.source] || 0) + 1;
++  const txs = [...new Set(events.map((e) => e.tx))];
++  const rows = [];
++  const unknownFactories = new Map(); const venues = {}; const legsDist = {};
++  for (const h of txs) {
++    const r = receipts.get(h); if (!r) continue;
++    const ev = events.filter((e) => e.tx === h);
++    const swaps = r.logs.filter(isSwap);
++    const legs = swaps.length;
++    legsDist[legs] = (legsDist[legs] || 0) + 1;
++    const txVenues = [];
++    for (const s of swaps) {
++      const f = factoryOf.get(poolOf(s));
++      const v = f ? venueOf.get(f.toLowerCase()) : null;
++      const name = v || (f ? `unknown factory ${f}` : SWAPS[s.topics[0]]);
++      venues[name] = (venues[name] || 0) + 1; txVenues.push(name);
++      if (f && !v) unknownFactories.set(f.toLowerCase(), (unknownFactories.get(f.toLowerCase()) || 0) + 1);
++    }
++    // what stayed with the transaction's sender or its contract: token in − token out, per token
++    const keep = new Set([r.from.toLowerCase(), (r.to || '').toLowerCase(), ...ev.filter((e) => e.receiver).map((e) => e.receiver.toLowerCase())]);
++    const delta = new Map(); const add = (k, v) => delta.set(k, (delta.get(k) || 0n) + v);
++    const burns = []; const withdrawals = []; let unwrapped = 0n;
++    for (const l of r.logs) {
++      const k = String(l.address).toLowerCase(); let amt;
++      if (k === WETH && (l.topics[0] === T.withdrawal || l.topics[0] === T.deposit) && l.topics.length === 2) {
++        // WETH9 style: no Transfer comes with these, so nothing entered delta; only an unwrap is noted (as kept)
++        if (l.topics[0] === T.withdrawal && keep.has(topicAddr(l.topics[1]).toLowerCase())) { try { withdrawals.push({ who: topicAddr(l.topics[1]).toLowerCase(), amt: BigInt(l.data) }); } catch (_) { /* malformed */ } }
++        continue;
++      }
++      if (l.topics[0] !== T.transfer || l.topics.length !== 3) continue;
++      const fromA = topicAddr(l.topics[1]).toLowerCase(), toA = topicAddr(l.topics[2]).toLowerCase();
++      try { amt = BigInt(l.data); } catch (_) { continue; }
++      if (k === WETH && keep.has(fromA) && (toA === ZERO || toA === WETH)) { burns.push({ who: fromA, amt }); continue; } // unwrap: stays with the trader as ETH
++      if (k === WETH && fromA === ZERO && keep.has(toA)) continue; // wrap: the trader's own ETH, not WETH arriving
++      if (keep.has(toA) && !keep.has(fromA)) add(k, amt);
++      if (keep.has(fromA) && !keep.has(toA)) add(k, -amt);
++    }
++    // one unwrap flow = a burn, or a Withdrawal; a Withdrawal matching a burn (same holder, same amount) is the same one
++    for (const b of burns) unwrapped += b.amt;
++    for (const w of withdrawals) { const i = burns.findIndex((b) => !b.used && b.who === w.who && b.amt === w.amt); if (i >= 0) burns[i].used = true; else unwrapped += w.amt; }
++    // ETH from a trace, valued as WETH: payouts by the WETH contract (the unwrap itself) and wraps (ETH to WETH) are
++    // already counted above, and moves between the sender and its contract are its own
++    for (const x of r.internal || []) {
++      const f = String(x.from || '').toLowerCase(), t = String(x.to || '').toLowerCase(); let v; try { v = BigInt(x.value); } catch (_) { continue; }
++      if (!v || f === WETH || t === WETH) continue;
++      if (keep.has(t) && !keep.has(f)) add(WETH, v);
++      if (keep.has(f) && !keep.has(t)) add(WETH, -v);
++    }
++    // an own-capital candidate is an arbitrage only if nothing net left the trader and something came back
++    if (ev.every((e) => e.source === 'own capital')) { const ds = [...delta.values()]; if (!ds.length || ds.some((d) => d < 0n) || !ds.some((d) => d > 0n)) continue; }
++    let keptUsd = 0, priced = true;
++    for (const [tok, d] of delta) { if (d === 0n) continue; const p = price(tok); if (!p) { priced = false; continue; } keptUsd += Number((d * p.price8) / 10n ** BigInt(p.decimals)) / 1e8; }
++    const gasUsd = Number((BigInt(r.gasUsed) * BigInt(r.effectiveGasPrice) * BigInt(ethPrice8)) / 10n ** 18n) / 1e8;
++    // where it sat in the block, and what it paid above the base fee to sit there (null when not known)
++    const idx = r.index !== null && r.index !== undefined && Number.isInteger(Number(r.index)) ? Number(r.index) : (Number.isInteger(ev[0].index) ? ev[0].index : null);
++    const tipWei = r.baseFee !== null && r.baseFee !== undefined ? BigInt(r.effectiveGasPrice) - BigInt(r.baseFee) : null;
++    rows.push({ tx: h, block: ev[0].block, source: [...new Set(ev.map((e) => e.source))].join('+'), contract: (r.to || '').toLowerCase(), receiver: (ev[0].receiver || r.to || '').toLowerCase(), sender: r.from.toLowerCase(), ok: Number(r.status) === 1, legs, venues: [...new Set(txVenues)], assets: [...new Set(ev.map((e) => e.asset).filter(Boolean))], gas: Number(r.gasUsed), gasPriceGwei: Number(BigInt(r.effectiveGasPrice)) / 1e9, gasUsd, keptUsd: priced ? keptUsd : null, keptUsdPartial: priced ? null : keptUsd,
++      txIndex: idx, tipGwei: tipWei === null ? null : Number(tipWei) / 1e9, baseFeeGwei: tipWei === null ? null : Number(BigInt(r.baseFee)) / 1e9,
++      unwrappedWei: unwrapped > 0n ? unwrapped.toString() : null, keptRaw: Object.fromEntries([...delta].filter(([, d]) => d !== 0n).map(([t, d]) => [t, d.toString()])) });
++  }
++  const med = (xs) => { const s = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
++  const byContract = new Map();
++  for (const r of rows) { const k = r.contract; if (!byContract.has(k)) byContract.set(k, []); byContract.get(k).push(r); }
++  const contracts = [...byContract].map(([c, rs]) => ({ contract: c, txs: rs.length, success: rs.filter((x) => x.ok).length, medianLegs: med(rs.map((x) => x.legs)), medianGas: med(rs.map((x) => x.gas)), medianGasUsd: med(rs.map((x) => x.gasUsd)), sources: [...new Set(rs.map((x) => x.source))], keptUsd: rs.reduce((s, x) => s + (x.keptUsd || 0), 0), medianTxIndex: med(rs.map((x) => x.txIndex)), medianTipGwei: med(rs.map((x) => x.tipGwei)) })).sort((a, b) => b.txs - a.txs);
++  const profitable = rows.filter((r) => r.ok && r.keptUsd !== null && r.keptUsd - r.gasUsd > 0);
++  return {
++    flashLoans: bySource, transactions: rows.length, succeeded: rows.filter((r) => r.ok).length,
++    profitableAfterGas: profitable.length, medianProfitUsd: med(profitable.map((r) => r.keptUsd - r.gasUsd)),
++    legs: legsDist, venues: Object.entries(venues).sort((a, b) => b[1] - a[1]).map(([venue, swaps]) => ({ venue, swaps })),
++    venuesYouLack: [...unknownFactories].sort((a, b) => b[1] - a[1]).map(([factory, swaps]) => ({ factory, swaps })),
++    medianGas: med(rows.map((r) => r.gas)),
++    // block position and priority tip of what landed (all rows, and the profitable ones): how early winners sit
++    medianTxIndex: med(rows.map((r) => r.txIndex)), medianTipGwei: med(rows.map((r) => r.tipGwei)),
++    profitableMedianTxIndex: med(profitable.map((r) => r.txIndex)), profitableMedianTipGwei: med(profitable.map((r) => r.tipGwei)),
++    topContracts: contracts.slice(0, 10), rows,
++  };
++}
++
++/**
++ * Own-capital arbitrage (2.9.16): the winners on Arbitrum mostly trade their own money, so flash-loan events miss them
++ * (6 of 8 flash loans traced on 2026-11-26 were not arbitrage at all). Every swap log in the newest `blocks` blocks,
++ * grouped by transaction: a transaction with swaps in two or more different pools is a candidate; analyze() then keeps
++ * it as an arbitrage only when the sender and its contract ended with no token less and at least one token more.
++ * A Uniswap V4 pool is its poolId inside the PoolManager (two V4 pools in one transaction are two pools).
++ */
++async function swapCycles(provider, { from, to, chunk = 2000, log = () => {} }) {
++  const topics = [Object.keys(SWAPS)]; const byTx = new Map();
++  for (let a = from; a <= to; a += chunk) {
++    const b = Math.min(to, a + chunk - 1);
++    let logs = []; try { logs = await provider.getLogs({ fromBlock: a, toBlock: b, topics }); } catch (e) { log(`swap logs ${a}-${b}: ${String(e.shortMessage || e.message).slice(0, 60)}`); continue; }
++    for (const l of logs) { const k = l.transactionHash; if (!byTx.has(k)) byTx.set(k, { block: l.blockNumber, index: l.transactionIndex, pools: new Set() }); if (isSwap(l)) byTx.get(k).pools.add(poolOf(l)); }
++  }
++  return [...byTx].filter(([, x]) => x.pools.size >= 2).map(([tx, x]) => ({ source: 'own capital', tx, block: x.block, index: x.index, receiver: null }));
++}
++
++/** everything above, live: reads logs, receipts and pool factories through your node */
++async function run({ provider, aavePool, balancerVault, morpho = null, venues, assets, ethPrice8, hours = 2, maxTx = 80, logsChunk = 2000, swapBlocks = 600, log = () => {} }) {
++  const head = await provider.getBlockNumber();
++  const from = Math.max(0, head - Math.round(hours * 3600 * 4)); // Arbitrum One: about 4 blocks per second
++  log(`reading flash loans in blocks ${from}–${head} (~${hours} h)`);
++  const flash = await flashEvents(provider, { aavePool, balancerVault, morpho, from, to: head, chunk: logsChunk, log }); // the plan's eth_getLogs range cap
++  // own-capital cycles: every swap in the newest swapBlocks blocks (about 2.5 min at 600), the same receipts budget
++  const own = swapBlocks > 0 ? await swapCycles(provider, { from: Math.max(0, head - swapBlocks), to: head, chunk: Math.min(logsChunk, 2000), log }) : [];
++  const flashTx = new Set(flash.map((e) => e.tx));
++  const events = [...flash, ...own.filter((e) => !flashTx.has(e.tx))];
++  log(`${flash.length} flash loans, ${own.length} multi-pool swap transactions`);
++  const half = Math.ceil(maxTx / 2);
++  const txs = [...new Set([...[...flashTx].slice(-half), ...own.filter((e) => !flashTx.has(e.tx)).slice(-(maxTx - Math.min(half, flashTx.size))).map((e) => e.tx)])];
++  log(`${events.length} flash loans in ${new Set(events.map((e) => e.tx)).size} transactions; reading ${txs.length} receipts`);
++  const receipts = new Map();
++  await Promise.all(txs.map(async (h) => { try { const r = await provider.getTransactionReceipt(h); if (r) receipts.set(h, { status: r.status, gasUsed: r.gasUsed, effectiveGasPrice: r.gasPrice, from: r.from, to: r.to, index: r.index, blockNumber: r.blockNumber, baseFee: null, logs: r.logs.map((l) => ({ address: l.address, topics: l.topics, data: l.data })) }); } catch (_) { /* skipped */ } }));
++  // each block's base fee once, for the priority tip (a block that cannot be read leaves the tip unknown)
++  const baseFees = new Map();
++  await Promise.all([...new Set([...receipts.values()].map((r) => r.blockNumber))].map(async (n) => { try { const b = await provider.getBlock(n); if (b && b.baseFeePerGas !== null && b.baseFeePerGas !== undefined) baseFees.set(n, b.baseFeePerGas); } catch (_) { /* unknown */ } }));
++  for (const r of receipts.values()) if (baseFees.has(r.blockNumber)) r.baseFee = baseFees.get(r.blockNumber);
++  // V4 pools (poolIds) live inside the PoolManager and have no factory() to ask
++  const pools = new Set(); for (const r of receipts.values()) for (const l of r.logs) if (isSwap(l) && l.topics[0] !== T.v4Swap) pools.add(l.address.toLowerCase());
++  const fi = new ethers.Interface(['function factory() view returns (address)']);
++  const factoryOf = new Map();
++  await Promise.all([...pools].map(async (p) => { try { factoryOf.set(p, fi.decodeFunctionResult('factory', await provider.call({ to: p, data: fi.encodeFunctionData('factory') }))[0]); } catch (_) { factoryOf.set(p, null); } }));
++  // venues with a factory only: Curve's venue lists pools instead (since 2.9.8 v.factory.toLowerCase() threw here on
++  // every run, so research never finished and your chain_trades table stayed empty)
++  for (const r of receipts.values()) for (const l of r.logs) if (isSwap(l) && l.topics[0] === T.v4Swap) factoryOf.set(poolOf(l), POOL_MANAGER);
++  const venueOf = new Map(venues.filter((v) => typeof v.factory === 'string').map((v) => [v.factory.toLowerCase(), v.id]));
++  for (const v of venues) for (const x of v.pools || []) { const a = String(x.address || x).toLowerCase(); if (/^0x[0-9a-f]{40}$/.test(a)) { factoryOf.set(a, factoryOf.get(a) || a); venueOf.set(a, v.id); } }
++  const pm = new Map(assets.filter((a) => a.decimals !== null && a.price8 > 0n).map((a) => [a.address.toLowerCase(), { price8: a.price8, decimals: a.decimals }]));
++  if (!venueOf.has(POOL_MANAGER)) venueOf.set(POOL_MANAGER, 'uniswap_v4');
++  const res = analyze({ events: events.filter((e) => receipts.has(e.tx)), receipts, factoryOf, venueOf, price: (t) => pm.get(t) || null, ethPrice8 });
++  res.flashLoans = events.reduce((o, e) => { o[e.source] = (o[e.source] || 0) + 1; return o; }, {});
++  return { from, to: head, at: new Date().toISOString(), ...res };
++}
++
++module.exports = { T, SWAPS, WETH, POOL_MANAGER, isSwap, poolOf, flashEvents, swapCycles, analyze, run };
+--- a/test/research.test.cjs
++++ b/test/research.test.cjs
+@@ -11,6 +11,7 @@
+ const topic = (a) => ethers.zeroPadValue(a, 32);
+ const USDC = A('a'), WETH = A('b'), C = A('c'), EOA = A('e'), AAVE = A('f'), POOL1 = A('1'), POOL2 = A('2'), POOL3 = A('3');
+ const transfer = (token, from, to, amt) => ({ address: token, topics: [R.T.transfer, topic(from), topic(to)], data: ethers.toBeHex(amt, 32) });
++const U6 = (n) => BigInt(Math.round(n * 1e6));
+ const swapV3 = (pool) => ({ address: pool, topics: [Object.keys(R.SWAPS)[0], topic(C), topic(C)], data: '0x' });
+ 
+ test('research: legs, venues (incl. ones you lack), gas and what was kept are read from the receipt', () => {
+@@ -75,3 +76,79 @@
+   const r = await R.run({ provider, aavePool: A('f'), balancerVault: A('b'), venues, assets: [], ethPrice8: 200000000000n, hours: 0.01, swapBlocks: 5 });
+   assert.strictEqual(r.transactions, 0, 'it finishes (it threw before)');
+ });
++
++// 2.9.19 cell J: the winner research missed. A real own-capital WBTC/WETH cycle on Arbitrum One (block 528,356,999,
++// position 20), read once from Blockscout into test/fixtures/arb-0xd3248f.json. It kept 9,456,656,665,181 wei of WETH
++// and unwrapped it to ETH (a WETH burn to 0x0) in the same transaction, which research used to count as tokens leaving.
++const FX = require('./fixtures/arb-0xd3248f.json');
++const fxReceipt = () => ({ ...FX.receipt, gasUsed: BigInt(FX.receipt.gasUsed), effectiveGasPrice: BigInt(FX.receipt.effectiveGasPrice), baseFee: BigInt(FX.baseFeePerGas) });
++const fxPrice = (t) => (t === R.WETH ? { price8: 164441000000n, decimals: 18 } : t === '0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f' ? { price8: 5946700000000n, decimals: 8 } : null);
++const pools = (logs) => new Set(logs.filter(R.isSwap).map(R.poolOf)).size;
++
++test('own capital, real winner 0xd3248f: an unwrap of WETH is profit kept, and its block position and tip are recorded', () => {
++  assert.strictEqual(FX.tx, '0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f');
++  assert.strictEqual(pools(FX.receipt.logs), 2, 'two pools: a swapCycles candidate');
++  const events = [{ source: 'own capital', tx: FX.tx, block: FX.blockNumber, index: 20, receiver: null }];
++  const r = R.analyze({ events, receipts: new Map([[FX.tx, fxReceipt()]]), factoryOf: new Map(), venueOf: new Map(), price: fxPrice, ethPrice8: 164441000000n });
++  assert.strictEqual(r.transactions, 1, 'classified as arbitrage');
++  const row = r.rows[0];
++  assert.deepStrictEqual(row.keptRaw, { [R.WETH]: '9456656665181' }, 'about 9.4567e12 wei of WETH kept, and no WBTC change');
++  assert.strictEqual(row.unwrappedWei, '9456656665181', 'the burn is recorded as an unwrap, once');
++  assert.strictEqual(row.contract, '0x8a1ba3d5b7864621a6214627a85a3f252b2e6180');
++  assert.ok(Math.abs(row.keptUsd - 9456656665181 * 1644.41 / 1e18) < 1e-9, 'about $0.0156');
++  assert.deepStrictEqual([row.txIndex, row.tipGwei, row.baseFeeGwei, row.gas, row.legs], [20, 0.0024, 0.02, 299585, 2]);
++  assert.deepStrictEqual([r.medianTxIndex, r.medianTipGwei], [20, 0.0024]);
++  assert.deepStrictEqual([r.topContracts[0].medianTxIndex, r.topContracts[0].medianTipGwei], [20, 0.0024]);
++  // without the block's base fee the tip is unknown, not zero; the position falls back to the swap log's
++  const r2 = R.analyze({ events, receipts: new Map([[FX.tx, { ...fxReceipt(), baseFee: null, index: undefined }]]), factoryOf: new Map(), venueOf: new Map(), price: fxPrice, ethPrice8: 164441000000n });
++  assert.deepStrictEqual([r2.rows[0].tipGwei, r2.rows[0].txIndex, r2.medianTipGwei], [null, 20, null]);
++});
++
++test('own capital: a WETH9 Withdrawal and its burn are one unwrap; the ETH payout from WETH is not counted again', () => {
++  const C = FX.receipt.to;
++  const withdrawal = { address: R.WETH, topics: [R.T.withdrawal, topic(C)], data: ethers.toBeHex(9456656665181n, 32) };
++  const logs = [...FX.receipt.logs, withdrawal];
++  // the trace's ETH: WETH pays the contract (the unwrap itself), the contract forwards to its sender (its own)
++  const internal = [{ from: R.WETH, to: C, value: '9456656665181' }, { from: C, to: FX.receipt.from, value: '9456656665181' }];
++  const events = [{ source: 'own capital', tx: FX.tx, block: FX.blockNumber, receiver: null }];
++  const r = R.analyze({ events, receipts: new Map([[FX.tx, { ...fxReceipt(), logs, internal }]]), factoryOf: new Map(), venueOf: new Map(), price: fxPrice, ethPrice8: 164441000000n });
++  assert.deepStrictEqual([r.transactions, r.rows[0].keptRaw[R.WETH], r.rows[0].unwrappedWei], [1, '9456656665181', '9456656665181']);
++  // WETH9 style (a Withdrawal, no burn Transfer) keeps the same amount
++  const w9 = logs.filter((l) => !(l.topics[0] === R.T.transfer && /^0x0{64}$/.test(l.topics[2])));
++  const r9 = R.analyze({ events, receipts: new Map([[FX.tx, { ...fxReceipt(), logs: w9 }]]), factoryOf: new Map(), venueOf: new Map(), price: fxPrice, ethPrice8: 164441000000n });
++  assert.deepStrictEqual([r9.transactions, r9.rows[0].keptRaw[R.WETH], r9.rows[0].unwrappedWei], [1, '9456656665181', '9456656665181']);
++  // ETH that really left (paid to someone else) is a loss, so the trade is not an arbitrage
++  const gone = R.analyze({ events, receipts: new Map([[FX.tx, { ...fxReceipt(), internal: [{ from: C, to: A('7'), value: '9456656665182' }] }]]), factoryOf: new Map(), venueOf: new Map(), price: fxPrice, ethPrice8: 164441000000n });
++  assert.strictEqual(gone.transactions, 0);
++});
++
++test('own capital: an ordinary one-pool swap is not arbitrage, and a wrap (Deposit / WETH mint) is not tokens arriving', async () => {
++  // a user wraps 1 ETH, then sells it in one pool for USDC: one pool, never a swapCycles candidate, and a trade
++  const one = [transfer(USDC, POOL1, EOA, 2000n * 10n ** 6n), transfer(R.WETH, EOA, POOL1, 10n ** 18n), swapV3(POOL1)];
++  assert.strictEqual(pools(one), 1);
++  const provider = { getLogs: async () => one.map((l) => ({ ...l, transactionHash: '0xb1', blockNumber: 7, transactionIndex: 3 })) };
++  assert.deepStrictEqual(await R.swapCycles(provider, { from: 7, to: 7 }), [], 'one pool: not a candidate');
++  // the contract wraps 1 ETH of its own and cycles it through two pools, ending with 0.999 WETH: a loss, not a win
++  for (const wrap of [transfer(R.WETH, '0x' + '0'.repeat(40), C, 10n ** 18n), { address: R.WETH, topics: [R.T.deposit, topic(C)], data: ethers.toBeHex(10n ** 18n, 32) }]) {
++    const logs = [wrap, transfer(R.WETH, C, POOL1, 10n ** 18n), transfer(USDC, POOL1, C, U6(2000)), swapV3(POOL1), transfer(USDC, C, POOL2, U6(2000)), transfer(R.WETH, POOL2, C, 999n * 10n ** 15n), swapV3(POOL2)];
++    const r = R.analyze({ events: [{ source: 'own capital', tx: '0xb2', block: 7, receiver: null }], receipts: new Map([['0xb2', { status: 1, gasUsed: 1n, effectiveGasPrice: 1n, from: EOA, to: C, logs }]]), factoryOf: new Map(), venueOf: new Map(), price: () => null, ethPrice8: 1n });
++    assert.strictEqual(r.transactions, 0, 'the wrapped ETH was the trader\'s own: it ended 0.001 WETH down');
++  }
++});
++
++test('Uniswap V4: a PoolManager Swap log is a swap, its pool is the poolId, and two V4 pools make a candidate', async () => {
++  assert.strictEqual(R.T.v4Swap, '0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f', 'Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)');
++  const PM = ethers.getAddress(R.POOL_MANAGER);
++  const v4 = (poolId) => ({ address: PM, topics: [R.T.v4Swap, poolId, topic(C)], data: '0x' });
++  const idA = '0x' + 'aa'.repeat(32), idB = '0x' + 'bb'.repeat(32);
++  assert.ok(R.isSwap(v4(idA)));
++  assert.strictEqual(R.poolOf(v4(idA)), 'v4:' + idA);
++  assert.ok(!R.isSwap({ ...v4(idA), address: A('4') }), 'the same event from another contract is not a V4 swap');
++  const provider = { getLogs: async ({ topics }) => { assert.ok(topics[0].includes(R.T.v4Swap), 'swapCycles asks for V4 swaps'); return [v4(idA), v4(idB)].map((l) => ({ ...l, transactionHash: '0xc1', blockNumber: 9, transactionIndex: 4 })); } };
++  assert.deepStrictEqual(await R.swapCycles(provider, { from: 9, to: 9 }), [{ source: 'own capital', tx: '0xc1', block: 9, index: 4, receiver: null }]);
++  // a V4 cycle (USDC → WETH in pool A, WETH → USDC in pool B), settled with the PoolManager, kept 0.02 USDC
++  const logs = [transfer(USDC, C, PM, U6(26.5)), v4(idA), v4(idB), transfer(USDC, PM, C, U6(26.52))];
++  const r = R.analyze({ events: [{ source: 'own capital', tx: '0xc1', block: 9, index: 4, receiver: null }], receipts: new Map([['0xc1', { status: 1, gasUsed: 1n, effectiveGasPrice: 1n, from: EOA, to: C, logs }]]), factoryOf: new Map([['v4:' + idA, R.POOL_MANAGER], ['v4:' + idB, R.POOL_MANAGER]]), venueOf: new Map([[R.POOL_MANAGER, 'uniswap_v4']]), price: (t) => (t === USDC ? { price8: 100000000n, decimals: 6 } : null), ethPrice8: 1n });
++  assert.deepStrictEqual([r.transactions, r.rows[0].legs, r.rows[0].venues, r.rows[0].txIndex], [1, 2, ['uniswap_v4'], 4]);
++  assert.ok(Math.abs(r.rows[0].keptUsd - 0.02) < 1e-9);
++});
+--- a/test/research.test.cjs
++++ b/test/research.test.cjs
+@@ -0,0 +1,154 @@
++'use strict';
++// chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are
++// known, and the live reader run against a local chain (no flash loans there: it must report none, not invent any).
++const test = require('node:test');
++const assert = require('node:assert');
++const ganache = require('ganache');
++const { ethers } = require('ethers');
++const R = require('../lib/research.cjs');
++
++const A = (n) => '0x' + n.repeat(40).slice(0, 40);
++const topic = (a) => ethers.zeroPadValue(a, 32);
++const USDC = A('a'), WETH = A('b'), C = A('c'), EOA = A('e'), AAVE = A('f'), POOL1 = A('1'), POOL2 = A('2'), POOL3 = A('3');
++const transfer = (token, from, to, amt) => ({ address: token, topics: [R.T.transfer, topic(from), topic(to)], data: ethers.toBeHex(amt, 32) });
++const U6 = (n) => BigInt(Math.round(n * 1e6));
++const swapV3 = (pool) => ({ address: pool, topics: [Object.keys(R.SWAPS)[0], topic(C), topic(C)], data: '0x' });
++
++test('research: legs, venues (incl. ones you lack), gas and what was kept are read from the receipt', () => {
++  const U = (n) => BigInt(Math.round(n * 1e6));
++  const events = [{ source: 'aave_v3', tx: '0x01', block: 10, receiver: C, asset: USDC }];
++  const logs = [
++    transfer(USDC, AAVE, C, U(1000)), transfer(USDC, C, POOL1, U(1000)), transfer(WETH, POOL1, C, 5n * 10n ** 17n), swapV3(POOL1),
++    transfer(WETH, C, POOL2, 5n * 10n ** 17n), transfer(USDC, POOL2, C, U(1010.5)), swapV3(POOL2), swapV3(POOL3),
++    transfer(USDC, C, AAVE, U(1000.5)),
++  ];
++  const receipts = new Map([['0x01', { status: 1, gasUsed: 500000n, effectiveGasPrice: 10000000n, from: EOA, to: C, logs }]]);
++  const factoryOf = new Map([[POOL1, A('9')], [POOL2, A('8')], [POOL3, A('7')]]);
++  const venueOf = new Map([[A('9'), 'uniswap_v3'], [A('8'), 'pancake_v3']]);
++  const price = (t) => (t === USDC ? { price8: 100000000n, decimals: 6 } : t === WETH ? { price8: 200000000000n, decimals: 18 } : null);
++  const r = R.analyze({ events, receipts, factoryOf, venueOf, price, ethPrice8: 200000000000n });
++  assert.strictEqual(r.transactions, 1); assert.strictEqual(r.succeeded, 1);
++  assert.deepStrictEqual(r.legs, { 3: 1 });
++  assert.ok(Math.abs(r.rows[0].keptUsd - 10) < 1e-9, 'borrowed 1000, repaid 1000.5, got 1010.5 back: kept $10');
++  assert.ok(Math.abs(r.rows[0].gasUsd - 0.01) < 1e-9, '500k gas × 0.01 gwei × $2000');
++  assert.strictEqual(r.profitableAfterGas, 1);
++  assert.deepStrictEqual(r.venuesYouLack, [{ factory: A('7'), swaps: 1 }]);
++  assert.strictEqual(r.topContracts[0].contract, C);
++  // what every engine pools in your database (chain_trades): the row's sender, venues, borrowed token and gas price
++  assert.deepStrictEqual([r.rows[0].sender, r.rows[0].venues, r.rows[0].assets, r.rows[0].gasPriceGwei], [EOA.toLowerCase(), ['uniswap_v3', 'pancake_v3', `unknown factory ${A('7')}`], [USDC], 0.01]);
++  const row = require('../lib/sync.cjs').MAP.chainTrade({ ...r.rows[0], tx: '0x' + '1'.repeat(64) });
++  assert.deepStrictEqual([row.lender, row.success, row.legs, row.gas_used, row.priced], ['aave_v3', true, 3, 500000, true]);
++  assert.ok(Math.abs(row.net_usd - 9.99) < 1e-9, 'kept 10 − gas 0.01');
++  assert.strictEqual(require('../lib/sync.cjs').MAP.chainTrade({ ...r.rows[0] }), null, 'a malformed hash is never sent');
++  // a token Aave does not price is never valued: kept is reported as unknown, not guessed
++  const r2 = R.analyze({ events, receipts, factoryOf, venueOf, price: (t) => (t === USDC ? { price8: 100000000n, decimals: 6 } : null), ethPrice8: 200000000000n });
++  assert.ok(r2.rows[0].keptUsd !== null, 'only USDC changed hands net, so it is still fully priced');
++  const logs3 = [...logs, transfer(A('d'), POOL2, C, 5n)];
++  const r3 = R.analyze({ events, receipts: new Map([['0x01', { ...receipts.get('0x01'), logs: logs3 }]]), factoryOf, venueOf, price, ethPrice8: 200000000000n });
++  assert.strictEqual(r3.rows[0].keptUsd, null);
++});
++
++test('research live reader: a chain with no flash loans reports none', async () => {
++  const provider = new ethers.BrowserProvider(ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161 } }));
++  const r = await R.run({ provider, aavePool: A('f'), balancerVault: A('b'), venues: [], assets: [], ethPrice8: 200000000000n, hours: 0.01 });
++  assert.deepStrictEqual(r.flashLoans, {}); assert.strictEqual(r.transactions, 0); assert.strictEqual(r.profitableAfterGas, 0);
++});
++
++test('own-capital arbitrage (2.9.16): a cycle that ended with more and nothing less is kept; a plain two-pool trade is not', () => {
++  const U = (n) => BigInt(Math.round(n * 1e6));
++  // the bot's contract C spends its own 26.5 USDC through two pools and ends with 26.52: an arbitrage
++  const arb = [transfer(USDC, C, POOL1, U(26.5)), transfer(WETH, POOL1, C, 10n ** 16n), swapV3(POOL1), transfer(WETH, C, POOL2, 10n ** 16n), transfer(USDC, POOL2, C, U(26.52)), swapV3(POOL2)];
++  // a user swapping USDC → WETH through two pools: they end with less USDC and more WETH, which is a trade, not arbitrage
++  const trade = [transfer(USDC, EOA, POOL1, U(100)), transfer(WETH, POOL1, POOL2, 10n ** 16n), swapV3(POOL1), transfer(WETH, POOL2, EOA, 2n * 10n ** 16n), swapV3(POOL2)];
++  const events = [{ source: 'own capital', tx: '0xa1', block: 20, receiver: null }, { source: 'own capital', tx: '0xa2', block: 20, receiver: null }];
++  const receipts = new Map([['0xa1', { status: 1, gasUsed: 400000n, effectiveGasPrice: 10000000n, from: EOA, to: C, logs: arb }], ['0xa2', { status: 1, gasUsed: 200000n, effectiveGasPrice: 10000000n, from: EOA, to: A('5'), logs: trade }]]);
++  const price = (t) => (t === USDC ? { price8: 100000000n, decimals: 6 } : t === WETH ? { price8: 200000000000n, decimals: 18 } : null);
++  const r = R.analyze({ events, receipts, factoryOf: new Map(), venueOf: new Map(), price, ethPrice8: 200000000000n });
++  assert.strictEqual(r.transactions, 1, 'only the cycle is an arbitrage'); assert.strictEqual(r.rows[0].tx, '0xa1');
++  assert.ok(Math.abs(r.rows[0].keptUsd - 0.02) < 1e-9); assert.strictEqual(r.rows[0].source, 'own capital'); assert.strictEqual(r.rows[0].receiver, C.toLowerCase());
++  const row = require('../lib/sync.cjs').MAP.chainTrade({ ...r.rows[0], tx: '0x' + 'a'.repeat(64) });
++  assert.strictEqual(row.lender, 'own capital', 'sent to chain_trades with its kind');
++});
++
++test('research no longer stops on a venue without a factory (Curve): the cause of the empty chain_trades table since 2.9.8', async () => {
++  const provider = new ethers.BrowserProvider(ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161 } }));
++  const venues = [{ id: 'uniswap_v3', factory: A('9') }, { id: 'curve_stable', kind: 'curve', pools: [{ address: A('6') }] }];
++  const r = await R.run({ provider, aavePool: A('f'), balancerVault: A('b'), venues, assets: [], ethPrice8: 200000000000n, hours: 0.01, swapBlocks: 5 });
++  assert.strictEqual(r.transactions, 0, 'it finishes (it threw before)');
++});
++
++// 2.9.19 cell J: the winner research missed. A real own-capital WBTC/WETH cycle on Arbitrum One (block 528,356,999,
++// position 20), read once from Blockscout into test/fixtures/arb-0xd3248f.json. It kept 9,456,656,665,181 wei of WETH
++// and unwrapped it to ETH (a WETH burn to 0x0) in the same transaction, which research used to count as tokens leaving.
++const FX = require('./fixtures/arb-0xd3248f.json');
++const fxReceipt = () => ({ ...FX.receipt, gasUsed: BigInt(FX.receipt.gasUsed), effectiveGasPrice: BigInt(FX.receipt.effectiveGasPrice), baseFee: BigInt(FX.baseFeePerGas) });
++const fxPrice = (t) => (t === R.WETH ? { price8: 164441000000n, decimals: 18 } : t === '0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f' ? { price8: 5946700000000n, decimals: 8 } : null);
++const pools = (logs) => new Set(logs.filter(R.isSwap).map(R.poolOf)).size;
++
++test('own capital, real winner 0xd3248f: an unwrap of WETH is profit kept, and its block position and tip are recorded', () => {
++  assert.strictEqual(FX.tx, '0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f');
++  assert.strictEqual(pools(FX.receipt.logs), 2, 'two pools: a swapCycles candidate');
++  const events = [{ source: 'own capital', tx: FX.tx, block: FX.blockNumber, index: 20, receiver: null }];
++  const r = R.analyze({ events, receipts: new Map([[FX.tx, fxReceipt()]]), factoryOf: new Map(), venueOf: new Map(), price: fxPrice, ethPrice8: 164441000000n });
++  assert.strictEqual(r.transactions, 1, 'classified as arbitrage');
++  const row = r.rows[0];
++  assert.deepStrictEqual(row.keptRaw, { [R.WETH]: '9456656665181' }, 'about 9.4567e12 wei of WETH kept, and no WBTC change');
++  assert.strictEqual(row.unwrappedWei, '9456656665181', 'the burn is recorded as an unwrap, once');
++  assert.strictEqual(row.contract, '0x8a1ba3d5b7864621a6214627a85a3f252b2e6180');
++  assert.ok(Math.abs(row.keptUsd - 9456656665181 * 1644.41 / 1e18) < 1e-9, 'about $0.0156');
++  assert.deepStrictEqual([row.txIndex, row.tipGwei, row.baseFeeGwei, row.gas, row.legs], [20, 0.0024, 0.02, 299585, 2]);
++  assert.deepStrictEqual([r.medianTxIndex, r.medianTipGwei], [20, 0.0024]);
++  assert.deepStrictEqual([r.topContracts[0].medianTxIndex, r.topContracts[0].medianTipGwei], [20, 0.0024]);
++  // without the block's base fee the tip is unknown, not zero; the position falls back to the swap log's
++  const r2 = R.analyze({ events, receipts: new Map([[FX.tx, { ...fxReceipt(), baseFee: null, index: undefined }]]), factoryOf: new Map(), venueOf: new Map(), price: fxPrice, ethPrice8: 164441000000n });
++  assert.deepStrictEqual([r2.rows[0].tipGwei, r2.rows[0].txIndex, r2.medianTipGwei], [null, 20, null]);
++});
++
++test('own capital: a WETH9 Withdrawal and its burn are one unwrap; the ETH payout from WETH is not counted again', () => {
++  const C = FX.receipt.to;
++  const withdrawal = { address: R.WETH, topics: [R.T.withdrawal, topic(C)], data: ethers.toBeHex(9456656665181n, 32) };
++  const logs = [...FX.receipt.logs, withdrawal];
++  // the trace's ETH: WETH pays the contract (the unwrap itself), the contract forwards to its sender (its own)
++  const internal = [{ from: R.WETH, to: C, value: '9456656665181' }, { from: C, to: FX.receipt.from, value: '9456656665181' }];
++  const events = [{ source: 'own capital', tx: FX.tx, block: FX.blockNumber, receiver: null }];
++  const r = R.analyze({ events, receipts: new Map([[FX.tx, { ...fxReceipt(), logs, internal }]]), factoryOf: new Map(), venueOf: new Map(), price: fxPrice, ethPrice8: 164441000000n });
++  assert.deepStrictEqual([r.transactions, r.rows[0].keptRaw[R.WETH], r.rows[0].unwrappedWei], [1, '9456656665181', '9456656665181']);
++  // WETH9 style (a Withdrawal, no burn Transfer) keeps the same amount
++  const w9 = logs.filter((l) => !(l.topics[0] === R.T.transfer && /^0x0{64}$/.test(l.topics[2])));
++  const r9 = R.analyze({ events, receipts: new Map([[FX.tx, { ...fxReceipt(), logs: w9 }]]), factoryOf: new Map(), venueOf: new Map(), price: fxPrice, ethPrice8: 164441000000n });
++  assert.deepStrictEqual([r9.transactions, r9.rows[0].keptRaw[R.WETH], r9.rows[0].unwrappedWei], [1, '9456656665181', '9456656665181']);
++  // ETH that really left (paid to someone else) is a loss, so the trade is not an arbitrage
++  const gone = R.analyze({ events, receipts: new Map([[FX.tx, { ...fxReceipt(), internal: [{ from: C, to: A('7'), value: '9456656665182' }] }]]), factoryOf: new Map(), venueOf: new Map(), price: fxPrice, ethPrice8: 164441000000n });
++  assert.strictEqual(gone.transactions, 0);
++});
++
++test('own capital: an ordinary one-pool swap is not arbitrage, and a wrap (Deposit / WETH mint) is not tokens arriving', async () => {
++  // a user wraps 1 ETH, then sells it in one pool for USDC: one pool, never a swapCycles candidate, and a trade
++  const one = [transfer(USDC, POOL1, EOA, 2000n * 10n ** 6n), transfer(R.WETH, EOA, POOL1, 10n ** 18n), swapV3(POOL1)];
++  assert.strictEqual(pools(one), 1);
++  const provider = { getLogs: async () => one.map((l) => ({ ...l, transactionHash: '0xb1', blockNumber: 7, transactionIndex: 3 })) };
++  assert.deepStrictEqual(await R.swapCycles(provider, { from: 7, to: 7 }), [], 'one pool: not a candidate');
++  // the contract wraps 1 ETH of its own and cycles it through two pools, ending with 0.999 WETH: a loss, not a win
++  for (const wrap of [transfer(R.WETH, '0x' + '0'.repeat(40), C, 10n ** 18n), { address: R.WETH, topics: [R.T.deposit, topic(C)], data: ethers.toBeHex(10n ** 18n, 32) }]) {
++    const logs = [wrap, transfer(R.WETH, C, POOL1, 10n ** 18n), transfer(USDC, POOL1, C, U6(2000)), swapV3(POOL1), transfer(USDC, C, POOL2, U6(2000)), transfer(R.WETH, POOL2, C, 999n * 10n ** 15n), swapV3(POOL2)];
++    const r = R.analyze({ events: [{ source: 'own capital', tx: '0xb2', block: 7, receiver: null }], receipts: new Map([['0xb2', { status: 1, gasUsed: 1n, effectiveGasPrice: 1n, from: EOA, to: C, logs }]]), factoryOf: new Map(), venueOf: new Map(), price: () => null, ethPrice8: 1n });
++    assert.strictEqual(r.transactions, 0, 'the wrapped ETH was the trader\'s own: it ended 0.001 WETH down');
++  }
++});
++
++test('Uniswap V4: a PoolManager Swap log is a swap, its pool is the poolId, and two V4 pools make a candidate', async () => {
++  assert.strictEqual(R.T.v4Swap, '0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f', 'Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)');
++  const PM = ethers.getAddress(R.POOL_MANAGER);
++  const v4 = (poolId) => ({ address: PM, topics: [R.T.v4Swap, poolId, topic(C)], data: '0x' });
++  const idA = '0x' + 'aa'.repeat(32), idB = '0x' + 'bb'.repeat(32);
++  assert.ok(R.isSwap(v4(idA)));
++  assert.strictEqual(R.poolOf(v4(idA)), 'v4:' + idA);
++  assert.ok(!R.isSwap({ ...v4(idA), address: A('4') }), 'the same event from another contract is not a V4 swap');
++  const provider = { getLogs: async ({ topics }) => { assert.ok(topics[0].includes(R.T.v4Swap), 'swapCycles asks for V4 swaps'); return [v4(idA), v4(idB)].map((l) => ({ ...l, transactionHash: '0xc1', blockNumber: 9, transactionIndex: 4 })); } };
++  assert.deepStrictEqual(await R.swapCycles(provider, { from: 9, to: 9 }), [{ source: 'own capital', tx: '0xc1', block: 9, index: 4, receiver: null }]);
++  // a V4 cycle (USDC → WETH in pool A, WETH → USDC in pool B), settled with the PoolManager, kept 0.02 USDC
++  const logs = [transfer(USDC, C, PM, U6(26.5)), v4(idA), v4(idB), transfer(USDC, PM, C, U6(26.52))];
++  const r = R.analyze({ events: [{ source: 'own capital', tx: '0xc1', block: 9, index: 4, receiver: null }], receipts: new Map([['0xc1', { status: 1, gasUsed: 1n, effectiveGasPrice: 1n, from: EOA, to: C, logs }]]), factoryOf: new Map([['v4:' + idA, R.POOL_MANAGER], ['v4:' + idB, R.POOL_MANAGER]]), venueOf: new Map([[R.POOL_MANAGER, 'uniswap_v4']]), price: (t) => (t === USDC ? { price8: 100000000n, decimals: 6 } : null), ethPrice8: 1n });
++  assert.deepStrictEqual([r.transactions, r.rows[0].legs, r.rows[0].venues, r.rows[0].txIndex], [1, 2, ['uniswap_v4'], 4]);
++  assert.ok(Math.abs(r.rows[0].keptUsd - 0.02) < 1e-9);
++});
+--- a/test/fixtures/arb-0xd3248f.json
++++ b/test/fixtures/arb-0xd3248f.json
+@@ -0,0 +1,115 @@
++{
++ "_source": {
++  "fetched": "2026-11-28",
++  "via": "Blockscout MCP (Arbitrum One, chain 42161): get_transaction_info and GET /api/v2/transactions/0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f/logs",
++  "explorer": "https://arbitrum.blockscout.com/tx/0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f",
++  "note": "Copied verbatim from Blockscout (topics, data, addresses, log indexes; checksummed addresses as Blockscout returned them). Blockscout decodes log 28 (the contract's own event) with a guessed ABI; it is kept raw here. The ETH payout after the WETH burn is an internal transfer (no log), so it is not in the receipt. Real counterpart: the live chain, read by chronos research on the phone.",
++  "facts": {
++   "position": 20,
++   "gasUsed": 299585,
++   "gasLimit": 7500006,
++   "gasPrice": "22400000",
++   "baseFeePerGas": "20000000",
++   "maxPriorityFeePerGas": "2400000",
++   "priorityFeeWei": "719004000000",
++   "selector": "0x00000000",
++   "value": "0",
++   "timestamp": "2026-11-28T19:09:55Z",
++   "wethKeptWei": "9456656665181"
++  }
++ },
++ "tx": "0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f",
++ "blockNumber": 528356999,
++ "baseFeePerGas": "20000000",
++ "receipt": {
++  "status": 1,
++  "gasUsed": "299585",
++  "effectiveGasPrice": "22400000",
++  "from": "0x00000049c57369dFf287a832af31cD607CDe4770",
++  "to": "0x8A1Ba3d5B7864621A6214627A85A3f252B2E6180",
++  "index": 20,
++  "blockNumber": 528356999,
++  "logs": [
++   {
++    "index": 21,
++    "address": "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f",
++    "topics": [
++     "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
++     "0x0000000000000000000000004bfc22a4da7f31f8a912a79a7e44a822398b4390",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180"
++    ],
++    "data": "0x00000000000000000000000000000000000000000000000000000000000187ef"
++   },
++   {
++    "index": 22,
++    "address": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
++    "topics": [
++     "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
++     "0x00000000000000000000000054076c901d4fdf76c1fa1f77fafc3fc1022adbe5",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180"
++    ],
++    "data": "0x00000000000000000000000000000000000000000000000000809d86f3c087d5"
++   },
++   {
++    "index": 23,
++    "address": "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f",
++    "topics": [
++     "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180",
++     "0x00000000000000000000000054076c901d4fdf76c1fa1f77fafc3fc1022adbe5"
++    ],
++    "data": "0x00000000000000000000000000000000000000000000000000000000000187ef"
++   },
++   {
++    "index": 24,
++    "address": "0x54076C901D4fDF76C1fA1F77FAFC3FC1022ADBE5",
++    "topics": [
++     "0x19b47279256b2a23a1665c810c8d55a1758940ee09377d4f8d26497a3577dc83",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180"
++    ],
++    "data": "0x00000000000000000000000000000000000000000000000000000000000187efffffffffffffffffffffffffffffffffffffffffffffffffff7f62790c3f782b0000000000000000000000000000000000092aaecf5b1a4e2cadabe72578156b0000000000000000000000000000000000000000000000000000d424db96c5d60000000000000000000000000000000000000000000000000000000000040f9400000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000000"
++   },
++   {
++    "index": 25,
++    "address": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
++    "topics": [
++     "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180",
++     "0x0000000000000000000000004bfc22a4da7f31f8a912a79a7e44a822398b4390"
++    ],
++    "data": "0x000000000000000000000000000000000000000000000000008094ed27173d78"
++   },
++   {
++    "index": 26,
++    "address": "0x4bfc22A4dA7f31F8a912a79A7e44a822398b4390",
++    "topics": [
++     "0x19b47279256b2a23a1665c810c8d55a1758940ee09377d4f8d26497a3577dc83",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180"
++    ],
++    "data": "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe7811000000000000000000000000000000000000000000000000008094ed27173d7800000000000000000000000000000000000929fa91f78c229b78ba2cf301287d000000000000000000000000000000000000000000000000000b18558425c1ff0000000000000000000000000000000000000000000000000000000000040f8e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000651eec9b53"
++   },
++   {
++    "index": 27,
++    "address": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
++    "topics": [
++     "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
++     "0x0000000000000000000000008a1ba3d5b7864621a6214627a85a3f252b2e6180",
++     "0x0000000000000000000000000000000000000000000000000000000000000000"
++    ],
++    "data": "0x00000000000000000000000000000000000000000000000000000899cca94a5d"
++   },
++   {
++    "index": 28,
++    "address": "0x8A1Ba3d5B7864621A6214627A85A3f252B2E6180",
++    "topics": [
++     "0x927ca72beeafa042127c9b97483d6b6f5ada2790237a7b3310232cab8888ac27",
++     "0x00000000000000000000000082af49447d8a07e3bd95bd0d56f35241523fbab1",
++     "0x00000000000000000000000000000049c57369dff287a832af31cd607cde4770"
++    ],
++    "data": "0x00000000000000000000000000000000000000000000000000000899cca94a5d"
++   }
++  ]
++ }
++}
+--- a/test/counterparts.json
++++ b/test/counterparts.json
+@@ -99,6 +99,13 @@
+         "contract-v2-probe"
+       ]
+     },
++    "arb-0xd3248f.json": {
++      "real": "the live Arbitrum One chain: transaction 0xd3248f32\u2026b00f (block 528,356,999) as read by chronos research (lib/research.cjs run, on the phone as primary device every RESEARCH_EVERY_MIN), through your node and re-readable on Blockscout",
++      "checks": [
++        "rpc-is-arbitrum",
++        "blockscout-witness"
++      ]
++    },
+     "v2/MockToken.json": {
+       "real": "USDC / WETH / DAI",
+       "checks": [
+--- a/test/counterparts.json
++++ b/test/counterparts.json
+@@ -0,0 +1,413 @@
++{
++  "_about": "Every stand-in the engine's tests use, paired with the real system it stands in for and the check in lib/realcheck.cjs (chronos verify-real) that runs the same behaviour against that real system. test/realcheck.test.cjs fails if a stand-in is missing here, an entry names a stand-in that no longer exists, or a named check does not exist. Attack stand-ins (built to misbehave) are paired with the check proving the real system behaves.",
++  "contracts": {
++    "MockERC20": {
++      "real": "USDC, WETH and the other Aave reserves on Arbitrum One",
++      "checks": [
++        "multicall3",
++        "aave-reads"
++      ]
++    },
++    "MockAave": {
++      "real": "Aave V3 Pool 0x794a61358D6845594F94dc1DB02A252b5b4814aD",
++      "checks": [
++        "aave-reads"
++      ]
++    },
++    "MockAP": {
++      "real": "Aave V3 PoolAddressesProvider (read through the pool)",
++      "checks": [
++        "aave-reads"
++      ]
++    },
++    "MockOracle": {
++      "real": "Aave V3 price oracle (read through the addresses provider)",
++      "checks": [
++        "aave-reads"
++      ]
++    },
++    "MockV3Factory": {
++      "real": "Uniswap / Sushi / Pancake V3 factories in venues.json",
++      "checks": [
++        "venues-real"
++      ]
++    },
++    "MockV3Pool": {
++      "real": "the real V3 pools those factories return",
++      "checks": [
++        "venues-real",
++        "real-quote"
++      ]
++    },
++    "MockQuoter": {
++      "real": "the real QuoterV2 contracts in venues.json",
++      "checks": [
++        "venues-real",
++        "real-quote"
++      ]
++    },
++    "MockV2Factory": {
++      "real": "Uniswap / Sushi / Pancake / Camelot V2 factories in venues.json",
++      "checks": [
++        "venues-real"
++      ]
++    },
++    "MockV2Router": {
++      "real": "the real V2 routers in venues.json",
++      "checks": [
++        "venues-real"
++      ]
++    },
++    "MockMulticall3": {
++      "real": "Multicall3 0xcA11bde05977b3631167028862bE2a173976CA11",
++      "checks": [
++        "multicall3"
++      ]
++    },
++    "BrokenMulticall": {
++      "real": "Multicall3 (attack stand-in: the real one answers)",
++      "checks": [
++        "multicall3"
++      ]
++    }
++  },
++  "fixtures": {
++    "ChronosFlashArb.json": {
++      "real": "your deployed contract (CHRONOS_FLASH_ARB_ADDRESS)",
++      "checks": [
++        "contract-deployed"
++      ]
++    },
++    "MockAavePool.json": {
++      "real": "Aave V3 Pool",
++      "checks": [
++        "aave-reads",
++        "contract-v2-probe"
++      ]
++    },
++    "MockRouter.json": {
++      "real": "Uniswap / Sushi / Pancake V3 routers",
++      "checks": [
++        "venues-real",
++        "contract-v2-probe"
++      ]
++    },
++    "MockToken.json": {
++      "real": "USDC / WETH / DAI",
++      "checks": [
++        "aave-reads",
++        "contract-v2-probe"
++      ]
++    },
++    "arb-0xd3248f.json": {
++      "real": "the live Arbitrum One chain: transaction 0xd3248f32\u2026b00f (block 528,356,999) as read by chronos research (lib/research.cjs run, on the phone as primary device every RESEARCH_EVERY_MIN), through your node and re-readable on Blockscout",
++      "checks": [
++        "rpc-is-arbitrum",
++        "blockscout-witness"
++      ]
++    },
++    "v2/MockToken.json": {
++      "real": "USDC / WETH / DAI",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockNoReturnToken.json": {
++      "real": "USDT",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockWETH.json": {
++      "real": "WETH9",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockAavePool.json": {
++      "real": "Aave V3 Pool",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockBalancerVaultFull.json": {
++      "real": "Balancer V2 Vault + ProtocolFeesCollector",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockRouter.json": {
++      "real": "Uniswap / Sushi / Pancake V3 routers",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockV2Router.json": {
++      "real": "Uniswap / Sushi / Pancake V2 routers",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockV3Factory.json": {
++      "real": "Uniswap / Sushi / Pancake V3 factories",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockV3Pool.json": {
++      "real": "Uniswap V3 USDC/WETH 0.05% pool",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockV2Factory.json": {
++      "real": "Uniswap / Sushi / Pancake V2 factories",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockV2Pair.json": {
++      "real": "the real WETH/USDC V2 pairs",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockLaxRouter.json": {
++      "real": "attack stand-in: the real routers pay what they report",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockMorpho.json": {
++      "real": "Morpho Blue 0x6c247b1F6182318877311737BaC0844bAa518F5e on Arbitrum One",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockPoolManager.json": {
++      "real": "Uniswap V4 PoolManager 0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32 on Arbitrum One",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockCurvePool.json": {
++      "real": "Curve StableSwap-NG USDC/USDT0 pool 0x49b720F1Aab26260BEAec93A7BeB5BF2925b2A8F on Arbitrum One",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockV3FactoryTS.json": {
++      "real": "Aero Slipstream CL factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a on Arbitrum One (pools by tick spacing)",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    },
++    "v2/MockAlgebraFactory.json": {
++      "real": "Camelot V3 (Algebra) factory 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B on Arbitrum One (one pool per pair)",
++      "checks": [
++        "contract-v2-probe"
++      ]
++    }
++  },
++  "fakes": {
++    "devchain.cjs": {
++      "real": "Arbitrum One through your RPC",
++      "checks": [
++        "rpc-is-arbitrum",
++        "backup-nodes"
++      ]
++    },
++    "fakeKms": {
++      "real": "your Cloud KMS HSM key (CHRONOS_EXECUTOR_KMS_KEY)",
++      "checks": [
++        "kms-signer"
++      ]
++    },
++    "fakeNotifyBin": {
++      "real": "termux-notification on your phone",
++      "checks": [
++        "phone-notify"
++      ]
++    },
++    "fakeSync": {
++      "real": "your Supabase ingest + release service",
++      "checks": [
++        "device-service"
++      ]
++    },
++    "server:device.test.cjs": {
++      "real": "your Supabase release service",
++      "checks": [
++        "device-service"
++      ]
++    },
++    "server:sync.test.cjs": {
++      "real": "your Supabase ingest",
++      "checks": [
++        "device-service"
++      ]
++    },
++    "server:execution.test.cjs": {
++      "real": "Cloud KMS",
++      "checks": [
++        "kms-signer"
++      ]
++    },
++    "server:engine-service.test.cjs": {
++      "real": "your alert webhook and phone notifications",
++      "checks": [
++        "alert-webhook",
++        "phone-notify",
++        "notify-webhook"
++      ]
++    },
++    "feed:blockfeed.test.cjs": {
++      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL)",
++      "checks": [
++        "wss-feed"
++      ]
++    },
++    "feed:resolver.test.cjs": {
++      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL)",
++      "checks": [
++        "wss-feed"
++      ]
++    },
++    "fetch:resolver.test.cjs": {
++      "real": "your alert webhook",
++      "checks": [
++        "alert-webhook"
++      ]
++    },
++    "fetch:agents.test.cjs": {
++      "real": "OpenRouter (your AI agent key and model)",
++      "checks": [
++        "ai-agent"
++      ]
++    },
++    "portal:render_test.js": {
++      "real": "your Supabase project behind the portal (also portal/real_check.sql)",
++      "checks": [
++        "portal-backend"
++      ]
++    },
++    "fetch:alerts.test.cjs": {
++      "real": "your project's alerts function (device-signed), your own webhook, and OpenRouter's model list",
++      "checks": [
++        "alert-webhook",
++        "notify-webhook",
++        "ai-agent"
++      ]
++    },
++    "feed:providers.test.cjs": {
++      "real": "your websocket feeds and every https node you set, on the plans you are on (Infura, SwiftNodes, others)",
++      "checks": [
++        "node-plans",
++        "wss-feed"
++      ]
++    },
++    "fetch:vpaudit.test.cjs": {
++      "real": "arbitrum.blockscout.com (CHRONOS_BLOCKSCOUT_URL), answered in the shapes the live deployment returned",
++      "checks": [
++        "blockscout-witness"
++      ]
++    },
++    "fetch:vpbrain.test.cjs": {
++      "real": "OpenRouter and Anthropic with your keys (every key in the rotation), the allowlisted documentation hosts and arbitrum.blockscout.com",
++      "checks": [
++        "ai-agent",
++        "blockscout-witness"
++      ]
++    },
++    "fakeRealtime": {
++      "real": "Supabase Realtime of your project (topic chronos-pool-moves), fed by the ingest function",
++      "checks": [
++        "relay-realtime"
++      ]
++    },
++    "fetch:spend.test.cjs": {
++      "real": "OpenRouter chat completions (your AI key and model): each real call is counted against the daily cap",
++      "checks": [
++        "ai-agent"
++      ]
++    },
++    "fakeChain": {
++      "real": "the key agent on your phone signing for your real contract on Arbitrum One (chronos executor status / verify-real)",
++      "checks": [
++        "executor-agent"
++      ]
++    },
++    "fakeAgent": {
++      "real": "the key agent on your phone (lib/keyagent.cjs), probed by chronos verify-real: it must refuse non-trades and sign as your executor",
++      "checks": [
++        "executor-agent"
++      ]
++    },
++    "server:blockfeed.test.cjs": {
++      "real": "your real websocket nodes (ARBITRUM_WSS_URL\u2026) through the block feed",
++      "checks": [
++        "wss-feed"
++      ]
++    },
++    "fakeRclone": {
++      "real": "rclone with your gdrive: remote on the phone (the key pull on update)",
++      "checks": [
++        "drive-remote"
++      ]
++    },
++    "fakeFetch": {
++      "real": "api.1inch.dev and api.etherscan.io with your real keys",
++      "checks": [
++        "data-apis"
++      ]
++    },
++    "fakeExplorer": {
++      "real": "arbitrum.blockscout.com and api.etherscan.io (V2, chainid 42161)",
++      "checks": [
++        "blockscout-witness"
++      ]
++    },
++    "fetch:witness.test.cjs": {
++      "real": "arbitrum.blockscout.com and api.etherscan.io answering the witness check",
++      "checks": [
++        "blockscout-witness"
++      ]
++    },
++    "fakeSpeech": {
++      "real": "your device's text-to-speech (termux-tts-speak on the phone)",
++      "checks": [
++        "narrate-voice"
++      ]
++    },
++    "fakeKeys": {
++      "real": "your keyboard in Termux (space, n, r, q) while chronos narrate runs; the voice it controls is checked by narrate-voice",
++      "checks": [
++        "narrate-voice"
++      ]
++    },
++    "fakeEtherscan": {
++      "real": "api.etherscan.io (V2) with your key on Arbitrum One and Base",
++      "checks": [
++        "aave-liquidation-sources"
++      ]
++    },
++    "fetch:liquidations.test.cjs": {
++      "real": "api.etherscan.io (V2) answering chronos liquidations on Arbitrum One and Base",
++      "checks": [
++        "aave-liquidation-sources"
++      ]
++    },
++    "fakeNode": {
++      "real": "your RPC nodes (ARB_RPC_URL\u2026), each through the fast-fail client",
++      "checks": [
++        "burst-nodes"
++      ]
++    },
++    "server:fan.test.cjs": {
++      "real": "a rate-limited or hung real RPC node",
++      "checks": [
++        "burst-nodes"
++      ]
++    }
++  }
++}
+--- a/docs/OPERATIONS.md
++++ b/docs/OPERATIONS.md
+@@ -54,6 +54,17 @@
+ `chronos research 6` shows what flash-loan arbitrage actually landed on Arbitrum in the last 6 hours (contracts,
+ legs, venues, gas, kept), and the portal shows its summary.
+ 
++Research also finds own-capital arbitrage (no flash loan): every swap in the newest `RESEARCH_SWAP_BLOCKS` blocks,
++grouped by transaction; two or more pools in one transaction make a candidate, and it counts as arbitrage only when
++the sender and its contract ended with no token less and at least one more. Swaps include Uniswap V4 (the
++PoolManager's Swap log, one pool per poolId). WETH that the trader unwraps to ETH in the same transaction (a Withdrawal,
++or Arbitrum WETH's burn to 0x0) is counted as kept, not as tokens leaving, and a wrap is the trader's own ETH, not
++tokens arriving; before 2.9.19's fix a real winner (0xd3248f…, 28 Nov 2026) was dropped this way. Every arbitrage row
++in `data/research.json` records its position in the block (`txIndex`), its priority tip over the block's base fee
++(`tipGwei`, null when the base fee is not known), `baseFeeGwei`, `unwrappedWei` and the raw kept amount per token
++(`keptRaw`); the summary adds `medianTxIndex` and `medianTipGwei` for all rows, `profitableMedianTxIndex` and
++`profitableMedianTipGwei` for the profitable ones, and both medians per contract in `topContracts`.
++
+ ## Keeping the engine running on your phone
+ 
+ Android may close Termux (swiped away, battery optimisation, low memory), and the engine stops with it. `chronos phone`
+--- a/docs/OPERATIONS.md
++++ b/docs/OPERATIONS.md
+@@ -0,0 +1,286 @@
++# Operations runbook
++
++<!-- GENERATED:nav -->
++[Project home](../README.md) · [Docs home](README.md) · [Company](COMPANY.md) · [Architecture](ARCHITECTURE.md) · [Configuration](CONFIGURATION.md) · [Commands](COMMANDS.md) · **Operations** · [Security](SECURITY.md) · [Testing](TESTING.md) · [Releasing](RELEASING.md) · [Server API](API.md) · [Changelog](../CHANGELOG.md)
++<!-- /GENERATED:nav -->
++
++<!-- GENERATED:version -->
++Version **2.9.19**.
++<!-- /GENERATED:version -->
++
++## First-time setup, in order
++
++One command does the phone side in this order and hands the Google Cloud side to one Cloud Shell command:
++`chronos mainnet` (run it again after Cloud Shell; finished steps are skipped). The table is what it does.
++
++| # | Step | Command or place | Done when |
++| --- | --- | --- | --- |
++| 1 | Install on the device | put `chronos-console-<version>.tgz` in Downloads, run the one-command installer | the dashboard opens |
++| 2 | Approve the device | portal → Devices → match the pairing code | `chronos device` says approved |
++| 3 | Keys and settings | `chronos setup` (imports env-style files on the device, tests each key) | `chronos doctor` shows no missing settings |
++| 4 | Websocket feed | `chronos set ARBITRUM_WSS_URL` (hidden prompt; tested live) | portal → Scanner: feeds up, pools watched |
++| 5 | Wallets for profit | `chronos set TAX_RESERVE_VAULT 0x…`, `chronos set PAYOUT_WALLET_ADDRESS 0x…` | both saved (checksummed) |
++| 6 | Executor key | run `cloud/gcp-setup.sh` in Google Cloud Shell, approve device `chronos-engine` | the script prints the executor address and KMS key name |
++| 7 | Executor settings | `chronos set CHRONOS_EXECUTOR_ADDRESS …`, `chronos set CHRONOS_EXECUTOR_KMS_KEY …` | `chronos doctor` shows the executor |
++| 8 | Contract | `chronos deploy` (costs shown, type YES) | contract deployed, routers allowed, executor is operator and funded |
++| 9 | Portal | upload `chronos-portal.tgz` to Cloud Shell, `tar xzf chronos-portal.tgz && sh chronos-portal/deploy.sh`, sign in | portal shows heartbeats |
++
++The engine starts in SHADOW. It switches to LIVE on its own only when your promotion rules hold (see
++[Configuration](CONFIGURATION.md#execution-policy)).
++
++## Updating
++
++- **Normal path (automatic):** on your phone the engine checks every hour and installs a newer release by itself
++  (`CHRONOS_AUTO_UPDATE`, on by default; `off` only notifies, every 6 hours). `chronos update` installs it now. Every archive's sha256 is verified before install; your `.env` and `data/` are kept.
++- **From a file:** put the new `chronos-console-<version>.tgz` in Downloads and run the one-command installer. If this
++  device may publish, it also publishes the release to your other approved devices.
++- **Contract changes** are never automatic: a new contract version is deployed only by `chronos deploy` after you
++  approve it.
++
++## Daily operation
++
++| Watch | Where | Healthy |
++| --- | --- | --- |
++| Engine alive | portal → Engine, dashboard header | heartbeat under 90 s old |
++| Scans current | dashboard → Path to profit, stage 2 | last scan within 3 × the scan interval |
++| Block feed | portal → Scanner, dashboard System tab | at least one websocket feed up |
++| What blocks trades | portal → Scanner "blocked by", dashboard Measure tab | understood; change a limit only on purpose |
++| Shadow results | portal → Shadow tests | wins before LIVE |
++| Realized profit | portal → Realized (receipts only) | positive after gas |
++| Approvals | portal → Needs your approval | decided before they expire |
++| Real checks | portal → Real checks, `chronos verify-real` | no fail; "not run" only where nothing is configured |
++| Your contract | portal → Scanner "your contract" | v2 to borrow from Balancer and swap pools directly |
++
++`chronos research 6` shows what flash-loan arbitrage actually landed on Arbitrum in the last 6 hours (contracts,
++legs, venues, gas, kept), and the portal shows its summary.
++
++Research also finds own-capital arbitrage (no flash loan): every swap in the newest `RESEARCH_SWAP_BLOCKS` blocks,
++grouped by transaction; two or more pools in one transaction make a candidate, and it counts as arbitrage only when
++the sender and its contract ended with no token less and at least one more. Swaps include Uniswap V4 (the
++PoolManager's Swap log, one pool per poolId). WETH that the trader unwraps to ETH in the same transaction (a Withdrawal,
++or Arbitrum WETH's burn to 0x0) is counted as kept, not as tokens leaving, and a wrap is the trader's own ETH, not
++tokens arriving; before 2.9.19's fix a real winner (0xd3248f…, 28 Nov 2026) was dropped this way. Every arbitrage row
++in `data/research.json` records its position in the block (`txIndex`), its priority tip over the block's base fee
++(`tipGwei`, null when the base fee is not known), `baseFeeGwei`, `unwrappedWei` and the raw kept amount per token
++(`keptRaw`); the summary adds `medianTxIndex` and `medianTipGwei` for all rows, `profitableMedianTxIndex` and
++`profitableMedianTipGwei` for the profitable ones, and both medians per contract in `topContracts`.
++
++## Keeping the engine running on your phone
++
++Android may close Termux (swiped away, battery optimisation, low memory), and the engine stops with it. `chronos phone`
++fixes what can be fixed from Termux and lists the rest: it starts a stopped engine, makes Termux start it again every
++time you open Termux, holds the wake lock, sets up boot start (needs the Termux:Boot app from F-Droid), opens the battery
++settings (set Termux to Unrestricted), checks notifications (Termux:API) and checks the engine is reaching your portal.
++It is safe to run any time; `chronos mainnet` runs it first.
++
++## Your executor key on the phone (2.9.11)
++
++Until the Cloud KMS executor runs, your own operator account can sign trades on the phone:
++
++1. `chronos executor import`: type its private key at the hidden prompt (Termux, never in chat) and pick a passphrase
++   (twice). It is kept only in the encrypted keystore; the owner key is refused here.
++2. `chronos executor unlock` (asked at the end of import too): starts the key agent. The engine picks it up within a
++   minute; `chronos executor status` shows the agent and checks your real contract (operator, gas, refusal probes).
++3. After a phone restart the agent is locked: you get a notification, trading is held, and `chronos executor unlock`
++   resumes it. Engine restarts never lock it.
++4. `chronos executor lock` stops it at any time (for example once the Cloud KMS executor is live).
++
++## Hearing what Chronos does (2.9.17)
++
++`chronos narrate` reads the engine's live commentary aloud. Once on the phone: install the Termux:API app (F-Droid,
++same source as Termux) and run `pkg install termux-api`; `chronos narrate --voices` lists your voice engines and
++`chronos set CHRONOS_VOICE_ENGINE <name>` picks one (Google's speech engine has the most natural voices; choose the
++voice itself in Android Settings → Text-to-speech). Space pauses and resumes, q quits; your place is kept.
++
++## Moving to contract v2
++
++Contract v2 (`ChronosFlashArbV2`) borrows from Balancer V2 (0% fee when last read) as well as Aave, and swaps directly
++on V3 pools and V2 pairs of factories it allows, which costs less gas than going through a router. It is not
++externally audited. In order:
++
++1. `chronos verify-real` on your phone: its contract v2 line runs v2 against the real Aave, Balancer, Uniswap, Sushi
++   and Pancake contracts in one eth_call (nothing sent). All 12 of its checks should pass.
++2. `chronos deploy --v2 --plan`: every transaction and its worst-case cost, nothing sent. It deploys v2 with the Balancer
++   vault, allows each checked venue's factory (V3 with fee 0; V2 with its swap fee measured on-chain, rounded up), makes
++   your executor an operator, allows the routers and sets the loan caps.
++3. `chronos deploy --v2` and type YES. Your v1 address is kept as `CHRONOS_FLASH_ARB_V1_ADDRESS` (still yours: withdraw
++   from it any time); `CHRONOS_FLASH_ARB_ADDRESS` becomes v2 and the engine restarts on it.
++4. The engine reads which contract it drives every hour. On v2 it borrows from Balancer when Balancer is cheaper and
++   holds enough of the asset (otherwise Aave), swaps directly on pools and pairs of allowed factories (routers
++   elsewhere), and shadow-tests each exact call against your contract before anything is sent, as before.
++
++## Automatic resolution
++
++Every problem the engine detects, and every error line in its log, opens an **incident**. For each incident the
++engine:
++
++1. runs the problem's researched resolutions **in order, one at a time** (table below);
++2. **verifies** each one: it waits, then checks whether the problem is still there, and records the evidence;
++3. **never repeats** a resolution within the same incident;
++4. when the list is used up, lets the **AI agent** (if `OPENROUTER_API_KEY` and `CHRONOS_AGENT_MODEL` are set) pick up
++   to two more steps, only from the allowlisted actions not yet tried, verified the same way;
++5. **escalates to you** when nothing is left: phone alert, portal (agent activity), and your webhook, with the exact
++   steps;
++6. escalates at once a problem that **came back 3 times within an hour** after being resolved, instead of looping.
++
++Death loops are broken separately: a crash-restart loop puts the engine in **safe mode** (shadow only, websocket feed
++and fast lane off, no token discovery, 4× slower scans) until it has run 30 minutes without crashing; the recorded
++crash cause is shown by `chronos assist`. Repeated scan failures re-initialise after 3, back off from 6 (at most 5
++minutes between scans), and alert you at 10. The watchdog restarts a stalled engine at most 3 times an hour.
++
++Nothing automatic touches keys, limits, deploys, code or funds.
++
++<!-- GENERATED:resolutions -->
++| Problem | Automatic resolutions, in order (each verified, never repeated) | When those are used up, you |
++| --- | --- | --- |
++| No RPC node answers as Arbitrum One | `web-reference-check` → `reinit` → `failover-node` → `backoff` → `reduce-load` | fix the url in chronos setup or add ARB_RPC_URL_2 |
++| Node unreachable or timing out | `web-reference-check` → `reinit` → `failover-node` → `backoff` | check your provider; add a second node (ARB_RPC_URL_2) |
++| Node rate-limited (HTTP 429) | `reduce-load` → `backoff` → `fast-lane-off` → `failover-node` | chronos nodes shows each plan's limits; raise the plan (INFURA_PLAN / SWIFTNODES_PLAN tell Chronos) or add a node from another provider |
++| Node behind the chain | `failover-node` → `reinit` | switch provider or add a second node |
++| Last scan failed | `reinit` → `failover-node` → `clear-market-cache` → `reduce-load` → `backoff` | read the message; chronos doctor |
++| Stage 2 not met, 0 errors | `scan-now` → `reinit` → `restart-engine` | chronos service status, then chronos service restart |
++| Many quotes failing | `reduce-load` → `failover-node` → `clear-market-cache` | check your node; chronos doctor |
++| No executable venue passed its check | `web-reference-check` → `reinit` → `failover-node` | check venues.json against the chain (chronos audit) |
++| Aave reports no flash-loanable asset | `web-reference-check` → `reinit` → `failover-node` | check Aave status; the engine stays in shadow |
++| Websocket feed down | `restart-feed` → `fast-lane-off` | check the wss url (chronos set ARBITRUM_WSS_URL) |
++| Portal sync backlog | `flush-sync` | chronos device (approved?), then check the portal |
++| Disk full or state cannot be written | `prune-logs` | free space on the device |
++| Trades reverting | `shadow-only` | read the shadow failures in the portal before changing limits |
++| Nonce errors | `reinit` | make sure no other program sends from the executor address |
++| Executor out of gas | none: only you can resolve it | send ETH on Arbitrum to the executor address (chronos deploy tops it up) |
++| `Code integrity check failed` | none: only you can resolve it | chronos update (reinstalls the verified release) or re-seal a deliberate change |
++| State file failed its signature check | none: only you can resolve it | something wrote to the engine state file: check the device; chronos service restart |
++| Policy check failing | none: only you can resolve it | chronos doctor lists the policy and its fix |
++
++| Action | What it does |
++| --- | --- |
++| `web-reference-check` | compare your node with Arbitrum's public endpoint (is the chain moving? is your node behind or down?) |
++| `reinit` | re-initialise the chain connection, venues and pool list |
++| `failover-node` | switch to your next configured RPC node |
++| `backoff` | double the time between scans (at most 5 minutes) |
++| `reduce-load` | halve parallel quotes and batch size, and pause the fast lane |
++| `fast-lane-off` | pause the per-block fast lane (full scans continue) |
++| `clear-market-cache` | drop the cached pool list and rediscover pools |
++| `restart-feed` | reconnect the websocket block feeds |
++| `scan-now` | start a scan immediately |
++| `shadow-only` | stop sending for an hour (shadow tests continue; nothing is sent) |
++| `flush-sync` | push the queued portal rows now |
++| `prune-logs` | rotate engine logs larger than 5 MB (the last 1 MB is kept) |
++| `restart-engine` | restart the engine (at most 3 times an hour) |
++<!-- /GENERATED:resolutions -->
++
++On this device, `chronos assist --fix` runs the terminal resolutions that need no decision from you (keep Termux
++awake, start or install the engine service, create the device key), in order, verifying each.
++
++**Webhook:** set `CHRONOS_ALERT_WEBHOOK_URL` (https) and optionally `CHRONOS_ALERT_WEBHOOK_SECRET` with
++`chronos set`. Each incident, attempt, verification, resolution and escalation is POSTed as JSON with
++`x-chronos-signature: t=<unix seconds>,v1=<HMAC-SHA256 of "t.body">`. Text is redacted; the same event is not sent
++twice within a minute.
++
++## Troubleshooting
++
++`chronos assist` checks your device and engine, finds which of these rows apply, and shows the fix. Ask it a question
++too: `chronos assist "why no trades?"`.
++
++| Symptom | Cause | Fix |
++| --- | --- | --- |
++| `curl: (22) … 404` on the first device | nothing published yet | put the release archive in Downloads; the installer uses it |
++| engine stops; logs show `WebSocket was closed before the connection was established` or `provider destroyed` (before 2.9.12) | a websocket feed error that nothing caught | update to 2.9.12 or newer; then `chronos service start` (and `chronos phone` on phones) |
++| `Chronos engine cannot start: exceeded maximum retry limit` | your node is rate-limiting or out of quota | 2.9.12 moves to your next node each minute; add a second provider (`chronos set ARB_RPC_URL_2`) or a paid plan |
++| emails stop with `daily limit of 40 emails reached` in email_log | one alert repeating (before 2.9.12) | fixed server-side: repeats within 30 min are not emailed |
++| update check: `Registry audit … N mismatch(es)` on every pool (2.9.8–2.9.11) | the Curve venue broke the audit | fixed in 2.9.12; what remains is real (`chronos audit` shows each pool) |
++| update check: `Drive env files … rclone reported an error` | rclone's message was hidden | 2.9.12 shows it with its fix; `chronos verify-real` (drive-remote) tests Drive on its own |
++| Drive: `your Drive sign-in for rclone expired` | Google token revoked or expired | `rclone config reconnect gdrive:` and sign in once |
++| Drive: `took over 4 min to list` | a large Drive | `chronos set CHRONOS_DRIVE_ENV_FOLDER "<folder with your env files>"` |
++| portal: killer `dead pool` | a route through a pool with almost nothing behind it | nothing to do: it is benched automatically; `DEPTH_MIN_USD` sets the floor |
++| verify-real: `blockscout-witness` fails (before 2.9.15) | Blockscout indexing a few seconds behind, or asking for a key | 2.9.15 tolerates indexer lag and uses Etherscan (`chronos set ETHERSCAN_API_KEY`) when Blockscout does not answer |
++| verify-real: executor-agent `no executor keystore on this device` | the phone key was never imported here | `chronos executor import`, then `chronos executor status` |
++| `No speech engine on this device` (chronos narrate) | Termux:API missing | install the Termux:API app, then `pkg install termux-api` |
++| narrate: `no voice engine answered` | Termux:API not allowed yet | open the Termux:API app once and allow it |
++| log: `burst: every node is cooling down` | every node in the burst hit its limit at once | nothing to do: the next scan starts when the first node is back; add a node (`chronos set ARB_RPC_URL_2`) for more room |
++| log: `burst mode: no node can join it` | every node may bill per request, or you have one node | add a free node, or `chronos set CHRONOS_BURST_NODES all` if you accept per-request billing |
++| `executor key is locked (the key agent is not running on this phone)` | the phone restarted, or `chronos executor lock` | `chronos executor unlock` |
++| `refused by the key agent: …` | something asked the phone key to sign a non-trade (or over the gas cap) | nothing was signed; if it is a real trade over the cap, raise `CHRONOS_AGENT_MAX_TX_ETH`, then lock and unlock |
++| `the executor keystore here is 0x… but CHRONOS_EXECUTOR_ADDRESS is 0x…` | the key you imported is for another account | `chronos executor import` with the key for your executor, or set the address to the imported one and make it an operator (`chronos deploy`) |
++| `the agent was unlocked for contract 0x…, yours is now 0x…` | you deployed a new contract after unlocking | `chronos executor lock`, then `chronos executor unlock` |
++| `chronos deploy` says `CONTRACT_ADDRESS … is not a ChronosFlashArb` | that address belongs to another tool | nothing to do: Chronos uses `CHRONOS_FLASH_ARB_ADDRESS` and leaves the other key alone |
++| `not a valid 0x address (checksum failed)` | a placeholder or mistyped address | paste the real address from your wallet |
++| Portal shows no data from a device on 1.1.0 | 1.1.0 used the retired shared secret | install 2.0.1 or newer; it signs with the device key |
++| `this device is not enrolled yet` | device key missing or not approved | `chronos device`, then approve the pairing code in the portal |
++| Stage 2 not met, 0 errors | scans stale: engine stopped or dashboard not following it | `chronos service status`, then `chronos service restart` |
++| Engine stops when the phone screen is off | Android killed Termux | run `termux-wake-lock` in Termux |
++| `Code integrity check failed` | code differs from its seal | reinstall the release, or `chronos unlock` → change → `chronos seal` if deliberate |
++| Foreign files reported by `chronos doctor` | files from another project in the Chronos folder | move them out (do not delete without checking what they are) |
++| No routes approved for hours | real market: gaps closed or below your floor | read "blocked by" and `chronos research`; lower a limit only deliberately |
++| Broken pools are taking the quotes | the best route loses ~100% of its size: a drained pool with a fake price, not the market | `chronos update` (2.9.6 leaves pools more than 20% from the oracle out of routing) |
++| Engine keeps crashing (safe mode) | an error stops the engine again and again | `chronos assist` shows the recorded cause; fix it, then `chronos service restart` |
++| Node unreachable or timing out | the provider is down, slow, or the network dropped | automatic: reference check, re-initialise, switch node, back off; you: check your provider, add `ARB_RPC_URL_2` |
++| Node rate-limited (HTTP 429) | too many requests for your provider plan | automatic: lower load, back off, pause fast lane, switch node; you: raise the plan or add a node |
++| Node behind the chain | your node's block is well behind Arbitrum's public endpoint | automatic: switch node, re-initialise; you: change provider |
++| Many quotes failing | node trouble or a pool that changed | automatic: lower load, switch node, rediscover pools; you: `chronos doctor` |
++| No executable venue passed its check | a venue address changed or the node is wrong | automatic: reference check, re-initialise, switch node; you: `chronos audit` |
++| Aave reports no flash-loanable asset | node trouble or Aave paused | automatic: reference check, re-initialise, switch node; the engine stays in shadow |
++| Websocket feed down | the websocket provider dropped or the url is wrong | automatic: reconnect, then fall back to timed re-checks; you: `chronos set ARBITRUM_WSS_URL` |
++| Portal sync backlog | the device cannot reach the portal or is not approved | automatic: push the queue; you: `chronos device`, approve in the portal |
++| Disk full or state cannot be written | the device ran out of space | automatic: rotate large engine logs; you: free space |
++| Trades reverting | the market moved between simulation and inclusion | automatic: stop sending for an hour (shadow continues); the profit guard also returns to shadow |
++| Nonce errors | another program sends from the executor address | automatic: re-initialise; you: use the executor address for Chronos only |
++| Executor out of gas | the executor's ETH ran low | you: send ETH on Arbitrum to the executor (`chronos deploy` tops it up) |
++| State file failed its signature check | something other than the engine wrote its state file | you: check the device, then `chronos service restart` |
++| Policy check failing | a policy from your baseline is not met | you: `chronos doctor` lists it and its fix |
++| Settings missing | required settings are not in `.env` | `chronos setup`, then `chronos doctor` |
++| No RPC node answers as Arbitrum One | url wrong, provider down, or not chain 42161 | check the url in `chronos setup`; add a second node (`ARB_RPC_URL_2`) |
++| Device not approved yet | the pairing code has not been approved in the portal | portal → Devices → approve the code `chronos device` shows |
++| Engine not running | service stopped or never installed | `chronos service install` (first time) or `chronos service start` |
++| Last scan failed | node, quote or settings error shown in the message | read the message; `chronos doctor`; the watchdog restarts a stalled engine |
++| No websocket feed | no `wss://` url set, so re-checks run on a timer | `chronos set ARBITRUM_WSS_URL` (hidden prompt, tested live) |
++| No executor yet | the Cloud KMS signing key is not set up | run `cloud/gcp-setup.sh` in Cloud Shell, then `chronos set CHRONOS_EXECUTOR_ADDRESS` and `CHRONOS_EXECUTOR_KMS_KEY` |
++| Contract not deployed | `CHRONOS_FLASH_ARB_ADDRESS` is not set | `chronos deploy` (costs shown, type YES) |
++| Profit wallets not set | `TAX_RESERVE_VAULT` or `PAYOUT_WALLET_ADDRESS` missing | `chronos set TAX_RESERVE_VAULT 0x…` and `chronos set PAYOUT_WALLET_ADDRESS 0x…` |
++
++## Database: one-time SQL for 2.9.7
++Run once in the Supabase SQL editor (project qpjbikkfkpzywyzanrgv). It lets the VP's audits into `reports` and removes
++the default public grants on the new tables and views (row-level security already hides every row; this closes the
++grants too):
++
++```sql
++alter table public.reports drop constraint if exists reports_kind_check;
++alter table public.reports add constraint reports_kind_check check (kind = any (array['daily-report','alert','build-request','audit']));
++revoke all on public.chain_trades, public.pool_moves, public.competitors, public.venue_usage, public.chain_policies, public.chain_indicators, public.chain_numbers from anon, authenticated;
++grant select on public.chain_trades, public.pool_moves, public.competitors, public.venue_usage, public.chain_policies, public.chain_indicators, public.chain_numbers to authenticated;
++revoke all on function public.chronos_pool_moves_broadcast(), public.chronos_prune_moves() from public, anon, authenticated;
++```
++
++## Rollback
++
++The installer only moves forward to newer releases, so a rollback is done by hand. Your `.env` (in the workspace
++folder) is untouched; `data/` is copied across.
++
++```sh
++cd ~/workspaces/chronos-master-workspace
++chronos service stop
++mv chronos-console chronos-console.prev
++tar xzf /sdcard/Download/chronos-console-<previous version>.tgz
++cp -r chronos-console.prev/data chronos-console/
++(cd chronos-console && sh install.sh)
++chronos service start && chronos doctor
++```
++
++The contract is unaffected by engine rollbacks. To stop all sends immediately without touching the engine, run
++`chronos set CHRONOS_MODE shadow`, or pause the contract from the owner wallet.
++
++## Incident response
++
++| Incident | Do now | Then |
++| --- | --- | --- |
++| A secret was exposed (chat, screenshot, shared file) | rotate it at the provider; set the new value with `chronos set KEY` | check the provider's usage log; restrict the file's sharing |
++| Executor key suspected compromised | disable the KMS key version in Google Cloud; `chronos set CHRONOS_MODE shadow` | remove the operator with `setOperator(executor, false)` from the owner wallet; create a new key |
++| Repeated reverts | the profit guard returns the engine to SHADOW after losses; confirm in the portal | read the shadow failures; adjust limits only after understanding them |
++| Unknown device in the portal | Deny or Revoke it | review approved devices; only approved devices receive releases |
++| Funds left in the contract | `chronos payout` | verify the receipts in the portal |
++
++---
++
++<!-- GENERATED:nav -->
++[Project home](../README.md) · [Docs home](README.md) · [Company](COMPANY.md) · [Architecture](ARCHITECTURE.md) · [Configuration](CONFIGURATION.md) · [Commands](COMMANDS.md) · **Operations** · [Security](SECURITY.md) · [Testing](TESTING.md) · [Releasing](RELEASING.md) · [Server API](API.md) · [Changelog](../CHANGELOG.md)
++<!-- /GENERATED:nav -->
