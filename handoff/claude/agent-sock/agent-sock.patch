@@ -1,0 +1,528 @@
+--- a/tui/executorkey.cjs
++++ b/tui/executorkey.cjs
+@@ -14,6 +14,7 @@
+   if (sub === 'import') return importKey(d);
+   if (sub === 'unlock') return unlock(d);
+   if (sub === 'lock') {
++    const old = await KA.retireOld(dataDir).catch(() => null); if (old) log(old + ' (2.9.18 and older kept it in data/keystore).');
+     const st = await KA.status(dataDir); if (!st) { log('The key agent is not running: already locked.'); return 0; }
+     await KA.call(dataDir, { op: 'stop' }).catch(() => null);
+     log(`Locked. ${st.address} signs nothing until chronos executor unlock (the engine holds trading meanwhile).`); return 0;
+@@ -21,7 +22,8 @@
+   if (sub === 'status') {
+     const ks = KS.executorAddress(dataDir); const st = await KA.status(dataDir);
+     log(ks ? `Executor keystore: ${ks} (encrypted, this phone only)` : 'No executor keystore here: chronos executor import');
+-    log(st ? `Key agent: unlocked · ${st.signed} signed · up ${Math.round(st.upSec / 60)} min · contract ${st.contract}` : 'Key agent: locked (not running): chronos executor unlock');
++    const cant = st ? null : KA.blocked(dataDir);
++    log(st ? `Key agent: unlocked · ${st.signed} signed · up ${Math.round(st.upSec / 60)} min · contract ${st.contract}` : cant ? `Key agent: cannot run: ${cant}` : 'Key agent: locked (not running): chronos executor unlock');
+     if (!ks || !d.verify) return st ? 0 : 1;
+     const r = await d.verify(); const x = r.results.find((y) => y.id === 'executor-agent');
+     log(`Real-chain check: ${x ? `${x.status} · ${x.detail}` : 'not run'}`); return x && x.status === 'pass' ? 0 : 1;
+@@ -60,6 +62,10 @@
+   if (!ks) { log('No executor keystore here: chronos executor import'); return 1; }
+   const contract = get('CHRONOS_FLASH_ARB_ADDRESS');
+   if (!/^0x[0-9a-fA-F]{40}$/.test(contract || '')) { log('No contract yet (CHRONOS_FLASH_ARB_ADDRESS): chronos mainnet'); return 1; }
++  // the socket folder is checked before any passphrase is asked: a path too long for a socket, or a folder others can
++  // reach, is refused here in plain words (never a raw listen EINVAL after you typed the passphrase)
++  const cant = KA.preflight(dataDir);
++  if (cant) { log('Still locked: ' + cant); return 1; }
+   const st = await KA.status(dataDir);
+   if (st) { log(`Already unlocked: ${st.address} for contract ${st.contract}.`); return 0; }
+   let pass = d.pass || null;
+--- a/test/keyagent.test.cjs
++++ b/test/keyagent.test.cjs
+@@ -18,6 +18,12 @@
+ const { readExecPolicy } = require('../lib/execpolicy.cjs');
+ const EK = require('../tui/executorkey.cjs');
+ 
++// HOME is a temp folder for this whole file: the key agent's socket folder (~/.chronos/agent) is made there, never in
++// your real ~/.chronos. Moved-aside files go to a temp quarantine, not the workspace's.
++const freshHome = () => { const h = fs.mkdtempSync(path.join(os.tmpdir(), 'ka-home-')); process.env.HOME = h; return h; };
++freshHome();
++process.env.CHRONOS_QUARANTINE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ka-quar-'));
++
+ const fx = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', n + '.json'), 'utf8'));
+ const PK = '0x' + '42'.repeat(32); const ADDR = new ethers.Wallet(PK).address;
+ const PASS = 'executor horse battery staple';
+@@ -173,3 +179,139 @@
+   const r2 = await ex.execute({ cand: { runParams: { ...w.runParams }, routeKey: 'other' }, aave: w.aave, px: w.px });
+   assert.strictEqual(r2.sent, false); assert.match(r2.reason, /locked/); assert.strictEqual(await w.bp.getTransactionCount(ADDR), n0, 'nothing sent while locked');
+ });
++
++// ---------------------------------------------------------------- where the socket lives (2.9.19: listen EINVAL on Termux)
++const OWNER_HOME = '/data/data/com.termux/files/home';
++const OWNER_DATA = OWNER_HOME + '/workspaces/chronos-master-workspace/chronos-console/data';
++const deepDir = () => { let d = tmp(); while (Buffer.byteLength(path.join(d, 'keystore', 'agent.sock')) <= 120) d = path.join(d, 'workspace-folder-x'); fs.mkdirSync(d, { recursive: true }); return d; };
++const mode = (p) => (fs.statSync(p).mode & 0o777).toString(8);
++
++test('the socket path always fits: your Termux path, a deep data folder, the fallbacks, and a plain refusal when nothing fits', () => {
++  // your phone: the old path was 109 bytes (listen EINVAL); the new one is 67
++  assert.strictEqual(Buffer.byteLength(path.join(OWNER_DATA, 'keystore', 'agent.sock')), 109);
++  const own = KA.sockPlan(OWNER_DATA, { home: OWNER_HOME, tmp: '/data/data/com.termux/files/usr/tmp', prefix: '/data/data/com.termux/files/usr', max: 107 });
++  assert.match(own.sock, /^\/data\/data\/com\.termux\/files\/home\/\.chronos\/agent\/a-[0-9a-f]{12}\.sock$/);
++  assert.strictEqual(own.bytes, 67); assert.strictEqual(own.why, null); assert.strictEqual(own.dir, OWNER_HOME + '/.chronos/agent');
++  // a deep data folder here: in ~/.chronos/agent, under the limit, one socket per data folder
++  const deep = deepDir(); const p = KA.sockPlan(deep);
++  assert.ok(p.bytes <= KA.SOCK_MAX, p.sock); assert.strictEqual(p.dir, path.join(process.env.HOME, '.chronos', 'agent'));
++  assert.strictEqual(KA.sockOf(deep), p.sock, 'sockOf (kept for older callers) is the same path');
++  const short = tmp(); assert.strictEqual(path.dirname(KA.sockOf(short)), path.join(process.env.HOME, '.chronos', 'agent'), 'never in data/keystore any more, even when that would fit');
++  assert.notStrictEqual(KA.sockOf(short), p.sock); assert.strictEqual(KA.sockOf(short), KA.sockOf(short + '/.'), 'the same folder, the same socket');
++  // home too deep → the temporary folder; that too → $PREFIX/tmp; nothing → refused with the fix, never EINVAL
++  const far = '/' + 'h'.repeat(110); const u = process.getuid ? process.getuid() : 'me';
++  assert.strictEqual(KA.sockPlan(deep, { home: far, tmp: '/tmp', prefix: '/p' }).dir, '/tmp/chronos-agent-' + u);
++  assert.strictEqual(KA.sockPlan(deep, { home: far, tmp: far, prefix: '/data/data/com.termux/files/usr' }).dir, '/data/data/com.termux/files/usr/tmp/chronos-agent-' + u);
++  const none = KA.sockPlan(deep, { home: far, tmp: far, prefix: far });
++  assert.strictEqual(none.sock, null); assert.match(none.why, /at most 107/); assert.match(none.why, /TMPDIR/); assert.doesNotMatch(none.why, /EINVAL/);
++  const keep = { HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, PREFIX: process.env.PREFIX };
++  try {
++    process.env.HOME = far; process.env.TMPDIR = far; process.env.PREFIX = far;
++    assert.throws(() => KA.sockOf(deep), /Fix: point TMPDIR at a short folder/);
++    assert.match(KA.preflight(deep), /TMPDIR/);
++  } finally { for (const [k, v] of Object.entries(keep)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } }
++});
++
++// the key agent of 2.9.18 and older, still answering at data/keystore/agent.sock
++function fakeOldAgent(sock) {
++  const seen = [];
++  const srv = require('net').createServer((c) => c.on('data', (d) => { const r = JSON.parse(String(d).split('\n')[0]); seen.push(r.op); c.end(JSON.stringify(r.op === 'stop' ? { stopped: true } : { error: 'old' }) + '\n'); if (r.op === 'stop') srv.close(); }));
++  return new Promise((res) => srv.listen(sock, () => res({ seen, srv })));
++}
++
++test('a deep data folder (old socket path over 108 bytes) unlocks, signs, reports status and locks; the old socket is cleaned up', async () => {
++  freshHome(); const dir = deepDir(); await KS.saveKey(dir, 'executor', PK, PASS, { scryptN: fastN });
++  const old = path.join(dir, 'keystore', 'agent.sock'); assert.ok(Buffer.byteLength(old) > 108);
++  // a stale socket left there (bound through a short relative path; nothing listens on it now)
++  require('child_process').spawnSync(process.execPath, ['-e', "require('net').createServer().listen('agent.sock',()=>process.exit(0))"], { cwd: path.dirname(old) });
++  assert.ok(fs.lstatSync(old).isSocket(), 'the stale socket is there');
++  const said = []; const asked = [];
++  const base = { dataDir: dir, log: (s) => said.push(s), get: (k) => (k === 'CHRONOS_FLASH_ARB_ADDRESS' ? CONTRACT : '') };
++  try {
++    assert.strictEqual(await EK.run({ ...base, sub: 'unlock', P: { secret: async (q) => { asked.push(q); return PASS; } } }), 0, said.join('\n'));
++    assert.strictEqual(asked.length, 1); assert.ok(!said.join('\n').includes('EINVAL'));
++    assert.ok(!fs.existsSync(old), 'the old socket was removed');
++    const sock = KA.sockOf(dir); assert.ok(Buffer.byteLength(sock) <= KA.SOCK_MAX);
++    assert.strictEqual(mode(sock), '600'); assert.strictEqual(mode(path.dirname(sock)), '700');
++    const raw = await new KA.AgentSigner(dir).signTransaction(tradeTx()); assert.strictEqual(ethers.Transaction.from(raw).from, ADDR);
++    said.length = 0; assert.strictEqual(await EK.run({ ...base, sub: 'status' }), 0); assert.match(said.join('\n'), /Key agent: unlocked · 1 signed/);
++  } finally { assert.strictEqual(await EK.run({ ...base, sub: 'lock' }), 0); }
++  await new Promise((r) => setTimeout(r, 200));
++  assert.strictEqual(await KA.status(dir), null); assert.ok(!fs.existsSync(KA.sockOf(dir)), 'socket removed on lock');
++});
++
++test('the old socket: a live old agent is asked to stop; a file that is not a socket is moved to quarantine, never deleted', async () => {
++  freshHome(); const dir = tmp(); fs.mkdirSync(path.join(dir, 'keystore'), { mode: 0o700 });
++  const old = path.join(dir, 'keystore', 'agent.sock');
++  const a = await fakeOldAgent(old);
++  assert.match(await KA.retireOld(dir), /stopped the key agent still running/); assert.deepStrictEqual(a.seen, ['stop']);
++  assert.ok(!fs.existsSync(old));
++  fs.writeFileSync(old, 'my notes'); // not a socket: somebody's file
++  const q = process.env.CHRONOS_QUARANTINE_DIR; const before = fs.readdirSync(q).length;
++  assert.match(await KA.retireOld(dir), /not a socket\) to /);
++  assert.ok(!fs.existsSync(old)); const moved = fs.readdirSync(q); assert.strictEqual(moved.length, before + 1);
++  assert.ok(moved.some((f) => fs.readFileSync(path.join(q, f), 'utf8') === 'my notes'), 'kept, word for word, in quarantine');
++  assert.strictEqual(await KA.retireOld(dir), null, 'nothing there: nothing done');
++});
++
++test('the socket folder is exactly 700 under any umask; open modes, a symlink, a writable parent, another owner are refused before the passphrase', async () => {
++  const dir = tmp(); await KS.saveKey(dir, 'executor', PK, PASS, { scryptN: fastN });
++  const asked = []; const said = [];
++  const unlock = () => EK.run({ sub: 'unlock', dataDir: dir, log: (s) => said.push(s), get: (k) => (k === 'CHRONOS_FLASH_ARB_ADDRESS' ? CONTRACT : ''), P: { secret: async (q) => { asked.push(q); return null; } }, start: async () => { throw new Error('never started'); } });
++  // umask 222 would leave mkdir's folders 500: they are chmod-ed to 700
++  let h = freshHome(); const um = process.umask(0o222);
++  try { assert.strictEqual(KA.preflight(dir), null); } finally { process.umask(um); }
++  assert.strictEqual(mode(path.join(h, '.chronos', 'agent')), '700'); assert.strictEqual(mode(path.join(h, '.chronos')), '700');
++  const agentDir = path.join(h, '.chronos', 'agent');
++  // open to the group: refused by unlock (no passphrase asked), by status (says why) and by the engine's side
++  fs.chmodSync(agentDir, 0o750);
++  assert.strictEqual(await unlock(), 1); assert.match(said.at(-1), /Still locked: .*can be opened by other users \(mode 750\).*chmod 700/); assert.strictEqual(asked.length, 0);
++  said.length = 0; await EK.run({ sub: 'status', dataDir: dir, log: (s) => said.push(s) }); assert.match(said.join('\n'), /Key agent: cannot run: .*other users/);
++  await assert.rejects(KA.call(dir, { op: 'status' }), /refusing to talk to the key agent/);
++  await assert.rejects(new KA.AgentSigner(dir).getAddress(), /refusing to talk to the key agent/);
++  // a symbolic link in its place
++  h = freshHome(); fs.mkdirSync(path.join(h, '.chronos'), { mode: 0o700 }); const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'ka-else-'));
++  fs.symlinkSync(elsewhere, path.join(h, '.chronos', 'agent'));
++  assert.strictEqual(await unlock(), 1); assert.match(said.at(-1), /symbolic link/); assert.strictEqual(asked.length, 0);
++  // a file in its place
++  h = freshHome(); fs.mkdirSync(path.join(h, '.chronos'), { mode: 0o700 }); fs.writeFileSync(path.join(h, '.chronos', 'agent'), 'x');
++  assert.match(KA.preflight(dir), /is a file, not a folder/);
++  // a parent anyone can write to; with the sticky bit (like /tmp) it is fine
++  h = freshHome(); fs.mkdirSync(path.join(h, '.chronos')); fs.chmodSync(path.join(h, '.chronos'), 0o777);
++  assert.strictEqual(await unlock(), 1); assert.match(said.at(-1), /can be written by other users \(mode 777\).*chmod go-w/); assert.strictEqual(asked.length, 0);
++  fs.chmodSync(path.join(h, '.chronos'), 0o1777); assert.strictEqual(KA.preflight(dir), null, 'sticky: only the owner may rename or remove the folder');
++  // another user's folder (needs root to make one)
++  if (process.getuid && process.getuid() === 0) {
++    h = freshHome(); assert.strictEqual(KA.preflight(dir), null); fs.chownSync(path.join(h, '.chronos', 'agent'), 12345, 12345);
++    assert.strictEqual(await unlock(), 1); assert.match(said.at(-1), /belongs to another user \(uid 12345/); assert.strictEqual(asked.length, 0);
++  }
++  freshHome();
++});
++
++// a listen() that fails the way the phone's did, without needing a long path
++function fakeListenFail(code) {
++  const { EventEmitter } = require('events');
++  return { createServer: () => { const s = new EventEmitter(); s.listen = (p) => setImmediate(() => s.emit('error', Object.assign(new Error(`listen ${code}: invalid argument ${p}`), { code }))); s.close = () => {}; return s; } };
++}
++
++test('a listen error is said in plain words with the fix, never the raw EINVAL', async () => {
++  const dir = tmp(); const wallet = new ethers.Wallet(PK);
++  for (const [code, want] of [['EINVAL', /over this system's limit of \d+\. Fix: point TMPDIR/], ['EADDRINUSE', /another program holds .* Fix: chronos executor lock/], ['EACCES', /permission denied\)\. Fix: chmod 700/]]) {
++    const a = KA.serve({ dataDir: dir, wallet, contract: CONTRACT, _net: fakeListenFail(code) });
++    const e = await a.ready.then(() => null, (x) => x);
++    assert.ok(e, code + ' must fail'); assert.match(e.message, want); assert.doesNotMatch(e.message, new RegExp(code));
++    assert.match(KA.listenWhy({ code, message: 'listen ' + code }, '/x/agent.sock'), want);
++  }
++});
++
++test('the gas cap needs a max fee: a missing (or zero) max fee is refused, never read as 0', () => {
++  const pol = { contract: CONTRACT, selectors: sel };
++  assert.match(KA.refuse(tradeTx({ maxFeePerGas: undefined }), pol), /no max fee per gas/);
++  assert.match(KA.refuse(tradeTx({ maxFeePerGas: null }), pol), /no max fee per gas/);
++  assert.match(KA.refuse(tradeTx({ maxFeePerGas: 0n }), pol), /no max fee per gas/);
++  // what the agent really gets: an unsigned serialized transaction, where ethers reads an unset fee as 0
++  const t = ethers.Transaction.from(ethers.Transaction.from({ ...tradeTx(), maxFeePerGas: undefined, maxPriorityFeePerGas: 0n }).unsignedSerialized);
++  assert.match(KA.refuse(t, pol), /no max fee per gas/);
++  assert.match(KA.refuse(tradeTx({ gasLimit: 30_000_000n, maxFeePerGas: undefined }), pol), /no max fee per gas/, 'a 30M-gas transaction with no fee is not waved through');
++  assert.strictEqual(KA.refuse(tradeTx(), pol), null);
++});
+--- a/test/counterparts.json
++++ b/test/counterparts.json
+@@ -99,6 +99,13 @@
+         "contract-v2-probe"
+       ]
+     },
++    "arb-0xd3248f.json": {
++      "real": "the live Arbitrum One chain: transaction 0xd3248f32…b00f (block 528,356,999) as read by chronos research (lib/research.cjs run, on the phone as primary device every RESEARCH_EVERY_MIN), through your node and re-readable on Blockscout",
++      "checks": [
++        "rpc-is-arbitrum",
++        "blockscout-witness"
++      ]
++    },
+     "v2/MockToken.json": {
+       "real": "USDC / WETH / DAI",
+       "checks": [
+@@ -336,8 +343,26 @@
+         "executor-agent"
+       ]
+     },
++    "fakeOldAgent": {
++      "real": "a key agent of 2.9.18 or older still running at data/keystore/agent.sock on your phone: your real chronos executor unlock asks it to stop before starting the new one; chronos verify-real (executor-agent) then checks the new agent answers from ~/.chronos/agent",
++      "checks": [
++        "executor-agent"
++      ]
++    },
++    "server:keyagent.test.cjs": {
++      "real": "the old key agent's socket at data/keystore/agent.sock (2.9.18 and older) on your phone, retired by your real chronos executor unlock; the executor-agent check in chronos verify-real reaches the new agent",
++      "checks": [
++        "executor-agent"
++      ]
++    },
++    "fakeListenFail": {
++      "real": "listen() on your phone's real socket (the listen EINVAL of a 109-byte path): your real chronos executor unlock opens ~/.chronos/agent/a-<hash>.sock, and chronos verify-real (executor-agent) checks the agent answers there",
++      "checks": [
++        "executor-agent"
++      ]
++    },
+     "server:blockfeed.test.cjs": {
+-      "real": "your real websocket nodes (ARBITRUM_WSS_URL\u2026) through the block feed",
++      "real": "your real websocket nodes (ARBITRUM_WSS_URL…) through the block feed",
+       "checks": [
+         "wss-feed"
+       ]
+@@ -391,15 +416,16 @@
+       ]
+     },
+     "fakeNode": {
+-      "real": "your RPC nodes (ARB_RPC_URL\u2026), each through the fast-fail client",
++      "real": "your RPC nodes (ARB_RPC_URL…), each through the fast-fail client",
+       "checks": [
+         "burst-nodes"
+       ]
+     },
+     "server:fan.test.cjs": {
+-      "real": "a rate-limited or hung real RPC node",
++      "real": "a rate-limited or hung real RPC node, and Alchemy refusing a key past its plan (429 over CU/s, 403 \"Monthly capacity limit exceeded.\"): verify-real burst-nodes and node-plans run against your real Alchemy key",
+       "checks": [
+-        "burst-nodes"
++        "burst-nodes",
++        "node-plans"
+       ]
+     }
+   }
+--- a/lib/keyagent.cjs
++++ b/lib/keyagent.cjs
+@@ -6,15 +6,18 @@
+ //     passphrase is dropped. Nothing is written in plaintext, nothing is sent anywhere.
+ //   · the agent is its own small process, apart from the engine. An engine restart (watchdog, PM2, an update) does
+ //     not lock it; a phone restart does (the engine then holds trading and tells you: chronos executor unlock).
+-//   · it answers only on a socket file in data/keystore (folder 700, socket 600: only your Termux user can reach it),
+-//     and it signs only what a trade needs: chain 42161, to YOUR contract (fixed when you unlock), no ETH attached,
++//   · it answers only on a socket file in a private folder, ~/.chronos/agent (folder 700, socket 600: only your
++//     Termux user can reach it). Not in data/keystore: a unix socket path must fit in 107 bytes (103 on macOS), and a
++//     deep workspace made `listen EINVAL` (see sockPlan). It signs only what a trade needs: chain 42161, to YOUR contract (fixed when you unlock), no ETH attached,
+ //     the contract's execute() and nothing else, at most 0.05 ETH of worst-case gas each, at most 30 a minute. A
+ //     transfer, an approval, a message signature or a call to any other address is refused, even from the engine.
+ //   · every signature is logged (data/keystore/agent.log: time, hash; no key material).
+ // The engine talks to it through AgentSigner (an ethers signer, used exactly like the KMS signer).
+ const fs = require('fs');
+ const net = require('net');
++const os = require('os');
+ const path = require('path');
++const crypto = require('crypto');
+ const { ethers } = require('ethers');
+ 
+ const CHAIN_ID = 42161n;
+@@ -27,9 +30,112 @@
+ const MAX_PER_MIN = 30;
+ const LOCKED = 'executor key is locked (the key agent is not running on this phone): run chronos executor unlock';
+ 
+-const sockOf = (dataDir) => path.join(dataDir, 'keystore', 'agent.sock');
+ const logOf = (dataDir) => path.join(dataDir, 'keystore', 'agent.log');
+ 
++// ── where the socket lives ────────────────────────────────────────────────────────────────────────────────────────
++// A unix socket path is at most 107 bytes on Linux and Android (108 with the closing NUL), 103 on macOS. The old place,
++// <data>/keystore/agent.sock, is 109 bytes in a Termux workspace like
++// /data/data/com.termux/files/home/workspaces/chronos-master-workspace/chronos-console/data, and listen() then fails
++// with EINVAL. So the socket is named after the data folder (a hash: one agent per Chronos install) and kept in a short
++// private folder, the first of these that fits:
++//   1. ~/.chronos/agent                 (Termux: /data/data/com.termux/files/home/.chronos/agent/a-…sock, 67 bytes)
++//   2. <os.tmpdir()>/chronos-agent-<uid>
++//   3. $PREFIX/tmp/chronos-agent-<uid>  (Termux empties $PREFIX/tmp whenever the app restarts: the agent is locked by
++//                                        then anyway, but the folder is made again at the next unlock)
++// If none fits: refuse, with the fix (point TMPDIR at a short folder you own). Never a raw EINVAL.
++const SOCK_MAX = process.platform === 'darwin' ? 103 : 107;
++const OLD_SOCK = (dataDir) => path.join(dataDir, 'keystore', 'agent.sock');
++const uid = () => (typeof process.getuid === 'function' ? process.getuid() : null);
++const realOr = (p) => { try { return fs.realpathSync(p); } catch (_) { return path.resolve(p); } };
++
++/** → { sock, dir, bytes, max, why }: why is null when a folder fits, else the plain cause and the fix (sock null) */
++function sockPlan(dataDir, o = {}) {
++  const home = o.home !== undefined ? o.home : os.homedir();
++  const tmp = o.tmp !== undefined ? o.tmp : os.tmpdir();
++  const prefix = o.prefix !== undefined ? o.prefix : process.env.PREFIX;
++  const max = o.max || SOCK_MAX;
++  const name = 'a-' + crypto.createHash('sha256').update(realOr(dataDir)).digest('hex').slice(0, 12) + '.sock';
++  const u = uid(); const own = 'chronos-agent-' + (u === null ? 'me' : u);
++  const dirs = [];
++  if (home) dirs.push(path.join(home, '.chronos', 'agent'));
++  if (tmp) dirs.push(path.join(tmp, own));
++  if (prefix) dirs.push(path.join(prefix, 'tmp', own));
++  let bytes = 0;
++  for (const dir of [...new Set(dirs)]) {
++    const sock = path.join(dir, name); bytes = Buffer.byteLength(sock);
++    if (bytes <= max) return { sock, dir, bytes, max, why: null };
++  }
++  return { sock: null, dir: null, bytes, max, why: `the key agent cannot run here: its socket path would be ${bytes} bytes and this system allows at most ${max} (your home folder${tmp ? ' and temporary folder' : ''} are too deep). Fix: point TMPDIR at a short folder you own, e.g. mkdir -p ~/t && chmod 700 ~/t && export TMPDIR=~/t, then chronos executor unlock again` };
++}
++
++/** the socket path (kept for older callers); throws the plain cause when no folder fits */
++function sockOf(dataDir) { const p = sockPlan(dataDir); if (p.why) throw new Error(p.why); return p.sock; }
++
++/** is this folder safe for the socket? → null, or why not. create: make it (and a missing parent) 700 first */
++function checkDir(dir, { create = false } = {}) {
++  const parent = path.dirname(dir);
++  if (create) {
++    const missing = []; let p = dir;
++    while (!fs.existsSync(p) && path.dirname(p) !== p) { missing.unshift(p); p = path.dirname(p); }
++    // chmod after mkdir: mkdir's mode is cut by the umask (umask 222 would leave 500, unusable or wrong)
++    for (const m of missing) { try { fs.mkdirSync(m, { mode: 0o700 }); fs.chmodSync(m, 0o700); } catch (e) { if (e.code !== 'EEXIST') return `cannot make the key agent folder ${m} (${e.code || e.message}). Fix: make it yourself: mkdir -p ${dir} && chmod 700 ${dir}`; } }
++  }
++  let ps; try { ps = fs.statSync(parent); } catch (e) { return `the folder above the key agent folder, ${parent}, cannot be read (${e.code}). Fix: mkdir -p ${dir} && chmod 700 ${dir}`; }
++  if ((ps.mode & 0o022) && !(ps.mode & 0o1000)) return `${parent} can be written by other users (mode ${(ps.mode & 0o7777).toString(8)}), so someone else could swap the key agent folder. Fix: chmod go-w ${parent}`;
++  let st; try { st = fs.lstatSync(dir); } catch (e) { return e.code === 'ENOENT' ? 'ENOENT' : `the key agent folder ${dir} cannot be read (${e.code})`; }
++  if (st.isSymbolicLink()) return `the key agent folder ${dir} is a symbolic link, refused (it could point anywhere). Fix: move it aside (mv ${dir} ${dir}.moved), then chronos executor unlock`;
++  if (!st.isDirectory()) return `${dir} is a file, not a folder; the key agent needs a private folder there. Fix: move it aside (mv ${dir} ${dir}.moved), then chronos executor unlock`;
++  const u = uid();
++  if (u !== null && st.uid !== u) return `the key agent folder ${dir} belongs to another user (uid ${st.uid}, you are ${u}), refused. Fix: move it aside or point TMPDIR at a folder you own`;
++  if (st.mode & 0o077) return `the key agent folder ${dir} can be opened by other users (mode ${(st.mode & 0o777).toString(8)}), refused. Fix: chmod 700 ${dir}`;
++  return null;
++}
++
++/** can the agent run here? makes the folder (700) if needed. → null, or the plain cause and fix. Before any passphrase. */
++function preflight(dataDir) {
++  const p = sockPlan(dataDir); if (p.why) return p.why;
++  return checkDir(p.dir, { create: true });
++}
++
++/** why the agent cannot run (status uses it); never creates anything. → null when nothing is in the way */
++function blocked(dataDir) {
++  const p = sockPlan(dataDir); if (p.why) return p.why;
++  const w = checkDir(p.dir); return w === 'ENOENT' ? null : w;
++}
++
++/** a listen() error in plain words, with the fix (never the raw EINVAL) */
++function listenWhy(e, sock) {
++  const n = sock ? Buffer.byteLength(sock) : 0;
++  if (e && e.code === 'EINVAL') return `the key agent could not open its socket ${sock}: the path is ${n} bytes, over this system's limit of ${SOCK_MAX}. Fix: point TMPDIR at a short folder you own (mkdir -p ~/t && chmod 700 ~/t && export TMPDIR=~/t), then chronos executor unlock`;
++  if (e && e.code === 'EADDRINUSE') return `another program holds the key agent socket ${sock}. Fix: chronos executor lock, then chronos executor unlock (if it stays, see which program it is before removing anything)`;
++  if (e && e.code === 'EACCES') return `the key agent may not create its socket in ${sock ? path.dirname(sock) : 'its folder'} (permission denied). Fix: chmod 700 ${sock ? path.dirname(sock) : 'that folder'} (it must be yours), or point TMPDIR at a folder you own`;
++  return `the key agent could not open its socket${sock ? ' ' + sock : ''}: ${String((e && e.message) || e).slice(0, 160)}`;
++}
++
++/** moves a file aside into the quarantine folder (never deletes it) → its new path */
++function quarantine(file) {
++  const q = process.env.CHRONOS_QUARANTINE_DIR || path.resolve(__dirname, '..', '..', 'quarantine');
++  fs.mkdirSync(q, { recursive: true, mode: 0o700 });
++  const to = path.join(q, 'keystore-agent.sock.' + new Date().toISOString().replace(/[:.]/g, '-'));
++  try { fs.renameSync(file, to); } catch (e) { if (e.code !== 'EXDEV') throw e; fs.cpSync(file, to, { recursive: true }); fs.rmSync(file, { recursive: true }); }
++  return to;
++}
++
++/** the socket of 2.9.18 and older (data/keystore/agent.sock): a live agent there is asked to stop; a dead socket is
++ *  removed (only when lstat says it is a socket); anything else is moved to quarantine. → what was done, or null */
++async function retireOld(dataDir) {
++  const old = OLD_SOCK(dataDir);
++  let st; try { st = fs.lstatSync(old); } catch (_) { return null; }
++  if (!st.isSocket()) return `moved ${old} (not a socket) to ${quarantine(old)}`;
++  let said = 'removed the old key agent socket ' + old;
++  if (Buffer.byteLength(old) <= SOCK_MAX) {
++    const r = await rawCall(old, { op: 'stop' }, 3000).catch(() => null);
++    if (r && r.stopped) { said = 'stopped the key agent still running at ' + old; for (let i = 0; i < 30 && fs.existsSync(old); i++) await new Promise((res) => setTimeout(res, 100)); }
++  }
++  try { if (fs.lstatSync(old).isSocket()) fs.unlinkSync(old); } catch (_) { /* gone already */ }
++  return said;
++}
++
+ /** the selectors the agent will sign: the execute() of contract v1 and v2, read from their ABIs */
+ function executeSelectors() {
+   const SH = require('./shadow.cjs');
+@@ -44,19 +150,28 @@
+   if (tx.type !== 2) return 'only type-2 (EIP-1559) transactions are signed';
+   const sel = String(tx.data || '0x').slice(0, 10).toLowerCase();
+   if (!selectors.has(sel)) return `only the contract's execute() is signed (got ${sel})`;
+-  const gas = BigInt(tx.gasLimit || 0), fee = BigInt(tx.maxFeePerGas || 0);
++  const gas = BigInt(tx.gasLimit || 0);
++  // a missing fee is refused, never read as 0 (0 would pass the cap below for any gas). ethers reads an unset type-2
++  // fee as 0, so 0 is refused too: no trade is ever mined at a max fee of 0 on Arbitrum.
++  const feeIn = tx.maxFeePerGas != null ? tx.maxFeePerGas : tx.gasPrice;
++  if (feeIn == null || feeIn === '') return 'no max fee per gas: the per-trade gas cap cannot be checked';
++  const fee = BigInt(feeIn);
++  if (fee <= 0n) return 'no max fee per gas: the per-trade gas cap cannot be checked';
+   if (gas <= 0n || gas > maxGas) return `gas limit ${gas} is outside 1…${maxGas}`;
+   if (gas * fee > maxTxWei) return `worst-case gas ${ethers.formatEther(gas * fee)} ETH is over the ${ethers.formatEther(maxTxWei)} ETH cap per trade`;
+   return null;
+ }
+ 
+ /** runs the agent in this process (the detached child of `chronos executor unlock`). → { close, address, ready } */
+-function serve({ dataDir, wallet, contract, maxGas, maxTxWei, log = () => {} }) {
++function serve({ dataDir, wallet, contract, maxGas, maxTxWei, log = () => {}, _net = net }) {
+   if (!ethers.isAddress(contract || '')) throw new Error('no contract address: set CHRONOS_FLASH_ARB_ADDRESS first');
+   const selectors = executeSelectors();
+-  const sock = sockOf(dataDir); const dir = path.dirname(sock);
+-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); fs.chmodSync(dir, 0o700);
+-  if (fs.existsSync(sock)) fs.unlinkSync(sock); // a socket left by an agent that is gone (checked by the caller): not a user file
++  const plan = sockPlan(dataDir); if (plan.why) throw new Error(plan.why);
++  const sock = plan.sock;
++  const unsafe = checkDir(plan.dir, { create: true }); if (unsafe) throw new Error(unsafe);
++  // something already at our socket path: a socket left by an agent that is gone (the caller checked) is removed;
++  // anything else is not ours to delete and goes to quarantine
++  try { const st = fs.lstatSync(sock); if (st.isSocket()) fs.unlinkSync(sock); else quarantine(sock); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+   const recent = []; let signed = 0; const started = Date.now();
+   const answer = async (req) => {
+     if (req.op === 'address') return { address: wallet.address };
+@@ -75,7 +190,7 @@
+     try { fs.appendFileSync(logOf(dataDir), JSON.stringify({ at: new Date().toISOString(), hash: ethers.keccak256(raw), nonce: tx.nonce }) + '\n', { mode: 0o600 }); } catch (_) { /* the log never blocks a trade */ }
+     return { raw };
+   };
+-  const server = net.createServer((c) => {
++  const server = _net.createServer((c) => {
+     let buf = '';
+     c.setTimeout(10000, () => c.destroy());
+     c.on('error', () => {});
+@@ -87,15 +202,27 @@
+     });
+   });
+   const old = process.umask(0o177); // the socket is created 600
+-  const ready = new Promise((res, rej) => { server.once('error', rej); server.listen(sock, () => { process.umask(old); try { fs.chmodSync(sock, 0o600); } catch (_) {} res(); }); });
+-  function close() { try { server.close(); } catch (_) {} try { fs.unlinkSync(sock); } catch (_) {} }
++  const ready = new Promise((res, rej) => {
++    server.once('error', (e) => { process.umask(old); rej(new Error(listenWhy(e, sock))); });
++    try { server.listen(sock, () => { process.umask(old); try { fs.chmodSync(sock, 0o600); } catch (_) {} res(); }); } catch (e) { process.umask(old); rej(new Error(listenWhy(e, sock))); }
++  });
++  function close() { try { server.close(); } catch (_) {} try { if (fs.lstatSync(sock).isSocket()) fs.unlinkSync(sock); } catch (_) {} }
+   return { ready, close, address: wallet.address, sock };
+ }
+ 
+-/** one request to the agent; throws LOCKED when it is not running */
++/** one request to the agent; throws LOCKED when it is not running, and refuses to go through an unsafe folder */
+ function call(dataDir, req, timeoutMs = 5000) {
++  const plan = sockPlan(dataDir);
++  if (plan.why) return Promise.reject(new Error(plan.why));
++  const unsafe = checkDir(plan.dir);
++  if (unsafe === 'ENOENT') return Promise.reject(new Error(LOCKED));
++  if (unsafe) return Promise.reject(new Error('refusing to talk to the key agent: ' + unsafe));
++  return rawCall(plan.sock, req, timeoutMs);
++}
++
++function rawCall(sock, req, timeoutMs) {
+   return new Promise((resolve, reject) => {
+-    const c = net.createConnection(sockOf(dataDir)); let buf = ''; let done = false;
++    const c = net.createConnection(sock); let buf = ''; let done = false;
+     const fin = (f, v) => { if (done) return; done = true; clearTimeout(t); c.destroy(); f(v); };
+     const t = setTimeout(() => fin(reject, new Error('the key agent did not answer within ' + timeoutMs / 1000 + ' s')), timeoutMs);
+     c.on('connect', () => c.write(JSON.stringify(req) + '\n'));
+@@ -153,6 +280,8 @@
+   for await (const chunk of process.stdin) { pass += chunk; if (pass.includes('\n')) break; }
+   pass = pass.split('\n')[0];
+   try {
++    const cant = preflight(dataDir); if (cant) { say('ERR ' + cant); process.exit(1); }
++    await retireOld(dataDir);
+     if (await status(dataDir)) { say('ERR a key agent is already running here (chronos executor status)'); process.exit(1); }
+     const KS = require('./keystore.cjs');
+     let wallet; try { wallet = await KS.unlockKey(dataDir, 'executor', pass); } catch (_) { say('ERR that passphrase does not open the executor keystore'); process.exit(1); }
+@@ -169,4 +298,4 @@
+ 
+ if (require.main === module && process.argv[2] === 'serve') main(process.argv[3], process.argv[4], process.argv[5]);
+ 
+-module.exports = { serve, call, status, start, refuse, executeSelectors, AgentSigner, sockOf, logOf, LOCKED, DEFAULT_MAX_TX_WEI, DEFAULT_MAX_GAS, MAX_PER_MIN };
++module.exports = { serve, call, status, start, refuse, executeSelectors, AgentSigner, sockOf, sockPlan, checkDir, preflight, blocked, listenWhy, retireOld, SOCK_MAX, logOf, LOCKED, DEFAULT_MAX_TX_WEI, DEFAULT_MAX_GAS, MAX_PER_MIN };
+--- a/docs/OPERATIONS.md
++++ b/docs/OPERATIONS.md
+@@ -74,6 +74,19 @@
+    resumes it. Engine restarts never lock it.
+ 4. `chronos executor lock` stops it at any time (for example once the Cloud KMS executor is live).
+ 
++Where the key agent listens (2.9.19): on a socket in a private folder, `~/.chronos/agent/a-<12 hex>.sock` (the hex
++names your data folder, so each Chronos install has its own). On Termux that is
++`/data/data/com.termux/files/home/.chronos/agent/a-….sock`, 67 bytes. It used to be `data/keystore/agent.sock`, but a
++socket path may be at most 107 bytes on Linux and Android (103 on macOS), and a deep workspace went over that
++(`listen EINVAL`). If your home folder is too deep, the agent uses `chronos-agent-<uid>` in your temporary folder, then
++in `$PREFIX/tmp`; Termux empties `$PREFIX/tmp` whenever the app restarts (the agent is locked by then anyway, and the
++folder is made again at the next unlock). The folder must be yours and mode 700, and the folder above it must not be
++writable by others (unless it has the sticky bit, like /tmp); otherwise unlock refuses before it asks for the
++passphrase, and the engine refuses to talk through it. Unlock (and lock) also retires the old socket: an old agent
++still answering there is asked to stop, a dead socket is removed, and any other file there is moved to the
++`quarantine` folder next to `chronos-console`, never deleted. `chronos executor status` says why the agent cannot run
++when something is in the way.
++
+ ## Hearing what Chronos does (2.9.17)
+ 
+ `chronos narrate` reads the engine's live commentary aloud. Once on the phone: install the Termux:API app (F-Droid,
+@@ -189,6 +202,17 @@
+ | log: `burst: every node is cooling down` | every node in the burst hit its limit at once | nothing to do: the next scan starts when the first node is back; add a node (`chronos set ARB_RPC_URL_2`) for more room |
+ | log: `burst mode: no node can join it` | every node may bill per request, or you have one node | add a free node, or `chronos set CHRONOS_BURST_NODES all` if you accept per-request billing |
+ | `executor key is locked (the key agent is not running on this phone)` | the phone restarted, or `chronos executor lock` | `chronos executor unlock` |
++| `listen EINVAL: invalid argument …/data/keystore/agent.sock` (chronos executor unlock, 2.9.18 and older) | the socket path was over the 107-byte limit for a unix socket (109 bytes in a deep Termux workspace) | update to 2.9.19 or newer: the socket moves to `~/.chronos/agent` (67 bytes on Termux); then `chronos executor unlock` |
++| `the key agent cannot run here: its socket path would be N bytes` | your home folder and temporary folder are both too deep for a socket | point TMPDIR at a short folder you own: `mkdir -p ~/t && chmod 700 ~/t && export TMPDIR=~/t`, then `chronos executor unlock` |
++| `the key agent folder … can be opened by other users` | `~/.chronos/agent` (or the temporary-folder fallback) is not mode 700 | `chmod 700 ~/.chronos/agent`, then `chronos executor unlock` |
++| `the key agent folder … is a symbolic link, refused` | something replaced the agent folder with a link | move it aside (`mv ~/.chronos/agent ~/.chronos/agent.moved`, check what it points to), then `chronos executor unlock` |
++| `the key agent folder … belongs to another user` | the folder (often the `/tmp` fallback) was made by someone else | move it aside, or point TMPDIR at a short folder you own, then `chronos executor unlock` |
++| `… can be written by other users (mode …), so someone else could swap the key agent folder` | the folder above the agent folder (usually `~/.chronos`) is writable by others | `chmod go-w ~/.chronos`, then `chronos executor unlock` |
++| `refusing to talk to the key agent: …` | the engine found the agent folder unsafe (see the rows above) | fix the folder as its message says, then `chronos executor lock` and `chronos executor unlock` |
++| `another program holds the key agent socket` | something else is listening on the agent's socket | `chronos executor lock`, then `chronos executor unlock`; if it stays, find which program it is before removing anything |
++| `the key agent may not create its socket in … (permission denied)` | the agent folder is not writable by you | `chmod 700` that folder (it must be yours), or point TMPDIR at a folder you own |
++| `moved …/keystore/agent.sock (not a socket) to …/quarantine/…` | a file that was not a socket sat where 2.9.18 kept the agent socket | nothing was deleted: look at the file in `quarantine` and keep or remove it yourself |
++| `refused by the key agent: no max fee per gas` | a transaction without a max fee reached the agent (the gas cap cannot be checked) | nothing was signed; Chronos sets the fee on every trade, so if this repeats run `chronos assist` and `chronos update` |
+ | `refused by the key agent: …` | something asked the phone key to sign a non-trade (or over the gas cap) | nothing was signed; if it is a real trade over the cap, raise `CHRONOS_AGENT_MAX_TX_ETH`, then lock and unlock |
+ | `the executor keystore here is 0x… but CHRONOS_EXECUTOR_ADDRESS is 0x…` | the key you imported is for another account | `chronos executor import` with the key for your executor, or set the address to the imported one and make it an operator (`chronos deploy`) |
+ | `the agent was unlocked for contract 0x…, yours is now 0x…` | you deployed a new contract after unlocking | `chronos executor lock`, then `chronos executor unlock` |
+--- a/docs/SECURITY.md
++++ b/docs/SECURITY.md
+@@ -22,7 +22,7 @@
+ | Key | Held by | Used for | Never |
+ | --- | --- | --- | --- |
+ | Executor signing key | Google Cloud KMS (HSM, secp256k1) | signing LIVE sends | exported, written to disk, or seen by Chronos |
+-| Executor key on your phone (2.9.11, instead of KMS) | encrypted keystore `data/keystore/executor.json` (600); in memory only inside the key agent after `chronos executor unlock` | signing trades: chain 42161, to your contract, `execute()` only, no ETH, ≤ 0.05 ETH worst-case gas, ≤ 30/min | in plaintext, in `.env`, in chat, in the settings bundle, in the engine's memory, or used for anything but a trade; never your owner key |
++| Executor key on your phone (2.9.11, instead of KMS) | encrypted keystore `data/keystore/executor.json` (600); in memory only inside the key agent after `chronos executor unlock`; the agent answers only on a socket (600) in `~/.chronos/agent` (yours, 700; a too-deep home falls back to `chronos-agent-<uid>` in TMPDIR or `$PREFIX/tmp`), refused if that folder is a link, another user's, or open to others | signing trades: chain 42161, to your contract, `execute()` only, no ETH, ≤ 0.05 ETH worst-case gas, ≤ 30/min | in plaintext, in `.env`, in chat, in the settings bundle, in the engine's memory, or used for anything but a trade; never your owner key |
+ | Owner key | your wallet; optionally your `.env` | deploy, contract setup, payout (after YES) | written by Chronos, logged, or sent anywhere |
+ | RPC and websocket urls | `.env` (mode 600) | reading the chain | logged, synced, packaged or shown |
+ | Device key (Ed25519) | `~/.chronos/device.key` (mode 600) | signing portal requests | shared between devices |
