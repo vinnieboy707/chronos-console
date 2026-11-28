@@ -28,10 +28,16 @@ test('every command in the help has a handler, and every handler is in the help 
   for (const a of Object.keys(ALIASES)) assert.ok(cases.includes(a), `alias ${a} no longer exists: remove it from ALIASES`);
 });
 
+// .env backups are a documented feature, not debris: lib/envfile.cjs keeps the last 5 next to the .env
+// (0600) and tui/setup.cjs shows them on the review screen with the undo recipe ("copy a .env.bak-… file
+// back over .env"). The guard below exempts exactly that pattern — anything else stray still fails.
+// The `-mmm` suffix is millisecond resolution (same-second saves used to share one backup name,
+// destroying the earlier restore point); bare `…-HHMMSS` names predate it and are grandfathered.
+const ENV_BACKUP = /^\.env\.bak-\d{8}-\d{6}(-\d{3})?(-\d+)?$/;
 test('every script and top-level file is used by the code or the docs; every code file ships sealed', () => {
   const corpus = [...ls('lib', /\.cjs$/), ...ls('tui', /\.cjs$/), ...ls('bin', /\.cjs$/), ...ls('docs', /\.md$/), 'README.md', 'go.sh', 'install.sh', ...ls('cloud', /\.sh$/)].map(read).join('\n');
   const top = fs.readdirSync(ROOT).filter((f) => !['node_modules', 'data', 'test', 'vendor', 'package-lock.json', 'SEAL.json'].includes(f) && !fs.statSync(path.join(ROOT, f)).isDirectory());
-  assert.deepStrictEqual(top.filter((f) => !['package.json', 'CHANGELOG.md', 'README.md'].includes(f) && !corpus.includes(f)), [], 'top-level files nothing uses');
+  assert.deepStrictEqual(top.filter((f) => !['package.json', 'CHANGELOG.md', 'README.md'].includes(f) && !ENV_BACKUP.test(f) && !corpus.includes(f)), [], 'top-level files nothing uses');
   for (const s of ls('cloud', /\.sh$/)) assert.ok(corpus.replace(read(s), '').includes(path.basename(s)), `${s} is never mentioned`);
   const sealed = new Set(require('../lib/integrity.cjs').codeFiles());
   const code = [...ls('lib', /\.cjs$/), ...ls('tui', /\.cjs$/), ...ls('bin', /\.cjs$/), ...ls('.', /\.(cjs|sh)$/), ...ls('cloud', /\.sh$/)].map((f) => f.replace(/^\.\//, ''));
@@ -53,6 +59,19 @@ test('workflows have no dead ends: every resolver action is carried out, every r
   assert.deepStrictEqual(Object.keys(RC.CHECKS).filter((c) => !paired.has(c)), [], 'real checks no stand-in points to');
 });
 
+test('.env backups stay wiring-clean: exact timestamp pattern, last 5 kept, nothing else left beside the .env', () => {
+  const os = require('os');
+  const E = require('../lib/envfile.cjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'envbak-'));
+  const file = path.join(dir, '.env');
+  for (let i = 0; i < 7; i++) { const doc = E.load(file); E.set(doc, 'K', String(i)); E.save(doc); }
+  const names = fs.readdirSync(dir);
+  const baks = names.filter((f) => f.startsWith('.env.bak-'));
+  assert.strictEqual(baks.length, 5, 'pruned to the last 5');
+  for (const b of baks) assert.ok(ENV_BACKUP.test(b), `${b} matches the exempt pattern`);
+  assert.deepStrictEqual(names.filter((f) => f !== '.env' && !baks.includes(f)), [], 'no other debris');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 test('every code file parses (a broken file fails here in seconds, before anything slower runs)', () => {
   const vm = require('vm'); const bad = [];
   for (const d of ['lib', 'tui', 'bin', 'test', '.']) for (const f of fs.readdirSync(path.join(ROOT, d)).filter((x) => x.endsWith('.cjs'))) {

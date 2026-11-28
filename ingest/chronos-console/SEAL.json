@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-28T03:30:40.764Z",
+  "sealedAt": "2026-11-28T03:52:40.648Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "4d0480c36fdecd90f7d3aeea7ecd64b3aa37e79ac72f753715b4538209e4a27e",
@@ -47,7 +47,7 @@
     "lib/drivepull.cjs": "b0e22500a5062494041a5729901d75402691f292e7051e69d9aef90068de166d",
     "lib/emailreport.cjs": "becaf1d971b15a8b2cf382bed3abe7f051d84a87ee8bf6b8451b8b102d0ca852",
     "lib/engine.cjs": "805fb9af94173fd421681f70fa455a267516f26c26b7dde9d0dd096e5addca4a",
-    "lib/envfile.cjs": "475f89be0b956ad7ae10c503317b9a9365e27ba945c7c9eb9021315471d0a3bc",
+    "lib/envfile.cjs": "82246f7c09c92b6a85c0ffdc91a1b5016cbb8e8e1715b60104070f46638e5cbc",
     "lib/envkeys.cjs": "67918335eab90994617cd40c07fff5f2023b894df782ba3be391aa95e1c8bc0a",
     "lib/etherscan.cjs": "732de319b3b4797d7e76591a205e05c8af58646ed69e76f33babfd230a55bf23",
     "lib/execpolicy.cjs": "29795f74382bebf4c612649be024ae771629518ba5c3a446b2bfb3a7e155f093",
@@ -166,6 +166,9 @@
   },
   "shipped": [
     ".env",
+    ".env.bak-20261128-033204",
+    ".env.bak-20261128-033443",
+    ".env.bak-20261128-033751",
     ".env.scanner.example",
     "CHANGELOG.md",
     "README.md",

@@ -36,14 +36,20 @@ function set(doc, key, value) {
 }
 function unset(doc, key) { doc.lines = doc.lines.filter((l) => { const m = l.match(LINE); return !(m && m[1] === key); }); }
 
-function stamp() { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }
+// Millisecond resolution: two saves in the same second used to share one backup name, so the second
+// destroyed the first restore point (rapid automated sets hit this every time). All readers match the
+// `.env.bak-` prefix, so the extra `-mmm` breaks nothing.
+function stamp() { const d = new Date(); const p = (n, l = 2) => String(n).padStart(l, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${p(d.getMilliseconds(), 3)}`; }
 
 function save(doc) {
   const dir = path.dirname(doc.file);
   fs.mkdirSync(dir, { recursive: true });
   let backup = null;
   if (fs.existsSync(doc.file)) {
-    backup = `${doc.file}.bak-${stamp()}`;
+    // Unique per save: rapid automated saves (e.g. one per injected key) can share a millisecond,
+    // and reusing a name would destroy the earlier restore point. Counter suffix on collision only.
+    const s = stamp(); backup = `${doc.file}.bak-${s}`;
+    for (let n = 2; fs.existsSync(backup); n++) backup = `${doc.file}.bak-${s}-${n}`;
     fs.copyFileSync(doc.file, backup); fs.chmodSync(backup, 0o600);
     const base = path.basename(doc.file) + '.bak-';
     const olds = fs.readdirSync(dir).filter((f) => f.startsWith(base)).sort();
