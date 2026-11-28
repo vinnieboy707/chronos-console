@@ -218,3 +218,16 @@ nothing to add, just do not set them to off.
 - Gap found: no Alchemy entry in the pacer (fell through to 120 ms default ≈
   8.3/s — over budget for getLogs-heavy loads). Fixed: 250 ms gap + Arbitrum
   preference comment. Pacer tests pass, docs current, resealed + verified.
+
+## Pacer wired into scan path 2026-11-28
+
+- Re-probe live: alchemy ok (97 ms), etherscan ok (136 ms), supabase ok
+  (reports table present). bykaranteli refused (needs free key, Tier-3);
+  5 no-key all Tier-2/3; gmail/github/uniswap tool-only OAuth.
+- Gap found by audit: scan RPC (ethers batches) never touched ApiPacer.
+  Fixed: `meter()` in lib/chain.cjs paces every RPC post via `cfg.pacer`;
+  scan.cjs attaches the shared pacer. Burst/fan mode intentionally unpaced
+  (reactive cooldown design). Two new tests (gap honored 304 ms/2 sends;
+  no-pacer path instant). Docs regen, resealed + verified.
+- Proof scan block 528144262: 2184 quotes, 0 failed, 12.6 s (pacing visible),
+  approved 0, nothing sent. Gas 0.02 gwei.

@@ -180,3 +180,26 @@ test('quote-only Algebra venue: priced for indicators, never ranked or approved'
   assert.ok(ex.some((r) => r.venues.includes('alg_stub:pool') && /venue not executable: alg_stub/.test(r.excluded || '')), 'the Algebra cycle stays visible as evidence, excluded for the venue being quote-only: ' + JSON.stringify(ex));
   assert.strictEqual(res.indicators.bestEdges.length, 0, 'nothing executable and profitable: no ranked edge');
 });
+
+test('meter() paces RPC posts through a shared ApiPacer (Alchemy gap honored)', async () => {
+  const { ApiPacer } = require('../lib/apipace.cjs');
+  const seen = [];
+  const fake = { _send: async (p) => { seen.push(Date.now()); return { r: p }; } };
+  const pacer = new ApiPacer({ gaps: { 'example.com': 250 } });
+  C.meter(fake, 'https://example.com/rpc', () => undefined, { pacer });
+  await fake._send({ method: 'eth_chainId' });
+  await fake._send({ method: 'eth_chainId' });
+  assert.equal(seen.length, 2);
+  assert.ok(seen[1] - seen[0] >= 200, `second post waited the host gap (delta ${seen[1] - seen[0]} ms)`);
+  assert.deepEqual(fake.meter.calls, 2);
+});
+
+test('meter() without a pacer sends immediately (mocks and burst mode unaffected)', async () => {
+  let n = 0;
+  const fake = { _send: async () => { n++; return {}; } };
+  C.meter(fake, 'https://example.com/rpc', () => undefined);
+  const t0 = Date.now();
+  await fake._send({}); await fake._send({});
+  assert.equal(n, 2);
+  assert.ok(Date.now() - t0 < 200, 'no artificial wait without a pacer');
+});

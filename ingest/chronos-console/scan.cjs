@@ -11,6 +11,8 @@ const fmt = (n, d = 2) => (n === null || n === undefined ? 'n/a' : Number(n).toF
 
 (async () => {
   const cfg = loadConfig(require('./lib/live.cjs').findEnvFile());
+  // the scan's RPC posts honor the shared API pacer (Alchemy 250 ms gap), so a burst never spends quota
+  cfg.pacer = new (require('./lib/apipace.cjs').ApiPacer)({ get: cfg.envGet });
   if (cfg.problems.length) {
     console.error('FAIL-CLOSED: fix these in .env (see .env.scanner.example):\n - ' + cfg.problems.join('\n - '));
     process.exit(2);

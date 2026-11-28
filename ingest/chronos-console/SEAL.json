@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-27T23:59:37.280Z",
+  "sealedAt": "2026-11-28T00:04:44.970Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "0a3280b4b51503821b55dd27718eb1667f40822f064938cabd5aec96e8b8b337",
@@ -31,7 +31,7 @@
     "lib/blockscout.cjs": "8bd0dc169492bc4559dca35f8ad80f29af7915f7155805fddbee450ac40d05e6",
     "lib/capabilities.cjs": "3a78fcfd18b915ec4c1a750a22b6aba1de32017fc0e059fbf4f92e0e363c7df4",
     "lib/catalog.cjs": "7e6342c3cb4aae87b2783bd82daf92b47c3285076927720243f5b63efccefd0c",
-    "lib/chain.cjs": "3e808d62205111c901a2ca3ecaaf2f4dd76dbf18470983969ab20918e5e28ff4",
+    "lib/chain.cjs": "f36e510ae62d2aa11142a7011eb98fdce80f0744b2b2f5ee998700d688f89fec",
     "lib/chainsignals.cjs": "0e7769b4320d3d457fbb3b33ea933f9265ba21878d69e99f775107dd2518239f",
     "lib/cloudpack.cjs": "96b3993ea34aa6051d118203b747a6b07cdd09aeb18d9e741b4fdd47c1b8d33e",
     "lib/company.cjs": "0ec5849730048b54b16f8a3f08f6fed4438f684dccfc096831e4830e0176b99b",
@@ -120,7 +120,7 @@
     "package-lock.json": "de8a3ae2b105a7e3a79b6f3554d6d53aa790ae1fed45157faf72df6eeeef2ce2",
     "package.json": "4aa060562a94aa782b23f3165c3e1584fadffc3e07e9d815e6563d6591b926d9",
     "registry_audit.cjs": "1f587cec07a5f7d0ff06d69866b8c430b4a08b054e7b23121223a0c74f831fbf",
-    "scan.cjs": "5d29897680865ca05c7eb1a03ff4c4632f02cd4ca4e822c49d3d41dc1977cfcb",
+    "scan.cjs": "0fdfebe1ae77dd35e5bff4133461d233aca5620b9b8c06268b7f4bb047c3a5f3",
     "server/DEPLOYED.json": "31db65ad7a54805268fb6bdf73bb56d8e0a39699511a9e96e82ddbfce3d1dea7",
     "server/functions/alerts/auth.ts": "355824be35cdb998e7d91d14abc12538ed441676a3fecb4d3f502e17b8f43f85",
     "server/functions/alerts/index.ts": "8f3f641723f4d22f2557014880b0289c010efba9ebe0318da285b6afcb8ec8fe",

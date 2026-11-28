@@ -79,14 +79,16 @@ async function retry(fn, tries = 3) {
  * Count what a node really bills: HTTP posts (SwiftNodes bills one per post, a JSON-RPC batch included), calls, and
  * Infura credits by method. provider.meter = { posts, calls, credits } (read before/after a scan for its usage).
  */
-function meter(provider, url, get) {
+function meter(provider, url, get, opts = {}) {
   const PR = require('./providers.cjs'); const id = PR.identify(url).id; const cost = PR.P.infura.cost;
   const m = provider.meter = { posts: 0, calls: 0, credits: 0 };
+  const pacer = opts.pacer || null; // shared ApiPacer: every RPC post waits its host's gap (Alchemy 250 ms)
   const send = provider._send.bind(provider);
   provider._send = async (payload) => {
     const list = Array.isArray(payload) ? payload : [payload];
     m.posts++; m.calls += list.length;
     if (id === 'infura') for (const p of list) m.credits += cost[p.method] || (/^trace_/.test(p.method) ? cost.trace : 80);
+    if (pacer) await pacer.pace(String(url));
     return send(payload);
   };
   return provider;
@@ -95,7 +97,7 @@ function meter(provider, url, get) {
 async function connect(cfg) {
   // the plan's JSON-RPC batch cap (SwiftNodes free: 20 calls; ethers batches up to 100 by default)
   const provider = new ethers.JsonRpcProvider(cfg.rpcUrl, 42161, { staticNetwork: ethers.Network.from(42161), ...(cfg.rpcBatchMax ? { batchMaxCount: cfg.rpcBatchMax } : {}) });
-  meter(provider, cfg.rpcUrl, cfg.envGet);
+  meter(provider, cfg.rpcUrl, cfg.envGet, { pacer: cfg.pacer });
   const cid = BigInt(await retry(() => provider.send('eth_chainId', [])));
   if (cid !== 42161n) throw new Error(`RPC reports chain ${cid}, not Arbitrum One (42161). Refusing to continue.`);
   return provider;
