@@ -26,7 +26,7 @@ Version **2.9.21**.
 ## Suite
 
 <!-- GENERATED:tests -->
-**329 tests in 66 files; 269 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**333 tests in 67 files; 269 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ Version **2.9.21**.
 | `test/success.test.cjs` | 4 | Building on success: real wins are noticed and told (first route above the floor, closest-ever route, shadow wins, |
 | `test/mirror.test.cjs` | 3 | Every failure mirrored: a failed route's opposite direction (quoted in the same scan) is paired with it; a mirror |
 | `test/indicators.test.cjs` | 6 | The 100 indicators: exactly 50 success and 50 failure, each measured from a real source or null (never a stand-in |
-| `test/keys.test.cjs` | 5 | chronos keys: every wallet address and key in one sitting, in order; what is already on this device imported first |
+| `test/keys.test.cjs` | 6 | chronos keys: every wallet address and key in one sitting, in order; what is already on this device imported first |
 | `test/keystore.test.cjs` | 6 | Persistence without plaintext: the owner key kept in the standard Ethereum keystore (scrypt + AES, unlocked by your |
 | `test/keyagent.test.cjs` | 6 | Your executor key on this phone (2.9.11): the encrypted keystore, the key agent (a real detached process started |
 | `test/emailreport.test.cjs` | 3 | The daily report email (2.9.12): steps left from today to $100,000, the road with who acts, the profit ladder with |
@@ -69,6 +69,7 @@ Version **2.9.21**.
 | `test/chainsignals.test.cjs` | 1 | Chain signals: groups, verdicts and the route prior, checked on two real Arbitrum One transactions of one competitor |
 | `test/relay.test.cjs` | 2 | The price-move relay: the publisher batches moved pools into pool_moves rows (at most every 2 s, 500 pools a row), |
 | `test/settingswatch.test.cjs` | 2 | The synced workspace: a .env changed on another device is applied once, after it settles; identical rewrites and |
+| `test/session.test.cjs` | 2 | chronos session: the every-session hygiene pass is read-only and reports seal, docs, env and tree. |
 | `test/roles.test.cjs` | 3 | Device roles: the primary works, standbys back it up, exactly one device sends, a silent primary is replaced by |
 | `test/spend.test.cjs` | 4 |  |
 | `test/watchdog.test.cjs` | 4 |  |
@@ -82,7 +83,7 @@ Version **2.9.21**.
 | `test/resolver.test.cjs` | 9 | Incident resolver: researched resolutions in order, each verified, never repeated; the AI agent may only pick |
 | `test/company.test.cjs` | 13 | The company: departments report from real state; the VP runs experiments toward profit one at a time, verifies each |
 | `test/batch.test.cjs` | 2 | Batching + block pinning against a local chain. Proves: one scan = one block, batched requests return exactly what |
-| `test/apipace.test.cjs` | 3 | ApiPacer: compress + batch + offset. No network: fake clock. |
+| `test/apipace.test.cjs` | 4 | ApiPacer: compress + batch + offset. No network: fake clock. |
 | `test/allowwatch.test.cjs` | 0 | lib/allowwatch.cjs: the Dromos diff — pure logic, no chain (the chain read-back is proven by the live check). |
 | `test/foresight.test.cjs` | 0 | Foresight enforcement: 10 steps, truth, ease, pre-resolve, fastest-safe. |
 | `test/realized.test.cjs` | 3 | Realized profit is read from receipts of YOUR contract (the real Drive ChronosFlashArb bytecode is used here). |

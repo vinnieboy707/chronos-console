@@ -70,3 +70,19 @@ test('a node you already have counts, and the websocket comes from whichever nod
   assert.ok(!r.runs.includes('set ARB_RPC_URL'), 'not asked again: ARBITRUM_RPC_URL is a node'); assert.match(r.out.join('\n'), /node already set \(ARBITRUM_RPC_URL\)/);
   assert.strictEqual(r.e.ARBITRUM_WSS_URL, 'wss://arb-mainnet.g.alchemy.com/v2/k2', 'derived from the Alchemy node, not the public one');
 });
+
+test('inject saves shell keys the .env lacks, keeps what is set, rejects failures, never a private key', async () => {
+  const store = { ARB_RPC_URL: 'https://arb1.arbitrum.io/rpc' }; const out = [];
+  const code = await K.injectFromEnv({
+    get: (k) => ({ FIRECRAWL_API_KEY: 'fc-test-key-123', OPENROUTER_API_KEY: 'bad', NEW_SECRET_X: 'zzz' }[k]),
+    has: (k) => k in store, save: (k, v) => { store[k] = v; },
+    test: async (k, v) => (k === 'FIRECRAWL_API_KEY' ? { ok: true, level: 'format', msg: 'format' } : { ok: false, msg: 'rejected' }),
+    log: (s) => out.push(s),
+  });
+  assert.strictEqual(code, 1, 'a failed key means exit 1');
+  assert.strictEqual(store.FIRECRAWL_API_KEY, 'fc-test-key-123');
+  assert.ok(!('OPENROUTER_API_KEY' in store), 'a key that fails its test is not saved');
+  assert.ok(!('NEW_SECRET_X' in store), 'unknown names are ignored');
+  assert.ok(out.join('\n').includes('1 saved'), 'counts only, values never printed');
+  assert.ok(!out.join('\n').includes('fc-test-key-123'));
+});

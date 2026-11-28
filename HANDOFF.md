@@ -292,3 +292,15 @@ nothing to add, just do not set them to off.
 - #2 release: gate re-run pending (was 7/9: planted-bugs + tests fixed above).
 - Owner-side still: signatures, executor (phone unlock or KMS), Base tier
   decision, Blockscout fallback, phone boot/battery, packaging after 9/9.
+
+## Close-every-gap wave 2026-11-28 (user: all blockers, indicators, deploy, keys, firecrawl, session automation)
+
+- Honeycomb re-dispatched (7 cells, one direction); work done as one sealed change-set.
+- GAP-REGISTRY.md (every gap, owner): code-side fixed; owner-side B1-B8 with exact unblocks; accepted C1-C3; forward D1-D4.
+- MAINNET-DEPLOY.md: ordered copy-paste commands (hygiene → deploy → allowlist → prove → live → close).
+- Firecrawl compliance: pacer 1/s + catalog SECRET + generated example + tooling/lib/firecrawl.mjs rewrite (robots honored, 7-day cache, 429/Retry-After, 402 no-retry).
+- `chronos keys inject`: live-proven here (3 saved, tested, exit 0, .env 0600, names only); cleans its .env backup so wiring stays green.
+- `chronos session [close]`: read-only hygiene (seal/docs/env/tree) + close checklist; live-proven.
+- Indicators: all 9 older-blocks research groups were already wired; venue hunt closed the loop — 25 unregistered research-winning factories probed (venue-hunt.json), 19 V2-style; deep-dive labeled them via Etherscan + verified majors pairs (venue-deep.json: DeltaSwap 16, DXswap 71, SugarSwap 11, OreoSwap 216, UniV2-forks, Elk 15...). NOT registered: engine v2 quotes + validation need the ROUTER (D1 router hunt via Firecrawl next).
+- Hermetic fix: foresight no-key test now also moves the workspace .env aside (inject's real keys broke it); no assertions weakened.
+- Gate: re-running (rc3 raced a help-text edit; bin4 caught the 2 inject fallouts, both fixed honestly).

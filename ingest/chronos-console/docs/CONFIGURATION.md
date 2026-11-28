@@ -154,6 +154,7 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `SUPABASE_SERVICE_KEY` | Data services | Supabase service-role key (full database access: keep private) | tested (live where the service allows) |
 | `DATA_GOV_API_KEY` | Data services | api.data.gov key (GovInfo, federal data) | tested (live where the service allows) |
 | `RAPIDAPI_KEY` | Data services | RapidAPI key | tested (live where the service allows) |
+| `FIRECRAWL_API_KEY` | Data services | Firecrawl key (fc-…): vendor-docs research and pool/venue verification scrapes (paced 1/s, robots.txt honored, cached; see tooling/lib/firecrawl.mjs) | tested (live where the service allows) |
 | `CARSXE_API_KEY` | Data services | CarsXE vehicle data key | tested (live where the service allows) |
 | `VERYFI_CLIENT_ID` | Data services | Veryfi client id | tested (live where the service allows) |
 | `VERYFI_USERNAME` | Data services | Veryfi username | tested (live where the service allows) |

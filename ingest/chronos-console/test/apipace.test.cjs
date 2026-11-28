@@ -13,6 +13,15 @@ test('per-host gaps stagger bursts: second call waits', async () => {
   assert.ok(w >= 300 && w <= 600, `expected ~350ms gap, got ${w}`);
 });
 
+test('credit-metered scrape API is paced sparse (firecrawl 1/s)', async () => {
+  let t = 1500000;
+  const p = new ApiPacer({ get: () => undefined, now: () => t });
+  assert.equal(p.waitMs('https://api.firecrawl.dev/v1/scrape', 'a'), 0);
+  await p.pace('https://api.firecrawl.dev/v1/scrape', 'a');
+  const w = p.waitMs('https://api.firecrawl.dev/v1/scrape', 'b');
+  assert.ok(w >= 900 && w <= 1600, `expected ~1000ms gap, got ${w}`);
+});
+
 test('429 puts the host into cooldown; other hosts unaffected', async () => {
   let t = 2000000;
   const p = new ApiPacer({ get: () => undefined, now: () => t });

@@ -5,7 +5,7 @@
 // - compress: identical GETs within `cacheMs` share one response (dedupe).
 // - batch: calls are queued and flushed together (Supabase/sync rows, token-list pages).
 // - offset: per-host minimum gap + deterministic jitter stagger parallel callers, so
-//   Etherscan (3/s), Blockscout (5/s), OpenRouter and Supabase never see a burst.
+//   Etherscan (3/s), Blockscout (5/s), OpenRouter, Firecrawl and Supabase never see a burst.
 // - backoff: HTTP 429 / Retry-After / limit errors cool that host down; callers await
 //   the same cooldown instead of retrying hot.
 //
@@ -16,6 +16,7 @@ const DEFAULT_GAPS = {
   'api.blockscout.com': 220,    // free tier 5 req/s (+ margin)
   'arbitrum.blockscout.com': 220,
   'openrouter.ai': 1000,        // advisory only: keep LLM calls sparse
+  'api.firecrawl.dev': 1000,    // credit-metered scrape API: keep sparse; robots.txt + cache enforced in tooling/lib/firecrawl.mjs
   'supabase.co': 120,           // ingest is batched anyway; gap stops bursts
   DEFAULT: 120,
 };

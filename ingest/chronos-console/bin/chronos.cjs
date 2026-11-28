@@ -27,6 +27,7 @@ const HELP = `
   chronos keys          every wallet address and key in one sitting, in order (websocket derived from your node when it can be)
   chronos keys export   seal every setting and your owner keystore into chronos-keys.enc (passphrase) for another device
   chronos keys import   restore them on a new phone or computer from chronos-keys.enc
+  chronos keys inject   save every key already in this shell (Settings → Secrets) into the .env, tested, values never shown
   chronos owner save    keep your owner private key encrypted here: deploy and payouts then ask only its passphrase
   chronos progress      the road to cash: each milestone, verified from the chain, receipts and your checks
   chronos executor      save the HSM executor your cloud engine offered (address + KMS key name; nothing to copy)
@@ -44,6 +45,7 @@ const HELP = `
   chronos gas 0xTX…     measured gas from your real transactions
   chronos connections   probe every connection and integration live (read-only; names only)
   chronos watch-allow   read-only diff: what your contract allows vs what executable venues need (exit 1 while anything is missing)
+  chronos session [close]  every-session hygiene: seal, docs, env names, tree (close: the session-close checklist); read-only
   chronos doctor        check settings, policies, nodes and services
   chronos assist [Q]    help agent: finds every problem, says what is fixed automatically and what needs you; answers Q (--fix: run the safe fixes, each verified)
   chronos test          run the test suite
@@ -80,7 +82,7 @@ const HELP = `
         console.log('The tests need the test tools (ganache, solc: about 100 MB, not installed on purpose).\nRun:  chronos unlock && npm ci && chronos test && chronos seal --yes');
         process.exit(2);
       }
-      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', '--test-timeout=600000', 'test/wiring.test.cjs', 'test/engine.test.cjs', 'test/chain.test.cjs', 'test/realcheck.test.cjs', 'test/v2engine.test.cjs', 'test/mainnet.test.cjs', 'test/autoupdate.test.cjs', 'test/phone.test.cjs', 'test/envkeys.test.cjs', 'test/server.test.cjs', 'test/visuals.test.cjs', 'test/alerts.test.cjs', 'test/handoff.test.cjs', 'test/handoffreport.test.cjs', 'test/insights.test.cjs', 'test/milestones.test.cjs', 'test/success.test.cjs', 'test/mirror.test.cjs', 'test/indicators.test.cjs', 'test/keys.test.cjs', 'test/keystore.test.cjs', 'test/keyagent.test.cjs', 'test/emailreport.test.cjs', 'test/drivepull.test.cjs', 'test/dataapis.test.cjs', 'test/witness.test.cjs', 'test/narrate.test.cjs', 'test/liquidations.test.cjs', 'test/tune.test.cjs', 'test/fan.test.cjs', 'test/providers.test.cjs', 'test/vpaudit.test.cjs', 'test/vpbrain.test.cjs', 'test/team.test.cjs', 'test/tempo.test.cjs', 'test/gas.test.cjs', 'test/chainsignals.test.cjs', 'test/relay.test.cjs', 'test/settingswatch.test.cjs', 'test/roles.test.cjs', 'test/spend.test.cjs', 'test/watchdog.test.cjs', 'test/walletbridge.test.cjs', 'test/releasegate.test.cjs', 'test/cycles.test.cjs', 'test/blockfeed.test.cjs', 'test/research.test.cjs', 'test/docs.test.cjs', 'test/assist.test.cjs', 'test/resolver.test.cjs', 'test/company.test.cjs', 'test/batch.test.cjs', 'test/apipace.test.cjs', 'test/allowwatch.test.cjs', 'test/foresight.test.cjs', 'test/realized.test.cjs', 'test/execution.test.cjs', 'test/sync.test.cjs', 'test/agents.test.cjs', 'test/deploy.test.cjs', 'test/payout.test.cjs', 'test/device.test.cjs', 'test/console.test.cjs', 'test/setup.test.cjs', 'test/engine-service.test.cjs', 'test/autopilot.test.cjs'], { cwd: ROOT, stdio: 'inherit' });
+      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', '--test-timeout=600000', 'test/wiring.test.cjs', 'test/engine.test.cjs', 'test/chain.test.cjs', 'test/realcheck.test.cjs', 'test/v2engine.test.cjs', 'test/mainnet.test.cjs', 'test/autoupdate.test.cjs', 'test/phone.test.cjs', 'test/envkeys.test.cjs', 'test/server.test.cjs', 'test/visuals.test.cjs', 'test/alerts.test.cjs', 'test/handoff.test.cjs', 'test/handoffreport.test.cjs', 'test/insights.test.cjs', 'test/milestones.test.cjs', 'test/success.test.cjs', 'test/mirror.test.cjs', 'test/indicators.test.cjs', 'test/keys.test.cjs', 'test/keystore.test.cjs', 'test/keyagent.test.cjs', 'test/emailreport.test.cjs', 'test/drivepull.test.cjs', 'test/dataapis.test.cjs', 'test/witness.test.cjs', 'test/narrate.test.cjs', 'test/liquidations.test.cjs', 'test/tune.test.cjs', 'test/fan.test.cjs', 'test/providers.test.cjs', 'test/vpaudit.test.cjs', 'test/vpbrain.test.cjs', 'test/team.test.cjs', 'test/tempo.test.cjs', 'test/gas.test.cjs', 'test/chainsignals.test.cjs', 'test/relay.test.cjs', 'test/settingswatch.test.cjs', 'test/session.test.cjs', 'test/roles.test.cjs', 'test/spend.test.cjs', 'test/watchdog.test.cjs', 'test/walletbridge.test.cjs', 'test/releasegate.test.cjs', 'test/cycles.test.cjs', 'test/blockfeed.test.cjs', 'test/research.test.cjs', 'test/docs.test.cjs', 'test/assist.test.cjs', 'test/resolver.test.cjs', 'test/company.test.cjs', 'test/batch.test.cjs', 'test/apipace.test.cjs', 'test/allowwatch.test.cjs', 'test/foresight.test.cjs', 'test/realized.test.cjs', 'test/execution.test.cjs', 'test/sync.test.cjs', 'test/agents.test.cjs', 'test/deploy.test.cjs', 'test/payout.test.cjs', 'test/device.test.cjs', 'test/console.test.cjs', 'test/setup.test.cjs', 'test/engine-service.test.cjs', 'test/autopilot.test.cjs'], { cwd: ROOT, stdio: 'inherit' });
       process.exit(r.status);
     }
     case 'sync-key': { console.log('Not needed any more: the engine signs portal data with this device\'s approved key. Nothing to copy. Status: chronos device'); return; }
@@ -155,6 +157,22 @@ const HELP = `
       return;
     }
     case 'keys': {
+      if (rest[0] === 'inject') {
+        const live = require('../lib/live.cjs'); const E = require('../lib/envfile.cjs'); const C = require('../lib/catalog.cjs');
+        const f = live.findEnvFile() || live.defaultEnvFile(); const doc = E.load(f);
+        const code = await require('../tui/keys.cjs').injectFromEnv({
+          get: (k) => process.env[k], has: (k) => !!E.get(doc, k),
+          save: (k, v) => { E.set(doc, k, v); E.save(doc); },
+          test: async (k, v) => { const s = C.SECRETS.find((x) => x.key === k); return s ? s.test(v) : null; },
+          log: (s) => console.log(s),
+        });
+        try { require('fs').chmodSync(f, 0o600); } catch (_) { /* S0 is checked by doctor */ }
+        try { // the .env backup this save made would fail the wiring test (top-level file nothing uses); Secrets stay the source of truth
+          const fs = require('fs'); const dir = require('path').dirname(f); const base = require('path').basename(f);
+          for (const x of fs.readdirSync(dir)) if (x.startsWith(base + '.bak-')) fs.unlinkSync(require('path').join(dir, x));
+        } catch (_) { /* a leftover backup is harmless */ }
+        process.exit(code);
+      }
       if (!process.stdin.isTTY) { console.log('chronos keys asks for each key at a hidden prompt: run it in a terminal.'); process.exit(2); }
       const KY = require('../tui/keys.cjs'); const live = require('../lib/live.cjs'); const P = require('../tui/prompt.cjs'); const os = require('os');
       const dl = require('fs').existsSync('/sdcard/Download') ? '/sdcard/Download' : path.join(os.homedir(), 'Downloads');
@@ -279,6 +297,11 @@ const HELP = `
       const DV = require('../lib/device.cjs');
       try { const s = await DV.enroll(); console.log(`this device: ${s.status} · pairing code ${s.code}${s.status === 'pending' ? ' · approve it in your portal → Devices' : ''}`); const l = s.status === 'approved' ? await DV.latest(require('../package.json').version) : null; if (l) console.log(`newest release v${l.version} (you have v${require('../package.json').version})`); } catch (e) { console.log('✗ ' + e.message); process.exit(1); }
       return;
+    }
+    case 'session': {
+      const r = require('../lib/sessioncmd.cjs').run(rest);
+      for (const l of r.lines) console.log(l);
+      process.exit(r.ok ? 0 : 1);
     }
     case 'watch-allow': { // read-only allowlist diff for the next flip (exit 1 while anything is missing)
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();

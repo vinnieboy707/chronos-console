@@ -146,4 +146,30 @@ async function ownerCmd(d) {
   try { const addr = await KS.saveOwner(d.dataDir, key, p1); d.log(`✓ owner key kept encrypted for ${addr}${a ? ` (the previous keystore for ${a} was moved aside, not deleted)` : ''}`); return 0; } catch (e) { d.log('Not saved: ' + String(e.message).slice(0, 80)); return 1; }
 }
 
-module.exports = { runKeys, wssFromRpc, realDeps, ORDER, exportBundle, importBundle, ownerCmd, NEVER_PLAIN };
+/** `chronos keys inject`: non-interactive. Every SECRET in lib/catalog.cjs that is present in
+ * this process's environment (Settings → Secrets here, an exported key file on a device) is run
+ * through its catalog test and saved to the .env. Values already set are kept; private keys are
+ * never imported. Only key names and counts are printed, never values. → exit code.
+ * d: { get(k), has(k), save(k,v), test(key,value) → {ok,msg,level}|null, log } */
+async function injectFromEnv(d) {
+  const C = require('../lib/catalog.cjs');
+  const out = { added: [], kept: [], failed: [] };
+  for (const s of C.SECRETS) {
+    if (!s.secret || NEVER_PLAIN.test(s.key)) continue;
+    const v = d.get(s.key);
+    if (v === undefined || v === null || v === '') continue;
+    if (d.has(s.key)) { out.kept.push(s.key); continue; }
+    let t = null;
+    try { t = d.test ? await d.test(s.key, v) : null; } catch (e) { t = { ok: false, msg: String((e && e.message) || e).slice(0, 120) }; }
+    if (t && !t.ok) { out.failed.push(`${s.key} (${t.msg})`); continue; }
+    d.save(s.key, v); out.added.push(s.key);
+  }
+  d.log(`◆ chronos keys inject — ${out.added.length} saved · ${out.kept.length} already set (kept)${out.failed.length ? ` · ${out.failed.length} failed (not saved)` : ''}`);
+  if (out.added.length) d.log(`  saved: ${out.added.join(', ')}`);
+  if (out.kept.length) d.log(`  kept: ${out.kept.slice(0, 10).join(', ')}${out.kept.length > 10 ? ` (+${out.kept.length - 10} more)` : ''}`);
+  for (const f of out.failed) d.log(`  ! ${f}`);
+  if (!out.added.length && !out.kept.length && !out.failed.length) d.log('  nothing to inject: none of the known secret names are set in this shell');
+  return out.failed.length ? 1 : 0;
+}
+
+module.exports = { runKeys, wssFromRpc, realDeps, ORDER, exportBundle, importBundle, ownerCmd, injectFromEnv, NEVER_PLAIN };

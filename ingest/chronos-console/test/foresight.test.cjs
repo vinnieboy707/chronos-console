@@ -45,9 +45,11 @@ t('delegate routes a prompt to a specialist with terminal + web', () => {
 
 t('a provider API key alone is a usable RPC; a junk key still fails closed', () => {
   const { loadConfig } = require('../lib/config.cjs');
-  // hermetic: live RPC keys in this shell would satisfy loadConfig and break the no-key assertion
+  // hermetic: live RPC keys in this shell or in the workspace .env would satisfy loadConfig and break the no-key assertion
   const saved = {};
   for (const k of Object.keys(process.env)) if (/RPC|ALCHEMY|INFURA|SWIFTNODES|GETBLOCK|DRPC|ANKR|CHAINSTACK|WSS/i.test(k)) { saved[k] = process.env[k]; delete process.env[k]; }
+  const fs = require('fs'); const envFile = require('../lib/live.cjs').findEnvFile(); const aside = envFile ? envFile + '.hermetic-aside' : null;
+  if (aside && fs.existsSync(envFile)) fs.renameSync(envFile, aside);
   try {
   const base = { MIN_NET_PROFIT_USD: '0.5', MAX_SLIPPAGE_BPS: '50', GAS_CEILING_GWEI: '5', GAS_UNITS_ASSUMED: '900000', SCREEN_SIZE_USD: '100', SCAN_TOPK: '5', OPT_REFINE_ITERS: '3', MIN_PROFIT_CAPTURE_BPS: '5000', SLIPPAGE_PROBE_USD: '25', DEADLINE_SECONDS: '120', SIZE_LADDER_USD: '100,200' };
   const ok = loadConfig(null, { ...base, ALCHEMY_API_KEY: '0123456789abcdef0123456789abcdef' });
@@ -58,7 +60,7 @@ t('a provider API key alone is a usable RPC; a junk key still fails closed', () 
   assert.equal(junk.rpcUrl, null);
   assert.equal(junk.problems.length, 1);
   assert.equal(loadConfig(null, base).problems.length, 1);
-  } finally { Object.assign(process.env, saved); }
+  } finally { Object.assign(process.env, saved); if (aside && fs.existsSync(aside)) fs.renameSync(aside, envFile); }
 });
 
 t('probeConnections uses the catalog tests, so setup and probe agree (ok/refused/no-key/unverified/invalid)', async () => {

@@ -148,6 +148,7 @@ const SECRETS = [
   { group: 'Data services', key: 'SUPABASE_SERVICE_KEY', secret: true, what: 'Supabase service-role key (full database access: keep private)', test: fmtOnly(/^[A-Za-z0-9._-]{30,}$/, 'looks too short or has invalid characters') },
   { group: 'Data services', key: 'DATA_GOV_API_KEY', secret: true, what: 'api.data.gov key (GovInfo, federal data)', test: fmtOnly(/^[A-Za-z0-9]{20,64}$/, 'expected 20-64 letters/digits') },
   { group: 'Data services', key: 'RAPIDAPI_KEY', secret: true, what: 'RapidAPI key', test: fmtOnly(/^[A-Za-z0-9]{20,80}$/, 'expected 20-80 letters/digits') },
+  { group: 'Data services', key: 'FIRECRAWL_API_KEY', secret: true, what: 'Firecrawl key (fc-…): vendor-docs research and pool/venue verification scrapes (paced 1/s, robots.txt honored, cached; see tooling/lib/firecrawl.mjs)', test: fmtOnly(/^fc-[A-Za-z0-9_-]{8,}$/, 'Firecrawl keys start with fc-') },
   { group: 'Data services', key: 'CARSXE_API_KEY', secret: true, what: 'CarsXE vehicle data key', test: fmtOnly(/^\S{10,}$/, 'too short') },
   { group: 'Data services', key: 'VERYFI_CLIENT_ID', secret: true, what: 'Veryfi client id', test: fmtOnly(/^\S{10,}$/, 'too short') },
   { group: 'Data services', key: 'VERYFI_USERNAME', secret: false, what: 'Veryfi username', test: fmtOnly(/^\S{2,}$/, 'too short') },

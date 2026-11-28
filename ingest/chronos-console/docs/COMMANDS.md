@@ -30,6 +30,7 @@ first and wait for you to type YES.
 | `chronos keys` | every wallet address and key in one sitting, in order (websocket derived from your node when it can be) |
 | `chronos keys export` | seal every setting and your owner keystore into chronos-keys.enc (passphrase) for another device |
 | `chronos keys import` | restore them on a new phone or computer from chronos-keys.enc |
+| `chronos keys inject` | save every key already in this shell (Settings → Secrets) into the .env, tested, values never shown |
 | `chronos owner save` | keep your owner private key encrypted here: deploy and payouts then ask only its passphrase |
 | `chronos progress` | the road to cash: each milestone, verified from the chain, receipts and your checks |
 | `chronos executor` | save the HSM executor your cloud engine offered (address + KMS key name; nothing to copy) |
@@ -44,6 +45,7 @@ first and wait for you to type YES.
 | `chronos gas 0xTX…` | measured gas from your real transactions |
 | `chronos connections` | probe every connection and integration live (read-only; names only) |
 | `chronos watch-allow` | read-only diff: what your contract allows vs what executable venues need (exit 1 while anything is missing) |
+| `chronos session [close]` | every-session hygiene: seal, docs, env names, tree (close: the session-close checklist); read-only |
 | `chronos doctor` | check settings, policies, nodes and services |
 | `chronos assist [Q]` | help agent: finds every problem, says what is fixed automatically and what needs you; answers Q (--fix: run the safe fixes, each verified) |
 | `chronos test` | run the test suite |
