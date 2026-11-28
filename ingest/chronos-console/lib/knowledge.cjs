@@ -22,7 +22,7 @@ function sections(root = ROOT) {
   for (const f of files(root)) {
     const rel = path.relative(root, f); let head = rel; let buf = [];
     const push = () => { const t = buf.join('\n').trim(); if (t) for (let i = 0; i < t.length; i += 1500) out.push({ file: rel, heading: head, text: t.slice(i, i + 1500) }); buf = []; };
-    for (const line of fs.readFileSync(f, 'utf8').split('\n')) { const m = null; if (m) { push(); head = m[1].trim(); } else buf.push(line); } // PHONE-PATCH-KNOWLEDGE-HEADING-REGEX
+    for (const line of fs.readFileSync(f, 'utf8').split('\n')) { const m = /^#{1,4}\s+(.*)/.exec(line); if (m) { push(); head = m[1].trim(); } else buf.push(line); } // PHONE-PATCH-KNOWLEDGE-HEADING-REGEX
     push();
   }
   return out;
@@ -104,10 +104,10 @@ let shared = null;
  * ~/.chronos/archive (Drive documents copied by chronos archive sync), and your MCP configurations.
  */
 function archive(get = () => undefined, { refresh = false, workspace = null } = {}) {
-  if (shared && refresh) shared = null;
+  if (shared && !refresh) return shared;
   const os = require('os'); const home = os.homedir();
   const roots = [workspace, ...String(get('CHRONOS_ARCHIVE_FROM') || '').split(',').map((x) => x.trim()), path.join(home, '.chronos', 'archive')];
-  shared = shared || new Archive(ROOT, { home, roots: [...new Set(roots.filter((r) => r && fs.existsSync(r)))] });
+  shared = new Archive(ROOT, { home, roots: [...new Set(roots.filter((r) => r && fs.existsSync(r)))] });
   return shared;
 }
 
