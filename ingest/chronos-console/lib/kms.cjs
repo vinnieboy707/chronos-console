@@ -9,7 +9,7 @@
 const { ethers } = require('ethers');
 
 const N = BigInt('0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141'); // secp256k1 group order
-const KEY_RE = /^projects\/([a-z0-9-]+)\/locations\/([a-z0-9-]+)\/keyRings\/([A-Za-z0-9_-]+)\/cryptoKeys\/([A-Za-z0-9_-]+)\/cryptoKeyVersions\/(\d+)$/;
+const KEY_RE = /^projects\/[a-z0-9-]+\/locations\/[a-z0-9-]+\/keyRings\/[A-Za-z0-9_-]+\/cryptoKeys\/[A-Za-z0-9_-]+\/cryptoKeyVersions\/\d+$/;
 const METADATA_TOKEN = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token';
 
 /** DER ECDSA signature → { r, s } (SEQUENCE { INTEGER r, INTEGER s }). */
