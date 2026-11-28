@@ -12,8 +12,8 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
  # on: also use keyless public nodes (dRPC https://arbitrum.drpc.org) as paced failover
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/CHANGELOG.md rel/CHANGELOG.md
 --- base219/chronos-console/CHANGELOG.md	2026-11-22 16:00:00.000000000 -0800
-+++ rel/CHANGELOG.md	2026-11-28 12:41:13.718071020 -0800
-@@ -24,6 +24,45 @@
++++ rel/CHANGELOG.md	2026-11-28 13:20:52.337431577 -0800
+@@ -24,6 +24,53 @@
  | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
  | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
  
@@ -48,6 +48,14 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
 +  own-capital arbitrage that ends in ETH is no longer dropped. Wraps aren't miscounted, Uniswap V4 swaps are read,
 +  and each arbitrage records its block position and priority tip. Tested on real transaction 0xd3248f… from
 +  2026-11-28.
++- **Stronger guard tests:** three guards that 2.9.19's tests did not prove are now covered:
++  - node urls redacted before the VP brain's AI call;
++  - a benched dead pool never quoted again;
++  - the depth probe benching a drained pool on its own.
++
++  The planted-bug check now flags an anchor that appears more than once. Such an anchor hid an untested second copy
++  of the AI redaction, and of the device tie on chain trades and pool moves. All of them now have their own
++  planted bugs.
 +- Verified here: the full suite and every planted bug (counts in docs/TESTING.md). Not verifiable here: real
 +  Termux, Android settings, and live nodes. Those are covered by the new verify-real checks on your phone.
 +- Your steps, in order:
@@ -61,7 +69,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
  - Burst mode (default; CHRONOS_SCAN_MODE=paced for the old behaviour): every scan read is spread over all your nodes
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/README.md rel/README.md
 --- base219/chronos-console/README.md	2026-11-22 16:00:00.000000000 -0800
-+++ rel/README.md	2026-11-28 12:41:13.789457088 -0800
++++ rel/README.md	2026-11-28 13:20:52.361542153 -0800
 @@ -11,7 +11,7 @@
  from your `.env` if you keep one there, otherwise asks for it hidden for that run only; Chronos never writes it.
  
@@ -76,7 +84,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
  
  <!-- GENERATED:tests -->
 -**315 tests in 62 files; 269 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
-+**342 tests in 62 files; 329 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
++**344 tests in 62 files; 332 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
  
  | Test file | Tests | Covers |
  | --- | --- | --- |
@@ -109,15 +117,27 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
  | `test/vpaudit.test.cjs` | 5 | The VP's audit: your checks, then Blockscout as the independent witness (chain head, your contract, every wallet, |
  | `test/vpbrain.test.cjs` | 5 | The VP's brain, mind, archive and analyst. Real counterparts: chronos verify-real 'ai-agent' (your AI keys and model |
  | `test/team.test.cjs` | 3 | The VP's standing team: seven agents, triggers on real state, allowlisted skills, a report each cycle, the VP's |
-@@ -372,7 +372,7 @@
+@@ -370,9 +370,9 @@
+ | `test/watchdog.test.cjs` | 4 |  |
+ | `test/walletbridge.test.cjs` | 4 | MetaMask signing (lib/walletbridge.cjs): the real page, driven in a real browser (Chromium) where available, with a |
  | `test/releasegate.test.cjs` | 1 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
- | `test/cycles.test.cjs` | 20 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
+-| `test/cycles.test.cjs` | 20 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
++| `test/cycles.test.cjs` | 21 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
  | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
 -| `test/research.test.cjs` | 4 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
 +| `test/research.test.cjs` | 8 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
  | `test/docs.test.cjs` | 3 | Documentation matches the code: every generated section is current, every module says what it is for, the changelog |
  | `test/assist.test.cjs` | 6 | The help agent and the pre-coded resolutions: every problem the agent can find has a guide entry and a remedy; crash |
  | `test/resolver.test.cjs` | 9 | Incident resolver: researched resolutions in order, each verified, never repeated; the AI agent may only pick |
+@@ -381,7 +381,7 @@
+ | `test/realized.test.cjs` | 3 | Realized profit is read from receipts of YOUR contract (the real Drive ChronosFlashArb bytecode is used here). |
+ | `test/execution.test.cjs` | 8 | Shadow test → automatic live execution, end to end, with your real ChronosFlashArb bytecode on a local chain and a |
+ | `test/sync.test.cjs` | 8 | Engine to portal sync: device-signed requests, offline queue, retries, and only allowlisted fields leave the device. |
+-| `test/agents.test.cjs` | 8 | Agents inside the engine: watchdog restarts, tuner proposals through approvals, and changes applied only within policy. |
++| `test/agents.test.cjs` | 9 | Agents inside the engine: watchdog restarts, tuner proposals through approvals, and changes applied only within policy. |
+ | `test/deploy.test.cjs` | 8 | chronos deploy, end to end on a local test chain (synthetic chain, test only): the real `chronos deploy` code path |
+ | `test/payout.test.cjs` | 2 | chronos payout end to end on a local test chain (synthetic chain, test only): your real contract artifact, deployed |
+ | `test/device.test.cjs` | 2 | This device's key and private-release downloads (a local stand-in plays the release function; test only). |
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/bin/chronos.cjs rel/bin/chronos.cjs
 --- base219/chronos-console/bin/chronos.cjs	2026-11-22 16:00:00.000000000 -0800
 +++ rel/bin/chronos.cjs	2026-11-28 12:40:00.105577256 -0800
@@ -648,7 +668,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
  
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/docs/TESTING.md rel/docs/TESTING.md
 --- base219/chronos-console/docs/TESTING.md	2026-11-22 16:00:00.000000000 -0800
-+++ rel/docs/TESTING.md	2026-11-28 12:41:13.869457091 -0800
++++ rel/docs/TESTING.md	2026-11-28 13:20:52.433542155 -0800
 @@ -5,7 +5,7 @@
  <!-- /GENERATED:nav -->
  
@@ -663,7 +683,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
  
  <!-- GENERATED:tests -->
 -**315 tests in 62 files; 269 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
-+**342 tests in 62 files; 329 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
++**344 tests in 62 files; 332 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
  
  | Test file | Tests | Covers |
  | --- | --- | --- |
@@ -696,15 +716,27 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
  | `test/vpaudit.test.cjs` | 5 | The VP's audit: your checks, then Blockscout as the independent witness (chain head, your contract, every wallet, |
  | `test/vpbrain.test.cjs` | 5 | The VP's brain, mind, archive and analyst. Real counterparts: chronos verify-real 'ai-agent' (your AI keys and model |
  | `test/team.test.cjs` | 3 | The VP's standing team: seven agents, triggers on real state, allowlisted skills, a report each cycle, the VP's |
-@@ -75,7 +75,7 @@
+@@ -73,9 +73,9 @@
+ | `test/watchdog.test.cjs` | 4 |  |
+ | `test/walletbridge.test.cjs` | 4 | MetaMask signing (lib/walletbridge.cjs): the real page, driven in a real browser (Chromium) where available, with a |
  | `test/releasegate.test.cjs` | 1 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
- | `test/cycles.test.cjs` | 20 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
+-| `test/cycles.test.cjs` | 20 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
++| `test/cycles.test.cjs` | 21 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
  | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
 -| `test/research.test.cjs` | 4 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
 +| `test/research.test.cjs` | 8 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
  | `test/docs.test.cjs` | 3 | Documentation matches the code: every generated section is current, every module says what it is for, the changelog |
  | `test/assist.test.cjs` | 6 | The help agent and the pre-coded resolutions: every problem the agent can find has a guide entry and a remedy; crash |
  | `test/resolver.test.cjs` | 9 | Incident resolver: researched resolutions in order, each verified, never repeated; the AI agent may only pick |
+@@ -84,7 +84,7 @@
+ | `test/realized.test.cjs` | 3 | Realized profit is read from receipts of YOUR contract (the real Drive ChronosFlashArb bytecode is used here). |
+ | `test/execution.test.cjs` | 8 | Shadow test → automatic live execution, end to end, with your real ChronosFlashArb bytecode on a local chain and a |
+ | `test/sync.test.cjs` | 8 | Engine to portal sync: device-signed requests, offline queue, retries, and only allowlisted fields leave the device. |
+-| `test/agents.test.cjs` | 8 | Agents inside the engine: watchdog restarts, tuner proposals through approvals, and changes applied only within policy. |
++| `test/agents.test.cjs` | 9 | Agents inside the engine: watchdog restarts, tuner proposals through approvals, and changes applied only within policy. |
+ | `test/deploy.test.cjs` | 8 | chronos deploy, end to end on a local test chain (synthetic chain, test only): the real `chronos deploy` code path |
+ | `test/payout.test.cjs` | 2 | chronos payout end to end on a local test chain (synthetic chain, test only): your real contract artifact, deployed |
+ | `test/device.test.cjs` | 2 | This device's key and private-release downloads (a local stand-in plays the release function; test only). |
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/go.sh rel/go.sh
 --- base219/chronos-console/go.sh	2026-11-22 16:00:00.000000000 -0800
 +++ rel/go.sh	2026-11-28 12:40:00.043254430 -0800
@@ -750,7 +782,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
  fi
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/catalog.cjs rel/lib/catalog.cjs
 --- base219/chronos-console/lib/catalog.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/catalog.cjs	2026-11-28 12:39:59.947119864 -0800
++++ rel/lib/catalog.cjs	2026-11-28 13:00:02.685497461 -0800
 @@ -154,6 +154,7 @@
    { group: 'Connection', key: 'GETBLOCK_REGION', secret: false, what: 'where your GetBlock endpoint was created: us-east-1 (New York, default), eu-central-1 (Frankfurt) or ap-southeast-1 (Singapore)', test: fmtOnly(/^(us-east-1|eu-central-1|ap-southeast-1)$/, 'one of us-east-1, eu-central-1, ap-southeast-1') },
    { group: 'Connection', key: 'GETBLOCK_ARB_URL', secret: true, what: 'your GetBlock Arbitrum One endpoint (https://shared.<region>.getblock.io/<access token>/, from your GetBlock dashboard; paced inside GETBLOCK_PLAN)', test: async (u) => (/^https:\/\/[a-z0-9.-]*getblock\.io\/[A-Za-z0-9_-]{8,}\/?/.test(u) ? testRpc(u) : { ok: false, msg: 'expected an https getblock.io url with your access token' }) },
@@ -761,7 +793,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
    { group: 'Connection', key: 'CHRONOS_PRIMARY_NODE', secret: false, what: 'node key that scans (unset: chosen by plan)', test: fmtOnly(/^(ARB_RPC_URL|ARBITRUM_RPC_URL|RPC_URL|ALCHEMY_RPC_URL|ARB_RPC_URL_[2-5]|ALCHEMY_API_KEY|INFURA_API_KEY|SWIFTNODES_API_KEY)$/, 'a node key: ARB_RPC_URL, ARB_RPC_URL_2…_5, ARBITRUM_RPC_URL, RPC_URL, ALCHEMY_RPC_URL, or an API key name') },
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/chain.cjs rel/lib/chain.cjs
 --- base219/chronos-console/lib/chain.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/chain.cjs	2026-11-28 12:39:59.952125925 -0800
++++ rel/lib/chain.cjs	2026-11-28 13:00:27.213498338 -0800
 @@ -52,7 +52,7 @@
  
  /**
@@ -782,7 +814,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
    return provider;
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/daemon.cjs rel/lib/daemon.cjs
 --- base219/chronos-console/lib/daemon.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/daemon.cjs	2026-11-28 12:40:00.066396753 -0800
++++ rel/lib/daemon.cjs	2026-11-28 12:55:36.161487929 -0800
 @@ -107,7 +107,7 @@
    const min = PR.minScanInterval(url, get, requests);
    if (!min || current >= min) return null;
@@ -822,7 +854,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
    { key: 'CHRONOS_MULTICALL', kind: 'test', def: 'Multicall3', what: 'Multicall3 address override (local test chain)' },
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/fan.cjs rel/lib/fan.cjs
 --- base219/chronos-console/lib/fan.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/fan.cjs	2026-11-28 12:39:59.921655262 -0800
++++ rel/lib/fan.cjs	2026-11-28 13:00:27.685498355 -0800
 @@ -6,7 +6,9 @@
  //     its reset). ethers' own retry (12 tries with growing waits on the SAME node) and its 5-minute timeout are off.
  //   · no plan pacing between scans for nodes whose plan refuses past its limit (free tiers, flat plans): hitting the
@@ -896,7 +928,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
 +module.exports = { FanProvider, fastProvider, billsOverage, planHints, members, SEQUENCER_RPC, DEFAULT_TIMEOUT_MS };
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/keyagent.cjs rel/lib/keyagent.cjs
 --- base219/chronos-console/lib/keyagent.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/keyagent.cjs	2026-11-28 12:39:59.986575457 -0800
++++ rel/lib/keyagent.cjs	2026-11-28 13:11:24.549521846 -0800
 @@ -6,15 +6,18 @@
  //     passphrase is dropped. Nothing is written in plaintext, nothing is sent anywhere.
  //   · the agent is its own small process, apart from the engine. An engine restart (watchdog, PM2, an update) does
@@ -1124,7 +1156,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
 +module.exports = { serve, call, status, start, refuse, executeSelectors, AgentSigner, sockOf, sockPlan, checkDir, preflight, blocked, listenWhy, retireOld, SOCK_MAX, logOf, LOCKED, DEFAULT_MAX_TX_WEI, DEFAULT_MAX_GAS, MAX_PER_MIN };
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/nodepool.cjs rel/lib/nodepool.cjs
 --- base219/chronos-console/lib/nodepool.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/nodepool.cjs	2026-11-28 12:39:59.926539576 -0800
++++ rel/lib/nodepool.cjs	2026-11-28 13:00:14.037497867 -0800
 @@ -48,12 +48,14 @@
    /** a scan on n failed: a limit cools it down, anything else backs it off; → ms until n is tried again */
    failed(n, err) {
@@ -1144,7 +1176,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
      } else { ms = Math.min(300000, 5000 * 2 ** Math.min(n.fails - 1, 6)); n.why = msg.slice(0, 60); }
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/notify.cjs rel/lib/notify.cjs
 --- base219/chronos-console/lib/notify.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/notify.cjs	2026-11-28 12:40:00.062184190 -0800
++++ rel/lib/notify.cjs	2026-11-28 13:12:17.189523729 -0800
 @@ -3,7 +3,7 @@
  // (CHRONOS_WEBHOOK_URL, by default your project's alerts function, device-signed; Discord- and Slack-style JSON). Texts are redacted; repeats are rate-limited.
  const fs = require('fs');
@@ -1258,7 +1290,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
 +module.exports = { createNotifier, onPath, runBounded, STATUS_ID, API_PAUSE_MS, NOTIFY_TIMEOUT_MS };
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/phone.cjs rel/lib/phone.cjs
 --- base219/chronos-console/lib/phone.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/phone.cjs	2026-11-28 12:40:00.070326527 -0800
++++ rel/lib/phone.cjs	2026-11-28 13:13:22.253526055 -0800
 @@ -1,26 +1,34 @@
  'use strict';
 -// `chronos phone`: keeps the engine running on an Android phone, checked and fixed in one go.
@@ -1547,7 +1579,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
 +module.exports = { checkPhone, phoneDoctor, formatDoctor, termuxApi, termuxBoot, phantom, installSource, hookPlan, socketCheck, isTermux, withHook, realDeps, HOOK, HOOK_START, HOOK_END, BASH_PROFILE_FIX, SOCK_MAX, API_PROBE_MS };
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/providers.cjs rel/lib/providers.cjs
 --- base219/chronos-console/lib/providers.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/providers.cjs	2026-11-28 12:39:59.936457352 -0800
++++ rel/lib/providers.cjs	2026-11-28 13:00:25.321498270 -0800
 @@ -4,7 +4,9 @@
  // limit cuts the key off (Infura severs websockets and refuses calls once the day's credits are spent; SwiftNodes
  // stops at 250,000 requests a month), which would silence the engine for hours: the limits are applied before that.
@@ -1708,7 +1740,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
 +module.exports = { SCAN_NODE_KEYS, KEY_URLS, GETBLOCK_REGIONS, getblockRegion, PUBLIC_NODES, nodeEntries, unusedNodes, wssFromRpc, P, SOURCES, BLOCKS_PER_DAY, HEADROOM, identify, planOf, profile, minScanInterval, batchMax, logsMaxBlocks, feedPolicy, rankForScanning, isLimitError, lines };
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/realcheck.cjs rel/lib/realcheck.cjs
 --- base219/chronos-console/lib/realcheck.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/realcheck.cjs	2026-11-28 12:40:00.058188046 -0800
++++ rel/lib/realcheck.cjs	2026-11-28 13:14:56.281529418 -0800
 @@ -66,13 +66,18 @@
            if (r.status === 429 || PR.isLimitError(txt)) { bad.push(`${n.key} (${f.name}${f.plan ? ' ' + f.plan : ''}): at its plan limit now (${r.status})`); continue; }
            const j = JSON.parse(txt); const id = Array.isArray(j) ? j.find((y) => y.id === 1) : null;
@@ -1804,7 +1836,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
    'alert-webhook': {
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/research.cjs rel/lib/research.cjs
 --- base219/chronos-console/lib/research.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/research.cjs	2026-11-28 12:40:00.019168093 -0800
++++ rel/lib/research.cjs	2026-11-28 13:11:38.953522361 -0800
 @@ -12,7 +12,20 @@
    morphoFlash: id('FlashLoan(address,address,uint256)'), // Morpho Blue: caller, token (both indexed), assets
    v3Flash: id('Flash(address,address,uint256,uint256,uint256,uint256)'),
@@ -1984,7 +2016,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
 +module.exports = { T, SWAPS, WETH, POOL_MANAGER, isSwap, poolOf, flashEvents, swapCycles, analyze, run };
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/service.cjs rel/lib/service.cjs
 --- base219/chronos-console/lib/service.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/service.cjs	2026-11-28 12:40:00.074175324 -0800
++++ rel/lib/service.cjs	2026-11-28 13:14:05.273527594 -0800
 @@ -1,11 +1,14 @@
  'use strict';
  // Runs the engine as a background service with PM2 (which you already use), starts it again at phone boot with
@@ -2187,7 +2219,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
 +module.exports = { status, statusAsync, install, control, restartIfRunning, restartSoon, writeBoot, writeWatchdog, bootScript, watchdogScript, bootState, scriptState, scriptPaths, scheduleArgs, markStopped, stopped, pm2Home, NAME, CONF, BOOT_DIR, BOOT_FILE, STOP_FILE, WATCHDOG_FILE, WATCHDOG_LOG, JOB_ID, JOB_PERIOD_MS, JLIST_TIMEOUT_MS };
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/system.cjs rel/lib/system.cjs
 --- base219/chronos-console/lib/system.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/system.cjs	2026-11-28 12:40:00.049892112 -0800
++++ rel/lib/system.cjs	2026-11-28 13:14:12.277527844 -0800
 @@ -3,7 +3,6 @@
  const fs = require('fs');
  const os = require('os');
@@ -2245,7 +2277,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
 +module.exports = { PM2_TIMEOUT_MS, probeNodes, pm2List, ecosystemApps, CAPABILITIES, NODE_KEYS };
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/lib/voice.cjs rel/lib/voice.cjs
 --- base219/chronos-console/lib/voice.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/lib/voice.cjs	2026-11-28 12:40:00.078180943 -0800
++++ rel/lib/voice.cjs	2026-11-28 13:14:48.609529144 -0800
 @@ -30,21 +30,32 @@
    return null;
  }
@@ -2300,6 +2332,26 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
    "private": true,
    "description": "Read-only flash-loan opportunity console for Arbitrum One: live terminal dashboard, scanner, optimizer, policies, measurement gate. Sends no transactions.",
    "bin": {
+diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/test/agents.test.cjs rel/test/agents.test.cjs
+--- base219/chronos-console/test/agents.test.cjs	2026-11-22 16:00:00.000000000 -0800
++++ rel/test/agents.test.cjs	2026-11-28 13:19:33.943049297 -0800
+@@ -130,6 +130,16 @@
+   assert.strictEqual(sync.rows.filter(([, r]) => r.agent === 'diagnosis').length, 1, 'one diagnosis per problem per 6 h');
+ });
+ 
++test('AI diagnosis through the VP brain (chat): node urls never reach the AI provider either', async () => {
++  let sent = '';
++  const chat = async ({ system, user }) => { sent = system + '\n' + user; return { text: '{"cause":"node rate-limited","fix":"add ARB_RPC_URL_2","confidence":"low"}', via: 'test' }; };
++  const d = createDiagnoser({ chat, logTail: () => ['call to https://arb.example/SECRETKEY failed'] });
++  const r = await d({ id: 'scan-streak', msg: 'eth_call https://arb.example/SECRETKEY 429' });
++  assert.ok(sent.includes('Recent log'), 'the log tail was sent');
++  assert.ok(!sent.includes('SECRETKEY'), 'node urls are redacted from the message and the log tail');
++  assert.strictEqual(r.fix, 'add ARB_RPC_URL_2');
++});
++
+ test('profit guard: after GUARD_MIN_SENDS live sends, a realized net ≤ $0 switches back to shadow for the day', () => {
+   const { policy } = readExecPolicy(() => undefined);
+   const base = { policy, goMinUsdPerDay: 5, maxDailyDrawdownUsd: 25, exec: { ready: true }, shadow: { runs: 10, sims: 8, wins: 6, winRate: 0.75, perDayUsd: 12, observedMin: 60 }, live: null };
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/test/counterparts.json rel/test/counterparts.json
 --- base219/chronos-console/test/counterparts.json	2026-11-22 16:00:00.000000000 -0800
 +++ rel/test/counterparts.json	2026-11-28 12:40:00.038768599 -0800
@@ -2371,6 +2423,29 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
        ]
      }
    }
+diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/test/cycles.test.cjs rel/test/cycles.test.cjs
+--- base219/chronos-console/test/cycles.test.cjs	2026-11-22 16:00:00.000000000 -0800
++++ rel/test/cycles.test.cjs	2026-11-28 13:19:47.037203647 -0800
+@@ -202,6 +202,19 @@
+   assert.ok(!bench.has('w'), 'after its bench time the pool is tried again');
+ });
+ 
++test('depth check, each guard on its own: the probe benches a drained pool without the screen, and a benched pool is never quoted again', async () => {
++  // the screen's dead-route filter is switched off (DEAD_LOSS_PCT huge), so only the depth probe can bench pool w
++  const cfg = { ...CFG, DEAD_LOSS_PCT: 1e9 };
++  const w = triangle(); const q = w.quote; w.quote = async (m, tin, tout, amt) => { const o = await q(m, tin, tout, amt); return m.id === 'w' && o ? o / 100n : o; };
++  const bench = new Map(); w.deadPools = bench;
++  await runScan(cfg, w);
++  assert.ok(bench.has('w') && bench.get('w').at !== 'screen', 'the depth probe itself benched the drained pool');
++  // a benched pool takes no quote at all on the next scan (not just: no route through it wins)
++  const asked = []; const w2 = triangle(); const q2 = w2.quote; w2.quote = async (m, tin, tout, amt) => { asked.push(m.id); return q2(m, tin, tout, amt); }; w2.deadPools = bench;
++  await runScan(cfg, w2);
++  assert.ok(!asked.includes('w'), 'the benched pool was never quoted');
++});
++
+ test('contract v2 legs: direct pool / pair swaps where the contract allows the factory, routers elsewhere', () => {
+   const E = require('../lib/engine.cjs');
+   const F3 = '0x' + 'f3'.repeat(20), F2 = '0x' + 'f2'.repeat(20), FX = '0x' + 'ee'.repeat(20);
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/test/fan.test.cjs rel/test/fan.test.cjs
 --- base219/chronos-console/test/fan.test.cjs	2026-11-22 16:00:00.000000000 -0800
 +++ rel/test/fan.test.cjs	2026-11-28 12:39:59.902087151 -0800
@@ -2711,8 +2786,29 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
    assert.match(r.out.join('\n'), /ARBITRUM_WSS_URL derived from your node's provider and tested/);
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/test/mutate.cjs rel/test/mutate.cjs
 --- base219/chronos-console/test/mutate.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/test/mutate.cjs	2026-11-28 12:40:25.844337157 -0800
-@@ -212,7 +212,7 @@
++++ rel/test/mutate.cjs	2026-11-28 13:20:39.654948827 -0800
+@@ -53,7 +53,7 @@
+  ['lib/agents.cjs',"if (this.st.restarts.length >= 3) {","if (false) {",'watchdog restarts forever',['test/agents.test.cjs']],
+  ['lib/agents.cjs',"if (t - p.createdAt > DAY) result = 'expired","if (false) result = 'expired",'expired approvals applied',['test/agents.test.cjs']],
+  ['lib/mode.cjs',"bad: today.sent >= (P.GUARD_MIN_SENDS || 5) && today.netUsd <= 0,","bad: false,",'profit guard removed',['test/agents.test.cjs']],
+- ['lib/agentllm.cjs',"logTail().slice(-40).map(redact)","logTail().slice(-40)",'node urls sent to the AI provider',['test/agents.test.cjs']],
++ ['lib/agentllm.cjs',"logTail().slice(-40).map(redact).join('\\n')}`;\n      const r = await chat(","logTail().slice(-40).join('\\n')}`;\n      const r = await chat(",'node urls sent to the AI provider',['test/agents.test.cjs']],
+  ['lib/deploy.cjs',"if (o.toLowerCase() !== owner.toLowerCase()) throw","if (false) throw",'deploy sets up a contract owned by someone else',['test/deploy.test.cjs']],
+  ['lib/deploy.cjs',"if (!code || code === '0x') throw","if (false) throw",'deploy accepts an address with no contract',['test/deploy.test.cjs']],
+  ['lib/deploy.cjs',"return (num + BigInt(price8) - 1n) / BigInt(price8);","return num / BigInt(price8);",'loan cap rounded down',['test/deploy.test.cjs']],
+@@ -140,7 +140,10 @@
+  ['lib/insights.cjs',"  if (Number.isFinite(c.netUsd) && c.netUsd <= 0) return 'gas';\n","",'routes losing to gas blamed on something else',['test/insights.test.cjs']],
+  ['lib/insights.cjs',".sort((a, b) => b.netUsd - a.netUsd).slice(0, n)",".slice(0, n)",'not the closest routes uploaded',['test/insights.test.cjs']],
+  ['lib/insights.cjs',"size_usd: num(c.amountUsd), gross_usd: num(c.grossUsd),","size_usd: c.amountUsd || 0, gross_usd: c.grossUsd || 0,",'unmeasured costs uploaded as zero',['test/insights.test.cjs']],
+- ['server/functions/ingest/index.ts',"    for (const r of rows) r.device = a.device;\n","",'route stats not tied to the engine that measured them',['test/server.test.cjs']],
++ ['server/functions/ingest/index.ts',"'bad route_stats row' });\n    for (const r of rows) r.device = a.device;\n","'bad route_stats row' });\n",'route stats not tied to the engine that measured them',['test/server.test.cjs']],
++ ['server/functions/ingest/index.ts',"    for (const r of rows) r.device = a.device;\n  }\n  if (body.table === 'pool_moves') {","  }\n  if (body.table === 'pool_moves') {",'chain trades not tied to the engine that sent them',['test/server.test.cjs']],
++ ['server/functions/ingest/index.ts',"    for (const r of rows) r.device = a.device;\n  }\n  if (body.table === 'approvals'","  }\n  if (body.table === 'approvals'",'pool moves not tied to the engine that sent them',['test/server.test.cjs']],
++ ['lib/agentllm.cjs',"map(redact).join('\\n')}`;\n    const ac = new AbortController()","join('\\n')}`;\n    const ac = new AbortController()",'node urls in the log tail sent to the AI provider (direct OpenRouter path)',['test/agents.test.cjs']],
+  ['lib/milestones.cjs',"const ok = ADDR.test(a || '') && c && c.kind === 2;","const ok = ADDR.test(a || '') && c && c.kind >= 1;",'a v1 contract reported as contract v2 deployed',['test/milestones.test.cjs']],
+  ['lib/milestones.cjs',"&& !quiet(quietHours, localHour)","",'reminders sent during your quiet hours',['test/milestones.test.cjs']],
+  ['lib/milestones.cjs',"st.done[m.id] = { at: x.now, evidence: m.evidence, tookMs: x.now - startedAt }; delete st.nudged[m.id];","st.done[m.id] = { at: x.now, evidence: m.evidence, tookMs: x.now - startedAt };",'a verified step keeps its old reminder count',['test/milestones.test.cjs']],
+@@ -212,7 +215,7 @@
   ['lib/relay.cjs',"const take = pools.slice(0, room);","const take = pools;",'a broadcast flood is taken without a cap',['test/relay.test.cjs']],
   ['lib/chainsignals.cjs',"const k = String(k0);","const k = k0;",'numeric indicator keys split into separate groups',['test/chainsignals.test.cjs']],
   ['lib/chainsignals.cjs',"revertPct >= 50 || ","",'a mostly-reverting route shape is not avoided',['test/chainsignals.test.cjs']],
@@ -2721,7 +2817,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
   ['lib/nodepool.cjs',"    const ready = this.nodes.filter((n) => n.coolUntil <= t && n.nextAt <= t)","    const ready = this.nodes.filter((n) => true)",'a resting or spent node scans anyway',['test/providers.test.cjs']],
   ['lib/nodepool.cjs',"    n.paceS = s; n.nextAt = s ? t + s * 1000 : t;","    n.paceS = s; n.nextAt = t;",'a metered node is not paced',['test/providers.test.cjs']],
   ['lib/batch.cjs',"      await Promise.all([this._multi(items.slice(0, h)), this._multi(items.slice(h))]);","      await Promise.all(items.map(async (it) => it.resolve(await this._one(it.target, it.data))));",'a refused batch is sent call by call (hundreds of billed calls)',['test/providers.test.cjs']],
-@@ -271,6 +271,66 @@
+@@ -271,6 +274,66 @@
   ['lib/fan.cjs',"    if (mode !== 'all' && bills !== false) {","    if (false) {",'a node that bills per request joins the burst (an unplanned bill)',['test/fan.test.cjs']],
   ['lib/fan.cjs',"  const keep = inFan.filter((e) => e.url !== sendUrl);","  const keep = inFan;",'scans spend the send lane your trades need',['test/fan.test.cjs']],
   ['lib/company.cjs',"if (this.st.lastReportDay !== day && this.localHM(t) >= this.reportAt)","if (this.localHM(t) >= this.reportAt)",'daily report sent many times a day',['test/company.test.cjs']],
@@ -2788,6 +2884,15 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
  ];
  let killed=0;
  let pending=null; // [file, original source] while a mutant is applied
+@@ -283,6 +346,8 @@
+   if(process.env.MUTANT_ONLY && !process.env.MUTANT_ONLY.split('|').some((n)=>name.includes(n))) continue;
+   const src=fs.readFileSync(path.join(root,f),'utf8');
+   if(!src.includes(a)){console.log('SKIP pattern missing:',name);continue;}
++  // an anchor found more than once plants the bug only in its first copy and can hide an untested twin (2.9.22)
++  if(src.split(a).length>2){console.log('AMBIGUOUS pattern (occurs '+(src.split(a).length-1)+' times, only the first is mutated):',name);}
+   if(process.env.MUTANT_CHECK) continue; // only check that every pattern still exists
+   pending=[path.join(root,f),src]; fs.writeFileSync(JOURNAL,JSON.stringify({file:path.join(root,f),src})); fs.writeFileSync(path.join(root,f),src.replace(a,b));
+   const r=cp.spawnSync('node',['--require','./test/isolate.cjs','--test','--test-timeout=600000',...(tests||['test/engine.test.cjs','test/chain.test.cjs'])],{cwd:root,encoding:'utf8'});
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/test/phone.test.cjs rel/test/phone.test.cjs
 --- base219/chronos-console/test/phone.test.cjs	2026-11-22 16:00:00.000000000 -0800
 +++ rel/test/phone.test.cjs	2026-11-28 12:40:00.034476304 -0800
@@ -3426,9 +3531,20 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
 +  assert.deepStrictEqual([r.transactions, r.rows[0].legs, r.rows[0].venues, r.rows[0].txIndex], [1, 2, ['uniswap_v4'], 4]);
 +  assert.ok(Math.abs(r.rows[0].keptUsd - 0.02) < 1e-9);
 +});
+diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/test/server.test.cjs rel/test/server.test.cjs
+--- base219/chronos-console/test/server.test.cjs	2026-11-22 16:00:00.000000000 -0800
++++ rel/test/server.test.cjs	2026-11-28 13:20:29.372410232 -0800
+@@ -120,6 +120,7 @@
+   const ins = read('server/functions/insights/index.ts');
+   for (const m of ins.matchAll(/from\('(\w+)'\)\.select\('([\w,]+)'\)/g)) for (const c of m[2].split(',')) assert.ok((all[m[1]] || []).includes(c), `insights reads ${m[1]}.${c}, which the schema does not have`);
+   assert.match(read('server/functions/ingest/index.ts'), /if \(body\.table === 'route_stats'\) \{\n.*\n    for \(const r of rows\) r\.device = a\.device;/, 'route stats are tied to the approved engine that sent them, never to what the row claims');
++  for (const t of ['chain_trades', 'pool_moves']) assert.match(read('server/functions/ingest/index.ts'), new RegExp(`if \\(body\\.table === '${t}'\\) \\{\\n.*\\n    for \\(const r of rows\\) r\\.device = a\\.device;`), `${t} rows are tied to the approved engine that sent them`);
+   assert.ok(!read('server/functions/ingest/index.ts').match(/route_stats: \{ cols: \[[^\]]*'device'/), 'the engine cannot choose the device');
+   for (const t of ['chain_trades', 'pool_moves']) assert.ok(!read('server/functions/ingest/index.ts').match(new RegExp(`${t}: \\{ cols: \\[[^\\]]*'device'`)), `${t}: the engine cannot choose the device`);
+   assert.strictEqual(read('server/functions/insights/auth.ts'), read('server/functions/ingest/auth.ts'), 'insights checks devices exactly as ingest does');
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/tui/executorkey.cjs rel/tui/executorkey.cjs
 --- base219/chronos-console/tui/executorkey.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/tui/executorkey.cjs	2026-11-28 12:39:59.973778627 -0800
++++ rel/tui/executorkey.cjs	2026-11-28 13:11:32.785522141 -0800
 @@ -14,6 +14,7 @@
    if (sub === 'import') return importKey(d);
    if (sub === 'unlock') return unlock(d);
@@ -3460,7 +3576,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
    let pass = d.pass || null;
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/tui/keys.cjs rel/tui/keys.cjs
 --- base219/chronos-console/tui/keys.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/tui/keys.cjs	2026-11-28 12:39:59.893450010 -0800
++++ rel/tui/keys.cjs	2026-11-28 12:58:34.141494294 -0800
 @@ -61,7 +61,7 @@
      const pk = PR.P[id] && PR.P[id].planKey; if (!pk) continue;
      if (get(pk)) { log(`  ✓ ${pk} already set (${get(pk)})`); continue; }
@@ -3472,7 +3588,7 @@ diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base21
    log(`\n◆ ${out.set.length} saved · ${out.skipped.length} already set or skipped${out.missing.length ? ` · still needed: ${out.missing.join(', ')} (chronos keys again)` : ' · nothing required is missing'}`);
 diff -ruN '--exclude=node_modules' '--exclude=data' '--exclude=SEAL.json' base219/chronos-console/tui/owner.cjs rel/tui/owner.cjs
 --- base219/chronos-console/tui/owner.cjs	2026-11-22 16:00:00.000000000 -0800
-+++ rel/tui/owner.cjs	2026-11-28 12:40:00.030457905 -0800
++++ rel/tui/owner.cjs	2026-11-28 12:56:07.397489046 -0800
 @@ -13,7 +13,8 @@
      const B = require('../lib/walletbridge.cjs'); const bridge = B.startBridge({ log }); await bridge.listening;
      if (process.env.TERMUX_VERSION) {
