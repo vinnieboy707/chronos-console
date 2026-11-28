@@ -1,0 +1,2 @@
+<!-- source: https://api.sushi.com/liquidity-providers/v7/42161 | fetched with Firecrawl firecrawl_scrape on 2026-11-28 (cell D2); scrapeId 01a2243f-5920-7218-9a24-569eec132622 -->
+["UniswapV2","SushiSwapV2","PancakeSwap","Elk","ApeSwap","Dfyn","DackieSwapV2","UniswapV3","SushiSwapV3","PancakeSwapV3","Wagmi","DackieSwapV3","RamsesV3","CurveSwap","Fluid","Maverick2","UniV4","SushiSwapV4"]
