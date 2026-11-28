@@ -1,3 +1,3 @@
 'use strict';
-const s = 'hash brace test';
+const s = 'A' + String.fromCharCode(35, 123) + 'b}c';
 module.exports = { s };
