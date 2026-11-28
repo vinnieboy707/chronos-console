@@ -313,3 +313,9 @@ nothing to add, just do not set them to off.
 - G3 docs reverse-coverage (docs.cjs consistency): every help line must match the COMMANDS row pattern or be explicitly exempt. Caught 3 REAL pre-existing drops on first run: release-check, vault set N, liquidations (fixed: help spacing + 3-word generator). tune/executor multi-form lines explicitly exempt (documented debt).
 - G4 pruneBackups exported from tui/keys.cjs (tested): inject's backup cleanup is now unit-tested logic, not inline bin code.
 - Interactive set/setup backups stay (documented restore UX, pruned to 5); only automation must leave no debris.
+
+## Watch-allow V2 fix 2026-11-28 (user: continue + YES approved)
+- User approved continuing; on-chain re-read (Alchemy, read-only): Dromos router+factory still false/false, lookup 0 — signatures NOT on-chain yet. No flip: hard limit holds (executable stays false until verified). Signing sheet unchanged: 3 calls on 0x31837899…076.
+- Error found + fixed in same turn: `watch-allow` demanded fee 0 for every factory, so 3 healthy V2 venues (sushi_v2 fee 31, uniswap_v2 fee 32, pancake_v2 fee 26 — all allowed=true) reported missing. Root: wantsFor/check ignored legMode's rule (V2 needs v2FeeBps>0, V3/CL needs 0). Fix: wantsFor marks V2 factory wants fee 'v2'; check requires >0 for V2, ==0 otherwise.
+- Never-again guard: 2 new regression tests (wants fee mapping; V2-31 ok / V2-0 missing / V3-0 ok / V3-30 missing). Full `chronos test`: 349 tests / 346 pass / 0 fail / 3 skipped. docs --check pass. watch-allow now exit 0 (every executable venue allowlisted). Sealed 157 files + 9 libs, verified.
+- Still blocked: owner signatures (phone/MetaMask, never raw keys); V2 router hunt needs FIRECRAWL_API_KEY (not in Secrets); phone on 2.9.19 needs packaging/update to pick up 2.9.21+fix.

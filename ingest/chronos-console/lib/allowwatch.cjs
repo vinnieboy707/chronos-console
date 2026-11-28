@@ -10,14 +10,16 @@ const { ethers } = require('ethers');
 
 const READ_ABI = ['function allowedRouters(address) view returns (bool)', 'function allowedFactories(address) view returns (bool)', 'function v2FeeBps(address) view returns (uint16)', 'function v3Lookup(address) view returns (uint8)'];
 
-/** What one executable venue needs on-chain: its router, its factory (fee 0), and lookup mode 1 for CL kinds. */
+/** What one executable venue needs on-chain: its router, its factory (fee 0 for V3/CL pool-direct, fee > 0 for V2 pairs), and lookup mode 1 for CL kinds. */
 function wantsFor(v) {
   const out = [];
   const addr = (x) => (/^0x[0-9a-fA-F]{40}$/.test(x || '') ? ethers.getAddress(x.toLowerCase()) : null);
   const router = addr(v.router), factory = addr(v.factory);
   if (router) out.push({ kind: 'router', id: v.id, address: router });
   if (factory) {
-    out.push({ kind: 'factory', id: v.id, address: factory, fee: 0 });
+    // V2 pairs trade with their measured swap fee on-chain (contractinfo.legMode needs v2FeeBps > 0); V3/CL trade fee 0.
+    if (v.kind === 'v2') out.push({ kind: 'factory', id: v.id, address: factory, fee: 'v2', venueKind: 'v2' });
+    else out.push({ kind: 'factory', id: v.id, address: factory, fee: 0, venueKind: v.kind || 'v3' });
     if (v.kind === 'dromos' || v.kind === 'ramses') out.push({ kind: 'lookup', id: v.id, address: factory, mode: 1 });
   }
   return out;
@@ -38,7 +40,9 @@ async function check(contract, wants, { blockTag = 'latest' } = {}) {
       if (ok !== true) missing.push({ ...w, have: !!ok });
     } else if (w.kind === 'factory') {
       const [ok, fee] = await Promise.all([read('allowedFactories', w.address), read('v2FeeBps', w.address)]);
-      if (ok !== true || Number(fee) !== (w.fee || 0)) missing.push({ ...w, have: !!ok, haveFee: fee === null ? null : Number(fee) });
+      const isV2 = w.fee === 'v2' || w.venueKind === 'v2';
+      const feeOk = fee === null ? false : (isV2 ? Number(fee) > 0 : Number(fee) === 0);
+      if (ok !== true || !feeOk) missing.push({ ...w, have: !!ok, haveFee: fee === null ? null : Number(fee) });
     } else if (w.kind === 'lookup') {
       const mode = await read('v3Lookup', w.address);
       if (mode === null || Number(mode) !== w.mode) missing.push({ ...w, have: mode === null ? null : Number(mode) });

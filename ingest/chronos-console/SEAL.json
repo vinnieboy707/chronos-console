@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-28T02:29:08.308Z",
+  "sealedAt": "2026-11-28T03:09:48.629Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "4d0480c36fdecd90f7d3aeea7ecd64b3aa37e79ac72f753715b4538209e4a27e",
@@ -20,7 +20,7 @@
     "lib/agentllm.cjs": "734438aaaf9553f5f1c20912169ae725235477d7cb9c6af020618cb950794491",
     "lib/agentmodel.cjs": "150356e8cdf4f2e39c3eec071a6feb2cb8d139136083e663c673e7301d9f288b",
     "lib/agents.cjs": "87a1fe8299fe66f2f3a251538b5aa69e3a5de6281b3f8bdda8c453a1a2109edf",
-    "lib/allowwatch.cjs": "5de51d1189881d7f0584f65e885e3a11cde486837f9f1564049ed9d7ec9e6f5e",
+    "lib/allowwatch.cjs": "9a7e80946c869f1858623922e09b8b43d1b5359c2deb6246b57e5070ba3c7005",
     "lib/apipace.cjs": "00772dab571b62d53e441b0080e9bc3c52a279fbe491780fe14456f0174d2c9c",
     "lib/assist.cjs": "3a729581dfe38c8dd16f73c84ad02811a84ffad727197bbc9123736f17869ced",
     "lib/audit.cjs": "532e253c8b7aac12d0a45f5d22c8737e638cdc5f7c9a31fb8a23fc6703d6ab46",
