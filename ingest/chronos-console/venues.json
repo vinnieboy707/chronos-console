@@ -1,0 +1,242 @@
+{
+  "_note": "Addresses marked from_your_files come from files in your snapshot/Drive. Addresses marked recall were written from memory and are NOT trusted: the scanner checks each one on-chain at startup (factory() / feeAmountTickSpacing) and disables any venue that fails the check. executable=true only where the Drive ChronosFlashArb.sol can actually call the router (Uniswap V3 8-field exactInputSingle, or standard UniswapV2 swapExactTokensForTokens).",
+  "venues": [
+    {
+      "id": "uniswap_v3",
+      "kind": "v3",
+      "executable": true,
+      "factory": "0x1F98431c8aD98523631AE4a59f267346ea31F984",
+      "quoter": "0x61fFE014bA17989E743c5F6cB21bF9697530B21e",
+      "router": "0xE592427A0AEce92De3Edee1F18E0157C05861564",
+      "fees": [
+        100,
+        500,
+        3000,
+        10000
+      ],
+      "source": "router+quoter from_your_files; factory recall"
+    },
+    {
+      "id": "pancake_v3",
+      "kind": "v3",
+      "executable": true,
+      "factory": "0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865",
+      "quoter": "0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997",
+      "router": "0x1b81D678ffb9C0263b24A97847620C99d213eB14",
+      "fees": [
+        100,
+        500,
+        2500,
+        10000
+      ],
+      "source": "quoter and WETH/USDC pool 0x7fCDC35463E3770c2fB992716Cd070B63540b947 from_your_files (erc4337-paymaster-relayer.js, apex-mainnet-production.js). Verified on Arbitrum One via Blockscout 2026-11-23: pool.factory(), quoter.factory() and router.factory() all return this factory; feeAmountTickSpacing(500)=10; router exactInputSingle takes the 8-field struct with deadline your contract sends. Your contract owner must setRouter(router, true) before it can trade here; the shadow preflight reports it until then."
+    },
+    {
+      "id": "sushi_v3",
+      "kind": "v3",
+      "executable": true,
+      "factory": "0x1af415a1EbA07a4986a52B6f2e7dE7003D82231e",
+      "quoter": "0x0524E833cCD057e4d7A296e3aaAb9f7675964Ce1",
+      "router": "0x8A21F6768C1f8075791D08546Dadf6daA0bE820c",
+      "fees": [
+        100,
+        500,
+        3000,
+        10000
+      ],
+      "source": "Verified on Arbitrum One via Blockscout 2026-11-23: router.factory() returns this factory; router ABI exactInputSingle takes the 8-field struct with deadline that your contract sends. quoter recall (checked at startup: quoter.factory() must match). Owner must setRouter (chronos deploy does it)."
+    },
+    {
+      "id": "sushi_v2",
+      "kind": "v2",
+      "executable": true,
+      "factory": "0xc35DADB65012eC5796536bD9864eD8773aBc74C4",
+      "router": "0x1b02dA8Cb0d097eB8D57A175b88c7D8b47997506",
+      "source": "router from_your_files; factory recall"
+    },
+    {
+      "id": "camelot_v2",
+      "kind": "v2",
+      "executable": false,
+      "factory": "0x6EcCab422D763aC031210895C81787E87B43A652",
+      "router": "0xc873fEcbd354f5A56E00E710B90EF4201db2448d",
+      "source": "router from_your_files; factory recall. Not executable: Camelot's swap function takes a referrer argument the Drive contract does not send"
+    },
+    {
+      "id": "algebra_v1",
+      "kind": "algebra",
+      "executable": false,
+      "factory": "0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B",
+      "pools": [
+        {
+          "address": "0xB1026b8e7276e7AC75410F1fcbbe21796e8f7526",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "name": "WETH/USDC (Algebra V1)"
+        }
+      ],
+      "source": "Verified on Arbitrum One 2026-11-27: factory source is AlgebraFactory (Etherscan chain 42161); factory.poolByPair(WETH, USDC) returns this pool (the pool itself exposes no token getters on this Algebra version, so the factory mapping is the proof); liquidity is non-zero. No verified Algebra quoter exists, so quote-only: priced for indicators, never quoted or approved — exactly like camelot_v2"
+    },
+    {
+      "id": "dromos_v3",
+      "kind": "dromos",
+      "executable": false,
+      "factory": "0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+      "quoter": "0x1dDfeC5058180C207F55BB77D95AcDd0d8227868",
+      "router": "0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418",
+      "pools": [
+        {
+          "address": "0x30c83aaECC7ceAbea96b881a62729A1DF366eFd5",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "fee": 100,
+          "name": "WETH/USDC (Dromos CL)"
+        },
+        {
+          "address": "0x7Ce41882Fa62c0E8e9f00B4fE52550460383bBeb",
+          "coins": [
+            "0xf97f4df75117a78c1A5a0DBb814Af92458539FB4",
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1"
+          ],
+          "fee": 100,
+          "name": "LINK/WETH (Dromos CL)"
+        },
+        {
+          "address": "0x951a73d70A22179710a41668898F58F671345E9a",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9"
+          ],
+          "fee": 100,
+          "name": "WETH/USDT0 (Dromos CL)"
+        },
+        {
+          "address": "0xBdF6749254C8760B42F38b9985BaAf1CeCF17617",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0x912CE59144191C1204E64559FE8253a0e49E6548"
+          ],
+          "fee": 100,
+          "name": "WETH/ARB (Dromos CL)"
+        },
+        {
+          "address": "0x16d55D1dE665028f7EF5001819318abB7cC57EE3",
+          "coins": [
+            "0x0c880f6761F1af8d9Aa9C466984b80DAb9a8c9e8",
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1"
+          ],
+          "fee": 100,
+          "name": "PENDLE/WETH (Dromos CL)"
+        },
+        {
+          "address": "0x37B89d176Dcc3b8cf59a6CaffF3EaCD80F88cD5C",
+          "coins": [
+            "0x5979D7b546E38E414F7E9822514be443A4800529",
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1"
+          ],
+          "fee": 1,
+          "name": "wstETH/WETH (Dromos CL)"
+        }
+      ],
+      "source": "Verified on Arbitrum One 2026-11-27: Arbiscan labels 0x88a6 'Dromos: CL Factory' (verified source, contract name CLFactory); Dromos Labs official repo metadex-slipstream-public/deployment-addresses/cl-arbitrum.json lists it as clFactory (with clPoolImplementation 0x1642634C matching the EIP-1167 implementation extracted on-chain from pool 0x30c83a); factory.getPool returns each listed pool and each pool's factory() returns the factory; liquidity non-zero on all three; live quote test via official metaquoter passed ($10 WETH -> $9.9977 USDC, $10 USDC -> $9.9936 WETH at latest block). 2026-11-28: +3 pools (WETH/ARB ts100, PENDLE/WETH ts100, wstETH/WETH ts1) — factory getPool round-trip, factory() back-pointer, non-zero liquidity and live slot0 all verified on-chain; startup validation re-checks every pool. Router code verified 2026-11-28 (10060 bytes on-chain). Execution routes through the router (legMode router until v3Lookup is set, then pool-direct); factory fee 0 + lookup mode 1 pre-allowlisted for the pool-direct upgrade. Quote-only until the contract allowlists the factory+router (owner YES): priced for indicators, never approved"
+    },
+    {
+      "id": "ramses_v3",
+      "kind": "ramses",
+      "executable": false,
+      "factory": "0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+      "quoter": "0x00d4FeA3Dd90C4480992f9c7Ea13b8a6A8F7E124",
+      "router": "0x4730e03EB4a58A5e20244062D5f9A99bCf5770a6",
+      "pools": [
+        {
+          "address": "0xaF4CD193243908589E4E586629d24c7DF1964146",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "fee": 10,
+          "name": "WETH/USDC (Ramses V3, tickSpacing 10)"
+        },
+        {
+          "address": "0x3111cb840f7354885d9152971BC795c762E87038",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "fee": 50,
+          "name": "WETH/USDC (Ramses V3, tickSpacing 50)"
+        },
+        {
+          "address": "0xA9e604D04b959b973E306103DD4C5312BF2c7f9E",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "fee": 100,
+          "name": "WETH/USDC (Ramses V3, tickSpacing 100)"
+        }
+      ],
+      "source": "Verified on Arbitrum One 2026-11-27: official Ramses docs list factory 0xd0019e (code 3423 bytes, non-proxy) and quoter 0x00d4FeA3 (code 5823 bytes, Blockscout identifies QuoterV2.sol, partial source match); factory.getPool(int24 tickSpacing) maps each listed pool both token orders and each pool's factory() returns the factory (10/50/100 -> 0xaF4C/0x3111/0xA9e6); pool slot0 prices oracle-fair. fee here is the Ramses tickSpacing (quoter takes tickSpacing, not a Uniswap fee). SwapRouter hunt 2026-11-28 (ramses.xyz/docs/contract-addresses): 0x4730e03E…5770a6 holds code (8052 bytes) and matches the V3 SwapRouter interface (exactInputSingle with tickSpacing; two rival doc pages list dead addresses 0x2eBd…/0x76D9… with NO code — not those). V3-style router: our contract's UniV2 router-leg path (swapExactTokensForTokens) cannot call it — executable runs pool-direct (legMode pool, v3Lookup 1), router recorded for reference. CURRENT STATE: ts10/ts50 pools hold ZERO liquidity, ts100 holds dust — the engine discovers nothing tradeable today and quotes stay evidence-only. Quote-only until liquidity returns AND the contract allowlists factory+router (owner YES): priced for indicators, never approved"
+    },
+    {
+      "id": "uniswap_v2",
+      "kind": "v2",
+      "executable": true,
+      "factory": "0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9",
+      "router": "0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24",
+      "source": "Verified on Arbitrum One via Blockscout 2026-11-23: router.factory() returns this factory (checked again at every startup). Standard swapExactTokensForTokens. Fee derived each run from a real quote against real reserves."
+    },
+    {
+      "id": "pancake_v2",
+      "kind": "v2",
+      "executable": true,
+      "factory": "0x02a84c1b3BBD7401a5f7fa98a384EBC70bB5749E",
+      "router": "0x8cFe327CEc66d1C090Dd72bd0FF11d690C33a2Eb",
+      "source": "Verified on Arbitrum One via Blockscout 2026-11-23: router.factory() returns this factory (checked again at every startup). Fee derived each run from a real quote against real reserves."
+    },
+    {
+      "id": "curve_stable",
+      "kind": "curve",
+      "executable": true,
+      "pools": [
+        {
+          "address": "0x49b720F1Aab26260BEAec93A7BeB5BF2925b2A8F",
+          "coins": [
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+            "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9"
+          ],
+          "name": "USDC/USDT0 (StableSwap-NG)"
+        },
+        {
+          "address": "0x7f90122BF0700F9E7e1F688fe926940E8839F353",
+          "coins": [
+            "0xFF970A61A04b1cA14834A43f5dE4533eBDDB5CC8",
+            "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9"
+          ],
+          "name": "2pool USDC.e/USDT0"
+        },
+        {
+          "address": "0xec090cf6DD891D2d014beA6edAda6e05E025D93d",
+          "coins": [
+            "0x498Bf2B1e120FeD3ad3D42EA2165E9b73f99C1e5",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "name": "crvUSD/USDC (StableSwap-NG)"
+        },
+        {
+          "address": "0x73aF1150F265419Ef8a5DB41908B700C32D49135",
+          "coins": [
+            "0x498Bf2B1e120FeD3ad3D42EA2165E9b73f99C1e5",
+            "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9"
+          ],
+          "name": "crvUSD/USDT0 (StableSwap-NG)"
+        }
+      ],
+      "source": "Curve API pool lists (research/venues-v23.md, accepted 2026-11-25); each pool's coins are checked on chain at start and a pool that does not match is dropped. Tradeable only through contract v2.3+ that allowlists the pool."
+    }
+  ]
+}
