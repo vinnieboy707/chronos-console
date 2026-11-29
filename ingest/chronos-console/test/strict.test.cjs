@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const S = require('../lib/strict.cjs');
+
 test('mustParseJson throws with source + preview, never the full body', () => {
   assert.throws(() => S.mustParseJson('{bad', 'venues.json'), /invalid JSON in venues\.json/);
   assert.throws(() => S.mustParseJson(null, 'x'), /not text/);
@@ -10,6 +11,7 @@ test('mustParseJson throws with source + preview, never the full body', () => {
   assert.throws(() => S.mustParseJson(big, 'big'), /over 5 MB/);
   assert.deepStrictEqual(S.mustParseJson('{"a":1}', 'ok'), { a: 1 });
 });
+
 test('mustReadJson distinguishes missing vs corrupt', async () => {
   const fs = require('fs'); const os = require('os'); const path = require('path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'strict-'));
@@ -19,6 +21,7 @@ test('mustReadJson distinguishes missing vs corrupt', async () => {
   fs.writeFileSync(path.join(dir, 'ok.json'), '{"v":2}');
   assert.deepStrictEqual(S.mustReadJson(path.join(dir, 'ok.json'), 'probe'), { v: 2 });
 });
+
 test('raw signing keys fail closed', () => {
   assert.deepStrictEqual(S.findRawKeys({ ARB_RPC_URL: 'x', PAYOUT_WALLET_PRIVATE_KEY: '0xabc' }), ['PAYOUT_WALLET_PRIVATE_KEY']);
   assert.deepStrictEqual(S.findRawKeys({ GAS_WALLET_PRIVATE_KEY: 'k', TAX_RESERVE_WALLET_PRIVATE_KEY: 'k2' }).sort(), ['GAS_WALLET_PRIVATE_KEY', 'TAX_RESERVE_WALLET_PRIVATE_KEY']);
@@ -26,6 +29,7 @@ test('raw signing keys fail closed', () => {
   assert.throws(() => S.assertNoRawKeys({ PRIVATE_KEY: '0x123' }, 'test'), /refusing to run.*PRIVATE_KEY/);
   assert.strictEqual(S.assertNoRawKeys({ ARB_RPC_URL: 'x' }, 'test'), true);
 });
+
 test('suppressed failures are counted, never silent', () => {
   S.resetSuppressed();
   assert.strictEqual(S.noteSuppressed('daemon:notify', new Error('x')), 1);
@@ -33,6 +37,7 @@ test('suppressed failures are counted, never silent', () => {
   assert.deepStrictEqual(S.suppressedCounts(), { 'daemon:notify': 2 });
   S.resetSuppressed();
 });
+
 test('every lib file keeps its use-strict header', () => {
   const fs = require('fs'); const path = require('path');
   for (const d of ['lib', 'bin', 'tui']) {
@@ -42,12 +47,14 @@ test('every lib file keeps its use-strict header', () => {
     }
   }
 });
+
 test('no empty catch blocks remain in daemon hot path', () => {
   const fs = require('fs'); const path = require('path');
   const s = fs.readFileSync(path.join(__dirname, '..', 'lib', 'daemon.cjs'), 'utf8');
   assert.ok(!s.includes('.catch(() => {})'), 'daemon still has silent .catch(()=>{})');
   assert.ok(s.includes("noteSuppressed('daemon:notify'"), 'silent notifies must be counted');
 });
+
 test('bare JSON.parse sites fail with context', () => {
   const fs = require('fs'); const path = require('path');
   const checks = [
