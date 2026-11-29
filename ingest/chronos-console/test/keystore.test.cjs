@@ -100,3 +100,23 @@ test('a node url that does not answer fails its test in seconds and lets the com
   const out = execFileSync(process.execPath, ['-e', "require('./lib/catalog.cjs').testRpc('http://127.0.0.1:9/rpc').then((r) => console.log('done', r.ok))"], { cwd: path.join(__dirname, '..'), timeout: 20000 }).toString();
   assert.match(out, /^done false/); assert.ok(!/failed to detect network/.test(out), 'no detect-network retry loop');
 });
+
+test('a secret can be piped to chronos set (scriptable, never in argv or history); inline is still refused', () => {
+  const { spawnSync } = require('child_process');
+  const bin = path.join(__dirname, '..', 'bin', 'chronos.cjs');
+  const home = tmp();
+  const run = (args, input) => spawnSync(process.execPath, [bin, 'set', ...args], {
+    cwd: home, input, encoding: 'utf8', timeout: 60000,
+    env: { ...process.env, HOME: home, CHRONOS_NO_RESTART: '1', CHRONOS_SET_LABEL: '' },
+  });
+  const value = 'http://127.0.0.1:9/supersecret123'; // the path stands in for a provider key
+  const inline = run(['ARB_RPC_URL', value]);
+  assert.strictEqual(inline.status, 2, 'a secret on the command line is still refused');
+  assert.match(inline.stdout, /is secret/);
+  const piped = run(['ARB_RPC_URL'], value + '\n');
+  assert.strictEqual(piped.status, 1, piped.stdout + piped.stderr); // read, then refused by the live test
+  assert.match(piped.stdout, /not saved/, 'the piped value reaches the same check as a typed one');
+  assert.doesNotMatch(piped.stdout + piped.stderr, /is secret/, 'piping is not the argv refusal');
+  assert.doesNotMatch(piped.stdout + piped.stderr, /supersecret123/, 'the secret part of the value is never echoed back');
+  assert.ok(!require('fs').existsSync(path.join(home, '.env')), 'nothing saved when the value fails its test');
+});

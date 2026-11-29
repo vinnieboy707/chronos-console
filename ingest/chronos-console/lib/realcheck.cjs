@@ -163,7 +163,7 @@ const CHECKS = {
   'contract-deployed': {
     title: 'your deployed contract is the one the engine expects',
     async run(x) {
-      const a = x.get('CHRONOS_FLASH_ARB_ADDRESS');
+      const a = String(x.get('CHRONOS_FLASH_ARB_ADDRESS') || '').toLowerCase(); // lowercase: a wrong EIP-55 checksum must not break the read
       if (!isAddr(a)) return { status: SKIP, detail: isAddr(x.get('CONTRACT_ADDRESS')) ? `no Chronos contract yet (CONTRACT_ADDRESS ${x.get('CONTRACT_ADDRESS')} is not used unless it is one): chronos mainnet` : 'no contract address yet: chronos mainnet' };
       const p = await x.provider();
       if ((await p.getCode(a)) === '0x') return { status: FAIL, detail: 'no code at ' + a };
@@ -214,7 +214,7 @@ const CHECKS = {
       if (st.address.toLowerCase() !== ks.toLowerCase()) return { status: FAIL, detail: `the agent signs as ${st.address}, the keystore is ${ks}: chronos executor lock, then unlock` };
       const want = x.get('CHRONOS_EXECUTOR_ADDRESS');
       if (isAddr(want) && want.toLowerCase() !== ks.toLowerCase()) return { status: FAIL, detail: `CHRONOS_EXECUTOR_ADDRESS is ${want}, the keystore here is ${ks}` };
-      const a = x.get('CHRONOS_FLASH_ARB_ADDRESS');
+      const a = String(x.get('CHRONOS_FLASH_ARB_ADDRESS') || '').toLowerCase(); // lowercase: a wrong EIP-55 checksum must not break the read
       if (!isAddr(a)) return { status: SKIP, detail: 'no contract address yet: chronos mainnet' };
       if (st.contract.toLowerCase() !== a.toLowerCase()) return { status: FAIL, detail: `the agent was unlocked for contract ${st.contract}, yours is now ${a}: chronos executor lock, then unlock` };
       // the agent's own policy, on the real agent: a plain ETH transfer to your contract and a call to another address are refused

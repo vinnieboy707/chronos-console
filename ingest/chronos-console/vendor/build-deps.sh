@@ -12,13 +12,8 @@ cp "$DIR/package.json" "$DIR/package-lock.json" "$TMP/"
 cd "$TMP"
 npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error
 N=node_modules
-# type definitions only, never loaded at run time
-rm -rf "$N/@types" "$N/undici-types" "$N/.package-lock.json"
-# ES-module and browser builds and TypeScript sources: this console loads only the CommonJS build
-rm -rf "$N/ethers/lib.esm" "$N/ethers/dist" "$N/ethers/src.ts" "$N/ethers/rollup.config.mjs" \
-       "$N/aes-js/lib.esm" "$N/aes-js/src.ts" "$N/aes-js/misc" "$N"/aes-js/*.tgz \
-       "$N/@noble/curves/esm" "$N/@noble/curves/src" "$N/@noble/hashes/esm" "$N/@noble/hashes/src"
-find "$N" -type f \( -name '*.map' -o -name '*.ts' -o -name 'README*' -o -name 'CHANGELOG*' -o -name 'SECURITY.md' \) -exec rm -f {} +
+# the exact trim install.sh runs after its npm fallback, so both install paths produce the one sealed set
+sh "$DIR/vendor/trim-deps.sh" "$N"
 # smoke test: load everything ethers loads and exercise each dependency once
 node -e "
 const { ethers } = require('ethers');

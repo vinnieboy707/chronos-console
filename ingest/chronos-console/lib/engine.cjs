@@ -115,6 +115,9 @@ function decide({ cand, cfg, gasGwei, assetUsd, route, availableLiquidity, flash
   if (gasGwei > cfg.GAS_CEILING_GWEI) reasons.push(`STANDBY_GAS_WAIT: gas ${gasGwei.toFixed(4)} gwei > ceiling ${cfg.GAS_CEILING_GWEI}`);
   const ms = route.markets || [route.buy, route.sell];
   if (ms.some((m) => !m.executable)) reasons.push('NOT_EXECUTABLE: contract has no adapter for ' + [...new Set(ms.filter((m) => !m.executable).map((m) => m.venueId))].join(', '));
+  // the adapter exists, the owner has just not allowlisted what it needs yet: a different problem, with its own fix
+  const wait = ms.filter((m) => m.executable && m.ready === false);
+  if (wait.length) reasons.push('AWAITING_ALLOWLIST: ' + wait.map((m) => `${m.venueId} (${(m.pending && m.pending.call) || 'owner allowlist'})`).join(', '));
   if (ms.length > (cfg.MAX_LEGS || 4)) reasons.push(`${ms.length} legs > contract MAX_LEGS ${cfg.MAX_LEGS || 4}`);
   const floor = floorUsd(cfg, cand.gasUsd);
   if (cand.netUsd < floor) reasons.push(`net $${cand.netUsd.toFixed(4)} below floor $${floor.toFixed(4)}`);

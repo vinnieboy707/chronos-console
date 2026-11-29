@@ -13,7 +13,8 @@ Version **2.9.21**.
 - **`.env`** in your workspace (`~/workspaces/chronos-master-workspace/.env`), mode 600. Chronos reads it; it is
   never printed, synced or packaged.
 - **Change one value:** `chronos set KEY VALUE` (checked against the ranges below). For a secret, run
-  `chronos set KEY` with no value: it asks at a hidden prompt so the secret stays out of your shell history. Chronos
+  `chronos set KEY` with no value: it asks at a hidden prompt so the secret stays out of your shell history. In a
+  script, pipe it: `printf '%s\n' "$VALUE" | chronos set KEY` (still not in argv or history). Chronos
   never writes a signing key: `chronos deploy` and `chronos payout` use the owner key from your `.env` if you keep
   one there, otherwise they ask for it hidden, for that run only.
 - **Cloud engine:** `chronos cloud-pack` writes `chronos-settings.env` with settings and public addresses only, never

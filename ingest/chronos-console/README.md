@@ -307,9 +307,9 @@ Blockscout on 2026-11-23. A 3-leg route was run through your real contract bytec
 | `pancake_v3` | v3 | yes | `0x1b81D678ffb9C0263b24A97847620C99d213eB14` | `0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865` |
 | `sushi_v3` | v3 | yes | `0x8A21F6768C1f8075791D08546Dadf6daA0bE820c` | `0x1af415a1EbA07a4986a52B6f2e7dE7003D82231e` |
 | `sushi_v2` | v2 | yes | `0x1b02dA8Cb0d097eB8D57A175b88c7D8b47997506` | `0xc35DADB65012eC5796536bD9864eD8773aBc74C4` |
-| `camelot_v2` | v2 | quote only | `0xc873fEcbd354f5A56E00E710B90EF4201db2448d` | `0x6EcCab422D763aC031210895C81787E87B43A652` |
+| `camelot_v2` | v2 | yes | `0xc873fEcbd354f5A56E00E710B90EF4201db2448d` | `0x6EcCab422D763aC031210895C81787E87B43A652` |
 | `algebra_v1` | algebra | quote only | — | `0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B` |
-| `dromos_v3` | dromos | quote only | `0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418` | `0x88a60ee77392577c355C0acb2A8d476D5a4EC03a` |
+| `dromos_v3` | dromos | yes | `0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418` | `0x88a60ee77392577c355C0acb2A8d476D5a4EC03a` |
 | `ramses_v3` | ramses | quote only | `0x4730e03EB4a58A5e20244062D5f9A99bCf5770a6` | `0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b` |
 | `uniswap_v2` | v2 | yes | `0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24` | `0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9` |
 | `pancake_v2` | v2 | yes | `0x8cFe327CEc66d1C090Dd72bd0FF11d690C33a2Eb` | `0x02a84c1b3BBD7401a5f7fa98a384EBC70bB5749E` |
@@ -326,12 +326,12 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**343 tests in 68 files; 269 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**348 tests in 68 files; 271 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
 | `test/wiring.test.cjs` | 6 | No component without an input or an output: every module is used by something and provides something; every |
-| `test/engine.test.cjs` | 14 | Engine math and decisions: flash premium, sizing, guardrails, run parameters, and the synthetic-pool scan pipeline. |
+| `test/engine.test.cjs` | 15 | Engine math and decisions: flash premium, sizing, guardrails, run parameters, and the synthetic-pool scan pipeline. |
 | `test/chain.test.cjs` | 4 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against mock contracts on a local chain, |
 | `test/realcheck.test.cjs` | 5 | Every stand-in has a real counterpart (test/counterparts.json → lib/realcheck.cjs), the contract v2 probe works |
 | `test/v2engine.test.cjs` | 8 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
@@ -350,7 +350,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/mirror.test.cjs` | 3 | Every failure mirrored: a failed route's opposite direction (quoted in the same scan) is paired with it; a mirror |
 | `test/indicators.test.cjs` | 6 | The 100 indicators: exactly 50 success and 50 failure, each measured from a real source or null (never a stand-in |
 | `test/keys.test.cjs` | 7 | chronos keys: every wallet address and key in one sitting, in order; what is already on this device imported first |
-| `test/keystore.test.cjs` | 6 | Persistence without plaintext: the owner key kept in the standard Ethereum keystore (scrypt + AES, unlocked by your |
+| `test/keystore.test.cjs` | 7 | Persistence without plaintext: the owner key kept in the standard Ethereum keystore (scrypt + AES, unlocked by your |
 | `test/keyagent.test.cjs` | 6 | Your executor key on this phone (2.9.11): the encrypted keystore, the key agent (a real detached process started |
 | `test/emailreport.test.cjs` | 3 | The daily report email (2.9.12): steps left from today to $100,000, the road with who acts, the profit ladder with |
 | `test/drivepull.test.cjs` | 3 | The Drive key pull (2.9.12): rclone's error is explained in words with its fix instead of "error"; harmless problems |
@@ -375,7 +375,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/watchdog.test.cjs` | 4 |  |
 | `test/walletbridge.test.cjs` | 4 | MetaMask signing (lib/walletbridge.cjs): the real page, driven in a real browser (Chromium) where available, with a |
 | `test/releasegate.test.cjs` | 1 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
-| `test/cycles.test.cjs` | 23 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
+| `test/cycles.test.cjs` | 24 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
 | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
 | `test/research.test.cjs` | 4 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
 | `test/docs.test.cjs` | 3 | Documentation matches the code: every generated section is current, every module says what it is for, the changelog |
@@ -393,7 +393,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/deploy.test.cjs` | 8 | chronos deploy, end to end on a local test chain (synthetic chain, test only): the real `chronos deploy` code path |
 | `test/payout.test.cjs` | 2 | chronos payout end to end on a local test chain (synthetic chain, test only): your real contract artifact, deployed |
 | `test/device.test.cjs` | 2 | This device's key and private-release downloads (a local stand-in plays the release function; test only). |
-| `test/console.test.cjs` | 20 | Console rendering + policy checks. Synthetic state is used ONLY inside these tests. |
+| `test/console.test.cjs` | 22 | Console rendering + policy checks. Synthetic state is used ONLY inside these tests. |
 | `test/setup.test.cjs` | 6 | chronos setup and chronos set: key import, validation, hidden secret entry, and safe .env edits. |
 | `test/engine-service.test.cjs` | 4 | The 24/7 engine end to end, against a local test chain (synthetic data, test only): |
 | `test/autopilot.test.cjs` | 1 | Autopilot end to end in a fake phone home (synthetic test data only): keys pulled from "Drive" (fake rclone), |

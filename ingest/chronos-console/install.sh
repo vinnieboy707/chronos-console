@@ -32,7 +32,8 @@ if [ -f vendor/deps.tgz ]; then
   echo "✓ ethers $(node -p 'require("./node_modules/ethers/package.json").version') and its dependencies unpacked from the sealed bundle · no network used"
 else
   if [ -f package-lock.json ]; then npm ci --omit=dev --prefer-offline --no-audit --no-fund --loglevel=error --no-update-notifier; else npm install --omit=dev --prefer-offline --no-audit --no-fund --loglevel=error --no-update-notifier; fi
-  echo "✓ dependency installed from the lockfile (npm checks every package against its recorded hash)"
+  sh vendor/trim-deps.sh node_modules
+  echo "✓ dependency installed from the lockfile, trimmed to the sealed runtime set (npm checks every package against its recorded hash)"
 fi
 
 step 3 "installing the chronos command"

@@ -318,14 +318,17 @@ try {
       const wants = venues.flatMap(W.wantsFor);
       const once = async () => {
         const p = new ethers.JsonRpcProvider(cfg.rpcUrl, 42161, { staticNetwork: ethers.Network.from(42161) });
-        const c = new ethers.Contract(get('CHRONOS_FLASH_ARB_ADDRESS'), W.READ_ABI, p);
+        // lowercase: a pasted address with a wrong EIP-55 checksum would otherwise throw on every call
+        const c = new ethers.Contract(ethers.getAddress(String(get('CHRONOS_FLASH_ARB_ADDRESS')).toLowerCase()), W.READ_ABI, p);
         const r = await W.check(c, wants);
         console.log(r.ok ? '✓ every executable venue is allowlisted' : `✗ ${r.detail}`);
         for (const m of r.missing) console.log(`  · ${m.kind}:${m.id} ${m.address} (have: ${JSON.stringify(m.have)})`);
-        return r.ok;
+        for (const m of r.unreadable) console.log(`  · ${m.kind}:${m.id} ${m.address} (unreadable: your node did not answer; this is not a "false")`);
+        return r;
       };
-      if (!loop) process.exit(await once() ? 0 : 1);
-      for (;;) { if (await once()) process.exit(0); await new Promise((r) => setTimeout(r, Math.max(30, loop) * 1000)); }
+      // exit 2 whenever any read was unreadable: a partial read must never be reported as a settled "missing"
+      if (!loop) { const r = await once(); process.exit(r.ok ? 0 : r.unreadable.length ? 2 : 1); }
+      for (;;) { const r = await once(); if (r.ok) process.exit(0); await new Promise((res) => setTimeout(res, Math.max(30, loop) * 1000)); }
     }
     case 'doctor': return doctor();
     case 'daemon': {
@@ -342,7 +345,7 @@ try {
     case 'verify': {
       const I = require('../lib/integrity.cjs');
       if (rest.includes('--install')) { const t = I.tidy(); if (t.moved.length) console.log(`  moved ${t.moved.length} file(s) left by an older version to ${t.dest}: ${t.moved.join(', ')}`); }
-      const v = I.verify(); printIntegrity(v); process.exit(v.ok ? 0 : 1);
+      const v = I.verify({ allowMissingDeps: rest.includes('--install') }); printIntegrity(v); process.exit(v.ok ? 0 : 1);
     }
     case 'unlock': { require('../lib/integrity.cjs').unlock(); console.log('code is editable. When you are done: chronos test && chronos seal'); return; }
     case 'lock': { require('../lib/integrity.cjs').lock(); console.log('code files are read-only'); return; }
@@ -375,7 +378,7 @@ function printIntegrity(v) {
     console.log(`  ✗ ${v.foreign.length} file(s) in the Chronos folder are not part of this release (not Chronos code): ${v.foreign.slice(0, 5).join(', ')}${v.foreign.length > 5 ? ' …' : ''}`);
     console.log(`      move them out: mkdir -p ~/quarantine && cd ${require('../lib/integrity.cjs').ROOT} && mv ${v.foreign.slice(0, 5).map((f) => JSON.stringify(f)).join(' ')} ~/quarantine/`);
   }
-  if (v.ok) return console.log(`  ✓ integrity: ${v.count} code files${v.depsSealed ? ` + ${v.depsCount} libraries` : ''} match the seal from ${v.sealedAt}`);
+  if (v.ok) return console.log(`  ✓ integrity: ${v.count} code files${v.depsSealed ? (v.depsInstalled ? ` + ${v.depsCount} libraries` : ' (libraries not installed yet)') : ''} match the seal from ${v.sealedAt}`);
   if (!v.sealed) return console.log('  ✗ integrity: not sealed yet (run: chronos seal)');
   console.log('  ✗ integrity: code differs from the seal');
   for (const f of v.changed) console.log('      changed  ' + f);
@@ -411,7 +414,12 @@ async function setCmd(key, value) {
   const sec = C.SECRETS.find((x) => x.key === key); const st = C.SETTINGS.find((x) => x.key === key);
   const pol = POLICY.find((x) => x.key === key) || DEPLOY_POLICY.find((x) => x.key === key);
   if (!sec && !st && !pol) { console.log(`unknown key ${key}. Known: ${keys.join(' ')}`); process.exit(2); }
-  if (sec && sec.secret && value !== undefined) { console.log(`${key} is secret: run "chronos set ${key}" and type it at the hidden prompt, so it stays out of your shell history.`); process.exit(2); }
+  if (sec && sec.secret && value !== undefined) { console.log(`${key} is secret: run "chronos set ${key}" and type it at the hidden prompt, or pipe it: printf '%s\\n' "$VALUE" | chronos set ${key} (never on the command line, so it stays out of your shell history).`); process.exit(2); }
+  // a piped secret (no tty) is read from stdin: still never in argv or your shell history, and scriptable
+  if (value === undefined && sec && sec.secret && !process.stdin.isTTY) {
+    try { value = require('fs').readFileSync(0, 'utf8').split('\n')[0].trim(); } catch (_) { value = undefined; }
+    if (value) console.error(`  ${key} read from stdin (not in argv or history)`);
+  }
   if (value === undefined) {
     const P = require('../tui/prompt.cjs');
     const label = process.env.CHRONOS_SET_LABEL || `${key}: ${(sec || st || pol).what}`; // chronos keys passes its own, once

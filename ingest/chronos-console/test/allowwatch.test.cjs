@@ -60,3 +60,62 @@ t('check: empty diff when everything reads back true; lists each miss', async ()
   assert.strictEqual(partial.ok, false);
   assert.deepStrictEqual(partial.missing.map((x) => x.kind), ['lookup'], 'router+factory done, lookup still missing');
 });
+
+t('check: a read that throws is unreadable, never a false "missing" (a dead node must not fake a permission gap)', async () => {
+  const F = '0x' + '11'.repeat(20), R = '0x' + '22'.repeat(20);
+  const deadRpc = {
+    allowedRouters: async () => { throw new Error('429 monthly capacity exceeded'); },
+    allowedFactories: async () => true,
+    v2FeeBps: async () => 0n,
+    v3Lookup: async () => 0,
+  };
+  const r = await W.check(deadRpc, W.wantsFor({ id: 'uni', kind: 'v3', factory: F, router: R }));
+  assert.strictEqual(r.ok, false);
+  assert.deepStrictEqual(r.missing, [], 'an unreadable read must not be reported as missing');
+  assert.deepStrictEqual(r.unreadable.map((x) => x.kind), ['router']);
+  const allDead = {
+    allowedRouters: async () => { throw new Error('down'); },
+    allowedFactories: async () => { throw new Error('down'); },
+    v2FeeBps: async () => { throw new Error('down'); },
+    v3Lookup: async () => { throw new Error('down'); },
+  };
+  const r2 = await W.check(allDead, W.wantsFor({ id: 'dromos_v3', kind: 'dromos', factory: F, router: R }));
+  assert.strictEqual(r2.unreadable.length, 3);
+  assert.strictEqual(r2.missing.length, 0);
+  assert.match(r2.detail, /could not be read/);
+});
+
+t('check: a wrong-uppercase EIP-55 address is normalised instead of throwing (regression: pasted contract/router address)', async () => {
+  const bad = '0x31837899Aa8e17a5EF802a17e86149216545D076'; // one character's case is wrong
+  const good = '0x31837899Aa8e17a5EF802A17e86149216545D076';
+  const seen = [];
+  const stub = {
+    allowedRouters: async (a) => { seen.push(a); return true; },
+    allowedFactories: async (a) => { seen.push(a); return true; },
+    v2FeeBps: async () => 0n,
+    v3Lookup: async () => 1,
+  };
+  const r = await W.check(stub, W.wantsFor({ id: 'dromos_v3', kind: 'dromos', factory: bad, router: bad }));
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(seen[0], good, 'the read must use the canonical EIP-55 checksum');
+});
+
+t('a router the contract cannot call (Camelot: referrer argument) is never wanted, and its factory is', () => {
+  const { wantsFor } = W;
+  const v = { id: 'camelot_v2', kind: 'v2', executable: true, routerUsable: false, factory: '0x6EcCab422D763aC031210895C81787E87B43A652', router: '0xc873fEcbd354f5A56E00E710B90EF4201db2448d' };
+  const w = wantsFor(v);
+  assert.deepStrictEqual(w.map((x) => x.kind), ['factory'], 'no router want for a routerUsable:false venue');
+  assert.strictEqual(w[0].fee, 'v2', 'V2 factory must read back a fee > 0');
+  // and the deploy plan names the same thing, with the measured fee rounded up
+  const D = require('../lib/deploy.cjs');
+  const venues = [{ id: 'camelot_v2', kind: 'v2', executable: true, routerUsable: false, factory: v.factory }];
+  const fx = D.v2Factories(venues, new Set(['camelot_v2']), { camelot_v2: 30 });
+  assert.deepStrictEqual(fx.factories.map((f) => [f.id, f.fee]), [['camelot_v2', 31]], '30 bps measured → 31 on chain');
+  assert.deepStrictEqual(fx.skipped, []);
+  const cl = [{ id: 'dromos_v3', kind: 'dromos', executable: true, routerUsable: false, factory: '0x88a60ee77392577c355C0acb2A8d476D5a4EC03a' }];
+  assert.deepStrictEqual(D.v2Factories(cl, new Set(['dromos_v3']), {}).factories.map((f) => [f.id, f.fee]), [['dromos_v3', 0]], 'CL factory fee 0');
+  assert.deepStrictEqual(D.v2Lookups(cl, new Set(['dromos_v3'])).map((l) => [l.id, l.mode]), [['dromos_v3', 1]], 'CL pools resolve by tick spacing');
+  // without a measured fee a routerUsable:false venue cannot be traded at all, and the plan says so instead of silently routing
+  const noFee = D.v2Factories(venues, new Set(['camelot_v2']), {});
+  assert.deepStrictEqual(noFee.skipped, ['camelot_v2']);
+});

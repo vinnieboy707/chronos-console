@@ -25,6 +25,38 @@ feature list. A version number is used only once its milestone is real.
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
 ## 2.9.21 — 2026-11-27
+Camelot v2 and Dromos CL are now real trading venues instead of quote-only names: Camelot pairs are swapped directly
+(`Dex.V2Pair`, fee measured at 30 bps from the pair's own `getAmountOut`, which matches the contract's formula — its
+router resolves a different pool and is never used), and Dromos CL pools are swapped directly like Uniswap V3
+(`Dex.V3Pool` with the tick spacing in the leg's fee) because their implementation carries the
+`uniswapV3SwapCallback` this contract implements. Both are pair/pool-direct only, so no `setRouter` is sent for them.
+
+Screening no longer discards every candidate as untradeable: one-shot scans never read the deployed contract's allowlists,
+so every Curve pool looked unusable and a supported venue looked like "no adapter". `live.snapshot` now reads the
+contract (factories + Curve pools) once per block, a leg is `ready` only when `legMode` finds a call the contract will
+accept, and a new reason separates the two cases — `AWAITING_ALLOWLIST: camelot_v2 (setFactory(0x6eccab…, true, 30 bps))`
+versus `NOT_EXECUTABLE` for a venue with no call path at all. `watch-allow` stops asking for a router the contract cannot
+call, and the markets cache key now includes the venue flags, so a venue cannot stay stale-executable for the cache window.
+
+Secrets can be piped, so a scripted setup works: `printf '%s\n' "$VALUE" | chronos set KEY` reads one line from
+stdin, keeps the value out of argv and your shell history, and runs the same test before saving. Before this, a secret
+such as `ARB_RPC_URL` could only be typed at a prompt, so the documented one-command sequence failed on its first line.
+
+Fresh installs can pass their own seal again, and the npm fallback installs the same library set: `verify --install`
+treats libraries that are not unpacked yet as absent, not different (the deadlock: step 1 of install.sh checks the
+seal before vendor/deps.tgz is unpacked, so a pristine archive could never install), while a library set that is
+present but changed is still refused. `vendor/trim-deps.sh` is now the one trim that both `vendor/build-deps.sh` and
+the npm fallback in install.sh run, so `npm ci --omit=dev` plus the trim verifies against the same seal (256 files,
+7 packages). A regression test plus two planted bugs cover both ways it can rot. Profit path: an archive nobody can
+install is a release nobody can run, and a fallback install that fails the seal cannot reach a live engine.
+
+Allowlist reads fail honestly: `chronos watch-allow` normalises every address before reading, so a pasted address
+with a wrong EIP-55 checksum no longer throws on each call and reports the whole allowlist as missing (one pasted
+address with a single wrong character made all 12 reads fail and exit 1), and a node that did not answer is reported as
+"could not be read" with exit 2 instead of a false `have: false`. `verify-real` reads the contract address lowercased
+for the same reason. Profit path: `watch-allow` is the gate before the three owner setRouter/setFactory/setV3Lookup
+signatures, so a false gap blocked the Dromos flip and a false pass would have unblocked it unsafely.
+
 F6 deduplicated against realcheck: alchemy/etherscan/1inch/anthropic/openrouter probes now call the catalog
 `SECRETS` tests — the exact functions `chronos set` uses to accept a key and verify-real `data-apis`/`ai-agent`
 exercise — instead of keeping parallel fetch code. One implementation, three callers: a key proven here is proven

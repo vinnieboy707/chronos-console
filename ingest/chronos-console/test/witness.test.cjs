@@ -6,7 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { CHECKS } = require('../lib/realcheck.cjs');
-const C = '0x31837899Aa8e17a5EF802A17e86149216545D076';
+const C = '0x31837899Aa8e17a5EF802A17e86149216545D076'; // canonical EIP-55 (ethers rejects the …5EF802a17e variant: a one-character paste trap)
 
 function fakeExplorer({ bsHead = null, bsDown = false, esHead = null, code = '0x6080' } = {}) {
   return async (url) => {

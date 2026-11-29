@@ -405,3 +405,27 @@ test('algebra marginal rate: Q96 sqrt price like V3, adaptive fee treated as zer
   assert.strictEqual(CY.rate(mk(0), A, st.get('alg:x')), CY.rate(v3, A, { sqrtPriceX96: price }), 'same maths as a zero-fee V3 pool');
   assert.strictEqual(CY.rate(mk(0), A, undefined), Infinity, 'no state: no price, never a number');
 });
+
+test('Camelot: pair-direct only (its router is never a leg), and a supported venue that is not allowlisted says AWAITING_ALLOWLIST, not "no adapter"', () => {
+  const { legMode, blocked } = require('../lib/contractinfo.cjs');
+  const { decide } = require('../lib/engine.cjs');
+  const router = '0x' + 'cc'.repeat(20), factory = '0x' + 'dd'.repeat(20), pair = '0x' + 'ab'.repeat(20);
+  const m = { id: 'camelot_v2:1', venueId: 'camelot_v2', kind: 'v2', fee: 0, pair: [USDC, WETH].sort(), address: pair, router, routerUsable: false, factory, executable: true };
+  const no = { kind: 2, factories: { [factory]: { allowed: false, v2FeeBps: 0 } }, curvePools: {} };
+  assert.strictEqual(legMode(no, m), 'none', 'no router leg for a router the contract cannot call');
+  const b = blocked(no, m, { camelot_v2: 30 });
+  assert.match(b.call, /setFactory\(0xdddd/i); assert.match(b.call, /30 bps/, 'the measured fee is named');
+  const yes = { kind: 2, factories: { [factory]: { allowed: true, v2FeeBps: 31 } }, curvePools: {} };
+  assert.strictEqual(legMode(yes, m), 'pair', 'pair-direct once the factory is allowed with a fee');
+  assert.strictEqual(blocked(yes, m, { camelot_v2: 30 }), null);
+  const cfg = { GAS_CEILING_GWEI: 100, MAX_LEGS: 5, MIN_NET_PROFIT_USD: 0.01, FLOOR_GAS_MULT: 2, MAX_SLIPPAGE_BPS: 100 };
+  const cand = { netUsd: 1, gasUsd: 0.01, impacts: [0, 0], amount: 1n };
+  const waiting = decide({ cand, cfg, gasGwei: 0.1, assetUsd: null, route: { markets: [{ ...m, ready: false, pending: b }], path: [USDC, WETH, USDC] }, availableLiquidity: null, flashEnabled: true });
+  assert.strictEqual(waiting.approved, false);
+  assert.ok(waiting.reasons.some((r) => /AWAITING_ALLOWLIST: camelot_v2 \(setFactory/.test(r)), waiting.reasons.join(' | '));
+  assert.ok(!waiting.reasons.some((r) => r.startsWith('NOT_EXECUTABLE')), 'the adapter exists; only the allowlist is missing');
+  const dead = decide({ cand, cfg, gasGwei: 0.1, assetUsd: null, route: { markets: [{ ...m, executable: false, ready: false, pending: null }], path: [USDC, WETH, USDC] }, availableLiquidity: null, flashEnabled: true });
+  assert.ok(dead.reasons.some((r) => /^NOT_EXECUTABLE: contract has no adapter for camelot_v2/.test(r)), 'a venue with no adapter is still NOT_EXECUTABLE');
+  const ready = decide({ cand, cfg, gasGwei: 0.1, assetUsd: null, route: { markets: [{ ...m, ready: true, pending: null }], path: [USDC, WETH, USDC] }, availableLiquidity: null, flashEnabled: true });
+  assert.strictEqual(ready.approved, true, ready.reasons.join(' | '));
+});

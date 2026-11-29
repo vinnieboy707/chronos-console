@@ -347,3 +347,48 @@ test('stage 3 says what really emptied the shortlist (2.9.15: it always claimed 
   const none = MONEY.explain(st, S({ cycles: { checked: 0, pricesAllow: 0 } }));
   assert.match(none.why[0], /no token pair has two pools/, 'kept only when it is true');
 });
+
+test('security: a fresh archive passes its install-time seal check before the libraries are unpacked (deadlock regression)', () => {
+  const I = require('../lib/integrity.cjs');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fresh-'));
+  // the archive as install.sh receives it: every code file, no node_modules yet
+  for (const f of I.codeFiles()) { fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true }); fs.copyFileSync(path.join(I.ROOT, f), path.join(tmp, f)); }
+  const J = require(path.join(tmp, 'lib', 'integrity.cjs'));
+  const put = (f, t) => { fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true }); fs.writeFileSync(path.join(tmp, f), t); };
+  put('node_modules/ethers/package.json', '{"name":"ethers"}');
+  put('node_modules/ws/package.json', '{"name":"ws"}');
+  J.unlock(); J.seal(); assert.ok(J.verify().ok);
+  fs.rmSync(path.join(tmp, 'node_modules'), { recursive: true, force: true });
+  // step 1 of install.sh runs `verify --install` BEFORE vendor/deps.tgz is unpacked: absent is not different
+  const fresh = J.verify({ allowMissingDeps: true });
+  assert.ok(fresh.ok, 'install-time check must pass with no libraries yet: ' + fresh.deps);
+  assert.strictEqual(fresh.depsInstalled, false);
+  const strict = J.verify();
+  assert.ok(!strict.ok && /node_modules/.test(strict.deps || ''), 'outside install time, missing libraries are still a failure');
+  // and --install never weakens the digest: a library set that is present but different is refused
+  put('node_modules/ethers/package.json', '{"name":"ethers","tampered":true}');
+  const differ = J.verify({ allowMissingDeps: true });
+  assert.ok(!differ.ok && /node_modules/.test(differ.deps || ''), '--install tolerates missing libraries, never a difference');
+});
+
+test('install: the npm fallback ends up with the same sealed library set as vendor/deps.tgz (one trim, both paths)', () => {
+  const { spawnSync } = require('child_process');
+  const I = require('../lib/integrity.cjs');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'npmtrim-'));
+  for (const f of I.codeFiles()) { fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true }); fs.copyFileSync(path.join(I.ROOT, f), path.join(tmp, f)); }
+  const J = require(path.join(tmp, 'lib', 'integrity.cjs'));
+  const put = (f, t) => { fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true }); fs.writeFileSync(path.join(tmp, f), t); };
+  // what vendor/deps.tgz ships: the seven runtime packages, CommonJS only
+  for (const p of ['ethers', 'ws', 'tslib', 'aes-js', '@adraffy/ens-normalize', '@noble/curves', '@noble/hashes']) put('node_modules/' + p + '/lib.commonjs/index.js', p + ' runtime');
+  J.unlock(); J.seal(); assert.ok(J.verify().ok);
+  // what `npm ci --omit=dev` adds on top: type-only packages, ES-module/browser builds, sources, maps, readme
+  put('node_modules/@types/node/index.d.ts', 'types'); put('node_modules/undici-types/index.d.ts', 'types');
+  put('node_modules/.package-lock.json', '{}');
+  put('node_modules/ethers/lib.esm/index.js', 'esm'); put('node_modules/ethers/dist/ethers.js', 'browser');
+  put('node_modules/ethers/src.ts/index.ts', 'ts'); put('node_modules/ethers/README.md', 'readme');
+  put('node_modules/ethers/lib.commonjs/index.js.map', 'map');
+  assert.ok(!J.verify().ok, 'an untrimmed npm tree is not the sealed set (the fallback needs the trim)');
+  const r = spawnSync('sh', [path.join(tmp, 'vendor', 'trim-deps.sh'), path.join(tmp, 'node_modules')], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const v = J.verify(); assert.ok(v.ok, JSON.stringify(v.deps)); assert.strictEqual(v.depsCount, 7);
+});
