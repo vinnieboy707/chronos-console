@@ -77,6 +77,17 @@ payout sync flush are counted by `noteSuppressed` instead of vanishing. `test/ve
 modes and forbids any caller from parsing the file itself. Profit path: the engine's own config file can no longer take
 the scanner down mid-session, and a venue that never loads is a route the scanner never sees.
 
+Every test can now fail. The suite had two run lists — `chronos test` ran 69 files, `npm test` ran 20 — so 49 test files
+never ran in the default workflow; both read one list now (`test/manifest.cjs`), and a strict test fails if a file on disk
+is missing from it or listed twice. The mutation harness was run for one real bug per test file: 64 of 65 were caught,
+and the survivors were real holes, now closed. The Curve quoter branch had no test at all: a bad coin index, a reverted
+`get_dy` or a batcher that threw could return `0` instead of `null`, and downstream `0` reads as a ~100% edge. The
+ApiPacer gap mutant survived only because its anchor mutated dead code (the gap is set inside `pace()`), and Autopilot
+reported a mismatched registry pool as `ok` because the fixture's mismatch was never asserted. `tooling/lib/test-validity.mjs`
+is the permanent check: every test has a real assertion, no duplicate names, no test file outside the run list. Profit
+path: a quoter that answers zero is a fake edge, and a suite that silently runs two thirds of its files is a green light
+that means nothing.
+
 F6 deduplicated against realcheck: alchemy/etherscan/1inch/anthropic/openrouter probes now call the catalog
 `SECRETS` tests — the exact functions `chronos set` uses to accept a key and verify-real `data-apis`/`ai-agent`
 exercise — instead of keeping parallel fetch code. One implementation, three callers: a key proven here is proven

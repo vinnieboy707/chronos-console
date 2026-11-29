@@ -413,3 +413,27 @@ nothing to add, just do not set them to off.
   (`MAX_DAILY_DRAWDOWN_USD` unset, catalog suggests 25); the Alchemy key is out of monthly capacity (probe: no answer in
   8 s, public RPC fine at block 528662983) — raise the plan or add `ARB_RPC_URL_2`; delete the three
   `*_WALLET_PRIVATE_KEY` Secrets and rotate those wallets if the keys ever left the keystore.
+
+## Test-validity wave 2026-11-29 (false negatives, false positives, one sealed change-set)
+
+- Honeycomb dispatched for "track down all false negatives and false positives"; report `tooling/org/waves/2026-11-29-test-validity.md`.
+- Instrument checked first: 281/281 mutation anchors present; a manual mutant proved a KILLED result is a real
+  `AssertionError`, not a crashed test file; mutation copies start green (13/13).
+- **False negative (biggest):** `npm test` ran 20 of 69 test files. One list now (`test/manifest.cjs`) feeds both
+  `chronos test` and `npm test`, and `test/strict.test.cjs` fails if a file on disk is missing from it, listed twice, or
+  if either entry point stops reading the manifest. `lib/docs.cjs` reads the same list.
+- **False negatives closed by new assertions:** the Curve quoter branch had no test at all (bad coin index / revert /
+  zero / throwing batcher could return `0n` instead of `null` — `0` reads as a ~100% edge); a Ramses quoter answering
+  undecodable bytes returned `0n`; Autopilot reported a mismatched registry pool as `ok`.
+- **False positive (audit artefact):** the ApiPacer gap mutant changed the post-call `nextAt` write, which `pace()`
+  already sets — behaviourally identical. Re-anchored on `pace()`; `apipace.test.cjs` kills it.
+- Per-file hitting set: 65 mutants over 65 of 69 files → 62 killed first pass, 3 survivors, all three now killed.
+  Four files (`wiring`, `releasegate`, `session`, `envkeys`) are meta-tests over the repo, not targetable by a source
+  mutation; each was observed failing for real this session.
+- New permanent check `tooling/lib/test-validity.mjs`: 69 files · 376 tests · 2,300 assertions · zero assertion-free
+  tests (local assert helpers resolved) · no duplicate names · no orphan files; exit 1 on violation.
+- Gates: `chronos test` **376 / 373 pass / 0 fail / 3 skipped** (202 s; skips are PM2 + Playwright, explicit reasons);
+  release gate **10/10** with `stable`; docs current; seal **160 files + 7 libraries** `2026-11-29T22:32:07.844Z`.
+- Nothing pushed. Branches present locally: `freebuff-base`, `freebuff/281f190f48e7d73b101bc47c`,
+  `shared-chronos-2.9.21`, current `freebuff/eecd6abad102a9b3bac8e85d`; remote `upstream` exists but there is no `main`
+  ref here, so a GitHub merge/push needs the owner's go-ahead and the exact target branch.

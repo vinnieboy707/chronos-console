@@ -55,6 +55,19 @@ test('no empty catch blocks remain in daemon hot path', () => {
   assert.ok(s.includes("noteSuppressed('daemon:notify'"), 'silent notifies must be counted');
 });
 
+test('one run list: chronos test, npm test and every file on disk agree', () => {
+  const fs = require('fs'); const path = require('path');
+  const root = path.join(__dirname, '..');
+  const M = require('./manifest.cjs').files;
+  const bin = fs.readFileSync(path.join(root, 'bin', 'chronos.cjs'), 'utf8');
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.match(bin, /test\/manifest\.cjs/, 'chronos test must read the one run list');
+  assert.match(pkg.scripts.test, /chronos\.cjs test/, 'npm test must run the same suite, not a subset');
+  const disk = fs.readdirSync(path.join(root, 'test')).filter((f) => f.endsWith('.test.cjs')).map((f) => 'test/' + f).sort();
+  assert.deepStrictEqual(M.slice().sort(), disk, 'every test file on disk is in the run list, and nothing else');
+  assert.strictEqual(new Set(M).size, M.length, 'no test file is listed twice');
+});
+
 test('bare JSON.parse sites fail with context', () => {
   const fs = require('fs'); const path = require('path');
   const checks = [

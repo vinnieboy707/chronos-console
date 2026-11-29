@@ -16,7 +16,8 @@ const M=[
  ['lib/scan.cjs',"return !!(x && x.flashEnabled && x.price8","return !!(x && x.price8",'non-flash assets allowed'],
  ['lib/chain.cjs',"if (unitR[0] !== 100000000n) throw","if (false) throw",'oracle unit check removed',['test/chain.test.cjs']],
  ['lib/chain.cjs',"if (qf.toLowerCase() !== v.factory.toLowerCase())","if (false)",'quoter/factory cross-check removed'],
- ['lib/chain.cjs',"} catch (_) { counter.fail++; return null; }","} catch (_) { counter.fail++; return 0n; }",'failed quote returns 0 instead of null',['test/chain.test.cjs','test/batch.test.cjs']],
+ ['lib/chain.cjs',"} catch (_) { counter.fail++; return null; }","} catch (_) { counter.fail++; return 0n; }",'an undecodable Ramses quoter answer returns 0 instead of null',['test/chain.test.cjs','test/batch.test.cjs']],
+ ['lib/chain.cjs',"if (i < 0 || j < 0 || i === j) { counter.fail++; return null; }","if (i < 0 || j < 0 || i === j) { counter.fail++; return 0n; }",'a Curve leg with an impossible coin index returns 0 instead of null',['test/chain.test.cjs']],
  ['lib/batch.cjs',"this.p.call({ to: this.address, data, blockTag: this.blockTag })","this.p.call({ to: this.address, data })",'batched quotes not pinned to the scan block',['test/batch.test.cjs']],
  ['lib/batch.cjs',"it.resolve({ ok: !!res[i].success, data: res[i].returnData })","it.resolve({ ok: true, data: res[i].returnData })",'a reverted call is treated as an answer',['test/batch.test.cjs']],
  ['lib/realized.cjs',"if (log.address.toLowerCase() !== contract.toLowerCase() || log.topics[0] !== TOPIC) continue;","if (log.topics[0] !== TOPIC) continue;",'profit events from other contracts counted',['test/realized.test.cjs']],
@@ -273,6 +274,15 @@ const M=[
  ['lib/fan.cjs',"    if (mode !== 'all' && bills !== false) {","    if (false) {",'a node that bills per request joins the burst (an unplanned bill)',['test/fan.test.cjs']],
  ['lib/fan.cjs',"  const keep = inFan.filter((e) => e.url !== sendUrl);","  const keep = inFan;",'scans spend the send lane your trades need',['test/fan.test.cjs']],
  ['lib/company.cjs',"if (this.st.lastReportDay !== day && this.localHM(t) >= this.reportAt)","if (this.localHM(t) >= this.reportAt)",'daily report sent many times a day',['test/company.test.cjs']],
+ ['lib/venues.cjs',"if (seen.has(v.id)) throw","if (false) throw",'two venues with one id merge silently',['test/venues.test.cjs']],
+ ['lib/venues.cjs',"if (!doc || typeof doc !== 'object' || Array.isArray(doc) || !Array.isArray(doc.venues)) throw","if (false) throw",'a venues file without a venues array loads as empty',['test/venues.test.cjs']],
+ ['lib/venues.cjs',"if (typeof v.id !== 'string' || !v.id.trim()) throw","if (false) throw",'a venue without an id loads',['test/venues.test.cjs']],
+ ['test/manifest.cjs',"  'test/venues.test.cjs',","",'a test file silently drops out of the one run list',['test/strict.test.cjs']],
+ ['lib/allowwatch.cjs',"fee: 'v2', venueKind: 'v2' })","fee: 0, venueKind: 'v2' })",'a V2 factory is asked for fee 0 (the flip blocks on the wrong want)',['test/allowwatch.test.cjs']],
+ ['lib/apipace.cjs',"    this.nextAt.set(hostOf(url), this.now() + this.gapForUrl(url));\n  }","  }",'the per-host gap is never enforced (429s and bursts come back)',['test/apipace.test.cjs']],
+ ['lib/handoffreport.cjs',"  const hit = secretHit(text);","  const hit = null;",'a handoff file that holds a secret is uploaded anyway',['test/handoffreport.test.cjs']],
+ ['lib/foresight.cjs',"state: !c.needs.length ? 'connected' : set.length === c.needs.length ? 'set' : 'missing',","state: 'set',",'a connection with no key is reported as set',['test/foresight.test.cjs']],
+ ['lib/autopilot.cjs',"return ['Registry audit', bad.length ? 'warn' : 'ok',","return ['Registry audit', 'ok',",'a mismatched registry pool is reported as ok',['test/autopilot.test.cjs']],
 ];
 let killed=0;
 let pending=null; // [file, original source] while a mutant is applied

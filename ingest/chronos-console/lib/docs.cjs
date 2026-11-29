@@ -33,6 +33,10 @@ function modules() {
 }
 
 function testFiles() {
+  // the one run list (test/manifest.cjs), shared by `chronos test` and `npm test`; the bin literal scan is only a
+  // fallback for an older tree that has no manifest yet
+  const mf = path.join(ROOT, 'test', 'manifest.cjs');
+  if (fs.existsSync(mf)) { const M = require(mf); if (M && Array.isArray(M.files) && M.files.length) return M.files.slice(); }
   const m = read('bin/chronos.cjs').match(/'test\/[\w.-]+\.test\.cjs'/g) || [];
   return [...new Set(m.map((x) => x.slice(1, -1)))];
 }
