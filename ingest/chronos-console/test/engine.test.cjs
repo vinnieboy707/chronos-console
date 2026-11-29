@@ -134,10 +134,13 @@ test('after the owner allows them, Camelot and Dromos legs are pool/pair-direct 
   const amount = 1_000_000n;
   const cand = { gasUsd: 0.01, premium: 0n, contractProfit: 3_000n, outs: [2_000n * 10n ** 15n, 1_003_000n], out1: 2_000n * 10n ** 15n, out2: 1_003_000n };
   const route = { markets: [cam, dro], path: [USDC, WETH, USDC], buy: cam, sell: dro };
-  const rp = E.buildRunParams({ asset: USDC, tokenB: WETH, amount, cand, route, cfg: { ...CFG, MAX_SLIPPAGE_BPS: 50 }, assetPrice8: 100000000n, decimals: 6, nowSec: 1, contract });
+  const rp = E.buildRunParams({ asset: USDC, tokenB: WETH, amount, cand, route, cfg: { ...CFG, MAX_SLIPPAGE_BPS: 50 }, assetPrice8: 100000000n, decimals: 6, nowSec: 1, contract, v2Fees: { camelot_v2: 30, dromos_v3: 0 } });
   assert.deepStrictEqual(rp.legs.map((l) => [l.v2dex, l.target]), [[3, camPair], [2, droPool]], 'pair-direct then pool-direct');
   assert.strictEqual(rp.legs[0].target.includes('a3'), false, 'Camelot router is never a leg');
+  assert.strictEqual(rp.legs[0].fee, 30, 'Camelot leg carries the measured fee for the preflight');
+  assert.strictEqual(rp.legs[0].kind, 'v2');
   assert.strictEqual(rp.legs[1].fee, 100, 'Dromos leg carries the tick spacing');
+  assert.strictEqual(rp.legs[1].kind, 'dromos');
   const iface = new ethers.Interface(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'contract_abi.json'), 'utf8')));
   assert.ok(iface.encodeFunctionData('execute', [rp.asset, rp.amount, rp.minProfit, rp.deadline, rp.legs]).startsWith(iface.getFunction('execute').selector));
 });

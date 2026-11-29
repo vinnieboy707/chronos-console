@@ -28,6 +28,10 @@ async function world() {
   const r1 = await deploy('MockRouter'), v3f = await deploy('MockV3Factory'), v2f = await deploy('MockV2Factory'), other = await deploy('MockV3Factory');
   const pool = await deploy('MockV3Pool', await A(v3f), U, Wt, 500); await v3f.register(U, Wt, 500, await A(pool));
   if (U.toLowerCase() < Wt.toLowerCase()) await pool.setRate(5n * 10n ** 8n, 1n); else await pool.setRate(1n, 5n * 10n ** 8n); // 1000 USDC → 0.5 WETH
+  // a CL factory that names pools by tick spacing (the Dromos shape), separate from the fee-tier factory above
+  const tsf = await deploy('MockV3FactoryTS');
+  const tsPool = await deploy('MockV3Pool', await A(tsf), U, Wt, 100); await tsf.register(U, Wt, 100, await A(tsPool));
+  if (U.toLowerCase() < Wt.toLowerCase()) await tsPool.setRate(5n * 10n ** 8n, 1n); else await tsPool.setRate(1n, 5n * 10n ** 8n);
   const pair = await deploy('MockV2Pair', await A(v2f), Wt, U, 30n); await v2f.register(Wt, U, await A(pair));
   await weth.mint(await A(pair), W(1000)); await usdc.mint(await A(pair), M(2_060_000)); await pair.sync(); // 2060 USDC/WETH
   for (const x of [aave, vault]) await usdc.mint(await A(x), M(10_000_000));
@@ -40,9 +44,10 @@ async function world() {
   await arb.setFactory(await A(v3f), true, 0); await arb.setFactory(await A(v2f), true, 30); await arb.setMaxLoan(U, M(100_000));
   const lc = async (c) => (await A(c)).toLowerCase();
   const mk = { pool: { kind: 'v3', fee: 500, address: await lc(pool), factory: await lc(v3f), router: await A(r1) },
-    pair: { kind: 'v2', fee: 0, address: await lc(pair), factory: await lc(v2f), router: await A(r1) },
+    pair: { venueId: 'uni_v2', kind: 'v2', fee: 0, address: await lc(pair), factory: await lc(v2f), router: await A(r1) },
+    dromos: { venueId: 'dromos_v3', kind: 'dromos', fee: 0, tickSpacing: 100, address: await lc(tsPool), factory: await lc(tsf), router: await A(r1) },
     viaRouter: { kind: 'v3', fee: 3000, address: '0x' + '0d'.repeat(20), factory: await lc(other), router: await A(r1) } };
-  return { provider, arb, arbA: await A(arb), executor: await executor.getAddress(), U, Wt, aave, vault: await lc(vault), aavePool: await A(aave), factories: [await lc(v3f), await lc(v2f), await lc(other)], mk, other };
+  return { provider, arb, arbA: await A(arb), executor: await executor.getAddress(), U, Wt, aave, vault: await lc(vault), aavePool: await A(aave), factories: [await lc(v3f), await lc(v2f), await lc(other)], tsf: await lc(tsf), mk, other };
 }
 
 const pairOut = (amtIn) => { const f = amtIn * 9970n; return (f * M(2_060_000)) / (W(1000) * 10000n + f); };
@@ -97,6 +102,40 @@ test('what the contract would refuse is caught before sending, with the fix; its
   // a vault the contract does not use, or not enough Balancer liquidity
   const p2 = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: build(), flash: { vault: '0x' + '1'.repeat(40), available: '1' } });
   assert.deepStrictEqual(p2.checks.filter((c) => /Balancer/.test(c.name)).map((c) => c.ok), [false, false]);
+});
+
+test('shadow preflight: Camelot measured fee and Dromos lookup mode 1, with the exact owner call', async () => {
+  const w = await world();
+  await w.arb.setFactory(w.tsf, true, 0); await w.arb.setV3Lookup(w.tsf, 1);
+  const info = await CI.read(w.provider, w.arbA, [w.factories[0], w.factories[1], w.tsf]);
+  const amount = M(1000), mid = W(1) / 2n, out = pairOut(mid);
+  const nowSec = (await w.provider.getBlock('latest')).timestamp;
+  const build = (markets, v2Fees) => E.buildRunParams({ asset: w.U, amount, cand: { contractProfit: out - amount, premium: 0n, outs: [mid, out] }, route: { markets, path: [w.U, w.Wt, w.U] }, cfg: CFG, assetPrice8: 100000000n, decimals: 6, nowSec, contract: info, source: 1, v2Fees });
+  const flash = { vault: w.vault, available: String(M(10_000_000)) };
+  const dro = build([w.mk.pool, w.mk.dromos], { dromos_v3: 0 });
+  assert.deepStrictEqual(dro.legs.map((l) => [l.v2dex, l.kind, l.fee]), [[2, 'v3', 500], [2, 'dromos', 100]], 'both legs are pool-direct, Dromos with its tick spacing');
+  let pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: dro, aave: null, flash });
+  assert.ok(pf.ok, pf.checks.filter((c) => !c.ok).map((c) => c.name).join(', '));
+  // the owner removes the lookup after the call was built: preflight names the exact fix before simulation
+  await w.arb.setV3Lookup(w.tsf, 0);
+  pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: dro, aave: null, flash });
+  const lookup = pf.checks.find((c) => /Dromos CL/.test(c.name));
+  assert.strictEqual(lookup.ok, false); assert.match(lookup.fix, /setV3Lookup\(0x[0-9a-fA-F]+, 1\)/);
+  // a V2 fee on a CL factory is refused too (the fee lives inside the pool)
+  await w.arb.setV3Lookup(w.tsf, 1); await w.arb.setFactory(w.tsf, true, 30);
+  pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: dro, aave: null, flash });
+  assert.match(pf.checks.find((c) => /Dromos CL/.test(c.name)).fix, /setFactory\(0x[0-9a-fA-F]+, true, 0\)/);
+  await w.arb.setFactory(w.tsf, true, 0);
+  // Camelot-style pair: the quote measured 30 bps, the owner set 50 — preflight says set 31 (measured + 1)
+  const cam = build([w.mk.pair, w.mk.dromos], { uni_v2: 30, dromos_v3: 0 });
+  assert.strictEqual(cam.legs[0].fee, 30, 'the pair leg carries the measured fee');
+  await w.arb.setFactory(w.factories[1], true, 50);
+  pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: cam, aave: null, flash });
+  const fee = pf.checks.find((c) => /V2 pair factory fee/.test(c.name));
+  assert.strictEqual(fee.ok, false); assert.match(fee.name, /measured 30 bps/); assert.match(fee.fix, /setFactory\(0x[0-9a-fA-F]+, true, 31\)/);
+  await w.arb.setFactory(w.factories[1], true, 30);
+  pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: cam, aave: null, flash });
+  assert.ok(pf.ok, pf.checks.filter((c) => !c.ok).map((c) => c.name).join(', '));
 });
 
 test('deploy artifact for v2: the exact bytecode these tests and the real-protocol probe run, hash-checked', () => {

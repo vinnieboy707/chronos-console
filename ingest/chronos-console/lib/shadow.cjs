@@ -41,14 +41,20 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
   const o = { blockTag };
   const routerLegs = params.legs.filter((l) => !v2 || l.v2dex === 0 || l.v2dex === 1);
   const routers = [...new Set(routerLegs.map((l) => ethers.getAddress(v2 ? l.target : l.router)))];
-  const factories = v2 ? [...new Set(params.legs.filter((l) => l.v2dex >= 2).map((l) => ethers.getAddress(l.factory)))] : [];
+  // direct legs: the factory each pool/pair belongs to
+  const direct = v2 ? params.legs.filter((l) => l.v2dex >= 2) : [];
+  const factories = [...new Set(direct.map((l) => ethers.getAddress(l.factory)))];
   const balancer = v2 && Number(params.source) === 1;
   const morpho = v2 && Number(params.source) === 2;
   const [code, block, paused, isOp, cap, pool, maxLegs, vault, ...rest] = await Promise.all([
     provider.getCode(contract, blockTag), provider.getBlock(blockTag), c.paused(o), c.operators(executor, o), c.maxLoan(params.asset, o), c.POOL(o), c.MAX_LEGS(o), v2 ? c.VAULT(o) : null,
-    ...routers.map((r) => c.allowedRouters(r, o)), ...factories.map((f) => c.allowedFactories(f, o)),
+    ...routers.map((r) => c.allowedRouters(r, o)),
+    ...factories.flatMap((f) => [c.allowedFactories(f, o), c.v2FeeBps(f, o), c.v3Lookup(f, o).catch(() => 0)]),
   ]);
-  const allowed = rest.slice(0, routers.length), factoryOk = rest.slice(routers.length);
+  const allowed = rest.slice(0, routers.length), fstate = rest.slice(routers.length);
+  const factoryOk = factories.map((_, i) => !!fstate[i * 3]);
+  const factoryFee = factories.map((_, i) => Number(fstate[i * 3 + 1]));
+  const factoryLookup = factories.map((_, i) => Number(fstate[i * 3 + 2]));
   const amount = BigInt(params.amount);
   const morphoOf = morpho ? await c.MORPHO(o).catch(() => null) : null;
   const lender = morpho
@@ -72,6 +78,33 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
     { name: 'deadline in the future', ok: Number(params.deadline) > Number(block.timestamp) },
     ...lender,
   ];
+  // Camelot-style V2 pairs: the contract swaps with the fee the owner stored for the factory, not the leg's.
+  // The leg carries the fee the scanner measured (when it had one), so a mismatch is caught here with the exact call.
+  const at = (f) => factories.indexOf(f);
+  for (const f of new Set(direct.filter((l) => l.v2dex === 3).map((l) => ethers.getAddress(l.factory)))) {
+    const leg = direct.find((l) => l.v2dex === 3 && ethers.getAddress(l.factory) === f);
+    const measured = Number(leg.fee) > 0 ? Number(leg.fee) : null;
+    const fee = factoryFee[at(f)];
+    checks.push({
+      name: measured ? `V2 pair factory fee is the measured ${measured} bps` : 'V2 pair factory fee is set to the measured bps',
+      ok: fee > 0 && (measured === null || fee === measured || fee === measured + 1), // deploy sets measured + 1 so the contract never understates
+      fix: `owner: setFactory(${f}, true, ${measured === null ? '<measured bps>' : Math.min(9999, measured + 1)})`,
+    });
+  }
+  // Dromos/Ramses CL pools: the contract resolves the pool by tick spacing only in lookup mode 1, and a CL factory
+  // must carry fee 0 (the fee lives inside the pool). Without both, a pool-direct leg cannot be simulated.
+  for (const f of new Set(direct.filter((l) => l.v2dex === 2 && (l.kind === 'dromos' || l.kind === 'ramses')).map((l) => ethers.getAddress(l.factory)))) {
+    const leg = direct.find((l) => l.v2dex === 2 && (l.kind === 'dromos' || l.kind === 'ramses') && ethers.getAddress(l.factory) === f);
+    const fee = factoryFee[at(f)], lookup = factoryLookup[at(f)];
+    const fix = [];
+    if (fee !== 0) fix.push(`setFactory(${f}, true, 0)`);
+    if (lookup !== 1) fix.push(`setV3Lookup(${f}, 1)`);
+    checks.push({
+      name: `${leg.kind === 'ramses' ? 'Ramses' : 'Dromos'} CL factory: fee 0 and lookup mode 1 (tick spacing)`,
+      ok: fee === 0 && lookup === 1,
+      fix: fix.length ? 'owner: ' + fix.join(' + ') : undefined,
+    });
+  }
   return { ok: checks.every((x) => x.ok), checks, block: Number(block.number), timestamp: Number(block.timestamp) };
 }
 

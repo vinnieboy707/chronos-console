@@ -187,7 +187,7 @@ async function runScan(cfg, deps) {
         flash: useBal ? { provider: bal.id, feeBps: bal.feeBps, vault: bal.vault, available: String(lendable) } : { provider: 'aave_v3', feeBps: deps.premiumBps }, alt: altOut,
         quote: { amount: best.amount, outs: best.outs, out1: best.out1, out2: best.out2, premium: best.premium, contractProfit: best.contractProfit, net: best.net },
       };
-      if (decision.approved) out.runParams = E.buildRunParams({ asset: r.borrow, tokenB: r.path[1], amount: best.amount, cand, route, cfg, assetPrice8: r.asset.price8, decimals: r.asset.decimals, nowSec: deps.nowSec, contract: deps.contract || null, source: !useBal ? 0 : bal.id === 'uniswap_v4' ? 3 : bal.id === 'morpho_blue' ? 2 : 1 });
+      if (decision.approved) out.runParams = E.buildRunParams({ asset: r.borrow, tokenB: r.path[1], amount: best.amount, cand, route, cfg, assetPrice8: r.asset.price8, decimals: r.asset.decimals, nowSec: deps.nowSec, contract: deps.contract || null, source: !useBal ? 0 : bal.id === 'uniswap_v4' ? 3 : bal.id === 'morpho_blue' ? 2 : 1, v2Fees: deps.v2Fees || null });
       return out;
     } finally { progress('optimise', ++optDone, top.length); }
   })));

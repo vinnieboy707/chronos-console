@@ -25,6 +25,14 @@ feature list. A version number is used only once its milestone is real.
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
 ## 2.9.21 — 2026-11-27
+The shadow preflight now checks the two owner settings a pair/pool-direct route depends on: a Camelot-style V2 pair
+factory must store the scanner's measured fee (the measured value or measured + 1, the rounding `deploy` uses), and a
+Dromos/Ramses CL factory must carry fee 0 with `v3Lookup` mode 1 so the contract resolves the pool by tick spacing. An
+approved route is still simulated against the contract's own output, but a factory that is allowlisted with the wrong
+fee or lookup now fails before the simulation with the exact `setFactory`/`setV3Lookup` call instead of an opaque
+`PoolNotAllowed` revert. The leg carries the measured fee for this check (never encoded for a V2 pair, whose swap uses
+the factory's stored fee).
+
 Camelot v2 and Dromos CL are now real trading venues instead of quote-only names: Camelot pairs are swapped directly
 (`Dex.V2Pair`, fee measured at 30 bps from the pair's own `getAmountOut`, which matches the contract's formula — its
 router resolves a different pool and is never used), and Dromos CL pools are swapped directly like Uniswap V3
