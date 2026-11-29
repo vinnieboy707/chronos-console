@@ -34,7 +34,8 @@ class Executor {
    */
   settle(txHash, { status, gasUsd }) {
     this._roll(); const h = String(txHash).toLowerCase(); const i = this.stats.pending.indexOf(h); if (i < 0) return false;
-    this.stats.pending.splice(i, 1); const g = Number.isFinite(gasUsd) ? gasUsd : 0;
+    if (!Number.isFinite(gasUsd)) return false; // its gas could not be priced yet: it stays pending (never settled at $0)
+    this.stats.pending.splice(i, 1); const g = gasUsd;
     this.stats.gasUsd += g;
     if (status === 'reverted') { this.stats.reverted++; this.stats.consecutiveReverts++; this.stats.netUsd -= g; this.stats.lossGasUsd += g; if (this.spend) this.spend.record('gas-loss', g); }
     else { this.stats.succeeded++; this.stats.consecutiveReverts = 0; }
@@ -65,6 +66,9 @@ class Executor {
    */
   async execute({ cand, aave, px }) {
     const P = this.policy;
+    // no live prices, no send: the asset and ETH prices must both have passed their Chainlink feed check this scan
+    const pos = (v) => typeof v === 'bigint' ? v > 0n : (typeof v === 'string' || typeof v === 'number') && /^\d+$/.test(String(v)) && BigInt(v) > 0n;
+    if (!px || px.live !== true || !pos(px.assetPrice8) || !pos(px.ethPrice8) || !Number.isInteger(Number(px.decimals))) return { sent: false, reason: 'no live asset and ETH price (Chainlink-checked): nothing is sent' };
     if (this.inFlight) return { sent: false, reason: 'another transaction is in flight' };
     const key = cand.routeKey || JSON.stringify(cand.runParams.legs.map((l) => l.router));
     if (Date.now() - (this.routeLast.get(key) || 0) < P.EXEC_ROUTE_COOLDOWN_SEC * 1000) return { sent: false, reason: 'route cooling down' };
@@ -125,7 +129,9 @@ class Executor {
       this.log(`sent ${hash} ${key} expected net $${rec.expectedNetUsd}`);
       const rc = await this.provider.waitForTransaction(hash, 1, 120000).catch(() => null);
       if (!rc) { this.stats.pending.push(hash.toLowerCase()); this._save(); return { sent: true, txHash: hash, status: 'pending', reason: 'no receipt within 120 s (it is recorded; its receipt is checked later and a revert still counts against your caps)' }; }
-      const gasUsd = weiToUsd(BigInt(rc.gasUsed) * BigInt(rc.gasPrice || rc.effectiveGasPrice || 0n), px.ethPrice8);
+      // a receipt without a gas price is valued at this transaction's own max fee (the worst it could have paid)
+      const paid = rc.gasPrice ?? rc.effectiveGasPrice;
+      const gasUsd = weiToUsd(BigInt(rc.gasUsed) * (paid === null || paid === undefined ? tx.maxFeePerGas : BigInt(paid)), px.ethPrice8);
       this.stats.gasUsd += gasUsd;
       if (rc.status === 1) {
         const ev = rc.logs.filter((l) => l.address.toLowerCase() === this.contract.toLowerCase()).map((l) => { try { return SH.IFACE.parseLog(l); } catch (_) { return null; } }).find((x) => x && x.name === 'Arbitrage');

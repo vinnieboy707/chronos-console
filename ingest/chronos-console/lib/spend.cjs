@@ -1,7 +1,8 @@
 'use strict';
 // The daily spending cap you approved: one ledger for every cost that a profit does not pay back, per UTC day.
 //   gas-loss   gas of a trade that reverted on-chain (a successful trade's gas is paid from its own profit)
-//   ai         AI analyst calls (OpenRouter), at the estimate CHRONOS_AI_CALL_USD (default $0.02) per call
+//   ai         AI analyst calls: CHRONOS_AI_CALL_USD (default $0.02) is the reservation checked before a call; what is
+//              recorded is the cost OpenRouter reports (Anthropic reports none: recorded at the reservation)
 //   other      anything else that charges per use
 // Before any of these is spent, allow(kind, worstCaseUsd) answers yes only if today's total plus that worst case stays
 // within CHRONOS_DAILY_SPEND_CAP_USD (default $5). At the cap that kind of spending stops for the rest of the UTC day

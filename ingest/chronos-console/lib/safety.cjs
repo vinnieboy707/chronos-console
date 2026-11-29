@@ -10,14 +10,6 @@ const HEX64_RE = /\b0x[0-9a-fA-F]{64}\b/g;               // 32-byte hex (could b
 function redact(msg) {
   return String(msg == null ? '' : msg).replace(URL_RE, '[rpc-url]').replace(HEX64_RE, '0x[64-hex]').replace(KEYISH_RE, '[redacted]');
 }
-/**
- * Redact a JSON-able value without breaking it. redact() is a text scrubber: applied to already-serialized JSON it can
- * eat the backslash of an escaped quote (e.g. href=\"https://…\") and produce unparseable JSON. Redacting each
- * string value BEFORE serialization keeps every secret out while the structure stays valid. Returns a redacted clone.
- */
-function redactJson(value) {
-  return JSON.parse(JSON.stringify(value, (k, v) => (typeof v === 'string' ? redact(v) : v)));
-}
 function clean(s, max = 40) {
   // eslint-disable-next-line no-control-regex
   const t = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g, '').trim();
@@ -38,4 +30,4 @@ function benignNetworkError(e, now = Date.now()) {
   benignSeen.push(now);
   return benignSeen.length <= 50;
 }
-module.exports = { benignNetworkError, redact, redactJson, clean };
+module.exports = { benignNetworkError, redact, clean };

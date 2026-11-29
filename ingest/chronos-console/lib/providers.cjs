@@ -4,7 +4,9 @@
 // limit cuts the key off (Infura severs websockets and refuses calls once the day's credits are spent; SwiftNodes
 // stops at 250,000 requests a month), which would silence the engine for hours: the limits are applied before that.
 //
-// Your plan is read from INFURA_PLAN / SWIFTNODES_PLAN (default free, the safe assumption). Arbitrum One makes a block
+// Your plan is read from INFURA_PLAN / SWIFTNODES_PLAN (default free, the safe assumption). ALCHEMY_PLAN has no default:
+// an Alchemy key may be pay-as-you-go with a card on file (billed per compute unit), so until you say free, payg or
+// enterprise its plan stays unknown and nothing about it changes (no pacing, kept out of burst mode). Arbitrum One makes a block
 // about every 250 ms (docs.arbitrum.io; SwiftNodes measures the same), about 345,600 blocks a day.
 const BLOCKS_PER_DAY = 345600;
 const HEADROOM = 0.8; // never plan to use more than 80% of a limit: the rest absorbs retries, balance checks, sends
@@ -13,10 +15,8 @@ const SOURCES = {
   infura: [
     'https://docs.infura.io/reference/arbitrum.md (endpoints)',
     'https://docs.infura.io/reference/arbitrum/json-rpc-methods.md (standard Ethereum methods supported)',
-    'https://docs.infura.io/get-started/pricing.md (plans: Free 3M/day 500/s, Developer 15M/day 4000/s, Team 75M/day 40000/s; daily reset 00:00 UTC; 402 quota, 429 throughput)',
-    'https://docs.infura.io/get-started/pricing/credit-cost/ (eth_call 80, eth_getLogs 255, eth_subscribe 5 + 50 per newHeads block; trace_* NOT listed for Arbitrum)',
-    'https://docs.infura.io/how-to/avoid-rate-limiting (429 not charged; reduce throughput / upgrade / key limits)',
-    'https://legal.consensys.io/terms-of-use (keys confidential; no sale/transfer; failover Growth/Custom mainnet only)',
+    'https://docs.infura.io/get-started/pricing.md (plans: credits per day and per second)',
+    'https://docs.infura.io/get-started/pricing/credit-cost/ (credits per method and per subscription event)',
     'https://docs.metamask.io/services/reference/linea/json-rpc-methods/eth_getlogs (eth_getLogs: 10,000 results, 10 s)',
   ],
   swiftnodes: [
@@ -41,6 +41,24 @@ const SOURCES = {
     'https://docs.getblock.io/getting-started/plans-and-limits/cu-and-rate-limits (Free 50,000 CU a day and 20 RPS; Starter 90M CU a month and 250 RPS … Premium 1.6B and 800)',
     'https://docs.getblock.io/getting-started/plans-and-limits/what-counts-as-a-cu (CU = chain multiplier × method multiplier × archive modifier; Arbitrum 20; eth_blockNumber 20 CU; archive endpoints ×2)',
   ],
+  // Alchemy, checked 2026-11-27. Free: 30M CU a month, 300 CU/s; over 300 CU/s → HTTP 429 "Your app has exceeded its
+  // compute units per second capacity"; once the month's CU are spent → HTTP 403, -32600 "Monthly capacity limit
+  // exceeded." with the fix "Upgrade tiers to increase capacity": refused, not billed (Free has no per-CU price).
+  // Pay As You Go bills every CU used, by card ("charged for every CU consumed starting from zero"), capped only by a
+  // Usage Limit you set. Published PAYG prices differ by page ($0.525/M CU docs, $0.52/M pricing page, $0.45/M then
+  // $0.40/M above 300M support article): Chronos uses no price, only that it bills.
+  alchemy: [
+    'https://www.alchemy.com/docs/reference/pricing-plans.md (Free 30M CU/month, 300 CUPS; PAYG 10,000 CUPS, $0.525/M CU; Smart WebSockets on every plan; Debug/Trace API not on Free)',
+    'https://www.alchemy.com/support/free-tier-details.md (free: up to 30 million CU every month, up to 300 CU per second)',
+    'https://www.alchemy.com/docs/reference/compute-unit-costs.md (eth_call 26, eth_blockNumber 10, eth_getLogs 60, eth_chainId 0 …; a batch costs the CU of each method times the number of calls; websocket events 0.04 CU a byte, about 40 CU for a typical 1,000-byte event)',
+    'https://www.alchemy.com/docs/reference/error-reference.md (429 over the CU/s capacity; 403 / -32600 "Monthly capacity limit exceeded." → upgrade tiers; requests over 2,600,000 bytes → 413)',
+    'https://alchemy.com/docs/reference/throughput (429 with Retry-After on HTTP; JSON-RPC error 429 on websockets)',
+    'https://www.alchemy.com/docs/reference/pay-as-you-go-pricing-faq (PAYG metered per CU at a flat rate; a Usage Limit caps it)',
+    'https://support.alchemy.com/articles/2300474614-understanding-alchemy-s-pay-as-you-go-billing-model (PAYG: card with automatic collection, charged for every CU consumed; service stops at your usage limit)',
+    'https://www.alchemy.com/reference/eth-getlogs (eth_getLogs block range for Ethereum, Base, Optimism, Arbitrum, Polygon …: Free 10 blocks, PAYG and Enterprise unlimited; responses capped at 150MB)',
+    'https://www.alchemy.com/docs/reference/batch-requests.md (batch: at most 1,000 requests over HTTP, 20 over a websocket)',
+    'https://alchemy.com/pricing (Free 30M CU a month; PAYG $0.52/1M CU, 10,000 CU/s included)',
+  ],
   chainstack: [
     'https://chainstack.com/build-better-with-arbitrum/ (Arbitrum nodes)',
     'https://docs.chainstack.com/docs/limits (eth_getLogs: Developer 100 blocks, paid 10,000)',
@@ -58,9 +76,8 @@ const P = {
     ws: { newHeadsPerBlock: 50, logsPerBlock: 300 },
     getLogs: { maxResults: 10000, maxSeconds: 10, maxBlocks: null },
     batchMax: null,
-    methods: { debug_traceCall: true, trace: false, archive: true, eth_getBlockReceipts: true },
-    // trace_* NOT verified for Arbitrum in Infura's Arbitrum method index (Ethereum trace docs list 300 credits but do not establish Arbitrum support): treated as unavailable here.
-    onLimit: 'HTTP 402 when the daily credit quota is spent (service halted until 00:00 UTC reset, websockets severed); HTTP 429 for throughput/key limits (not charged). Honour Retry-After when present.',
+    methods: { debug_traceCall: true, trace: true, archive: true, eth_getBlockReceipts: true },
+    onLimit: 'websockets are severed and calls refused once the day\'s credits are spent (until the daily reset)',
     failover: 'Infura\'s own failover is on Growth/Custom plans only (mainnet)',
   },
   swiftnodes: {
@@ -81,9 +98,22 @@ const P = {
     onLimit: 'HTTP 429 with Retry-After: 1 and {"error":"Rate limited"}; refused requests are not queued or billed; free keys stop at 250,000 a month',
     wsIdleCloseMin: 30,
   },
-  // Alchemy (https://www.alchemy.com/docs/reference/pricing-plans + /throughput, ingested 2026-11-27): Free 30M CU/month, 300 CU/s over 10 s window (~15 req/s); WS 100 conns Free / 2000 paid. No per-method CU table verified for Arbitrum here, so no pacing is invented (planOf stays null: burst mode excludes it as billing-unknown unless CHRONOS_BURST_NODES=all). Keys confidential per Terms.
-  alchemy: { name: 'Alchemy', host: (h) => /\.g\.alchemy\.com$/.test(h) },
-  // QuickNode (https://quicknode.com/pricing + /api-credits/arb, ingested 2026-11-27): Arbitrum ~20 credits/call; trial 15/s, Build 50/s, Accelerate 125/s, Scale 250/s, Business 500/s. 429: exponential backoff + Retry-After. Endpoint URLs are credentials. No pacing invented (planOf stays null) for the same reason as Alchemy.
+  alchemy: {
+    name: 'Alchemy', planKey: 'ALCHEMY_PLAN', host: (h) => /\.g\.alchemy\.com$/.test(h), noDefaultPlan: true,
+    http: 'https://arb-mainnet.g.alchemy.com/v2/<KEY>', wss: 'wss://arb-mainnet.g.alchemy.com/v2/<KEY>',
+    metered: 'cu', // compute units, by method; a JSON-RPC batch costs each call inside it
+    cost: { eth_call: 26, eth_blockNumber: 10, eth_getLogs: 60, eth_chainId: 0, eth_getBalance: 20, eth_estimateGas: 20, eth_sendRawTransaction: 40, eth_gasPrice: 20, eth_feeHistory: 10, eth_getTransactionReceipt: 20, eth_getBlockReceipts: 20, eth_subscribe: 10, debug_traceCall: 40 },
+    ws: { cuPerByte: 0.04, eventCu: 40 }, // a typical event is about 1,000 bytes (Alchemy's own example): about 40 CU
+    // perMonth / perSec in compute units; Enterprise is a custom contract (no published number: nothing assumed)
+    // batchMax null: ethers keeps its own 100. Alchemy accepts 1,000 per HTTP batch but bills each call anyway (no saving)
+    // and refuses a request over 2,600,000 bytes (413), which 1,000 Multicall3 eth_calls can pass
+    plans: {
+      free: { perMonth: 30e6, perSec: 300, batchMax: null, httpBatchMax: 1000, wsBatchMax: 20, getLogsBlocks: 10, debug: false, trace: false },
+      payg: { perMonth: Infinity, perSec: 10000, batchMax: null, httpBatchMax: 1000, wsBatchMax: 20, getLogsBlocks: null, debug: true, trace: true },
+      enterprise: { perMonth: Infinity, perSec: Infinity, batchMax: null, httpBatchMax: 1000, wsBatchMax: 20, getLogsBlocks: null, debug: true, trace: true },
+    },
+    onLimit: 'free: HTTP 429 above 300 CU/s; HTTP 403 (-32600 "Monthly capacity limit exceeded.") once 30M CU are spent: refused, not billed. Pay As You Go bills every CU used unless you set a Usage Limit',
+  },
   quicknode: { name: 'QuickNode', host: (h) => /\.quiknode\.pro$/.test(h) },
   chainstack: {
     name: 'Chainstack', planKey: 'CHAINSTACK_PLAN', host: (h) => /\.core\.chainstack\.com$/.test(h), metered: 'requests',
@@ -124,11 +154,12 @@ function identify(url) {
   return { id: 'other', name: h.replace(/^([^.]+\.)?(?=[^.]+\.[^.]+$)/, '') };
 }
 
-/** the plan you set for that provider (INFURA_PLAN / SWIFTNODES_PLAN), else free */
+/** the plan you set for that provider (INFURA_PLAN / SWIFTNODES_PLAN), else free; Alchemy: only what you set, else null */
 function planOf(id, get = () => undefined) {
   const p = P[id]; if (!p || !p.plans) return null;
   const v = String(get(p.planKey) || '').trim().toLowerCase();
-  return p.plans[v] ? v : (p.freePlan || 'free');
+  if (p.plans[v]) return v;
+  return p.noDefaultPlan ? null : (p.freePlan || 'free');
 }
 
 /** facts for one url: provider, plan, limits; unknown providers get null limits (nothing is assumed) */
@@ -157,6 +188,15 @@ function minScanInterval(url, get, usage) {
     const credits = f0(u.credits) || f0(u.calls) * P.infura.cost.eth_call;
     const byDay = (86400 * credits) / (f.limits.perDay * HEADROOM);
     const bySec = credits / (f.limits.perSec * HEADROOM); // a scan's requests, spread at the per-second rate
+    return Math.ceil(Math.max(byDay, bySec, 0));
+  }
+  if (f.id === 'alchemy') {
+    // compute units: measured by method (chain.meter), else every call counted as an eth_call (26 CU); batches are
+    // billed call by call ("CU of method # times called"), so posts do not matter here
+    const cu = f0(u.credits) || f0(u.calls || u.posts) * P.alchemy.cost.eth_call;
+    const perDay = Number.isFinite(f.limits.perMonth) ? f.limits.perMonth / 31 : f.limits.perSec * 86400;
+    const byDay = Number.isFinite(perDay) ? (86400 * cu) / (perDay * HEADROOM) : 0;
+    const bySec = Number.isFinite(f.limits.perSec) ? cu / (f.limits.perSec * HEADROOM) : 0;
     return Math.ceil(Math.max(byDay, bySec, 0));
   }
   if (['swiftnodes', 'drpc', 'ankr', 'chainstack'].includes(f.id)) {
@@ -193,6 +233,13 @@ function feedPolicy(url, get) {
     if (perDay > cap) return { use: false, logs: false, why: `GetBlock ${f.plan}: a block feed would cost about ${(perDay / 1e6).toFixed(1)}M CU a day (20 per block, assumed: GetBlock does not publish it) against ${fmtM(f.limits.perDay)} a day; blocks are polled instead` };
     return { use: true, logs: false, why: `GetBlock ${f.plan}: new blocks (swap streams off: their cost is not published)` };
   }
+  if (f.id === 'alchemy') {
+    if (!f.plan) return { use: true, logs: true, why: 'Alchemy: ALCHEMY_PLAN not set, so no limit is applied (chronos set ALCHEMY_PLAN free, payg or enterprise)' };
+    const perDay = BLOCKS_PER_DAY * P.alchemy.ws.eventCu;
+    if (f.plan === 'free') return { use: false, logs: false, why: `Alchemy free: new blocks alone would cost about ${(perDay / 1e6).toFixed(1)}M CU a day (about 40 CU an event) against ${(f.limits.perMonth / 31 / 1e6).toFixed(2)}M a day (30M a month): the key would be refused for the rest of the month. Blocks are polled instead` };
+    if (f.plan === 'payg') return { use: true, logs: false, why: `Alchemy payg: new blocks only (about ${(perDay / 1e6).toFixed(1)}M CU a day, billed per CU; swap streams would bill more)` };
+    return { use: true, logs: true, why: 'Alchemy enterprise: blocks and swaps (your contract sets the limits)' };
+  }
   if (f.id === 'ankr' && !f.limits.ws) return { use: false, logs: false, why: `Ankr ${f.plan}: websocket is premium only (set ANKR_PLAN=premium if you have it)` };
   if (f.id === 'swiftnodes') {
     if (!f.limits.wsLogs) return { use: true, logs: false, why: `SwiftNodes ${f.plan}: one connection, 1 message a second, new blocks only (swap streams need a paid plan)` };
@@ -215,6 +262,7 @@ function rankForScanning(entries, get) {
     if (!f.limits) return 100; // Alchemy, QuickNode, Chainstack, dRPC, your own node: no limit known here
     if (f.id === 'infura') return Math.min(90, 10 + Math.log10(f.limits.perDay) * 5);
     if (f.id === 'getblock') return Number.isFinite(f.limits.perDay) ? Math.min(90, 10 + Math.log10(f.limits.perDay / P.getblock.cuPerCall) * 5) : 100;
+    if (f.id === 'alchemy') { const perDay = Number.isFinite(f.limits.perMonth) ? f.limits.perMonth / 31 : f.limits.perSec * 86400; return Number.isFinite(perDay) ? Math.min(90, 10 + Math.log10(perDay / P.alchemy.cost.eth_call) * 5) : 100; }
     if (['swiftnodes', 'drpc', 'ankr', 'chainstack'].includes(f.id)) return Math.min(90, 10 + Math.log10(Number.isFinite(f.limits.perMonth) ? f.limits.perMonth / 31 : f.limits.perSec * 86400) * 5);
     return 50;
   };
@@ -222,7 +270,7 @@ function rankForScanning(entries, get) {
 }
 
 /** recognise a provider's "limit reached" answer (so it is paced, not treated as a dead node) */
-function isLimitError(msg) { return /\b429\b|\b402\b|payment required|rate.?limit|too many requests|-32005|request rate exceeded|daily request count exceeded|monthly.*(exceeded|cap)|credits? (limit|exceeded)|compute units.*(exceeded|limit)|throughput/i.test(String(msg || '')); }
+function isLimitError(msg) { return /\b429\b|rate.?limit|too many requests|-32005|request rate exceeded|daily request count exceeded|credits? (limit|exceeded)|capacity limit exceeded|compute units per second capacity/i.test(String(msg || '')); }
 
 const SCAN_NODE_KEYS = ['ARB_RPC_URL', 'ARBITRUM_RPC_URL', 'RPC_URL', 'ALCHEMY_RPC_URL', 'ARB_RPC_URL_2', 'ARB_RPC_URL_3', 'ARB_RPC_URL_4', 'ARB_RPC_URL_5', 'DRPC_ARB_URL', 'ANKR_ARB_URL', 'CHAINSTACK_ARB_URL', 'GETBLOCK_ARB_URL'];
 // a bare provider API key is a node too: its documented Arbitrum One endpoint
@@ -244,6 +292,20 @@ function nodeEntries(get) {
   const all = [...SCAN_NODE_KEYS.map((key) => ({ key, url: get(key) })), ...Object.entries(KEY_URLS).map(([key, f]) => ({ key, url: /^[A-Za-z0-9_-]{8,128}$/.test(String(get(key) || '')) ? f(get(key), get) : null })),
     ...(String(get('CHRONOS_PUBLIC_NODES') || '').toLowerCase() === 'on' ? Object.entries(PUBLIC_NODES).map(([key, url]) => ({ key, url })) : [])];
   return all.filter((e) => /^https:\/\//.test(e.url || '') && !seen.has(e.url) && seen.add(e.url));
+}
+
+/**
+ * Node keys you set that the engine does not use, and why (never the url): not an https url, or the same url as an
+ * earlier key (each url counts once). → [{ key, why }]
+ */
+function unusedNodes(get) {
+  const used = new Map(nodeEntries(get).map((e) => [e.url, e.key])); const out = [];
+  for (const key of SCAN_NODE_KEYS) {
+    const v = get(key); if (v === undefined || v === null || String(v).trim() === '') continue;
+    if (!/^https:\/\//.test(v)) { out.push({ key, why: /^http:\/\//.test(v) ? 'an http:// url (Chronos only uses https)' : 'not an https url' }); continue; }
+    const owner = used.get(v); if (owner && owner !== key) out.push({ key, why: `the same url as ${owner} (counted once)` });
+  }
+  return out;
 }
 
 /** the provider's websocket url for an https Arbitrum url, or null when the provider has none (the public RPC) */
@@ -270,6 +332,8 @@ function lines(entries, get, requestsPerScan = null) {
     const plan = f.plan ? ` · plan ${f.plan}` : '';
     let lim = '';
     if (f.id === 'infura') lim = ` · ${fmtM(f.limits.perDay)} credits/day, ${f.limits.perSec} credits/s`;
+    if (f.id === 'alchemy' && f.limits) lim = ` · ${Number.isFinite(f.limits.perMonth) ? f.limits.perMonth.toLocaleString('en-US') + ' CU/month, ' : ''}${Number.isFinite(f.limits.perSec) ? f.limits.perSec.toLocaleString('en-US') + ' CU/s' : 'custom limits'}${f.limits.getLogsBlocks ? `, logs ≤ ${f.limits.getLogsBlocks} blocks` : ''}`;
+    if (f.id === 'alchemy' && !f.limits) lim = ' · plan unknown (chronos set ALCHEMY_PLAN free, payg or enterprise)';
     if (['swiftnodes', 'drpc', 'ankr', 'chainstack'].includes(f.id)) lim = ` · ${f.limits.perSec} req/s${Number.isFinite(f.limits.perMonth) ? `, ${f.limits.perMonth.toLocaleString('en-US')} req/month` : ''}${f.limits.batchMax ? `, batch ≤ ${f.limits.batchMax}` : ''}${f.limits.getLogsBlocks ? `, logs ≤ ${f.limits.getLogsBlocks} blocks` : ''}`;
     const iv = !fp && requestsPerScan ? minScanInterval(e.url, get, requestsPerScan) : null;
     out.push(`${e.key}: ${f.name}${plan}${lim}${fp ? ` · feed: ${fp.use ? (fp.logs ? 'blocks + swaps' : 'blocks only') : 'not used'} (${fp.why})` : ''}${iv ? ` · as the scanning node: one scan every ${iv} s at most (${requestsPerScan} requests a scan)` : ''}`);
@@ -277,4 +341,4 @@ function lines(entries, get, requestsPerScan = null) {
   return out;
 }
 
-module.exports = { SCAN_NODE_KEYS, KEY_URLS, GETBLOCK_REGIONS, getblockRegion, PUBLIC_NODES, nodeEntries, wssFromRpc, P, SOURCES, BLOCKS_PER_DAY, HEADROOM, identify, planOf, profile, minScanInterval, batchMax, logsMaxBlocks, feedPolicy, rankForScanning, isLimitError, lines };
+module.exports = { SCAN_NODE_KEYS, KEY_URLS, GETBLOCK_REGIONS, getblockRegion, PUBLIC_NODES, nodeEntries, unusedNodes, wssFromRpc, P, SOURCES, BLOCKS_PER_DAY, HEADROOM, identify, planOf, profile, minScanInterval, batchMax, logsMaxBlocks, feedPolicy, rankForScanning, isLimitError, lines };

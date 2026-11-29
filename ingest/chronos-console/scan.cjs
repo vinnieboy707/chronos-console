@@ -11,8 +11,6 @@ const fmt = (n, d = 2) => (n === null || n === undefined ? 'n/a' : Number(n).toF
 
 (async () => {
   const cfg = loadConfig(require('./lib/live.cjs').findEnvFile());
-  // the scan's RPC posts honor the shared API pacer (Alchemy 250 ms gap), so a burst never spends quota
-  cfg.pacer = new (require('./lib/apipace.cjs').ApiPacer)({ get: cfg.envGet });
   if (cfg.problems.length) {
     console.error('FAIL-CLOSED: fix these in .env (see .env.scanner.example):\n - ' + cfg.problems.join('\n - '));
     process.exit(2);
@@ -28,10 +26,7 @@ const fmt = (n, d = 2) => (n === null || n === undefined ? 'n/a' : Number(n).toF
   const res = await runScan(cfg, deps);
   console.log(`\nBLOCK ${res.blockNumber} | gas ${res.gasGwei.toFixed(4)} gwei (ceiling ${cfg.GAS_CEILING_GWEI}) | Aave premium ${res.premiumBps} bps | ${res.status}`);
   console.log(`assumed gas per run: ${cfg.GAS_UNITS_ASSUMED} units = $${res.gasCostUsdAssumed.toFixed(4)}   (an assumption: calibrate it)`);
-  // "screened" is what survived the screen, not what was quoted: every enumerated route gets real quotes, and a
-  // route losing most of its size at the screen size is benched as a drained pool. Say both, so 0 survivors next to
-  // hundreds of quotes is never read as "nothing was quoted".
-  console.log(`routes: ${res.routesEnumerated} enumerated, ${res.routesScreened} survived the screen, ${res.routesDead || 0} drained pools benched, ${res.optimised} optimised | rpc quotes: ${deps.counter.n} (${deps.counter.fail} failed) | ${res.tookMs} ms\n`);
+  console.log(`routes: ${res.routesEnumerated} enumerated, ${res.routesScreened} quoted, ${res.optimised} optimised | rpc quotes: ${deps.counter.n} (${deps.counter.fail} failed) | ${res.tookMs} ms\n`);
   console.log('RANK  ROUTE                                         SIZE$     GROSS$   FLASH$    GAS$      NET$   IMPACT  VERDICT');
   res.candidates.slice(0, 15).forEach((c, i) => {
     const route = `${c.borrowSymbol}->${c.otherSymbol} ${c.buyOn.split(':').slice(0, 2).join(':')} -> ${c.sellOn.split(':').slice(0, 2).join(':')}`;

@@ -9,15 +9,14 @@ const { ethers } = require('ethers');
 const TK = require('./tokens.cjs');
 const CY = require('./cycles.cjs');
 const { clean } = require('./safety.cjs');
+const PF = require('./pricefeed.cjs');
 
 const ROOT = path.join(__dirname, '..');
 // all runtime data (history, state, logs, reports) lives here; CHRONOS_DATA_DIR moves it (used by the tests)
 const DATA = process.env.CHRONOS_DATA_DIR || path.join(ROOT, 'data');
 // Mainnet defaults. The CHRONOS_* overrides exist so the console can be exercised against a local test chain.
 const WETH = (process.env.CHRONOS_WETH || '0x82af49447d8a07e3bd95bd0d56f35241523fbab1').toLowerCase();
-// Aave ToS + address book: Pool resolved via PoolAddressesProvider at runtime (C.resolveAavePool) unless CHRONOS_AAVE_POOL pins one; premium read live via FLASHLOAN_PREMIUM_TOTAL, oracle unit asserted 1e8.
 const AAVE = process.env.CHRONOS_AAVE_POOL || C.AAVE_POOL;
-const AAVE_PROVIDER = process.env.CHRONOS_AAVE_PROVIDER || C.AAVE_PROVIDER_ARB;
 const VENUES_FILE = process.env.CHRONOS_VENUES_FILE || path.join(ROOT, 'venues.json');
 // Balancer V2 vault on Arbitrum One (flash loans at the fee its ProtocolFeesCollector reports; read every scan)
 const BALANCER_VAULT = '0xBA12222222228d8Ba445958a75a0704d566BF2C8';
@@ -28,7 +27,6 @@ const UNI_V4 = process.env.CHRONOS_UNI_V4 === 'off' ? null : (process.env.CHRONO
 const IF = {
   erc20: new ethers.Interface(['function decimals() view returns (uint8)', 'function symbol() view returns (string)', 'function balanceOf(address) view returns (uint256)']),
   v3: new ethers.Interface(['function slot0() view returns (uint160)']),
-  algebra: new ethers.Interface(['function globalState() view returns (uint160,int24,uint16,uint16,uint16,uint8,uint8,bool)']),
   v2: new ethers.Interface(['function getReserves() view returns (uint112, uint112)']),
   v2r: new ethers.Interface(['function getAmountsOut(uint256,address[]) view returns (uint256[])']),
   vault: new ethers.Interface(['function getProtocolFeesCollector() view returns (address)']),
@@ -61,15 +59,13 @@ async function init(cfg, step = () => {}) {
   step('rpc', 'ok', `chain 42161 · ${Date.now() - t0} ms`);
   const lim = C.limiter(cfg.CONCURRENCY);
   const multicall = await multicallAvailable(provider);
-  const poolAddr = process.env.CHRONOS_AAVE_POOL || await C.resolveAavePool(provider, AAVE_PROVIDER);
-  const venuesCfg = require('./strict.cjs').mustReadJson(VENUES_FILE, 'venues.json');
-  if (!venuesCfg || !Array.isArray(venuesCfg.venues)) throw new Error('venues.json has no venues array; reinstall');
+  const venuesCfg = JSON.parse(fs.readFileSync(VENUES_FILE, 'utf8'));
   step('aave', 'run');
   step('venues', 'run');
   // Aave and the venue checks are independent: run them at the same time
-  const [aave, venuesChecked] = await Promise.all([C.readAave(provider, lim, poolAddr, new Batcher(provider, { blockTag: 'latest', multicall })), C.validateVenues(provider, venuesCfg, lim)]);
+  const [aave, venuesChecked] = await Promise.all([C.readAave(provider, lim, AAVE, new Batcher(provider, { blockTag: 'latest', multicall }), { maxAgeS: cfg.PRICE_MAX_AGE_S || PF.maxAgeS(cfg.envGet) }), C.validateVenues(provider, venuesCfg, lim)]);
   const flash = aave.assets.filter((a) => a.flashEnabled).length;
-  step('aave', 'ok', `${aave.assets.length} reserves · ${flash} flash-loanable · premium ${aave.premiumBps} bps`);
+  step('aave', 'ok', `${aave.assets.length} reserves · ${flash} flash-loanable · premium ${aave.premiumBps} bps${aave.refused.length ? ` · ${aave.refused.length} price(s) refused: ${aave.refused.map((r) => `${r.symbol} (${r.kind})`).join(', ')}` : ''}`);
   const usable = aave.assets.filter((a) => a.decimals !== null && a.price8 > 0n);
   const { good, report } = venuesChecked;
   step('venues', good.length ? 'ok' : 'fail', `${good.length}/${report.length} passed on-chain checks`);
@@ -88,7 +84,9 @@ async function init(cfg, step = () => {}) {
     let symbol = t.listedSymbol || t.address.slice(0, 8); if (sy.ok) { try { symbol = clean(IF.erc20.decodeFunctionResult('symbol', sy.data)[0], 12) || symbol; } catch (_) { /* keep */ } }
     tokenInfo.set(t.address, { symbol, decimals: dec, source: nominated.includes(t) ? 'token list, checked on-chain' : 'SCAN_EXTRA_TOKENS' });
   }));
-  const tokens = [...new Set([...usable.map((a) => a.address), ...extra.filter((t) => tokenInfo.has(t.address)).map((t) => t.address)])];
+  // a reserve whose price was refused stays a possible middle leg (never borrowed, never valued in USD)
+  const middle = aave.assets.filter((a) => a.decimals !== null && a.priceRefused).map((a) => a.address);
+  const tokens = [...new Set([...usable.map((a) => a.address), ...middle, ...extra.filter((t) => tokenInfo.has(t.address)).map((t) => t.address)])];
   step('discover', 'run', `${tokens.length} tokens × ${good.length} venues`);
   const cacheMin = Number(process.env.MARKET_CACHE_MIN || 360);
   const dstats = { batches: 0, calls: 0, fallbacks: 0, rpc: 0 };
@@ -134,8 +132,10 @@ async function snapshot(cfg, st, provider = st.provider) {
     const r = await batcher.call(oAddr, oi.encodeFunctionData('getAssetPrice', [a.address]));
     try { a.price8 = r.ok ? BigInt(oi.decodeFunctionResult('getAssetPrice', r.data)[0]) : 0n; } catch (_) { a.price8 = 0n; }
   }));
+  // every price checked against its Chainlink feed at this block: stale, incomplete or fixed-price sources refused
+  const refused = PF.apply(st.assets.filter((a) => a.decimals !== null), await PF.check({ batcher, oracle: oAddr, assets: st.assets.filter((a) => a.decimals !== null), nowSec: Number(block.timestamp), maxAge: aave.maxAgeS || (cfg && cfg.PRICE_MAX_AGE_S) || PF.maxAgeS(), cache: aave.feedCache || (aave.feedCache = new Map()) }));
   const weth = st.assets.find((a) => a.address === WETH);
-  if (!weth || !weth.price8) throw new Error('no oracle price for WETH; cannot convert gas to USD (fail-closed)');
+  if (!weth || !weth.price8 || !weth.priceLive) throw new Error(`no live oracle price for WETH${weth && weth.priceRefused ? ` (${weth.priceRefused})` : ''}; cannot convert gas to USD (fail-closed)`);
   // every pool's price at this block (one batched read): the cycle finder's free screen and the indicators
   const sb = new Batcher(provider, { blockTag: block.number, multicall: st.multicall !== false, stats, size: learned.s || 400, maxSize: 2000, onSize: (n) => { learned.s = n; } });
   const states = new Map();
@@ -146,10 +146,7 @@ async function snapshot(cfg, st, provider = st.provider) {
       if (a.ok && b.ok && a.data.length >= 66 && b.data.length >= 66) states.set(m.id, { q01: Number(word(a.data, 0)) / Number(m.dx[0]), q10: Number(word(b.data, 0)) / Number(m.dx[1]) });
       return;
     }
-    // Dromos CL shares the slot0 word-0 Q96 sqrt price layout (verified live 2026-11-27: the word-0-implied WETH/USDT0 price matched the Aave oracle within 2%), so it reads through the same call as V3
-    if (m.kind === 'v3' || m.kind === 'dromos' || m.kind === 'ramses') { const r = await sb.call(m.address, IF.v3.encodeFunctionData('slot0')); if (r.ok && r.data.length >= 66) states.set(m.id, { sqrtPriceX96: word(r.data, 0) & ((1n << 160n) - 1n) }); }
-    // Algebra V1: globalState word 0 is the Q96 sqrt price, same layout as Uniswap V3 slot0 word 0
-    else if (m.kind === 'algebra') { const r = await sb.call(m.address, IF.algebra.encodeFunctionData('globalState')); if (r.ok && r.data.length >= 66) states.set(m.id, { sqrtPriceX96: word(r.data, 0) & ((1n << 160n) - 1n) }); }
+    if (m.kind === 'v3') { const r = await sb.call(m.address, IF.v3.encodeFunctionData('slot0')); if (r.ok && r.data.length >= 66) states.set(m.id, { sqrtPriceX96: word(r.data, 0) & ((1n << 160n) - 1n) }); }
     else { const r = await sb.call(m.address, IF.v2.encodeFunctionData('getReserves')); if (r.ok && r.data.length >= 130) states.set(m.id, { r0: word(r.data, 0), r1: word(r.data, 1) }); }
   }));
   // each V2-style venue's swap fee, derived once from a real quote against real reserves (same block)
@@ -202,7 +199,7 @@ async function snapshot(cfg, st, provider = st.provider) {
   }
   const prevStates = st.lastStates || null; st.lastStates = states;
   return {
-    assets: st.assets, ethUsd: Number(weth.price8) / 1e8, gasPriceWei: BigInt(gp), premiumBps: aave.premiumBps,
+    assets: st.assets, pricesRefused: refused, ethUsd: Number(weth.price8) / 1e8, gasPriceWei: BigInt(gp), premiumBps: aave.premiumBps,
     markets: st.markets, quote: C.makeQuoter(provider, counter, batcher), counter, rpcMs, batchStats: stats, done: keep,
     blockNumber: block.number, nowSec: block.timestamp,
     states, prevStates, v2Fees: st.v2Fees, altFlash, morphoFlash, v4Flash, deadPools: st.deadPools || (st.deadPools = loadBench()), saveBench, tokenInfo: st.tokenInfo || new Map(),

@@ -50,16 +50,20 @@ function candidateHashes(record, dataDir) {
  */
 async function verifyRealized({ provider, contract, hashes, assets, wethAddress, taxBps, tradeHashes = null }) {
   const trades = new Set([...(tradeHashes || [])].map((h) => String(h).toLowerCase()));
-  const out = { contract, checked: 0, confirmed: 0, errors: 0, reverted: 0, receipts: {}, executions: [], totalNetUsd: 0, totalProfitUsd: 0, totalGasUsd: 0, taxReserveUsd: null, profiting: false, at: new Date().toISOString() };
+  // unpriced: executions whose gas or profit could not be valued (no gas price on the receipt, no live price): their
+  // value is null, never 0, and while any is unpriced the totals are incomplete, so profiting stays false
+  const out = { contract, checked: 0, confirmed: 0, errors: 0, reverted: 0, unpriced: 0, receipts: {}, executions: [], totalNetUsd: 0, totalProfitUsd: 0, totalGasUsd: 0, taxReserveUsd: null, profiting: false, at: new Date().toISOString() };
   if (!contract) return { ...out, note: 'no contract address set' };
   const price = (addr) => assets.find((a) => a.address === String(addr).toLowerCase());
   const weth = price(wethAddress || '');
+  const live = (a) => !!(a && a.price8 && a.price8 > 0n && a.priceLive !== false); // a price refused by its feed check is not a price
+  const gasPriceOf = (r) => { const g = r.gasPrice ?? r.effectiveGasPrice; return g === null || g === undefined ? null : BigInt(g); };
+  const gasUsdOf = (r) => { const g = gasPriceOf(r); return g !== null && live(weth) ? Number((BigInt(r.gasUsed) * g * weth.price8) / 10n ** 18n) / 1e8 : null; };
   for (const h of hashes) {
     out.checked++;
     let r; try { r = await provider.getTransactionReceipt(h); } catch (_) { out.errors++; continue; }
     if (!r) continue; // not mined yet: checked again next time
-    const gasWei0 = BigInt(r.gasUsed) * BigInt(r.gasPrice || r.effectiveGasPrice || 0n);
-    const gasUsd0 = weth && weth.price8 ? Number((gasWei0 * weth.price8) / 10n ** 18n) / 1e8 : null;
+    const gasUsd0 = gasUsdOf(r);
     const mine = trades.has(String(h).toLowerCase());
     if (mine) out.receipts[String(h).toLowerCase()] = { status: r.status === 1 ? 'success' : 'reverted', gasUsd: gasUsd0 };
     if (r.status !== 1) {
@@ -73,19 +77,18 @@ async function verifyRealized({ provider, contract, hashes, assets, wethAddress,
       try { const ev = IFACE.parseLog(log); if (ev.args.profit > 0n) evs.push(ev.args); } catch (_) { /* not decodable: ignore */ }
     }
     if (!evs.length) { if (mine) out.executions.push({ txHash: h, block: r.blockNumber, status: 'success', noProfitEvent: true, profitUsd: 0, gasUsd: gasUsd0, netUsd: gasUsd0 !== null ? -gasUsd0 : null }); continue; }
-    const gasWei = BigInt(r.gasUsed) * BigInt(r.gasPrice || 0n);
-    const gasUsd = weth && weth.price8 ? Number((gasWei * weth.price8) / 10n ** 18n) / 1e8 : null;
+    const gasUsd = gasUsdOf(r);
     for (const [i, e] of evs.entries()) {
       const a = price(e.asset);
-      const profitUsd = a && a.price8 && a.decimals !== null ? Number((e.profit * a.price8) / 10n ** BigInt(a.decimals)) / 1e8 : null;
+      const profitUsd = live(a) && a.decimals !== null ? Number((e.profit * a.price8) / 10n ** BigInt(a.decimals)) / 1e8 : null;
       const g = i === 0 ? gasUsd : 0; // gas is paid once per transaction
       out.executions.push({ txHash: h, block: r.blockNumber, asset: e.asset.toLowerCase(), symbol: a ? a.symbol : e.asset.slice(0, 8), amount: e.amount.toString(), premium: e.premium.toString(), profit: e.profit.toString(), profitUsd, gasUsd: g, netUsd: profitUsd !== null && g !== null ? profitUsd - g : null });
     }
   }
-  for (const x of out.executions) { out.totalProfitUsd += x.profitUsd || 0; out.totalGasUsd += x.gasUsd || 0; }
+  for (const x of out.executions) { if (x.gasUsd === null || x.profitUsd === null || x.netUsd === null) out.unpriced++; out.totalProfitUsd += x.profitUsd || 0; out.totalGasUsd += x.gasUsd || 0; }
   out.totalNetUsd = out.totalProfitUsd - out.totalGasUsd;
   out.taxReserveUsd = Number.isFinite(taxBps) ? Math.max(0, out.totalNetUsd) * taxBps / 10000 : null; // Policy T1: share of (gross − gas)
-  out.profiting = out.executions.length > 0 && out.totalNetUsd > 0;
+  out.profiting = out.executions.length > 0 && out.unpriced === 0 && out.totalNetUsd > 0;
   return out;
 }
 /**

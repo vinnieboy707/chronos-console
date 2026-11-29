@@ -3,9 +3,8 @@
 // curve only at the HSM protection level): it cannot be exported, this code never sees it, and every signature is
 // recorded in Cloud Audit Logs. Each transaction hash is sent to KMS (asymmetricSign) and the returned DER
 // signature is turned into an Ethereum signature (low-s, recovery id found by recovering the key's own address).
-// Auth: the Google Compute Engine metadata server (the VM's service account, least privilege: roles/cloudkms.signer
-// on this one key for signing plus roles/cloudkms.publicKeyViewer only where the address is derived; never Admin.
-// Secrets live in Secret Manager (secretAccessor per secret, version pinned, 64 KiB limit, no env-file payloads, no payload logging). Quotas: 50 HSM ops/s/region. Pricing ~$2.50/mo per active HSM version. No SDK: two HTTPS calls, easy to audit.
+// Auth: the Google Compute Engine metadata server (the VM's service account, which should hold only
+// roles/cloudkms.signerVerifier on this one key). No SDK: two HTTPS calls, easy to audit.
 const { ethers } = require('ethers');
 
 const N = BigInt('0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141'); // secp256k1 group order

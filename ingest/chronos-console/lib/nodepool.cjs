@@ -48,12 +48,14 @@ class NodePool {
   /** a scan on n failed: a limit cools it down, anything else backs it off; → ms until n is tried again */
   failed(n, err) {
     const t = this.now(); const msg = String((err && (err.shortMessage || err.message)) || err);
+    // the node's own answer too: Alchemy's spent month is HTTP 403 whose body says "Monthly capacity limit exceeded."
+    const body = String((err && err.info && err.info.responseBody) || '').slice(0, 200);
     n.fails++;
     let ms;
-    if (PR.isLimitError(msg)) {
+    if (PR.isLimitError(msg + ' ' + body)) {
       // Infura's daily credits reset at 00:00 UTC; SwiftNodes says Retry-After: 1 (its monthly cap: wait a day and re-check)
       if (/daily|count exceeded|credits?/i.test(msg)) { const d = new Date(t); ms = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - t; }
-      else if (/month/i.test(msg)) ms = 24 * 3600 * 1000;
+      else if (/month/i.test(msg + ' ' + body)) ms = 24 * 3600 * 1000;
       else ms = Math.min(60000, 1000 * 2 ** Math.min(n.fails - 1, 6));
       n.why = 'at its plan limit';
     } else { ms = Math.min(300000, 5000 * 2 ** Math.min(n.fails - 1, 6)); n.why = msg.slice(0, 60); }

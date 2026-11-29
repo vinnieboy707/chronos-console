@@ -38,13 +38,15 @@ fi
 step 3 "installing the chronos command"
 BIN="${PREFIX:-$HOME/.local}/bin"
 SH=$(command -v sh)
+# the absolute node path: launchers then work from Termux:Widget, Termux:Boot and the job scheduler, where PATH is short
+NODE_BIN=$(command -v node)
 mkdir -p "$BIN"
-printf '#!%s\nexec node "%s/bin/chronos.cjs" "$@"\n' "$SH" "$DIR" > "$BIN/chronos"
+printf '#!%s\nexec "%s" "%s/bin/chronos.cjs" "$@"\n' "$SH" "$NODE_BIN" "$DIR" > "$BIN/chronos"
 chmod 755 "$BIN/chronos"
 echo "✓ command installed: $BIN/chronos"
 if [ -n "$TERMUX_VERSION" ] || [ -d "$HOME/.shortcuts" ]; then
   mkdir -p "$HOME/.shortcuts"
-  printf '#!%s\nexec node "%s/bin/chronos.cjs"\n' "$SH" "$DIR" > "$HOME/.shortcuts/Chronos"
+  printf '#!%s\nexec "%s" "%s/bin/chronos.cjs"\n' "$SH" "$NODE_BIN" "$DIR" > "$HOME/.shortcuts/Chronos"
   chmod 755 "$HOME/.shortcuts/Chronos"
   echo "✓ Termux:Widget shortcut: Chronos (add the Termux:Widget to your home screen to launch with one tap)"
 fi

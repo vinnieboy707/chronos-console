@@ -6,6 +6,9 @@
 // A key that answers 402 (out of credits) rests 6 h, 401/403 (revoked) rests 24 h, 429 (rate limit) rests Retry-After
 // or 60 s, a 5xx or timeout 2 min. Keys are secrets: never logged; each is named by its setting (OPENROUTER_API_KEY_2).
 // Read-only by design: the brain only returns text; what it proposes is checked and applied elsewhere.
+// Cost: before a call, callUsd (CHRONOS_AI_CALL_USD) is reserved against the daily spending cap; after it, the real
+// cost is recorded: OpenRouter reports it (usage.cost in the answer, else its generation endpoint); Anthropic reports
+// none, so an Anthropic call (or an OpenRouter call whose cost could not be read) is recorded at callUsd.
 const { redact } = require('./safety.cjs');
 
 const OR_KEYS = ['OPENROUTER_API_KEY', 'OPENROUTER_API_KEY_2', 'OPENROUTER_API_KEY_3', 'OPENROUTER_API_KEY_4', 'OPENROUTER_API_KEY_5'];
@@ -34,9 +37,11 @@ class Brain {
       const s = this.slots[(start + i) % n];
       if (s.restUntil > this.now()) { errs.push(`${s.name} resting (${s.why})`); continue; }
       try {
-        const text = await this._call(s, { system, user, maxTokens, json });
-        s.calls++; s.fails = 0; s.why = null; if (this.spend) this.spend.record('ai', this.callUsd);
-        return { text, via: `${s.name} (${s.model})` };
+        const { text, costUsd } = await this._call(s, { system, user, maxTokens, json });
+        const real = Number.isFinite(costUsd) && costUsd >= 0;
+        const usd = real ? costUsd : this.callUsd;
+        s.calls++; s.fails = 0; s.why = null; s.costUsd = (s.costUsd || 0) + usd; if (this.spend) this.spend.record('ai', usd);
+        return { text, via: `${s.name} (${s.model})`, costUsd: usd, costSource: real ? 'reported' : s.kind === 'anthropic' ? 'reservation (Anthropic reports no cost)' : 'reservation (cost not reported)' };
       } catch (e) {
         s.fails++; const st = e.status || 0;
         const rest = st === 402 ? 6 * 3600000 : st === 401 || st === 403 ? 24 * 3600000 : st === 429 ? (e.retryAfterS ? e.retryAfterS * 1000 : 60000) : 120000;
@@ -58,18 +63,31 @@ class Brain {
       } else {
         r = await this.fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', signal: ac.signal,
           headers: { authorization: `Bearer ${s.key}`, 'content-type': 'application/json' },
-          body: JSON.stringify({ model: s.model, temperature: 0, max_tokens: maxTokens, ...(json ? { response_format: { type: 'json_object' } } : {}), messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
+          body: JSON.stringify({ model: s.model, temperature: 0, max_tokens: maxTokens, ...(json ? { response_format: { type: 'json_object' } } : {}), usage: { include: true }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
       }
       if (!r.ok) { const e = new Error(`${s.kind} HTTP ${r.status}`); e.status = r.status; const ra = r.headers && r.headers.get && Number(r.headers.get('retry-after')); if (ra > 0) e.retryAfterS = ra; throw e; }
       const j = await r.json();
       const text = s.kind === 'anthropic' ? ((j.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('')) : String(j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || '');
       if (!text) throw new Error('empty answer');
-      return text;
+      return { text, costUsd: s.kind === 'openrouter' ? await this._orCost(s, j) : null };
     } finally { clearTimeout(timer); }
   }
 
+  /** what OpenRouter charged for this answer (USD): usage.cost, else GET /api/v1/generation?id= ; null when unknown */
+  async _orCost(s, j) {
+    const c = j && j.usage ? Number(j.usage.cost) : NaN;
+    if (j && j.usage && j.usage.cost !== undefined && j.usage.cost !== null && Number.isFinite(c)) return c;
+    if (!j || typeof j.id !== 'string' || !/^[\w-]{1,128}$/.test(j.id)) return null;
+    try {
+      const r = await this.fetch(`https://openrouter.ai/api/v1/generation?id=${encodeURIComponent(j.id)}`, { headers: { authorization: `Bearer ${s.key}` } });
+      if (!r || !r.ok) return null;
+      const g = await r.json(); const t = g && g.data ? Number(g.data.total_cost) : NaN;
+      return g && g.data && g.data.total_cost !== undefined && g.data.total_cost !== null && Number.isFinite(t) ? t : null;
+    } catch (_) { return null; }
+  }
+
   /** what chronos nodes / the System tab show: key names and state, never the keys */
-  status() { const t = this.now(); return this.slots.map((s) => ({ key: s.name, model: s.model, calls: s.calls, resting: s.restUntil > t ? Math.round((s.restUntil - t) / 1000) : 0, why: s.why })); }
+  status() { const t = this.now(); return this.slots.map((s) => ({ key: s.name, model: s.model, calls: s.calls, costUsd: +(s.costUsd || 0).toFixed(6), resting: s.restUntil > t ? Math.round((s.restUntil - t) / 1000) : 0, why: s.why })); }
 }
 
 /** the JSON object inside a model's answer, or null */

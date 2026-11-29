@@ -7,9 +7,6 @@
 // is_verified, creator_address_hash, creation_transaction_hash, creation_status; blocks → height; transactions →
 // hash, status ("ok" | "error"), result, block_number (older deployments: block), from.hash, to.hash, fee.value.
 const DEFAULT = 'https://arbitrum.blockscout.com';
-// Blockscout docs (https://docs.blockscout.com/rate-limits + /devs/apis, ingested 2026-11-27): current multichain API is https://api.blockscout.com/42161/api/v2/... (per-instance arbitrum.blockscout.com deprecated but still served); free tier 5 req/s, 100k credits/day, token list 30 credits/call; excessive RPS -> HTTP 429. No separate API ToS found; software licence attribution ("Powered by Blockscout") applies to interfaces running its software, not verified for API-only consumers. CHRONOS_BLOCKSCOUT_URL may point at either base.
-const MULTICHAIN = 'https://api.blockscout.com/42161';
-const UA = { 'accept': 'application/json', 'user-agent': 'chronos-console/2.9 (read-only witness; contact via portal)' };
 
 /** the Blockscout base url from your settings, or null when switched off */
 function baseUrl(get) {
@@ -19,15 +16,13 @@ function baseUrl(get) {
 }
 
 class Blockscout {
-  constructor(base, { fetchImpl = fetch, timeoutMs = 10000, pacer = null } = {}) { this.base = base; this.fetch = fetchImpl; this.timeoutMs = timeoutMs; this.pacer = pacer; }
+  constructor(base, { fetchImpl = fetch, timeoutMs = 10000 } = {}) { this.base = base; this.fetch = fetchImpl; this.timeoutMs = timeoutMs; }
   async get(path, query = null) {
     const u = this.base + path + (query ? '?' + new URLSearchParams(query).toString() : '');
-    if (this.pacer) await this.pacer.pace(u, path); else await new Promise((r) => setTimeout(r, 220));
     const ac = new AbortController(); const t = setTimeout(() => ac.abort(), this.timeoutMs);
     try {
-      const r = await this.fetch(u, { signal: ac.signal, headers: UA });
+      const r = await this.fetch(u, { signal: ac.signal, headers: { accept: 'application/json' } });
       if (r.status === 404) return null;
-      if (r.status === 429) throw new Error('Blockscout HTTP 429 rate limit (free 5 req/s): backing off');
       if (!r.ok) throw new Error(`Blockscout HTTP ${r.status}`);
       return await r.json();
     } finally { clearTimeout(t); }

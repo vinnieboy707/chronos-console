@@ -52,45 +52,10 @@ function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: 
   const mode = val('CHRONOS_MODE') || 'auto';
   add('LIVE', 'Execution switch', 'CHRONOS_MODE=shadow never sends; auto sends only after the promotion rules are met, and every send is re-simulated against your floor first', ['CHRONOS_MODE'],
     mode === 'shadow' ? 'READ-ONLY' : 'ENFORCED', mode === 'shadow' ? 'CHRONOS_MODE=shadow · the engine sends nothing' : 'CHRONOS_MODE=auto · live only when every promotion rule is met');
-  // Foresight: every prompt 10 steps ahead, truthful, easiest, pre-resolved, fastest-safe (lib/foresight.cjs).
-  try {
-    const F = require('./foresight.cjs');
-    const get = (k) => val(k);
-    const { params, problems } = F.checkParams(get);
-    const pf = F.preflight({ envFile, cfg, integrity });
-    add('F1', 'Ten-ahead', 'every prompt expands to 10 ordered steps (lib/foresight.cjs plan10)', ['CHRONOS_FORESIGHT_STEPS'],
-      params.CHRONOS_FORESIGHT_STEPS === '10' ? 'ENFORCED' : 'FAIL', `lookahead ${params.CHRONOS_FORESIGHT_STEPS} steps`);
-    add('F2', 'Never lie', 'unknown is said, never guessed; figures from chain/docs only (P0 + truth gate)', ['CHRONOS_TRUTH_STRICT'],
-      params.CHRONOS_TRUTH_STRICT === 'on' ? 'ENFORCED' : 'CHECK', params.CHRONOS_TRUTH_STRICT === 'on' ? 'strict: unknowns listed, secrets redacted' : 'off: truth gate relaxed');
-    add('F3', 'Easiest path', 'every answer ends with one copy-paste command + only-you list', ['CHRONOS_EASE_ONE_CMD'],
-      params.CHRONOS_EASE_ONE_CMD === 'on' ? 'ENFORCED' : 'CHECK', params.CHRONOS_EASE_ONE_CMD === 'on' ? 'one-command answers on' : 'off');
-    add('F4', 'Pre-resolve', 'bottlenecks (integrity, env, RPC, gas, 429) checked before work starts', ['CHRONOS_PREFLIGHT'],
-      params.CHRONOS_PREFLIGHT !== 'on' ? 'CHECK' : pf.ok ? 'ENFORCED' : 'CHECK',
-      params.CHRONOS_PREFLIGHT !== 'on' ? 'preflight off' : pf.ok ? 'no blocking bottleneck seen' : pf.risks.slice(0, 2).join(' · '));
-    add('F5', 'Fastest safe', 'parallel read-only first, bounded waits, fail-closed; sends only via LIVE rules', [],
-      problems.length ? 'CHECK' : 'ENFORCED', problems.length ? problems[0] : 'read-only first, then verify, then file');
-    // F6/F7: every prompt sweeps connections + integrations + skills first, then routes to a specialist
-    const snap = F.readProbeCache();
-    const fresh = snap && (Date.now() - Date.parse(snap.at) < 24 * 3600 * 1000);
-    const sw = F.sweep(get, { probe: fresh ? snap : null });
-    const ready = sw.connections.filter((c) => c.state !== 'missing').length;
-    const probed = sw.connections.filter((c) => c.probe && c.probe !== 'not-run' && c.probe !== 'not-probeable');
-    const tally = (s) => probed.filter((c) => c.probe === s).length;
-    add('F6', 'Connection sweep', 'every prompt probes connections, integrations and skills live (names only, never a value)', [],
-      fresh ? 'ENFORCED' : 'CHECK',
-      `${ready}/${sw.connections.length} env keys set · engine-env ${sw.engineEnv.length} · tool-only ${sw.toolOnly.length}` +
-      (fresh
-        ? ` · probed ${probed.length}: ${tally('ok')} ok, ${tally('unverified')} format-only, ${tally('invalid')} malformed, ${tally('refused')} refused, ${tally('no-key')} no key, ${tally('unreachable') + tally('timeout')} unreachable (${new Date(snap.at).toISOString().slice(0, 16)}Z)`
-        : ' · no fresh probe: run  chronos connections'));
-    add('F7', 'Specialist delegation', 'large asks go to the specialist with terminal + web, under the same rules as the VP', ['CHRONOS_DELEGATE'],
-      params.CHRONOS_DELEGATE === 'on' ? 'ENFORCED' : 'CHECK', params.CHRONOS_DELEGATE === 'on' ? `${F.SPECIALISTS.length} specialists on call: terminal, web, no secret printing, read-only unless owner YES` : 'delegation off: the VP does everything itself');
-  } catch (e) { add('F1', 'Ten-ahead', 'every prompt expands to 10 ordered steps (lib/foresight.cjs plan10)', [], 'FAIL', 'lib/foresight.cjs missing: re-add it and reseal'); }
   return P;
 }
 
 const PARAM_HELP = { ...REQUIRED_NUMBERS, ...REQUIRED_LISTS,
-  CHRONOS_FORESIGHT_STEPS: 'lookahead steps per prompt (fixed at 10)', CHRONOS_TRUTH_STRICT: 'on: unknown is said, never guessed',
-  CHRONOS_EASE_ONE_CMD: 'on: every answer ends with one copy-paste command',   CHRONOS_PREFLIGHT: 'on: preflight bottlenecks before work', CHRONOS_DELEGATE: 'on: route large asks to a specialist (terminal + web)',
   MEASURE_INTERVAL_SEC: 'seconds between scans', GO_MIN_EPISODES: 'GO needs at least this many opportunity episodes',
   GO_MIN_DISTINCT_BLOCKS: 'GO needs opportunities in this many different blocks', GO_MIN_USD_PER_DAY: 'GO needs this projected $/day (upper bound)',
   HURDLE_BPS: 'your hurdle rate (shown for reference)', MIN_TRADE_USD: 'smallest trade (reference)', FLASH_LOAN_BORROW_USD: 'legacy borrow size (reference)' };

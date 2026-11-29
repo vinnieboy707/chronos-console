@@ -28,7 +28,10 @@ async function gasSince(provider, hashes, since) {
   for (const h of hashes.filter((x) => HASH.test(x))) {
     const r = await provider.getTransactionReceipt(h);
     if (!r || r.blockNumber <= since) continue;
-    wei += BigInt(r.gasUsed) * BigInt(r.gasPrice || 0n); n++;
+    // a receipt without a gas price cannot be valued: refuse rather than count its gas as free
+    const gp = r.gasPrice ?? r.effectiveGasPrice;
+    if (gp === null || gp === undefined) throw new Error(`receipt ${h} has no gas price: the gas since your last payout cannot be valued, nothing is paid out`);
+    wei += BigInt(r.gasUsed) * BigInt(gp); n++;
   }
   return { wei, n };
 }
@@ -51,6 +54,9 @@ async function verifiedHoldings({ provider, secondary = null, blockscoutUrl = nu
 
 /** The split, in exact integers. price8 = USD × 1e8; ethPrice8 likewise. */
 function split({ rows, taxBps, gasWei, ethPrice8 }) {
+  // no live ETH price, no split: gas could not be valued and T1 would be computed on the wrong net
+  if (typeof ethPrice8 !== 'bigint' || ethPrice8 <= 0n) throw new Error('no live ETH price (Aave oracle checked against Chainlink): gas cannot be valued, nothing is paid out');
+  if (typeof gasWei !== 'bigint' || gasWei < 0n) throw new Error('gas paid since the last payout is unknown: nothing is paid out');
   const pay = rows.filter((r) => r.verified && r.amount > 0n && r.price8 > 0n);
   const usd8 = (r) => (r.amount * BigInt(r.price8)) / 10n ** BigInt(r.decimals); // USD × 1e8
   const total8 = pay.reduce((s, r) => s + usd8(r), 0n);

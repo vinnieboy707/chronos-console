@@ -66,13 +66,18 @@ const CHECKS = {
           if (r.status === 429 || PR.isLimitError(txt)) { bad.push(`${n.key} (${f.name}${f.plan ? ' ' + f.plan : ''}): at its plan limit now (${r.status})`); continue; }
           const j = JSON.parse(txt); const id = Array.isArray(j) ? j.find((y) => y.id === 1) : null;
           if (!id || BigInt(id.result) !== 42161n) { bad.push(`${n.key}: batch not answered as Arbitrum One`); continue; }
-          out.push(`${n.key} ${f.name}${f.plan ? ' ' + f.plan : ''}`);
+          out.push(`${n.key} ${f.name}${f.plan ? ' ' + f.plan : PR.P[f.id] && PR.P[f.id].planKey ? ' (plan not set)' : ''}`);
         } catch (e) { bad.push(`${n.key}: ${redact(e.message).slice(0, 50)}`); }
       }
       const prim = PR.rankForScanning(nodes, x.get)[0];
       const iv = PR.minScanInterval(prim.url, x.get, 236);
       const pace = iv ? ` · scanning node ${prim.key} is paced to one scan per ${iv} s or more (its plan)` : ` · scanning node ${prim.key} has no published limit`;
-      return bad.length ? { status: FAIL, detail: bad.join('; ') + pace } : { status: PASS, detail: out.join(', ') + pace };
+      // a node kept out of burst mode only because its plan is unknown: the one command that decides it
+      const hints = require('./fan.cjs').planHints(nodes, x.get).map((h) => ` · ${h.key} (${h.provider}) is kept out of burst mode only because its plan is unknown: ${h.cmd} (${h.plans.join(', ')})`).join('');
+      // keys you set that are not used as nodes at all (never the url)
+      const unused = PR.unusedNodes(x.get).map((u) => ` · ${u.key} not used: ${u.why}`).join('');
+      const tail = pace + hints + unused;
+      return bad.length ? { status: FAIL, detail: bad.join('; ') + tail } : { status: PASS, detail: out.join(', ') + tail };
     },
   },
   'blockscout-witness': {
@@ -121,6 +126,22 @@ const CHECKS = {
       const usdc = a.assets.find((s) => s.address === USDC.toLowerCase());
       if (!usdc || usdc.decimals !== 6) return { status: FAIL, detail: 'USDC reserve not read correctly' };
       return flash.length ? { status: PASS, detail: `premium ${a.premiumBps} bps · ${flash.length} flash-loanable reserves priced and with liquidity` } : { status: FAIL, detail: 'no flash-loanable reserve read' };
+    },
+  },
+  'price-feeds-live': {
+    title: 'every Aave oracle price is backed by a fresh Chainlink feed (ETH/USD and USDC/USD must be); fixed-price and stale sources are listed as refused',
+    async run(x) {
+      const C = require('./chain.cjs'); const PF = require('./pricefeed.cjs'); const p = await x.provider();
+      const a = await C.readAave(p, C.limiter ? C.limiter(4) : null, undefined, undefined, { maxAgeS: PF.maxAgeS(x.get) });
+      const by = (addr) => a.assets.find((s) => s.address === addr.toLowerCase());
+      const need = [['ETH/USD (WETH)', by(WETH)], ['USDC/USD', by(USDC)]];
+      const bad = need.filter(([, s]) => !s || !s.priceLive).map(([n, s]) => `${n}: ${s ? s.priceRefused : 'reserve not found'}`);
+      const age = (s) => (s && s.feed && Number.isFinite(s.feed.ageS) ? `${Math.round(s.feed.ageS / 60)} min` : '?');
+      const refused = a.refused.map((r) => `${r.symbol} (${r.kind}: ${r.why})`);
+      const live = a.assets.filter((s) => s.priceLive).length;
+      const tail = ` · ${live} live · refused: ${refused.length ? refused.join('; ') : 'none'}`;
+      if (bad.length) return { status: FAIL, detail: `${bad.join('; ')}${tail}` };
+      return { status: PASS, detail: `ETH/USD ${age(by(WETH))} old, USDC/USD ${age(by(USDC))} old (limit ${a.maxAgeS}s)${tail}` };
     },
   },
   'venues-real': {
@@ -178,6 +199,26 @@ const CHECKS = {
       const L = require('./live.cjs'); const zero = info.kind === 2 ? [info.vault && 'Balancer', info.morpho && L.MORPHO && info.morpho === L.MORPHO.toLowerCase() && 'Morpho', info.v4 && L.UNI_V4 && info.v4 === L.UNI_V4.toLowerCase() && 'Uniswap V4'].filter(Boolean) : [];
       if (!zero.length) return { status: FAIL, detail: `contract v${info.kind} has no zero-fee lender (Balancer, Morpho, Uniswap V4): every loan pays Aave 5 bps. ${info.kind === 1 ? 'Deploy contract v2.3: chronos deploy --v2' : 'Redeploy v2.3 with them: chronos deploy --v2'}` };
       return { status: PASS, detail: `contract v${info.kind} · zero-fee lenders: ${zero.join(', ')} · Aave pool wired · owner ${owner.slice(0, 8)}… · ${paused ? 'PAUSED' : 'not paused'}` };
+    },
+  },
+  'owner-wallet': {
+    title: 'the owner wallet: the MetaMask page starts on this device, and owner() of your contract reads on Arbitrum One (what the page checks before preparing anything) and matches how you sign owner actions',
+    async run(x) {
+      // the real counterpart of the stand-in browser wallet: MetaMask itself is exercised by chronos owner connect
+      // (it connects, switches to Arbitrum One and passes this same owner check; nothing is sent)
+      // the page itself starts on this device's loopbacks (127.0.0.1 and ::1, where "localhost" leads) and answers
+      const WB = require('./walletbridge.cjs'); const br = WB.startBridge({ timeoutMs: 20000 }); let served;
+      try { await br.listening; served = (await fetch(br.urlFor('127.0.0.1'), { signal: AbortSignal.timeout(5000) })).status; } catch (e) { return { status: FAIL, detail: 'the MetaMask page could not start here: ' + redact(e.message).slice(0, 120) }; } finally { br.close(); }
+      if (served !== 200) return { status: FAIL, detail: `the MetaMask page answered HTTP ${served} on this device` };
+      const a = x.get('CHRONOS_FLASH_ARB_ADDRESS');
+      if (!isAddr(a)) return { status: SKIP, detail: 'the MetaMask page starts here · no contract address yet: chronos mainnet (the account you deploy with becomes the owner)' };
+      const { readOwner } = require('../tui/owner.cjs');
+      const o = await readOwner(await x.provider(), ethers.getAddress(a.toLowerCase()));
+      if (o === null) return { status: FAIL, detail: `no contract at ${a} on Arbitrum One` };
+      const mm = String(x.get('CHRONOS_OWNER_SIGNER') || '').toLowerCase() === 'metamask';
+      const ks = require('./keystore.cjs').ownerAddress(x.dataDir || require('./live.cjs').DATA);
+      if (!mm && ks && ks.toLowerCase() !== o.toLowerCase()) return { status: FAIL, detail: `owner() is ${o}, your owner keystore here is ${ks}: deploy and payouts with it are refused (use MetaMask: --metamask)` };
+      return { status: PASS, detail: `the MetaMask page starts here · owner() is ${o} · ${mm ? 'signed in MetaMask: use that account there; test it with chronos owner connect (sends nothing)' : ks ? 'your keystore here is the owner' : 'sign owner actions with that account (MetaMask: --metamask; test with chronos owner connect)'}` };
     },
   },
   'contract-v2-probe': {
@@ -247,15 +288,15 @@ const CHECKS = {
     },
   },
   'data-apis': {
-    title: 'your 1inch and Etherscan API keys answer on Arbitrum One (read-only calls)',
+    title: 'your 1inch, Etherscan and Uniswap API keys answer (read-only calls)',
     async run(x) {
       const C = require('./catalog.cjs'); const out = []; let bad = false;
-      for (const k of ['ONEINCH_API_KEY', 'ETHERSCAN_API_KEY']) {
+      for (const k of ['ONEINCH_API_KEY', 'ETHERSCAN_API_KEY', 'UNISWAP_API_KEY']) {
         const v = x.get(k); if (!v) continue;
         const r = await C.SECRETS.find((s) => s.key === k).test(v);
         out.push(`${k}: ${r.ok ? r.msg : 'FAILED · ' + r.msg}`); if (!r.ok) bad = true;
       }
-      if (!out.length) return { status: SKIP, detail: 'neither is set (chronos set ONEINCH_API_KEY · chronos set ETHERSCAN_API_KEY)' };
+      if (!out.length) return { status: SKIP, detail: 'none is set (chronos set ONEINCH_API_KEY · chronos set ETHERSCAN_API_KEY · chronos set UNISWAP_API_KEY)' };
       return { status: bad ? FAIL : PASS, detail: out.join(' · ') };
     },
   },
@@ -264,21 +305,29 @@ const CHECKS = {
     async run(x) {
       const V = require('./voice.cjs'); const b = V.backend(x.get);
       if (!b) return { status: SKIP, detail: 'no speech engine here: on the phone install the Termux:API app, then pkg install termux-api' };
-      const e = V.engines(); if (b.bin === 'termux-tts-speak' && (!e || !e.length)) return { status: FAIL, detail: 'termux-tts-speak is installed but no voice engine answered: open the Termux:API app once and allow it' };
+      const e = await V.engines(); if (b.bin === 'termux-tts-speak' && (!e || !e.length)) return { status: FAIL, detail: 'termux-tts-speak is installed but no voice engine answered: open the Termux:API app once and allow it' };
       return { status: PASS, detail: `${b.name}${e && e.length ? ` · engines: ${e.map((y) => y.name + (y.default ? ' (default)' : '')).join(', ')}` : ''}` };
     },
   },
   'aave-liquidation-sources': {
-    title: 'chronos liquidations can read Aave V3 on Arbitrum One and Base through Etherscan (each pool answers with its addresses provider)',
+    title: 'chronos liquidations can read Aave V3 on Arbitrum One through Etherscan, and on Base through Etherscan or a Base node (each pool answers with Aave\'s addresses provider)',
     async run(x) {
       const key = x.get('ETHERSCAN_API_KEY'); if (!key) return { status: SKIP, detail: 'no ETHERSCAN_API_KEY (chronos set ETHERSCAN_API_KEY)' };
-      const L = require('./liquidations.cjs'); const { ethers } = require('ethers'); const I = new ethers.Interface(['function ADDRESSES_PROVIDER() view returns (address)']);
-      const out = []; let bad = false;
-      for (const c of Object.values(L.CHAINS)) {
-        try { const es = new L.EtherscanV2(key, c.id, { fetchImpl: x.fetchImpl || fetch }); const p = I.decodeFunctionResult('ADDRESSES_PROVIDER', await es.call(c.pool, I.encodeFunctionData('ADDRESSES_PROVIDER')))[0]; if (p === ethers.ZeroAddress) throw new Error('no provider'); out.push(`${c.name} pool answers (provider ${p.slice(0, 8)}…)`); }
-        catch (e) { bad = true; out.push(`${c.name}: ${redact(e.message).slice(0, 80)}`); }
-      }
-      return { status: bad ? FAIL : PASS, detail: out.join(' · ') };
+      // Arbitrum One (what the build decision rests on) must pass; Base passes through Etherscan or a Base node, and is
+      // "not run" (with its fix) when neither reaches it: shown as such, never counted as a pass. A wrong pool fails.
+      const parts = await require('./liquidations.cjs').probe({ key, rpcUrls: { base: x.get('BASE_RPC_URL') || '' }, fetchImpl: x.fetchImpl || fetch, rpcOpts: x.rpcOpts || {} });
+      const detail = parts.map((p) => redact(p.detail + (p.status !== 'pass' && p.fix ? ` · fix: ${p.fix}` : ''))).join(' · ');
+      const status = parts.some((p) => p.status === 'fail') ? FAIL : parts.some((p) => p.status === 'pass') ? PASS : SKIP;
+      return { status, detail, parts: parts.map((p) => ({ chain: p.chain, status: p.status })) };
+    },
+  },
+  'study-source': {
+    title: 'chronos study can read Arbitrum One through Etherscan: winner 0xd3248f… comes back (receipt, transaction, block) and is classified as arbitrage; WETH\'s Aave price feed has rounds to price at a block',
+    async run(x) {
+      const key = x.get('ETHERSCAN_API_KEY'); if (!key) return { status: SKIP, detail: 'no ETHERSCAN_API_KEY (chronos set ETHERSCAN_API_KEY)' };
+      const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(ROOT, 'venues.json'), 'utf8')).venues;
+      const r = await require('./study.cjs').sourceCheck({ key, fetchImpl: x.fetchImpl || fetch, venues });
+      return { status: r.ok ? PASS : FAIL, detail: redact(r.detail).slice(0, 300) };
     },
   },
   'burst-nodes': {
@@ -291,7 +340,7 @@ const CHECKS = {
       if (!m.members.length) return { status: SKIP, detail: 'no node can join burst mode: ' + (m.out.map((o) => `${o.key}: ${o.why}`).join('; ') || 'no https nodes') };
       const res = await Promise.all(m.members.map(async (e) => { const t0 = Date.now(); try { const id = BigInt(await FAN.fastProvider(e.url, { get: x.get }).send('eth_chainId', [])); return id === 42161n ? `${e.key} ✓ ${Date.now() - t0} ms` : `${e.key} ✗ chain ${id}`; } catch (err) { return `${e.key} ✗ ${redact(err.shortMessage || err.message).slice(0, 50)}`; } }));
       const bad = res.filter((r) => r.includes('✗'));
-      return { status: bad.length === res.length ? FAIL : PASS, detail: `${res.join(' · ')}${m.out.length ? ' · kept out: ' + m.out.map((o) => o.key).join(', ') : ''}${bad.length && bad.length < res.length ? ' (a failing node only cools down; the others carry the scan)' : ''}` };
+      return { status: bad.length === res.length ? FAIL : PASS, detail: `${res.join(' · ')}${m.out.length ? ' · kept out: ' + m.out.map((o) => o.key).join(', ') : ''}${FAN.planHints(PR.nodeEntries(x.get), x.get).map((h) => ` · ${h.key}: plan unknown, ${h.cmd}`).join('')}${bad.length && bad.length < res.length ? ' (a failing node only cools down; the others carry the scan)' : ''}` };
     },
   },
   'device-service': {
@@ -302,12 +351,49 @@ const CHECKS = {
     },
   },
   'phone-notify': {
-    title: 'a real notification reaches this phone',
+    title: 'a real notification reaches this phone (bounded: 15 s, the whole process group killed after)',
     async run() {
-      const { onPath } = require('./notify.cjs');
+      const { onPath, runBounded } = require('./notify.cjs');
       if (!onPath('termux-notification')) return { status: SKIP, detail: 'termux-notification not installed (pkg install termux-api, plus the Termux:API app)' };
-      const r = require('child_process').spawnSync('termux-notification', ['--id', 'chronos-verify', '--title', 'Chronos verify-real', '--content', 'Notifications work.'], { timeout: 15000 });
-      return r.status === 0 ? { status: PASS, detail: 'sent: look for "Chronos verify-real" on your phone' } : { status: FAIL, detail: `termux-notification exited ${r.status}` };
+      if (!process.env.TERMUX_API_VERSION && process.env.TERMUX_APK_RELEASE) return { status: FAIL, detail: 'the Termux:API app is not installed, so termux-notification would wait forever (not called): install Termux:API from F-Droid, open it once' };
+      const r = await runBounded(onPath('termux-notification'), ['--id', 'chronos-verify', '--title', 'Chronos verify-real', '--content', 'Notifications work.'], { timeoutMs: 15000 });
+      if (r.timedOut) return { status: FAIL, detail: 'no answer in 15 s: the Termux:API app is missing, not allowed, or held by Android (open it once; chronos phone)' };
+      return r.code === 0 ? { status: PASS, detail: `sent in ${r.ms} ms: look for "Chronos verify-real" on your phone` } : { status: FAIL, detail: `termux-notification exited ${r.code}` };
+    },
+  },
+  'termux-api-app': {
+    title: 'the Termux:API app on this phone answers (TERMUX_API_VERSION, then one 8 s termux-battery-status)',
+    async run() {
+      const PH = require('./phone.cjs'); const d = PH.realDeps();
+      if (!PH.isTermux(d.env)) return { status: SKIP, detail: 'not a phone (no Termux here)' };
+      const a = await PH.termuxApi(d);
+      return a.ok ? { status: PASS, detail: a.detail } : { status: FAIL, detail: `${a.detail} · fix: ${a.fix}` };
+    },
+  },
+  'phone-watchdog': {
+    title: 'the phone watchdog: ~/.chronos/bin/chronos-watchdog.sh is current and executable and Android\'s job scheduler holds job 4242',
+    async run() {
+      const PH = require('./phone.cjs'); const d = PH.realDeps();
+      if (!PH.isTermux(d.env)) return { status: SKIP, detail: 'not a phone (no Termux here)' };
+      const SV = d.service; const ws = SV.scriptState(SV.WATCHDOG_FILE(), SV.watchdogScript());
+      if (ws !== 'on') return { status: FAIL, detail: `watchdog script ${ws}: chronos phone` };
+      const a = await PH.termuxApi(d); if (!a.ok) return { status: FAIL, detail: `cannot ask the job scheduler: ${a.detail} · fix: ${a.fix}` };
+      const r = await d.run('termux-job-scheduler', ['--pending'], { timeoutMs: 8000 });
+      if (r.timedOut) return { status: FAIL, detail: 'termux-job-scheduler --pending gave no answer in 8 s: open the Termux:API app once' };
+      return new RegExp(`Pending Job ${SV.JOB_ID}\\b`).test(r.stdout) ? { status: PASS, detail: `job ${SV.JOB_ID} pending (every 15 min, kept across reboots) · log data/logs/watchdog.log` } : { status: FAIL, detail: `job ${SV.JOB_ID} is not scheduled: chronos phone` };
+    },
+  },
+  'phone-termux': {
+    title: 'this phone\'s Termux keeps the engine alive: install source, Termux:Boot and its boot script, the Termux-open hook, PM2 and its socket, phantom process killer',
+    async run() {
+      const PH = require('./phone.cjs'); const d = PH.realDeps();
+      if (!PH.isTermux(d.env)) return { status: SKIP, detail: 'not a phone (no Termux here)' };
+      const items = await PH.phoneDoctor(d);
+      const must = ['Termux install source', 'Termux:Boot app', 'boot script', 'restart when Termux opens', 'restart hook reached at login', 'restart hook in fish', 'PM2', 'PM2 socket path', 'phantom process killer', 'stopped on purpose'];
+      const bad = items.filter((x) => must.includes(x.name) && x.state === 'todo');
+      const unk = items.filter((x) => must.includes(x.name) && x.state === 'unknown');
+      const tail = unk.length ? ` · unknown (not counted as a pass): ${unk.map((x) => x.name).join(', ')}` : '';
+      return bad.length ? { status: FAIL, detail: bad.map((x) => `${x.name}: ${x.detail} · fix: ${x.fix}`).join('; ') + tail } : { status: PASS, detail: `${items.filter((x) => must.includes(x.name) && x.state === 'ok').map((x) => x.name).join(', ')} ok${tail}` };
     },
   },
   'alert-webhook': {

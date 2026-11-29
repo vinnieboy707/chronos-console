@@ -75,12 +75,18 @@ function allowed(key, value, authority) {
 const DEPARTMENTS = {
   trading: { title: 'Trading desk', mandate: 'find and size every profitable route; report what blocks the rest', logs: ['scan results', 'indicators', 'fast lane'] },
   risk: { title: 'Risk & compliance', mandate: 'enforce your policies (P0, G1, T1, S0), loss and gas caps; veto unsafe changes', logs: ['policy checks', 'mode', 'executor stats'] },
-  treasury: { title: 'Treasury', mandate: 'cash flow from receipts, tax reserve (30%), executor gas, payouts due', logs: ['realized executions', 'balances', 'executor'] },
+  treasury: { title: 'Treasury', mandate: 'cash flow from receipts, tax reserve (POLICY_T1_TAX_BPS), executor gas, payouts due', logs: ['realized executions', 'balances', 'executor'] },
   sre: { title: 'Site reliability', mandate: 'keep nodes, feeds and the engine up; run the incident resolver; run every real check once a day', logs: ['engine log', 'incidents', 'block feed', 'chronos verify-real'] },
   data: { title: 'Data & records', mandate: 'keep the portal database in sync; detect database outages', logs: ['sync status'] },
   research: { title: 'Research', mandate: 'learn what wins on-chain; turn it into build requests', logs: ['chronos research'] },
   security: { title: 'Security', mandate: 'code integrity, foreign files, devices, state signatures', logs: ['integrity', 'devices'] },
 };
+
+/** POLICY_T1_TAX_BPS from your settings (whole number 0–10000), default 3000 (30%) */
+function taxBpsOf(env) {
+  const v = typeof env === 'function' ? env('POLICY_T1_TAX_BPS') : undefined; const n = Number(v);
+  return v !== undefined && v !== null && v !== '' && Number.isInteger(n) && n >= 0 && n <= 10000 ? n : 3000;
+}
 
 function assess(x) {
   const R = {};
@@ -97,10 +103,11 @@ function assess(x) {
   // a confirmed trade's time is when this engine first saw its receipt (x.seenAt: txHash → ms)
   const ex = (x.realized && x.realized.executions) || [];
   const today = ex.filter((e) => (x.seenAt && x.seenAt[e.txHash]) >= x.now - DAY);
-  const netToday = today.reduce((a, e) => a + (Number(e.netUsd) || 0), 0) - (x.today ? x.today.lossGasUsd || 0 : 0);
+  // an execution whose gas or profit could not be priced makes the day's net unknown (null), never a $0 guess
+  const netToday = today.some((e) => !Number.isFinite(Number(e.netUsd)) || e.netUsd === null) ? null : today.reduce((a, e) => a + Number(e.netUsd), 0) - (x.today ? x.today.lossGasUsd || 0 : 0);
   const lowGas = x.execInfo && x.execInfo.gasEth !== undefined && x.minGasEth !== undefined && x.execInfo.gasEth < x.minGasEth;
   R.treasury = { status: x.realized && x.realized.totalNetUsd > 0 ? 'green' : lowGas ? 'red' : 'amber',
-    kpis: { realizedNetUsdAllTime: x.realized ? x.realized.totalNetUsd : 0, realizedGasUsdAllTime: x.realized ? x.realized.totalGasUsd : 0, netUsdLast24h: netToday, tradesLast24h: today.length, taxReserveUsd: x.realized && x.realized.totalNetUsd > 0 ? Math.ceil(x.realized.totalNetUsd * 30) / 100 : 0, executorGasEth: x.execInfo ? x.execInfo.gasEth ?? null : null, executorReady: x.execInfo ? !!x.execInfo.ready : false },
+    kpis: { realizedNetUsdAllTime: x.realized ? x.realized.totalNetUsd : 0, realizedGasUsdAllTime: x.realized ? x.realized.totalGasUsd : 0, netUsdLast24h: netToday, tradesLast24h: today.length, taxBps: taxBpsOf(x.env), taxReserveUsd: x.realized && x.realized.totalNetUsd > 0 ? Math.ceil((x.realized.totalNetUsd * taxBpsOf(x.env)) / 100) / 100 : 0, executorGasEth: x.execInfo ? x.execInfo.gasEth ?? null : null, executorReady: x.execInfo ? !!x.execInfo.ready : false },
     notes: [lowGas && 'executor gas is below its minimum', x.execInfo && !x.execInfo.ready && x.execInfo.why && `executor not ready: ${x.execInfo.why}`].filter(Boolean) };
   const open = (x.incidents && x.incidents.open) || [];
   // real checks: every test stand-in's real counterpart, run by SRE once a day (lib/realcheck.cjs)
@@ -180,7 +187,7 @@ class Company {
   }
   save() { try { fs.mkdirSync(this.dir, { recursive: true }); fs.writeFileSync(this.file, JSON.stringify(this.st), { mode: 0o600 }); } catch (_) { /* best effort */ } }
   journal(kind, body) {
-    const e = { at: new Date(this.now()).toISOString(), kind, ...require('./safety.cjs').redactJson(body) };
+    const e = { at: new Date(this.now()).toISOString(), kind, ...JSON.parse(redact(JSON.stringify(body))) };
     try { fs.mkdirSync(this.dir, { recursive: true }); fs.appendFileSync(path.join(this.dir, 'journal.jsonl'), JSON.stringify(e) + '\n', { mode: 0o600 }); } catch (_) { /* best effort */ }
     this.report(kind, e); return e;
   }
@@ -452,7 +459,7 @@ class Company {
       `VP mission: ${VP_CHARTER.mission}`,
       `Working on objective ${this.objective(x, R) + 1} of ${VP_CHARTER.objectives.length}: ${VP_CHARTER.objectives[this.objective(x, R)]}`,
       '',
-      `CASH FLOW: last 24 h net ${usd(F.netUsdLast24h)} over ${F.tradesLast24h} trade(s) · all time ${usd(F.realizedNetUsdAllTime)} net, gas ${usd(F.realizedGasUsdAllTime)} · tax reserve (30%) ${usd(F.taxReserveUsd)} · executor gas ${F.executorGasEth ?? '—'} ETH${F.executorReady ? '' : ' (not ready)'}`,
+      `CASH FLOW: last 24 h net ${usd(F.netUsdLast24h)} over ${F.tradesLast24h} trade(s) · all time ${usd(F.realizedNetUsdAllTime)} net, gas ${usd(F.realizedGasUsdAllTime)} · tax reserve (${F.taxBps / 100}%) ${usd(F.taxReserveUsd)} · executor gas ${F.executorGasEth ?? '—'} ETH${F.executorReady ? '' : ' (not ready)'}`,
       `TRADING: ${T.cyclesChecked ?? '—'} cycles checked last scan · ${T.rawGaps ?? '—'} raw gaps · ${T.approved ?? '—'} approved · best ${usd(T.bestNetUsd)} · top blocker ${T.topBlocker || 'none'}${T.topBlockerBestUsd ? ` (best blocked ${usd(T.topBlockerBestUsd)})` : ''}`,
       `RISK: mode ${K.mode || '—'}${K.heldWhy ? ` (${K.heldWhy})` : ''} · sends today ${K.sentToday} · reverts ${K.revertsToday} · gas today ${usd(K.gasUsdToday)}${K.safeMode ? ' · SAFE MODE' : ''}${K.policyFails.length ? ' · failing: ' + K.policyFails.join(', ') : ''}`,
       `RELIABILITY: ${R.sre.kpis.openIncidents} open incident(s), ${R.sre.kpis.resolvedRecently} resolved recently · feeds ${R.sre.kpis.feedsUp ?? '—'}/${R.sre.kpis.feeds ?? '—'} · database ${R.data.kpis.databaseDown ? 'DOWN' : 'ok'} (${R.data.kpis.pending ?? 0} queued)`,
@@ -492,4 +499,4 @@ class Company {
   status() { return { authority: this.st.authority, profitAt: this.st.profitAt, pending: this.st.pending, recentDecisions: this.st.decisions.slice(-5), lastReportDay: this.st.lastReportDay }; }
 }
 
-module.exports = { Company, VP_CHARTER, DEPARTMENTS, VP_SETTINGS, assess, experiments, allowed, score };
+module.exports = { Company, VP_CHARTER, DEPARTMENTS, VP_SETTINGS, assess, experiments, allowed, score, taxBpsOf };

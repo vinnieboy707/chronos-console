@@ -5,8 +5,6 @@
 // that is in none of these lists, or if a variable listed here is no longer read. Documented in CONFIGURATION.md.
 const ENV_KEYS = [
   // advanced tuning (leave unset unless you have a reason)
-  { key: 'CHRONOS_API_JITTER_MS', kind: 'advanced', def: '75', what: 'deterministic jitter added to every pacer gap (ms, 0-2000)' },
-  { key: 'CHRONOS_API_GAP_MULT', kind: 'advanced', def: '1', what: 'multiplier on every pacer gap (1-5; raise it when a provider throttles you)' },
   { key: 'SCAN_CONCURRENCY', kind: 'advanced', def: '6', what: 'parallel chain reads during market discovery' },
   { key: 'SCAN_PARALLEL', kind: 'advanced', def: '64', what: 'parallel quote calls during a scan (the resolver halves it under load)' },
   { key: 'QUOTE_BATCH', kind: 'advanced', def: '100', what: 'calls per Multicall3 batch to start with (it grows per node while the node accepts full batches)' },
@@ -23,6 +21,7 @@ const ENV_KEYS = [
   { key: 'CHRONOS_SET_LABEL', kind: 'advanced', def: '', what: 'internal: the prompt chronos keys shows for chronos set' },
   { key: 'CHRONOS_NO_RESTART', kind: 'advanced', def: '', what: 'any value: chronos set saves without restarting the engine (chronos keys sets it, then restarts once)' },
   { key: 'CHRONOS_IMPORT_FROM', kind: 'advanced', def: '', what: 'extra folders or files (comma-separated) chronos keys and chronos setup search for your keys, e.g. a workspace you copied from another machine' },
+  { key: 'CHRONOS_WALLET_BRIDGE_PORT', kind: 'advanced', def: 'any free port', what: 'fixed port (1024 to 65535) for the MetaMask page, so an SSH tunnel can carry it between your phone and laptop (docs/OPERATIONS.md, Signing with MetaMask); it still listens on loopback only' },
   { key: 'CHRONOS_NO_AUTO_IMPORT', kind: 'advanced', def: '', what: 'any value: chronos setup does not look for keys in other files' },
   // where things are
   { key: 'ENV_FILE', kind: 'location', def: 'found automatically', what: 'path of your .env (the service sets it for the engine)' },
@@ -41,9 +40,13 @@ const ENV_KEYS = [
   { key: 'HOME', kind: 'platform', def: 'set by the system', what: 'home folder' },
   { key: 'PATH', kind: 'platform', def: 'set by the system', what: 'command search path' },
   { key: 'TMPDIR', kind: 'platform', def: 'set by the system', what: 'temporary folder (installer)' },
+  { key: 'TERMUX_APK_RELEASE', kind: 'platform', def: 'set by Termux 0.118+', what: 'where Termux came from (F_DROID, GITHUB, GOOGLE_PLAY_STORE, UNKNOWN); unset means a Termux older than 0.118: chronos phone and doctor flag the Play build and old versions' },
+  { key: 'TERMUX_API_VERSION', kind: 'platform', def: 'set by Termux 0.118+ when the Termux:API app is installed', what: 'marks the Termux:API app as installed; without it termux-* commands would wait forever, so chronos names the fix instead of calling them' },
+  { key: 'PM2_HOME', kind: 'platform', def: '~/.pm2', what: 'PM2\'s folder (its sockets must stay within 107 bytes); the boot and watchdog scripts use the same one' },
+  { key: 'SHELL', kind: 'platform', def: 'set by Termux (bash)', what: 'your login shell: zsh gets the restart-on-open hook in ~/.zshrc too; fish is explained' },
   // test hooks (the local test chain; never set on a real device)
   { key: 'CHRONOS_AAVE_POOL', kind: 'test', def: 'Aave V3 Pool on Arbitrum One', what: 'Aave pool address override (local test chain)' },
-  { key: 'CHRONOS_AAVE_PROVIDER', kind: 'test', def: 'Aave V3 PoolAddressesProvider on Arbitrum One', what: 'Aave provider override: the Pool is resolved via getPool() unless CHRONOS_AAVE_POOL pins one (local test chain)' },
+  { key: 'CHRONOS_QUARANTINE_DIR', kind: 'test', def: '../quarantine (next to the install folder)', what: 'where the key agent moves a non-socket file found at the old agent path (never deleted); tests point it at a temporary folder' },
   { key: 'CHRONOS_ROLE_FILE', kind: 'test', def: '~/.chronos/role', what: 'where this device keeps its role (primary / standby); tests point it at a temporary file' },
   { key: 'CHRONOS_WETH', kind: 'test', def: 'WETH on Arbitrum One', what: 'WETH address override (local test chain)' },
   { key: 'CHRONOS_MULTICALL', kind: 'test', def: 'Multicall3', what: 'Multicall3 address override (local test chain)' },

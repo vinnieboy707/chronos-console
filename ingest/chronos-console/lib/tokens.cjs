@@ -17,8 +17,7 @@ async function fetchList({ url, limit, fetchImpl = fetch, timeoutMs = 15000 }) {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs);
     let j;
     try {
-      const r = await fetchImpl(`${url}/api/v2/tokens?${q}`, { signal: ctl.signal, headers: { accept: 'application/json', 'user-agent': 'chronos-console/2.9 (token discovery; cached)' } });
-      if (r.status === 429) throw new Error('token list HTTP 429 (Blockscout free 5 req/s): backing off');
+      const r = await fetchImpl(`${url}/api/v2/tokens?${q}`, { signal: ctl.signal, headers: { accept: 'application/json' } });
       if (!r.ok) throw new Error(`token list HTTP ${r.status}`);
       j = await r.json();
     } finally { clearTimeout(t); }
