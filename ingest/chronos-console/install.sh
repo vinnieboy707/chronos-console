@@ -30,6 +30,8 @@ if [ -f vendor/deps.tgz ]; then
   rm -rf node_modules.new && mkdir node_modules.new && tar xzf vendor/deps.tgz -C node_modules.new
   rm -rf node_modules && mv node_modules.new node_modules
   echo "✓ ethers $(node -p 'require("./node_modules/ethers/package.json").version') and its dependencies unpacked from the sealed bundle · no network used"
+  if [ -f SEAL.json ] && ! node bin/chronos.cjs verify >/dev/null 2>&1; then
+    node bin/chronos.cjs verify; echo "✗ the unpacked libraries do not match this release's seal. Re-download the release and install again."; exit 1; fi
 else
   if [ -f package-lock.json ]; then npm ci --omit=dev --prefer-offline --no-audit --no-fund --loglevel=error --no-update-notifier; else npm install --omit=dev --prefer-offline --no-audit --no-fund --loglevel=error --no-update-notifier; fi
   echo "✓ dependency installed from the lockfile (npm checks every package against its recorded hash)"
@@ -38,13 +40,15 @@ fi
 step 3 "installing the chronos command"
 BIN="${PREFIX:-$HOME/.local}/bin"
 SH=$(command -v sh)
+# the absolute node path: launchers then work from Termux:Widget, Termux:Boot and the job scheduler, where PATH is short
+NODE_BIN=$(command -v node)
 mkdir -p "$BIN"
-printf '#!%s\nexec node "%s/bin/chronos.cjs" "$@"\n' "$SH" "$DIR" > "$BIN/chronos"
+printf '#!%s\nexec "%s" "%s/bin/chronos.cjs" "$@"\n' "$SH" "$NODE_BIN" "$DIR" > "$BIN/chronos"
 chmod 755 "$BIN/chronos"
 echo "✓ command installed: $BIN/chronos"
 if [ -n "$TERMUX_VERSION" ] || [ -d "$HOME/.shortcuts" ]; then
   mkdir -p "$HOME/.shortcuts"
-  printf '#!%s\nexec node "%s/bin/chronos.cjs"\n' "$SH" "$DIR" > "$HOME/.shortcuts/Chronos"
+  printf '#!%s\nexec "%s" "%s/bin/chronos.cjs"\n' "$SH" "$NODE_BIN" "$DIR" > "$HOME/.shortcuts/Chronos"
   chmod 755 "$HOME/.shortcuts/Chronos"
   echo "✓ Termux:Widget shortcut: Chronos (add the Termux:Widget to your home screen to launch with one tap)"
 fi

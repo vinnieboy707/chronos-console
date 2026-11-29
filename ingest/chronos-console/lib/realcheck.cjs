@@ -66,13 +66,18 @@ const CHECKS = {
           if (r.status === 429 || PR.isLimitError(txt)) { bad.push(`${n.key} (${f.name}${f.plan ? ' ' + f.plan : ''}): at its plan limit now (${r.status})`); continue; }
           const j = JSON.parse(txt); const id = Array.isArray(j) ? j.find((y) => y.id === 1) : null;
           if (!id || BigInt(id.result) !== 42161n) { bad.push(`${n.key}: batch not answered as Arbitrum One`); continue; }
-          out.push(`${n.key} ${f.name}${f.plan ? ' ' + f.plan : ''}`);
+          out.push(`${n.key} ${f.name}${f.plan ? ' ' + f.plan : PR.P[f.id] && PR.P[f.id].planKey ? ' (plan not set)' : ''}`);
         } catch (e) { bad.push(`${n.key}: ${redact(e.message).slice(0, 50)}`); }
       }
       const prim = PR.rankForScanning(nodes, x.get)[0];
       const iv = PR.minScanInterval(prim.url, x.get, 236);
       const pace = iv ? ` · scanning node ${prim.key} is paced to one scan per ${iv} s or more (its plan)` : ` · scanning node ${prim.key} has no published limit`;
-      return bad.length ? { status: FAIL, detail: bad.join('; ') + pace } : { status: PASS, detail: out.join(', ') + pace };
+      // a node kept out of burst mode only because its plan is unknown: the one command that decides it
+      const hints = require('./fan.cjs').planHints(nodes, x.get).map((h) => ` · ${h.key} (${h.provider}) is kept out of burst mode only because its plan is unknown: ${h.cmd} (${h.plans.join(', ')})`).join('');
+      // keys you set that are not used as nodes at all (never the url)
+      const unused = PR.unusedNodes(x.get).map((u) => ` · ${u.key} not used: ${u.why}`).join('');
+      const tail = pace + hints + unused;
+      return bad.length ? { status: FAIL, detail: bad.join('; ') + tail } : { status: PASS, detail: out.join(', ') + tail };
     },
   },
   'blockscout-witness': {
@@ -264,7 +269,7 @@ const CHECKS = {
     async run(x) {
       const V = require('./voice.cjs'); const b = V.backend(x.get);
       if (!b) return { status: SKIP, detail: 'no speech engine here: on the phone install the Termux:API app, then pkg install termux-api' };
-      const e = V.engines(); if (b.bin === 'termux-tts-speak' && (!e || !e.length)) return { status: FAIL, detail: 'termux-tts-speak is installed but no voice engine answered: open the Termux:API app once and allow it' };
+      const e = await V.engines(); if (b.bin === 'termux-tts-speak' && (!e || !e.length)) return { status: FAIL, detail: 'termux-tts-speak is installed but no voice engine answered: open the Termux:API app once and allow it' };
       return { status: PASS, detail: `${b.name}${e && e.length ? ` · engines: ${e.map((y) => y.name + (y.default ? ' (default)' : '')).join(', ')}` : ''}` };
     },
   },
@@ -291,7 +296,7 @@ const CHECKS = {
       if (!m.members.length) return { status: SKIP, detail: 'no node can join burst mode: ' + (m.out.map((o) => `${o.key}: ${o.why}`).join('; ') || 'no https nodes') };
       const res = await Promise.all(m.members.map(async (e) => { const t0 = Date.now(); try { const id = BigInt(await FAN.fastProvider(e.url, { get: x.get }).send('eth_chainId', [])); return id === 42161n ? `${e.key} ✓ ${Date.now() - t0} ms` : `${e.key} ✗ chain ${id}`; } catch (err) { return `${e.key} ✗ ${redact(err.shortMessage || err.message).slice(0, 50)}`; } }));
       const bad = res.filter((r) => r.includes('✗'));
-      return { status: bad.length === res.length ? FAIL : PASS, detail: `${res.join(' · ')}${m.out.length ? ' · kept out: ' + m.out.map((o) => o.key).join(', ') : ''}${bad.length && bad.length < res.length ? ' (a failing node only cools down; the others carry the scan)' : ''}` };
+      return { status: bad.length === res.length ? FAIL : PASS, detail: `${res.join(' · ')}${m.out.length ? ' · kept out: ' + m.out.map((o) => o.key).join(', ') : ''}${FAN.planHints(PR.nodeEntries(x.get), x.get).map((h) => ` · ${h.key}: plan unknown, ${h.cmd}`).join('')}${bad.length && bad.length < res.length ? ' (a failing node only cools down; the others carry the scan)' : ''}` };
     },
   },
   'device-service': {
@@ -302,12 +307,49 @@ const CHECKS = {
     },
   },
   'phone-notify': {
-    title: 'a real notification reaches this phone',
+    title: 'a real notification reaches this phone (bounded: 15 s, the whole process group killed after)',
     async run() {
-      const { onPath } = require('./notify.cjs');
+      const { onPath, runBounded } = require('./notify.cjs');
       if (!onPath('termux-notification')) return { status: SKIP, detail: 'termux-notification not installed (pkg install termux-api, plus the Termux:API app)' };
-      const r = require('child_process').spawnSync('termux-notification', ['--id', 'chronos-verify', '--title', 'Chronos verify-real', '--content', 'Notifications work.'], { timeout: 15000 });
-      return r.status === 0 ? { status: PASS, detail: 'sent: look for "Chronos verify-real" on your phone' } : { status: FAIL, detail: `termux-notification exited ${r.status}` };
+      if (!process.env.TERMUX_API_VERSION && process.env.TERMUX_APK_RELEASE) return { status: FAIL, detail: 'the Termux:API app is not installed, so termux-notification would wait forever (not called): install Termux:API from F-Droid, open it once' };
+      const r = await runBounded(onPath('termux-notification'), ['--id', 'chronos-verify', '--title', 'Chronos verify-real', '--content', 'Notifications work.'], { timeoutMs: 15000 });
+      if (r.timedOut) return { status: FAIL, detail: 'no answer in 15 s: the Termux:API app is missing, not allowed, or held by Android (open it once; chronos phone)' };
+      return r.code === 0 ? { status: PASS, detail: `sent in ${r.ms} ms: look for "Chronos verify-real" on your phone` } : { status: FAIL, detail: `termux-notification exited ${r.code}` };
+    },
+  },
+  'termux-api-app': {
+    title: 'the Termux:API app on this phone answers (TERMUX_API_VERSION, then one 8 s termux-battery-status)',
+    async run() {
+      const PH = require('./phone.cjs'); const d = PH.realDeps();
+      if (!PH.isTermux(d.env)) return { status: SKIP, detail: 'not a phone (no Termux here)' };
+      const a = await PH.termuxApi(d);
+      return a.ok ? { status: PASS, detail: a.detail } : { status: FAIL, detail: `${a.detail} · fix: ${a.fix}` };
+    },
+  },
+  'phone-watchdog': {
+    title: 'the phone watchdog: ~/.chronos/bin/chronos-watchdog.sh is current and executable and Android\'s job scheduler holds job 4242',
+    async run() {
+      const PH = require('./phone.cjs'); const d = PH.realDeps();
+      if (!PH.isTermux(d.env)) return { status: SKIP, detail: 'not a phone (no Termux here)' };
+      const SV = d.service; const ws = SV.scriptState(SV.WATCHDOG_FILE(), SV.watchdogScript());
+      if (ws !== 'on') return { status: FAIL, detail: `watchdog script ${ws}: chronos phone` };
+      const a = await PH.termuxApi(d); if (!a.ok) return { status: FAIL, detail: `cannot ask the job scheduler: ${a.detail} · fix: ${a.fix}` };
+      const r = await d.run('termux-job-scheduler', ['--pending'], { timeoutMs: 8000 });
+      if (r.timedOut) return { status: FAIL, detail: 'termux-job-scheduler --pending gave no answer in 8 s: open the Termux:API app once' };
+      return new RegExp(`Pending Job ${SV.JOB_ID}\\b`).test(r.stdout) ? { status: PASS, detail: `job ${SV.JOB_ID} pending (every 15 min, kept across reboots) · log data/logs/watchdog.log` } : { status: FAIL, detail: `job ${SV.JOB_ID} is not scheduled: chronos phone` };
+    },
+  },
+  'phone-termux': {
+    title: 'this phone\'s Termux keeps the engine alive: install source, Termux:Boot and its boot script, the Termux-open hook, PM2 and its socket, phantom process killer',
+    async run() {
+      const PH = require('./phone.cjs'); const d = PH.realDeps();
+      if (!PH.isTermux(d.env)) return { status: SKIP, detail: 'not a phone (no Termux here)' };
+      const items = await PH.phoneDoctor(d);
+      const must = ['Termux install source', 'Termux:Boot app', 'boot script', 'restart when Termux opens', 'restart hook reached at login', 'restart hook in fish', 'PM2', 'PM2 socket path', 'phantom process killer', 'stopped on purpose'];
+      const bad = items.filter((x) => must.includes(x.name) && x.state === 'todo');
+      const unk = items.filter((x) => must.includes(x.name) && x.state === 'unknown');
+      const tail = unk.length ? ` · unknown (not counted as a pass): ${unk.map((x) => x.name).join(', ')}` : '';
+      return bad.length ? { status: FAIL, detail: bad.map((x) => `${x.name}: ${x.detail} · fix: ${x.fix}`).join('; ') + tail } : { status: PASS, detail: `${items.filter((x) => must.includes(x.name) && x.state === 'ok').map((x) => x.name).join(', ')} ok${tail}` };
     },
   },
   'alert-webhook': {

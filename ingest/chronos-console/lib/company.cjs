@@ -180,7 +180,7 @@ class Company {
   }
   save() { try { fs.mkdirSync(this.dir, { recursive: true }); fs.writeFileSync(this.file, JSON.stringify(this.st), { mode: 0o600 }); } catch (_) { /* best effort */ } }
   journal(kind, body) {
-    const e = { at: new Date(this.now()).toISOString(), kind, ...require('./safety.cjs').redactJson(body) };
+    const e = { at: new Date(this.now()).toISOString(), kind, ...JSON.parse(redact(JSON.stringify(body))) };
     try { fs.mkdirSync(this.dir, { recursive: true }); fs.appendFileSync(path.join(this.dir, 'journal.jsonl'), JSON.stringify(e) + '\n', { mode: 0o600 }); } catch (_) { /* best effort */ }
     this.report(kind, e); return e;
   }

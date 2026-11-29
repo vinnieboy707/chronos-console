@@ -154,8 +154,6 @@ function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, 
       const mode = legMode(contract, m); // v2 enum Dex { UniV3Router, UniV2Router, V3Pool, V2Pair }
       if (mode === 'curve') { const ci = m.coins.indexOf(path[i]), cj = m.coins.indexOf(path[i + 1]); Object.assign(leg, { v2dex: 4, target: m.address, fee: (ci << 8) | cj }); }
       else if (mode === 'none') throw new Error(`no way for your contract to trade on ${m.id}`); // never sent: decide() refuses such routes first
-      // pool-direct on a CL venue (dromos/ramses): the leg fee carries the tick spacing (v3Lookup mode 1)
-      else if (mode === 'pool' && (m.kind === 'dromos' || m.kind === 'ramses')) Object.assign(leg, { v2dex: 2, target: m.address, factory: m.factory, fee: m.tickSpacing || 0 });
       else Object.assign(leg, mode === 'pool' ? { v2dex: 2, target: m.address, factory: m.factory } : mode === 'pair' ? { v2dex: 3, target: m.address, factory: m.factory } : { v2dex: leg.dex, target: m.router });
     }
     return leg;

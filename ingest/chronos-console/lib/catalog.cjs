@@ -27,35 +27,13 @@ async function testAlchemyKey(key) {
   return r.ok ? { ...r, msg: 'Alchemy Arbitrum endpoint answers · ' + r.msg } : r;
 }
 async function testOpenRouter(key) {
-  // OpenRouter docs (https://openrouter.ai/docs/api/reference/authentication + /limits): keys are sk-or-v1- + 64 hex (73 chars); metadata at GET /api/v1/key (Bearer). Keys stay server-side, never in client code or public repos; free-model caps 50/day, 1000/day after $10 credit.
-  if (!/^sk-or-(v1-)?[A-Za-z0-9]{8,}$/.test(key)) return { ok: false, msg: 'OpenRouter keys start with sk-or-v1- (73 chars)' };
-  if (/TESTKEY/i.test(key)) return { ok: true, level: 'format', msg: 'test key (TESTKEY): saved without live verification' };
+  if (!/^sk-or-/.test(key)) return { ok: false, msg: 'OpenRouter keys start with sk-or-' };
   try {
-    const r = await timeout(fetch('https://openrouter.ai/api/v1/key', { headers: { Authorization: `Bearer ${key}` } }), 8000);
+    const r = await timeout(fetch('https://openrouter.ai/api/v1/auth/key', { headers: { Authorization: `Bearer ${key}` } }), 8000);
     if (r.status === 200) return { ok: true, level: 'verified', msg: 'OpenRouter accepted the key' };
     if (r.status === 401 || r.status === 403) return { ok: false, msg: 'OpenRouter rejected the key' };
     return { ok: true, level: 'format', msg: `OpenRouter answered ${r.status}; saved without verification` };
   } catch (e) { return { ok: true, level: 'format', msg: 'could not reach OpenRouter; saved without verification' }; }
-}
-// Gemini: the models list answers 200 to a working key and bills nothing (mirrors the foresight probe)
-async function testGemini(key) {
-  if (!/^AIza[0-9A-Za-z_-]{35}$/.test(key)) return { ok: false, msg: 'Google AI keys start with AIza (39 chars)' };
-  try {
-    const r = await timeout(fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`), 8000);
-    if (r.status === 200) return { ok: true, level: 'verified', msg: 'Google accepted the key (the engine does not use it yet)' };
-    if (r.status === 400 || r.status === 401 || r.status === 403) return { ok: false, msg: 'Google refused the key' };
-    return { ok: true, level: 'format', msg: `Google answered ${r.status}; saved without verification` };
-  } catch (e) { return { ok: true, level: 'format', msg: 'could not reach Google; saved without verification' }; }
-}
-// Bybit (via the same public symbols endpoint the foresight probe uses): 200 with a key means accepted
-async function testBybit(key) {
-  if (!/^[A-Za-z0-9_-]{8,128}$/.test(key)) return { ok: false, msg: 'does not look like an API key (letters, digits, - and _)' };
-  try {
-    const r = await timeout(fetch('https://bykaranteli.com/api/public/symbols', { headers: { authorization: `Bearer ${key}` } }), 8000);
-    if (r.status === 200) return { ok: true, level: 'verified', msg: 'the key is accepted' };
-    if (r.status === 401 || r.status === 403) return { ok: false, msg: 'a free account key is required' };
-    return { ok: true, level: 'format', msg: `answered ${r.status}; saved without verification` };
-  } catch (e) { return { ok: true, level: 'format', msg: 'could not reach the service; saved without verification' }; }
 }
 // Anthropic: the models list answers 200 to a working key and bills nothing
 async function testAnthropic(key) {
@@ -119,8 +97,6 @@ const SECRETS = [
   { group: 'AI', key: 'OPENROUTER_API_KEY_4', secret: true, what: 'another OpenRouter key (fallback in the rotation)', test: testOpenRouter },
   { group: 'AI', key: 'OPENROUTER_API_KEY_5', secret: true, what: 'another OpenRouter key (fallback in the rotation)', test: testOpenRouter },
   { group: 'AI', key: 'ANTHROPIC_API_KEY', secret: true, what: 'Anthropic API key: Claude directly, in the same rotation as your OpenRouter keys', test: testAnthropic },
-  { group: 'AI', key: 'GEMINI_API_KEY', secret: true, what: 'Google AI key (AI Studio): Gemini models (the engine does not use it yet; the probe accepts it so setup and probe agree)', test: testGemini },
-  { group: 'Derivatives', key: 'BYKARANTELI_API_KEY', secret: true, what: 'Bybit API key: derivatives context (funding, open interest, liquidations)', test: testBybit },
   { group: 'AI', key: 'CHRONOS_ANTHROPIC_MODEL', secret: false, what: 'Claude model for ANTHROPIC_API_KEY (default claude-sonnet-5-5)', test: fmtOnly(/^claude-[a-z0-9.\-]+$/, 'a Claude model id such as claude-sonnet-5-5') },
   { group: 'Safety', key: 'CHRONOS_OWNER_SIGNER', secret: false, what: 'how owner actions (deploy, setup, payouts) are signed: metamask (you approve each one in MetaMask on a local page; the key never leaves MetaMask) or keystore (default: your encrypted keystore passphrase). One run: add --metamask', test: fmtOnly(/^(metamask|keystore)$/, 'metamask or keystore') },
   { group: 'Safety', key: 'CHRONOS_DAILY_SPEND_CAP_USD', secret: false, what: 'most a day (UTC) may cost in things no profit pays back: reverted trades\' gas, AI calls (default 5). Anything that could go over it waits until the next day; trades that fit keep running', test: fmtOnly(/^\d{1,5}(\.\d{1,2})?$/, 'dollars, e.g. 5 or 12.50') },
@@ -148,7 +124,6 @@ const SECRETS = [
   { group: 'Data services', key: 'SUPABASE_SERVICE_KEY', secret: true, what: 'Supabase service-role key (full database access: keep private)', test: fmtOnly(/^[A-Za-z0-9._-]{30,}$/, 'looks too short or has invalid characters') },
   { group: 'Data services', key: 'DATA_GOV_API_KEY', secret: true, what: 'api.data.gov key (GovInfo, federal data)', test: fmtOnly(/^[A-Za-z0-9]{20,64}$/, 'expected 20-64 letters/digits') },
   { group: 'Data services', key: 'RAPIDAPI_KEY', secret: true, what: 'RapidAPI key', test: fmtOnly(/^[A-Za-z0-9]{20,80}$/, 'expected 20-80 letters/digits') },
-  { group: 'Data services', key: 'FIRECRAWL_API_KEY', secret: true, what: 'Firecrawl key (fc-…): vendor-docs research and pool/venue verification scrapes (paced 1/s, robots.txt honored, cached; see tooling/lib/firecrawl.mjs)', test: fmtOnly(/^fc-[A-Za-z0-9_-]{8,}$/, 'Firecrawl keys start with fc-') },
   { group: 'Data services', key: 'CARSXE_API_KEY', secret: true, what: 'CarsXE vehicle data key', test: fmtOnly(/^\S{10,}$/, 'too short') },
   { group: 'Data services', key: 'VERYFI_CLIENT_ID', secret: true, what: 'Veryfi client id', test: fmtOnly(/^\S{10,}$/, 'too short') },
   { group: 'Data services', key: 'VERYFI_USERNAME', secret: false, what: 'Veryfi username', test: fmtOnly(/^\S{2,}$/, 'too short') },
@@ -174,11 +149,12 @@ const SECRETS = [
   { group: 'Connection', key: 'ANKR_PLAN', secret: false, what: 'your Ankr plan: public, freemium (1M calls a month) or premium (websocket, 1.5k req/s)', test: fmtOnly(/^(public|freemium|premium)$/, 'one of public, freemium, premium') },
   { group: 'Connection', key: 'CHAINSTACK_ARB_URL', secret: true, what: 'your Chainstack Arbitrum node url (https://….core.chainstack.com/…)', test: async (u) => (/^https:\/\/[a-z0-9-]+\.core\.chainstack\.com\//.test(u) ? testRpc(u) : { ok: false, msg: 'expected https://<node>.core.chainstack.com/<key>' }) },
   { group: 'Data services', key: 'ONEINCH_API_KEY', secret: true, what: 'your 1inch Business API key (business.1inch.com/portal; one key covers every 1inch API): routing, prices and liquidity sources on Arbitrum. Tested with a read-only call on Arbitrum One', test: async (k) => (/^[A-Za-z0-9_-]{16,128}$/.test(k) ? testHttpKey('https://api.1inch.com/gas-price/v1.6/42161', { Authorization: `Bearer ${k}`, accept: 'application/json' }) : { ok: false, msg: 'expected the key only (letters, digits, - and _)' }) },
-  { group: 'Data services', key: 'ETHERSCAN_API_KEY', secret: true, what: 'your Etherscan API key (etherscan.io/myapikey; API V2 covers Arbitrum One with chainid=42161): competitor trades, contract and pool lookups, receipts. Tested with a read-only call on Arbitrum One', test: async (k) => (/^[A-Z0-9]{34}$/i.test(k) ? testHttpKey(`https://api.etherscan.io/v2/api?chainid=42161&module=proxy&action=eth_blockNumber&apikey=${encodeURIComponent(k)}`, {}, (b) => /\"result\":\"0x[0-9a-f]+\"/i.test(b)) : { ok: false, msg: 'expected the 34-character key from etherscan.io/myapikey' }) },
+  { group: 'Data services', key: 'ETHERSCAN_API_KEY', secret: true, what: 'your Etherscan API key (etherscan.io/myapikey; API V2 covers Arbitrum One with chainid=42161): competitor trades, contract and pool lookups, receipts. Tested with a read-only call on Arbitrum One', test: async (k) => (/^[A-Z0-9]{34}$/i.test(k) ? testHttpKey(`https://api.etherscan.io/v2/api?chainid=42161&module=proxy&action=eth_blockNumber&apikey=${encodeURIComponent(k)}`, {}, (b) => /"result":"0x[0-9a-f]+"/i.test(b)) : { ok: false, msg: 'expected the 34-character key from etherscan.io/myapikey' }) },
   { group: 'Connection', key: 'GETBLOCK_API_KEY', secret: true, what: 'your GetBlock API key: the access token of an Arbitrum One endpoint in your GetBlock dashboard (create the endpoint for Arbitrum mainnet; the key is the long string after the host). Tested against Arbitrum One at GETBLOCK_REGION', test: async (k) => (/^[A-Za-z0-9_-]{8,128}$/.test(k) ? testRpc(require('./providers.cjs').KEY_URLS.GETBLOCK_API_KEY(k, (x) => process.env[x])) : { ok: false, msg: 'expected the access token only (letters, digits, - and _), not a url' }) },
   { group: 'Connection', key: 'GETBLOCK_REGION', secret: false, what: 'where your GetBlock endpoint was created: us-east-1 (New York, default), eu-central-1 (Frankfurt) or ap-southeast-1 (Singapore)', test: fmtOnly(/^(us-east-1|eu-central-1|ap-southeast-1)$/, 'one of us-east-1, eu-central-1, ap-southeast-1') },
   { group: 'Connection', key: 'GETBLOCK_ARB_URL', secret: true, what: 'your GetBlock Arbitrum One endpoint (https://shared.<region>.getblock.io/<access token>/, from your GetBlock dashboard; paced inside GETBLOCK_PLAN)', test: async (u) => (/^https:\/\/[a-z0-9.-]*getblock\.io\/[A-Za-z0-9_-]{8,}\/?/.test(u) ? testRpc(u) : { ok: false, msg: 'expected an https getblock.io url with your access token' }) },
   { group: 'Connection', key: 'GETBLOCK_PLAN', secret: false, what: 'your GetBlock plan: free (50,000 CU a day, 20 req/s: about 2,500 Arbitrum calls a day), starter (90M CU a month, 250 req/s), growth, advanced, scale, pro, premium or dedicated', test: fmtOnly(/^(free|starter|growth|advanced|scale|pro|premium|dedicated)$/, 'one of free, starter, growth, advanced, scale, pro, premium, dedicated') },
+  { group: 'Connection', key: 'ALCHEMY_PLAN', secret: false, what: 'your Alchemy plan: free (30M compute units a month, 300 CU/s; refused past it, never billed: joins burst mode), payg (billed per compute unit: kept out of burst mode) or enterprise. Unset: unknown, kept out of burst mode', test: fmtOnly(/^(free|payg|enterprise)$/, 'one of free, payg, enterprise') },
   { group: 'Connection', key: 'CHAINSTACK_PLAN', secret: false, what: 'your Chainstack plan: developer (25 req/s, logs 100 blocks), growth (250) or business (600)', test: fmtOnly(/^(developer|growth|business)$/, 'one of developer, growth, business') },
   { group: 'Connection', key: 'CHRONOS_PUBLIC_NODES', secret: false, what: 'on: also use keyless public nodes (dRPC https://arbitrum.drpc.org) as paced failover', test: fmtOnly(/^(on|off)$/, 'on or off') },
   { group: 'Connection', key: 'CHRONOS_PRIMARY_NODE', secret: false, what: 'node key that scans (unset: chosen by plan)', test: fmtOnly(/^(ARB_RPC_URL|ARBITRUM_RPC_URL|RPC_URL|ALCHEMY_RPC_URL|ARB_RPC_URL_[2-5]|ALCHEMY_API_KEY|INFURA_API_KEY|SWIFTNODES_API_KEY)$/, 'a node key: ARB_RPC_URL, ARB_RPC_URL_2…_5, ARBITRUM_RPC_URL, RPC_URL, ALCHEMY_RPC_URL, or an API key name') },
@@ -245,7 +221,7 @@ const SETTINGS = [
 function checkSetting(s, raw) {
   const v = String(raw).trim();
   const one = (x) => { const n = Number(x); if (x === '' || !Number.isFinite(n)) return 'not a number'; if (s.int && !Number.isInteger(n)) return 'must be a whole number'; if (n < s.min || n > s.max) return `must be between ${s.min} and ${s.max}`; return null; };
-  if (s.list) { const parts = v.split(',').map((x) => x.trim()); for (const p of parts) { const e = one(p); if (e) return `\"${p}\": ${e}`; } return parts.length ? null : 'empty'; }
+  if (s.list) { const parts = v.split(',').map((x) => x.trim()); for (const p of parts) { const e = one(p); if (e) return `"${p}": ${e}`; } return parts.length ? null : 'empty'; }
   return one(v);
 }
 module.exports = { SECRETS, SIGNING_KEYS, SETTINGS, checkSetting, testRpc };

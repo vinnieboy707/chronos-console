@@ -37,9 +37,6 @@ const { ethers } = require('ethers');
 const DAY = 86400000;
 
 const DATA = live.DATA;
-require('./strict.cjs').installGlobalGuards({ log: (m) => { try { fs.appendFileSync(path.join(DATA, 'crash.log'), `${new Date().toISOString()} ${m}\n`); } catch (_) { /* last resort */ } try { console.error(m); } catch (_) { /* last resort */ } } });
-// Raw signing keys must never exist as env vars: fail closed before any network or signing work.
-try { require('./strict.cjs').assertNoRawKeys(process.env, 'process environment'); } catch (e) { console.error(String(e.message)); process.exit(78); }
 const EXIT_SETUP = 78;
 const EXIT_RESTART = 75; // an agent asked for a restart: PM2 and systemd restart on any code but 78 // the service manager is told not to restart on this code: setup or integrity must be fixed first
 // what the start alert says about sending, from the setting the engine actually obeys
@@ -110,7 +107,7 @@ function governInterval(url, get, requests, current) {
   const min = PR.minScanInterval(url, get, requests);
   if (!min || current >= min) return null;
   const f = PR.profile(url, get);
-  return { interval: min, why: `plan pacing: ${f.name} ${f.plan} allows one scan of ${requests} requests every ${min} s at most (${f.id === 'infura' ? `${(PR.P.infura.plans[f.plan].perDay / 1e6).toFixed(0)}M credits a day, 80 per eth_call` : `${f.limits.perSec} req/s${Number.isFinite(f.limits.perMonth) ? `, ${f.limits.perMonth.toLocaleString('en-US')} a month` : ''}`}); fast lane paused 1 h. Add an unmetered node or set ${PR.P[f.id].planKey} to your plan` };
+  return { interval: min, why: `plan pacing: ${f.name} ${f.plan} allows one scan of ${requests} requests every ${min} s at most (${f.id === 'infura' ? `${(PR.P.infura.plans[f.plan].perDay / 1e6).toFixed(0)}M credits a day, 80 per eth_call` : f.id === 'alchemy' ? `${Number.isFinite(f.limits.perMonth) ? (f.limits.perMonth / 1e6).toFixed(0) + 'M CU a month, ' : ''}${f.limits.perSec} CU/s, ${PR.P.alchemy.cost.eth_call} per eth_call` : `${f.limits.perSec} req/s${Number.isFinite(f.limits.perMonth) ? `, ${f.limits.perMonth.toLocaleString('en-US')} a month` : ''}`}); fast lane paused 1 h. Add an unmetered node or set ${PR.P[f.id].planKey} to your plan` };
 }
 
 async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.write(`${new Date().toISOString()} ${m}\n`) } = {}) {
@@ -142,13 +139,13 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const agentModel = anyOR ? await require('./agentmodel.cjs').resolve(envGet, DATA).catch(() => null) : null;
   // the VP's brain: every OpenRouter key and ANTHROPIC_API_KEY, in turn, each the fallback of the others (lib/llm.cjs)
   // the daily spending cap you approved (lib/spend.cjs) and the hang watchdog (lib/watchdog.cjs)
-  const spend = new (require('./spend.cjs').Spend)({ dataDir: DATA, cap: envGet('CHRONOS_DAILY_SPEND_CAP_USD') ?? 5, tell: (title, text) => notifier.send({ id: 'spend-cap', title: 'Chronos: ' + title, text, level: 'warn', minIntervalMs: 0 }).catch((e) => { require('./strict.cjs').noteSuppressed('daemon:spend-notify', e); log('spend notice not delivered: ' + redactMsg(e)); }) });
+  const spend = new (require('./spend.cjs').Spend)({ dataDir: DATA, cap: envGet('CHRONOS_DAILY_SPEND_CAP_USD') ?? 5, tell: (title, text) => notifier.send({ id: 'spend-cap', title: 'Chronos: ' + title, text, level: 'warn', minIntervalMs: 0 }).catch(() => {}) });
   S.spend = spend.today();
   const WD = require('./watchdog.cjs');
   const stalled = WD.Watchdog.lastStall(DATA);
   if (stalled && !stalled.told) {
     log(`watchdog: the last run stalled (${stalled.what}, ${stalled.stalledForSec} s) and was restarted`);
-    notifier.send({ id: 'watchdog', title: 'Chronos restarted after a stall', text: `${stalled.what} for ${stalled.stalledForSec} s at ${stalled.at}; the watchdog ended it and it is running again.`, level: 'warn', minIntervalMs: 0 }).catch((e) => { require('./strict.cjs').noteSuppressed('daemon:watchdog-notify', e); log('watchdog notice not delivered: ' + redactMsg(e)); });
+    notifier.send({ id: 'watchdog', title: 'Chronos restarted after a stall', text: `${stalled.what} for ${stalled.stalledForSec} s at ${stalled.at}; the watchdog ended it and it is running again.`, level: 'warn', minIntervalMs: 0 }).catch(() => {});
     try { fs.writeFileSync(path.join(DATA, 'live', 'watchdog.json'), JSON.stringify({ ...stalled, told: true }, null, 2)); } catch (_) { /* told once is best effort */ }
   }
   const watchdog = envGet('CHRONOS_WATCHDOG_STALL_SEC') === 'off' ? null : new WD.Watchdog({ dataDir: DATA, stall: envGet('CHRONOS_WATCHDOG_STALL_SEC') ?? WD.DEFAULT_STALL_SEC }); // started just before the main loop (start-up discovery can be slow)
@@ -156,7 +153,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const brain = new LLM.Brain({ get: envGet, orModel: agentModel && agentModel.model, spend, callUsd: Number(envGet('CHRONOS_AI_CALL_USD') ?? 0.02) || 0.02 }); S.brain = brain;
   if (brain.ready) log(`AI brain: ${brain.slots.length} key(s) in rotation (${brain.slots.map((x) => x.name).join(', ')})`);
   if (anyOR) log(agentModel ? `AI agent: ${agentModel.model}${agentModel.chosen ? ' (newest Claude Sonnet on OpenRouter)' : ''}` : 'AI agent: OpenRouter model list not reachable; off until the next start');
-  const agents = new Agents({ dataDir: DATA, envFile, sync, log, notify: (x) => notifier.send(x).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e)),
+  const agents = new Agents({ dataDir: DATA, envFile, sync, log, notify: (x) => notifier.send(x).catch(() => {}),
     diagnose: brain.ready ? createDiagnoser({ chat: (q) => brain.chat(q), logTail: () => ring }) : null });
   // live commentary (lib/narrate.cjs): what the engine does, in words, for chronos narrate (written even when nobody listens)
   const commentary = new (require('./narrate.cjs').Commentary)(DATA, { scanEverySec: Number(envGet('CHRONOS_NARRATE_SCAN_SEC') || 60) });
@@ -166,9 +163,11 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   // pinned phone status: buttons write the same control files the dashboard keys use
   const q = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
   const ctl = (f) => path.join(DATA, 'live', f);
-  const buttons = () => [{ label: 'Scan now', action: `touch ${q(ctl('scan-now'))}` }, S.paused ? { label: 'Resume', action: `rm -f ${q(ctl('paused'))}` } : { label: 'Pause', action: `touch ${q(ctl('paused'))}` }];
+  // Status: posts chronos service status as its own notification (id 424243), so the shade shows it without opening Termux
+  const statusAction = `termux-notification --id 424243 --group chronos-status --title 'Chronos service status' --content "$(${q(process.execPath)} ${q(path.join(__dirname, '..', 'bin', 'chronos.cjs'))} service status 2>&1 | head -c 1500)"`;
+  const buttons = () => [{ label: 'Scan now', action: `touch ${q(ctl('scan-now'))}` }, S.paused ? { label: 'Resume', action: `rm -f ${q(ctl('paused'))}` } : { label: 'Pause', action: `touch ${q(ctl('paused'))}` }, { label: 'Status', action: statusAction }];
   const pinStatus = async (now = false) => { try { await notifier.status({ ...MONEY.phoneStatus(S), buttons: buttons(), ...(now ? { minIntervalMs: 0 } : {}) }); } catch (e) { log('status notification failed ' + redact(e.message)); } };
-  const unpinStatus = (why) => notifier.status({ title: 'Chronos engine stopped', text: why, ongoing: false, minIntervalMs: 0 }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
+  const unpinStatus = (why) => notifier.status({ title: 'Chronos engine stopped', text: why, ongoing: false, minIntervalMs: 0 }).catch(() => {});
 
   S.integrity = integrity.verify();
   if (!S.integrity.ok) {
@@ -178,8 +177,6 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     log('BLOCKED integrity: ' + S.blocked); return finish(EXIT_SETUP);
   }
   S.cfg = loadConfig(envFile);
-  // daemon RPC posts honor the shared API pacer (Alchemy 250 ms gap), like scan.cjs: pool connect() forwards cfg.pacer via chain.cjs meter()
-  try { S.cfg.pacer = new (require('./apipace.cjs').ApiPacer)({ get: envGet }); } catch (_) { S.cfg.pacer = null; }
   // crash-loop breaker: several unclean starts in a row → safe mode (shadow only, fewer moving parts) until stable
   const crash = RM.onStart(DATA);
   if (crash.safeMode) {
@@ -210,7 +207,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     catch (e) {
       S.phase = 'error'; S.error = redact(e.shortMessage || e.message); publish();
       await notifier.send({ id: 'init', title: 'Chronos engine cannot start', text: `${S.error} · it retries every 60 s on your next node`, level: 'error', minIntervalMs: 3600000 });
-      await notifier.status({ title: 'Chronos · cannot reach the chain yet', text: `${S.error}\nretrying every 60 s · fix: a working ARB_RPC_URL (chronos setup)` }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
+      await notifier.status({ title: 'Chronos · cannot reach the chain yet', text: `${S.error}\nretrying every 60 s · fix: a working ARB_RPC_URL (chronos setup)` }).catch(() => {});
       log('init error ' + S.error);
       // a node that is rate-limited or out of quota ("exceeded maximum retry limit", 429) fails every retry: try your
       // next node instead of the same one, round-robin over every https node you set
@@ -229,7 +226,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   S.phase = 'running'; S.error = null;
   log(`running: ${S.st.markets.length} pools · Multicall3 ${S.st.multicall ? 'on' : 'off'} · every ${S.interval}s`);
   await notifier.send({ id: 'start', title: 'Chronos engine running', text: `${S.st.markets.length} pools · scanning every ${S.interval}s · ${EPstart(envGet)}`, minIntervalMs: 0 });
-  sys.probeNodes(envFile).then((x) => { S.nodes = x; }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
+  sys.probeNodes(envFile).then((x) => { S.nodes = x; }).catch(() => {});
   // CONTRACT_ADDRESS is used only if it really is a Chronos contract (then saved as CHRONOS_FLASH_ARB_ADDRESS)
   if (!RZ.contractFrom(envGet) && envGet('CONTRACT_ADDRESS') && S.st && S.st.provider && envFile) {
     const adopted = await RZ.adoptLegacy(S.st.provider, envGet, live.AAVE).catch(() => null);
@@ -439,9 +436,9 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     const line = `resolver ${kind}: ${p.problem}${p.action ? ' · ' + p.action : ''}${p.outcome ? ' · ' + p.outcome : ''}${p.evidence ? ' · ' + p.evidence : ''}${p.why ? ' · ' + p.why : ''}`;
     baseLog(line);
     agents.event('resolver', kind === 'escalated' ? 'critical' : kind === 'resolved' ? 'info' : 'warn', p.problem, line.slice(9, 300), { action: p.action || null, outcome: p.outcome || kind });
-    if (kind === 'escalated') notifier.send({ id: 'esc:' + p.problem, title: `Chronos needs you: ${p.symptom.replace(/`/g, '')}`, text: `${p.why}. ${p.you}. Run: chronos assist`, level: 'error' }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
-    if (kind === 'resolved') notifier.send({ id: 'fix:' + p.problem, title: `Chronos fixed: ${p.symptom.replace(/`/g, '')}`, text: `by ${p.how}`, minIntervalMs: 60000 }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
-    if (webhook) webhook(kind, p).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
+    if (kind === 'escalated') notifier.send({ id: 'esc:' + p.problem, title: `Chronos needs you: ${p.symptom.replace(/`/g, '')}`, text: `${p.why}. ${p.you}. Run: chronos assist`, level: 'error' }).catch(() => {});
+    if (kind === 'resolved') notifier.send({ id: 'fix:' + p.problem, title: `Chronos fixed: ${p.symptom.replace(/`/g, '')}`, text: `by ${p.how}`, minIntervalMs: 60000 }).catch(() => {});
+    if (webhook) webhook(kind, p).catch(() => {});
   } });
   let feedDownSince = 0;
   // the company: departments report to the VP, the VP decides, delegates and verifies; you get the daily report and
@@ -524,8 +521,8 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     },
     alert: (level, title, text) => {
       // milestone notices replace each other on the phone (one 'road to cash' notification, always current)
-      notifier.send({ id: level === 'milestone' ? 'co:road' : level === 'audit' || /^Audit:/.test(title) ? 'co:audit' : level === 'success' ? 'co:success:' + title : 'co:' + title, title, text, level: level === 'critical' ? 'error' : 'info', minIntervalMs: 0 }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
-      if (webhook) webhook(level === 'report' ? 'daily-report' : 'alert', { level, title, text }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
+      notifier.send({ id: level === 'milestone' ? 'co:road' : level === 'audit' || /^Audit:/.test(title) ? 'co:audit' : level === 'success' ? 'co:success:' + title : 'co:' + title, title, text, level: level === 'critical' ? 'error' : 'info', minIntervalMs: 0 }).catch(() => {});
+      if (webhook) webhook(level === 'report' ? 'daily-report' : 'alert', { level, title, text }).catch(() => {});
     },
     report: (kind, e) => {
       agents.event(e.by || (kind === 'daily-report' ? 'vp' : 'company'), kind === 'alert' && e.level === 'critical' ? 'critical' : 'info', kind, String(e.what || e.title || e.task || e.change || kind).slice(0, 300), { outcome: e.outcome || 'none' });
@@ -579,7 +576,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         // every failed route mirrored: its opposite direction (quoted in the same scan) is checked and, when it pays,
         // you are told and the success webhook fires (lib/mirror.cjs)
         try { S.mirror = S.mirror || {}; const mr = require('./mirror.cjs').capitalize(S.mirror, res, S.cfg.MIN_NET_PROFIT_USD, { now: Date.now(), webhook,
-          notify: (level, title, text) => notifier.send({ id: 'mirror:' + title, title, text, level: 'info', minIntervalMs: 0 }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e)) });
+          notify: (level, title, text) => notifier.send({ id: 'mirror:' + title, title, text, level: 'info', minIntervalMs: 0 }).catch(() => {}) });
           S.mirrorFired = (S.mirrorFired || []).concat(mr.fired); } catch (e) { log('mirror pass failed ' + redact(e.message)); }
         // path to profit: the 10 closest routes with their cost breakdown, every 5 minutes (portal, insights function)
         if (Date.now() >= nextNearMiss) {
@@ -591,7 +588,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
             const d = ROLES.decide({ role: S.role, me: 'chronos-engine@' + DV.engineName(), engines: j && Array.isArray(j.engines) ? j.engines : null });
             if (d.acting !== S.acting) { log(`role: ${d.why}`); S.acting = d.acting; S.baseInterval = S.thresholds.interval * (S.acting === 'standby' ? ROLES.STANDBY_INTERVAL_FACTOR : 1); S.interval = S.baseInterval; }
             S.roleWhy = d.why;
-          }).catch((e) => { require('./strict.cjs').noteSuppressed('daemon:insights', e); log('portal insights not read: ' + redactMsg(e)); }); // all engines, from your portal database
+          }).catch(() => {}); // all engines, from your portal database
         }
         try { history.append(DATA, rec); } catch (_) { /* history is optional */ }
         S.history.push(rec); if (S.history.length > 240) S.history.shift();
@@ -635,12 +632,12 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       } catch (e) { log('fast re-check error ' + redact(e.shortMessage || e.message)); }
       try { fs.writeFileSync(path.join(DATA, 'measure_summary.json'), JSON.stringify({ source: 'chronos engine', at: new Date().toISOString(), ...S.session.summary(S.thresholds), edge: S.session.edge() }, null, 2)); } catch (_) { /* optional */ }
     }
-    if (Date.now() >= nextResearch) { nextResearch = Date.now() + Math.max(10, Number(envGet('RESEARCH_EVERY_MIN') || 60)) * 60000; researchNow().then((m) => log('research: ' + m), (e) => { require('./strict.cjs').noteSuppressed('daemon:research', e); log('research failed: ' + require('./safety.cjs').redact(String((e && e.message) || e)).slice(0, 160)); }); }
+    if (Date.now() >= nextResearch) { nextResearch = Date.now() + Math.max(10, Number(envGet('RESEARCH_EVERY_MIN') || 60)) * 60000; researchNow().then((m) => log('research: ' + m), () => {}); }
     // executor readiness, shadow statistics and the automatic shadow ↔ live switch
     if (executor && Date.now() >= nextExecCheck) {
       nextExecCheck = Date.now() + 60000; S.execInfo = await executor.readiness();
       // the phone's key agent is locked (a restart): trading is held; you are told at once and every 3 h until unlocked
-      if (S.execInfo && /key agent is not running/.test(S.execInfo.why || '')) notifier.send({ id: 'executor-locked', title: 'Chronos: executor key is locked', text: 'Trading is held (nothing is sent) until you unlock it: open Termux and run chronos executor unlock.', level: 'error', minIntervalMs: 3 * 3600000 }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
+      if (S.execInfo && /key agent is not running/.test(S.execInfo.why || '')) notifier.send({ id: 'executor-locked', title: 'Chronos: executor key is locked', text: 'Trading is held (nothing is sent) until you unlock it: open Termux and run chronos executor unlock.', level: 'error', minIntervalMs: 3 * 3600000 }).catch(() => {});
     }
     if (!executor && !S.execInfo) S.execInfo = { ready: false, why: kmsKey ? 'set CHRONOS_FLASH_ARB_ADDRESS (your contract) too' : contract ? 'no executor key yet: chronos executor import (your key, on this phone) or cloud/gcp-setup.sh (Cloud KMS)' : 'no contract address set', address: executorAddress };
     S.shadowStats = MODE.shadowStats(S.shadowRuns.filter((x) => x.at > freshAfter));
@@ -669,7 +666,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         catch (e) { S.balances = { at: new Date().toISOString(), why: 'balances unavailable: ' + redact(e.shortMessage || e.message), rows: [] }; }
       }
     }
-    if (Date.now() >= nextNodes) { nextNodes = Date.now() + 120000; sys.probeNodes(envFile).then((x) => { S.nodes = x; }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e)); }
+    if (Date.now() >= nextNodes) { nextNodes = Date.now() + 120000; sys.probeNodes(envFile).then((x) => { S.nodes = x; }).catch(() => {}); }
     if (Date.now() >= nextRealized) {
       nextRealized = Date.now() + 600000;
       try {

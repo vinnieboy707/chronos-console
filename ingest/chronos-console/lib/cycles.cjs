@@ -23,13 +23,11 @@ function rate(m, tokenIn, state, v2FeeBps) {
     const q = tokenIn === m.coins[0] ? state.q01 : tokenIn === m.coins[1] ? state.q10 : undefined;
     return q === undefined || q === null ? Infinity : q * 1.0005;
   }
-  // Algebra V1 pools expose the same Q96 sqrt price as Uniswap V3. Their fee is adaptive per pool and
-  // unknown at read time, so the rate uses fee 0: an upper bound, which never prunes a real route.
-  if (m.kind === 'v3' || m.kind === 'algebra' || m.kind === 'dromos' || m.kind === 'ramses') {
+  if (m.kind === 'v3') {
     if (state.sqrtPriceX96 === undefined || state.sqrtPriceX96 === null) return Infinity;
     const s = Number(state.sqrtPriceX96) / Q96; const p = s * s; // token1 per token0
     if (!(p > 0) || !Number.isFinite(p)) return p === 0 ? 0 : Infinity;
-    const g = m.kind === 'v3' ? 1 - (m.fee || 0) / 1e6 : 1;
+    const g = 1 - (m.fee || 0) / 1e6;
     return (tokenIn === t0 ? p : 1 / p) * g;
   }
   if (state.r0 === undefined || state.r0 === null) return Infinity;
@@ -46,11 +44,7 @@ function rate(m, tokenIn, state, v2FeeBps) {
  * the scan and the real routes were never quoted. A pool is broken when its price is more than maxDevBps away from
  *   · the Aave oracle's price for the pair, when both tokens have one (usdPerRaw: Map token → USD per raw unit), else
  *   · the median of the pair's other pools (three or more pools).
- * Real arbitrage gaps are a fraction of a percent; 20% (default) leaves every real one in.
- * A kept pool with neither an oracle price nor a sibling quorum is `unrefereed`: nothing about it is wrong, but no
- * independent price vouches for it, so cycles through it are never ranked as opportunities (they stay visible in
- * excludedEdges). Nothing is hidden from quoting or screening — only from the headline ranking.
- * → { keep, broken, thin, unrefereed }
+ * Real arbitrage gaps are a fraction of a percent; 20% (default) leaves every real one in. → { keep, broken }
  */
 function saneMarkets(markets, states, v2Fees, usdPerRaw = new Map(), maxDevBps = 2000, minSideUsd = 0) {
   if (!states) return { keep: markets, broken: [], thin: [] };
@@ -58,17 +52,16 @@ function saneMarkets(markets, states, v2Fees, usdPerRaw = new Map(), maxDevBps =
   const info = markets.map((m) => {
     const [a, b] = m.pair; const st = states.get(m.id);
     const r = rate(m, a, st, v2Fees ? v2Fees[m.venueId] : undefined); // raw b per raw a, after fee
-    const feeAdj = m.kind === 'v3' ? (m.fee || 0) / 1e6 : ((m.kind === 'algebra' || m.kind === 'dromos' || m.kind === 'ramses') ? 0 : (v2Fees && v2Fees[m.venueId] ? v2Fees[m.venueId] / 1e4 : 0));
-    return { m, a, b, r: Number.isFinite(r) && r > 0 ? r / (1 - feeAdj) : null };
+    return { m, a, b, r: Number.isFinite(r) && r > 0 ? r / (1 - ((m.kind === 'v3' ? (m.fee || 0) / 1e6 : (v2Fees && v2Fees[m.venueId] ? v2Fees[m.venueId] / 1e4 : 0)))) : null };
   });
   const byPair = new Map();
   for (const x of info) if (x.r) { const k = [x.a, x.b].sort().join('|'); if (!byPair.has(k)) byPair.set(k, []); byPair.get(k).push(x); }
-  const keep = [], broken = [], thin = [], unrefereed = [];
+  const keep = [], broken = [], thin = [];
   // depth floor (2.9.12): a V2 pair holding less than DEPTH_MIN_USD on a side it has a price for cannot carry the
   // smallest trade: its "gap" is a price nobody bothers to correct, and it took every shortlist slot (865 of 865
   // samples on 2026-11-25 lost 98-100%). Only sides with a known USD price are judged; unknown never hides a route.
   const thinSide = (m) => {
-    if (!(minSideUsd > 0) || m.kind === 'v3' || m.kind === 'curve' || m.kind === 'dromos' || m.kind === 'ramses') return null;
+    if (!(minSideUsd > 0) || m.kind === 'v3' || m.kind === 'curve') return null;
     const st = states.get(m.id); if (!st || st.r0 === undefined || st.r0 === null) return null;
     const t0 = m.pair[0] < m.pair[1] ? m.pair[0] : m.pair[1]; const t1 = t0 === m.pair[0] ? m.pair[1] : m.pair[0];
     const u0 = usdPerRaw.get(t0), u1 = usdPerRaw.get(t1);
@@ -86,10 +79,10 @@ function saneMarkets(markets, states, v2Fees, usdPerRaw = new Map(), maxDevBps =
     }
     const dev = ref ? Math.log(x.r / ref) : 0;
     if (ref && Math.abs(dev) > lim) broken.push({ market: x.m.id, venue: x.m.venueId, pair: x.m.pair, offBps: Math.round((Math.exp(Math.abs(dev)) - 1) * 1e4), by });
-    else { if (!ref) unrefereed.push(x.m.id); const t = thinSide(x.m); if (t !== null) thin.push({ market: x.m.id, venue: x.m.venueId, pair: x.m.pair, sideUsd: t }); else keep.push(x.m); }
+    else { const t = thinSide(x.m); if (t !== null) thin.push({ market: x.m.id, venue: x.m.venueId, pair: x.m.pair, sideUsd: t }); else keep.push(x.m); }
   }
   broken.sort((p, q) => q.offBps - p.offBps);
-  return { keep, broken, thin, unrefereed };
+  return { keep, broken, thin };
 }
 
 /** directed edges: out.get(tokenIn).get(tokenOut) = [{ m, tin, tout, r }] best rate first */
@@ -225,7 +218,7 @@ function spreads(markets, states) {
   for (const m of markets) {
     const st = states && states.get(m.id); if (!st) continue;
     const [a, b] = m.pair; const t0 = a < b ? a : b;
-    const raw = (m.kind === 'v3' || m.kind === 'dromos' || m.kind === 'ramses') ? rate({ ...m, fee: 0 }, t0, st) : rate(m, t0, st, 0);
+    const raw = m.kind === 'v3' ? rate({ ...m, fee: 0 }, t0, st) : rate(m, t0, st, 0);
     if (!(raw > 0) || !Number.isFinite(raw)) continue;
     const k = a < b ? a + '|' + b : b + '|' + a;
     if (!by.has(k)) by.set(k, []);
@@ -247,7 +240,7 @@ function pairPrices(markets, states) {
   for (const m of markets) {
     const st = states && states.get(m.id); if (!st) continue;
     const [a, b] = m.pair; const t0 = a < b ? a : b; const t1 = a < b ? b : a;
-    const p = (m.kind === 'v3' || m.kind === 'dromos' || m.kind === 'ramses') ? rate({ ...m, fee: 0 }, t0, st) : rate(m, t0, st, 0);
+    const p = m.kind === 'v3' ? rate({ ...m, fee: 0 }, t0, st) : rate(m, t0, st, 0);
     if (!(p > 0) || !Number.isFinite(p)) continue;
     const k = t0 + '|' + t1; if (!by.has(k)) by.set(k, { pair: [t0, t1], ps: [] });
     by.get(k).ps.push(p);

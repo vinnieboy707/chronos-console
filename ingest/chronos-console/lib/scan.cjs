@@ -29,8 +29,6 @@ async function runScan(cfg, deps) {
   const altFor = (a) => (alt && alt.available && alt.available.get(a) > 0n ? alt : null);
   const cheapestBps = (a) => Math.min(deps.premiumBps, altFor(a) ? alt.feeBps : Infinity);
   const thr = (a) => 1 + cheapestBps(a) / 1e4;
-  // what the deployed contract can actually call. Curve pools only through a v2 contract that allowlists them.
-  const executableNow = (m) => (m.kind !== 'curve' ? !!m.executable : !!(m.executable && deps.contract && deps.contract.kind === 2 && deps.contract.curvePools && deps.contract.curvePools[m.address]));
 
   // 1. every cycle the pools' marginal prices allow (no quotes spent; see cycles.cjs for why this never hides a profit)
   // 0. pools with an impossible price (drained, abandoned) are left out of routing, spreads and indicators: they only
@@ -44,8 +42,6 @@ async function runScan(cfg, deps) {
   const bench = deps.deadPools instanceof Map ? deps.deadPools : new Map(); const nowMs = Date.now();
   for (const [id, b] of bench) if (b.until <= nowMs) bench.delete(id);
   deps = { ...deps, allMarkets: deps.markets, markets: sane.keep.filter((m) => !bench.has(m.id)) };
-  // pool prices no oracle or sibling quorum vouches for: kept for quoting, never ranked as opportunities
-  const unref = new Set(sane.unrefereed || []);
   const graph = CY.buildGraph(deps.markets, deps.states || null, deps.v2Fees || null);
   const starts = [...byAddr.keys()].filter(isStart);
   const found = CY.findCycles({ graph, starts, thr, maxLegs, perPair: num(cfg.SCAN_PER_PAIR, 2), limit: num(cfg.SCAN_MAX_CYCLES, 5000) });
@@ -156,7 +152,7 @@ async function runScan(cfg, deps) {
       const premiumUsd = E.assetToUsd(best.premium, r.asset.price8, r.asset.decimals);
       const cand = { ...best, netUsd, gasUsd: routeGasUsd, impacts, impact1: impacts[0], impact2: impacts[r.n - 1] }; // gasUsd: the floor is 2× this route's gas
       // a Curve pool is tradeable only through a v2.3+ contract that allowlists it (there is no router path)
-      const ex = (m) => (m.kind !== 'curve' ? m : { ...m, executable: executableNow(m) });
+      const ex = (m) => (m.kind !== 'curve' ? m : { ...m, executable: !!(m.executable && deps.contract && deps.contract.kind === 2 && deps.contract.curvePools && deps.contract.curvePools[m.address]) });
       const rms = r.markets.map(ex);
       const route = { markets: rms, path: r.path, buy: rms[0], sell: rms[r.n - 1] };
       const decision = E.decide({ cand, cfg: { ...cfg, MAX_LEGS: contractLegs }, gasGwei, assetUsd: null, route, availableLiquidity: lendable, flashEnabled: useBal ? true : r.asset.flashEnabled });
@@ -191,35 +187,12 @@ async function runScan(cfg, deps) {
   candidates.sort((a, b) => b.netUsd - a.netUsd || (a.borrowSymbol + a.buyOn + a.sellOn + a.path.join() < b.borrowSymbol + b.buyOn + b.sellOn + b.path.join() ? -1 : 1));
 
   if (deps.done) deps.done();
-  // headline ranking: only cycles the deployed contract can trade, through prices an oracle or a sibling
-  // quorum vouches for. The rest stay visible in excludedEdges with the reason, as research evidence — never
-  // as ranked opportunities. Nothing here changes quoting or screening: no route is hidden from the engine.
-  const edgeRow = (c, excluded) => {
-    const addrs = [c.start, ...c.edges.map((e) => e.tout)];
-    const row = {
-      path: addrs.map(sym), pathAddr: addrs, venues: c.edges.map((e) => e.m.id),
-      executable: c.edges.map((e) => executableNow(e.m)), priced: c.edges.map((e) => !unref.has(e.m.id)),
-      edgeBps: Number.isFinite(c.spot) ? Math.round((c.spot / thr(c.start) - 1) * 1e5) / 10 : null,
-    };
-    if (excluded) row.excluded = excluded;
-    return row;
-  };
-  const rankedEdges = [], excludedEdges = [];
-  for (const c of base) {
-    const badVenue = c.edges.find((e) => !executableNow(e.m));
-    const badPrice = !badVenue && c.edges.find((e) => unref.has(e.m.id));
-    if (badVenue || badPrice) {
-      if (excludedEdges.length < 10) excludedEdges.push(edgeRow(c, badVenue ? ('venue not executable: ' + badVenue.m.venueId) : ('unrefereed pool price: ' + badPrice.m.id)));
-    } else if (rankedEdges.length < 10) rankedEdges.push(edgeRow(c));
-    if (rankedEdges.length >= 10 && excludedEdges.length >= 10) break;
-  }
   const gasGate = gasGwei > cfg.GAS_CEILING_GWEI;
   // profitability indicators: every one from this scan's block (or the previous scan for the price moves)
   const usdOf = (a, raw) => { const x = byAddr.get(a); return x && x.price8 ? E.assetToUsd(raw, x.price8, x.decimals) : null; };
   const indicators = {
     cycles: { checked: found.checked, pricesAllow: found.passed, nearMiss10bps: found.nearMiss, quoted: routes.length, flipsQuoted: flips.length, positiveAtScreenSize: screened.filter((x) => x.screenNetUsd > 0).length, optimised: candidates.length, approved: candidates.filter((c) => c.approved).length, byLegs: [2, 3, 4].map((n) => ({ legs: n, pricesAllow: found.cycles.filter((c) => c.edges.length === n).length })) },
-    bestEdges: rankedEdges,
-    excludedEdges,
+    bestEdges: base.slice(0, 10).map((c) => ({ path: [c.start, ...c.edges.map((e) => e.tout)].map(sym), venues: c.edges.map((e) => e.m.id), edgeBps: Number.isFinite(c.spot) ? Math.round((c.spot / thr(c.start) - 1) * 1e5) / 10 : null })),
     brokenPools: sane.broken.slice(0, 5).map((x) => ({ ...x, pair: x.pair.map(sym) })),
     thinPools: (sane.thin || []).length, depthMinUsd, deadRoutes,
     benchedPools: [...bench].slice(0, 10).map(([market, b]) => ({ market, venue: b.venue, pair: b.pair, fillPct: b.fillPct, untilIso: new Date(b.until).toISOString() })),
@@ -253,7 +226,7 @@ async function runScan(cfg, deps) {
     quotes: deps.counter ? { unique: deps.counter.n, failed: deps.counter.fail, reused: deps.counter.cached || 0 } : null,
     status: gasGate ? 'STANDBY_GAS_WAIT' : 'SCANNED',
     gasGwei, gasCostUsdAssumed: gasUsd, premiumBps: deps.premiumBps,
-    marketsFound: deps.allMarkets.length, marketsUsable: deps.markets.length, brokenPools: sane.broken.length, routesEnumerated: routes.length, routesScreened: screened.length, routesDead: deadRoutes, optimised: candidates.length,
+    marketsFound: deps.allMarkets.length, marketsUsable: deps.markets.length, brokenPools: sane.broken.length, routesEnumerated: routes.length, routesScreened: screened.length, optimised: candidates.length,
     approved: candidates.filter((c) => c.approved).length,
     candidates, indicators, hot: base.slice(0, num(cfg.HOT_CYCLES, 40)).map(CY.keyOf), tookMs: Date.now() - t0,
   });

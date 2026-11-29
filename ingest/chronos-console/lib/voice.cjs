@@ -30,21 +30,32 @@ function backend(get = () => undefined, which = has) {
   return null;
 }
 
-/** speak one line → { done: Promise<'done'|'stopped'|'failed'>, stop() } (text only goes to the local speech engine) */
-function speak(b, text, run = spawn) {
-  let child; let stopped = false;
+/**
+ * speak one line → { done: Promise<'done'|'stopped'|'failed'|'timeout'>, stop() } (text only goes to the local speech
+ * engine). A deadline (about 1 s per 12 characters, at least 20 s, at most 6 min) ends a speech command that never
+ * returns (termux-tts-speak waits forever when the Termux:API app is missing): its whole process group is killed.
+ */
+function speak(b, text, run = spawn, { deadlineMs } = {}) {
+  let child; let stopped = false; let timer = null;
+  const line = String(text).slice(0, 3900);
+  const limit = deadlineMs || Math.min(360000, Math.max(20000, Math.round(line.length / 12) * 1000 + 10000));
+  const killAll = () => { try { process.kill(-child.pid, 'SIGKILL'); } catch (_) { try { child && child.kill('SIGKILL'); } catch (__) { /* gone */ } } };
   const done = new Promise((resolve) => {
-    try { child = run(b.bin, b.args(String(text).slice(0, 3900)), { stdio: 'ignore' }); } catch (_) { return resolve('failed'); }
-    child.on('error', () => resolve('failed'));
-    child.on('exit', (code) => resolve(stopped ? 'stopped' : code === 0 ? 'done' : 'failed'));
+    const end = (r) => { clearTimeout(timer); resolve(r); };
+    try { child = run(b.bin, b.args(line), { stdio: 'ignore', detached: true }); } catch (_) { return resolve('failed'); }
+    timer = setTimeout(() => { killAll(); end('timeout'); }, limit);
+    child.on('error', () => end('failed'));
+    child.on('exit', (code) => end(stopped ? 'stopped' : code === 0 ? 'done' : 'failed'));
   });
-  return { done, stop: () => { stopped = true; try { child && child.kill('SIGTERM'); } catch (_) { /* gone */ } } };
+  return { done, stop: () => { stopped = true; try { process.kill(-child.pid, 'SIGTERM'); } catch (_) { try { child && child.kill('SIGTERM'); } catch (__) { /* gone */ } } } };
 }
 
-/** the voice engines on an Android phone (termux-tts-engines), or null elsewhere */
-function engines(which = has) {
+/** the voice engines on an Android phone (termux-tts-engines, 15 s at most) → Promise<array | null> (null elsewhere) */
+async function engines(which = has, run) {
   if (!which('termux-tts-engines')) return null;
-  try { return JSON.parse(spawnSync('termux-tts-engines', [], { encoding: 'utf8', timeout: 15000 }).stdout || '[]'); } catch (_) { return null; }
+  const r = await (run || require('./notify.cjs').runBounded)('termux-tts-engines', [], { timeoutMs: 15000 });
+  if (r.timedOut || r.code !== 0) return null;
+  try { return JSON.parse(r.stdout || '[]'); } catch (_) { return null; }
 }
 
 module.exports = { backend, speak, engines };

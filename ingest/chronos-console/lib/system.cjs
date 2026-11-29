@@ -3,7 +3,6 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFile } = require('child_process');
 const { ethers } = require('ethers');
 const { parseEnvFile } = require('./config.cjs');
 const { clean, redact } = require('./safety.cjs');
@@ -29,16 +28,21 @@ async function probeNodes(envFile, timeoutMs = 6000) {
   return out;
 }
 
-function pm2List() {
-  return new Promise((resolve) => {
-    execFile('pm2', ['jlist'], { timeout: 5000 }, (err, stdout) => {
-      if (!err) {
-        const i = stdout.indexOf('[');
-        try { return resolve({ source: 'pm2 jlist', apps: JSON.parse(stdout.slice(i)).map((a) => ({ name: clean(a.name), status: clean(a.pm2_env && a.pm2_env.status), restarts: a.pm2_env && a.pm2_env.restart_time, script: a.pm2_env && a.pm2_env.pm_exec_path })) }); } catch (_) { /* fall through */ }
-      }
-      const dump = path.join(os.homedir(), '.pm2', 'dump.pm2');
-      try { return resolve({ source: 'saved list (~/.pm2/dump.pm2; daemon not running)', apps: JSON.parse(fs.readFileSync(dump, 'utf8')).map((a) => ({ name: clean(a.name), status: 'saved', script: a.pm_exec_path })) }); } catch (_) { resolve({ source: 'pm2 not found', apps: [] }); }
-    });
+const PM2_TIMEOUT_MS = 15000; // pm2 jlist on a busy phone can take many seconds
+
+/** PM2's apps: live from pm2 jlist (15 s), else the saved list, saying whether PM2 was slow or not running */
+function pm2List({ run, bin } = {}) {
+  const { onPath, runBounded } = require('./notify.cjs');
+  const exe = bin !== undefined ? bin : onPath('pm2');
+  const saved = (why) => {
+    const dump = path.join(process.env.PM2_HOME || path.join(os.homedir(), '.pm2'), 'dump.pm2');
+    try { return { source: `saved list (${dump}; ${why})`, slow: why.startsWith('slow'), apps: JSON.parse(fs.readFileSync(dump, 'utf8')).map((a) => ({ name: clean(a.name), status: 'saved', script: a.pm_exec_path })) }; } catch (_) { return { source: exe ? `PM2 ${why}` : 'pm2 not found', slow: why.startsWith('slow'), apps: [] }; }
+  };
+  if (!exe) return Promise.resolve(saved('pm2 not found'));
+  return (run || runBounded)(exe, ['jlist'], { timeoutMs: PM2_TIMEOUT_MS, maxOut: 64 * 1024 * 1024 }).then((r) => {
+    if (r.timedOut) return saved(`slow: no answer to pm2 jlist in ${PM2_TIMEOUT_MS / 1000} s (a busy phone), not a stopped daemon`);
+    if (r.code === 0) { try { return { source: 'pm2 jlist', slow: false, apps: JSON.parse(r.stdout.slice(r.stdout.indexOf('['))).map((a) => ({ name: clean(a.name), status: clean(a.pm2_env && a.pm2_env.status), restarts: a.pm2_env && a.pm2_env.restart_time, script: a.pm2_env && a.pm2_env.pm_exec_path })) }; } catch (_) { /* fall through */ } }
+    return saved('daemon not running');
   });
 }
 
@@ -55,7 +59,7 @@ function ecosystemApps(workspace) {
 const CAPABILITIES = [
   { name: 'Opportunity scanner', status: 'LIVE', detail: 'real quotes, all pool pairs, both borrow directions' },
   { name: 'One-block scans + batching', status: 'LIVE', detail: 'every quote in a scan at one block; Multicall3 batches' },
-  { name: '24/7 engine + phone alerts', status: 'LIVE', detail: 'PM2 service, boot start, wake lock, Termux:API / webhook, pinned money status with Scan now / Pause' },
+  { name: '24/7 engine + phone alerts', status: 'LIVE', detail: 'PM2 service, boot start, watchdog job every 15 min, wake lock, Termux:API / webhook (phone calls bounded), pinned money status with Scan now / Pause' },
   { name: 'Realized profit check', status: 'LIVE', detail: 'receipts of your contract only, net of gas paid' },
   { name: 'Autopilot', status: 'LIVE', detail: 'chronos autopilot: every step that does not need you' },
   { name: 'Size optimiser', status: 'LIVE', detail: 'tunes size inside your ladder; never loosens a guardrail' },
@@ -70,4 +74,4 @@ const CAPABILITIES = [
   { name: 'Executor (sends transactions)', status: 'ABSENT', detail: 'deliberately not in this console' },
 ];
 
-module.exports = { probeNodes, pm2List, ecosystemApps, CAPABILITIES, NODE_KEYS };
+module.exports = { PM2_TIMEOUT_MS, probeNodes, pm2List, ecosystemApps, CAPABILITIES, NODE_KEYS };

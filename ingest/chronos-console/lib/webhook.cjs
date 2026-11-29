@@ -5,7 +5,7 @@
 // not sent twice within a minute; to your own project's alerts function (lib/hookurl.cjs) it is device-signed instead; a slow or failing webhook never blocks the engine.
 const crypto = require('crypto');
 const os = require('os');
-const { redact, redactJson } = require('./safety.cjs');
+const { redact } = require('./safety.cjs');
 
 function createWebhook({ url, secret = null, fetchImpl = globalThis.fetch, version = null, host = os.hostname(), now = () => Date.now(), minGapMs = 60000, log = () => {} }) {
   if (!/^https:\/\/\S+$/.test(url || '')) return null;
@@ -14,7 +14,7 @@ function createWebhook({ url, secret = null, fetchImpl = globalThis.fetch, versi
     const key = kind + ':' + JSON.stringify(payload).slice(0, 200);
     const t = now(); if (last.has(key) && t - last.get(key) < minGapMs) return { skipped: 'duplicate' };
     last.set(key, t); if (last.size > 500) last.delete(last.keys().next().value);
-    const body = JSON.stringify({ source: 'chronos', kind, at: new Date(t).toISOString(), host, version, ...redactJson(payload) });
+    const body = JSON.stringify({ source: 'chronos', kind, at: new Date(t).toISOString(), host, version, ...JSON.parse(redact(JSON.stringify(payload))) });
     const own = require('./hookurl.cjs').isOwn(url);
     const headers = { ...(own ? require('./hookurl.cjs').headersFor(url, body) : { 'content-type': 'application/json' }), 'user-agent': 'chronos-webhook' };
     if (secret && !own) { const ts = Math.floor(t / 1000); headers['x-chronos-signature'] = `t=${ts},v1=${crypto.createHmac('sha256', secret).update(`${ts}.${body}`).digest('hex')}`; }

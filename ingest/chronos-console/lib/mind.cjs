@@ -53,7 +53,7 @@ class Mind {
   review(id, { accept, why, final = false }) {
     const c = this.cell(id); if (!c || c.state !== 'submitted') return 'nothing to review';
     if (accept) { const line = `accepted by the VP after ${c.attempts + 1} attempt(s): ${why} · work: ${c.submission.work.slice(0, 160)}`; this.collapse(id, line); return 'accepted'; }
-    c.attempts += 1; c.rejections.push({ at: this.now(), why: String(why).slice(0, 300), submission: c.submission.work }); c.submission = null;
+    c.attempts += 1; c.rejections.push({ at: this.now(), why: String(why).slice(0, 300), work: c.submission.work }); c.submission = null;
     if (final) { this.collapse(id, `rejected by the VP: ${why}`); return 'closed'; }
     if (c.attempts >= c.maxAttempts) { this.collapse(id, `escalated to you after ${c.attempts} rejected attempts; last reason: ${why}`); return 'escalated'; }
     c.state = 'working'; this.observe('rejection', id, `rejected (${c.attempts}/${c.maxAttempts}): ${why}`, 2, { task: id });

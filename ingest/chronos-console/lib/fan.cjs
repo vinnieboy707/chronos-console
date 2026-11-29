@@ -6,7 +6,9 @@
 //     its reset). ethers' own retry (12 tries with growing waits on the SAME node) and its 5-minute timeout are off.
 //   · no plan pacing between scans for nodes whose plan refuses past its limit (free tiers, flat plans): hitting the
 //     limit costs a cool-down, never money. Nodes that can bill per use (dRPC pay-as-you-go, Ankr premium, Chainstack
-//     paid, Alchemy, QuickNode, unknown) stay out unless CHRONOS_BURST_NODES=all, so a burst never runs up a bill.
+//     paid, Alchemy payg/enterprise, QuickNode, unknown) stay out unless CHRONOS_BURST_NODES=all, so a burst never runs
+//     up a bill. Alchemy free joins once you say so (ALCHEMY_PLAN=free): its docs answer 429 over 300 CU/s and 403
+//     "Monthly capacity limit exceeded." once 30M CU are spent, and Free has no per-CU price (docs/PROVIDERS.md).
 //   · the send lane is never in the fan: your first node (ARB_RPC_URL) and Arbitrum's own public endpoint carry the
 //     executor's reads, simulation and the signed trade, so a scan that spends every quota can never block a trade.
 const { ethers } = require('ethers');
@@ -26,7 +28,10 @@ function billsOverage(url, get = () => undefined) {
     case 'drpc': return f.plan === 'free' ? false : true; // pay-as-you-go above free
     case 'ankr': return f.plan === 'premium' ? true : false; // premium is pay-as-you-go credits
     case 'chainstack': return f.plan === 'developer' ? false : true; // paid plans bill extra requests
-    default: return null; // Alchemy, QuickNode, anything else: unknown → treated as billing
+    // Alchemy: free is refused past its allowance (429 / 403 "Monthly capacity limit exceeded."), never billed; Pay As
+    // You Go bills every CU; enterprise is a contract (may bill). ALCHEMY_PLAN unset: unknown (sources in providers.cjs)
+    case 'alchemy': return f.plan === null ? null : f.plan !== 'free';
+    default: return null; // QuickNode, anything else: unknown → treated as billing
   }
 }
 
@@ -40,7 +45,9 @@ function fastProvider(url, { get = () => undefined, timeoutMs = DEFAULT_TIMEOUT_
   return require('./chain.cjs').meter(p, url, get);
 }
 
-const limitMsg = (e) => String((e && (e.shortMessage || e.message)) || e) + ' ' + String((e && e.info && e.info.responseStatus) || '');
+// the error's status and the start of the node's answer: Alchemy's spent month is HTTP 403 whose body says
+// "Monthly capacity limit exceeded." (a bare 403 is a refused key, not a limit)
+const limitMsg = (e) => String((e && (e.shortMessage || e.message)) || e) + ' ' + String((e && e.info && e.info.responseStatus) || '') + ' ' + String((e && e.info && e.info.responseBody) || '').slice(0, 200);
 const retryAfterMs = (e) => { try { const h = e && e.response && e.response.headers; const v = h && (h['retry-after'] || h['Retry-After']); const n = Number(v); return Number.isFinite(n) && n > 0 ? n * 1000 : null; } catch (_) { return null; } };
 
 /**
@@ -102,6 +109,20 @@ class FanProvider extends ethers.JsonRpcProvider {
 }
 
 /**
+ * Nodes kept out of the fan only because their plan is unknown, with the setting that would decide it.
+ * → [{ key, provider, planKey, plans, cmd }] (only providers whose plan Chronos knows how to read)
+ */
+function planHints(entries, get) {
+  const out = [];
+  for (const e of entries.filter((x) => /^https:\/\//.test(x.url))) {
+    const f = PR.profile(e.url, get); const p = PR.P[f.id];
+    if (billsOverage(e.url, get) !== null || !p || !p.planKey) continue;
+    out.push({ key: e.key, provider: f.name, planKey: p.planKey, plans: Object.keys(p.plans), cmd: `chronos set ${p.planKey}` });
+  }
+  return out;
+}
+
+/**
  * Which of your nodes go into the fan, and why the others do not. entries: PR.nodeEntries(get) · sendUrl: the node
  * kept for trades (excluded when at least one other node remains) · mode: CHRONOS_BURST_NODES ('free' | 'all')
  */
@@ -110,7 +131,8 @@ function members(entries, get, sendUrl, mode = 'free') {
   const https = entries.filter((e) => /^https:\/\//.test(e.url));
   for (const e of https) {
     const bills = billsOverage(e.url, get);
-    if (mode !== 'all' && bills !== false) { out.push({ key: e.key, why: bills === null ? 'plan unknown: it may bill per request (CHRONOS_BURST_NODES=all to include it)' : 'its plan bills per request past the allowance (CHRONOS_BURST_NODES=all to include it)' }); continue; }
+    const pk = PR.P[PR.identify(e.url).id] && PR.P[PR.identify(e.url).id].planKey;
+    if (mode !== 'all' && bills !== false) { out.push({ key: e.key, why: bills === null ? `plan unknown: it may bill per request (${pk ? `chronos set ${pk} to say your plan, or ` : ''}CHRONOS_BURST_NODES=all to include it)` : 'its plan bills per request past the allowance (CHRONOS_BURST_NODES=all to include it)' }); continue; }
     inFan.push(e);
   }
   const keep = inFan.filter((e) => e.url !== sendUrl);
@@ -118,4 +140,4 @@ function members(entries, get, sendUrl, mode = 'free') {
   return { members: keep.length ? keep : inFan, out };
 }
 
-module.exports = { FanProvider, fastProvider, billsOverage, members, SEQUENCER_RPC, DEFAULT_TIMEOUT_MS };
+module.exports = { FanProvider, fastProvider, billsOverage, planHints, members, SEQUENCER_RPC, DEFAULT_TIMEOUT_MS };

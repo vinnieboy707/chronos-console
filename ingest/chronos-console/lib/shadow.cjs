@@ -57,7 +57,7 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
     : balancer
     ? [{ name: 'contract borrows from this Balancer vault', ok: !!vault && !!flash && String(vault).toLowerCase() === String(flash.vault).toLowerCase() },
       { name: 'Balancer has the liquidity to lend', ok: !!flash && (flash.available === null || flash.available === undefined || amount <= BigInt(flash.available)) }]
-    : [{ name: 'contract uses this Aave pool', ok: !!pool && !!aave && String(pool).toLowerCase() === String(aave.pool).toLowerCase() },
+    : [{ name: 'contract uses this Aave pool', ok: !!aave && String(pool).toLowerCase() === String(aave.pool).toLowerCase() },
       { name: 'Aave reserve active, not frozen/paused, flash loans on', ok: !!(aave && aave.flashEnabled) },
       { name: 'Aave has the liquidity to lend', ok: !aave || aave.availableLiquidity === null || aave.availableLiquidity === undefined || amount <= BigInt(aave.availableLiquidity) }];
   const checks = [
