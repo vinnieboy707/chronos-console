@@ -13,6 +13,7 @@ const IFACE = new ethers.Interface(JSON.parse(fs.readFileSync(path.join(__dirnam
 // contract v2 (ChronosFlashArbV2): execute(source, asset, amount, minProfit, deadline, legs[dex, target, tokenOut, fee, minOut])
 const IFACE2 = new ethers.Interface(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'contracts', 'v2', 'ChronosFlashArbV2.json'), 'utf8')).abi);
 const ifaceFor = (p) => (p && p.v === 2 ? IFACE2 : IFACE);
+const CURVE_COINS = ['function coins(uint256) view returns (address)'];
 
 function revertData(e) {
   for (const d of [e && e.data, e && e.info && e.info.error && e.info.error.data, e && e.error && e.error.data]) {
@@ -109,6 +110,26 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
       ok: fee === 0 && lookup === 1,
       fix: fix.length ? 'owner: ' + fix.join(' + ') : undefined,
     });
+  }
+  // Curve legs: fee packs the pool's coin indexes as (i << 8) | j. They must name this leg's tokenIn and tokenOut;
+  // otherwise exchange() trades the wrong coins (or the contract reverts PoolNotAllowed).
+  for (let n = 0; n < params.legs.length; n++) {
+    const leg = params.legs[n];
+    if (!v2 || leg.v2dex !== 4) continue;
+    const tokenIn = n ? params.legs[n - 1].tokenOut : params.asset;
+    const i = Number(leg.fee) >> 8, j = Number(leg.fee) & 0xff;
+    let ok = false, fix = null;
+    try {
+      const p = new ethers.Contract(leg.target, CURVE_COINS, provider);
+      const [ci, cj] = await Promise.all([p.coins(i, o), p.coins(j, o)]);
+      ok = i !== j && ci.toLowerCase() === String(tokenIn).toLowerCase() && cj.toLowerCase() === String(leg.tokenOut).toLowerCase();
+      if (!ok) { // find the indexes this pool actually uses, for the exact leg fee
+        const find = async (addr) => { for (let k = 0; k < 8; k++) { try { if ((await p.coins(k, o)).toLowerCase() === String(addr).toLowerCase()) return k; } catch (_) { return null; } } return null; };
+        const [a, b] = await Promise.all([find(tokenIn), find(leg.tokenOut)]);
+        fix = a !== null && b !== null ? `leg fee = ${(a << 8) | b} (coin index ${a} -> ${b})` : "rebuild the Curve leg with this pool's coin indexes";
+      }
+    } catch (_) { fix = "rebuild the Curve leg with this pool's coin indexes"; }
+    checks.push({ name: `Curve leg ${n + 1} fee indexes point at tokenIn and tokenOut`, ok, fix: fix || undefined });
   }
   return { ok: checks.every((x) => x.ok), checks, block: Number(block.number), timestamp: Number(block.timestamp) };
 }

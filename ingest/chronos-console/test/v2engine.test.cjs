@@ -158,6 +158,23 @@ test('shadow preflight reads Curve pool allowlists instead of a factory, and nam
   assert.strictEqual(check.ok, false); assert.match(check.fix, new RegExp(`setCurvePool\\(${w.curve}, true\\)`, 'i'));
 });
 
+test('shadow preflight: a Curve leg with swapped coin indexes fails with the exact leg fee', async () => {
+  const w = await world();
+  await w.arb.setCurvePool(w.curve, true);
+  const info = await CI.read(w.provider, w.arbA, [w.factories[0]], 'latest', [w.curve]);
+  const curveM = { venueId: 'curve', kind: 'curve', address: w.curve, coins: [w.U, w.Wt], fee: 0, router: null, routerUsable: false };
+  const amount = M(1000), mid = W(1) / 2n, out = pairOut(mid);
+  const nowSec = (await w.provider.getBlock('latest')).timestamp;
+  const params = E.buildRunParams({ asset: w.U, amount, cand: { contractProfit: out - amount, premium: 0n, outs: [mid, out] }, route: { markets: [curveM, w.mk.pool], path: [w.U, w.Wt, w.U] }, cfg: CFG, assetPrice8: 100000000n, decimals: 6, nowSec, contract: info, source: 1 });
+  assert.strictEqual(params.legs[0].fee, 1, 'USDC is coin 0, WETH coin 1: (0 << 8) | 1');
+  const flash = { vault: w.vault, available: String(M(10_000_000)) };
+  const swapped = { ...params, legs: params.legs.map((l, i) => (i === 0 ? { ...l, fee: (1 << 8) | 0 } : l)) };
+  const pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: swapped, aave: null, flash });
+  const check = pf.checks.find((c) => c.name === 'Curve leg 1 fee indexes point at tokenIn and tokenOut');
+  assert.strictEqual(check.ok, false);
+  assert.strictEqual(check.fix, 'leg fee = 1 (coin index 0 -> 1)');
+});
+
 test('deploy artifact for v2: the exact bytecode these tests and the real-protocol probe run, hash-checked', () => {
   const D = require('../lib/deploy.cjs'); const crypto = require('crypto');
   const art = D.loadArtifact(D.ARTIFACT_V2);
