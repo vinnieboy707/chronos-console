@@ -9,6 +9,9 @@
 // Exit 1 when a test can never fail or a file is not run. Read-only: writes nothing.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const req = createRequire(import.meta.url);
 
 const root = process.argv[2] || path.join(process.cwd(), 'ingest', 'chronos-console');
 const tdir = path.join(root, 'test');
@@ -38,12 +41,23 @@ function testsOf(src) {
   return out;
 }
 
-const runList = (file) => {
-  const s = fs.readFileSync(path.join(root, file), 'utf8');
-  return new Set([...s.matchAll(/test\/([a-z0-9-]+\.test\.cjs)/g)].map((x) => x[1]));
-};
-const inChronos = runList('bin/chronos.cjs');
-const inNpm = new Set([...JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts.test.matchAll(/test\/([a-z0-9-]+\.test\.cjs)/g)].map((x) => x[1]));
+// The one run list is test/manifest.cjs (shared by `chronos test` and `npm test`); the bin/package literals are
+// only a fallback for a tree that predates it, and their absence is itself a problem.
+const wiring = [];
+const manifestFile = path.join(tdir, 'manifest.cjs');
+let listed = null;
+if (fs.existsSync(manifestFile)) {
+  try { listed = req(path.resolve(manifestFile)).files; } catch (e) { wiring.push(`test/manifest.cjs does not load: ${e.message}`); }
+}
+const binSrc = fs.readFileSync(path.join(root, 'bin', 'chronos.cjs'), 'utf8');
+const pkgSrc = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts.test;
+if (Array.isArray(listed)) {
+  if (!/test\/manifest\.cjs/.test(binSrc)) wiring.push('chronos test no longer reads test/manifest.cjs');
+  if (!/chronos\.cjs test/.test(pkgSrc)) wiring.push('npm test no longer runs the whole suite');
+}
+const fromLiterals = (s) => new Set([...s.matchAll(/test\/([a-z0-9-]+\.test\.cjs)/g)].map((x) => x[1]));
+const inChronos = Array.isArray(listed) ? new Set(listed.map((f) => f.replace(/^test\//, ''))) : fromLiterals(binSrc);
+const inNpm = Array.isArray(listed) ? inChronos : fromLiterals(pkgSrc);
 
 // Local helpers that assert (e.g. `const throwsWith = (fn, re) => assert.throws(...)`) are real assertions:
 // a test that only calls one must not be reported as assertion-free.
@@ -88,7 +102,8 @@ for (const f of files) {
   }
 }
 
-const bad = zeroAssert.length + vacuous.length + dupes.length + orphans.length;
+const bad = zeroAssert.length + vacuous.length + dupes.length + orphans.length + wiring.length;
+if (wiring.length) { console.log(`\nWIRING (${wiring.length}) — the one run list is not actually used:`); for (const w of wiring) console.log(`  ${w}`); }
 console.log(`test validity — ${files.length} files · ${tests} tests · ${asserts} assertions · ${skips.length} env-gated skips`);
 console.log(`run lists — chronos test: ${inChronos.size} files · npm test: ${inNpm.size} files`);
 if (orphans.length) { console.log(`\nORPHANS (${orphans.length}) — on disk but not run:`); for (const o of orphans) console.log(`  ${o.file}  ✗ not in ${o.missingFrom}`); }
