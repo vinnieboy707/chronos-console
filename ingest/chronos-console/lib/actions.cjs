@@ -24,7 +24,7 @@ const SUSPECT = ['master-arbitrage-engine.js', 'execute_gasless_flash_arb.py'];
 function findSuspects(workspace) {
   const out = [];
   const walk = (d, depth) => { if (depth > 3) return; let es = []; try { es = fs.readdirSync(d, { withFileTypes: true }); } catch (_) { return; }
-    for (const e of es) { if (['node_modules', '.git', '_quarantine', 'chronos-console'].includes(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p, depth + 1); else if (SUSPECT.includes(e.name)) out.push(path.relative(workspace, p)); } }
+    for (const e of es) { if (['node_modules', '.git', '_quarantine', 'chronos-console'].includes(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p, depth + 1); else if (SUSPECT.includes(e.name)) out.push(path.relative(workspace, p)); } };
   walk(workspace, 0); return out;
 }
 

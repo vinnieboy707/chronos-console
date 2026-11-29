@@ -7,9 +7,9 @@ const { clean, redact } = require('./safety.cjs');
 
 function parseRegistry(src) {
   // "x", 'x' or `x`; quoted or bare keys; the pool address may be named address, pool or poolAddress
-  const get = (b, ...ks) => { for (const k of ks) { const m = b.match(new RegExp('[\"\']?' + k + '[\"\']?\\s*:\\s*([\"\'`])([^\"\'`]+)\\1')); if (m) return m[2].trim(); } return null; };
-  return src.split('{').slice(1).map((b) => b.split('}')[0]).filter((b) => /exchange[\"']?\s*:/.test(b)).map((b) => ({
-    exchange: clean(get(b, 'exchange'), 24), pair: clean(get(b, 'pair'), 24), address: get(b, 'address', 'poolAddress', 'pool') || ((b.match(/[\"']?(?:address|poolAddress|pool)[\"']?\s*:\s*([A-Za-z_$][\w$.]*)/) || [])[1] || null), token0: get(b, 'token0'), token1: get(b, 'token1'),
+  const get = (b, ...ks) => { for (const k of ks) { const m = b.match(new RegExp('["\']?' + k + '["\']?\\s*:\\s*(["\'`])([^"\'`]+)\\1')); if (m) return m[2].trim(); } return null; };
+  return src.split('{').slice(1).map((b) => b.split('}')[0]).filter((b) => /exchange["']?\s*:/.test(b)).map((b) => ({
+    exchange: clean(get(b, 'exchange'), 24), pair: clean(get(b, 'pair'), 24), address: get(b, 'address', 'poolAddress', 'pool') || ((b.match(/["']?(?:address|poolAddress|pool)["']?\s*:\s*([A-Za-z_$][\w$.]*)/) || [])[1] || null), token0: get(b, 'token0'), token1: get(b, 'token1'),
     fee: Number((b.match(/feeTier\s*:\s*(\d+)/) || [])[1]),
   }));
 }
