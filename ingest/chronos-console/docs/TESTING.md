@@ -26,7 +26,7 @@ Version **2.9.21**.
 ## Suite
 
 <!-- GENERATED:tests -->
-**359 tests in 69 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**361 tests in 69 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Version **2.9.21**.
 | `test/watchdog.test.cjs` | 4 |  |
 | `test/walletbridge.test.cjs` | 4 | MetaMask signing (lib/walletbridge.cjs): the real page, driven in a real browser (Chromium) where available, with a |
 | `test/releasegate.test.cjs` | 1 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
-| `test/cycles.test.cjs` | 24 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
+| `test/cycles.test.cjs` | 25 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
 | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
 | `test/research.test.cjs` | 4 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
 | `test/docs.test.cjs` | 3 | Documentation matches the code: every generated section is current, every module says what it is for, the changelog |
@@ -97,7 +97,7 @@ Version **2.9.21**.
 | `test/setup.test.cjs` | 6 | chronos setup and chronos set: key import, validation, hidden secret entry, and safe .env edits. |
 | `test/engine-service.test.cjs` | 4 | The 24/7 engine end to end, against a local test chain (synthetic data, test only): |
 | `test/autopilot.test.cjs` | 1 | Autopilot end to end in a fake phone home (synthetic test data only): keys pulled from "Drive" (fake rclone), |
-| `test/strict.test.cjs` | 8 | Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed. |
+| `test/strict.test.cjs` | 9 | Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed. |
 | `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |
 <!-- /GENERATED:tests -->
 

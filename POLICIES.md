@@ -1,0 +1,231 @@
+# POLICIES.md — Chronos 2.9.21: every rule, its knob, its enforcer, its proof
+
+**Authority:** the owner. **Enforcer of record:** this file plus the code it names.
+**Precedence:** this file > `tooling/org/POLICY-MATRIX.md` (same rules, longer prose) > role briefs > convenience.
+A claim without command output is not a fact. A rule with no enforcer is a wish; both are refused here.
+
+**Guidance sources merged into this file (2026-11-29):** the owner's Google Docs — *Chronos Daily Reports*
+(2026-11-28), *Chronos OS Ultimate Exhaustive Whitepaper V2*, *Chronos OS v12.0 Upgrades & Expansions Ledger* —
+plus the repo's `tooling/org/POLICY-MATRIX.md`, `lib/policies.cjs`, `lib/config.cjs`, `lib/execpolicy.cjs`,
+`server/functions/*`, and the honeycomb wave briefed at `tooling/org/queue/2026-11-29T23-26-10-567Z-*.md`.
+
+> Note on the Google docs: the Whitepaper and v12.0 Ledger describe an *earlier, different* product (Python/PM2,
+> Plaid/Experian IP-collateral brokerage, Solana/Aerodrome legs). Those components are **not** in this repository and
+> are **not** authorised here. Their operational invariants that *do* apply — fail-closed on missing settings, 30% tax
+> reserve segregation, simulate-before-sign, $200–$250 sizing with a $0.35 net hurdle, 0600 secret files, single
+> signing authority — are carried below as enforced rules. Anything else in those docs is out of scope.
+
+---
+
+## 1. Non-negotiables (P0 class — a breach stops the release, not just the trade)
+
+| # | Rule | Enforced by | Prove it |
+|---|---|---|---|
+| N1 | **Zero mock data.** Every figure comes from the chain. A failed quote is dropped, never guessed. | `lib/scan.cjs`, `lib/batch.cjs`, `lib/chain.cjs` (fail-closed quoters return `null`, never `0n`) | `chronos test` (chain/batch/cycles) |
+| N2 | **Fail-closed settings.** Missing or non-numeric money settings refuse to start. No hidden defaults for money. | `lib/config.cjs` (11 required numbers + size ladder) | `chronos doctor` |
+| N3 | **One signing authority.** Only the GCP KMS key signs. No raw private key in `.env`, code, logs, argv or chat. | `lib/kms.cjs` (`protectionLevel === 'HSM'`), `lib/strict.cjs` `assertNoRawKeys` | `chronos test` (strict/execution), `chronos doctor` |
+| N4 | **Secrets shield.** `.env` is 0600 and owner-only; secrets are never printed, echoed or written to a report. | `lib/policies.cjs` (S0), `lib/safety.cjs` `redact`/`redactJson` | `chronos doctor` S0 row; `ls -l .env` |
+| N5 | **Code integrity.** Console code must match `SEAL.json`; edits, extra files or missing files block start-up. | `lib/integrity.cjs` | `chronos verify` |
+| N6 | **Shadow by default.** `CHRONOS_MODE=shadow` never sends; `auto` sends only after every promotion rule is met and each send is re-simulated against the floor. | `lib/mode.cjs`, `lib/execpolicy.cjs`, `lib/executor.cjs` | `chronos doctor` LIVE row |
+| N7 | **No custody, no auto-rotation.** No code path moves funds to a new token or wallet; treasury is manual and owner-approved. | absence of code path; `lib/payout.cjs` requires on-chain owner match | `chronos payout` plan (`--plan` sends nothing) |
+| N8 | **Owner-only signatures.** Three on-chain allowlist calls belong to the owner alone; the console may only name them. | `lib/allowwatch.cjs`, `chronos watch-allow` | `chronos watch-allow` (exit 1 until signed) |
+
+---
+
+## 2. Operational policies (P1 class — enforced in code, proven in tests)
+
+| ID | Rule | Knob(s) | Enforcer | Proof |
+|---|---|---|---|---|
+| G1 | Missing/invalid settings stop the system (superset of N2) | required numbers | `lib/config.cjs` | `chronos doctor` |
+| T1 | 30% of verified gross profit → tax reserve vault, before retained profit | `POLICY_T1_TAX_BPS=3000`, `TAX_RESERVE_VAULT` | `lib/payout.cjs`, `lib/realized.cjs` | `chronos payout --plan` |
+| INT | Seal match before start-up | `SEAL.json` | `lib/integrity.cjs` | `chronos verify` |
+| S0 | `.env` mode 0600 | file mode | `lib/policies.cjs` | `chronos doctor` |
+| GAS | No trade above the gas ceiling | `GAS_CEILING_GWEI` | `lib/policies.cjs`, `lib/gas.cjs` | `chronos scan` header |
+| PROFIT | Net after flash premium + gas must clear the floor; floor is `max(MIN_NET_PROFIT_USD, FLOOR_GAS_MULT × route gas)` | `MIN_NET_PROFIT_USD`, `FLOOR_GAS_MULT` | `lib/engine.cjs` decide | rejected-route reasons in `chronos scan` |
+| SLIP | Per-leg price impact cap | `MAX_SLIPPAGE_BPS` | `lib/engine.cjs` | rejected-route reasons |
+| DD | Daily drawdown cap; a breach switches live back to shadow for the day | `MAX_DAILY_DRAWDOWN_USD` | `lib/mode.cjs` | `chronos doctor` DD row |
+| LIVE | Mode switch and promotion rules | `CHRONOS_MODE`, `PROMOTE_*` | `lib/mode.cjs` | `chronos doctor` |
+| F1–F5 | Foresight: 10 steps, truth-first, easiest path, pre-resolve, fastest-safe | `CHRONOS_FORESIGHT_STEPS`, `CHRONOS_TRUTH_STRICT`, `CHRONOS_EASE_ONE_CMD`, `CHRONOS_PREFLIGHT` | `lib/foresight.cjs` | `chronos doctor` F-rows |
+| F6 | Connection sweep: one live read-only probe per connection, names only | — | `lib/foresight.cjs` `probeConnections()` | `chronos connections` |
+| F7 | Delegation: a multi-action ask routes to the honeycomb, one cell per mandate | — | `tooling/org/org.json` rule 5, `org.mjs dispatch-all` | briefs in `tooling/org/queue/` |
+| RATE | Compress + batch + offset every provider; a 429 cools that host only | `CHRONOS_API_*` | `lib/apipace.cjs`, `lib/batch.cjs`, `lib/nodepool.cjs` | `test/apipace.test.cjs` |
+| PROV | Venue/contract provenance: on-chain factory check; quote-only venues are never approved | `venues.json`, `v2Fees` | `lib/chain.cjs`, `ChronosFlashArbV2.sol` | `chronos scan` venue report |
+| BENCH | A pool with a price but no depth is benched for 6 h and never quoted while benched | `DEPTH_MIN_FILL`, `DEPTH_BENCH_HOURS`, `DEAD_LOSS_PCT` | `lib/scan.cjs` | `test/cycles.test.cjs` (screen + probe + restart) |
+| TEST | Every test can fail; the mutation harness exits non-zero on a survivor | 281 planted bugs | `test/mutate.cjs`, `test/strict.test.cjs`, `test/manifest.cjs` | `node test/mutate.cjs "$PWD"` |
+| API | Every served function is called, every called function is served; no orphan endpoint | 6 functions | `server/functions/*`, `lib/hookurl.cjs` | API audit (§5) |
+| ENV | Every env name the code reads is documented and reachable; secrets never in argv | 51 names | `lib/config.cjs`, `lib/catalog.cjs` | `node tooling/lib/check-env.mjs` |
+| HOOK | Outbound: HTTPS only, HMAC-SHA256 over `ts.body`, 8 s timeout, 1 min dedupe, redacted payload. Inbound: Ed25519 device signature over `ts.raw`, 60 s window, body cap, approved-device lookup | `CHRONOS_ALERT_WEBHOOK_URL`, `CHRONOS_ALERT_WEBHOOK_SECRET` | `lib/webhook.cjs`, `lib/hookurl.cjs`, `server/functions/*/auth.ts` | `test/` webhook + alerts suites |
+
+---
+
+## 3. Parameters
+
+### 3.1 Money — required, no defaults (`lib/config.cjs`)
+`MIN_NET_PROFIT_USD` · `MAX_SLIPPAGE_BPS` · `GAS_CEILING_GWEI` · `GAS_UNITS_ASSUMED` · `SCREEN_SIZE_USD` ·
+`SCAN_TOPK` · `OPT_REFINE_ITERS` · `MIN_PROFIT_CAPTURE_BPS` · `SLIPPAGE_PROBE_USD` · `DEADLINE_SECONDS` ·
+`SIZE_LADDER_USD` (list). Missing or non-numeric ⇒ refuse to start. **Current owner gap: `MAX_DAILY_DRAWDOWN_USD`
+is unset (`DD MISSING`); catalog suggests 25.**
+
+### 3.2 Execution bounds (`lib/execpolicy.cjs` — out-of-range falls back and reports)
+| Key | Default | Bounds |
+|---|---|---|
+| `CHRONOS_MODE` | `auto` | `auto` \| `shadow` |
+| `EXEC_TIP_SHARE_BPS` | 5000 | 0–9000 |
+| `EXEC_MAX_GAS_UNITS` | 1,500,000 | 200,000–5,000,000 |
+| `MAX_DAILY_GAS_USD` | 5 | 0.1–1000 |
+| `MAX_CONSECUTIVE_REVERTS` | 3 | 1–20 |
+| `EXEC_MIN_GAS_ETH` | 0.002 | 0.0001–1 |
+| `EXEC_ROUTE_COOLDOWN_SEC` | 30 | 0–3600 |
+| `PROMOTE_MIN_WINS` | 5 | 1–1000 |
+| `PROMOTE_MIN_WIN_RATE_BPS` | 6000 | 1000–10000 |
+| `GUARD_MIN_SENDS` | 5 | 1–100 |
+| `EXEC_SHADOW_TOPK` | 3 | 1–20 |
+
+### 3.3 Spend (`lib/spend.cjs`)
+`CHRONOS_DAILY_SPEND_CAP_USD` 5 · `CHRONOS_AI_CALL_USD` 0.02 · `POLICY_T1_TAX_BPS` **must be 3000**.
+
+### 3.4 Scanning / bench (defaults in `lib/scan.cjs`)
+`DEPTH_MIN_USD` = `max(1000, 5 × min(SIZE_LADDER_USD))` · `DEPTH_MIN_FILL` 0.5 · `DEPTH_BENCH_HOURS` 6 ·
+`DEAD_LOSS_PCT` 5 · `SCAN_MAX_POOL_DEVIATION_BPS` 2000 · `SCAN_PER_PAIR` 2 · `SCAN_MAX_CYCLES` 5000 ·
+`SCAN_CONCURRENCY` 6 · `SCAN_PARALLEL` 64 · `QUOTE_BATCH` 100 · `QUOTE_BATCH_MAX` 500 · `MARKET_CACHE_MIN` 360.
+
+### 3.5 Pacer (`lib/apipace.cjs`)
+`CHRONOS_API_JITTER_MS` 75 · `CHRONOS_API_GAP_MULT` 1 · per-host gaps: alchemy.com 250 ms · api.etherscan.io 350 ms ·
+blockscout 220 ms · openrouter.ai 1000 ms · supabase.co 120 ms · default 120 ms.
+
+### 3.6 Foresight (`lib/foresight.cjs`)
+`CHRONOS_FORESIGHT_STEPS` 10 (fixed) · `CHRONOS_TRUTH_STRICT` on · `CHRONOS_EASE_ONE_CMD` on · `CHRONOS_PREFLIGHT` on.
+
+### 3.7 Webhook (`lib/webhook.cjs`)
+HTTPS only · HMAC-SHA256 over `${unixSeconds}.${body}` · header `x-chronos-signature: t=<s>,v1=<hex>` · duplicate
+suppression 60 s (last 500 keys) · abort at 8 s · payload passed through `redactJson` · device-signed (no shared
+secret) when the URL is this project's own function. **Gap (documented, not silently accepted):** inbound handlers are
+**reporting-only** (they write `reports` rows). There is no durable event-id idempotency, so a replayed delivery can
+duplicate a report row. Keep these endpoints non-financial until an event-id unique index lands.
+
+---
+
+## 4. API contract
+
+Base: `${SUPABASE_URL}/functions/v1/<name>`. Every function must be reachable from code or documented as owner-only.
+All six authenticate with an **Ed25519 device signature** (`x-device-pub`, `x-chronos-ts`, `x-chronos-sig` over
+`${ts}.${body}`, 60 s window, approved device required) — never a shared secret, never the anon key.
+
+| Function | Method | Auth | Body cap | Purpose | Called from |
+|---|---|---|---|---|---|
+| `alerts` | POST | device | 20 KB | keep escalations / critical / profit / mirror-win alerts; others answered `{kept:false}` | `lib/hookurl.cjs` (default `CHRONOS_ALERT_WEBHOOK_URL`) |
+| `ingest` | POST | device | 1 MB | sync engine tables (`reports`, `executions`, `heartbeats`, …) | `lib/sync.cjs` |
+| `insights` | POST | device | 1 MB | VP insights / road-to-mainnet evidence | `lib/sync.cjs` |
+| `decisions` | POST | device | 1 MB | VP decisions and agent activity | `lib/sync.cjs` |
+| `release` | GET/POST | GET public artifact; POST device | 1 MB | release channel + device enrolment, Ed25519 verify | `lib/device.cjs`, `chronos publish` |
+| `vault` | POST | device | 2 KB | owner-only: store `resend_api_key` / `alert_email` into Supabase Vault (shape-checked, never returned) | owner tooling (no engine caller — intentional) |
+
+Rules: `verify_jwt = false` on these functions (the device signature is the credential); `SUPABASE_SERVICE_ROLE_KEY`
+is used **server-side only** in `auth.ts`/`service()`/`db()` and must never reach a browser bundle or a log line; a
+new function ships only with an entry in this table, a caller and a test.
+
+---
+
+## 5. Environment contract (names only — never values)
+
+Code reads **51** names. Grouped:
+
+- **Mode / safety:** `CHRONOS_MODE`, `POLICY_P0_NO_MOCK`, `POLICY_G1_FAIL_CLOSED`, `POLICY_T1_TAX_BPS`,
+  `MAX_DAILY_DRAWDOWN_USD`, `CHRONOS_FORESIGHT_STEPS`, `CHRONOS_TRUTH_STRICT`, `CHRONOS_EASE_ONE_CMD`,
+  `CHRONOS_PREFLIGHT`, `CHRONOS_DATA_DIR`, `CHRONOS_VENUES_FILE`.
+- **Chain / quotes:** `ARB_RPC_URL`, `ARB_RPC_URL_2`, `ARBITRUM_WSS_URL`, `CHRONOS_DISCOVER_TOKENS`.
+- **Trading:** the money + execution keys in §3.1–3.3.
+- **Pacing / AI:** `CHRONOS_API_JITTER_MS`, `CHRONOS_API_GAP_MULT`, `CHRONOS_DAILY_SPEND_CAP_USD`,
+  `CHRONOS_AI_CALL_USD`, `OPENROUTER_API_KEY`, `CHRONOS_AGENT_MODEL`, `ANTHROPIC_API_KEY`.
+- **Cloud / sync:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CHRONOS_ALERT_WEBHOOK_URL`,
+  `CHRONOS_ALERT_WEBHOOK_SECRET`, `CHRONOS_WEBHOOK_URL`, `CHRONOS_SYNC_*`.
+- **Release / device:** `CHRONOS_RELEASE_BASE`, `CHRONOS_DEVICE_KEY`, `CHRONOS_RELEASE_*`.
+- **Tooling-only:** `OUT_JSON`, `OUT_MD` (`tooling/lib/apex-compliance.mjs`), `GITHUB_TOKEN`, `GDRIVE_*`.
+
+Rules: `SUPABASE_SERVICE_ROLE_KEY` bypasses RLS ⇒ server-side only (Supabase's own guidance); `SUPABASE_ANON_KEY`
+is safe for browser use **only** with RLS on, and no browser bundle in this repo reads it; `*_WALLET_PRIVATE_KEY`
+must never appear in the environment (the test harness deletes it defensively) — three such Secrets still exist in the
+owner's shell and must be deleted and rotated if they ever left the keystore.
+
+---
+
+## 6. TypeScript / Deno rules (`server/functions`, `tooling/api`)
+
+1. Every function module default-exports nothing but `Deno.serve(handler)`; shared helpers live in that function's
+   `auth.ts` (`authentic`, `out`, `service`), never copy-pasted.
+2. Request bodies are `unknown` until validated. `any` is allowed only at the parse boundary and must be narrowed
+   before use (`decisions/index.ts`, `alerts/index.ts`).
+3. `Record<string, RegExp>` (or an explicit shape check) guards any accepted key set — see `vault/index.ts` `SHAPES`.
+4. Responses use the shared `out(status, body)` with an explicit status; never a bare `new Response`.
+5. Imports pin versions (`npm:@supabase/supabase-js@2.45.4`), no floating `latest`.
+6. **Verification limitation, stated honestly:** this cloud shell has no `deno` and no `tsc`, so `deno check` cannot
+   be run here. Types are validated structurally (import resolution, `Deno.serve` presence, env names, shared helper
+   use) by the API audit; a real type check must run where Deno is installed (`deno check server/functions/*/index.ts`).
+
+---
+
+## 7. The 100% enforcement loop (how "always" is made mechanical)
+
+```
+write  →  node bin/chronos.cjs test            # one run list: test/manifest.cjs (every file on disk)
+       →  node test/mutate.cjs "$PWD"          # all 281 planted bugs; exits 1 on ANY survivor or missing anchor
+       →  node tooling/lib/test-validity.mjs ingest/chronos-console   # every test has a real assertion
+       →  node bin/chronos.cjs docs --check    # docs match the code
+       →  node bin/chronos.cjs release-check   # 10-step gate
+       →  node bin/chronos.cjs seal --yes && node bin/chronos.cjs verify
+```
+
+Rules that make the loop real:
+- **One run list.** `test/manifest.cjs` feeds `chronos test` and `npm test`; a file on disk not in the list, or listed
+  twice, fails `test/strict.test.cjs`. (This closed a hole where 49 of 69 files never ran.)
+- **The harness cannot lie.** It restores file modes, runs on a sealed 0444 tree, strips node's `NODE_TEST_CONTEXT`
+  (which made a failing nested `node --test` exit 0), and exits non-zero on a survivor or a missing anchor.
+- **Four files are meta-tests** (`wiring`, `releasegate`, `session`, `envkeys`) and cannot be killed by a source
+  mutation; they are accepted only because each has been observed failing for a real defect.
+- **Honeycomb first** for any task with more than one action; single-file work goes direct.
+- **A version ships only with a profit-path note** (a version number with no measured profit path is not a release).
+
+---
+
+## 8. Profitability rules (measured, never assumed)
+
+- A route counts only when **net after flash premium and gas** clears `max(MIN_NET_PROFIT_USD, FLOOR_GAS_MULT × gas)`.
+  Gross is reported alongside net; a negative gross is never described as an opportunity.
+- A quote of `0` is a failed quote, not a 100% edge: Curve/Ramses/RPC failures return `null` and the route is dropped.
+- A venue is executable only when the deployed contract accepts the exact call (`legMode`), not when a router exists.
+  Three owner signatures currently gate Camelot/Dromos: `setFactory(0x6EcCab422D763aC031210895C81787E87B43A652, true, 31)`,
+  `setFactory(0x88a60ee77392577c355C0acb2A8d476D5a4EC03a, true, 0)`, `setV3Lookup(0x88a60ee77392577c355C0acb2A8d476D5a4EC03a, 1)`.
+- Pools with a price and no depth are benched (6 h) and never quoted while benched; the bench survives a restart.
+- Live sends are re-simulated against the floor immediately before signing; a revert or a gas estimate above
+  `EXEC_MAX_GAS_UNITS` drops the trade (gas-burn elimination), and `MAX_DAILY_GAS_USD` caps the day.
+
+---
+
+## 9. Modern practices adopted (researched 2026-11-29)
+
+Sources: OWASP Webhook Security Cheat Sheet; Deno "Verifying webhook signatures"; Supabase "Securing Edge Functions"
+and "Environment variables"; Svix webhook-security checklist.
+
+| Practice | Where it is now |
+|---|---|
+| Verify the signature over the **raw bytes** before parsing | `auth.ts` reads `req.text()` then verifies `${ts}.${raw}` |
+| Sign a **timestamp** and reject outside a window (replay defence) | 60 s window, `authentic()` |
+| **Timing-safe** comparison for HMAC | `tooling/lib/webhooks.mjs` `timingSafeEqual` |
+| Cap body size, reject early (413) | `authentic(req, maxBody)` |
+| Service-role key server-side only; anon key only with RLS | `service()` in `auth.ts`; no anon key in any bundle |
+| `verify_jwt = false` only when the function authenticates itself | all six (device signature) |
+| One secret per webhook, rotated without downtime | `CHRONOS_ALERT_WEBHOOK_SECRET` (HMAC) + device key (own hook) |
+| Deduplicate by **event id** | **missing** — inbound endpoints are reporting-only until it lands (§3.7) |
+| Pin dependency versions | `npm:@supabase/supabase-js@2.45.4` |
+| Idempotent, non-financial webhook handlers | `alerts` answers `{kept:false}` for everything it does not need |
+
+---
+
+## 10. Open owner actions (blocking, in priority order)
+
+1. Sign the three allowlist calls above; then `chronos watch-allow` must exit 0.
+2. `chronos set MAX_DAILY_DRAWDOWN_USD` (25 suggested) — DD is currently `MISSING`.
+3. Raise the Alchemy plan or add `ARB_RPC_URL_2` (probe answered nothing in 8 s; public RPC fine).
+4. Delete the three `*_WALLET_PRIVATE_KEY` Secrets; rotate those wallets if the keys ever left the keystore.
+5. Nothing is pushed. `shared-chronos-2.9.21` is a local fast-forward; a GitHub merge needs the owner's YES and the
+   exact target branch.

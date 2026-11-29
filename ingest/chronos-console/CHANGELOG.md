@@ -79,14 +79,30 @@ the scanner down mid-session, and a venue that never loads is a route the scanne
 
 Every test can now fail. The suite had two run lists — `chronos test` ran 69 files, `npm test` ran 20 — so 49 test files
 never ran in the default workflow; both read one list now (`test/manifest.cjs`), and a strict test fails if a file on disk
-is missing from it or listed twice. The mutation harness was run for one real bug per test file: 64 of 65 were caught,
-and the survivors were real holes, now closed. The Curve quoter branch had no test at all: a bad coin index, a reverted
+is missing from it or listed twice. All 281 planted bugs have since been run against the whole suite and every one is
+killed; the three survivors of the first sample were real holes, and they are closed. The Curve quoter branch had no test at all: a bad coin index, a reverted
 `get_dy` or a batcher that threw could return `0` instead of `null`, and downstream `0` reads as a ~100% edge. The
 ApiPacer gap mutant survived only because its anchor mutated dead code (the gap is set inside `pace()`), and Autopilot
 reported a mismatched registry pool as `ok` because the fixture's mismatch was never asserted. `tooling/lib/test-validity.mjs`
 is the permanent check: every test has a real assertion, no duplicate names, no test file outside the run list. Profit
 path: a quoter that answers zero is a fake edge, and a suite that silently runs two thirds of its files is a green light
 that means nothing.
+
+Three defects in the verification instrument itself are closed, found by running all 281 planted bugs instead of one per
+file. The harness exited 0 with survivors, so a run that proved nothing looked green; it crashed with `EACCES` on every
+file `chronos seal` had made read-only (`lib/integrity.cjs` chmods code to 0444), so it could not run on the tree you
+ship; and a nested `node --test` inherited node's own test-context marker, under which a failing test exits 0 — turning
+a real kill into a survivor. The harness now borrows the file mode and puts it back, strips that variable for the mutant run, and
+exits 1 on any survivor or missing anchor (the release gate's `planted-bugs` step still reads it with `MUTANT_CHECK=1`).
+The full run also found three survivors the per-file sample had missed, all pre-existing: the production `map(redact)` on
+the engine log tail (a node URL with its key would reach the AI provider), a benched pool that was still routed, and the
+depth probe's bench write. `agents.test.cjs` and `cycles.test.cjs` now assert all three; `strict.test.cjs` reproduces both
+harness defects on a throwaway copy (a blind test must report SURVIVED and exit non-zero, and the same mutant must be
+killed on a 0444 file with the mode restored). One mutant (`an account switch mid-run is ignored`) is killed but leaves
+the walletbridge suite hanging until the 10-minute per-test timeout: recorded, not hidden — that suite should fail fast.
+Profit path: a gate that passes with survivors can green-light a change nothing tests, and a leaked node URL is a paid
+key in someone else's log. `POLICIES.md` at the project root is now the one enforcement file: every policy, knob, API
+route, env name, webhook contract and proof command, with the owner actions that are still open.
 
 F6 deduplicated against realcheck: alchemy/etherscan/1inch/anthropic/openrouter probes now call the catalog
 `SECRETS` tests — the exact functions `chronos set` uses to accept a key and verify-real `data-apis`/`ai-agent`

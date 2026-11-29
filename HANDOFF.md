@@ -437,3 +437,29 @@ nothing to add, just do not set them to off.
 - Nothing pushed. Branches present locally: `freebuff-base`, `freebuff/281f190f48e7d73b101bc47c`,
   `shared-chronos-2.9.21`, current `freebuff/eecd6abad102a9b3bac8e85d`; remote `upstream` exists but there is no `main`
   ref here, so a GitHub merge/push needs the owner's go-ahead and the exact target branch.
+
+## Policy-enforcement wave 2026-11-29 (honeycomb, all 281 mutants, root POLICIES.md)
+
+- Honeycomb dispatched with the owner's Google Docs as guidance (Chronos Daily Reports 2026-11-28, Whitepaper V2, v12.0
+  Ledger); briefs `tooling/org/queue/2026-11-29T23-26-10-567Z-*.md`; report
+  `tooling/org/waves/2026-11-29-policy-enforcement.md`. The Whitepaper/Ledger describe a different (Python/credits)
+  product — only their applicable invariants were carried over, nothing from them was implemented.
+- **`POLICIES.md` at the project root** is the single enforcement file: 8 non-negotiables, 18 operational policies, every
+  parameter with default and bounds, the API table (6 functions), the env contract (51 names), webhook rules, Deno/TS
+  rules, the enforcement loop, profitability rules, modern-practice sources and the owner actions.
+- **Verification instrument repaired (3 defects):** it exited 0 with survivors; it crashed EACCES on sealed 0444 code;
+  and a nested `node --test` inherited `NODE_TEST_CONTEXT`, under which a failing test exits 0. It now restores file
+  modes, strips that variable and exits 1 on survivors or missing anchors; `strict.test.cjs` reproduces both on a copy.
+- **All 281 planted bugs run (no sampling):** first pass 201 with 3 survivors, tail 79/79 killed, walletbridge 6/6 killed
+  → union check **281 covered, 0 uncovered**. The three survivors were pre-existing and real: `map(redact)` missing on
+  the engine log tail sent to the AI provider, a benched pool still routed, and the depth probe's bench write. Asserted
+  now in `agents.test.cjs` / `cycles.test.cjs`.
+- **Recorded, not hidden:** mutant `an account switch mid-run is ignored` is killed but leaves the walletbridge suite
+  hanging until the 10-minute per-test timeout — that suite should fail fast.
+- **API/env audit:** 6 functions (`alerts`, `decisions`, `ingest`, `insights`, `release`, `vault`), all device-signed
+  (Ed25519 over `ts.raw`, 60 s window, body cap, approved-device lookup); `vault` has no engine caller and is documented
+  as owner-only. Four env names read in code were undocumented (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+  `OUT_JSON`, `OUT_MD`) — now in `POLICIES.md` §5, with the service-role key server-side only. No `deno`/`tsc` in this
+  shell, so `deno check` is a stated limitation, not a pass.
+- Gates: `docs` current, `seal` unchanged, `verify` 160 files + 7 libraries, **`release-check` 10/10** including `tests`
+  and `stable`. Still nothing pushed.

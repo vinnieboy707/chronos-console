@@ -128,6 +128,14 @@ test('AI diagnosis: off without a model; never sends node urls; result recorded,
   assert.strictEqual(diag.action, 'add ARB_RPC_URL_2');
   await a.observe({ fresh: [{ id: 'scan-streak', msg: 'again' }] });
   assert.strictEqual(sync.rows.filter(([, r]) => r.agent === 'diagnosis').length, 1, 'one diagnosis per problem per 6 h');
+  // the daemon's own path (brain.chat + the raw engine ring, which does hold node urls): redacted before it leaves
+  let sentUser;
+  const viaChat = createDiagnoser({ chat: async (q) => { sentUser = q.user; return { text: '{"cause":"c","fix":"f","confidence":"high"}', via: 'brain' }; },
+    logTail: () => ['eth_call https://arb-mainnet.g.alchemy.com/v2/SECRETKEY failed'] });
+  const out = await viaChat({ id: 'p2', msg: 'boom' });
+  assert.ok(!String(sentUser).includes('SECRETKEY'), 'a node url in the engine log is redacted before the AI sees it');
+  assert.ok(String(sentUser).includes('[rpc-url]'), 'the url is replaced, not silently dropped');
+  assert.strictEqual(out.model, 'brain');
 });
 
 test('profit guard: after GUARD_MIN_SENDS live sends, a realized net ≤ $0 switches back to shadow for the day', () => {

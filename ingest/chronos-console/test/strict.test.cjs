@@ -68,6 +68,35 @@ test('one run list: chronos test, npm test and every file on disk agree', () => 
   assert.strictEqual(new Set(M).size, M.length, 'no test file is listed twice');
 });
 
+test('the planted-bug harness is not a green light, and runs on a sealed tree', () => {
+  // Two ways the instrument itself lied before 2026-11-29: it exited 0 with survivors, and it crashed with EACCES
+  // on every code file `chronos seal` had made read-only. Both are reproduced here on a throwaway copy, never on
+  // the live tree (which other test files read while node --test runs them in parallel).
+  const fs = require('fs'); const os = require('os'); const path = require('path'); const cp = require('child_process');
+  const root = path.join(__dirname, '..');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mutant-'));
+  fs.cpSync(root, dir, { recursive: true, filter: (s) => !s.includes('node_modules') && !/\.(tgz|gz)$/.test(s) });
+  fs.symlinkSync(path.join(root, 'node_modules'), path.join(dir, 'node_modules'));
+  const H = path.join(dir, 'test', 'mutate.cjs');
+  const NAME = 'two venues with one id merge silently';
+  const VENUES = path.join(dir, 'test', 'venues.test.cjs');
+  const SOURCE = path.join(dir, 'lib', 'venues.cjs');
+  const real = fs.readFileSync(VENUES, 'utf8');
+  fs.chmodSync(SOURCE, 0o444); // exactly what a sealed tree looks like
+  const run = () => cp.spawnSync(process.execPath, [H, dir], { cwd: dir, encoding: 'utf8', env: { ...process.env, MUTANT_ONLY: NAME } });
+  fs.writeFileSync(VENUES, "'use strict';\nconst test = require('node:test');\ntest('nothing', () => {});\n");
+  const blind = run();
+  assert.match(blind.stdout, /SURVIVED/, 'a mutant no test can fail must be named as a survivor');
+  assert.notStrictEqual(blind.status, 0, 'a surviving mutant must make the harness exit non-zero');
+  fs.writeFileSync(VENUES, real);
+  const hit = run();
+  assert.match(hit.stdout, /KILLED/, 'venues.test.cjs must kill a duplicate-id mutant on a read-only file');
+  assert.strictEqual(hit.status, 0, 'a fully killed run exits 0');
+  assert.strictEqual(fs.statSync(SOURCE).mode & 0o777, 0o444, 'the sealed read-only mode is restored');
+  assert.ok(fs.readFileSync(SOURCE, 'utf8').includes('if (seen.has(v.id)) throw'), 'the original source is restored');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('bare JSON.parse sites fail with context', () => {
   const fs = require('fs'); const path = require('path');
   const checks = [

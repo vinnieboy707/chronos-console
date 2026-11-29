@@ -284,22 +284,37 @@ const M=[
  ['lib/foresight.cjs',"state: !c.needs.length ? 'connected' : set.length === c.needs.length ? 'set' : 'missing',","state: 'set',",'a connection with no key is reported as set',['test/foresight.test.cjs']],
  ['lib/autopilot.cjs',"return ['Registry audit', bad.length ? 'warn' : 'ok',","return ['Registry audit', 'ok',",'a mismatched registry pool is reported as ok',['test/autopilot.test.cjs']],
 ];
-let killed=0;
-let pending=null; // [file, original source] while a mutant is applied
+let killed=0, ran=0, missing=0;
+// A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and
+// puts it back after. Without this the harness dies on EACCES exactly on the tree you ship, and a run that never
+// started looks like a run that failed.
+const modeOf=(p)=>{ try { return fs.statSync(p).mode & 0o777; } catch (_) { return 0o644; } };
+const put=(p,s,mode)=>{ try { fs.chmodSync(p, (mode & 0o777) | 0o200); } catch (_) {} fs.writeFileSync(p,s); try { fs.chmodSync(p, mode); } catch (_) {} };
+// node's own test runner exports NODE_TEST_CONTEXT to its children. A nested `node --test` that inherits it can exit 0
+// while its assertions fail, which turns a real kill into a survivor (measured 2026-11-29). Strip it for the mutant run.
+const ENV={...process.env}; delete ENV.NODE_TEST_CONTEXT;
+let pending=null; // [file, original source, original mode] while a mutant is applied
 // journal on disk: if this process is killed hard (no exit handler runs), the next run puts the original back first
 const JOURNAL=path.join(root,'test','.mutant-in-progress.json');
-try { const j=JSON.parse(fs.readFileSync(JOURNAL,'utf8')); fs.writeFileSync(j.file,j.src); fs.unlinkSync(JOURNAL); console.log('restored '+path.relative(root,j.file)+' from an interrupted run'); } catch(_){ /* nothing to restore */ }
-const restore=()=>{ if(pending){ fs.writeFileSync(pending[0],pending[1]); pending=null; try{fs.unlinkSync(JOURNAL);}catch(_){} } };
+try { const j=JSON.parse(fs.readFileSync(JOURNAL,'utf8')); put(j.file,j.src,j.mode||0o644); fs.unlinkSync(JOURNAL); console.log('restored '+path.relative(root,j.file)+' from an interrupted run'); } catch(_){ /* nothing to restore */ }
+const restore=()=>{ if(pending){ put(pending[0],pending[1],pending[2]); pending=null; try{fs.unlinkSync(JOURNAL);}catch(_){} } };
 process.on('exit',restore); for (const sig of ['SIGINT','SIGTERM','SIGHUP']) process.on(sig,()=>{ restore(); process.exit(130); });
 for (const [f,a,b,name,tests] of M){
   if(process.env.MUTANT_ONLY && !process.env.MUTANT_ONLY.split('|').some((n)=>name.includes(n))) continue;
-  const src=fs.readFileSync(path.join(root,f),'utf8');
-  if(!src.includes(a)){console.log('SKIP pattern missing:',name);continue;}
+  const file=path.join(root,f);
+  const src=fs.readFileSync(file,'utf8');
+  if(!src.includes(a)){console.log('MISSING  '+name);missing++;continue;}
   if(process.env.MUTANT_CHECK) continue; // only check that every pattern still exists
-  pending=[path.join(root,f),src]; fs.writeFileSync(JOURNAL,JSON.stringify({file:path.join(root,f),src})); fs.writeFileSync(path.join(root,f),src.replace(a,b));
-  const r=cp.spawnSync('node',['--require','./test/isolate.cjs','--test','--test-timeout=600000',...(tests||['test/engine.test.cjs','test/chain.test.cjs'])],{cwd:root,encoding:'utf8'});
+  const mode=modeOf(file);
+  ran++;
+  pending=[file,src,mode]; fs.writeFileSync(JOURNAL,JSON.stringify({file,src,mode})); put(file,src.replace(a,b),mode);
+  const r=cp.spawnSync('node',['--require','./test/isolate.cjs','--test','--test-timeout=600000',...(tests||['test/engine.test.cjs','test/chain.test.cjs'])],{cwd:root,encoding:'utf8',env:ENV});
   restore();
   const dead=r.status!==0; if(dead)killed++;
   console.log((dead?'KILLED   ':'SURVIVED ')+name);
 }
-console.log(killed+'/'+M.length+' caught');
+console.log(killed+'/'+(ran||M.length)+' caught');
+if(missing) console.log(missing+' anchor(s) missing');
+// A survivor is a test that cannot fail, and a missing anchor is a check that stopped checking: exit 1 so a green
+// run means zero survivors, not just a loop that finished. (The release gate uses MUTANT_CHECK=1 and reads this.)
+process.exitCode=(ran-killed+missing)?1:0;

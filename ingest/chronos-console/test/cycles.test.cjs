@@ -195,11 +195,27 @@ test('depth check: a pool with a real-looking price but nothing behind it is ben
   assert.ok(bench.has('w'), 'the drained pool was benched'); assert.ok(bench.get('w').fillPct < 5);
   assert.ok(first.indicators.benchedPools.some((b) => b.market === 'w'), 'you are shown which pool and why');
   assert.ok(!bench.has('u') && !bench.has('a'), 'healthy pools are never benched');
-  const w2 = triangle(); w2.quote = w.quote; w2.deadPools = bench;
+  const quoted2 = new Set();
+  const w2 = triangle(); w2.quote = async (m, ...a) => { quoted2.add(m.id); return w.quote(m, ...a); }; w2.deadPools = bench;
   const second = await runScan(CFG, w2);
+  assert.ok(!quoted2.has('w'), 'a benched pool costs no quote at all: its routes are never built');
   assert.ok(second.candidates.every((c) => !c.legs.some((l) => l.market === 'w')), 'no route through the benched pool is quoted');
   bench.get('w').until = Date.now() - 1; const w3 = triangle(); w3.deadPools = bench; await runScan(CFG, w3);
   assert.ok(!bench.has('w'), 'after its bench time the pool is tried again');
+});
+
+test('depth probe benches a pool whose price holds at size but not under the tiny probe', async () => {
+  // the probe is the only path that catches this: at the screening size the route looks healthy, so nothing benches
+  // it there. Before this test, removing the probe's bench write was invisible (found by the full 281-mutant run).
+  const w = triangle(); const q = w.quote;
+  const usdOf = (tin, amt) => (tin === WETH ? Number(amt) / 1e18 * 2000 : tin === ARB ? Number(amt) / 1e18 * 0.5 : Number(amt) / 1e6);
+  w.quote = async (m, tin, tout, amt) => { const o = await q(m, tin, tout, amt); return m.id === 'w' && o && usdOf(tin, amt) < 50 ? o / 100n : o; };
+  const bench = new Map(); w.deadPools = bench;
+  const res = await runScan(CFG, w);
+  assert.ok(bench.has('w'), 'the tiny probe benched the pool');
+  assert.strictEqual(bench.get('w').at, undefined, 'benched by the depth probe, not by the screen path');
+  assert.ok(bench.get('w').fillPct < 5);
+  assert.ok(res.indicators.benchedPools.some((b) => b.market === 'w'), 'you are shown which pool and why');
 });
 
 test('contract v2 legs: direct pool / pair swaps where the contract allows the factory, routers elsewhere', () => {
