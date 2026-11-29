@@ -1,0 +1,829 @@
+{
+ "_about": "Reviewed exceptions to the no-hard-coded-prices policy (lib/pricepolicy.cjs, docs/PRICES.md). Each entry names one kind of literal near a price-like name and why it is not a price: a policy threshold, a 'not priced yet' zero, a unit constant, a provider cost, an owner setting's default. test/pricepolicy.test.cjs fails on any finding not covered here, on an entry that covers nothing, and on an entry without a reason. Never add an entry for a real price: read it from a live feed instead.",
+ "allow": [
+  {
+   "file": "*",
+   "role": "compare",
+   "value": "0n?",
+   "reason": "a guard comparing a price or value with zero (is it priced, is it positive); never a price itself"
+  },
+  {
+   "file": "*",
+   "role": "arith",
+   "value": "10n|18n|1e8|1e9|1e18|1e6|1e4|100|10000|1n|8n|6n|9n|2n|1e-9|100n|1000n|160n|1000|1e3",
+   "reason": "unit and scale constants: price8 = USD x 1e8, wei = 1e18, gwei = 1e9, bps = 10000, percent = 100, token decimals, bit widths"
+  },
+  {
+   "file": "lib/assist.cjs",
+   "role": "arith",
+   "name": "netUsd",
+   "value": "0\\.9",
+   "reason": "ratio, not a price: a route losing over 90% of its own size is dust (both sides are live-priced USD)"
+  },
+  {
+   "file": "lib/balances.cjs",
+   "role": "value",
+   "name": "eth",
+   "value": "18",
+   "reason": "unit: ETH has 18 decimals (formatting a balance read from the chain)"
+  },
+  {
+   "file": "lib/catalog.cjs",
+   "role": "value",
+   "name": "MIN_NET_PROFIT_USD",
+   "value": "0\\.01|10000|0\\.05",
+   "reason": "owner setting: the safe range (min / max) and default you approved for this setting; the value in force is read from your .env"
+  },
+  {
+   "file": "lib/catalog.cjs",
+   "role": "value",
+   "name": "GAS_CEILING_GWEI",
+   "value": "0\\.001|10|0\\.05",
+   "reason": "owner setting: the safe range (min / max) and default you approved for this setting; the value in force is read from your .env"
+  },
+  {
+   "file": "lib/catalog.cjs",
+   "role": "value",
+   "name": "CHRONOS_PRICE_MAX_AGE_S",
+   "value": "60|172800|90000",
+   "reason": "owner setting: the safe range (min / max) and default you approved for this setting; the value in force is read from your .env"
+  },
+  {
+   "file": "lib/catalog.cjs",
+   "role": "value",
+   "name": "SIZE_LADDER_USD",
+   "value": "1|1000000",
+   "reason": "owner setting: the safe range (min / max) and default you approved for this setting; the value in force is read from your .env"
+  },
+  {
+   "file": "lib/catalog.cjs",
+   "role": "value",
+   "name": "SCREEN_SIZE_USD",
+   "value": "1|1000000|1000",
+   "reason": "owner setting: the safe range (min / max) and default you approved for this setting; the value in force is read from your .env"
+  },
+  {
+   "file": "lib/catalog.cjs",
+   "role": "value",
+   "name": "SLIPPAGE_PROBE_USD",
+   "value": "0\\.01|10000|10",
+   "reason": "owner setting: the safe range (min / max) and default you approved for this setting; the value in force is read from your .env"
+  },
+  {
+   "file": "lib/catalog.cjs",
+   "role": "value",
+   "name": "DEPTH_MIN_USD",
+   "value": "0|10000000|1000",
+   "reason": "owner setting: the safe range (min / max) and default you approved for this setting; the value in force is read from your .env"
+  },
+  {
+   "file": "lib/catalog.cjs",
+   "role": "value",
+   "name": "GO_MIN_USD_PER_DAY",
+   "value": "0|1e9|5",
+   "reason": "owner setting: the safe range (min / max) and default you approved for this setting; the value in force is read from your .env"
+  },
+  {
+   "file": "lib/catalog.cjs",
+   "role": "value",
+   "name": "MAX_DAILY_DRAWDOWN_USD",
+   "value": "0|1e9|25",
+   "reason": "owner setting: the safe range (min / max) and default you approved for this setting; the value in force is read from your .env"
+  },
+  {
+   "file": "lib/chain.cjs",
+   "role": "value",
+   "name": "price8",
+   "value": "0n",
+   "reason": "\"not priced yet\" zero: a reserve starts unpriced until the oracle and its Chainlink feed are read"
+  },
+  {
+   "file": "lib/chain.cjs",
+   "role": "fallback",
+   "name": "price",
+   "value": "0n",
+   "reason": "\"not priced\" zero: an oracle read that failed leaves the reserve unpriced (price8 0n is never borrowed or valued)"
+  },
+  {
+   "file": "lib/chain.cjs",
+   "role": "value",
+   "name": "sqrtPriceLimitX96",
+   "value": "0",
+   "reason": "QuoterV2 argument: 0 means no price limit (not a price)"
+  },
+  {
+   "file": "lib/chainsignals.cjs",
+   "role": "value",
+   "name": "gwei",
+   "value": "0\\.5|0\\.9",
+   "reason": "percentiles (p50, p90) of winners' live gas prices, not a gas price"
+  },
+  {
+   "file": "lib/chainsignals.cjs",
+   "role": "fallback",
+   "name": "medianNetUsd",
+   "value": "0",
+   "reason": "display only: a message line formats a missing median as $0.00 next to its sample count; never used as a value"
+  },
+  {
+   "file": "lib/chainsignals.cjs",
+   "role": "fallback",
+   "name": "medianWinningNetUsd",
+   "value": "0",
+   "reason": "display only: message text for a missing median; never used as a value"
+  },
+  {
+   "file": "lib/chainsignals.cjs",
+   "role": "fallback",
+   "name": "lowestWinningNetUsd",
+   "value": "0",
+   "reason": "display only: message text for a missing value; never used as a value"
+  },
+  {
+   "file": "lib/company.cjs",
+   "role": "fallback",
+   "name": "gasUsd",
+   "value": "0",
+   "reason": "no executor configured: no gas was spent today (a fact, not a price)"
+  },
+  {
+   "file": "lib/company.cjs",
+   "role": "value",
+   "name": "netUsd",
+   "value": "0",
+   "reason": "sum start (reduce initial value); an unpriced execution makes the day's net null instead"
+  },
+  {
+   "file": "lib/company.cjs",
+   "role": "fallback",
+   "name": "lossGasUsd",
+   "value": "0",
+   "reason": "no executor stats: no gas lost today (a fact, not a price)"
+  },
+  {
+   "file": "lib/company.cjs",
+   "role": "fallback",
+   "name": "totalNetUsd",
+   "value": "0",
+   "reason": "no realized record yet: nothing realized (a fact); KPI only"
+  },
+  {
+   "file": "lib/company.cjs",
+   "role": "fallback",
+   "name": "totalGasUsd",
+   "value": "0",
+   "reason": "no realized record yet: no gas paid (a fact); KPI only"
+  },
+  {
+   "file": "lib/company.cjs",
+   "role": "value",
+   "name": "MIN_NET_PROFIT_USD",
+   "value": "0\\.35",
+   "reason": "owner setting MIN_NET_PROFIT_USD: the default the VP's suggestion starts from when the setting is unset"
+  },
+  {
+   "file": "lib/company.cjs",
+   "role": "arith",
+   "name": "topBlockerBestUsd",
+   "value": "0\\.9",
+   "reason": "ratio: the VP proposes a floor 10% under the best blocked route's live net"
+  },
+  {
+   "file": "lib/company.cjs",
+   "role": "fallback",
+   "name": "realizedNetUsdAllTime",
+   "value": "0",
+   "reason": "ranking score only (which experiment did better); no realized record counts as nothing realized"
+  },
+  {
+   "file": "lib/company.cjs",
+   "role": "fallback",
+   "name": "bestNetUsd",
+   "value": "0",
+   "reason": "ranking score only; no best route this scan contributes nothing"
+  },
+  {
+   "file": "lib/company.cjs",
+   "role": "value",
+   "name": "realizedGasUsdAllTime",
+   "value": "5",
+   "reason": "objective numbers (5 / 6 of the VP's objectives), not prices"
+  },
+  {
+   "file": "lib/company.cjs",
+   "role": "fallback",
+   "name": "realizedGasUsdAllTime",
+   "value": "6",
+   "reason": "objective numbers (5 / 6 of the VP's objectives), not prices"
+  },
+  {
+   "file": "lib/config.cjs",
+   "role": "value",
+   "name": "DEPTH_MIN_USD",
+   "value": "1000|0|10000000",
+   "reason": "owner setting: the safe range (min / max) and default you approved for this setting; the value in force is read from your .env"
+  },
+  {
+   "file": "lib/config.cjs",
+   "role": "value",
+   "name": "CHRONOS_PRICE_MAX_AGE_S",
+   "value": "90000|60|172800",
+   "reason": "staleness limit (policy threshold): default 90000 s = Chainlink's 24 h heartbeat + 1 h, range 60 s to 48 h"
+  },
+  {
+   "file": "lib/cycles.cjs",
+   "role": "value",
+   "name": "minSideUsd",
+   "value": "0",
+   "reason": "policy threshold default: no depth floor unless the caller passes your DEPTH_MIN_USD"
+  },
+  {
+   "file": "lib/daemon.cjs",
+   "role": "fallback",
+   "name": "CHRONOS_DAILY_SPEND_CAP_USD",
+   "value": "5",
+   "reason": "owner setting CHRONOS_DAILY_SPEND_CAP_USD: its documented default ($5 a day) when unset"
+  },
+  {
+   "file": "lib/daemon.cjs",
+   "role": "fallback",
+   "name": "CHRONOS_AI_CALL_USD",
+   "value": "0\\.02",
+   "reason": "owner setting CHRONOS_AI_CALL_USD: the reservation made before an AI call (the real cost OpenRouter reports is what is recorded)"
+  },
+  {
+   "file": "lib/daemon.cjs",
+   "role": "fallback",
+   "name": "netUsd",
+   "value": "0",
+   "reason": "display only: alert text for a trade's net"
+  },
+  {
+   "file": "lib/daemon.cjs",
+   "role": "fallback",
+   "name": "gasUsd",
+   "value": "0",
+   "reason": "display only: log text; settle() refuses to settle a trade whose gas is not priced, so this never shows a guessed $0"
+  },
+  {
+   "file": "lib/deploy.cjs",
+   "role": "value",
+   "name": "EXEC_GAS_TOPUP_ETH",
+   "value": "0\\.005|0\\.001|0\\.1",
+   "reason": "owner setting (deploy policy): ETH amount, range and default you approved; not a price"
+  },
+  {
+   "file": "lib/engine.cjs",
+   "role": "fallback",
+   "name": "gasUsd",
+   "value": "0",
+   "reason": "floor term: no gas measured adds nothing to MIN_NET_PROFIT_USD; decide() separately refuses any route whose gas or net is unpriced (PRICE_UNKNOWN)"
+  },
+  {
+   "file": "lib/envkeys.cjs",
+   "role": "value",
+   "name": "CHRONOS_PROBE_DUMP_WETH",
+   "value": "300",
+   "reason": "documented default probe size in WETH (an amount, not a price)"
+  },
+  {
+   "file": "lib/execpolicy.cjs",
+   "role": "value",
+   "name": "MAX_DAILY_GAS_USD",
+   "value": "5|0\\.1|1000",
+   "reason": "owner setting (execution policy): the daily gas-loss cap's default and range you approved"
+  },
+  {
+   "file": "lib/execpolicy.cjs",
+   "role": "value",
+   "name": "EXEC_MIN_GAS_ETH",
+   "value": "0\\.002|0\\.0001|1",
+   "reason": "owner setting (execution policy): minimum executor ETH balance, default and range"
+  },
+  {
+   "file": "lib/executor.cjs",
+   "role": "value",
+   "name": "gasUsd",
+   "value": "0",
+   "reason": "\"nothing yet\" zero: a new UTC day's counters start at zero"
+  },
+  {
+   "file": "lib/executor.cjs",
+   "role": "value",
+   "name": "lossGasUsd",
+   "value": "0",
+   "reason": "\"nothing yet\" zero: a new UTC day's counters start at zero"
+  },
+  {
+   "file": "lib/executor.cjs",
+   "role": "value",
+   "name": "netUsd",
+   "value": "0",
+   "reason": "\"nothing yet\" zero: a new UTC day's counters start at zero"
+  },
+  {
+   "file": "lib/gas.cjs",
+   "role": "compare",
+   "name": "length",
+   "value": "100",
+   "reason": "sample counts (last 100 live gas prices kept, 20 needed for a median), not prices"
+  },
+  {
+   "file": "lib/gas.cjs",
+   "role": "fallback",
+   "name": "executorEth",
+   "value": "0",
+   "reason": "no top-up needed: zero ETH to add (a fact)"
+  },
+  {
+   "file": "lib/indicators.cjs",
+   "role": "fallback",
+   "name": "aaveUsd",
+   "value": "0",
+   "reason": "indicator count: an unpriced lender is not counted toward the $10k flash-liquidity bar"
+  },
+  {
+   "file": "lib/indicators.cjs",
+   "role": "fallback",
+   "name": "altUsd",
+   "value": "0",
+   "reason": "indicator threshold: flash liquidity of at least $10k (live-priced) counts as deep; unpriced counts as none"
+  },
+  {
+   "file": "lib/indicators.cjs",
+   "role": "compare",
+   "name": "altUsd",
+   "value": "1e4",
+   "reason": "indicator threshold: flash liquidity of at least $10k (live-priced) counts as deep; unpriced counts as none"
+  },
+  {
+   "file": "lib/indicators.cjs",
+   "role": "fallback",
+   "name": "realizedNetUsdAllTime",
+   "value": "0",
+   "reason": "indicator: days without realized profit; no realized record counts as none"
+  },
+  {
+   "file": "lib/insights.cjs",
+   "role": "arith",
+   "name": "grossUsd",
+   "value": "0\\.05",
+   "reason": "ratio: a route losing over 5% of its size is a dead pool (both sides live-priced)"
+  },
+  {
+   "file": "lib/liquidations.cjs",
+   "role": "value",
+   "name": "medianKeptUsd",
+   "value": "1",
+   "reason": "research gate (another cell's liquidation report, which never trades): a $1 median kept is the bar it must clear"
+  },
+  {
+   "file": "lib/liquidations.cjs",
+   "role": "fallback",
+   "name": "debtUsd",
+   "value": "0",
+   "reason": "research report sum (never trades); unpriced events add nothing to the reported total"
+  },
+  {
+   "file": "lib/liquidations.cjs",
+   "role": "value",
+   "name": "debtUsd",
+   "value": "0",
+   "reason": "research report sum (never trades); unpriced events add nothing to the reported total"
+  },
+  {
+   "file": "lib/liquidations.cjs",
+   "role": "fallback",
+   "name": "grossUsd",
+   "value": "0",
+   "reason": "research report sum (never trades); unpriced events add nothing to the reported total"
+  },
+  {
+   "file": "lib/liquidations.cjs",
+   "role": "value",
+   "name": "grossUsd",
+   "value": "0",
+   "reason": "research report sum (never trades); unpriced events add nothing to the reported total"
+  },
+  {
+   "file": "lib/live.cjs",
+   "role": "value",
+   "name": "price8",
+   "value": "0n",
+   "reason": "\"not priced\" zero: an oracle read that failed this scan leaves the asset unpriced (never borrowed or valued)"
+  },
+  {
+   "file": "lib/llm.cjs",
+   "role": "value",
+   "name": "callUsd",
+   "value": "0\\.02",
+   "reason": "CHRONOS_AI_CALL_USD's default reservation per AI call (the cost recorded is OpenRouter's own report)"
+  },
+  {
+   "file": "lib/llm.cjs",
+   "role": "fallback",
+   "name": "costUsd",
+   "value": "0",
+   "reason": "running total start: no AI cost recorded yet"
+  },
+  {
+   "file": "lib/milestones.cjs",
+   "role": "fallback",
+   "name": "realizedNetUsdAllTime",
+   "value": "0",
+   "reason": "milestone progress: no realized record counts as nothing realized"
+  },
+  {
+   "file": "lib/milestones.cjs",
+   "role": "value",
+   "name": "usd",
+   "value": "1|100|1000|5000|10000|25000|50000|100000",
+   "reason": "milestone ladder: profit targets ($1 … $100,000) the owner set as goals, not prices"
+  },
+  {
+   "file": "lib/milestones.cjs",
+   "role": "fallback",
+   "name": "realizedUsd",
+   "value": "0",
+   "reason": "milestone progress: no realized record counts as nothing realized"
+  },
+  {
+   "file": "lib/milestones.cjs",
+   "role": "arith",
+   "name": "i",
+   "value": "1",
+   "reason": "rung number (index + 1)"
+  },
+  {
+   "file": "lib/milestones.cjs",
+   "role": "arith",
+   "name": "usd",
+   "value": "1",
+   "reason": "milestone ladder: profit targets ($1 … $100,000) the owner set as goals, not prices"
+  },
+  {
+   "file": "lib/mirror.cjs",
+   "role": "fallback",
+   "name": "floorUsd",
+   "value": "0",
+   "reason": "no floor passed: the gap to the floor is measured from zero (a comparison, not a price)"
+  },
+  {
+   "file": "lib/mode.cjs",
+   "role": "value",
+   "name": "netUsd",
+   "value": "0",
+   "reason": "sum start / \"nothing yet\" zero for today's counters"
+  },
+  {
+   "file": "lib/mode.cjs",
+   "role": "fallback",
+   "name": "lossGasUsd",
+   "value": "0",
+   "reason": "\"nothing yet\" zero: no executor stats today"
+  },
+  {
+   "file": "lib/mode.cjs",
+   "role": "value",
+   "name": "gasUsd",
+   "value": "0",
+   "reason": "\"nothing yet\" zero: no executor stats today"
+  },
+  {
+   "file": "lib/mode.cjs",
+   "role": "value",
+   "name": "lossGasUsd",
+   "value": "0",
+   "reason": "\"nothing yet\" zero: no executor stats today"
+  },
+  {
+   "file": "lib/mode.cjs",
+   "role": "fallback",
+   "name": "maxDailyDrawdownUsd",
+   "value": "0",
+   "reason": "owner setting MAX_DAILY_DRAWDOWN_USD unset: no drawdown allowed before switching to shadow (strictest)"
+  },
+  {
+   "file": "lib/mode.cjs",
+   "role": "fallback",
+   "name": "goMinUsdPerDay",
+   "value": "0|1e\\-9",
+   "reason": "owner setting GO_MIN_USD_PER_DAY unset: no daily-dollar requirement; 1e-9 avoids division by zero"
+  },
+  {
+   "file": "lib/money.cjs",
+   "role": "fallback",
+   "name": "depthMinUsd",
+   "value": "1000",
+   "reason": "display only: the DEPTH_MIN_USD default ($1,000) named in a message when the indicator did not carry it"
+  },
+  {
+   "file": "lib/money.cjs",
+   "role": "value",
+   "name": "amountUsd",
+   "value": "0",
+   "reason": "display only: decimals for a dollar amount"
+  },
+  {
+   "file": "lib/money.cjs",
+   "role": "value",
+   "name": "gasUsdAssumed",
+   "value": "3",
+   "reason": "display only: decimals for a dollar amount"
+  },
+  {
+   "file": "lib/poolmath.cjs",
+   "role": "arith",
+   "name": "sqrtPriceX96",
+   "value": "32n",
+   "reason": "Q64.96 fixed-point math: a 32-bit shift (unit), not a price (another cell's local pool engine)"
+  },
+  {
+   "file": "lib/poolmath.cjs",
+   "role": "value",
+   "name": "sqrtPriceLimitX96",
+   "value": "0",
+   "reason": "QuoterV2 semantics: 0 means no price limit (another cell's local pool engine)"
+  },
+  {
+   "file": "lib/pricefeed.cjs",
+   "role": "value",
+   "name": "price8",
+   "value": "0n",
+   "reason": "refused price: a stale, incomplete or fixed-price source is set to 0n so it is never borrowed or valued"
+  },
+  {
+   "file": "lib/realcheck.cjs",
+   "role": "value",
+   "name": "sqrtPriceLimitX96",
+   "value": "0n",
+   "reason": "QuoterV2 argument: 0 means no price limit (real-quote check)"
+  },
+  {
+   "file": "lib/realized.cjs",
+   "role": "value",
+   "name": "unpriced",
+   "value": "0",
+   "reason": "counter start: nothing counted yet"
+  },
+  {
+   "file": "lib/realized.cjs",
+   "role": "value",
+   "name": "totalNetUsd",
+   "value": "0",
+   "reason": "sum start: a total begins at zero before live-priced values are added"
+  },
+  {
+   "file": "lib/realized.cjs",
+   "role": "value",
+   "name": "totalProfitUsd",
+   "value": "0",
+   "reason": "sum start: a total begins at zero before live-priced values are added"
+  },
+  {
+   "file": "lib/realized.cjs",
+   "role": "value",
+   "name": "totalGasUsd",
+   "value": "0",
+   "reason": "sum start: a total begins at zero before live-priced values are added"
+  },
+  {
+   "file": "lib/realized.cjs",
+   "role": "value",
+   "name": "profitUsd",
+   "value": "0",
+   "reason": "a reverted trade or one with no profit event made no profit (a fact); totals skip null values only while unpriced > 0 keeps profiting false"
+  },
+  {
+   "file": "lib/realized.cjs",
+   "role": "fallback",
+   "name": "gasUsd",
+   "value": "0",
+   "reason": "gas is paid once per transaction: the second event of the same transaction adds no gas; unpriced values are counted in unpriced, which keeps profiting false"
+  },
+  {
+   "file": "lib/realized.cjs",
+   "role": "fallback",
+   "name": "profitUsd",
+   "value": "0",
+   "reason": "a reverted trade or one with no profit event made no profit (a fact); totals skip null values only while unpriced > 0 keeps profiting false"
+  },
+  {
+   "file": "lib/research.cjs",
+   "role": "value",
+   "name": "keptUsd",
+   "value": "0",
+   "reason": "sum start; an unpriced token sets priced = false and keptUsd null"
+  },
+  {
+   "file": "lib/research.cjs",
+   "role": "fallback",
+   "name": "keptUsd",
+   "value": "0",
+   "reason": "sum start; an unpriced token sets priced = false and keptUsd null"
+  },
+  {
+   "file": "lib/scan.cjs",
+   "role": "arith",
+   "name": "n",
+   "value": "2",
+   "reason": "gas units per leg: GAS_UNITS_ASSUMED covers two legs (calibrated or measured units are used when known)"
+  },
+  {
+   "file": "lib/scan.cjs",
+   "role": "value",
+   "name": "gasUsdFor",
+   "value": "2",
+   "reason": "leg count (2), not a price"
+  },
+  {
+   "file": "lib/scan.cjs",
+   "role": "value",
+   "name": "gasUsdByLegs",
+   "value": "2|3|4",
+   "reason": "leg counts (2, 3, 4), not prices"
+  },
+  {
+   "file": "lib/scan.cjs",
+   "role": "fallback",
+   "name": "aaveUsd",
+   "value": "0",
+   "reason": "sort order only: an unpriced lender sorts last"
+  },
+  {
+   "file": "lib/session.cjs",
+   "role": "value",
+   "name": "netUsd",
+   "value": "0",
+   "reason": "sum start: a total begins at zero before live-priced values are added"
+  },
+  {
+   "file": "lib/spend.cjs",
+   "role": "value",
+   "name": "DEFAULT_CAP_USD",
+   "value": "5",
+   "reason": "owner setting CHRONOS_DAILY_SPEND_CAP_USD: its documented default"
+  },
+  {
+   "file": "lib/spend.cjs",
+   "role": "value",
+   "name": "DEFAULT_AI_CALL_USD",
+   "value": "0\\.02",
+   "reason": "owner setting CHRONOS_AI_CALL_USD: its documented default reservation"
+  },
+  {
+   "file": "lib/spend.cjs",
+   "role": "value",
+   "name": "usd",
+   "value": "0",
+   "reason": "a record with no amount records nothing (allow() treats an unknown worst case as over the cap)"
+  },
+  {
+   "file": "lib/study.cjs",
+   "role": "value",
+   "name": "medianNetUsd",
+   "value": "0\\.10",
+   "reason": "research gate (chronos study): a $0.10 median net is the bar the verdict needs"
+  },
+  {
+   "file": "lib/study.cjs",
+   "role": "value",
+   "name": "keptUsd",
+   "value": "0",
+   "reason": "sum start: a total begins at zero before live-priced values are added"
+  },
+  {
+   "file": "lib/study.cjs",
+   "role": "value",
+   "name": "netUsd",
+   "value": "0",
+   "reason": "sum start: a total begins at zero before live-priced values are added"
+  },
+  {
+   "file": "lib/study.cjs",
+   "role": "value",
+   "name": "unpriced",
+   "value": "0",
+   "reason": "counter default: nothing counted yet"
+  },
+  {
+   "file": "lib/study.cjs",
+   "role": "value",
+   "name": "WETH",
+   "value": "9456656665181",
+   "reason": "self-check of chronos study against a recorded real transaction: an exact raw WETH amount from its receipt, not a price"
+  },
+  {
+   "file": "lib/success.cjs",
+   "role": "fallback",
+   "name": "realizedNetUsdAllTime",
+   "value": "0",
+   "reason": "success banner: no realized record counts as nothing realized"
+  },
+  {
+   "file": "lib/team.cjs",
+   "role": "arith",
+   "name": "netUsd",
+   "value": "0\\.9",
+   "reason": "ratio: a route losing over 90% of its size is dust"
+  },
+  {
+   "file": "lib/v2probe.cjs",
+   "role": "fallback",
+   "name": "CHRONOS_PROBE_DUMP_WETH",
+   "value": "300",
+   "reason": "probe size in WETH (an amount sold inside an eth_call), not a price"
+  },
+  {
+   "file": "bin/chronos.cjs",
+   "role": "fallback",
+   "name": "totalNetUsd",
+   "value": "0",
+   "reason": "no realized record: nothing realized (status line)"
+  },
+  {
+   "file": "tui/app.cjs",
+   "role": "fallback",
+   "name": "netUsd",
+   "value": "0",
+   "reason": "display only: today's executor counters"
+  },
+  {
+   "file": "tui/app.cjs",
+   "role": "fallback",
+   "name": "gasUsd",
+   "value": "0",
+   "reason": "display only: today's executor counters"
+  },
+  {
+   "file": "tui/app.cjs",
+   "role": "value",
+   "name": "amountUsd",
+   "value": "2",
+   "reason": "display only: decimals"
+  },
+  {
+   "file": "tui/app.cjs",
+   "role": "fallback",
+   "name": "aaveUsd",
+   "value": "0",
+   "reason": "bar chart scale only"
+  },
+  {
+   "file": "tui/app.cjs",
+   "role": "fallback",
+   "name": "altUsd",
+   "value": "0",
+   "reason": "bar chart scale only"
+  },
+  {
+   "file": "tui/hd.cjs",
+   "role": "fallback",
+   "name": "floorUsd",
+   "value": "1",
+   "reason": "colour scale (0 to 1) for a candidate's net against the floor, not a price"
+  },
+  {
+   "file": "tui/hd.cjs",
+   "role": "value",
+   "name": "netUsd",
+   "value": "0\\.6|0",
+   "reason": "colour scale (0 to 1), not a price"
+  },
+  {
+   "file": "tui/hd.cjs",
+   "role": "arith",
+   "name": "max",
+   "value": "0\\.5",
+   "reason": "colour scale (0 to 1), not a price"
+  },
+  {
+   "file": "tui/hd.cjs",
+   "role": "arith",
+   "name": "netUsd",
+   "value": "2",
+   "reason": "colour scale (0 to 1), not a price"
+  },
+  {
+   "file": "tui/tune.cjs",
+   "role": "value",
+   "name": "SCREEN_SIZE_USD",
+   "value": "100",
+   "reason": "owner setting preset (chronos tune small): a size you choose, not a price"
+  },
+  {
+   "file": "tui/tune.cjs",
+   "role": "value",
+   "name": "MIN_NET_PROFIT_USD",
+   "value": "0\\.05",
+   "reason": "owner setting preset (chronos tune small): a profit floor you choose, not a price"
+  },
+  {
+   "file": "tui/tune.cjs",
+   "role": "fallback",
+   "name": "CHRONOS_DAILY_SPEND_CAP_USD",
+   "value": "5",
+   "reason": "display only: names the documented default when the setting is unset"
+  }
+ ]
+}
