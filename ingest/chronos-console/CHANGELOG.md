@@ -31,7 +31,8 @@ Dromos/Ramses CL factory must carry fee 0 with `v3Lookup` mode 1 so the contract
 approved route is still simulated against the contract's own output, but a factory that is allowlisted with the wrong
 fee or lookup now fails before the simulation with the exact `setFactory`/`setV3Lookup` call instead of an opaque
 `PoolNotAllowed` revert. The leg carries the measured fee for this check (never encoded for a V2 pair, whose swap uses
-the factory's stored fee).
+the factory's stored fee). Curve legs (`v2dex` 4) are read against `allowedCurvePools(pool)` instead of a factory, so
+they no longer throw during preflight; a missing allowance reports `owner: setCurvePool(<pool>, true)`.
 
 Camelot v2 and Dromos CL are now real trading venues instead of quote-only names: Camelot pairs are swapped directly
 (`Dex.V2Pair`, fee measured at 30 bps from the pair's own `getAmountOut`, which matches the contract's formula — its

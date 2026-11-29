@@ -41,8 +41,9 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
   const o = { blockTag };
   const routerLegs = params.legs.filter((l) => !v2 || l.v2dex === 0 || l.v2dex === 1);
   const routers = [...new Set(routerLegs.map((l) => ethers.getAddress(v2 ? l.target : l.router)))];
-  // direct legs: the factory each pool/pair belongs to
-  const direct = v2 ? params.legs.filter((l) => l.v2dex >= 2) : [];
+  // direct legs: a Curve leg (v2dex 4) has a pool but no factory; the others name the factory their pool/pair belongs to
+  const direct = v2 ? params.legs.filter((l) => l.v2dex === 2 || l.v2dex === 3) : [];
+  const curvePools = v2 ? [...new Set(params.legs.filter((l) => l.v2dex === 4).map((l) => ethers.getAddress(l.target)))] : [];
   const factories = [...new Set(direct.map((l) => ethers.getAddress(l.factory)))];
   const balancer = v2 && Number(params.source) === 1;
   const morpho = v2 && Number(params.source) === 2;
@@ -50,8 +51,11 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
     provider.getCode(contract, blockTag), provider.getBlock(blockTag), c.paused(o), c.operators(executor, o), c.maxLoan(params.asset, o), c.POOL(o), c.MAX_LEGS(o), v2 ? c.VAULT(o) : null,
     ...routers.map((r) => c.allowedRouters(r, o)),
     ...factories.flatMap((f) => [c.allowedFactories(f, o), c.v2FeeBps(f, o), c.v3Lookup(f, o).catch(() => 0)]),
+    ...curvePools.map((p) => c.allowedCurvePools(p, o).catch(() => false)),
   ]);
-  const allowed = rest.slice(0, routers.length), fstate = rest.slice(routers.length);
+  const allowed = rest.slice(0, routers.length);
+  const fstate = rest.slice(routers.length, routers.length + factories.length * 3);
+  const curveAllowed = rest.slice(routers.length + factories.length * 3);
   const factoryOk = factories.map((_, i) => !!fstate[i * 3]);
   const factoryFee = factories.map((_, i) => Number(fstate[i * 3 + 1]));
   const factoryLookup = factories.map((_, i) => Number(fstate[i * 3 + 2]));
@@ -72,6 +76,7 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
     { name: 'executor is an operator', ok: !!isOp, fix: `owner: setOperator(${executor}, true)` },
     { name: 'every router allowed', ok: allowed.every(Boolean), fix: routers.filter((_, i) => !allowed[i]).map((r) => `owner: setRouter(${r}, true)`).join('; ') },
     ...(v2 ? [{ name: 'every pool/pair factory allowed', ok: factoryOk.every(Boolean), fix: factories.filter((_, i) => !factoryOk[i]).map((f) => `owner: setFactory(${f}, true, fee)`).join('; ') }] : []),
+    ...(curvePools.length ? [{ name: 'every Curve pool allowed', ok: curveAllowed.every(Boolean), fix: curvePools.filter((_, i) => !curveAllowed[i]).map((p) => `owner: setCurvePool(${p}, true)`).join('; ') }] : []),
     { name: 'amount within maxLoan for the asset', ok: amount <= cap, fix: `owner: setMaxLoan(${params.asset}, ≥ ${amount})` },
     { name: 'legs within MAX_LEGS', ok: params.legs.length <= Number(maxLegs) },
     { name: 'minProfit above zero (reverts instead of losing)', ok: BigInt(params.minProfit) > 0n },

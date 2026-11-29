@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-29T19:18:25.782Z",
+  "sealedAt": "2026-11-29T19:21:07.160Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "7f7248afee173e514b794c600409930472772ad62466b61956853678293077ad",
@@ -101,7 +101,7 @@
     "lib/session.cjs": "8b303a7ff6e2ef8c4387964aab5a72c5541edba773964955a5db9416e522d88d",
     "lib/sessioncmd.cjs": "31f9f18dd18dff2ecacf507572ce66d80c40529c0a6f0257508494fc7dd0ad3a",
     "lib/settingswatch.cjs": "8ab347d151746885d9003c38345f1ae218209c2652addc225f8595ac6d46581e",
-    "lib/shadow.cjs": "36ea189e179215da58e8b100b624e0fa1f473112504c4ad48d10dcb190a48be3",
+    "lib/shadow.cjs": "feb240b8dcb5bdaa93b366b1fad7ff0bc435642ffcf21e50f2c038b44de46ee6",
     "lib/spend.cjs": "790f6d57dcd8ed4c8504038250bef76383469bdfe5697d610412f545161df87c",
     "lib/strict.cjs": "de56cfdfe1a58320142cd0bd620d620ffd8378bd6e0d882affd76b055ac02552",
     "lib/success.cjs": "6f7a6e567f7225ee9a73ee822d9da1f0b5d1e3a811a003bcc2eec0c5c0ffd3da",

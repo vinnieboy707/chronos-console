@@ -33,6 +33,7 @@ async function world() {
   const tsPool = await deploy('MockV3Pool', await A(tsf), U, Wt, 100); await tsf.register(U, Wt, 100, await A(tsPool));
   if (U.toLowerCase() < Wt.toLowerCase()) await tsPool.setRate(5n * 10n ** 8n, 1n); else await tsPool.setRate(1n, 5n * 10n ** 8n);
   const pair = await deploy('MockV2Pair', await A(v2f), Wt, U, 30n); await v2f.register(Wt, U, await A(pair));
+  const curve = await deploy('MockCurvePool', U, Wt, 1n, 1n);
   await weth.mint(await A(pair), W(1000)); await usdc.mint(await A(pair), M(2_060_000)); await pair.sync(); // 2060 USDC/WETH
   for (const x of [aave, vault]) await usdc.mint(await A(x), M(10_000_000));
   await usdc.mint(await A(pool), M(10_000_000)); await weth.mint(await A(pool), W(1000));
@@ -47,7 +48,7 @@ async function world() {
     pair: { venueId: 'uni_v2', kind: 'v2', fee: 0, address: await lc(pair), factory: await lc(v2f), router: await A(r1) },
     dromos: { venueId: 'dromos_v3', kind: 'dromos', fee: 0, tickSpacing: 100, address: await lc(tsPool), factory: await lc(tsf), router: await A(r1) },
     viaRouter: { kind: 'v3', fee: 3000, address: '0x' + '0d'.repeat(20), factory: await lc(other), router: await A(r1) } };
-  return { provider, arb, arbA: await A(arb), executor: await executor.getAddress(), U, Wt, aave, vault: await lc(vault), aavePool: await A(aave), factories: [await lc(v3f), await lc(v2f), await lc(other)], tsf: await lc(tsf), mk, other };
+  return { provider, arb, arbA: await A(arb), executor: await executor.getAddress(), U, Wt, aave, vault: await lc(vault), aavePool: await A(aave), factories: [await lc(v3f), await lc(v2f), await lc(other)], tsf: await lc(tsf), curve: await lc(curve), mk, other };
 }
 
 const pairOut = (amtIn) => { const f = amtIn * 9970n; return (f * M(2_060_000)) / (W(1000) * 10000n + f); };
@@ -136,6 +137,25 @@ test('shadow preflight: Camelot measured fee and Dromos lookup mode 1, with the 
   await w.arb.setFactory(w.factories[1], true, 30);
   pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: cam, aave: null, flash });
   assert.ok(pf.ok, pf.checks.filter((c) => !c.ok).map((c) => c.name).join(', '));
+});
+
+test('shadow preflight reads Curve pool allowlists instead of a factory, and names setCurvePool', async () => {
+  const w = await world();
+  await w.arb.setCurvePool(w.curve, true);
+  const info = await CI.read(w.provider, w.arbA, [w.factories[0]], 'latest', [w.curve]);
+  const curveM = { venueId: 'curve', kind: 'curve', address: w.curve, coins: [w.U, w.Wt], fee: 0, router: null, routerUsable: false };
+  const amount = M(1000), mid = W(1) / 2n, out = pairOut(mid);
+  const nowSec = (await w.provider.getBlock('latest')).timestamp;
+  const params = E.buildRunParams({ asset: w.U, amount, cand: { contractProfit: out - amount, premium: 0n, outs: [mid, out] }, route: { markets: [curveM, w.mk.pool], path: [w.U, w.Wt, w.U] }, cfg: CFG, assetPrice8: 100000000n, decimals: 6, nowSec, contract: info, source: 1 });
+  assert.strictEqual(params.legs[0].v2dex, 4, 'Dex.CurvePool');
+  assert.strictEqual(params.legs[0].factory, undefined, 'a Curve leg has no factory');
+  const flash = { vault: w.vault, available: String(M(10_000_000)) };
+  let pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params, aave: null, flash });
+  assert.ok(pf.ok, pf.checks.filter((c) => !c.ok).map((c) => c.name).join(', '));
+  await w.arb.setCurvePool(w.curve, false);
+  pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params, aave: null, flash });
+  const check = pf.checks.find((c) => c.name === 'every Curve pool allowed');
+  assert.strictEqual(check.ok, false); assert.match(check.fix, new RegExp(`setCurvePool\\(${w.curve}, true\\)`, 'i'));
 });
 
 test('deploy artifact for v2: the exact bytecode these tests and the real-protocol probe run, hash-checked', () => {
