@@ -384,3 +384,32 @@ nothing to add, just do not set them to off.
 - A 48–78 KB file cannot pass the integration channel at all (29 KB truncates, 12 KB is safe, no path-based upload,
   no VM git credentials). Use the tarball-from-panel handover: tar + per-file git-blob manifest + a fail-fast client
   script, then verify whole-subtree tree SHAs after the phone pushes.
+
+## Deep strict audit wave 2026-11-29 (honeycomb, one sealed change-set)
+
+- Honeycomb dispatched (7 cells, one direction): briefs `tooling/org/queue/2026-11-29T21-35-50-*-{scout,router,risk,hunter,auditor,ops,stealth}.md`,
+  report `tooling/org/waves/2026-11-29-strict-audit.md`. Every cell reported with the command that proves it; owner-only
+  items are named as blocked, never green.
+- Audit finding (code, fixed): seven call sites parsed the hand-edited `venues.json` bare, so one stray comma killed the
+  engine loop, dashboard, `deploy`, `research` and `watch-allow` with a raw `SyntaxError` and no file name. New
+  `lib/venues.cjs` (mustParseJson with file name + 200-char preview, `{ venues: [...] }` shape, `id` required on every
+  entry, duplicate ids refused). Four last promise swallows are now counted (`mirror:webhook`, `success:delegate`,
+  `console:service-status`, `payout:sync-flush`). `test/venues.test.cjs` (6 tests) pins the failure modes and forbids any
+  caller from parsing the file itself.
+- Gates after the change: full suite **374 / 371 pass / 0 fail / 3 skipped** (208 s); release gate **10/10** (`stable` step
+  included); `docs --check` current; seal **160 files + 7 libraries** `2026-11-29T21:53:29.503Z`; commit `280b5466`
+  (blob `lib/venues.cjs` `d839c005…`, matches `git hash-object`). Nothing pushed.
+- Live read-only scan, block 528667351, gas 0.02 gwei: 11/11 venues pass, 423 pools with liquidity, 460 routes, 2080
+  quotes (1 failed), **0 approved, nothing sent**. Top 12 routes are stable-stable cycles with negative gross
+  (−$0.15…−$0.25) and every one carries a Camelot hop that is still `AWAITING_ALLOWLIST`. Camelot and Dromos now screen as
+  "executable by the contract"; the allowlist is the only thing between them and a shadow run.
+- Hunter research (sources in the wave report): Camelot V2 fees are pair- and direction-specific, so measuring the pair
+  (what the code does) is right; Camelot's router takes a `referrer` (pair-direct sidesteps it; zero-referrer acceptance
+  UNCONFIRMED). Dromos pool-direct swaps take the spacing from the pool; default spacing→fee 1/5/10/50/100/200 →
+  100/250/500/3000/10000/20000 ppm. Curve coin order confirmed: `0x49b7…2A8F` = USDC(0)/USDT(1), `0x7f90…F353` =
+  USDC.e(0)/USDT(1) — `venues.json` matches exactly.
+- Owner-only, unchanged: three allowlist signatures (Camelot factory `…A652` with measured+1 = 31 bps, Dromos factory
+  `…C03a` fee 0, `setV3Lookup(…C03a, 1)`) — `chronos watch-allow` exits 1 naming exactly those three; `DD MISSING`
+  (`MAX_DAILY_DRAWDOWN_USD` unset, catalog suggests 25); the Alchemy key is out of monthly capacity (probe: no answer in
+  8 s, public RPC fine at block 528662983) — raise the plan or add `ARB_RPC_URL_2`; delete the three
+  `*_WALLET_PRIVATE_KEY` Secrets and rotate those wallets if the keys ever left the keystore.
