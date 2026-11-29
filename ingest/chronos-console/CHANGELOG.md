@@ -68,6 +68,15 @@ address with a single wrong character made all 12 reads fail and exit 1), and a 
 for the same reason. Profit path: `watch-allow` is the gate before the three owner setRouter/setFactory/setV3Lookup
 signatures, so a false gap blocked the Dromos flip and a false pass would have unblocked it unsafely.
 
+One fail-closed loader now owns `venues.json`, the file you edit by hand. Seven call sites parsed it bare, so one stray
+comma killed the engine loop, the dashboard, `deploy`, `research` and `watch-allow` with a raw `SyntaxError` and no file
+name. `lib/venues.cjs` reads it through `mustParseJson` (file name and a 200-char preview), refuses a document without
+a `venues` array, an entry with no `id`, and two venues sharing one `id` (they would silently merge into one engine row).
+The remaining promise swallows in the mirror webhook, the success delegate, the console's service-status refresh and the
+payout sync flush are counted by `noteSuppressed` instead of vanishing. `test/venues.test.cjs` pins the four failure
+modes and forbids any caller from parsing the file itself. Profit path: the engine's own config file can no longer take
+the scanner down mid-session, and a venue that never loads is a route the scanner never sees.
+
 F6 deduplicated against realcheck: alchemy/etherscan/1inch/anthropic/openrouter probes now call the catalog
 `SECRETS` tests — the exact functions `chronos set` uses to accept a key and verify-real `data-apis`/`ai-agent`
 exercise — instead of keeping parallel fetch code. One implementation, three callers: a key proven here is proven

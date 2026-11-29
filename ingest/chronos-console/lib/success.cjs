@@ -91,7 +91,7 @@ function balance(st, x, { wins = [], road = [], delegate = async () => null }) {
   ok(wins.length);
   const short = 2 * L.dayFailures - L.daySuccesses;
   let push = null;
-  if (short > 0 && x.now - L.lastPush >= 2 * HOUR) { L.lastPush = x.now; push = ['research', 'scan-now', ...(Object.values(rc).includes('fail') ? ['verify-real'] : [])]; for (const k of push) delegate(k).catch(() => {}); } // the real checks are rerun only when one is failing
+  if (short > 0 && x.now - L.lastPush >= 2 * HOUR) { L.lastPush = x.now; push = ['research', 'scan-now', ...(Object.values(rc).includes('fail') ? ['verify-real'] : [])]; for (const k of push) delegate(k).catch((e) => require('./strict.cjs').noteSuppressed('success:delegate:' + k, e)); } // the real checks are rerun only when one is failing
   return { ...L, short, push };
 }
 

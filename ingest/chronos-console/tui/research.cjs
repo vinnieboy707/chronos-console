@@ -6,6 +6,7 @@ const path = require('path');
 const live = require('../lib/live.cjs');
 const C = require('../lib/chain.cjs');
 const R = require('../lib/research.cjs');
+const V = require('../lib/venues.cjs');
 const { loadConfig } = require('../lib/config.cjs');
 const { Batcher, multicallAvailable } = require('../lib/batch.cjs');
 
@@ -22,7 +23,7 @@ async function runResearch({ hours = 2, log = say } = {}) {
   const aave = await C.readAave(provider, C.limiter(6), live.AAVE, new Batcher(provider, { blockTag: 'latest', multicall }));
   const weth = aave.assets.find((a) => a.address === live.WETH);
   if (!weth || !weth.price8) { log('No Aave oracle price for WETH: cannot value gas. Nothing to report.'); return 1; }
-  const venues = JSON.parse(fs.readFileSync(live.VENUES_FILE, 'utf8')).venues;
+  const venues = V.loadList(live.VENUES_FILE);
   const bv = process.env.CHRONOS_BALANCER_VAULT === 'off' ? null : (process.env.CHRONOS_BALANCER_VAULT || live.BALANCER_VAULT);
   const r = await R.run({ logsChunk: require('../lib/providers.cjs').logsMaxBlocks(cfg.rpcUrl, cfg.envGet) || 2000, provider, aavePool: live.AAVE, balancerVault: bv && (await provider.getCode(bv)) !== '0x' ? bv : null, venues, assets: aave.assets, ethPrice8: weth.price8, hours, log: (m) => log('  · ' + m) });
   fs.mkdirSync(live.DATA, { recursive: true });

@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const live = require('./live.cjs');
+const V = require('./venues.cjs');
 const { loadConfig, parseEnvFile } = require('./config.cjs');
 const { runScan } = require('./scan.cjs');
 const { Session } = require('./session.cjs');
@@ -462,7 +463,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     researching = true;
     try {
       const R = require('./research.cjs'); const weth = S.st.assets.find((a) => a.address === live.WETH);
-      const venues = JSON.parse(fs.readFileSync(live.VENUES_FILE, 'utf8')).venues;
+      const venues = V.loadList(live.VENUES_FILE);
       const r = await R.run({ logsChunk: PR.logsMaxBlocks(S.cfg.rpcUrl, envGet) || 2000, provider: S.st.provider, aavePool: live.AAVE, balancerVault: S.st.balancer ? S.st.balancer.vault : null, morpho: live.MORPHO, venues, assets: S.st.assets, ethPrice8: weth ? weth.price8 : 0n, hours: 6, maxTx: 60, swapBlocks: Math.max(0, Number(envGet('RESEARCH_SWAP_BLOCKS') || 600)), log });
       fs.writeFileSync(path.join(DATA, 'research.json'), JSON.stringify(r, (_, v) => (typeof v === 'bigint' ? v.toString() : v)), { mode: 0o600 });
       let sent = 0; if (sync.enabled) for (const row of r.rows || []) { const x = SYNC.MAP.chainTrade(row); if (x) { sync.enqueue('chain_trades', x); sent++; } } // every engine's research, pooled in your database

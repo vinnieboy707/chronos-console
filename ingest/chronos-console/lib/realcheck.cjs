@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { ethers } = require('ethers');
 const { redact } = require('./safety.cjs');
+const V = require('./venues.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
@@ -127,7 +128,7 @@ const CHECKS = {
     title: 'every venue in venues.json is the real factory / quoter / router it claims',
     async run(x) {
       const C = require('./chain.cjs'); const p = await x.provider();
-      const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(ROOT, 'venues.json'), 'utf8'));
+      const venues = V.loadDoc();
       const { report } = await C.validateVenues(p, venues, C.limiter ? C.limiter(4) : null);
       const bad = report.filter((r) => !r.ok);
       return bad.length ? { status: FAIL, detail: bad.map((r) => `${r.id}: ${r.why}`).join('; ') } : { status: PASS, detail: `${report.length} venues confirmed on chain (${report.filter((r) => r.executable).length} executable)` };
@@ -137,8 +138,8 @@ const CHECKS = {
     title: 'a real quote: 1000 USDC → WETH on Uniswap V3 0.05%',
     async run(x) {
       const C = require('./chain.cjs'); const p = await x.provider();
-      const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(ROOT, 'venues.json'), 'utf8'));
-      const v = venues.venues.find((y) => y.kind === 'v3' && y.quoter && /uni/i.test(y.id || y.name || ''));
+      const venues = V.loadList();
+      const v = venues.find((y) => y.kind === 'v3' && y.quoter && /uni/i.test(y.id || y.name || ''));
       if (!v) return { status: FAIL, detail: 'no Uniswap V3 quoter in venues.json' };
       const q = new ethers.Contract(v.quoter, C.ABI.quoterV2, p);
       const r = await q.quoteExactInputSingle.staticCall({ tokenIn: USDC, tokenOut: WETH, amountIn: 1000n * 10n ** 6n, fee: 500, sqrtPriceLimitX96: 0n });

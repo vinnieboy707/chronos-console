@@ -44,7 +44,7 @@ function capitalize(st, res, floorUsd, { now, notify = () => {}, webhook = null 
     if (st.told[k] && now - st.told[k] < SIX_H) continue; st.told[k] = now;
     const text = `${(m.failed.loopPath || m.failed.path || []).join('>')} failed (${usd(m.failed.netUsd)}); its mirror ${m.path} nets ${usd(m.mirror.netUsd)} at block ${res.blockNumber} and cleared every rule: it goes to its shadow test now.`;
     notify('success', '★ A failure\'s mirror pays', text); fired.push(k);
-    if (webhook) webhook('mirror', { level: 'success', title: '★ A failure\'s mirror pays', text, block: res.blockNumber, failed: { path: m.failed.path, netUsd: m.failed.netUsd }, mirror: { path: m.mirror.path, netUsd: m.mirror.netUsd, key: k } }).catch(() => {});
+    if (webhook) webhook('mirror', { level: 'success', title: '★ A failure\'s mirror pays', text, block: res.blockNumber, failed: { path: m.failed.path, netUsd: m.failed.netUsd }, mirror: { path: m.mirror.path, netUsd: m.mirror.netUsd, key: k } }).catch((e) => require('./strict.cjs').noteSuppressed('mirror:webhook', e));
   }
   for (const k of Object.keys(st.told)) if (now - st.told[k] > 4 * SIX_H) delete st.told[k];
   const lead = ms.filter((x) => x.kind !== 'success').sort((a, b) => b.mirror.netUsd - a.mirror.netUsd)[0] || null;

@@ -8,6 +8,7 @@ const A = require('../tui/ansi.cjs');
 const W = require('../tui/widgets.cjs');
 const { T, paint } = A;
 const live = require('./live.cjs');
+const V = require('./venues.cjs');
 const integrity = require('./integrity.cjs');
 const E = require('./envfile.cjs');
 const CAT = require('./catalog.cjs');
@@ -146,7 +147,7 @@ async function runAutopilot({ service = true, drive = true, firstScan = true, ou
       const regFile = path.join(ws, 'src', 'registry.ts');
       if (!fs.existsSync(regFile)) return ['Registry audit', 'skip', 'no src/registry.ts next to your .env'];
       try {
-        const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(live.ROOT, 'venues.json'), 'utf8')).venues;
+        const venues = V.loadList();
         const ar = await timeout(auditRegistry(provider, regFile, venues), 90000, 'registry audit');
         fs.writeFileSync(path.join(DATA, 'registry_audit.json'), JSON.stringify({ at: new Date().toISOString(), results: ar }, null, 2));
         const bad = ar.filter((x) => x.problems.length); const skipped = ar.filter((x) => x.skipped).length; const cased = ar.filter((x) => (x.notes || []).length).length;
