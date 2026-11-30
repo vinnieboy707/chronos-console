@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.40**.
+Version **2.9.41**.
 <!-- /GENERATED:version -->
 
 ## First-time setup, in order
@@ -228,7 +228,7 @@ too: `chronos assist "why no trades?"`.
 | Profit wallets not set | `TAX_RESERVE_VAULT` or `PAYOUT_WALLET_ADDRESS` missing | `chronos set TAX_RESERVE_VAULT 0x…` and `chronos set PAYOUT_WALLET_ADDRESS 0x…` |
 
 ## Database: one-time SQL for 2.9.7
-Run once in the Supabase SQL editor (project qpjbikkfkpzywyzanrgv). It lets the VP's audits into `reports` and removes
+Run once in the Supabase SQL editor (project cgahfflzotplqsanetbb). It lets the VP's audits into `reports` and removes
 the default public grants on the new tables and views (row-level security already hides every row; this closes the
 grants too):
 

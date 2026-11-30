@@ -1,6 +1,6 @@
 #!/bin/sh
 # Chronos in one command, on any device you approve:
-#   sh -c "$(curl -fsSL https://qpjbikkfkpzywyzanrgv.supabase.co/functions/v1/release)"
+#   sh -c "$(curl -fsSL https://cgahfflzotplqsanetbb.supabase.co/functions/v1/release)"
 # 1. this device makes its own key and asks to join; you approve its pairing code in your portal → Devices
 # 2. downloads the newest private release (a newer chronos-console*.tgz in Downloads is used, and published if this
 #    device may publish), checks its sha256
@@ -9,7 +9,7 @@
 # 5. opens the dashboard
 # Safe to run again; it is also how you update.
 set -eu
-BASE="${CHRONOS_RELEASE_BASE:-https://qpjbikkfkpzywyzanrgv.supabase.co/functions/v1/release}"
+BASE="${CHRONOS_RELEASE_BASE:-https://cgahfflzotplqsanetbb.supabase.co/functions/v1/release}"
 WS="${CHRONOS_WS:-$HOME/workspaces/chronos-master-workspace}"
 TMP="${TMPDIR:-$HOME/.cache}/chronos-go"; mkdir -p "$TMP" "$WS"
 say() { printf '\n◆ %s\n' "$*"; }

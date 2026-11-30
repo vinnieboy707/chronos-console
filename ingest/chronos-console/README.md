@@ -11,7 +11,7 @@ trades are signed by an HSM key in Google Cloud KMS that cannot be exported, and
 from your `.env` if you keep one there, otherwise asks for it hidden for that run only; Chronos never writes it.
 
 <!-- GENERATED:version -->
-Version **2.9.40**.
+Version **2.9.41**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·
@@ -29,7 +29,7 @@ moved by this code.
 ## Start here
 **Any device, one command** (Termux on Android, or Linux/macOS with Node 18+):
 
-    sh -c "$(curl -fsSL https://qpjbikkfkpzywyzanrgv.supabase.co/functions/v1/release)"
+    sh -c "$(curl -fsSL https://cgahfflzotplqsanetbb.supabase.co/functions/v1/release)"
 
 It makes this device's key and shows a **pairing code**; approve that code in your portal → *Devices*. Then it
 downloads the newest private release (sha256-checked), installs or upgrades it, runs `chronos deploy` (your contract;
