@@ -41,6 +41,21 @@ OWNER: ops. REVIEWER: risk.
 | Push to Firebase | not wired at all | decide whether Firebase is in scope; a project, `firebase.json` and credentials would have to be created first |
 | Deploy mainnet | owner-gated by design | sign the 3 allowlist calls, `chronos set MAX_DAILY_DRAWDOWN_USD`, approve the device, then `chronos mainnet --metamask` in a real terminal |
 
+## What was executed in this wave
+
+- **The app is now wired to the live workspace.** `chronos set SUPABASE_URL https://cgahfflzotplqsanetbb.supabase.co`. Proof the key
+  belongs there: the app's `SUPABASE_SERVICE_KEY` answers **HTTP 200** on `cgah…/rest/v1/reports` and **401** on
+  `qpjb…`, and the workspace `.env.local` already names `cgah…`.
+- **A real handoff is filed in Supabase.** `chronos handoff ../../HANDOFF.md` wrote one row (kind `handoff`) after a
+  guard fix (below). The earlier refusal was not a secret: the guard refused the words.
+- **Guard fixed at the cause:** `lib/handoffreport.cjs` stripped upper-case setting *names* (`GAS_WALLET_PRIVATE_KEY`,
+  `*_WALLET_PRIVATE_KEY`, `PRIVATE_KEY`) before scanning, so a handoff can name the Secret it asks the owner to delete.
+  Prose ("my PRIVATE KEY is here"), PEM blocks, `0x`+64-hex, `sk-`, `fc-` and `eyJ` tokens are still refused, and a
+  named key *with material* still trips. `test/handoffreport.test.cjs` covers both directions; 8/8 pass.
+- **Resealed:** `2026-11-30T04:40:47.480Z`, 162 files + 326 libraries. **Gate 10/10, 384 passed.**
+- **Mainnet cost plan cannot run without the signing path:** `deploy --plan` stopped at the hidden owner-key prompt
+  (no send). With the three raw-key Secrets present it refuses outright and points at `chronos owner save`.
+
 ## Not done, and why
 
 - No push: no credentials. No schema write: two plausible projects, so writing either could split the database.

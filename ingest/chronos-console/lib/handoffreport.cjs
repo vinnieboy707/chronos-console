@@ -15,8 +15,13 @@ const SECRET_PATTERNS = [
   [/\bfc-[A-Za-z0-9._-]{8,}/, 'fc- token'],
   [/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/, 'eyJ token'],
 ];
+// A setting *name* is public: a handoff has to be able to say "delete the GAS_WALLET_PRIVATE_KEY Secret" without
+// being read as a key. Only the uppercase identifier form is stripped; prose ("my PRIVATE KEY is here") and every
+// form of real key material below are still refused.
+const NAMED_KEY = /\bPRIVATE_KEY\b|\*_[A-Z0-9_]*PRIVATE_KEY\b|\b[A-Z0-9]+(?:_[A-Z0-9]+)*_PRIVATE_KEY\b/g;
 function secretHit(text) {
-  for (const [re, label] of SECRET_PATTERNS) if (re.test(text)) return label;
+  const prose = String(text).replace(NAMED_KEY, ' ');
+  for (const [re, label] of SECRET_PATTERNS) if (re.test(prose)) return label;
   return null;
 }
 

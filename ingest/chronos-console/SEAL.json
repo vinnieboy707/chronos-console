@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-30T04:19:16.426Z",
+  "sealedAt": "2026-11-30T04:40:47.480Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "9347c84006d6f66cf7e6d7a256be217549831c5049ff1085dd9c75a1bc13dc31",
@@ -58,7 +58,7 @@
     "lib/foresight.cjs": "5ba9aeece1140eab387d3a71a7c1451c6875bcf02689bf0f3bfcc6ab36e09fae",
     "lib/gas.cjs": "0c30544062018adf533c42887d935b5e9a1391d797b4e69cc9d74ce6b4b82b91",
     "lib/handoff.cjs": "3e6aeda89bd868fe304cae93211ed70102f35822ceeff4fc06f429e91334369d",
-    "lib/handoffreport.cjs": "45e5f9a69d7d8176ccc9580c0b3543d07d8f228ad5ed6f74a91457d2e5c2a6f5",
+    "lib/handoffreport.cjs": "87ae9cccaea2abd52b29195e9d4e40ce42c0477f8995c91582915315601a2794",
     "lib/health.cjs": "cbe3a7a5fbd68f1cfbcf7760283bf51d2dc73cd21e15eb6cd92c998d76e1d1aa",
     "lib/history.cjs": "f696ee96eab28fc1b4d622c33692ed7014711701e6971189c15bc1ce7df0a17a",
     "lib/hookurl.cjs": "21376ba9704142e123304824560eb1882becc3b1fa38484ce0a1f1d6ac6eb669",
@@ -171,11 +171,11 @@
   },
   "shipped": [
     ".env",
-    ".env.bak-20261128-033204",
     ".env.bak-20261128-033443",
     ".env.bak-20261128-033751",
     ".env.bak-20261129-173412-435",
     ".env.bak-20261129-174315-404",
+    ".env.bak-20261130-043752-419",
     ".env.scanner.example",
     "CHANGELOG.md",
     "README.md",

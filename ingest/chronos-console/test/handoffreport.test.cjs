@@ -20,6 +20,10 @@ test('secret-looking text is refused before anything is sent', () => {
     ['my PRIVATE KEY is here', 'private key words'],
     ['-----BEGIN EC PRIVATE KEY-----\nabc', 'PEM block'],
   ]) assert.ok(HR.secretHit(text), `${why} must be caught`);
+  // a setting name is not a secret: the handoff must be able to name the Secret it asks the owner to delete
+  assert.strictEqual(HR.secretHit('delete the GAS_WALLET_PRIVATE_KEY Secret, then use chronos owner save'), null, 'an env-var name passes');
+  assert.strictEqual(HR.secretHit('the three *_WALLET_PRIVATE_KEY entries in Settings → Secrets'), null, 'the wildcard name passes');
+  assert.ok(HR.secretHit('GAS_WALLET_PRIVATE_KEY=0x' + 'ef'.repeat(32)), 'a named key with material is still refused');
   assert.strictEqual(HR.secretHit(CLEAN), null, 'a clean handoff passes');
   assert.strictEqual(HR.secretHit('the 0x1a3c factory and 0xB1026b8e pool (40-hex addresses) are fine'), null, 'contract addresses are not secrets');
 });

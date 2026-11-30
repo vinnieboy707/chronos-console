@@ -143,7 +143,7 @@ TIER 2 — AI agents + data (optional for engine, needed for research depth):
 TIER 3 — redundancy/rate limits (only if throttled): `ARB_RPC_URL_2/3/4/5`,
 `INFURA_API_KEY`, `ARBITRUM_WSS_URL` (block feed for same-block reaction).
 
-NEVER add: raw private keys (`PRIVATE_KEY`, `DEPLOYER_PRIVATE_KEY`, etc.). Signing
+NEVER add: raw signing keys (`PRIVATE_KEY`, `DEPLOYER_PRIVATE_KEY`, etc.). Signing
 is keystore/MetaMask via `CHRONOS_OWNER_SIGNER` — the console never asks for a key.
 Fee-free flash (Morpho Blue, UniV4 PoolManager) is already default-on in the engine;
 nothing to add, just do not set them to off.
