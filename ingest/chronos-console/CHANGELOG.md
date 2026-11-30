@@ -24,6 +24,11 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.37 — 2026-11-30
+`chronos watch-logs`: the 30-minute review §15 requires, as a command. It reads unresolved incidents, the portal rows
+(heartbeat older than 15 min, a queue with no flush for 10), the last 200 daemon log lines and the narration, writes
+ONE finding per pass (including "nothing to report"), and escalates an id once it appears three runs in a row.
+
 ## 2.9.36 — 2026-11-30
 The V2 leg now asks the pair for its own output: `getAmountOut` is called by staticcall (optional in V2) and the
 per-factory constant is only the fallback for pairs without it, so a fee set 1 bps high can no longer under-ask and
