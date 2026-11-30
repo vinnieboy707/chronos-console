@@ -508,3 +508,18 @@ Every action must earn its place. This is not a style preference; it is how the 
 - **Report only what the tools showed.** Hashes, exit codes, counts. "Probably fine" is not a result.
 - **A failure is reported the moment it is seen**, with the real output, in the same turn — never summarised into a
   success that was not observed.
+
+## 17 — The floor is arithmetic, not optimism (owner-set 2026-11-30T12:45Z)
+
+A route that clears `MIN_NET_PROFIT_USD` must also clear the money it spends before it earns anything:
+
+- **Flash premium is sunk first.** 5 bps of the borrowed size on Aave, read live, not assumed. At `SCREEN_SIZE_USD`
+  of 1,000 that is 0.25 USDC gone before the first swap.
+- **Gas is sunk second**, at `GAS_UNITS_ASSUMED` x the gas price the trade would actually pay, capped by
+  `GAS_CEILING_GWEI`. 900k units at 0.05 gwei is about 0.075 USDC at 1,660 USDC/ETH.
+- **So the floor cannot be below premium + gas.** The setup wizard now offers **0.75 USDC**: that sum with room for
+  slippage and one reverted attempt. The old 0.05 let a route "win" five cents and lose thirty-two.
+- **The floor cannot be so high the engine never trades**: it stays under 5% of `SCREEN_SIZE_USD`.
+- **Measured, not guessed.** `test/params_floor.test.cjs` asserts all three properties against the values in
+  `lib/catalog.cjs`, so changing a suggestion without doing the arithmetic fails the suite.
+- **Sizes are chosen after the floor.** `SIZE_LADDER_USD` picks the size that maximises net *after* those two costs.

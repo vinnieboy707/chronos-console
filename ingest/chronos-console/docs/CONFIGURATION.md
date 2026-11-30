@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.42**.
+Version **2.9.44**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -29,7 +29,7 @@ Version **2.9.42**.
 
 | Setting | Range | Suggested | What it controls |
 | --- | --- | --- | --- |
-| `MIN_NET_PROFIT_USD` | 0.01 – 10000 | 0.05 | absolute minimum net profit per trade, USD (the floor is this or FLOOR_GAS_MULT × the route's gas, whichever is larger) |
+| `MIN_NET_PROFIT_USD` | 0.01 – 10000 | 0.75 | absolute minimum net profit per trade, USD (the floor is this or FLOOR_GAS_MULT × the route's gas, whichever is larger) |
 | `FLOOR_GAS_MULT` | 0 – 20 | 2 | a trade must keep at least this many times its own gas cost (default 2; 0 = fixed floor only) |
 | `MAX_SLIPPAGE_BPS` | 1 – 500 | 35 | max price impact per leg, basis points |
 | `GAS_CEILING_GWEI` | 0.001 – 10 | 0.05 | gas gate: no trade above this gas price |

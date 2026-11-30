@@ -8,6 +8,18 @@ Every release has an entry here before it can be packaged (`chronos docs --check
 Versions follow MAJOR.MINOR.PATCH: MAJOR for changes in how the engine finds or sends trades, MINOR for new
 capabilities, PATCH for fixes and reporting.
 
+## 2.9.44 — 2026-11-30T12:50Z
+Two corrections. The help guard now knows `--version` is `version`, so the gate stops failing on the command the runbook
+names; and the suggested `MIN_NET_PROFIT_USD` moves from 0.05 to 0.75 — the flash premium plus gas at the screening
+size — with POLICIES 17 and three tests that fail if a suggestion ever drops below the money a trade spends before it
+earns. 2.9.43 was published with a red gate because a shell pipeline hid the exit status; this one is gated with the
+status checked.
+
+## 2.9.43 — 2026-11-30T12:35Z
+`chronos version` (and `--version`) exists: the runbook and every support step told people to run it, and it was not a
+command. One test spawns the CLI both ways and checks it prints the version in package.json, so a doc can never again
+name a command the binary does not have without the suite failing.
+
 ## 2.9.42 — 2026-11-30T12:20Z
 Why devices stopped seeing updates past 2.9.23: `lib/device.cjs` derived its release address from `SUPABASE_URL`, so
 a phone whose .env named an older project asked that project for `latest` and was correctly told nothing newer

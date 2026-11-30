@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.42**.
+Version **2.9.44**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -14,6 +14,7 @@ first and wait for you to type YES.
 <!-- GENERATED:commands -->
 | Command | What it does |
 | --- | --- |
+| `chronos version` | which build this is (also --version) |
 | `chronos` | open the live dashboard |
 | `chronos autopilot` | do everything that does not need you, then list what does |
 | `chronos setup` | import keys from this phone, paste missing ones, settings, action checklist |

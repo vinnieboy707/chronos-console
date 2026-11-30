@@ -9,6 +9,7 @@ const run = (file, args = []) => { process.argv = [process.argv[0], path.join(RO
 const HELP = `
   ◆ CHRONOS — flash-loan arbitrage engine for Arbitrum One (shadow test first; live only when your rules are met)
 
+  chronos version       which build this is (also --version)
   chronos               open the live dashboard
   chronos autopilot     do everything that does not need you, then list what does
   chronos setup         import keys from this phone, paste missing ones, settings, action checklist
@@ -425,6 +426,7 @@ try {
     case 'unlock': { require('../lib/integrity.cjs').unlock(); console.log('code is editable. When you are done: chronos test && chronos seal'); return; }
     case 'lock': { require('../lib/integrity.cjs').lock(); console.log('code files are read-only'); return; }
     case 'seal': return sealCmd();
+    case 'version': case '--version': return console.log('chronos v' + require('../package.json').version);
     case 'help': case '-h': case '--help': return console.log(HELP);
     default: console.log(`unknown command: ${cmd}`); console.log(HELP); process.exit(2);
   }
