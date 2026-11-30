@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-30T04:06:49.933Z",
+  "sealedAt": "2026-11-30T04:19:16.426Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "9347c84006d6f66cf7e6d7a256be217549831c5049ff1085dd9c75a1bc13dc31",
@@ -206,6 +206,7 @@
     "docs/providers/INGESTED.md",
     "docs/reference/CHAIN.md",
     "docs/reference/FLASH_LENDERS.md",
+    "docs/reference/POWER-48.md",
     "docs/vendor/1inch/CHRONOS.md",
     "docs/vendor/1inch/FACTS.md",
     "docs/vendor/etherscan/CHRONOS.md",

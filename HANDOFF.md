@@ -533,3 +533,18 @@ nothing to add, just do not set them to off.
 - **Guard:** `test/strict.test.cjs` fails if any module outside `lib/addr.cjs` writes a `0x…{40}` pattern, and
   asserts both casing behaviours. Suite **382 passed, 0 failed**; seal 162 files + 326 libraries at
   `2026-11-30T04:06:49.933Z`; `release-check` **10/10**; docs regenerated (368 tests in 71 files).
+
+## Fresh-eyes merge review 2026-11-30 (after `8d439fb8`)
+
+- **The first merge did drop rules.** A phrase check against the four retired files found **20 missing invariants**
+  (the contract's `endBalance` floor, the callback rule, EIP-55/fee-0/no-ABI-reuse venue rules, F6's status
+  vocabulary, the engine-env/tool split, the shared-probe rule, `plan10`, nodepool 429/402 retries, the quota details,
+  same-turn error resolution, `emailed/synced` secrets, the catalog probe, the gainers-watchlist boundary). All are
+  restored in `POLICIES.md` §2.1, §3.5, §3.6, §3.8, §7.3, §7.5, §8 and N4/N7/§5, and §11 now records the correction.
+- **Permanent guard:** `tooling/lib/policy-consistency.mjs` §14 asserts 19 of those phrases, so deleting one fails the
+  gate; the retired-file, single-`POLICIES.md` and pointer checks stay.
+- **Address helper confirmed complete:** no `0x…{40}` literal exists outside `lib/addr.cjs` in `lib/`, `tui/` or `bin/`;
+  `relay.cjs` still lowercase-only via `ADDR_LOWER`.
+- **48 Laws ingested:** `docs/reference/POWER-48.md`, indexed by `lib/knowledge.cjs` (`Archive.search` returns it), so
+  `chronos ask` answers from it; read for defence, with the laws that would require deception marked as not used.
+  `POLICIES.md` outranks the file.

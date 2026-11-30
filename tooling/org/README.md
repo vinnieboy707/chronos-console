@@ -28,6 +28,8 @@ node tooling/lib/check-env.mjs                       # env readiness, names only
 node tooling/lib/competitor-intel.mjs                # ranked competitor gaps
 ```
 
+Long-game doctrine: [`docs/reference/POWER-48.md`](../../ingest/chronos-console/docs/reference/POWER-48.md) — the 48 laws read as a map of how power behaves, for defence and patience; it never outranks a policy and is not a licence to deceive the owner, a user or a counterparty.
+
 Every rule, knob, enforcer and proof lives in one file: [`POLICIES.md`](../../POLICIES.md) at the repo root. The policy matrix, the provider quota budgets and the file/review contract were merged into it on 2026-11-30 so there is no second copy to drift; `tooling/lib/policy-consistency.mjs` checks it against the code and fails if a retired policy file returns. Standing rule: more than one action in a task → honeycomb first (`dispatch-all`); single-action work goes direct.
 
 `dispatch` writes a self-contained brief to `tooling/org/queue/` — mandate, KPI, hard limits, the

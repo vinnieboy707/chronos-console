@@ -179,6 +179,31 @@ walkNames(ROOT);
 if (named.length !== 1 || named[0] !== 'POLICIES.md') fail(`expected exactly one POLICIES.md at the repo root, found: ${named.join(', ') || 'none'}`);
 if (!/POLICIES\.md/.test(read(path.join(ROOT, 'tooling', 'org', 'README.md')))) fail('tooling/org/README.md: does not point at the single policy source (POLICIES.md)');
 
+// ---- 14. merged invariants cannot be dropped silently -------------------
+// the 2026-11-30 merge lost fifteen claims the first time; each one now has a phrase a later edit must keep
+const CLAIMS = [
+  ['contract floor', /endBalance >= startBalance \+ fee \+ minProfit/],
+  ['contract reverts', /reverts unless/],
+  ['callback rule', /only from the pool being swapped/],
+  ['EIP-55 addresses', /EIP-55/],
+  ['fee-0 upper bound', /fee 0 as an upper bound/],
+  ['no ABI reuse', /no ABI reuse across families/],
+  ['zero-depth dropped by discovery', /dropped by discovery/],
+  ['F6 status vocabulary', /not-probeable/],
+  ['engine-env vs tool', /engine-env/],
+  ['one probe implementation', /one implementation, three callers/],
+  ['change-set batching', /Batch every independent read and edit/],
+  ['one commit with proof', /commits once, with its proof/],
+  ['quota: websockets', /newHeads/],
+  ['quota: usage endpoint', /Get API Usage/],
+  ['quota: pooler and Vault', /Pooler: 200 clients/],
+  ['strategy reference', /POWER-48\.md/],
+  ['node retry on 429/402', /minScanInterval/],
+  ['F1 ten-step plan', /plan10\(\)/],
+  ['secrets never emailed', /never printed, echoed, logged, emailed, synced/],
+];
+for (const [name, re] of CLAIMS) if (!re.test(pol)) fail(`POLICIES.md: the merged invariant "${name}" is missing`);
+
 // ---- report -------------------------------------------------------------
 if (problems.length) {
   console.log(`policy consistency: ${problems.length} conflict(s)`);
