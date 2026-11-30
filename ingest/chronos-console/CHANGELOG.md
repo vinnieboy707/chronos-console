@@ -104,6 +104,16 @@ Profit path: a gate that passes with survivors can green-light a change nothing 
 key in someone else's log. `POLICIES.md` at the project root is now the one enforcement file: every policy, knob, API
 route, env name, webhook contract and proof command, with the owner actions that are still open.
 
+The T1 reserve is now described the way it has always been charged: 30% of verified profit net of gas, in the policy row,
+the setting description and the console, matching `realized.cjs` (`max(0, gross − gas) × bps`). The earlier wording said
+"gross profit" while the code deducted gas: the one place where two documents disagreed with each other and with the
+code. `tooling/lib/policy-consistency.mjs` now compares `POLICIES.md` and the policy matrix with the code in both
+directions - execution bounds and defaults, the ten required money settings, pacer gaps and hosts, tuning defaults,
+foresight, spend, T1, every `POLICY_*` name and the version heading - and refuses any tracked file holding a git conflict
+marker, so a documented knob the code does not read fails exactly like an undocumented one. Profit path: a reserve rule
+described as gross would over-reserve on every trade, and a parameter table that drifts from the code is a promise the
+engine does not keep.
+
 F6 deduplicated against realcheck: alchemy/etherscan/1inch/anthropic/openrouter probes now call the catalog
 `SECRETS` tests — the exact functions `chronos set` uses to accept a key and verify-real `data-apis`/`ai-agent`
 exercise — instead of keeping parallel fetch code. One implementation, three callers: a key proven here is proven

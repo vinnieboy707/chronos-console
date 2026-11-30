@@ -463,3 +463,22 @@ nothing to add, just do not set them to off.
   shell, so `deno check` is a stated limitation, not a pass.
 - Gates: `docs` current, `seal` unchanged, `verify` 160 files + 7 libraries, **`release-check` 10/10** including `tests`
   and `stable`. Still nothing pushed.
+
+## Policy/parameter consistency 2026-11-29 (no conflicts, both directions)
+
+- **Git state:** no conflict markers in any tracked file, no unmerged index entries (`git ls-files -u` empty), and
+  `shared-chronos-2.9.21` is the same commit as the chat branch. There was nothing to merge by hand; the conflicts were
+  documentary.
+- **One real policy conflict found and resolved:** the T1 reserve was documented as **30% of gross profit** in
+  `POLICIES.md`, `POLICY-MATRIX.md`, `lib/policies.cjs` and the setting description, while `lib/realized.cjs` has always
+  charged `max(0, gross − gas) × bps`. All four now say **net of gas**; `catalog.cjs` re-generated
+  `docs/CONFIGURATION.md` and `.env.scanner.example`. No test asserted the old wording.
+- Also corrected: the required-money count (ten numbers + the size ladder, not eleven numbers) and the pacer list, which
+  was missing `api.firecrawl.dev` and used short host names instead of `api.blockscout.com` /
+  `arbitrum.blockscout.com`.
+- **New permanent check `tooling/lib/policy-consistency.mjs`** compares both policy files with `execpolicy.cjs`,
+  `config.cjs`, `apipace.cjs`, `envkeys.cjs`, `foresight.cjs`, `spend.cjs`, `policies.cjs`, `realized.cjs` and the
+  version headings — in both directions (documented-but-unread fails like read-but-undocumented), plus a conflict-marker
+  scan. Exit 1 on the first disagreement; now green, and listed in `POLICIES.md` §7 as the first step of the loop.
+- Changed code re-sealed: `lib/catalog.cjs`, `lib/policies.cjs` → seal `2026-11-29T23:58:23.426Z`, 160 files + 7
+  libraries, `verify` green. `release-check` **10/10** after the re-seal (including `tests` and `stable`).

@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+// Policy/parameter consistency: POLICIES.md, tooling/org/POLICY-MATRIX.md and the code must say the same thing.
+// A rule that two files describe differently is a conflict even when no git marker exists. Exit 1 on any mismatch.
+//
+// usage: node tooling/lib/policy-consistency.mjs [repoRoot]
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const ROOT = path.resolve(process.argv[2] || path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..'));
+const PKG = path.join(ROOT, 'ingest', 'chronos-console');
+const POL = path.join(ROOT, 'POLICIES.md');
+const MAT = path.join(ROOT, 'tooling', 'org', 'POLICY-MATRIX.md');
+const require_ = createRequire(path.join(PKG, 'package.json'));
+
+const problems = [];
+const fail = (m) => problems.push(m);
+const read = (p) => fs.readFileSync(p, 'utf8');
+const num = (s) => Number(String(s).replace(/[,\s]/g, ''));
+const word = (n) => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] || String(n);
+const pol = read(POL);
+const mat = read(MAT);
+
+// ---- 1. execution policy: code is the source of truth -------------------
+const execCode = read(path.join(PKG, 'lib', 'execpolicy.cjs'));
+const execEntries = [...execCode.matchAll(/\{ key: '([A-Z0-9_]+)', def: ([^,]+), min: ([^,]+), max: ([^,]+)/g)]
+  .map((m) => ({ key: m[1], def: num(m[2]), min: num(m[3]), max: num(m[4]) }));
+if (execEntries.length < 10) fail(`execpolicy: parsed only ${execEntries.length} bounds entries`);
+
+const tableRows = (doc) => {
+  const out = new Map();
+  for (const line of doc.split('\n')) {
+    const m = line.match(/^\| `([A-Z0-9_]+)` \| ([^|]+?) \| ([^|]+?) \|$/);
+    if (m) out.set(m[1], { def: m[2].trim(), range: m[3].trim() });
+  }
+  return out;
+};
+const polRows = tableRows(pol), matRows = tableRows(mat);
+for (const e of execEntries) {
+  for (const [name, rows] of [['POLICIES.md', polRows], ['POLICY-MATRIX.md', matRows]]) {
+    const row = rows.get(e.key);
+    if (!row) { fail(`${name}: missing parameter row for ${e.key}`); continue; }
+    const d = String(row.def).replace(/[`,]/g, '').trim();
+    if (num(d) !== e.def) fail(`${name}: ${e.key} default ${d} but code says ${e.def}`);
+    const r = row.range.match(/([0-9][0-9,.]*)\s*(?:–|-|to)\s*([0-9][0-9,.]*)/);
+    if (!r) { if (!/auto|shadow/.test(row.range)) fail(`${name}: ${e.key} range "${row.range}" is not numeric and not an enum`); continue; }
+    if (num(r[1]) !== e.min || num(r[2]) !== e.max) fail(`${name}: ${e.key} range ${r[1]}–${r[2]} but code says ${e.min}–${e.max}`);
+  }
+}
+
+// ---- 2. required money settings: code list == both docs ------------------
+const cfg = read(path.join(PKG, 'lib', 'config.cjs'));
+const block = cfg.slice(cfg.indexOf('const REQUIRED_NUMBERS'), cfg.indexOf('const REQUIRED_LISTS'));
+const required = [...block.matchAll(/^\s{2}([A-Z0-9_]+):/gm)].map((m) => m[1]);
+const ladder = (cfg.match(/REQUIRED_LISTS\s*=\s*\{([^}]*)\}/) || [, ''])[1].match(/[A-Z0-9_]{3,}/g) || [];
+for (const k of [...required, ...ladder]) {
+  if (!pol.includes(k)) fail(`POLICIES.md: required money setting ${k} is not named`);
+  if (!mat.includes(k)) fail(`POLICY-MATRIX.md: required money setting ${k} is not named`);
+}
+if (!new RegExp(`${required.length} required numbers|${word(required.length)} required`, 'i').test(pol)) fail(`POLICIES.md: does not state the count (${required.length}) of required numbers`);
+
+// ---- 3. pacer gaps: code values appear in both docs ---------------------
+const { DEFAULT_GAPS } = require_(path.join(PKG, 'lib', 'apipace.cjs'));
+for (const [host, ms] of Object.entries(DEFAULT_GAPS)) {
+  if (host === 'DEFAULT') continue;
+  const re = new RegExp(`${ms}\\s*ms`);
+  if (!re.test(pol)) fail(`POLICIES.md: pacer ${host} ${ms} ms missing`);
+  if (!/blockscout|etherscan|alchemy|openrouter|supabase|firecrawl/.test(host)) continue;
+  if (!pol.toLowerCase().includes(host.split('.').slice(-2).join('.').replace('api.', ''))) fail(`POLICIES.md: pacer host ${host} missing`);
+}
+if (!/firecrawl/i.test(pol)) fail('POLICIES.md: firecrawl pacer gap missing');
+
+// ---- 4. tuning defaults -------------------------------------------------
+const envKeys = read(path.join(PKG, 'lib', 'envkeys.cjs'));
+for (const key of ['SCAN_CONCURRENCY', 'SCAN_PARALLEL', 'QUOTE_BATCH', 'QUOTE_BATCH_MAX', 'MARKET_CACHE_MIN']) {
+  const m = envKeys.match(new RegExp(`key: '${key}'[^}]*def: '([0-9]+)'`));
+  if (!m) { fail(`envkeys: ${key} missing or has no numeric default`); continue; }
+  const pair = new RegExp(`\`${key}\`\\s*${m[1]}\\b`);
+  if (!pair.test(pol)) fail(`POLICIES.md: ${key} default ${m[1]} missing`);
+  if (!pair.test(mat)) fail(`POLICY-MATRIX.md: ${key} default ${m[1]} missing`);
+}
+
+// ---- 5. foresight + spend + T1 -----------------------------------------
+const fore = read(path.join(PKG, 'lib', 'foresight.cjs'));
+const steps = Number((fore.match(/const STEPS = (\d+)/) || [])[1]);
+if (!Number.isFinite(steps)) fail('foresight: STEPS not found');
+else if (!new RegExp(`CHRONOS_FORESIGHT_STEPS\`?\\s*${steps}\\b`).test(pol)) fail(`POLICIES.md: foresight steps ${steps} missing`);
+const spend = read(path.join(PKG, 'lib', 'spend.cjs'));
+const cap = (spend.match(/DEFAULT_CAP_USD = ([\d.]+)/) || [])[1];
+const ai = (spend.match(/DEFAULT_AI_CALL_USD = ([\d.]+)/) || [])[1];
+for (const [name, v] of [['CHRONOS_DAILY_SPEND_CAP_USD', cap], ['CHRONOS_AI_CALL_USD', ai]]) {
+  if (!new RegExp(`${name}\`?\\s*${v}\\b`).test(pol)) fail(`POLICIES.md: ${name} default ${v} missing`);
+}
+const t1 = (read(path.join(PKG, 'lib', 'policies.cjs')).match(/t1 !== (\d+)/) || [])[1];
+if (t1 !== '3000') fail(`policies.cjs: T1 must be enforced at 3000 bps (found ${t1})`);
+if (!/`POLICY_T1_TAX_BPS`\s*\*\*must be 3000\*\*|POLICY_T1_TAX_BPS.*3000/.test(pol)) fail('POLICIES.md: T1 3000 rule missing');
+
+// ---- 6. T1 base: code charges gross − gas; both docs must say so --------
+const realized = read(path.join(PKG, 'lib', 'realized.cjs'));
+if (!/Math\.max\(0, out\.totalNetUsd\) \* taxBps/.test(realized)) fail('realized.cjs: T1 base is no longer (gross − gas)');
+for (const [name, doc] of [['POLICIES.md', pol], ['POLICY-MATRIX.md', mat], ['policies.cjs', read(path.join(PKG, 'lib', 'policies.cjs'))]]) {
+  if (/30% of (?:verified )?gross profit|3000 bps of verified gross profit/i.test(doc)) fail(`${name}: T1 says "gross profit" but the code taxes gross − gas`);
+}
+if (!/net of gas/i.test(pol)) fail('POLICIES.md: T1 base does not say "net of gas"');
+
+// ---- 7. every POLICY_* token is implemented and documented -------------
+const codeFiles = [];
+const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (!['node_modules', 'data', 'vendor'].includes(e.name)) walk(p); } else if (/\.(cjs|mjs)$/.test(e.name)) codeFiles.push(p); } };
+walk(path.join(PKG, 'lib')); walk(path.join(PKG, 'bin')); walk(path.join(PKG, 'tui'));
+const codeText = codeFiles.map((f) => read(f)).join('\n');
+// reverse direction: a documented knob the code does not read is just as inconsistent as an undocumented one
+for (const [name, rows] of [['POLICIES.md', polRows], ['POLICY-MATRIX.md', matRows]]) {
+  for (const key of rows.keys()) if (!codeText.includes(key)) fail(`${name}: documents ${key} but no code reads it`);
+}
+const tokens = (s) => new Set([...s.matchAll(/\bPOLICY_[A-Z0-9_]{2,}\b/g)].map((m) => m[0]));
+for (const t of tokens(pol)) if (!codeText.includes(t)) fail(`POLICIES.md: ${t} is named but no code reads it`);
+for (const t of tokens(codeText)) if (!pol.includes(t)) fail(`POLICIES.md: code reads ${t} but the policy file does not name it`);
+
+// ---- 8. versions agree ---------------------------------------------------
+const pkgVersion = JSON.parse(read(path.join(PKG, 'package.json'))).version;
+if (!new RegExp(`^## ${pkgVersion.replace(/\./g, '\\.')} —`, 'm').test(read(path.join(PKG, 'CHANGELOG.md')))) {
+  fail(`CHANGELOG.md: no "## ${pkgVersion} —" entry for package.json version`);
+}
+
+// ---- 9. no git conflict markers in tracked files ------------------------
+const tracked = require_('node:child_process').execFileSync('git', ['-C', ROOT, 'ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+for (const f of tracked) {
+  const p = path.join(ROOT, f);
+  if (!fs.existsSync(p)) continue;
+  const st = fs.statSync(p);
+  if (!st.isFile() || st.size > 2_000_000) continue;
+  const s = read(p);
+  if (/^<<<<<<< /m.test(s) || /^>>>>>>> /m.test(s) || /^=======$/m.test(s)) fail(`${f}: git conflict marker`);
+}
+
+// ---- report -------------------------------------------------------------
+if (problems.length) {
+  console.log(`policy consistency: ${problems.length} conflict(s)`);
+  for (const p of problems) console.log('  ✗ ' + p);
+  process.exit(1);
+}
+console.log('✓ policies, parameters and code agree (exec bounds, money keys, pacer, tuning, foresight, spend, T1, POLICY_* tokens, version, no conflict markers)');

@@ -37,7 +37,7 @@ plus the repo's `tooling/org/POLICY-MATRIX.md`, `lib/policies.cjs`, `lib/config.
 | ID | Rule | Knob(s) | Enforcer | Proof |
 |---|---|---|---|---|
 | G1 | Missing/invalid settings stop the system (superset of N2) | required numbers | `lib/config.cjs` | `chronos doctor` |
-| T1 | 30% of verified gross profit → tax reserve vault, before retained profit | `POLICY_T1_TAX_BPS=3000`, `TAX_RESERVE_VAULT` | `lib/payout.cjs`, `lib/realized.cjs` | `chronos payout --plan` |
+| T1 | 30% of verified profit **net of gas** → tax reserve vault, before retained profit | `POLICY_T1_TAX_BPS=3000`, `TAX_RESERVE_VAULT` | `lib/payout.cjs`, `lib/realized.cjs` (`Math.max(0, totalNetUsd) × bps`) | `chronos payout --plan` |
 | INT | Seal match before start-up | `SEAL.json` | `lib/integrity.cjs` | `chronos verify` |
 | S0 | `.env` mode 0600 | file mode | `lib/policies.cjs` | `chronos doctor` |
 | GAS | No trade above the gas ceiling | `GAS_CEILING_GWEI` | `lib/policies.cjs`, `lib/gas.cjs` | `chronos scan` header |
@@ -60,11 +60,11 @@ plus the repo's `tooling/org/POLICY-MATRIX.md`, `lib/policies.cjs`, `lib/config.
 
 ## 3. Parameters
 
-### 3.1 Money — required, no defaults (`lib/config.cjs`)
+### 3.1 Money — ten required numbers + the size ladder, no defaults (`lib/config.cjs`)
 `MIN_NET_PROFIT_USD` · `MAX_SLIPPAGE_BPS` · `GAS_CEILING_GWEI` · `GAS_UNITS_ASSUMED` · `SCREEN_SIZE_USD` ·
-`SCAN_TOPK` · `OPT_REFINE_ITERS` · `MIN_PROFIT_CAPTURE_BPS` · `SLIPPAGE_PROBE_USD` · `DEADLINE_SECONDS` ·
-`SIZE_LADDER_USD` (list). Missing or non-numeric ⇒ refuse to start. **Current owner gap: `MAX_DAILY_DRAWDOWN_USD`
-is unset (`DD MISSING`); catalog suggests 25.**
+`SCAN_TOPK` · `OPT_REFINE_ITERS` · `MIN_PROFIT_CAPTURE_BPS` · `SLIPPAGE_PROBE_USD` · `DEADLINE_SECONDS` (ten
+numbers) plus `SIZE_LADDER_USD` (one list). Missing or non-numeric ⇒ refuse to start. **Current owner gap:
+`MAX_DAILY_DRAWDOWN_USD` is unset (`DD MISSING`); catalog suggests 25.**
 
 ### 3.2 Execution bounds (`lib/execpolicy.cjs` — out-of-range falls back and reports)
 | Key | Default | Bounds |
@@ -91,7 +91,8 @@ is unset (`DD MISSING`); catalog suggests 25.**
 
 ### 3.5 Pacer (`lib/apipace.cjs`)
 `CHRONOS_API_JITTER_MS` 75 · `CHRONOS_API_GAP_MULT` 1 · per-host gaps: alchemy.com 250 ms · api.etherscan.io 350 ms ·
-blockscout 220 ms · openrouter.ai 1000 ms · supabase.co 120 ms · default 120 ms.
+api.blockscout.com 220 ms · arbitrum.blockscout.com 220 ms · openrouter.ai 1000 ms · api.firecrawl.dev 1000 ms ·
+supabase.co 120 ms · default 120 ms.
 
 ### 3.6 Foresight (`lib/foresight.cjs`)
 `CHRONOS_FORESIGHT_STEPS` 10 (fixed) · `CHRONOS_TRUTH_STRICT` on · `CHRONOS_EASE_ONE_CMD` on · `CHRONOS_PREFLIGHT` on.
@@ -167,7 +168,8 @@ owner's shell and must be deleted and rotated if they ever left the keystore.
 ## 7. The 100% enforcement loop (how "always" is made mechanical)
 
 ```
-write  →  node bin/chronos.cjs test            # one run list: test/manifest.cjs (every file on disk)
+write  →  node tooling/lib/policy-consistency.mjs              # this file, POLICY-MATRIX and the code agree
+       →  node bin/chronos.cjs test            # one run list: test/manifest.cjs (every file on disk)
        →  node test/mutate.cjs "$PWD"          # all 281 planted bugs; exits 1 on ANY survivor or missing anchor
        →  node tooling/lib/test-validity.mjs ingest/chronos-console   # every test has a real assertion
        →  node bin/chronos.cjs docs --check    # docs match the code
@@ -182,6 +184,10 @@ Rules that make the loop real:
   (which made a failing nested `node --test` exit 0), and exits non-zero on a survivor or a missing anchor.
 - **Four files are meta-tests** (`wiring`, `releasegate`, `session`, `envkeys`) and cannot be killed by a source
   mutation; they are accepted only because each has been observed failing for a real defect.
+- **Documents cannot drift from code.** `tooling/lib/policy-consistency.mjs` compares both policy files against
+  `execpolicy.cjs`, `config.cjs`, `apipace.cjs`, `envkeys.cjs`, `foresight.cjs`, `spend.cjs`, `policies.cjs` and
+  `realized.cjs` in both directions (documented-but-unread and read-but-undocumented both fail), checks the version
+  headings and refuses any tracked file holding a git conflict marker. It exits 1 on the first disagreement.
 - **Honeycomb first** for any task with more than one action; single-file work goes direct.
 - **A version ships only with a profit-path note** (a version number with no measured profit path is not a release).
 

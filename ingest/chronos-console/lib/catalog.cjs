@@ -239,7 +239,7 @@ const SETTINGS = [
   { group: 'Measurement', key: 'GO_MIN_EPISODES', min: 1, max: 100000, int: true, suggest: '5', what: 'GO needs at least this many opportunity episodes' },
   { group: 'Measurement', key: 'GO_MIN_DISTINCT_BLOCKS', min: 1, max: 100000, int: true, suggest: '5', what: 'GO needs opportunities in this many blocks' },
   { group: 'Measurement', key: 'GO_MIN_USD_PER_DAY', min: 0, max: 1e9, suggest: '5', what: 'GO needs this projected $/day (upper bound)' },
-  { group: 'Policies', key: 'POLICY_T1_TAX_BPS', min: 0, max: 10000, int: true, suggest: '3000', what: 'T1: share of verified gross profit reserved for tax (3000 = 30%)' },
+  { group: 'Policies', key: 'POLICY_T1_TAX_BPS', min: 0, max: 10000, int: true, suggest: '3000', what: 'T1: share of verified profit net of gas reserved for tax (3000 = 30%)' },
   { group: 'Policies', key: 'MAX_DAILY_DRAWDOWN_USD', min: 0, max: 1e9, suggest: '25', what: 'a realized loss this large in a UTC day switches live trading back to shadow' },
 ];
 function checkSetting(s, raw) {

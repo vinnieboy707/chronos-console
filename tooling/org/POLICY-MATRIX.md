@@ -14,7 +14,7 @@ fail-closed (no hidden defaults). Live sends obey LIVE rules only.
 |---|---|---|---|
 | P0 | Zero mock data: every figure from chain; failed quotes dropped, never guessed | `ingest/chronos-console/lib/policies.cjs`, `scan.cjs`, `batch.cjs` | `npm test` (engine/scan suites) |
 | G1 | Fail-closed: missing/invalid money settings stop the system | `lib/config.cjs` (11 required numbers + size ladder) | `node bin/chronos.cjs doctor` |
-| T1 | Tax reserve: 3000 bps of verified gross profit → tax vault | `lib/policies.cjs`, `lib/payout.cjs` | `chronos payout` plan output |
+| T1 | Tax reserve: 3000 bps of verified profit net of gas → tax vault | `lib/policies.cjs`, `lib/payout.cjs` | `chronos payout` plan output |
 | S0 | Secrets shield: `.env` mode 0600; S0 fails the run otherwise | `lib/policies.cjs` | `chronos doctor`, `ls -l .env` |
 | INT | Code integrity: console matches its seal; edits block start-up | `lib/integrity.cjs`, `SEAL.json` | `node bin/chronos.cjs verify` |
 | GAS | Gas gate: no trade above `GAS_CEILING_GWEI` | `lib/policies.cjs`, `lib/gas.cjs` | `chronos scan` header line |
@@ -35,7 +35,7 @@ Supporting doctrine: `OPERATING-POLICIES.md` (console), `FEEDBACK-POLICY.md`
 
 ## 2. Parameters (fail-closed money → bounded exec → tuning)
 
-### 2a. Money (required, no defaults — `lib/config.cjs`)
+### 2a. Money (ten required numbers + the size ladder, no defaults — `lib/config.cjs`)
 
 `MIN_NET_PROFIT_USD`, `MAX_SLIPPAGE_BPS`, `GAS_CEILING_GWEI`,
 `GAS_UNITS_ASSUMED`, `SCREEN_SIZE_USD`, `SCAN_TOPK`, `OPT_REFINE_ITERS`,

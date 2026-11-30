@@ -66,7 +66,7 @@ Version **2.9.21**.
 
 | Setting | Range | Suggested | What it controls |
 | --- | --- | --- | --- |
-| `POLICY_T1_TAX_BPS` | 0 – 10000 (whole) | 3000 | T1: share of verified gross profit reserved for tax (3000 = 30%) |
+| `POLICY_T1_TAX_BPS` | 0 – 10000 (whole) | 3000 | T1: share of verified profit net of gas reserved for tax (3000 = 30%) |
 | `MAX_DAILY_DRAWDOWN_USD` | 0 – 1000000000 | 25 | a realized loss this large in a UTC day switches live trading back to shadow |
 <!-- /GENERATED:settings -->
 
