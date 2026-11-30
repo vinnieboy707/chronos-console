@@ -112,3 +112,12 @@ test('bare JSON.parse sites fail with context', () => {
     assert.ok(s.includes(mark), `${f} must fail closed with context (${mark})`);
   }
 });
+
+test('no tracked file is empty: an empty file is a missing file that still ships', () => {
+  const { execFileSync } = require('child_process'); const fs = require('fs'); const path = require('path');
+  const root = path.join(__dirname, '..');
+  let list;
+  try { list = execFileSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); } catch (_) { return; } // a tarball install has no git index to compare
+  const empty = list.split('\0').filter(Boolean).filter((p) => { try { return fs.statSync(path.join(root, p)).size === 0; } catch (_) { return true; } });
+  assert.deepStrictEqual(empty, [], 'tracked but empty (or missing on disk): ' + empty.join(', '));
+});

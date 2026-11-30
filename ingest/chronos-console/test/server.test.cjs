@@ -124,3 +124,16 @@ test('every server function is called by the engine (no dead routes), and the in
   for (const t of ['chain_trades', 'pool_moves']) assert.ok(!read('server/functions/ingest/index.ts').match(new RegExp(`${t}: \\{ cols: \\[[^\\]]*'device'`)), `${t}: the engine cannot choose the device`);
   assert.strictEqual(read('server/functions/insights/auth.ts'), read('server/functions/ingest/auth.ts'), 'insights checks devices exactly as ingest does');
 });
+
+test('every table has a writer: filled by the ingest allowlist, a server function, a SQL function or the owner portal', () => {
+  const { sql, tables } = schema();
+  const filled = new Set(Object.keys(ingestTables()));
+  const fns = fs.readdirSync(path.join(ROOT, 'server', 'functions')).filter((d) => fs.existsSync(path.join(ROOT, 'server', 'functions', d, 'index.ts'))).map((d) => read(`server/functions/${d}/index.ts`)).join('\n');
+  for (const m of fns.matchAll(/from\('(\w+)'\)\.(?:insert|upsert)\(/g)) filled.add(m[1]);
+  for (const m of sql.matchAll(/insert\s+into\s+public\.(\w+)/gi)) filled.add(m[1]); // SQL functions (email_log ← chronos_email)
+  for (const t of Object.keys(tables)) if (new RegExp(`grant[^;]*insert[^;]*on public\\.${t}\\b[^;]*to authenticated`, 'i').test(sql)) filled.add(t); // the owner's portal
+  assert.deepStrictEqual(Object.keys(tables).filter((t) => !filled.has(t)).sort(), [],
+    'a table nobody writes reads as "nothing wrong" in the portal: every table must be filled by the ingest allowlist, a server function, a SQL function or the owner portal');
+  // watchdog_state is written by a SQL function, so the writer only runs if the schedule exists
+  assert.match(sql, /select cron\.schedule\('chronos-watchdog', '\*\/5 \* \* \* \*', 'select public\.chronos_watchdog\(\)'\);/, 'the pg_cron job that fills watchdog_state and alerts on a silent engine must be scheduled');
+});

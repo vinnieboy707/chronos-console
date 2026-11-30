@@ -26,7 +26,7 @@ Version **2.9.21**.
 ## Suite
 
 <!-- GENERATED:tests -->
-**362 tests in 70 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**366 tests in 71 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ Version **2.9.21**.
 | `test/autoupdate.test.cjs` | 3 | Automatic updates: installed on the phone when a newer release is published, never while a trade is in flight, |
 | `test/phone.test.cjs` | 3 | chronos phone: a stopped engine is started, the restart-on-open hook is written once (and updated, never |
 | `test/envkeys.test.cjs` | 4 | Every environment variable the code reads is documented exactly once: your settings (lib/catalog.cjs), the |
-| `test/server.test.cjs` | 6 | Nothing the code sends, reads or writes has nowhere to land: every table and column the engine sends is accepted |
+| `test/server.test.cjs` | 7 | Nothing the code sends, reads or writes has nowhere to land: every table and column the engine sends is accepted |
 | `test/visuals.test.cjs` | 4 | The Visuals tab shows real on-chain data only (P0): nothing before the first real scan; every screen names its |
 | `test/alerts.test.cjs` | 4 | Where alerts go by default (your project's alerts function, device-signed), how `off` and your own url win, and |
 | `test/handoff.test.cjs` | 4 | The executor hand-off: the cloud engine offers the address it derived from its KMS key; this phone saves it |
@@ -56,7 +56,7 @@ Version **2.9.21**.
 | `test/drivepull.test.cjs` | 3 | The Drive key pull (2.9.12): rclone's error is explained in words with its fix instead of "error"; harmless problems |
 | `test/dataapis.test.cjs` | 2 | 1inch and Etherscan API keys (2.9.13): set at a hidden prompt with chronos set, checked live, never saved when the |
 | `test/witness.test.cjs` | 2 | The independent-witness check (2.9.15): Blockscout first, Etherscan V2 (your key) when Blockscout does not answer. |
-| `test/narrate.test.cjs` | 4 | chronos narrate (2.9.17): the engine's live commentary and the narrator that reads it aloud. Speech is played by |
+| `test/narrate.test.cjs` | 5 | chronos narrate (2.9.17): the engine's live commentary and the narrator that reads it aloud. Speech is played by |
 | `test/liquidations.test.cjs` | 2 | chronos liquidations (2.9.18): Aave V3 liquidations read through Etherscan API V2, measured, gated. Etherscan is |
 | `test/tune.test.cjs` | 2 | chronos tune small-trades (2.9.19): research change #1 as one approved decision: shown before → after, applied |
 | `test/fan.test.cjs` | 6 | Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node |
@@ -97,9 +97,10 @@ Version **2.9.21**.
 | `test/setup.test.cjs` | 6 | chronos setup and chronos set: key import, validation, hidden secret entry, and safe .env edits. |
 | `test/engine-service.test.cjs` | 4 | The 24/7 engine end to end, against a local test chain (synthetic data, test only): |
 | `test/autopilot.test.cjs` | 1 | Autopilot end to end in a fake phone home (synthetic test data only): keys pulled from "Drive" (fake rclone), |
-| `test/strict.test.cjs` | 9 | Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed. |
+| `test/strict.test.cjs` | 10 | Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed. |
 | `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |
 | `test/waits.test.cjs` | 1 | Guard: every wait in this suite must settle on its own terms. A promise that can only settle on a long production |
+| `test/logs.test.cjs` | 1 | Every log the console writes is read by lib/logs.cjs (and `chronos logs` exits 1 when one holds an error). Before |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

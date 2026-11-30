@@ -163,6 +163,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/live.cjs` | Glue between the chain and the engine. Read-only: nothing here can sign or send. |
 | `lib/livestate.cjs` | The background engine publishes its state here; the dashboard follows it. Every write is HMAC-signed with the |
 | `lib/llm.cjs` | The VP's AI brain: every AI key you set, used in turn, each one the fallback of the others. |
+| `lib/logs.cjs` | Every log this device writes, in one place — and read. Before this, six of the eight were write-only: `chronos ask` |
 | `lib/milestones.cjs` | The road to cash, driven by the VP. Eight milestones in order (each is the version it unlocks in the version map, |
 | `lib/mind.cjs` | The VP's honeycomb mind-state: what the company knows right now, one cell per topic (a blocker, a route, a pool, a |
 | `lib/mirror.cjs` | Every failure, mirrored. When a route fails, the price gap that made it lose points the other way: the same pools in |

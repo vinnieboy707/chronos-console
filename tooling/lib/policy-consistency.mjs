@@ -129,13 +129,25 @@ for (const [file, ms] of [['walletbridge.test.cjs', '5000'], ['narrate.test.cjs'
   if (!read(path.join(PKG, 'test', file)).includes(ms)) fail(`test/${file}: the documented ${ms} ms bound is not used`);
 }
 
-// ---- 9. versions agree ---------------------------------------------------
+// ---- 9. logs: every log the console writes has one reader ---------------
+const logsFile = path.join(PKG, 'lib', 'logs.cjs');
+if (!fs.existsSync(logsFile)) fail('lib/logs.cjs: the log reader is missing (every written log must be read)');
+if (!/case 'logs'/.test(read(path.join(PKG, 'bin', 'chronos.cjs')))) fail("bin/chronos.cjs: no 'logs' command (chronos logs)");
+if (!/test\/logs\.test\.cjs/.test(read(path.join(PKG, 'test', 'manifest.cjs')))) fail('test/manifest.cjs: the logs guard is not in the one run list');
+for (const [name, doc] of [['POLICIES.md', pol], ['POLICY-MATRIX.md', mat]]) {
+  if (!/\|\s*LOG\s*\|/.test(doc)) fail(`${name}: no LOG policy row (every log is read)`);
+}
+for (const n of ['engine.out.log', 'engine.err.log', 'crash.log', 'errors.log', 'notifications.log', 'update.log', 'agent.log', 'rclone.log']) {
+  if (!read(logsFile).includes(n)) fail(`lib/logs.cjs: does not read ${n}`);
+}
+
+// ---- 10. versions agree --------------------------------------------------
 const pkgVersion = JSON.parse(read(path.join(PKG, 'package.json'))).version;
 if (!new RegExp(`^## ${pkgVersion.replace(/\./g, '\\.')} —`, 'm').test(read(path.join(PKG, 'CHANGELOG.md')))) {
   fail(`CHANGELOG.md: no "## ${pkgVersion} —" entry for package.json version`);
 }
 
-// ---- 10. no git conflict markers in tracked files -----------------------
+// ---- 11. no git conflict markers in tracked files -----------------------
 const tracked = require_('node:child_process').execFileSync('git', ['-C', ROOT, 'ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
 for (const f of tracked) {
   const p = path.join(ROOT, f);

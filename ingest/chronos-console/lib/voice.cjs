@@ -31,12 +31,18 @@ function backend(get = () => undefined, which = has) {
 }
 
 /** speak one line → { done: Promise<'done'|'stopped'|'failed'>, stop() } (text only goes to the local speech engine) */
-function speak(b, text, run = spawn) {
+// The child is also bounded: a speech engine that never exits (a hung TTS service) must not wedge the narrator, which
+// awaits every line. After `ms` (60 s: a long paragraph) the child is killed and the line counts as failed.
+function speak(b, text, run = spawn, ms = 60000) {
   let child; let stopped = false;
   const done = new Promise((resolve) => {
-    try { child = run(b.bin, b.args(String(text).slice(0, 3900)), { stdio: 'ignore' }); } catch (_) { return resolve('failed'); }
-    child.on('error', () => resolve('failed'));
-    child.on('exit', (code) => resolve(stopped ? 'stopped' : code === 0 ? 'done' : 'failed'));
+    let t = null; let done = false;
+    const fin = (r) => { if (done) return; done = true; if (t) clearTimeout(t); resolve(r); };
+    t = setTimeout(() => { try { child && child.kill('SIGKILL'); } catch (_) { /* gone */ } fin('failed'); }, ms);
+    if (t.unref) t.unref();
+    try { child = run(b.bin, b.args(String(text).slice(0, 3900)), { stdio: 'ignore' }); } catch (_) { return fin('failed'); }
+    child.on('error', () => fin('failed'));
+    child.on('exit', (code) => fin(stopped ? 'stopped' : code === 0 ? 'done' : 'failed'));
   });
   return { done, stop: () => { stopped = true; try { child && child.kill('SIGTERM'); } catch (_) { /* gone */ } } };
 }

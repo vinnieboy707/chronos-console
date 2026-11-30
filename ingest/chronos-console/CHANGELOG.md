@@ -121,7 +121,27 @@ a multi-line exit wait with no timer, a 600 000 ms raw wait and a 900 000 ms bou
 wait with its timer passes. The rule is now a policy, not a habit: `WAIT` is a row in `POLICIES.md` and
 `POLICY-MATRIX.md` (bridge/narrator 5000 ms, engine stop 15000 ms) and `tooling/lib/policy-consistency.mjs` fails when
 the helper, the guard, its `test/manifest.cjs` entry, either policy row or a documented bound goes missing — proven by
-deleting the row and reading the conflict back. Profit path: an unbounded wait turns a caught bug into a stalled
+deleting the row and reading the conflict back.
+
+Six of the eight logs this console writes were never read. `chronos ask` opened `engine.out.log` and `engine.err.log`
+and nothing in the product ever opened `crash.log`, `errors.log`, `notifications.log`, `update.log`,
+`keystore/agent.log` or the Drive `rclone.log` — a failure could sit in a file forever. Evidence in this very tree: an
+uncaught `EPIPE` was recorded in `data/crash.log` at 2026-11-29T23:36 and no command would ever have shown it.
+`lib/logs.cjs` is now the one list of all eight (id, path, what it holds); `chronos logs [n]` prints each with its
+file, redacts secrets on the way out, and exits 1 when a tail holds an error; `chronos ask` tails the same list, so the
+analyst sees everything. A `LOG` policy row and the policy checker keep a new write-only log from appearing.
+
+Every one of the 18 tables in `server/schema.sql` now provably has a writer, checked by a new test through four paths:
+the ingest allowlist, an insert/upsert in a server function, a SQL function in the schema, or the owner portal's insert
+grant. `watchdog_state` looked dead until the check found `chronos_watchdog()`: pg_cron runs it every five minutes,
+reads `heartbeats`, writes `watchdog_state` and raises a critical `reports` row when an engine has been silent for 15
+minutes — so the test also pins that schedule, because a writer nobody schedules fills nothing. `email_log` is written
+by `chronos_email()`; `revenue_entries` is the owner's portal. No tracked file is empty (checked across the index),
+and the empty-file rule is now a test: an empty file is a missing file that still ships.
+
+One real hang was left in the product: `speak()` waits for the text-to-speech child's exit, and a hung TTS service
+never exits, which would wedge `chronos narrate` on one line. The wait is now bounded at 60 s (the child is SIGKILLed
+and the line counts as failed), and a test drives a child that never exits to prove it. Profit path: an unbounded wait turns a caught bug into a stalled
 run, and a stalled run is indistinguishable from a hung engine in the dark hours before a trade.
 Profit path: a gate that passes with survivors can green-light a change nothing tests, and a leaked node URL is a paid
 key in someone else's log. `POLICIES.md` at the project root is now the one enforcement file: every policy, knob, API

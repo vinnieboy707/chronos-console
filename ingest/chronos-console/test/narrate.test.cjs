@@ -73,3 +73,13 @@ test('the voice: your phone speech engine with your settings; Mac say; none foun
   const spawned = []; const fake = (bin, args) => { spawned.push([bin, args]); const e = new EventEmitter(); setImmediate(() => e.emit('exit', 0)); e.kill = () => {}; return e; };
   return V.speak(t, 'Scan at block 1.', fake).done.then((r) => { assert.strictEqual(r, 'done'); assert.deepStrictEqual(spawned[0][0], 'termux-tts-speak'); });
 });
+
+test('a speech engine that never exits is cut off: one hung line cannot wedge the narrator', async () => {
+  const child = new EventEmitter(); let killed = 0; child.kill = () => { killed++; };
+  const b = { bin: 'say', args: (x) => [x], name: 'fake' };
+  const t0 = Date.now();
+  const r = await V.speak(b, 'a long line', () => child, 50).done;
+  assert.strictEqual(r, 'failed');
+  assert.ok(killed >= 1, 'the hung child was killed');
+  assert.ok(Date.now() - t0 < 2000, 'bounded, not waiting for a child that never exits');
+});

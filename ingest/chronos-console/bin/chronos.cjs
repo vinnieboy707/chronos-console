@@ -23,6 +23,7 @@ const HELP = `
   chronos payout        move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS
   chronos research [h]  what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept
   chronos service …     background engine: install | status | start | stop | restart | logs | uninstall
+  chronos logs [n]      every log this device writes in one view (engine out/err, crash, errors, notifications, update, key agent, Drive), newest last; exit 1 when a tail holds an error
   chronos cloud-pack    write chronos-settings.env (your settings, no secrets) for the Google Cloud engine
   chronos keys          every wallet address and key in one sitting, in order (websocket derived from your node when it can be)
   chronos keys export   seal every setting and your owner keystore into chronos-keys.enc (passphrase) for another device
@@ -131,8 +132,9 @@ try {
       const m = await require('../lib/agentmodel.cjs').resolve(get, live.DATA).catch(() => null);
       const brain = new LLM.Brain({ get, orModel: m && m.model }); if (!brain.ready) { console.log('No AI key set: chronos set OPENROUTER_API_KEY (or _2…_5, or ANTHROPIC_API_KEY)'); process.exit(2); }
       const BS = require('../lib/blockscout.cjs'); const base = BS.baseUrl(get);
-      const fs = require('fs'); let lines = [];
-      for (const n of ['engine.err.log', 'engine.out.log']) { try { lines.push(...fs.readFileSync(path.join(live.DATA, 'logs', n), 'utf8').split('\n').slice(-100)); } catch (_) { /* no log */ } }
+      const fs = require('fs');
+      const logs = require('../lib/logs.cjs').tail(live.DATA, { lines: 100 });
+      const lines = logs.files.flatMap((f) => f.lines.map((l) => `[${f.id}] ${l}`));
       const audit = (() => { try { return JSON.parse(fs.readFileSync(path.join(live.DATA, 'audit.json'), 'utf8')); } catch (_) { return null; } })();
       const a = require('../lib/vpagent.cjs').createAnalyst({ brain, archive: require('../lib/knowledge.cjs').archive(get, { workspace: f ? live.workspaceDir(f) : null }), mind: new (require('../lib/mind.cjs').Mind)({ dataDir: live.DATA }), logTail: () => lines, lastAudit: () => audit, bs: base ? new BS.Blockscout(base) : null,
         checks: [], runCheck: async () => null, actions: [], act: async () => 'not from the terminal', propose: () => 'proposals come from the engine\'s VP, not the terminal' });
@@ -341,6 +343,23 @@ try {
       process.on('uncaughtException', guard); process.on('unhandledRejection', guard);
       let code; try { code = await D.runDaemon(); } catch (e) { fatal(e); } process.exit(code); }
     case 'autopilot': { const r = await require('../lib/autopilot.cjs').runAutopilot({ service: !rest.includes('--no-service'), drive: !rest.includes('--no-drive'), firstScan: !rest.includes('--no-scan') }); process.exit(r.ok ? 0 : 1); }
+    case 'logs': { // every log this device writes, read in one view: exit 1 when the tail of one holds an error
+      const live = require('../lib/live.cjs'); const L = require('../lib/logs.cjs');
+      const n = Number(rest.find((x) => /^\d+$/.test(x)) || 40);
+      const r = L.tail(live.DATA, { lines: n });
+      for (const f of r.files) {
+        console.log(`\n── ${f.id} · ${f.rel}${f.error ? ' (' + f.error + ')' : ''}\n   ${f.what}`);
+        if (!f.lines.length) console.log('   (nothing)');
+        for (const l of f.lines) console.log('   ' + l);
+      }
+      if (r.problems.length) {
+        console.log(`\n✗ ${r.problems.length} error line(s) in the last ${Math.min(Math.max(n || 40, 1), 500)} lines of each log:`);
+        for (const p of r.problems.slice(0, 20)) console.log(`   ${p.id}: ${p.line}`);
+        process.exit(1);
+      }
+      console.log(`\n✓ no error in the last ${Math.min(Math.max(n || 40, 1), 500)} lines of every log this device writes`);
+      return;
+    }
     case 'service': return serviceCmd(rest[0] || 'status');
     case 'verify': {
       const I = require('../lib/integrity.cjs');

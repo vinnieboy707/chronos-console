@@ -28,6 +28,7 @@ first and wait for you to type YES.
 | `chronos payout` | move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS |
 | `chronos research [h]` | what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept |
 | `chronos service …` | background engine: install \| status \| start \| stop \| restart \| logs \| uninstall |
+| `chronos logs [n]` | every log this device writes in one view (engine out/err, crash, errors, notifications, update, key agent, Drive), newest last; exit 1 when a tail holds an error |
 | `chronos cloud-pack` | write chronos-settings.env (your settings, no secrets) for the Google Cloud engine |
 | `chronos keys` | every wallet address and key in one sitting, in order (websocket derived from your node when it can be) |
 | `chronos keys export` | seal every setting and your owner keystore into chronos-keys.enc (passphrase) for another device |

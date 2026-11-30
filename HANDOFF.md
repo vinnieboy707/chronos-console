@@ -468,6 +468,12 @@ nothing to add, just do not set them to off.
   must be numbers ≤ 20 s, and the guard skips itself. Five probes fail/pass as expected. `WAIT` is now a policy row in
   `POLICIES.md` + `POLICY-MATRIX.md` (5000 ms bridge/narrator, 15000 ms engine stop) enforced by
   `tooling/lib/policy-consistency.mjs` (helper, guard, manifest entry, both rows, documented bounds).
+- **Logs are read now:** `lib/logs.cjs` lists all 8 logs the console writes; `chronos logs [n]` prints them (redacted)
+  and exits 1 on an error line; `chronos ask` tails the same list. Previously only engine.out/err were read — a real
+  uncaught EPIPE sat in `data/crash.log` (2026-11-29T23:36) unseen. `LOG` policy row + checker.
+- **Tables proven filled:** a new test checks all 18 schema tables through four writer paths; `watchdog_state` is filled
+  by pg_cron `chronos_watchdog()` every 5 min (schedule pinned by the test). `test/strict.test.cjs` now fails on any
+  tracked empty file. `speak()` is bounded at 60 s so a hung TTS child cannot wedge `chronos narrate`.
 - **API/env audit:** 6 functions (`alerts`, `decisions`, `ingest`, `insights`, `release`, `vault`), all device-signed
   (Ed25519 over `ts.raw`, 60 s window, body cap, approved-device lookup); `vault` has no engine caller and is documented
   as owner-only. Four env names read in code were undocumented (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
