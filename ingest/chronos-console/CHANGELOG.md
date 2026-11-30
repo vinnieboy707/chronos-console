@@ -8,6 +8,11 @@ Every release has an entry here before it can be packaged (`chronos docs --check
 Versions follow MAJOR.MINOR.PATCH: MAJOR for changes in how the engine finds or sends trades, MINOR for new
 capabilities, PATCH for fixes and reporting.
 
+## 2.9.47 — 2026-11-30T14:05Z
+The `release` function went from v1 to v2 without a Supabase CLI: the bundle produced by `chronos bundle-functions` was
+sent as the function body through the Management API and came back `version 2, verify_jwt false`; `DEPLOYED.json`
+records it. Its env is the platform-injected set, so it reads the project that actually holds 2.9.46.
+
 ## 2.9.46 — 2026-11-30T13:40Z
 `chronos bundle-functions` turns each edge function into one deployable file with its `auth.ts` inlined, hashes it, and
 refuses if any relative import is left — the step whose absence made it tempting to retype signing code by hand. It
