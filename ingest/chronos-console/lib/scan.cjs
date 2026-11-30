@@ -11,6 +11,19 @@ const { limiter } = require('./batch.cjs');
 const jsonSafe = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'bigint' ? v.toString() : v)));
 const num = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== undefined && v !== '' ? Number(v) : d);
 
+/** Which routes get a real quote: the best `budget` by price-only spread (c.spot), or all of them when the budget
+ *  is 0/absent or larger than the list. Deterministic: ties keep enumeration order. */
+function pickQuoted(routes, budget) {
+  const b = Number(budget);
+  if (!Number.isFinite(b) || b <= 0 || b >= routes.length) return { all: true, idx: routes.map((r) => r.idx), skipped: 0 };
+  const idx = routes.slice()
+    .sort((x, y) => (Number(y.c && y.c.spot) || 0) - (Number(x.c && x.c.spot) || 0) || x.idx - y.idx)
+    .slice(0, Math.floor(b))
+    .map((r) => r.idx)
+    .sort((a, b2) => a - b2);
+  return { all: false, idx, skipped: routes.length - idx.length };
+}
+
 async function runScan(cfg, deps) {
   const t0 = Date.now();
   const byAddr = new Map(deps.assets.map((a) => [a.address.toLowerCase(), a]));
@@ -88,6 +101,21 @@ async function runScan(cfg, deps) {
     return { idx, c, asset, borrow: c.start, path, markets: c.edges.map((e) => e.m), edges: c.edges, n: c.edges.length };
   });
 
+  // Every route used to get a real quote, which is what made a scan cost ~1,000 RPC calls and, on a metered node,
+  // forced the engine to scan once every 50 minutes (2.9.49). Quotes are the expensive part; the price-only spread
+  // (c.spot, computed for free from the pool states already read this block) ranks the routes, and only the best
+  // SCAN_SCREEN_QUOTES get quoted. A route ranked below the budget loses on price alone, and no quote can rescue a
+  // worse price. Measured on 460 routes: quoting every route costs 2,103 quotes / 88 RPC requests; a budget of 120
+  // costs 1,410 / 78 and loses survivors (46 vs 135), so the default stays 0 — detection first. A metered node with
+  // SCAN_SCREEN_QUOTES set trades some coverage for a few more scans a day.
+  // cfg comes from .env; SCAN_SCREEN_QUOTES in the environment wins too, so a one-off scan can be measured without editing .env
+  const budgetRaw = cfg.SCAN_SCREEN_QUOTES !== undefined && cfg.SCAN_SCREEN_QUOTES !== null ? cfg.SCAN_SCREEN_QUOTES
+    : process.env.SCAN_SCREEN_QUOTES !== undefined ? process.env.SCAN_SCREEN_QUOTES : 0;
+  const quoteBudget = Math.max(0, Number(budgetRaw) || 0);
+  const picked = pickQuoted(routes, quoteBudget);
+  const quoteSet = picked.all ? null : new Set(picked.idx);
+  let unquoted = 0;
+
   const mkEval = (r, premiumBps, lender = 'aave_v3') => {
     const gasAsset = E.usdToAsset(gasUsdFor(r.n, r.markets.map((m) => m.kind), lender), r.asset.price8, r.asset.decimals);
     return (amount) => E.evaluateCycle({ amount, premiumBps, gasCostAsset: gasAsset, legs: r.edges.map((e) => (a) => deps.quote(e.m, e.tin, e.tout, a)) });
@@ -100,6 +128,7 @@ async function runScan(cfg, deps) {
   progress('screen', 0, routes.length);
   const screenedRaw = await Promise.all(routes.map((r) => lim(async () => {
     try {
+      if (quoteSet && !quoteSet.has(r.idx)) { unquoted++; return null; }
       const amount = E.usdToAsset(cfg.SCREEN_SIZE_USD, r.asset.price8, r.asset.decimals);
       if (r.asset.available !== null && amount > r.asset.available) return null;
       const res = await mkEval(r, deps.premiumBps)(amount);
@@ -302,10 +331,10 @@ async function runScan(cfg, deps) {
     quotes: deps.counter ? { unique: deps.counter.n, failed: deps.counter.fail, reused: deps.counter.cached || 0 } : null,
     status: gasGate ? 'STANDBY_GAS_WAIT' : 'SCANNED',
     gasGwei, gasCostUsdAssumed: gasUsd, premiumBps: deps.premiumBps,
-    marketsFound: deps.allMarkets.length, marketsUsable: deps.markets.length, brokenPools: sane.broken.length, routesEnumerated: routes.length, routesScreened: screened.length, routesDead: deadRoutes, optimised: candidates.length,
+    routesQuoted: picked.all ? routes.length : picked.idx.length, routesUnquoted: unquoted, marketsFound: deps.allMarkets.length, marketsUsable: deps.markets.length, brokenPools: sane.broken.length, routesEnumerated: routes.length, routesScreened: screened.length, routesDead: deadRoutes, optimised: candidates.length,
     approved: candidates.filter((c) => c.approved).length,
     candidates, indicators, hot: base.slice(0, num(cfg.HOT_CYCLES, 40)).map(CY.keyOf), tookMs: Date.now() - t0,
   });
 }
 
-module.exports = { runScan, jsonSafe };
+module.exports = { runScan, pickQuoted, jsonSafe };

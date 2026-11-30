@@ -80,6 +80,8 @@ module.exports = { files: [
   'test/params_floor.test.cjs',
   'test/update_base.test.cjs',
   'test/bundle_functions.test.cjs',
+  'test/scan_budget.test.cjs',
+  'test/scancost.test.cjs',
   'test/console.test.cjs',
   'test/setup.test.cjs',
   'test/engine-service.test.cjs',

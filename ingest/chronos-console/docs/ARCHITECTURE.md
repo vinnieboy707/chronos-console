@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.48**.
+Version **2.9.49**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -197,6 +197,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/roles.cjs` | Device roles: one primary (your laptop) does the heavy work, the others stand by. |
 | `lib/safety.cjs` | Safety helpers used everywhere text from outside reaches the screen or a log. |
 | `lib/scan.cjs` | Orchestration: find every cycle the pools' own prices allow, flip the best ones (other direction, other borrow |
+| `lib/scancost.cjs` | What one scan really costs the scanning node (RPC requests = `posts`, logical calls, quotes), measured by the last |
 | `lib/seqfeed.cjs` | Arbitrum's own sequencer feed: a free websocket that broadcasts every transaction the sequencer orders, before the |
 | `lib/service.cjs` | Runs the engine as a background service with PM2 (which you already use), starts it again at phone boot with |
 | `lib/session.cjs` | Counts opportunity EPISODES across scans: a route that stays approved for several scans is one opportunity, not many. |

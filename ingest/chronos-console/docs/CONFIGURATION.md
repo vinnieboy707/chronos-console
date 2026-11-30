@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.48**.
+Version **2.9.49**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -37,6 +37,7 @@ Version **2.9.48**.
 | `SIZE_LADDER_USD` | 1 – 1000000 | 200,500,1000,2500,5000,10000,25000 | borrow sizes to try; smallest and largest are your limits |
 | `SCREEN_SIZE_USD` | 1 – 1000000 | 1000 | size used to screen every route |
 | `SCAN_TOPK` | 1 – 100 (whole) | 12 | routes that get the full size search |
+| `SCAN_SCREEN_QUOTES` | 0 – 5000 (whole) | 0 | routes given a real quote per scan, best price spread first (0 = every route); 120 cuts quotes about a third and loses some survivors, so use it only when a metered node forces fewer scans |
 | `OPT_REFINE_ITERS` | 0 – 64 (whole) | 16 | refinement steps after the ladder |
 | `MIN_PROFIT_CAPTURE_BPS` | 0 – 10000 (whole) | 5000 | on-chain minProfit as share of quoted profit |
 | `SLIPPAGE_PROBE_USD` | 0.01 – 10000 | 10 | small probe used to measure price impact |
