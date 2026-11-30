@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.49**.
+Version **2.9.50**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -46,6 +46,7 @@ first and wait for you to type YES.
 | `chronos publish [F]` | publish a release (newest chronos-console*.tgz in Downloads) to your approved devices |
 | `chronos device` | this device's approval status and pairing code |
 | `chronos scan` | one scan, printed as text (sends nothing) |
+| `chronos cadence` | the real gap between scans, read from the engine log (read-only; alias: gaps) |
 | `chronos frontier` | read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing) |
 | `chronos autoseal` | staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit) |
 | `chronos handoff [F]` | file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret) |

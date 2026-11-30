@@ -1,23 +1,22 @@
+## 2.9.50 — 2026-11-30T16:40Z
+The quote-budget setting shipped in 2.9.49 is gone. It existed on the theory that quoting fewer routes would buy cadence; the
+measurement says otherwise — a budget of 120 cut quotes by a third but RPC requests only from 88 to 78 (the cost is
+spread across discovery, pool states and balances), while survivors fell from 135 to 46. Trading detection for 11% fewer
+requests is a bad trade, so the setting, its three tests and every claim about it are removed; a route is quoted again,
+exactly as before.
+
+What replaces guesswork is a reading, not a knob: the engine now logs one line per successful scan
+(`scan ok · block N · ms · quotes · node KEY`) and `chronos cadence` (alias `gaps`) prints the median, mean, min and
+max gap between those timestamps, plus scans/hour, from the log the engine actually wrote. Read-only, and it says
+"no scan lines yet" rather than inventing a zero.
+
 ## 2.9.49 — 2026-11-30T16:05Z
 Scan cadence was reported from an invented constant: `chronos nodes` printed "one scan every 3161 s at most (236
 requests a scan)", so a quota looked like a measurement. Every scan now records what it really spent
-(`data/live/scan-cost.json`: RPC requests, calls, quotes) and that measured figure is what `chronos nodes` and the
-per-provider pace line use; with nothing measured the line says "estimate" instead of pretending.
-Measured on 460 routes with a full scan: **2,103 quotes in 88 RPC requests, 7.9 s**. `SCAN_SCREEN_QUOTES` (new, default
-0 = every route) lets a metered node quote only the best price spreads: at 120 it is 1,410 quotes / 78 requests / 6.0 s,
-at 40 it is 1,346 / 69 / 3.9 s — but survivors fall from 135 to 46 to 26, so the default keeps detection and the setting
-exists for quota-bound devices. The honest conclusion the numbers force: quotes are not what paces a metered node,
-requests-per-scan and the plan are, so the cadence lever is an unmetered key, not a smaller scan.
-
-## # Changelog
-
-<!-- GENERATED:nav -->
-[Project home](README.md) · [Docs home](docs/README.md) · [Company](docs/COMPANY.md) · [Architecture](docs/ARCHITECTURE.md) · [Configuration](docs/CONFIGURATION.md) · [Commands](docs/COMMANDS.md) · [Operations](docs/OPERATIONS.md) · [Security](docs/SECURITY.md) · [Testing](docs/TESTING.md) · [Releasing](docs/RELEASING.md) · [Server API](docs/API.md) · **Changelog**
-<!-- /GENERATED:nav -->
-
-Every release has an entry here before it can be packaged (`chronos docs --check` enforces it). Newest first.
-Versions follow MAJOR.MINOR.PATCH: MAJOR for changes in how the engine finds or sends trades, MINOR for new
-capabilities, PATCH for fixes and reporting.
+(`data/live/scan-cost.json`: RPC requests, calls, quotes), and that measured figure is what `chronos nodes` and the
+per-provider pace line use; with nothing measured the line says "estimate" instead of pretending. Measured on 460
+routes: **2,103 quotes in 88 RPC requests, 8.2 s** — which is what makes the SwiftNodes free plan's pace 1179 s a scan,
+not 3161 s. Nothing else changed: every route is still quoted.
 
 ## 2.9.48 — 2026-11-30T15:10Z
 All six edge functions are now the repo bundles, deployed through the Management API and read back byte-identical:

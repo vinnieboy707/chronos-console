@@ -11,7 +11,7 @@ trades are signed by an HSM key in Google Cloud KMS that cannot be exported, and
 from your `.env` if you keep one there, otherwise asks for it hidden for that run only; Chronos never writes it.
 
 <!-- GENERATED:version -->
-Version **2.9.49**.
+Version **2.9.50**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·
@@ -407,8 +407,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/params_floor.test.cjs` | 3 | A floor below the money a trade costs is a licence to lose: 5 bps of Aave premium plus gas is spent whatever the |
 | `test/update_base.test.cjs` | 4 | A stale SUPABASE_URL once made `chronos update` ask an old project for `latest` and report "nothing newer" while |
 | `test/bundle_functions.test.cjs` | 3 | A bundle is what gets deployed. It must contain no relative imports (nothing else is uploaded), must carry the |
-| `test/scan_budget.test.cjs` | 3 | Quotes are the expensive part of a scan. Every route used to get one, which cost ~1,000 RPC calls and, on a metered |
 | `test/scancost.test.cjs` | 2 | `chronos nodes` used to print "one scan every 3161 s at most (236 requests a scan)" from a constant. That number now |
+| `test/cadence.test.cjs` | 3 | `chronos cadence` shows the gap between scans from the engine log. The log is the only honest source: it is written |
 | `test/console.test.cjs` | 22 | Console rendering + policy checks. Synthetic state is used ONLY inside these tests. |
 | `test/setup.test.cjs` | 6 | chronos setup and chronos set: key import, validation, hidden secret entry, and safe .env edits. |
 | `test/engine-service.test.cjs` | 4 | The 24/7 engine end to end, against a local test chain (synthetic data, test only): |
