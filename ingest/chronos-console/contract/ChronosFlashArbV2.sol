@@ -362,11 +362,24 @@ contract ChronosFlashArbV2 is Ownable2Step, ReentrancyGuard, Pausable {
             IERC20(tokenIn).forceApprove(leg.target, 0);
         } else {
             uint16 feeBps = _checkV2Pair(leg.target, tokenIn, leg.tokenOut);
-            (uint112 r0, uint112 r1,) = IV2Pair(leg.target).getReserves();
             bool inIs0 = IV2Pair(leg.target).token0() == tokenIn;
-            (uint256 rIn, uint256 rOut) = inIs0 ? (uint256(r0), uint256(r1)) : (uint256(r1), uint256(r0));
-            uint256 inWithFee = amountIn * (10_000 - feeBps);
-            uint256 amountOut = (inWithFee * rOut) / (rIn * 10_000 + inWithFee);
+            uint256 amountOut;
+            // The pair's own maths when it has it. A per-factory fee that is even 1 bps above the pair's real fee makes
+            // this contract ask for less than the pair owes and leave the difference in the pool: a silent donation on
+            // every trade (audit, 2026-11-30). getAmountOut is optional in V2, so it is called by staticcall and the
+            // constant fee is only the fallback for pairs that do not expose it.
+            (bool outOk, bytes memory outRet) = leg.target.staticcall(
+                abi.encodeWithSelector(bytes4(keccak256("getAmountOut(uint256,address)")), amountIn, tokenIn));
+            if (outOk && outRet.length >= 32) {
+                amountOut = abi.decode(outRet, (uint256));
+                if (amountOut == 0) outOk = false;
+            }
+            if (!outOk) {
+                (uint112 r0, uint112 r1,) = IV2Pair(leg.target).getReserves();
+                (uint256 rIn, uint256 rOut) = inIs0 ? (uint256(r0), uint256(r1)) : (uint256(r1), uint256(r0));
+                uint256 inWithFee = amountIn * (10_000 - feeBps);
+                amountOut = (inWithFee * rOut) / (rIn * 10_000 + inWithFee);
+            }
             IERC20(tokenIn).safeTransfer(leg.target, amountIn);
             IV2Pair(leg.target).swap(inIs0 ? 0 : amountOut, inIs0 ? amountOut : 0, address(this), new bytes(0));
         }

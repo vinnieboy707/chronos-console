@@ -24,6 +24,12 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.36 — 2026-11-30
+The V2 leg now asks the pair for its own output: `getAmountOut` is called by staticcall (optional in V2) and the
+per-factory constant is only the fallback for pairs without it, so a fee set 1 bps high can no longer under-ask and
+leave the difference in the pool. Compiled with the shipped settings (solc 0.8.24, paris, viaIR, 200 runs): 13,633
+bytes, mirrored to `contracts/v2/` so the gate compares one build in both places.
+
 ## 2.9.35 — 2026-11-30
 An audit of the V2 leg found the contract computes a pair's output itself from the factory fee (`ChronosFlashArbV2.sol`
 line 368: `inWithFee = amountIn * (10_000 - feeBps)`, then `pair.swap(0, amountOut, …)`), so a factory fee set **above**
