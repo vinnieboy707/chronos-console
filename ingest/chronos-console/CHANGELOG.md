@@ -8,6 +8,13 @@ Every release has an entry here before it can be packaged (`chronos docs --check
 Versions follow MAJOR.MINOR.PATCH: MAJOR for changes in how the engine finds or sends trades, MINOR for new
 capabilities, PATCH for fixes and reporting.
 
+## 2.9.45 — 2026-11-30T13:10Z
+`chronos update` now prints the release base it is about to use and refuses to run unless that base is the canonical
+release project, so a stale `SUPABASE_URL` can no longer turn "the wrong project has no newer release" into the
+silent message "nothing to download". Self-hosted release services still work through an explicit `--force-base`.
+Four tests spawn the command with a stale base (exit 2, base printed, nothing installed), with a stale
+`SUPABASE_URL` (base unchanged), with the canonical base, and with `--force-base` (not refused).
+
 ## 2.9.44 — 2026-11-30T12:50Z
 Two corrections. The help guard now knows `--version` is `version`, so the gate stops failing on the command the runbook
 names; and the suggested `MIN_NET_PROFIT_USD` moves from 0.05 to 0.75 — the flash premium plus gas at the screening

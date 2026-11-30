@@ -78,6 +78,7 @@ module.exports = { files: [
   'test/device_base.test.cjs',
   'test/version_cmd.test.cjs',
   'test/params_floor.test.cjs',
+  'test/update_base.test.cjs',
   'test/console.test.cjs',
   'test/setup.test.cjs',
   'test/engine-service.test.cjs',

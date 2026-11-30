@@ -346,7 +346,20 @@ try {
     case 'research': { const h = Number(rest.find((x) => /^\d+(\.\d+)?$/.test(x)) || 2); let code; try { code = await require('../tui/research.cjs').runResearch({ hours: Math.min(Math.max(h, 0.1), 48) }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.shortMessage || e.message) + ' (read-only: nothing was sent)'); code = 1; } process.exit(code); }
     case 'deploy': { if (rest.includes('--metamask')) process.env.CHRONOS_OWNER_SIGNER = 'metamask'; let code; try { code = await require('../tui/deploy.cjs').runDeploy({ planOnly: rest.includes('--plan'), v2: rest.includes('--v2') }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message || String(e)) + '\nNothing was sent.'); code = 1; } process.exit(code); }
     case 'cloud-pack': { const live = require('../lib/live.cjs'); const f = live.findEnvFile(); if (!f) { console.log('No .env found. Run: chronos setup'); process.exit(2); } const r = require('../lib/cloudpack.cjs').writePack(f); for (const l of r.lines) console.log('  ' + l); if (r.missing.length) console.log(`  ! not set (the cloud engine will use the suggested starting values): ${r.missing.join(', ')}`); console.log(`\nwrote ${r.file}\nIt holds no secrets. Upload it to Google Cloud Shell next to chronos-console.tgz, then run gcp-setup.sh.`); return; }
-    case 'update': { const r = require('child_process').spawnSync('sh', [require('../lib/autoupdate.cjs').runnableCopy(ROOT, require('../lib/live.cjs').DATA)], { stdio: 'inherit' }); process.exit(r.status === null ? 1 : r.status); }
+    case 'update': {
+      const DV = require('../lib/device.cjs');
+      const base = DV.releaseBase();
+      console.log('  release base: ' + base);
+      if (!DV.isCanonical(base) && !rest.includes('--force-base')) {
+        console.log('  ✗ that is not the canonical release project (' + DV.CANONICAL_BASE + '). Nothing was downloaded.');
+        console.log('    a stale SUPABASE_URL or CHRONOS_RELEASE_BASE makes this ask the wrong project for the newest release,');
+        console.log('    which looks exactly like "nothing to download". Fix it, or pass --force-base to use your own service:');
+        console.log('    chronos set CHRONOS_RELEASE_BASE ' + DV.CANONICAL_BASE);
+        process.exit(2);
+      }
+      const r = require('child_process').spawnSync('sh', [require('../lib/autoupdate.cjs').runnableCopy(ROOT, require('../lib/live.cjs').DATA)], { stdio: 'inherit' });
+      process.exit(r.status === null ? 1 : r.status);
+    }
     case 'publish': {
       const DV = require('../lib/device.cjs'); const fs = require('fs'); const os = require('os');
       const f = rest[0] || [path.join('/sdcard', 'Download'), path.join(os.homedir(), 'storage', 'downloads'), path.join(os.homedir(), 'Downloads')].flatMap((d) => { try { return fs.readdirSync(d).filter((x) => /^chronos-console.*\.tgz$/.test(x)).map((x) => path.join(d, x)); } catch (_) { return []; } }).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
