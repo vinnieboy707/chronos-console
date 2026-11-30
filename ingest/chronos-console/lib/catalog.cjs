@@ -39,11 +39,20 @@ async function testOpenRouter(key) {
   } catch (e) { return { ok: true, level: 'format', msg: 'could not reach OpenRouter; saved without verification' }; }
 }
 // Gemini: the models list answers 200 to a working key and bills nothing (mirrors the foresight probe)
+async function testOpenAI(key) {
+  if (!/^sk-(proj-)?[A-Za-z0-9_-]{20,}$/.test(key)) return { ok: false, msg: 'OpenAI keys start with sk-' };
+  try {
+    const r = await timeout(fetch('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${key}` } }), 8000);
+    if (r.status === 200) return { ok: true, level: 'verified', msg: 'OpenAI accepted the key' };
+    if (r.status === 401 || r.status === 403) return { ok: false, msg: 'OpenAI rejected the key' };
+    return { ok: true, level: 'format', msg: `OpenAI answered ${r.status}; saved without verification` };
+  } catch (e) { return { ok: true, level: 'format', msg: 'could not reach OpenAI; saved without verification' }; }
+}
 async function testGemini(key) {
   if (!/^AIza[0-9A-Za-z_-]{35}$/.test(key)) return { ok: false, msg: 'Google AI keys start with AIza (39 chars)' };
   try {
     const r = await timeout(fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`), 8000);
-    if (r.status === 200) return { ok: true, level: 'verified', msg: 'Google accepted the key (the engine does not use it yet)' };
+    if (r.status === 200) return { ok: true, level: 'verified', msg: 'Google accepted the key (used in the AI rotation)' };
     if (r.status === 400 || r.status === 401 || r.status === 403) return { ok: false, msg: 'Google refused the key' };
     return { ok: true, level: 'format', msg: `Google answered ${r.status}; saved without verification` };
   } catch (e) { return { ok: true, level: 'format', msg: 'could not reach Google; saved without verification' }; }
@@ -120,9 +129,13 @@ const SECRETS = [
   { group: 'AI', key: 'OPENROUTER_API_KEY_4', secret: true, what: 'another OpenRouter key (fallback in the rotation)', test: testOpenRouter },
   { group: 'AI', key: 'OPENROUTER_API_KEY_5', secret: true, what: 'another OpenRouter key (fallback in the rotation)', test: testOpenRouter },
   { group: 'AI', key: 'ANTHROPIC_API_KEY', secret: true, what: 'Anthropic API key: Claude directly, in the same rotation as your OpenRouter keys', test: testAnthropic },
-  { group: 'AI', key: 'GEMINI_API_KEY', secret: true, what: 'Google AI key (AI Studio): Gemini models (the engine does not use it yet; the probe accepts it so setup and probe agree)', test: testGemini },
+  { group: 'AI', key: 'OPENAI_API_KEY', secret: true, what: 'OpenAI key: GPT models in the same rotation as your other AI keys', test: testOpenAI },
+  { group: 'AI', key: 'GEMINI_API_KEY', secret: true, what: 'Google AI key (AI Studio): Gemini models, in the same rotation as your other AI keys', test: testGemini },
+  { group: 'AI', key: 'GOOGLE_API_KEY', secret: true, what: 'Google AI key used only when GEMINI_API_KEY is not set (same rotation)', test: testGemini },
   { group: 'Derivatives', key: 'BYKARANTELI_API_KEY', secret: true, what: 'Bybit API key: derivatives context (funding, open interest, liquidations)', test: testBybit },
   { group: 'AI', key: 'CHRONOS_ANTHROPIC_MODEL', secret: false, what: 'Claude model for ANTHROPIC_API_KEY (default claude-sonnet-5-5)', test: fmtOnly(/^claude-[a-z0-9.\-]+$/, 'a Claude model id such as claude-sonnet-5-5') },
+  { group: 'AI', key: 'CHRONOS_OPENAI_MODEL', secret: false, what: 'OpenAI model for OPENAI_API_KEY (default gpt-4.1-mini)', test: fmtOnly(/^[a-z0-9.:\-]{2,60}$/, 'an OpenAI model id such as gpt-4.1-mini') },
+  { group: 'AI', key: 'CHRONOS_GEMINI_MODEL', secret: false, what: 'Gemini model for GEMINI_API_KEY / GOOGLE_API_KEY (default gemini-2.5-flash)', test: fmtOnly(/^[a-z0-9.:\-]{2,60}$/, 'a Gemini model id such as gemini-2.5-flash') },
   { group: 'Safety', key: 'CHRONOS_OWNER_SIGNER', secret: false, what: 'how owner actions (deploy, setup, payouts) are signed: metamask (you approve each one in MetaMask on a local page; the key never leaves MetaMask) or keystore (default: your encrypted keystore passphrase). One run: add --metamask', test: fmtOnly(/^(metamask|keystore)$/, 'metamask or keystore') },
   { group: 'Safety', key: 'CHRONOS_STOP_GRACE_MS', secret: false, what: 'how long a stop (SIGTERM) may wait for an in-flight call before the engine exits anyway, in ms (default 5000)', test: fmtOnly(/^\d{3,6}$/, 'milliseconds, e.g. 5000') },
   { group: 'Safety', key: 'CHRONOS_DAILY_SPEND_CAP_USD', secret: false, what: 'most a day (UTC) may cost in things no profit pays back: reverted trades\' gas, AI calls (default 5). Anything that could go over it waits until the next day; trades that fit keep running', test: fmtOnly(/^\d{1,5}(\.\d{1,2})?$/, 'dollars, e.g. 5 or 12.50') },

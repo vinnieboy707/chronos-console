@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.52**.
+Version **2.9.53**.
 <!-- /GENERATED:version -->
 
 Every change ships through this checklist. Steps 4 and 6 are enforced: the test suite and packaging fail when they

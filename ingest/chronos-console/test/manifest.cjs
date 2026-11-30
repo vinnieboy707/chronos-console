@@ -83,6 +83,7 @@ module.exports = { files: [
   'test/scancost.test.cjs',
   'test/cadence.test.cjs',
   'test/genie.test.cjs',
+  'test/genie_chat.test.cjs',
   'test/console.test.cjs',
   'test/setup.test.cjs',
   'test/engine-service.test.cjs',

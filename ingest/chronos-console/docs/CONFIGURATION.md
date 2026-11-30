@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.52**.
+Version **2.9.53**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -126,9 +126,13 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `OPENROUTER_API_KEY_4` | AI | another OpenRouter key (fallback in the rotation) | tested (live where the service allows) |
 | `OPENROUTER_API_KEY_5` | AI | another OpenRouter key (fallback in the rotation) | tested (live where the service allows) |
 | `ANTHROPIC_API_KEY` | AI | Anthropic API key: Claude directly, in the same rotation as your OpenRouter keys | tested (live where the service allows) |
-| `GEMINI_API_KEY` | AI | Google AI key (AI Studio): Gemini models (the engine does not use it yet; the probe accepts it so setup and probe agree) | tested (live where the service allows) |
+| `OPENAI_API_KEY` | AI | OpenAI key: GPT models in the same rotation as your other AI keys | tested (live where the service allows) |
+| `GEMINI_API_KEY` | AI | Google AI key (AI Studio): Gemini models, in the same rotation as your other AI keys | tested (live where the service allows) |
+| `GOOGLE_API_KEY` | AI | Google AI key used only when GEMINI_API_KEY is not set (same rotation) | tested (live where the service allows) |
 | `BYKARANTELI_API_KEY` | Derivatives | Bybit API key: derivatives context (funding, open interest, liquidations) | tested (live where the service allows) |
 | `CHRONOS_ANTHROPIC_MODEL` | AI | Claude model for ANTHROPIC_API_KEY (default claude-sonnet-5-5) | tested (live where the service allows) |
+| `CHRONOS_OPENAI_MODEL` | AI | OpenAI model for OPENAI_API_KEY (default gpt-4.1-mini) | tested (live where the service allows) |
+| `CHRONOS_GEMINI_MODEL` | AI | Gemini model for GEMINI_API_KEY / GOOGLE_API_KEY (default gemini-2.5-flash) | tested (live where the service allows) |
 | `CHRONOS_OWNER_SIGNER` | Safety | how owner actions (deploy, setup, payouts) are signed: metamask (you approve each one in MetaMask on a local page; the key never leaves MetaMask) or keystore (default: your encrypted keystore passphrase). One run: add --metamask | tested (live where the service allows) |
 | `CHRONOS_STOP_GRACE_MS` | Safety | how long a stop (SIGTERM) may wait for an in-flight call before the engine exits anyway, in ms (default 5000) | tested (live where the service allows) |
 | `CHRONOS_DAILY_SPEND_CAP_USD` | Safety | most a day (UTC) may cost in things no profit pays back: reverted trades' gas, AI calls (default 5). Anything that could go over it waits until the next day; trades that fit keep running | tested (live where the service allows) |

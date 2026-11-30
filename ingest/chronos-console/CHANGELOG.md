@@ -1,3 +1,15 @@
+## 2.9.53 — 2026-11-30T17:05Z
+Genie can be talked to. `chronos genie ask "…"` answers one question and `chronos genie chat` keeps the conversation
+going; both read the same six sections as the briefing, the troubleshooting guide's current findings and the shipped
+documentation. Every answer is grounded: a dollar amount only from a verified receipt, an exact command for the next
+step, and an honest "I do not know" when the facts do not settle it. With any AI key set it asks the brain and varies
+its wording; with none set, or every key resting, it answers from those facts itself and says so. The brain now rotates
+five OpenRouter keys, **OPENAI_API_KEY** and **GEMINI_API_KEY/GOOGLE_API_KEY** (OpenAI-compatible) alongside
+ANTHROPIC_API_KEY, each the fallback of the others. `chronos genie email` writes an enterprise-formatted letter —
+header, six sections, what is left, the next command, and a plain statement about money — and files it as one signed
+report row, so Supabase's existing trigger sends it through Resend with the key in Vault. `--dry` prints it without
+sending. Nothing in this release signs, deploys or moves funds; the conversation writes no files and stores no URL.
+
 ## 2.9.52 — 2026-11-30T16:20Z
 The commands are now sections of one brain, and there is one front door to them. `chronos genie` reads the signed engine
 state, the company's own decisions and the engine log in one pass and prints six sections — **engine** (`chronos phone`),

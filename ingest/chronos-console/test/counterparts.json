@@ -255,6 +255,13 @@
     }
   },
   "fakes": {
+    "fetch:genie_chat.test.cjs": {
+      "real": "the AI providers (OpenRouter, OpenAI, Gemini, Anthropic) and your Supabase reports table with its Resend trigger",
+      "checks": [
+        "ai-agent",
+        "portal-backend"
+      ]
+    },
     "devchain.cjs": {
       "real": "Arbitrum One through your RPC",
       "checks": [

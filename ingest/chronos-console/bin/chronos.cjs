@@ -44,7 +44,7 @@ const HELP = `
   chronos device        this device's approval status and pairing code
   chronos scan          one scan, printed as text (sends nothing)
   chronos cadence       the real gap between scans and, for a long one, the waits and errors logged between them (read-only; alias: gaps)
-  chronos genie         the whole brain in one read-only briefing: six sections, what is true now, and the next real commands (--open opens the portal)
+  chronos genie         the whole brain in one read-only briefing: six sections, the next real commands (--open opens the portal); ask "…" or chat to talk, email for the letter
   chronos frontier      read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing)
   chronos autoseal      staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit)
   chronos handoff [F]   file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret)
@@ -128,6 +128,52 @@ try {
       const envFile = live.findEnvFile();
       const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
       const b = G.brief(G.collect({ dataDir: live.DATA, env: get }));
+      const sub = rest[0] && !rest[0].startsWith('--') ? rest[0] : null;
+      if (sub === 'ask' || sub === 'chat') {
+        // the conversation: the same facts as the briefing, the troubleshooting guide, and the AI brain when a key is set.
+        // It never runs, signs, deploys or sends; when every key is resting it still answers, from the engine's own state.
+        const A = require('../lib/assist.cjs'); const CH = require('../lib/geniechat.cjs'); const LLM = require('../lib/llm.cjs');
+        const q = rest.slice(1).filter((x) => !x.startsWith('--')).join(' ');
+        if (sub === 'ask' && !q) { console.log('usage: chronos genie ask "your question"'); process.exit(2); }
+        const facts = await A.gather();
+        let findings = []; try { findings = A.explain(A.diagnose(facts)); } catch (_) { /* the guide is optional */ }
+        const search = (text) => { try { return require('../lib/knowledge.cjs').archive().search(text, 3); } catch (_) { return []; } };
+        const anyKey = LLM.OR_KEYS.some((k) => get(k)) || ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY'].some((k) => get(k));
+        const model = anyKey ? await require('../lib/agentmodel.cjs').resolve(get, live.DATA).catch(() => null) : null;
+        const brain = anyKey ? new LLM.Brain({ get, orModel: model }) : null;
+        const show = (r) => {
+          console.log('');
+          console.log('◈ Genie');
+          console.log('');
+          for (const line of CH.wrap(r.text, 92)) console.log(line ? '  ' + line : '');
+          if (r.note) console.log('\n  note: ' + r.note);
+          console.log(`\n  via ${r.via}${r.followups && r.followups.length ? ' · ask next: ' + r.followups.map((x) => `"${x}"`).join(' · ') : ''}`);
+          console.log('');
+        };
+        if (sub === 'ask') { show(await CH.answer(q, { brief: b, findings, docs: search(q), brain })); return; }
+        if (!process.stdin.isTTY) { console.log('chronos genie chat needs an interactive terminal; use: chronos genie ask "…"'); process.exit(2); }
+        console.log('\n◈ Genie · ask anything · exit to leave');
+        const rl = require('readline').createInterface({ input: process.stdin, output: process.stdout, prompt: 'you › ' });
+        let seq = 0; rl.prompt();
+        rl.on('line', async (line) => {
+          const t = line.trim();
+          if (/^(exit|quit|bye)$/i.test(t)) { rl.close(); return; }
+          if (!t) { rl.prompt(); return; }
+          try { const fresh = G.brief(G.collect({ dataDir: live.DATA, env: get })); show(await CH.answer(t, { brief: fresh, findings, docs: search(t), brain, seq: seq++ })); }
+          catch (e) { console.log('  ✗ ' + require('../lib/safety.cjs').redact(e.message) + '\n'); }
+          rl.prompt();
+        });
+        rl.on('close', () => { console.log(''); process.exit(0); });
+        return;
+      }
+      if (sub === 'email') {
+        // the letter: built here, filed as one signed report row; Supabase's trigger calls Resend with the key in Vault
+        const E = require('../lib/genieemail.cjs'); const host = require('os').hostname(); const L = E.build(b, { host });
+        if (rest.includes('--dry')) { console.log(L.text); console.log('\n  (dry run: nothing was sent; drop --dry to email it)'); return; }
+        const r = await E.send({ url: get('SUPABASE_URL'), key: get('SUPABASE_SERVICE_KEY'), row: E.row(b, L, { host }) });
+        console.log(r.ok ? `✓ emailed "${L.subject}" through your project (Resend; the key stays in Vault)` : `✗ ${r.why}\n  needs SUPABASE_URL and SUPABASE_SERVICE_KEY in .env, and resend_api_key + alert_email in Supabase Vault (chronos vault set …)`);
+        process.exit(r.ok ? 0 : 1);
+      }
       if (rest.includes('--json')) { console.log(JSON.stringify(b, null, 2)); return; }
       console.log('');
       console.log(G.render(b).join('\n'));
