@@ -90,3 +90,38 @@ test('the real fast-fail client: one 429 is one attempt (ethers alone retries th
     const t1 = Date.now(); await assert.rejects(h._send({ jsonrpc: '2.0', id: 2, method: 'eth_blockNumber', params: [] })); assert.ok(Date.now() - t1 < 2000, 'a hung node costs the timeout, not 5 minutes');
   } finally { srv.closeAllConnections(); srv.close(); }
 });
+
+test('fallback mode: the first node carries every read and the rest stay untouched', async () => {
+  const ns = ['a', 'b', 'c'].map((k) => fakeNode(k));
+  const fan = new FAN.FanProvider(ns, { mode: 'fallback', now: () => 1e12, make: () => { throw new Error('not used'); } });
+  await Promise.all([1, 2, 3, 4, 5, 6].map((i) => call(fan, i)));
+  assert.deepStrictEqual(ns.map((n) => n.hits), [6, 0, 0], 'one node at a time, in your order: no quota spent on the others');
+  assert.strictEqual(fan.meter.failovers, 0);
+});
+
+test('fallback mode: a failing node hands over at once, and it is preferred again once it cools', async () => {
+  let t = 1e12; const a = fakeNode('a', '429'); const b = fakeNode('b');
+  const fan = new FAN.FanProvider([a, b], { mode: 'fallback', now: () => t, make: () => { throw new Error('not used'); } });
+  await call(fan); await call(fan);
+  assert.strictEqual(a.hits, 1, 'asked once, not retried on itself');
+  assert.ok(b.hits >= 1, 'the next node answered');
+  t += 61000; await call(fan);
+  assert.strictEqual(a.hits, 2, 'the first node takes the reads back when its cool-down ends');
+  assert.strictEqual(fan.status()[0].limited, 2);
+});
+
+test('fallback order: your own node first, free plans next, undeclared plans last, never one that bills', () => {
+  const entries = [
+    { key: 'alchemy', url: 'https://arb-mainnet.g.alchemy.com/v2/key' },
+    { key: 'publicnode', url: 'https://arbitrum-one.publicnode.com' }, // plan undeclared: last resort
+    { key: 'ankr', url: 'https://rpc.ankr.com/arbitrum' },             // free plan: refuses past its limit
+    { key: 'drpc-paid', url: 'https://lb.drpc.org/arbitrum/key' },     // declared pay-as-you-go: never a fallback
+  ];
+  const get = (k) => (k === 'DRPC_PLAN' ? 'payg' : undefined); // dRPC's pay-as-you-go: past the free allowance it bills
+  const m = FAN.members(entries, get, 'https://arb-mainnet.g.alchemy.com/v2/key', 'fallback');
+  assert.strictEqual(m.members[0].key, 'alchemy', 'what you pay for answers first');
+  assert.ok(m.members.some((x) => x.key === 'ankr'), 'a free plan is a fallback');
+  assert.ok(m.members.some((x) => x.key === 'publicnode'), 'an undeclared plan is a last resort, not a free pass');
+  assert.ok(!m.members.some((x) => x.key === 'drpc-paid'), 'a plan that bills is never in the fallback chain');
+  assert.match(m.out.map((o) => o.why).join(' '), /bills past the allowance/);
+});

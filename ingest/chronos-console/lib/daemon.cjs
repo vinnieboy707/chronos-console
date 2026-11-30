@@ -351,18 +351,23 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const pool = new NodePool({ entries: PR.nodeEntries(envGet), get: envGet, log, connect: (url) => require('./chain.cjs').connect({ ...S.cfg, rpcUrl: url, rpcBatchMax: PR.batchMax(url, envGet) }) });
   { const own = pool.nodes.find((n) => n.url === S.cfg.rpcUrl); if (own) own.provider = S.st.provider; }
   S.pool = pool;
-  // burst mode (lib/fan.cjs, default on; CHRONOS_SCAN_MODE=paced for the old one-node-per-scan pacing): every scan
-  // read is spread over all your nodes at once; a rate limit or slow node fails over at once instead of retrying;
-  // your first node stays the send lane. Only the primary bursts: a standby keeps its slow pace.
+  // scan reads (lib/fan.cjs): CHRONOS_SCAN_MODE=burst (default) spreads every read over all your nodes at once;
+  // =fallback walks your order one node at a time and only moves on when one fails; =paced is the old one-node-per-scan
+  // pacing. Your first node stays the send lane. Only the primary does this: a standby keeps its slow pace.
   const FAN = require('./fan.cjs'); let fan = null;
-  if (String(envGet('CHRONOS_SCAN_MODE') || 'burst').toLowerCase() !== 'paced') {
+  const scanMode = String(envGet('CHRONOS_SCAN_MODE') || 'burst').toLowerCase();
+  if (scanMode !== 'paced') {
+    const fallback = scanMode === 'fallback';
+    const label = fallback ? 'fallback mode' : 'burst mode';
     try {
-      const m = FAN.members(PR.nodeEntries(envGet), envGet, S.cfg.rpcUrl, String(envGet('CHRONOS_BURST_NODES') || 'free').toLowerCase());
+      const m = FAN.members(PR.nodeEntries(envGet), envGet, S.cfg.rpcUrl, fallback ? 'fallback' : String(envGet('CHRONOS_BURST_NODES') || 'free').toLowerCase());
       if (m.members.length) {
-        fan = new FAN.FanProvider(m.members, { get: envGet, timeoutMs: Math.max(500, Number(envGet('CHRONOS_RPC_TIMEOUT_MS') || FAN.DEFAULT_TIMEOUT_MS)), log });
-        log(`burst mode: ${m.members.map((x) => x.key).join(', ')} share every scan${m.out.length ? ` · not in it: ${m.out.map((o) => `${o.key} (${o.why})`).join('; ')}` : ''}`);
-      } else log('burst mode: no node can join it (every node may bill per request or is your send lane): scans stay paced');
-    } catch (e) { fan = null; log('burst mode off: ' + redact(e.message)); }
+        fan = new FAN.FanProvider(m.members, { get: envGet, timeoutMs: Math.max(500, Number(envGet('CHRONOS_RPC_TIMEOUT_MS') || FAN.DEFAULT_TIMEOUT_MS)), log, mode: fallback ? 'fallback' : 'fan' });
+        log(fallback
+          ? `${label}: ${m.members.map((x) => x.key).join(' → ')} — the first live node carries every scan read, the next only when it fails${m.out.length ? ` · not used: ${m.out.map((o) => `${o.key} (${o.why})`).join('; ')}` : ''}`
+          : `${label}: ${m.members.map((x) => x.key).join(', ')} share every scan${m.out.length ? ` · not in it: ${m.out.map((o) => `${o.key} (${o.why})`).join('; ')}` : ''}`);
+      } else log(`${label}: no node can join it (every node may bill per request or is your send lane): scans stay paced`);
+    } catch (e) { fan = null; log(`${label} off: ` + redact(e.message)); }
   }
   S.fan = fan; const bursting = () => !!fan && S.acting !== 'standby';
   const gasDesk = new (require('./gas.cjs').GasDesk)(); // the gas specialist (lib/gas.cjs)

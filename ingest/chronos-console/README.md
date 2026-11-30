@@ -11,7 +11,7 @@ trades are signed by an HSM key in Google Cloud KMS that cannot be exported, and
 from your `.env` if you keep one there, otherwise asks for it hidden for that run only; Chronos never writes it.
 
 <!-- GENERATED:version -->
-Version **2.9.24**.
+Version **2.9.25**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·
@@ -326,7 +326,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**389 tests in 75 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**392 tests in 75 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -363,7 +363,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/narrate.test.cjs` | 5 | chronos narrate (2.9.17): the engine's live commentary and the narrator that reads it aloud. Speech is played by |
 | `test/liquidations.test.cjs` | 2 | chronos liquidations (2.9.18): Aave V3 liquidations read through Etherscan API V2, measured, gated. Etherscan is |
 | `test/tune.test.cjs` | 2 | chronos tune small-trades (2.9.19): research change #1 as one approved decision: shown before → after, applied |
-| `test/fan.test.cjs` | 6 | Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node |
+| `test/fan.test.cjs` | 9 | Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node |
 | `test/providers.test.cjs` | 18 | Node providers: each plan's documented limits (Infura and SwiftNodes docs, sources in lib/providers.cjs and |
 | `test/vpaudit.test.cjs` | 5 | The VP's audit: your checks, then Blockscout as the independent witness (chain head, your contract, every wallet, |
 | `test/vpbrain.test.cjs` | 5 | The VP's brain, mind, archive and analyst. Real counterparts: chronos verify-real 'ai-agent' (your AI keys and model |

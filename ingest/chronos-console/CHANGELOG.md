@@ -24,6 +24,14 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.25 — 2026-11-30
+Your nodes can be a fallback chain instead of a burst pool: `CHRONOS_SCAN_MODE=fallback` walks your order one node at a
+time — the first live node carries every read, the next is used only when the one before it fails or cools, and the
+first is preferred again the moment it recovers. Quotas are spent one node at a time, so the free fallbacks last and no
+request is split across nodes. Free plans come before plans nobody declared, and a plan that bills past its allowance is
+never in the chain. `burst` (the default) and `paced` are unchanged; the daemon log names the chain it built and why a
+node was left out, and `verify-real` checks the same set.
+
 ## 2.9.24 — 2026-11-30
 The scan now says where a route's cost actually is, in bps of its size: pool fee, price impact, the loan fee that will
 actually be charged (0 when a fee-free lender is picked) and gas — plus the price gap the pools offered before any of

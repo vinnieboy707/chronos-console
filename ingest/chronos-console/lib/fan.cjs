@@ -9,6 +9,9 @@
 //     paid, Alchemy, QuickNode, unknown) stay out unless CHRONOS_BURST_NODES=all, so a burst never runs up a bill.
 //   · the send lane is never in the fan: your first node (ARB_RPC_URL) and Arbitrum's own public endpoint carry the
 //     executor's reads, simulation and the signed trade, so a scan that spends every quota can never block a trade.
+// CHRONOS_SCAN_MODE=fallback: the same fast-fail client, one node at a time in your order — the first live node serves
+// every read, the next is used only when it fails or cools, and the first is preferred again the moment it recovers.
+// Quotas are spent one node at a time, so the free fallbacks last, and no request is split across nodes.
 const { ethers } = require('ethers');
 const PR = require('./providers.cjs');
 
@@ -48,17 +51,21 @@ const retryAfterMs = (e) => { try { const h = e && e.response && e.response.head
  * cooling; on a limit, error or timeout the same request goes to the next node at once.
  */
 class FanProvider extends ethers.JsonRpcProvider {
-  constructor(members, { get = () => undefined, timeoutMs = DEFAULT_TIMEOUT_MS, now = () => Date.now(), log = () => {}, make = fastProvider } = {}) {
+  constructor(members, { get = () => undefined, timeoutMs = DEFAULT_TIMEOUT_MS, now = () => Date.now(), log = () => {}, make = fastProvider, mode = 'fan' } = {}) {
     if (!members.length) throw new Error('burst mode needs at least one node');
     const bm = Math.min(...members.map((m) => PR.batchMax(m.url, get) || 20));
     super(members[0].url, 42161, { staticNetwork: ethers.Network.from(42161), batchMaxCount: bm, batchStallTime: 2 });
+    this.mode = mode === 'fallback' ? 'fallback' : 'fan';
     this.now = now; this.log = log; this.i = 0;
     this.members = members.map((m) => ({ key: m.key, url: m.url, provider: m.provider || make(m.url, { get, timeoutMs }), coolUntil: 0, fails: 0, ok: 0, limited: 0, why: null, inFlight: 0 }));
     this.meter = { posts: 0, calls: 0, credits: 0, failovers: 0 };
   }
-  /** nodes free now, starting at the next in turn (each request starts on a different node) */
+  /** nodes free now: in fallback mode in your order (the first live one carries everything), in burst mode starting at
+   * the next in turn (each request starts on a different node) */
   order() {
-    const t = this.now(); const n = this.members.length; const start = this.i++ % n;
+    const t = this.now(); const n = this.members.length;
+    if (this.mode === 'fallback') return this.members.filter((m) => m.coolUntil <= t);
+    const start = this.i++ % n;
     const live = [];
     for (let k = 0; k < n; k++) { const m = this.members[(start + k) % n]; if (m.coolUntil <= t) live.push(m); }
     return live;
@@ -108,6 +115,19 @@ class FanProvider extends ethers.JsonRpcProvider {
 function members(entries, get, sendUrl, mode = 'free') {
   const inFan = [], out = [];
   const https = entries.filter((e) => /^https:\/\//.test(e.url));
+  // fallback order: your own node first (it is the one you pay for and expect to answer), then the nodes whose plan
+  // refuses past its limit. They are only reached when the one before them fails, so a billing-capable node is never
+  // promoted above a free one by accident.
+  if (mode === 'fallback') {
+    const primary = https.find((e) => e.url === sendUrl) || https[0] || null;
+    const rest = https.filter((e) => e !== primary);
+    // free plans first (they refuse instead of billing), then the ones whose plan nobody declared: both are only
+    // reached when the node before them fails. A plan that bills past its allowance is never a fallback.
+    const free = rest.filter((e) => billsOverage(e.url, get) === false);
+    const unknown = rest.filter((e) => billsOverage(e.url, get) === null);
+    const kept = rest.filter((e) => billsOverage(e.url, get) === true).map((e) => ({ key: e.key, why: 'its plan bills past the allowance: never used as a fallback' }));
+    return { members: [primary, ...free, ...unknown].filter(Boolean), out: kept };
+  }
   for (const e of https) {
     const bills = billsOverage(e.url, get);
     if (mode !== 'all' && bills !== false) { out.push({ key: e.key, why: bills === null ? 'plan unknown: it may bill per request (CHRONOS_BURST_NODES=all to include it)' : 'its plan bills per request past the allowance (CHRONOS_BURST_NODES=all to include it)' }); continue; }

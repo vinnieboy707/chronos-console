@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.24**.
+Version **2.9.25**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -204,7 +204,7 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `CHRONOS_VOICE_PITCH` | Voice | voice pitch for chronos narrate (1.0 normal) | tested (live where the service allows) |
 | `CHRONOS_NARRATE_SCAN_SEC` | Voice | seconds between routine scan reports in the commentary (anything notable is said at once) | tested (live where the service allows) |
 | `CHRONOS_PORTAL_URL` | Alerts | your portal page (https://…): the buttons in the daily report email open it | tested (live where the service allows) |
-| `CHRONOS_SCAN_MODE` | Connection | burst (default): every scan read spread over all your nodes at once, a rate limit fails over at once; paced: one node per scan inside each plan's pace | tested (live where the service allows) |
+| `CHRONOS_SCAN_MODE` | Connection | burst (default): every scan read spread over all your nodes at once, a rate limit fails over at once; fallback: your order, one node at a time — the next is used only when the one before it fails; paced: one node per scan inside each plan's pace | tested (live where the service allows) |
 | `CHRONOS_BURST_NODES` | Connection | free (default): burst only nodes whose plan refuses past its limit (no bill); all: every node, even ones that may bill per request | tested (live where the service allows) |
 | `CHRONOS_RPC_TIMEOUT_MS` | Connection | burst mode: a node slower than this (ms) is skipped for the request and cools down (default 2500) | tested (live where the service allows) |
 | `CHRONOS_BURST_GAP_MS` | Connection | burst mode: pause between scans in ms (default 0: the next scan starts when one ends) | tested (live where the service allows) |
