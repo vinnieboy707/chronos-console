@@ -281,6 +281,18 @@ try {
       console.log(left.length ? `\n${left.length} thing(s) only you can do, listed above with !.` : '\nEverything that keeps the engine running is in place.');
       process.exit(left.some((c) => c.name === 'engine running' || c.name === 'engine supervisor (PM2)') ? 1 : 0);
     }
+    case 'watch-logs': {
+      // §15: one finding per pass, "nothing to report" included; --loop repeats every 30 minutes
+      const LW = require('../lib/logwatch.cjs'); const liveD = require('../lib/live.cjs').DATA;
+      const fsx = require('fs'); const px = require('path');
+      const lines = (f) => { try { return fsx.readFileSync(f, 'utf8').trim().split('\n').slice(-200); } catch (_) { return []; } };
+      const json = (f, d) => { try { return JSON.parse(fsx.readFileSync(f, 'utf8')); } catch (_) { return d; } };
+      const w = new LW.LogWatch({ file: px.join(liveD, 'live', 'logwatch.json'), log: (m) => console.log(new Date().toISOString() + ' ' + m) });
+      const pass = () => w.run({ narration: lines(px.join(liveD, 'live', 'narration.jsonl')).slice(-50), incidents: (json(px.join(liveD, 'live', 'incidents.json'), {})).items || [], ring: lines(px.join(liveD, 'live', 'engine.log')), portal: json(px.join(liveD, 'live', 'portal.json'), null) });
+      pass();
+      if (rest.includes('--loop')) setInterval(pass, LW.RUN_MS); else process.exit(0);
+      break;
+    }
     case 'mainnet': {
       if (rest.includes('--metamask')) process.env.CHRONOS_OWNER_SIGNER = 'metamask'; // every owner step (deploy, setup) is approved in MetaMask
       // --yes, or any shell without a terminal (cron, a service, ssh without a pty): run the plan. Read-only checks run;

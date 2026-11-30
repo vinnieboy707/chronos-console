@@ -8,6 +8,7 @@ module.exports = { files: [
   'test/frontier.test.cjs',
   'test/costbreak.test.cjs',
   'test/cubudget.test.cjs',
+  'test/logwatch.test.cjs',
   'test/gatecache.test.cjs',
   'test/autoseal.test.cjs',
   'test/chain.test.cjs',
