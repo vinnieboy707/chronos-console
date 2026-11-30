@@ -107,6 +107,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | --- | --- |
 | `bin/chronos.cjs` | chronos — one command for the whole console. |
 | `lib/actions.cjs` | Things only you can do, with exact steps. Where the console can see the result itself it checks automatically; |
+| `lib/addr.cjs` | The one 0x-address pattern. This module exists because 22 files each carried their own copy, which is how a rule |
 | `lib/agentllm.cjs` | AI diagnosis of a new engine problem through OpenRouter. Read-only by design: it returns an explanation and a |
 | `lib/agentmodel.cjs` | Which OpenRouter model the AI agent uses. CHRONOS_AGENT_MODEL if you set one; otherwise the newest Claude Sonnet |
 | `lib/agents.cjs` | Agents that run inside the engine. What each may do on its own, and what waits for you: |

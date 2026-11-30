@@ -121,3 +121,23 @@ test('no tracked file is empty: an empty file is a missing file that still ships
   const empty = list.split('\0').filter(Boolean).filter((p) => { try { return fs.statSync(path.join(root, p)).size === 0; } catch (_) { return true; } });
   assert.deepStrictEqual(empty, [], 'tracked but empty (or missing on disk): ' + empty.join(', '));
 });
+
+test('one address pattern: every 0x-address check comes from lib/addr.cjs', () => {
+  const fs = require('fs'); const path = require('path');
+  const root = path.join(__dirname, '..');
+  const offenders = [];
+  for (const dir of ['lib', 'tui', 'bin']) for (const f of fs.readdirSync(path.join(root, dir))) {
+    if (!f.endsWith('.cjs') || (dir === 'lib' && f === 'addr.cjs')) continue;
+    fs.readFileSync(path.join(root, dir, f), 'utf8').split('\n').forEach((line, i) => {
+      if (/0x\[0-9a-fA-F\]{40}|0x\[0-9a-f\]{40}/.test(line)) offenders.push(`${dir}/${f}:${i + 1}: ${line.trim().slice(0, 80)}`);
+    });
+  }
+  assert.deepStrictEqual(offenders, [], 'address regex outside lib/addr.cjs:\n' + offenders.join('\n'));
+  // the two behaviours stay distinct: mixed case is an address, mixed case is never a "lowercase" address
+  const A = require('../lib/addr.cjs');
+  const mixed = '0x' + 'aB'.repeat(20), lower = '0x' + 'ab'.repeat(20);
+  assert.ok(A.isAddress(mixed) && A.isAddress(lower));
+  assert.ok(!A.ADDR_LOWER.test(mixed) && A.ADDR_LOWER.test(lower));
+  assert.ok(!A.isAddress('0x' + 'ab'.repeat(19)) && !A.isAddress('') && !A.isAddress(null));
+  assert.ok(A.ADDR_OR_OFF.test('off') && A.ADDR_OR_OFF.test(lower) && !A.ADDR_OR_OFF.test('0x12'));
+});

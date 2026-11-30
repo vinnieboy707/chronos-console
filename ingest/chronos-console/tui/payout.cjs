@@ -19,7 +19,7 @@ const { readRecord } = require('../lib/record.cjs');
 const say = (s = '') => process.stdout.write(s + '\n');
 const eth = (wei) => `${Number(ethers.formatEther(wei)).toFixed(6)} ETH`;
 const $ = (usd8) => `$${(Number(usd8) / 1e8).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const ADDR = /^0x[0-9a-fA-F]{40}$/;
+const { ADDR } = require('../lib/addr.cjs');
 
 async function runPayout({ planOnly = false, ask = null, log = say, sync = null } = {}) {
   const P = ask || require('./prompt.cjs');

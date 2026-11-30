@@ -1,5 +1,6 @@
 'use strict';
 // Glue between the chain and the engine. Read-only: nothing here can sign or send.
+const { isAddress } = require('./addr.cjs');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -221,7 +222,7 @@ async function snapshot(cfg, st, provider = st.provider) {
   // instead of assuming the venue's static adapter flag is enough (Curve pools and V2 pair factories are not).
   let contract = null;
   const cAddr = cfg.envGet ? cfg.envGet('CHRONOS_FLASH_ARB_ADDRESS') || cfg.envGet('CONTRACT_ADDRESS') : null;
-  if (/^0x[0-9a-fA-F]{40}$/.test(String(cAddr || ''))) {
+  if (isAddress(String(cAddr || ''))) {
     const key = `${cAddr.toLowerCase()}|${block.number}`;
     if (!SNAPINFO || SNAPINFO.key !== key) {
       try {

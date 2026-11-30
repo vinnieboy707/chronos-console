@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { clean } = require('./safety.cjs');
 
-const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(a || '');
+const { isAddress: isAddr } = require('./addr.cjs');
 
 async function fetchList({ url, limit, fetchImpl = fetch, timeoutMs = 15000 }) {
   const out = []; let params = null;

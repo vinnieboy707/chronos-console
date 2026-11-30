@@ -1,6 +1,7 @@
 'use strict';
 // Read-only chain access. Nothing in this file can sign or send a transaction.
 // If any check fails the scanner reports it and skips that venue/asset. It never substitutes a made-up number.
+const { isAddress } = require('./addr.cjs');
 const fs = require('fs');
 const path = require('path');
 const { ethers } = require('ethers');
@@ -430,7 +431,7 @@ async function resolveAavePool(provider, providerAddr = AAVE_PROVIDER_ARB) {
   try {
     const c = new ethers.Contract(providerAddr, ['function getPool() view returns (address)'], provider);
     const p = await retry(() => c.getPool());
-    if (/^0x[0-9a-fA-F]{40}$/.test(p) && p !== ethers.ZeroAddress) return p;
+    if (isAddress(p) && p !== ethers.ZeroAddress) return p;
   } catch (_) { /* fallback below */ }
   return AAVE_POOL;
 }

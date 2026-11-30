@@ -9,7 +9,7 @@ const { ethers } = require('ethers');
 const IFACE = new ethers.Interface(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'contract_abi.json'), 'utf8')));
 const TOPIC = IFACE.getEvent('Arbitrage').topicHash;
 const HASH = /^0x[0-9a-fA-F]{64}$/;
-const ADDR = /^0x[0-9a-fA-F]{40}$/;
+const { ADDR } = require('./addr.cjs');
 
 /**
  * Your deployed contract: CHRONOS_FLASH_ARB_ADDRESS only. CONTRACT_ADDRESS (an older name other tools also use) is

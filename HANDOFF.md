@@ -523,3 +523,13 @@ nothing to add, just do not set them to off.
   change-set re-proves it with `test/envkeys.test.cjs`.
 - Live Supabase row counts are still unreadable from this session: all three Supabase tools answer HTTP 403
   (Management API scope missing). The owner's one-line query is in the wave record.
+
+## One address pattern 2026-11-30 (after `557584ae`)
+
+- **`lib/addr.cjs` is the only 0x-address check.** 33 copies in 24 modules (`lib/`, `tui/`) collapsed into `ADDR`,
+  `ADDR_LOWER`, `ADDR_OR_OFF` and `isAddress()`. Nothing was widened: `relay.cjs` (contract field) and
+  `research.cjs` (already-lowercased pool map) keep their lowercase-only acceptance through `ADDR_LOWER`, and
+  `vpagent`'s address-or-transaction-hash check is now `ADDR` plus a local `TX_HASH`.
+- **Guard:** `test/strict.test.cjs` fails if any module outside `lib/addr.cjs` writes a `0x…{40}` pattern, and
+  asserts both casing behaviours. Suite **382 passed, 0 failed**; seal 162 files + 326 libraries at
+  `2026-11-30T04:06:49.933Z`; `release-check` **10/10**; docs regenerated (368 tests in 71 files).

@@ -1,6 +1,7 @@
 'use strict';
 // `chronos deploy` screen. All reads are live; every transaction is listed with its gas estimate and worst-case cost
 // before you type YES. See lib/deploy.cjs for what each step does and why.
+const { isAddress } = require('../lib/addr.cjs');
 const fs = require('fs');
 const path = require('path');
 const { ethers } = require('ethers');
@@ -63,8 +64,8 @@ async function runDeploy({ planOnly = false, v2 = false, ask = null, log = say, 
     v2cfg = { vault: ethers.getAddress(String(st.balancer.vault).toLowerCase()), factories: fx.factories, lookups: D.v2Lookups(venues, okIds), curvePools };
   }
   const execRaw = get('CHRONOS_EXECUTOR_ADDRESS');
-  const executor = /^0x[0-9a-fA-F]{40}$/.test(execRaw || '') ? ethers.getAddress(execRaw.toLowerCase()) : null;
-  const asAddr = (x) => (/^0x[0-9a-fA-F]{40}$/.test(x || '') ? ethers.getAddress(x.toLowerCase()) : null);
+  const executor = isAddress(execRaw || '') ? ethers.getAddress(execRaw.toLowerCase()) : null;
+  const asAddr = (x) => (isAddress(x || '') ? ethers.getAddress(x.toLowerCase()) : null);
   let contract = asAddr(get('CHRONOS_FLASH_ARB_ADDRESS'));
   if (!contract && asAddr(get('CONTRACT_ADDRESS'))) {
     // CONTRACT_ADDRESS may belong to another tool: use it only if it really is a ChronosFlashArb; otherwise leave it

@@ -6,6 +6,7 @@
 // INPUT: provider, contract address, executable venues (id, kind, factory, router).
 // OUTPUT: { ok, missing[], detail } — names and booleans only, never a key.
 // OWNER: ops. REVIEWER: auditor (re-runs the read-back, compares figures).
+const { isAddress } = require('./addr.cjs');
 const { ethers } = require('ethers');
 
 const READ_ABI = ['function allowedRouters(address) view returns (bool)', 'function allowedFactories(address) view returns (bool)', 'function v2FeeBps(address) view returns (uint16)', 'function v3Lookup(address) view returns (uint8)'];
@@ -13,7 +14,7 @@ const READ_ABI = ['function allowedRouters(address) view returns (bool)', 'funct
 /** What one executable venue needs on-chain: its router, its factory (fee 0 for V3/CL pool-direct, fee > 0 for V2 pairs), and lookup mode 1 for CL kinds. */
 function wantsFor(v) {
   const out = [];
-  const addr = (x) => (/^0x[0-9a-fA-F]{40}$/.test(x || '') ? ethers.getAddress(x.toLowerCase()) : null);
+  const addr = (x) => (isAddress(x || '') ? ethers.getAddress(x.toLowerCase()) : null);
   const router = addr(v.router), factory = addr(v.factory);
   // a router the contract cannot call (Camelot's swap needs a referrer) is not a want: its pairs are pair-direct
   if (router && v.routerUsable !== false) out.push({ kind: 'router', id: v.id, address: router });

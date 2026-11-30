@@ -73,5 +73,6 @@ OWNER: auditor. REVIEWER: ops.
 - Live Supabase row counts — owner dashboard query above (403 from every connected tool).
 - Unchanged owner actions: the three allowlist signatures, `MAX_DAILY_DRAWDOWN_USD`, Alchemy capacity, the three
   stale `*_WALLET_PRIVATE_KEY` Secrets, push authorization.
-- Shared address validator: measured, deferred with the reason above.
+- Shared address validator: **done in the next wave** — `lib/addr.cjs` is now the only copy (33 checks in 24 files
+  collapsed; `ADDR_LOWER` keeps relay and research lowercase-only). See `2026-11-30-address-helper.md`.
 - Nothing is pushed.

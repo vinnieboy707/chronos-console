@@ -15,7 +15,7 @@ const V = require('./venues.cjs');
 const ROOT = path.join(__dirname, '..');
 const USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
 const WETH = '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1';
-const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(a || '');
+const { isAddress: isAddr } = require('./addr.cjs');
 const PASS = 'pass', FAIL = 'fail', SKIP = 'not run';
 // every table the portal page uses (portal/counterparts.json; its render test checks the two lists match)
 const PORTAL_TABLES = ['agent_events', 'approvals', 'balances_verified', 'chain_policies', 'chain_trades', 'competitors', 'devices', 'executions', 'heartbeats', 'mainnet_progress', 'opportunities', 'payouts', 'pool_moves', 'profit_gap', 'releases', 'reports', 'revenue_entries', 'route_insights', 'route_stats', 'shadow_runs', 'venue_usage'];
@@ -94,7 +94,7 @@ const CHECKS = {
         const behind = head - mine; const bad = [];
         if (behind > 240) bad.push(`your node is ${behind} blocks behind ${w.name}: it is stale (check it, or add another node)`);
         const c = x.get('CHRONOS_FLASH_ARB_ADDRESS'); let cd = '';
-        if (/^0x[0-9a-fA-F]{40}$/.test(c || '')) { let isC = null; try { isC = await w.contract(c); } catch (_) { isC = null; } if (isC === false) bad.push(`${w.name} does not see a contract at ${c}`); else if (isC) cd = ' · your contract seen'; }
+        if (isAddr(c || '')) { let isC = null; try { isC = await w.contract(c); } catch (_) { isC = null; } if (isC === false) bad.push(`${w.name} does not see a contract at ${c}`); else if (isC) cd = ' · your contract seen'; }
         const note = behind < -40 ? ` (${w.name} indexes ${-behind} blocks behind your node: normal)` : '';
         return bad.length ? { status: FAIL, detail: bad.join('; ') } : { status: PASS, detail: `${w.name} block ${head} · your node ${mine}${cd}${note}${tried.length ? ' · ' + tried.join(' · ') : ''}` };
       }

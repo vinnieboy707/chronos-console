@@ -4,6 +4,7 @@
 // Auth: every request is signed with THIS DEVICE's Ed25519 key (lib/device.cjs, ~/.chronos/device.key, mode 600) over
 // `${ts}.${body}`. Supabase accepts it only while you have the device approved in the portal. There is no shared
 // secret to copy anywhere. The address defaults to your project's ingest function; CHRONOS_SYNC_URL overrides it.
+const { ADDR_LOWER } = require('./addr.cjs');
 const fs = require('fs');
 const path = require('path');
 const DV = require('./device.cjs');
@@ -24,7 +25,7 @@ const MAP = {
   shadow: (s) => s.route && Number.isFinite(s.block) ? { ts: iso(s.at), block: s.block, route_key: s.route, stage: s.stage, win: !!s.win, net_usd: s.netUsd ?? null, profit_usd: s.profitUsd ?? null, gas_usd: s.gasUsd ?? null, failed: s.failed || null, error: s.error || null } : null,
   execution: (x, now, meta = {}) => x.txHash ? { tx_hash: x.txHash, sent_at: meta.at || null, route_key: meta.route || 'unknown', status: x.status || 'success', receipt_block: x.block ?? null, gas_used: null, gas_usd: x.gasUsd ?? null, profit_usd: x.profitUsd ?? null, net_usd: x.netUsd ?? null, tax_reserve_usd: Number.isFinite(x.taxUsd) ? x.taxUsd : null, updated_at: iso(now) } : null,
   // a flash-loan transaction from chronos research (lib/research.cjs analyze rows): chain facts only
-  chainTrade: (r) => (/^0x[0-9a-f]{64}$/.test(String(r.tx || '').toLowerCase()) && /^0x[0-9a-f]{40}$/.test(r.contract || '')) ? {
+  chainTrade: (r) => (/^0x[0-9a-f]{64}$/.test(String(r.tx || '').toLowerCase()) && ADDR_LOWER.test(r.contract || '')) ? {
     tx_hash: r.tx.toLowerCase(), block: r.block, contract: r.contract, sender: r.sender || null, lender: r.source || 'unknown', assets: r.assets || [],
     success: !!r.ok, legs: Math.min(30, r.legs | 0), venues: (r.venues || []).slice(0, 40), gas_used: Number.isFinite(r.gas) ? r.gas : null,
     gas_price_gwei: Number.isFinite(r.gasPriceGwei) ? r.gasPriceGwei : null, gas_usd: Number.isFinite(r.gasUsd) ? r.gasUsd : null,

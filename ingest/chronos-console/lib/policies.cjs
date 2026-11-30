@@ -4,7 +4,7 @@
 const fs = require('fs');
 const { parseEnvFile, REQUIRED_NUMBERS, REQUIRED_LISTS } = require('./config.cjs');
 
-const ADDR = /^0x[0-9a-fA-F]{40}$/;
+const { ADDR } = require('./addr.cjs');
 const shortAddr = (a) => (ADDR.test(a || '') ? a.slice(0, 6) + '…' + a.slice(-4) : null);
 
 function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: rz }) {

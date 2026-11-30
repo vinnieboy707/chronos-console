@@ -1,6 +1,7 @@
 'use strict';
 // Loads .env (read-only, never printed) and validates every number the scanner uses.
 // Fail-closed: a missing or non-numeric required variable stops the run. No hidden defaults for money/risk.
+const { isAddress } = require('./addr.cjs');
 const fs = require('fs');
 const path = require('path');
 
@@ -78,7 +79,7 @@ function loadConfig(envPath, overrides = {}) {
     if (!arr.length) problems.push(`${k} missing or empty (${why})`);
     cfg[k] = arr;
   }
-  cfg.SCAN_EXTRA_TOKENS = String(get('SCAN_EXTRA_TOKENS') || '').split(',').map((s) => s.trim()).filter((s) => /^0x[0-9a-fA-F]{40}$/.test(s));
+  cfg.SCAN_EXTRA_TOKENS = String(get('SCAN_EXTRA_TOKENS') || '').split(',').map((s) => s.trim()).filter((s) => isAddress(s));
   cfg.CONCURRENCY = num(get('SCAN_CONCURRENCY')) || 6;
   { const m = num(get('FLOOR_GAS_MULT')); cfg.FLOOR_GAS_MULT = m === null ? 2 : Math.max(0, Math.min(20, m)); } // floor = max(MIN_NET_PROFIT_USD, this × route gas)
   // optional scanner knobs (defaults when absent; out-of-range values fall back to the default)
