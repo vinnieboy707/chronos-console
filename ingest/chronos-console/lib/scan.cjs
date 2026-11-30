@@ -29,7 +29,19 @@ async function runScan(cfg, deps) {
   const isStart = (a) => { const x = byAddr.get(a); return !!(x && x.flashEnabled && x.price8 && x.price8 > 0n && x.decimals !== null); };
   const alt = deps.altFlash || null; // { id, feeBps, available: Map(asset → raw amount) } read from the chain this scan
   const altFor = (a) => (alt && alt.available && alt.available.get(a) > 0n ? alt : null);
-  const cheapestBps = (a) => Math.min(deps.premiumBps, altFor(a) ? alt.feeBps : Infinity);
+  // The lenders the deployed contract can actually borrow from, cheapest first. Screening a cycle needs the fee it would
+  // really pay: using Aave's 5 bps for a route that a zero-fee lender the contract is wired to can fund it with hides up
+  // to 5 bps of edge before a single quote is spent, and a lender the contract cannot call must not screen a route in.
+  const usableLenders = (a) => {
+    const k = deps.contract && deps.contract.kind === 2 ? deps.contract : null;
+    if (!k) return [];
+    const holds = (l) => !!(l && l.available && l.available.get(a) > 0n);
+    return [holds(alt) && k.vault === alt.vault ? alt : null,
+      holds(deps.morphoFlash) && k.morpho === deps.morphoFlash.vault ? deps.morphoFlash : null,
+      holds(deps.v4Flash) && k.v4 === deps.v4Flash.vault ? deps.v4Flash : null]
+      .filter(Boolean).sort((x, y) => x.feeBps - y.feeBps);
+  };
+  const cheapestBps = (a) => { const l = usableLenders(a)[0]; return Math.min(deps.premiumBps, l ? l.feeBps : Infinity); };
   const thr = (a) => 1 + cheapestBps(a) / 1e4;
   // what the deployed contract can call this block: the adapter exists AND the owner has allowlisted the factory,
   // pool or router it needs (contractinfo.legMode). Without a contract read, non-Curve venues keep their static

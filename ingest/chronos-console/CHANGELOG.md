@@ -24,6 +24,26 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.31 — 2026-11-30
+Route screening charged every cycle Aave's 5 bps even when a zero-fee lender the deployed contract is wired to could
+fund it, so a 3 bps gap that Balancer, Morpho or Uniswap V4 would have made profitable was dropped before it was
+quoted. The screening threshold now uses the cheapest lender the contract can actually call for that asset (and no
+lender at all when it cannot call one), matching the lender the optimiser then picks. The fee audit against each
+provider's documents: Aave V3 charges 5 bps on `flashLoanSimple` (read live from `FLASHLOAN_PREMIUM_TOTAL`, applied to
+the borrowed amount and rounded up as the pool does), Balancer V2 reads 0 bps on Arbitrum today, Morpho Blue and
+Uniswap V4 flash accounting charge none — the model now uses those real fees from the first quote instead of Aave's.
+
+## 2.9.30 — 2026-11-30
+A stop is now prompt whatever the engine is doing. `SIGTERM` used to set the flag and wait: if a scan was inside a
+provider's retries (the `eth_getLogs` 403 on OverWallet retried for minutes), or the watchdog was 100 minutes away, the
+process stayed up until it was killed. Now the handler sets the flag, destroys the providers so in-flight calls reject at
+once, and arms a 5 s grace timer that exits anyway (`CHRONOS_STOP_GRACE_MS`). Verified on this device: exit 2 ms after
+`SIGTERM`. The month's provider capacity is now a budget the scanner spends against (`lib/cubudget.cjs`): every scan's
+CU is its call count x 26 and is kept in `data/live/cu.json`, rolled over on the 1st, and a full scan or a fast re-check
+that the month cannot pay for is skipped with a log line instead of overrunning the plan. `CHRONOS_CU_BUDGET_MONTH`
+defaults to 30,000,000 (Alchemy free), so the fast lane can no longer quietly spend the month: at 100-minute pacing the
+watchdog scans already use it, and the lane says so when it is asked for more.
+
 ## 2.9.29 — 2026-11-30
 The trigger tally counts itself under the right key: a watchdog scan incremented `poll` but the line printed `watchdog`,
 so the first scan of a run said `feed 0 · watchdog 0`, and it measured "quiet" from a feed that had not connected yet
