@@ -19,6 +19,7 @@ const { redact, clean } = require('../lib/safety.cjs');
 const integrity = require('../lib/integrity.cjs');
 const history = require('../lib/history.cjs');
 const HEALTH = require('../lib/health.cjs');
+const GEN = require('../lib/genie.cjs');
 const PROFIT = require('../lib/profit.cjs');
 const MONEY = require('../lib/money.cjs');
 const LS = require('../lib/livestate.cjs');
@@ -327,8 +328,20 @@ function compactCards(S, w) {
   ], w);
 }
 
+// the genie first: what is true now and the next real command, before any number (2.9.52)
+function genieBox(S, w) {
+  const g = S.genie; if (!g || !g.headline) return [];
+  const iw = w - 4; const L = [];
+  A.wrap('◈ ' + g.headline, iw).forEach((x) => L.push(paint(x, { fg: T.ink, bold: true })));
+  for (const a of g.next.slice(0, 3)) {
+    L.push(paint(`  ${a.n}. `, { fg: T.gold, bold: true }) + A.truncate(paint(a.title, { fg: T.text }), Math.max(8, iw - 4)));
+    if (w >= 64) L.push('     ' + paint(A.truncate(a.run, Math.max(8, iw - 5)), { fg: T.dim }));
+  }
+  return W.box('GENIE · what to do next', L, w, { accent: g.tone === 'bad' ? T.red : g.tone === 'warn' ? T.amber : T.green, right: label('read-only') });
+}
+
 function overview(S, w, h) {
-  const out = [...moneyBox(S, w), ...modeBox(S, w)];
+  const out = [...genieBox(S, w), ...moneyBox(S, w), ...modeBox(S, w)];
   out.push(...(w >= 70 ? cards(S, w) : compactCards(S, w)));
   out.push(...balancesBox(S, w));
   const rest = h - out.length;
@@ -697,6 +710,8 @@ function applyState(S, st) {
   const ses = st.session || { startedAt: Date.now(), episodes: [], summary: {}, edge: {} };
   S.session = { startedAt: ses.startedAt, episodes: ses.episodes || [], summary: () => ses.summary, edge: () => ses.edge, add: () => [], error: () => {} };
   S.mode = st.mode || null; S.shadowStats = st.shadow || null; S.shadowRuns = st.shadowRuns || []; S.execInfo = st.exec || null; S.balances = st.balances || null; S.update = st.update || null;
+  // the signed state is the only source: the briefing cannot show a fact the engine did not write
+  try { S.genie = GEN.brief({ engine: GEN.engineFromState(st, true), version: require('../package.json').version }); } catch (_) { S.genie = null; }
 }
 
 

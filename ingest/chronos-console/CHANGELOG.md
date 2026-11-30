@@ -1,3 +1,15 @@
+## 2.9.52 — 2026-11-30T16:20Z
+The commands are now sections of one brain, and there is one front door to them. `chronos genie` reads the signed engine
+state, the company's own decisions and the engine log in one pass and prints six sections — **engine** (`chronos phone`),
+**trading** (`chronos scan`), **cash** (`chronos progress`/`payout`), **risk** (`chronos doctor`), **build**
+(`chronos release-check`/`update`) and **company** (`chronos assist`) — each with its state, its evidence and the command
+that owns it. Below them: the next real actions, in the order that unblocks the most, each with the exact command. It
+writes that plan as `data/genie/brief.json` and `data/genie/next.md`, so the next login starts from the same steps, and
+`--open` opens your portal (https only) without ever storing the URL, a key or a signature. The dashboard's Overview now
+starts with the same briefing, so it is the first thing on screen. It makes one promise in code: a made number only ever
+comes from a verified receipt (`test/genie.test.cjs` asserts it), and an action is only offered when the fact behind it
+is present. Read-only: it scans nothing, signs nothing and sends nothing.
+
 ## 2.9.51 — 2026-11-30T15:55Z
 `chronos cadence` no longer only reports a long gap; it names what filled it. Every timestamped line between two scans
 is read from the same engine log and the ones that are a wait or an error are classified: **plan pace** (`plan pacing: …

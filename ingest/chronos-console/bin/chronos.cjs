@@ -44,6 +44,7 @@ const HELP = `
   chronos device        this device's approval status and pairing code
   chronos scan          one scan, printed as text (sends nothing)
   chronos cadence       the real gap between scans and, for a long one, the waits and errors logged between them (read-only; alias: gaps)
+  chronos genie         the whole brain in one read-only briefing: six sections, what is true now, and the next real commands (--open opens the portal)
   chronos frontier      read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing)
   chronos autoseal      staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit)
   chronos handoff [F]   file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret)
@@ -117,6 +118,25 @@ try {
       if (G.long.length > 5) console.log(`    … ${G.long.length - 5} earlier long gap(s) not shown`);
       if (G.unexplained) console.log(`  ${G.unexplained} long gap(s) have nothing logged in them.`);
       console.log(`  source: ${rel} · nothing was sent.\n`);
+      return;
+    }
+    case 'genie': {
+      // read-only: the signed engine state, the company's own decisions and the engine log, as one briefing. It writes
+      // the plan it shows (brief.json + next.md) so the next login starts from the same real steps. Nothing is sent;
+      // --open opens your portal (https only) and never a key or a signed transaction.
+      const live = require('../lib/live.cjs'); const G = require('../lib/genie.cjs'); const os = require('os');
+      const envFile = live.findEnvFile();
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+      const b = G.brief(G.collect({ dataDir: live.DATA, env: get }));
+      if (rest.includes('--json')) { console.log(JSON.stringify(b, null, 2)); return; }
+      console.log('');
+      console.log(G.render(b).join('\n'));
+      if (!rest.includes('--no-write')) { const files = G.write(live.DATA, b); console.log('  created: ' + files.map((f) => String(f).replace(os.homedir(), '~')).join(' · ')); }
+      if (rest.includes('--open')) {
+        if (!b.open) console.log('  no portal to open: set an https CHRONOS_PORTAL_URL (chronos set CHRONOS_PORTAL_URL …)');
+        else { require('../lib/walletbridge.cjs').openBrowser(b.open); console.log('  opened your portal'); }
+      }
+      console.log('');
       return;
     }
     case 'autoseal': {

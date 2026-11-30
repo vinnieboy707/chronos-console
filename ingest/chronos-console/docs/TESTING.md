@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.51**.
+Version **2.9.52**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -58,7 +58,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**452 tests in 87 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**462 tests in 88 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -141,6 +141,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/bundle_functions.test.cjs` | 3 | A bundle is what gets deployed. It must contain no relative imports (nothing else is uploaded), must carry the |
 | `test/scancost.test.cjs` | 2 | `chronos nodes` used to print "one scan every 3161 s at most (236 requests a scan)" from a constant. That number now |
 | `test/cadence.test.cjs` | 9 | `chronos cadence` shows the gap between scans from the engine log. The log is the only honest source: it is written |
+| `test/genie.test.cjs` | 10 | The genie: one read-only briefing over the signed engine state, the company state and the engine log, with the next |
 | `test/console.test.cjs` | 22 | Console rendering + policy checks. Synthetic state is used ONLY inside these tests. |
 | `test/setup.test.cjs` | 6 | chronos setup and chronos set: key import, validation, hidden secret entry, and safe .env edits. |
 | `test/engine-service.test.cjs` | 4 | The 24/7 engine end to end, against a local test chain (synthetic data, test only): |

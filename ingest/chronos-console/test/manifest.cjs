@@ -82,6 +82,7 @@ module.exports = { files: [
   'test/bundle_functions.test.cjs',
   'test/scancost.test.cjs',
   'test/cadence.test.cjs',
+  'test/genie.test.cjs',
   'test/console.test.cjs',
   'test/setup.test.cjs',
   'test/engine-service.test.cjs',
