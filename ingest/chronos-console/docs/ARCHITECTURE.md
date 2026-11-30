@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.21**.
+Version **2.9.22**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -122,6 +122,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/batch.cjs` | Read-only call batching. Many eth_calls are packed into one Multicall3.aggregate3 eth_call, so a scan costs a |
 | `lib/blockfeed.cjs` | Live block feed over websockets. Every wss:// url you set is connected at once; whichever announces a new block |
 | `lib/blockscout.cjs` | Blockscout: an index of Arbitrum One that Chronos does not run and your node providers do not feed, so it is the |
+| `lib/build.cjs` | chronos build: the archive a device installs, made from the sealed sources. |
 | `lib/capabilities.cjs` | What each key unlocks. "built here" = the console uses it now. Otherwise the key makes your own services |
 | `lib/catalog.cjs` | Every key and setting the setup screen knows about: what it is for, whether it is secret, how it is checked. |
 | `lib/chain.cjs` | Read-only chain access. Nothing in this file can sign or send a transaction. |

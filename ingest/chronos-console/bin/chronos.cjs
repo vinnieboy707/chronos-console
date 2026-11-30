@@ -37,6 +37,7 @@ const HELP = `
   chronos narrate       the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start
   chronos executor import | unlock | lock | status   your own operator key signs trades on this phone (encrypted keystore + key agent)
   chronos update        get the newest private release for this device, install it, deploy, open the dashboard
+  chronos build         pack the release archive from the sealed code (+ POLICIES.md) and prove it installs
   chronos publish [F]   publish a release (newest chronos-console*.tgz in Downloads) to your approved devices
   chronos device        this device's approval status and pairing code
   chronos scan          one scan, printed as text (sends nothing)
@@ -129,6 +130,13 @@ try {
       const r = G.check({ only: only.length ? only : null, fresh, log: (l) => console.log('  ' + l) });
       console.log(r.ok ? '✓ release gate passed' : `✗ release gate: ${r.results.filter((x) => !x.ok).length} check(s) failed; nothing can be packaged until each is fixed`);
       process.exit(r.ok ? 0 : 1);
+    }
+    case 'build': {
+      const r = require('../lib/build.cjs').build({ out: rest.find((x) => !x.startsWith('--')) });
+      if (!r.ok) { console.log('✗ ' + r.why); process.exit(1); }
+      console.log(`✓ ${path.basename(r.file)} · ${(r.bytes / 1024).toFixed(0)} KB · ${r.files} files · ${r.version} · sha256 ${r.sha256.slice(0, 16)}… · ${r.ms} ms`);
+      if (r.check) console.log(r.check.ok ? '  ✓ the archive extracts, matches its seal and is ready to publish' : '  ✗ ' + r.check.why);
+      process.exit(r.check && !r.check.ok ? 1 : 0);
     }
     case 'role': {
       // chronos role [primary | standby]: this device's role (kept in ~/.chronos/role, never synced)
