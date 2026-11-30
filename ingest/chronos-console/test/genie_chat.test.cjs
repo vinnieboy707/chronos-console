@@ -101,6 +101,30 @@ test('the letter reads like a person and reports no money without a receipt', ()
   assert.match(L.text, /Nothing was sent because of this email/);
 });
 
+test('the shared learning reaches Genie’s answer, with the cell that learned it and its source', async () => {
+  const shared = [
+    { cell: 'HEX-16-ERRORS', fact: 'the second provider returns 429 at the plan pace, not because the node is down', source: 'DRIVE-AUDIT.md' },
+    { cell: 'HEX-20-DEEDS', fact: 'HeritageDeed needs a key and a county recorder source', source: 'GENIE.md' },
+  ];
+  const d = CH.deterministic('why is the node rate limited?', { brief: brief(), shared, now: NOW });
+  assert.match(d.text, /From the shared store/);
+  assert.match(d.text, /\[HEX-16-ERRORS\] the second provider returns 429/);
+  assert.match(d.text, /source: DRIVE-AUDIT\.md/);
+  assert.doesNotMatch(d.text, /HeritageDeed/, 'only the fact that bears on the question');
+  // with no matching fact the answer says nothing extra
+  assert.doesNotMatch(CH.deterministic('status', { brief: brief(), shared, now: NOW }).text, /From the shared store/);
+  // the brain is given the same entries, so it can cite them
+  let seen = '';
+  await CH.answer('why is the node rate limited?', { brief: brief(), shared, brain: { ready: true, chat: async (o) => { seen = o.user; return { text: 'From the model.', via: 'TEST_KEY' }; } } });
+  assert.match(seen, /shared learning/);
+  assert.match(seen, /HEX-16-ERRORS/);
+  // and a roster question is answered from the roster it was handed
+  const ro = CH.deterministic('which agents are dormant?', { brief: brief(), roster: ['20 cells · 28 agents · agents: 28 ready'], now: NOW });
+  assert.strictEqual(ro.intent, 'roster');
+  assert.match(ro.text, /28 agents/);
+  assert.match(ro.text, /Only Genie assigns/);
+});
+
 test('the letter is filed as one signed report row, so the existing Resend trigger emails it', async () => {
   const b = brief(); const L = E.build(b, { now: new Date(NOW) });
   const row = E.row(b, L, { now: new Date(NOW), host: 'phone' });

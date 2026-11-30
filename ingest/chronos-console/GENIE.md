@@ -85,20 +85,30 @@ or `planned` (a purpose with nothing behind it yet, which says so and names what
 | HEX-19-GOVERNANCE | the governance framework applied to this repository | wired (`lib/policies.cjs`, `POLICIES.md`) |
 | HEX-20-DEEDS | property deed / title-defect scan: chain of title, liens, judgments, distress match | planned — needs `HERITAGEDEED_API_KEY` and the county source |
 
-Agents are listed the same way: the five engine agents (watchdog, profit guard, tuner, requirements, diagnosis), the
-eight standing team agents, the seven specialists and the seven departments, each naming the cell it serves.
+Agents are listed the same way, and their lists are **read from the modules that run them**, never copied here: the
+eight standing team agents from `lib/team.cjs` (`AGENTS`: its mandate, triggers and skills), the seven departments from
+`lib/company.cjs` (`DEPARTMENTS`: its title, mandate and the logs it reads), the seven specialists from
+`lib/foresight.cjs` (`SPECIALISTS`), and the five engine agents (watchdog, profit guard, tuner, requirements,
+diagnosis) from what `lib/agents.cjs` runs. Each names the cell it serves.
 
 **Genie is the only delegator.** `assign`, `delegate`, `wake`, `accept` and `reject` refuse any other caller, in code.
 A cell's life is `ready` (idle, can take a task) → `active` (Genie gave it an objective) → `submitted` (its own
 quality check passed and its report waits, with its sha256) → `dormant` (Genie accepted it). Three rejections park the
-cell and escalate it to the owner. `chronos genie cells --prepare` builds every cell's standing report from what the
-console already holds and locks that standard idle state without disturbing work in flight.
+cell and escalate it to the owner. Each of the 28 agents has that same life, in its own record beside the cells in
+`data/genie/roster.json`: idle at its standard state, `active` under an objective from Genie, `submitted` while a
+self-checked report waits, and `dormant` once he accepts it. Every one of them is addressed the same way —
+`chronos genie cells assign team:sre "…"`, `submit specialist:auditor`, `accept dept:risk` — by its id (`genie`,
+`engine:watchdog`, `team:sre`, `specialist:scout`, `dept:risk`) or by a `HEX-…` cell.
+`chronos genie cells --prepare` builds every cell's standing report from what the console already holds and locks that
+standard idle state without disturbing work in flight; `--prepare` and `lockAll` park the agents at their idle too.
 
 Every cell has the **same** resources (terminal, chain, docs, recall, mind, journal, portal, mail, allowlisted web) and
 the **same** policies (read-only without YES, no secret value, receipt-or-unknown, one ask, the gate before code ships,
 funds only to your wallets). And learning is shared: `chronos genie cells learn "…" --from HEX-… --source …` appends
-one hash-chained fact to `data/genie/learned.jsonl`, and every cell reads that one store — when one learns, they all
-learn it. `--json` emits the roster and the store with `verify` for another tool.
+one hash-chained fact to `data/genie/learned.jsonl`, and every cell and agent reads that one store — when one learns,
+they all learn it. Genie's answers read it too: `chronos genie ask` and `chat` pass the store to him, so a matching
+fact is quoted with the cell that learned it and its source, and a question the store does not settle gets no invented
+extension of it. `--json` emits the roster, every agent's state and the store with `verify` for another tool.
 
 ## Memory
 

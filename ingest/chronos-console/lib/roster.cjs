@@ -1,9 +1,10 @@
 'use strict';
 // The roster: every honeycomb cell and every standing agent, in one list, with what each is FOR, what it may do, the
 // resources and policies they all share, and its standard idle state. Genie is the only delegator and the only one who
-// accepts a report (he is the VP overseer); a cell can submit, never assign itself. Lifecycle per cell:
-//   ready (idle, can take a task) · report-ready (idle, a standing report is prepared) · active (Genie gave it an
-//   objective) · submitted (report waiting for Genie) · dormant (Genie accepted the report; nothing runs).
+// accepts a report (he is the VP overseer); a cell or an agent can submit, never assign itself. Lifecycle, the same for
+// both kinds: ready (idle, can take a task) · report-ready (idle, a standing report is prepared) · active (Genie gave it
+// an objective) · submitted (report waiting for Genie) · dormant (Genie accepted the report; nothing runs). The team,
+// department and specialist lists are read from team.cjs, company.cjs and foresight.cjs — never copied here.
 // Learning is shared: learn() appends one hash-chained fact, and every cell reads the same store, so one cell learning
 // something is every cell knowing it. Nothing here signs, sends, deploys or stores a secret.
 const fs = require('fs');
@@ -11,6 +12,8 @@ const path = require('path');
 const crypto = require('crypto');
 const hv = require('./hive.cjs');
 const FO = require('./foresight.cjs');
+const TM = require('./team.cjs');
+const CO = require('./company.cjs');
 
 const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const nowIso = (ms) => new Date(ms).toISOString();
@@ -79,16 +82,16 @@ const ENGINE_AGENTS = [
   { id: 'engine:diagnosis', title: 'Diagnosis', purpose: 'explain a new error in plain words; it never runs anything', can: ['read the log and mind-state', 'search the docs', 'give a cause and a next step'], idle: 'ready', serves: 'HEX-16-ERRORS' },
 ];
 
-const TEAM_AGENTS = [
-  { id: 'team:sre', title: 'Uptime (SRE)', purpose: 'the engine scans every block: nodes, feeds, scans, real checks', can: ['scan now', 'fail over a node', 'restart a feed', 'run the real checks'], idle: 'ready', serves: 'HEX-01-ENGINE' },
-  { id: 'team:data', title: 'Data', purpose: 'every row reaches your portal', can: ['flush the sync queue', 'detect a database outage'], idle: 'ready', serves: 'HEX-10-PORTAL' },
-  { id: 'team:risk', title: 'Risk', purpose: 'no loss: policies hold, reverts stop sending', can: ['shadow-only on a policy failure', 'watch reverts', 'tell the owner'], idle: 'ready', serves: 'HEX-06-RISK' },
-  { id: 'team:trading', title: 'Profit desk', purpose: 'every route quoted, the best ones sized, quotes never wasted', can: ['reduce quote load', 'rebuild the market cache'], idle: 'ready', serves: 'HEX-04-QUOTES' },
-  { id: 'team:research', title: 'Research', purpose: 'what wins on-chain, fresh every twelve hours', can: ['run the research pass', 'turn it into a build request'], idle: 'ready', serves: 'HEX-14-MONEY-MODELS' },
-  { id: 'team:security', title: 'Security', purpose: 'sealed code, your keys and funds untouched', can: ['watch integrity', 'watch foreign sends', 'shadow-only and tell you'], idle: 'ready', serves: 'HEX-11-RELEASE' },
-  { id: 'team:gas', title: 'Gas', purpose: 'every route priced with its own measured gas, and no send into a spike', can: ['measure gas per route', 'pause sends during a spike', 'name the top-up cost'], idle: 'ready', serves: 'HEX-07-TREASURY' },
-  { id: 'team:treasury', title: 'Treasury', purpose: 'gas for the executor, the 30% tax reserve, and payouts from receipts', can: ['read receipts', 'reserve the tax share', 'plan a payout'], idle: 'ready', serves: 'HEX-07-TREASURY' },
-];
+// ── the eight standing team agents, derived from team.cjs: its mandate, its triggers and its skills, never a copy ───
+const TEAM_CELL = { sre: 'HEX-01-ENGINE', data: 'HEX-10-PORTAL', risk: 'HEX-06-RISK', trading: 'HEX-04-QUOTES', research: 'HEX-14-MONEY-MODELS', security: 'HEX-11-RELEASE', gas: 'HEX-07-TREASURY', treasury: 'HEX-07-TREASURY' };
+const skillLine = (skill) => (skill === 'escalate' ? 'tell the owner (it cannot fix this alone)'
+  : skill.startsWith('act:') ? 'run its allowlisted action ' + skill.slice(4).replace(/-/g, ' ')
+    : 'run its task ' + skill.replace(/-/g, ' '));
+const TEAM_AGENTS = TM.AGENTS.map((a) => ({
+  id: 'team:' + a.id, title: a.title, purpose: a.mandate,
+  can: [...new Set(a.triggers.map((t) => skillLine(t.skill)))],
+  idle: 'ready', serves: TEAM_CELL[a.id] || null, source: 'lib/team.cjs',
+}));
 
 const SPECIALIST_AGENTS = FO.SPECIALISTS.map((s) => ({
   id: 'specialist:' + s.id, title: s.id, purpose: 'take the large asks this roster cannot settle alone: ' + s.kinds.join(', '),
@@ -96,15 +99,13 @@ const SPECIALIST_AGENTS = FO.SPECIALISTS.map((s) => ({
   idle: 'ready', serves: { scout: 'HEX-03-MARKET', router: 'HEX-04-QUOTES', risk: 'HEX-06-RISK', hunter: 'HEX-14-MONEY-MODELS', auditor: 'HEX-17-CODE-AUDIT', ops: 'HEX-01-ENGINE', stealth: 'HEX-10-PORTAL' }[s.id] || null,
 }));
 
-const DEPARTMENT_AGENTS = [
-  { id: 'dept:trading', title: 'Trading desk', purpose: 'find and size every profitable route; report what blocks the rest', can: ['assess every cycle', 'report KPIs to the VP', 'verify a change'], idle: 'ready', serves: 'HEX-04-QUOTES' },
-  { id: 'dept:risk', title: 'Risk & compliance', purpose: 'enforce the policies, loss and gas caps; veto unsafe changes', can: ['assess', 'veto', 'verify'], idle: 'ready', serves: 'HEX-06-RISK' },
-  { id: 'dept:treasury', title: 'Treasury', purpose: 'cash flow from receipts, the tax reserve, executor gas, payouts due', can: ['assess', 'verify'], idle: 'ready', serves: 'HEX-07-TREASURY' },
-  { id: 'dept:sre', title: 'Site reliability', purpose: 'keep nodes, feeds and the engine up; run the incident resolver and the daily real checks', can: ['assess', 'run the resolver', 'verify'], idle: 'ready', serves: 'HEX-01-ENGINE' },
-  { id: 'dept:data', title: 'Data & records', purpose: 'keep the portal in sync and detect database outages', can: ['assess', 'verify'], idle: 'ready', serves: 'HEX-10-PORTAL' },
-  { id: 'dept:research', title: 'Research', purpose: 'learn what wins on-chain and turn it into build requests', can: ['assess', 'propose a build'], idle: 'ready', serves: 'HEX-14-MONEY-MODELS' },
-  { id: 'dept:security', title: 'Security', purpose: 'code integrity, foreign files, devices, state signatures', can: ['assess', 'verify'], idle: 'ready', serves: 'HEX-11-RELEASE' },
-];
+// ── the seven departments, derived from company.cjs (its title, its mandate, the logs each reads) ─────────────────
+const DEPARTMENT_CELL = { trading: 'HEX-04-QUOTES', risk: 'HEX-06-RISK', treasury: 'HEX-07-TREASURY', sre: 'HEX-01-ENGINE', data: 'HEX-10-PORTAL', research: 'HEX-14-MONEY-MODELS', security: 'HEX-11-RELEASE' };
+const DEPARTMENT_AGENTS = Object.entries(CO.DEPARTMENTS).map(([id, d]) => ({
+  id: 'dept:' + id, title: d.title, purpose: d.mandate,
+  can: d.logs.map((l) => 'read ' + l),
+  idle: 'ready', serves: DEPARTMENT_CELL[id] || null, source: 'lib/company.cjs',
+}));
 
 // the one delegator and the only acceptor of a report — the VP overseer, by another name
 const OVERSEER = { id: 'genie', title: 'Genie (VP overseer)', purpose: 'the only one who chooses which cell wakes, what it works on, and whether its report is accepted', can: ['assign an objective to one cell', 'accept or reject a report', 'wake or park any cell', 'speak for every cell to the owner'], idle: 'ready' };
@@ -124,14 +125,19 @@ function agents() {
 }
 
 const IDLE_LABEL = { ready: 'ready for a task', report: 'report ready to submit' };
+/** an agent's own label: its standard idle until Genie gives it work, dormant once its report is accepted */
+const agentLabel = (a, s) => (s.state === 'active' ? `active — ${s.objective}`
+  : s.state === 'submitted' ? 'report submitted, waiting for Genie'
+    : s.state === 'dormant' ? 'dormant — report accepted'
+      : IDLE_LABEL[a.idle] || 'ready for a task');
 
 class Roster {
   constructor({ dataDir = null, now = () => Date.now() } = {}) {
     this.dataDir = dataDir; this.now = now;
     this.file = dataDir ? path.join(dataDir, 'genie', 'roster.json') : null;
     this.learnFile = dataDir ? path.join(dataDir, 'genie', 'learned.jsonl') : null;
-    this.st = { at: null, cells: {} };
-    if (this.file) { try { const j = JSON.parse(fs.readFileSync(this.file, 'utf8')); if (j && j.cells) this.st = j; } catch (_) { /* a fresh roster */ } }
+    this.st = { at: null, cells: {}, agents: {} };
+    if (this.file) { try { const j = JSON.parse(fs.readFileSync(this.file, 'utf8')); if (j && (j.cells || j.agents)) this.st = { at: j.at || null, cells: j.cells || {}, agents: j.agents || {} }; } catch (_) { /* a fresh roster */ } }
   }
   save() {
     if (!this.file) return;
@@ -142,23 +148,47 @@ class Roster {
     const c = cells().find((x) => x.id === id); if (!c) return null;
     return this.st.cells[id] || { state: c.idle === 'report' ? 'report-ready' : 'ready', objective: null, report: null, attempts: 0 };
   }
+  /** an agent's persisted state, defaulted to its standard idle: an agent is idle, working, waiting or dormant too */
+  agentState(id) {
+    const a = agents().find((x) => x.id === id); if (!a) return null;
+    return this.st.agents[id] || { state: a.idle === 'report' ? 'report-ready' : 'ready', objective: null, report: null, attempts: 0 };
+  }
+  kindOf(id) { return cells().some((c) => c.id === id) ? 'cell' : agents().some((a) => a.id === id) ? 'agent' : null; }
+  /** the stored record for either kind */
+  raw(id) { const k = this.kindOf(id); return k === 'cell' ? this.state(id) : k === 'agent' ? this.agentState(id) : null; }
+  /** write one record into its own bucket, keeping whatever it already held */
+  put(id, patch) {
+    const k = this.kindOf(id); if (!k) return null;
+    const bucket = k === 'cell' ? 'cells' : 'agents';
+    this.st[bucket][id] = { ...this.raw(id), ...patch };
+    return this.st[bucket][id];
+  }
   cell(id) {
     const c = cells().find((x) => x.id === id); if (!c) return null;
     return { ...c, ...this.state(id), idleLabel: IDLE_LABEL[c.idle] };
   }
+  /** one cell or one agent, with its state and the label the terminal prints */
+  entry(id) {
+    const c = this.cell(id); if (c) return c;
+    const a = agents().find((x) => x.id === id); if (!a) return null;
+    const s = this.agentState(id);
+    return { ...a, ...s, class: 'agent', idleLabel: agentLabel(a, s) };
+  }
   list() { return cells().map((c) => this.cell(c.id)); }
-  roster() { return agents().map((a) => ({ ...a, idleLabel: IDLE_LABEL[a.idle] || 'ready for a task' })); }
+  roster() {
+    return agents().map((a) => { const s = this.agentState(a.id); return { ...a, ...s, idleLabel: agentLabel(a, s) }; });
+  }
 
   /** only Genie assigns, wakes, accepts or rejects: anybody else is refused before anything changes */
   onlyGenie(by, what) { if (by !== 'genie') throw new Error(`${what} belongs to Genie alone (the VP overseer); ${by || 'nobody'} cannot do it`); }
 
-  /** Genie gives one cell one objective → 'active' */
+  /** Genie gives one cell or one agent one objective → 'active' */
   assign(id, objective, { by = 'genie' } = {}) {
-    this.onlyGenie(by, 'assigning a cell');
-    const c = this.cell(id); if (!c) return { ok: false, why: `no such cell: ${id}` };
+    this.onlyGenie(by, 'assigning a cell or an agent');
+    const e = this.entry(id); if (!e) return { ok: false, why: `no such cell or agent: ${id}` };
     const text = String(objective || '').trim(); if (!text) return { ok: false, why: 'an objective is required' };
-    this.st.cells[id] = { ...this.state(id), state: 'active', objective: text.slice(0, 500), assignedAt: this.now(), assignedBy: by, report: null };
-    this.save(); return { ok: true, id, state: 'active', objective: this.st.cells[id].objective };
+    this.put(id, { state: 'active', objective: text.slice(0, 500), assignedAt: this.now(), assignedBy: by, report: null });
+    this.save(); return { ok: true, id, kind: e.class, state: 'active', objective: this.raw(id).objective };
   }
   /** Genie chooses a cell from an objective's own words, then assigns it */
   delegate(objective, { cell = null, by = 'genie' } = {}) {
@@ -174,44 +204,44 @@ class Roster {
   }
   /** a cell hands in its report; refused unless its own quality check passed */
   submit(id, report, { selfCheck = null, by = null } = {}) {
-    const c = this.cell(id); if (!c) return { ok: false, why: `no such cell: ${id}` };
+    const c = this.entry(id); if (!c) return { ok: false, why: `no such cell or agent: ${id}` };
     if (c.state !== 'active') return { ok: false, why: `${id} is ${c.state}: only an active cell submits (Genie assigns first)` };
     if (!selfCheck || !selfCheck.passed) return { ok: false, why: 'refused: the cell’s own quality check did not pass' };
     const body = typeof report === 'string' ? report : JSON.stringify(report);
     if (!String(body || '').trim()) return { ok: false, why: 'refused: an empty report is not a report' };
-    this.st.cells[id] = { ...this.state(id), state: 'submitted', report: { at: this.now(), body: String(body).slice(0, 4000), sha256: sha256(body), checks: (selfCheck.checks || []).slice(0, 6), by } };
-    this.save(); return { ok: true, id, state: 'submitted', sha256: this.st.cells[id].report.sha256 };
+    this.put(id, { state: 'submitted', report: { at: this.now(), body: String(body).slice(0, 4000), sha256: sha256(body), checks: (selfCheck.checks || []).slice(0, 6), by } });
+    this.save(); return { ok: true, id, state: 'submitted', sha256: this.raw(id).report.sha256 };
   }
   /** Genie accepts the report: the cell goes dormant, its accepted report kept with its hash */
   accept(id, why = 'accepted', { by = 'genie' } = {}) {
     this.onlyGenie(by, 'accepting a report');
-    const c = this.cell(id); if (!c) return { ok: false, why: `no such cell: ${id}` };
+    const c = this.entry(id); if (!c) return { ok: false, why: `no such cell or agent: ${id}` };
     if (c.state !== 'submitted' || !c.report) return { ok: false, why: `${id} is ${c.state}: there is no submitted report to accept` };
-    this.st.cells[id] = { ...this.state(id), state: 'dormant', acceptedAt: this.now(), acceptedBy: by, acceptedWhy: String(why || 'accepted').slice(0, 300), objective: null };
+    this.put(id, { state: 'dormant', acceptedAt: this.now(), acceptedBy: by, acceptedWhy: String(why || 'accepted').slice(0, 300), objective: null });
     this.save(); return { ok: true, id, state: 'dormant', sha256: c.report.sha256 };
   }
   /** Genie rejects it with a reason: back to active, or idle after three tries */
   reject(id, why = 'not accepted', { by = 'genie' } = {}) {
     this.onlyGenie(by, 'rejecting a report');
-    const c = this.cell(id); if (!c) return { ok: false, why: `no such cell: ${id}` };
+    const c = this.entry(id); if (!c) return { ok: false, why: `no such cell or agent: ${id}` };
     if (c.state !== 'submitted') return { ok: false, why: `${id} is ${c.state}: there is no submitted report to reject` };
     const attempts = (c.attempts || 0) + 1;
     const parked = attempts >= 3;
-    this.st.cells[id] = { ...this.state(id), state: parked ? 'ready' : 'active', attempts, rejectedWhy: String(why).slice(0, 300), report: null, escalated: parked || !!c.escalated };
-    this.save(); return { ok: true, id, state: this.st.cells[id].state, attempts, escalated: !!this.st.cells[id].escalated };
+    this.put(id, { state: parked ? 'ready' : 'active', attempts, rejectedWhy: String(why).slice(0, 300), report: null, escalated: parked || !!c.escalated });
+    this.save(); return { ok: true, id, state: this.raw(id).state, attempts, escalated: !!this.raw(id).escalated };
   }
   /** Genie wakes a dormant cell (or parks one) without an objective yet */
   wake(id, { by = 'genie' } = {}) {
-    this.onlyGenie(by, 'waking a cell');
-    const c = this.cell(id); if (!c) return { ok: false, why: `no such cell: ${id}` };
+    this.onlyGenie(by, 'waking a cell or an agent');
+    const c = this.entry(id); if (!c) return { ok: false, why: `no such cell or agent: ${id}` };
     const state = c.idle === 'report' ? 'report-ready' : 'ready';
-    this.st.cells[id] = { ...this.state(id), state, objective: null, report: null };
+    this.put(id, { state, objective: null, report: null });
     this.save(); return { ok: true, id, state };
   }
 
   /** the standard idle state, locked: every cell that is not working or waiting goes to its own idle */
   lockAll() {
-    const done = [];
+    const done = []; const crew = [];
     for (const c of cells()) {
       const s = this.state(c.id);
       if (s.state === 'active' || s.state === 'submitted') { done.push({ id: c.id, state: s.state, kept: true }); continue; }
@@ -219,8 +249,16 @@ class Roster {
       this.st.cells[c.id] = { ...s, state };
       done.push({ id: c.id, state });
     }
+    // every agent is locked to its own idle state too, unless Genie has it working or waiting on him
+    for (const a of agents()) {
+      const s = this.agentState(a.id);
+      if (s.state === 'active' || s.state === 'submitted') { crew.push({ id: a.id, state: s.state, kept: true }); continue; }
+      const state = a.idle === 'report' ? 'report-ready' : 'ready';
+      this.st.agents[a.id] = { ...s, state };
+      crew.push({ id: a.id, state });
+    }
     this.st.at = this.now(); this.save();
-    return { locked: done.length, kept: done.filter((d) => d.kept).length, states: done };
+    return { locked: done.length, agentsLocked: crew.length, kept: done.filter((d) => d.kept).length, agentsKept: crew.filter((d) => d.kept).length, states: done };
   }
   /** prepare every cell's standing report from what this console already holds (no invented facts) */
   prepare({ facts = {}, get = () => undefined } = {}) {
@@ -290,7 +328,8 @@ class Roster {
   }
   summary() {
     const list = this.list(); const count = (s) => list.filter((c) => c.state === s).length;
-    return { cells: list.length, engine: list.filter((c) => c.class === 'engine').length, specialty: list.filter((c) => c.class === 'specialty').length, agents: agents().length, ready: count('ready'), reportReady: count('report-ready'), active: count('active'), submitted: count('submitted'), dormant: count('dormant'), learned: this.learned().length, overseer: OVERSEER.id };
+    const crew = this.roster(); const crewCount = (s) => crew.filter((a) => a.state === s).length;
+    return { cells: list.length, engine: list.filter((c) => c.class === 'engine').length, specialty: list.filter((c) => c.class === 'specialty').length, agents: crew.length, ready: count('ready'), reportReady: count('report-ready'), active: count('active'), submitted: count('submitted'), dormant: count('dormant'), agentReady: crewCount('ready') + crewCount('report-ready'), agentActive: crewCount('active'), agentSubmitted: crewCount('submitted'), agentDormant: crewCount('dormant'), learned: this.learned().length, overseer: OVERSEER.id };
   }
 
   /** the whole roster as terminal lines: cells by class, then agents by roster, then the shared store */
@@ -308,9 +347,10 @@ class Roster {
       }
       out.push('');
     }
-    out.push('AGENTS — idle until Genie assigns one, dormant again once its report is accepted');
+    const crew = this.roster();
+    out.push(`AGENTS — ${crew.length}, each idle until Genie assigns it and dormant again once its report is accepted · ${crew.filter((a) => a.state === 'dormant').length} dormant, ${crew.filter((a) => a.state === 'active').length} active, ${crew.filter((a) => a.state === 'submitted').length} waiting`);
     let lastGroup = null;
-    for (const a of this.roster()) {
+    for (const a of crew) {
       const g = a.id.includes(':') ? a.id.split(':')[0] : 'overseer';
       if (g !== lastGroup) { out.push(`  ${g.toUpperCase()}`); lastGroup = g; }
       out.push(`    ${a.title} · ${a.idleLabel} · ${a.purpose}${a.serves ? ` · serves ${a.serves}` : ''}`);

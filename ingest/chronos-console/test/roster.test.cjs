@@ -96,6 +96,50 @@ test('one cell learns, every cell knows: a hash-chained shared store', () => {
   assert.strictEqual(r.verify().ok, false);
 });
 
+test('the team, department and specialist lists come from their own modules, never a copy', () => {
+  const team = require('../lib/team.cjs');
+  const company = require('../lib/company.cjs');
+  const foresight = require('../lib/foresight.cjs');
+  assert.deepStrictEqual(R.TEAM_AGENTS.map((a) => a.id), team.AGENTS.map((a) => 'team:' + a.id));
+  assert.deepStrictEqual(R.TEAM_AGENTS.map((a) => a.purpose), team.AGENTS.map((a) => a.mandate));
+  assert.deepStrictEqual(R.DEPARTMENT_AGENTS.map((a) => a.id), Object.keys(company.DEPARTMENTS).map((k) => 'dept:' + k));
+  assert.deepStrictEqual(R.DEPARTMENT_AGENTS.map((a) => a.title), Object.values(company.DEPARTMENTS).map((d) => d.title));
+  assert.deepStrictEqual(R.SPECIALIST_AGENTS.map((a) => a.id), foresight.SPECIALISTS.map((s) => 'specialist:' + s.id));
+  for (const a of [...R.TEAM_AGENTS, ...R.DEPARTMENT_AGENTS]) {
+    assert.ok(a.can.length, `${a.id} names what it can do, from its own triggers or logs`);
+    assert.match(a.source, /^lib\/(team|company)\.cjs$/, `${a.id} says where it comes from`);
+  }
+});
+
+test('every agent has its own idle → active → submitted → dormant life', () => {
+  const r = mk(); const id = 'team:sre';
+  assert.strictEqual(r.kindOf(id), 'agent');
+  assert.strictEqual(r.entry(id).state, 'ready');
+  assert.match(r.entry(id).idleLabel, /ready for a task/);
+  assert.throws(() => r.assign(id, 'settle the stale scans', { by: 'team:data' }), /Genie alone/);
+  assert.strictEqual(r.assign(id, 'settle the stale scans', { by: 'genie' }).state, 'active');
+  assert.match(r.entry(id).idleLabel, /active — settle the stale scans/);
+  const rep = 'sre: scan-now cleared the stale window; evidence chronos hive HEX-01-ENGINE';
+  assert.strictEqual(r.submit(id, rep, { selfCheck: r.selfCheck(id, rep) }).state, 'submitted');
+  assert.match(r.entry(id).idleLabel, /waiting for Genie/);
+  assert.strictEqual(r.accept(id, 'verified by the next scan', { by: 'genie' }).state, 'dormant');
+  assert.match(r.entry(id).idleLabel, /dormant — report accepted/);
+  assert.strictEqual(r.summary().agentDormant, 1);
+  // waking one agent returns it to its own idle and moves no cell
+  assert.strictEqual(r.wake(id, { by: 'genie' }).state, 'ready');
+  assert.strictEqual(r.summary().agentActive, 0);
+  assert.strictEqual(r.cell('HEX-01-ENGINE').state, 'report-ready');
+  // locking parks all 28 agents at their idle too, not just the cells
+  const locked = r.lockAll();
+  assert.strictEqual(locked.agentsLocked, 28);
+  assert.strictEqual(locked.locked, 20);
+  assert.strictEqual(r.roster().every((a) => a.state === 'ready'), true);
+  // an agent that Genie has working is kept, like a cell
+  r.assign('specialist:auditor', 'audit the seal', { by: 'genie' });
+  assert.strictEqual(r.lockAll().agentsKept, 1);
+  assert.strictEqual(r.entry('specialist:auditor').state, 'active');
+});
+
 test('prepare builds a standing report for every cell and locks the idle state without waking work in flight', () => {
   const r = mk();
   r.assign('HEX-05-EXECUTION', 'make the executor ready', { by: 'genie' });

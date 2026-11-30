@@ -1,3 +1,19 @@
+## 2.9.58 — 2026-11-30T23:20Z
+The roster is now one live mesh, not one list of cells beside a list of agents copied by hand. **Every agent has a real
+state**: all 28 carry their own record beside the cells in `data/genie/roster.json` — `ready` (idle at its standard
+state) · `active` (Genie gave it an objective) · `submitted` (a self-checked report waits, with its sha256) ·
+`dormant` (Genie accepted it) — and `assign`, `submit`, `accept`, `reject` and `wake` work on an agent id exactly as on
+a `HEX-…` cell (`team:sre`, `dept:risk`, `specialist:auditor`, `engine:watchdog`), still through Genie alone (any other
+caller throws). `lockAll` parks the agents at their idle as well as the cells, and `summary()` reports both sets of
+counts. **The team, department and specialist lists are derived, never copied**: `lib/roster.cjs` reads the eight team
+agents (mandate, triggers, skills) from `lib/team.cjs`, the seven departments (title, mandate, logs) from
+`lib/company.cjs`, and the seven specialists from `lib/foresight.cjs`, so a new trigger, department or specialist
+appears in the roster with no second edit. **Shared learning reaches Genie's answers**: `answer()` and the
+deterministic path take the one hash-chained store every cell reads, quote a matching fact with the cell that learned
+it and its source, and stay silent when nothing matches — the AI is handed the same `<shared>` block, and the persona
+names it. `chronos genie cells`, `genie ask` and `genie chat` print and pass the agents' states alongside the cells'.
+4 new tests.
+
 ## 2.9.57 — 2026-11-30T21:10Z
 The roster exists as one list. `lib/roster.cjs` composes the fifteen engine cells from `lib/hive.cjs` with five
 **specialty cells** taken from the owner's own Drive taxonomy — error resolution (Drive CELL XII / XVII, wired through
