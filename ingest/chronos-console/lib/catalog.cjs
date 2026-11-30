@@ -222,7 +222,7 @@ const SECRETS = [
 const SIGNING_KEYS = ['PRIVATE_KEY', 'ARB_PRIVATE_KEY', 'WALLET_PRIVATE_KEY', 'DEPLOYER_PRIVATE_KEY', 'GAS_PRIVATE_KEY'];
 
 const SETTINGS = [
-  { group: 'Scanner', key: 'MIN_NET_PROFIT_USD', min: 0.01, max: 10000, suggest: '0.05', what: 'absolute minimum net profit per trade, USD (the floor is this or FLOOR_GAS_MULT × the route\'s gas, whichever is larger)' },
+  { group: 'Scanner', key: 'MIN_NET_PROFIT_USD', min: 0.01, max: 10000, suggest: '0.75', what: 'absolute minimum net profit per trade, USD (the floor is this or FLOOR_GAS_MULT × the route\'s gas, whichever is larger)' },
   { group: 'Scanner', key: 'FLOOR_GAS_MULT', min: 0, max: 20, suggest: '2', what: 'a trade must keep at least this many times its own gas cost (default 2; 0 = fixed floor only)' },
   { group: 'Scanner', key: 'MAX_SLIPPAGE_BPS', min: 1, max: 500, suggest: '35', what: 'max price impact per leg, basis points' },
   { group: 'Scanner', key: 'GAS_CEILING_GWEI', min: 0.001, max: 10, suggest: '0.05', what: 'gas gate: no trade above this gas price' },
