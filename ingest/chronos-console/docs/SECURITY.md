@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.41**.
+Version **2.9.42**.
 <!-- /GENERATED:version -->
 
 ## Principles

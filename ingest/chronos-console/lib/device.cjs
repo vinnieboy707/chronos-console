@@ -10,18 +10,14 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
-// One project when you name it: CHRONOS_RELEASE_BASE wins, then SUPABASE_URL (the project the console already syncs
-// to, read from this shell or the console's own .env), and only then the built-in default a brand-new device needs
-// before any .env exists (the installer downloads this file first).
+// Where releases live is a property of the product, not of whichever database this device happens to sync to. It used
+// to derive from SUPABASE_URL, so a device whose .env named an older project asked that project for `latest`, was told
+// nothing was newer than its last release, and stayed behind while real releases piled up elsewhere. Sync and releases
+// are separate addresses now: CHRONOS_RELEASE_BASE names a release service explicitly, otherwise this built-in one is
+// used — the same project the installer is served from.
 const BUILTIN_RELEASE = 'https://cgahfflzotplqsanetbb.supabase.co/functions/v1/release';
-function envFileSupabase() {
-  try {
-    const m = fs.readFileSync(path.join(__dirname, '..', '.env'), 'utf8').match(/^\s*SUPABASE_URL\s*=\s*(\S+)\s*$/m);
-    return m ? m[1] : null;
-  } catch (_) { return null; }
-}
-const SUPABASE_PROJECT = process.env.SUPABASE_URL || envFileSupabase();
-const BASE = process.env.CHRONOS_RELEASE_BASE || (SUPABASE_PROJECT ? String(SUPABASE_PROJECT).replace(/\/+$/, '') + '/functions/v1/release' : BUILTIN_RELEASE);
+const releaseBase = () => process.env.CHRONOS_RELEASE_BASE || BUILTIN_RELEASE;
+const BASE = releaseBase();
 const KEYFILE = process.env.CHRONOS_DEVICE_KEY || path.join(os.homedir(), '.chronos', 'device.key');
 const VER = /^\d+\.\d+\.\d+$/;
 const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
@@ -132,3 +128,5 @@ if (require.main === module) {
   if (!run) { console.log('usage: node device.cjs enroll [NAME] | wait [NAME] | name | status | latest [CURRENT] | download VERSION OUT | publish FILE [NOTES]'); process.exit(2); }
   run().then(done).catch((e) => { console.error('device: ' + e.message); process.exit(e.status === 403 ? 3 : 1); });
 }
+
+module.exports.releaseBase = releaseBase;

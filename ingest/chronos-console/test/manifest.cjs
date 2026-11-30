@@ -75,6 +75,7 @@ module.exports = { files: [
   'test/deploy.test.cjs',
   'test/payout.test.cjs',
   'test/device.test.cjs',
+  'test/device_base.test.cjs',
   'test/console.test.cjs',
   'test/setup.test.cjs',
   'test/engine-service.test.cjs',

@@ -8,6 +8,13 @@ Every release has an entry here before it can be packaged (`chronos docs --check
 Versions follow MAJOR.MINOR.PATCH: MAJOR for changes in how the engine finds or sends trades, MINOR for new
 capabilities, PATCH for fixes and reporting.
 
+## 2.9.42 — 2026-11-30T12:20Z
+Why devices stopped seeing updates past 2.9.23: `lib/device.cjs` derived its release address from `SUPABASE_URL`, so
+a phone whose .env named an older project asked that project for `latest` and was correctly told nothing newer
+existed. Sync and releases are separate addresses now — `CHRONOS_RELEASE_BASE` or the built-in project the
+installer is served from, never the database URL. Three tests pin it, including the exact `SUPABASE_URL` that
+caused this.
+
 ## 2.9.41 — 2026-11-30T12:05Z
 The default cloud is now `cgahfflzotplqsanetbb`, the project that actually holds the releases (2.9.40 at
 2026-11-30T11:53:59Z), the 18-table schema and the approved device — the old default served a stale installer from a
