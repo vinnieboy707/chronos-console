@@ -24,6 +24,13 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.33 — 2026-11-30
+`chronos mainnet` works without a terminal. In cron, a service or an ssh session with no pty it used to refuse outright
+("run it in Termux"); now it runs as a headless plan: the read-only checks (`verify-real`, device status, what .env
+holds) run for real, and every step that would ask a question or send a transaction is printed as the command to run
+(`would run: chronos deploy --v2`) and counted in the "left" list. `--yes` asks for the same plan in an interactive
+shell. Nothing headless can sign: the plan has no path to a send.
+
 ## 2.9.32 — 2026-11-30
 The fast lane now has a real share of the month instead of none. 30M CU a month is 433 full scans at 69,212 CU each,
 so at the 100-minute pace there was nothing left for a re-check. `CHRONOS_FAST_BUDGET_PCT` (default 30) reserves that

@@ -19,8 +19,12 @@ const CLOUD_CMD = (ver) => `cd ~ && tar xzf chronos-console-${ver}.tgz && CHRONO
  */
 async function runMainnet(d) {
   const { get, run, log } = d;
+  // plan mode (`mainnet --yes`, or any non-interactive shell): the interactive steps are named, never run. verify-real
+  // still runs because it is read-only, so the plan is built from live facts rather than from what .env claims.
+  const plan = !!d.plan;
+  const step = (args) => { if (!plan) return run(args); log('   would run: chronos ' + args.join(' ')); return 1; };
   const done = [], left = [];
-  log('◆ chronos mainnet — every step to trade on Arbitrum One, in order. Safe to run again: finished steps are skipped.\n');
+  log('◆ chronos mainnet — every step to trade on Arbitrum One, in order. Safe to run again: finished steps are skipped.' + (plan ? '\n   headless plan: nothing below is sent, typed or confirmed; every command that needs you is listed.' : '') + '\n');
 
   // 1. this device is approved (portal data, releases)
   let dev = null; try { dev = await d.device(); } catch (_) { /* not enrolled or offline */ }
@@ -29,7 +33,7 @@ async function runMainnet(d) {
 
   // 2. every wallet address and key in one sitting (chronos keys: node, websocket derived when it can be, second node,
   // tax reserve, payout wallet, AI key); only what is missing is asked
-  if (['ARB_RPC_URL', ...WALLET_KEYS].some((k) => !get(k)) || !get('ARBITRUM_WSS_URL')) { log('\n2. Your wallets and keys, all at once'); run(['keys']); }
+  if (['ARB_RPC_URL', ...WALLET_KEYS].some((k) => !get(k)) || !get('ARBITRUM_WSS_URL')) { log('\n2. Your wallets and keys, all at once'); step(['keys']); }
   for (const k of ['ARB_RPC_URL', ...WALLET_KEYS]) { if (get(k)) done.push(k + ' set'); else left.push('set ' + k + ' (chronos keys)'); }
   if (!get('ARBITRUM_WSS_URL')) log('   (no websocket: the engine re-checks on a timer instead of every block; optional)');
 
@@ -37,7 +41,7 @@ async function runMainnet(d) {
   // battery); on a computer the background service (PM2, started again at boot)
   const onPhone = d.onPhone !== undefined ? d.onPhone : /com\.termux/.test(process.env.PREFIX || '');
   log(onPhone ? '\n2b. Keeping the engine running on this phone' : '\n2b. Keeping the engine running on this computer (background service)');
-  if (run(onPhone ? ['phone'] : ['service', 'install']) === 0) done.push('engine running'); else left.push(onPhone ? 'engine not running: see chronos phone' : 'engine not running: chronos service install (needs pm2: npm install -g pm2)');
+  if (step(onPhone ? ['phone'] : ['service', 'install']) === 0) done.push('engine running'); else left.push(onPhone ? 'engine not running: see chronos phone' : 'engine not running: chronos service install (needs pm2: npm install -g pm2)');
 
   // 3. every real check (read-only on chain); contract v2 is deployed only if its real-protocol checks pass
   log('\n3. Real checks against Arbitrum One and your services');
@@ -54,7 +58,7 @@ async function runMainnet(d) {
   else if (!v2ok) { log('\n4. Contract v2 is not deployed: its real-protocol checks did not all pass (see above), so it is not offered. Fix that first.'); left.push('contract v2 real-protocol checks must pass'); }
   else {
     log(`\n4. Contract v2 ${kind === 1 ? '(replacing your v1, which stays yours)' : ''}: every transaction and its cost are shown; nothing is sent until you type YES.`);
-    run(['deploy', '--v2']);
+    step(['deploy', '--v2']);
     kind = isAddr(get('CHRONOS_FLASH_ARB_ADDRESS')) ? await d.contractKind(get('CHRONOS_FLASH_ARB_ADDRESS')) : null;
     if (kind === 2) done.push('contract v2 deployed at ' + get('CHRONOS_FLASH_ARB_ADDRESS')); else left.push('deploy contract v2 (chronos deploy --v2)');
   }
@@ -63,14 +67,14 @@ async function runMainnet(d) {
   // your cloud engine offers its executor through your portal once you approve it: picked up here, nothing copied
   if (!(isAddr(get('CHRONOS_EXECUTOR_ADDRESS')) && get('CHRONOS_EXECUTOR_KMS_KEY')) && d.executors) {
     let offers = []; try { offers = await d.executors(); } catch (_) { /* offline or not approved: the paste path below */ }
-    if (require('../lib/handoff.cjs').choose(offers)) { log('\n5. Your cloud engine offered its executor: saving it.'); run(['executor']); }
+    if (require('../lib/handoff.cjs').choose(offers)) { log('\n5. Your cloud engine offered its executor: saving it.'); step(['executor']); }
   }
   const hasExec = isAddr(get('CHRONOS_EXECUTOR_ADDRESS')) && !!get('CHRONOS_EXECUTOR_KMS_KEY');
   if (hasExec) {
     done.push('executor ' + get('CHRONOS_EXECUTOR_ADDRESS'));
-    if (kind === 2) { log('\n5. Executor: making sure it is an operator of your contract and holds gas (only what is missing is sent, on YES).'); run(['deploy', '--v2']); }
+    if (kind === 2) { log('\n5. Executor: making sure it is an operator of your contract and holds gas (only what is missing is sent, on YES).'); step(['deploy', '--v2']); }
   } else {
-    if (kind === 2) run(['cloud-pack']);
+    if (kind === 2) step(['cloud-pack']);
     log(`\n5. Executor key and cloud engine: Google Cloud Shell (shell.cloud.google.com).
    Upload (menu ⋮ → Upload): chronos-console-${d.version}.tgz, chronos-portal.tgz${kind === 2 ? ', and chronos-settings.env (just written)' : ''}. Then run:
 
@@ -79,9 +83,9 @@ async function runMainnet(d) {
    When it finishes, approve the device "chronos-engine" in your portal → Devices. Your cloud engine then offers its
    executor and this phone picks it up by itself (a notification says so; or run chronos mainnet again). Nothing to
    copy. If you would rather paste them now, do it below (Esc skips):`);
-    if (run(['set', 'CHRONOS_EXECUTOR_ADDRESS']) === 0 && run(['set', 'CHRONOS_EXECUTOR_KMS_KEY']) === 0 && isAddr(get('CHRONOS_EXECUTOR_ADDRESS'))) {
+    if (step(['set', 'CHRONOS_EXECUTOR_ADDRESS']) === 0 && step(['set', 'CHRONOS_EXECUTOR_KMS_KEY']) === 0 && isAddr(get('CHRONOS_EXECUTOR_ADDRESS'))) {
       done.push('executor ' + get('CHRONOS_EXECUTOR_ADDRESS'));
-      if (kind === 2) run(['deploy', '--v2']);
+      if (kind === 2) step(['deploy', '--v2']);
     } else left.push('Cloud Shell: ' + CLOUD_CMD(d.version) + ' — then chronos mainnet again');
   }
 

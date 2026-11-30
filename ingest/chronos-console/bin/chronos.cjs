@@ -283,9 +283,14 @@ try {
     }
     case 'mainnet': {
       if (rest.includes('--metamask')) process.env.CHRONOS_OWNER_SIGNER = 'metamask'; // every owner step (deploy, setup) is approved in MetaMask
-      if (!process.stdin.isTTY) { console.log('chronos mainnet asks you questions and for YES before sending: run it in Termux.'); process.exit(2); }
+      // --yes, or any shell without a terminal (cron, a service, ssh without a pty): run the plan. Read-only checks run;
+      // every command that would ask a question or send a transaction is printed instead of run, so headless use can
+      // never sign anything.
+      const headless = rest.includes('--yes') || !process.stdin.isTTY;
       const M = require('../tui/mainnet.cjs'); let r;
-      try { r = await M.runMainnet(M.realDeps()); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (nothing further was sent; run chronos mainnet again)'); process.exit(1); }
+      const deps = M.realDeps(); if (headless) deps.plan = true;
+      try { r = await M.runMainnet(deps); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (nothing further was sent; run chronos mainnet again)'); process.exit(1); }
+      if (headless && r.left.length) console.log('\nheadless plan: ' + r.left.length + ' step(s) left, listed above. Nothing was sent.');
       process.exit(r.left.length ? 1 : 0);
     }
     case 'connections': case 'conns': {
