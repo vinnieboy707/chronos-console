@@ -5,6 +5,7 @@
 module.exports = { files: [
   'test/wiring.test.cjs',
   'test/engine.test.cjs',
+  'test/frontier.test.cjs',
   'test/chain.test.cjs',
   'test/realcheck.test.cjs',
   'test/v2engine.test.cjs',

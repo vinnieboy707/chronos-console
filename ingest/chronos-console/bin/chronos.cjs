@@ -40,6 +40,7 @@ const HELP = `
   chronos publish [F]   publish a release (newest chronos-console*.tgz in Downloads) to your approved devices
   chronos device        this device's approval status and pairing code
   chronos scan          one scan, printed as text (sends nothing)
+  chronos frontier      read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing)
   chronos handoff [F]   file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret)
   chronos measure       timed measurement run with GO / NO-GO (sends nothing)
   chronos audit         check src/registry.ts pools on-chain
@@ -76,6 +77,16 @@ try {
     case 'console': case 'ui': case 'dash': return require(path.join(ROOT, 'tui', 'app.cjs')).main();
     case 'setup': { const ctx = await require('../tui/setup.cjs').runSetup(); if (ctx.summary.length) { console.log('◆ Came online during this setup:'); for (const n of ctx.summary) console.log('  ✓ ' + n); } console.log('Next: chronos'); process.exit(0); }
     case 'scan': return run('scan.cjs', rest);
+    case 'frontier': {
+      // the pools the scan cannot value (assets Aave does not quote), valued from their own contracts; nothing is sent
+      const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+      console.log('\n◆ CHRONOS frontier — outside the Aave-priced universe, read-only (nothing is sent)\n');
+      let r;
+      try { r = await require('../lib/frontier.cjs').run({ dataDir: live.DATA, rpcUrl: get('ARB_RPC_URL'), log: (s) => console.log('  ' + s) }); }
+      catch (e) { console.log('\n  ✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (nothing was sent)'); process.exit(1); }
+      process.exit(0); // a report, not a pass/fail: an empty frontier is a finding, not an error
+    }
     case 'handoff': {
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
       const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);

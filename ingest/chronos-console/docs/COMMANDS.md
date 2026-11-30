@@ -43,6 +43,7 @@ first and wait for you to type YES.
 | `chronos publish [F]` | publish a release (newest chronos-console*.tgz in Downloads) to your approved devices |
 | `chronos device` | this device's approval status and pairing code |
 | `chronos scan` | one scan, printed as text (sends nothing) |
+| `chronos frontier` | read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing) |
 | `chronos handoff [F]` | file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret) |
 | `chronos measure` | timed measurement run with GO / NO-GO (sends nothing) |
 | `chronos audit` | check src/registry.ts pools on-chain |
