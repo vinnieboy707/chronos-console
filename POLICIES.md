@@ -52,6 +52,7 @@ plus the repo's `tooling/org/POLICY-MATRIX.md`, `lib/policies.cjs`, `lib/config.
 | PROV | Venue/contract provenance: on-chain factory check; quote-only venues are never approved | `venues.json`, `v2Fees` | `lib/chain.cjs`, `ChronosFlashArbV2.sol` | `chronos scan` venue report |
 | BENCH | A pool with a price but no depth is benched for 6 h and never quoted while benched | `DEPTH_MIN_FILL`, `DEPTH_BENCH_HOURS`, `DEAD_LOSS_PCT` | `lib/scan.cjs` | `test/cycles.test.cjs` (screen + probe + restart) |
 | TEST | Every test can fail; the mutation harness exits non-zero on a survivor | 281 planted bugs | `test/mutate.cjs`, `test/strict.test.cjs`, `test/manifest.cjs` | `node test/mutate.cjs "$PWD"` |
+| WAIT | Every test wait settles locally: a bridge step, a process exit or a UI quit is wrapped in `bounded(<expr>, ms, what)` — the awaited expression itself, never a bound elsewhere on the line — with a named bound ≤ 20 s; no test may wait 5 minutes or rely on the 15-minute bridge timer or the 10-minute per-test timeout | bridge/narrator 5000 ms · engine stop 15000 ms | `test/bounded.cjs`, `test/waits.test.cjs`, `test/manifest.cjs` | `node --test test/waits.test.cjs`; release gate `tests` step |
 | API | Every served function is called, every called function is served; no orphan endpoint | 6 functions | `server/functions/*`, `lib/hookurl.cjs` | API audit (§5) |
 | ENV | Every env name the code reads is documented and reachable; secrets never in argv | 51 names | `lib/config.cjs`, `lib/catalog.cjs` | `node tooling/lib/check-env.mjs` |
 | HOOK | Outbound: HTTPS only, HMAC-SHA256 over `ts.body`, 8 s timeout, 1 min dedupe, redacted payload. Inbound: Ed25519 device signature over `ts.raw`, 60 s window, body cap, approved-device lookup | `CHRONOS_ALERT_WEBHOOK_URL`, `CHRONOS_ALERT_WEBHOOK_SECRET` | `lib/webhook.cjs`, `lib/hookurl.cjs`, `server/functions/*/auth.ts` | `test/` webhook + alerts suites |
@@ -172,6 +173,7 @@ write  →  node tooling/lib/policy-consistency.mjs              # this file, PO
        →  node bin/chronos.cjs test            # one run list: test/manifest.cjs (every file on disk)
        →  node test/mutate.cjs "$PWD"          # all 281 planted bugs; exits 1 on ANY survivor or missing anchor
        →  node tooling/lib/test-validity.mjs ingest/chronos-console   # every test has a real assertion
+       →  node --test test/waits.test.cjs      # every wait is bounded (bridge, exit, narrator)
        →  node bin/chronos.cjs docs --check    # docs match the code
        →  node bin/chronos.cjs release-check   # 10-step gate
        →  node bin/chronos.cjs seal --yes && node bin/chronos.cjs verify

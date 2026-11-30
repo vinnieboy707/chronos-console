@@ -8,7 +8,7 @@ refused here.
 Conventions: secrets appear as NAMES only, never values. Money settings are
 fail-closed (no hidden defaults). Live sends obey LIVE rules only.
 
-## 1. Enforced policies (16)
+## 1. Enforced policies (17)
 
 | ID | Rule | Enforced by | Prove it |
 |---|---|---|---|
@@ -27,6 +27,7 @@ fail-closed (no hidden defaults). Live sends obey LIVE rules only.
 | F7 | Delegation: large asks route to one org role with terminal+web | `lib/foresight.cjs` `delegate()`, `tooling/org/org.json` | `org.mjs who "<area>"` |
 | RATE | Compress+batch+offset all providers; 429 cools the host | `lib/apipace.cjs`, `lib/batch.cjs`, `lib/nodepool.cjs`, `lib/providers.cjs` | `test/apipace.test.cjs`, proof-scan time |
 | PROV | Venue/contract provenance: on-chain factory check; quote-only never approved | `venues.json` sources, `lib/chain.cjs` validate, `ChronosFlashArbV2.sol` | `chronos scan` venue report |
+| WAIT | Every test wait settles locally: bridge/exit/UI waits wrapped in `bounded(<expr>, ms, what)` (≤ 20 s), never the 15-minute bridge timer or the 10-minute per-test timeout | `test/bounded.cjs` (5000 ms bridge + narrator, 15000 ms engine stop) | `node --test test/waits.test.cjs` |
 | CUST | No custody, no auto-rotation into gainers; manual treasury only | org chart (`risk` denies, owner approves) | n/a — absence of code path |
 
 Supporting doctrine: `OPERATING-POLICIES.md` (console), `FEEDBACK-POLICY.md`

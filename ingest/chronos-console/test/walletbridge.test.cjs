@@ -52,7 +52,7 @@ async function withPage(fn) {
 
 test('MetaMask signing: the real page deploys contract v2.3 and sends a setup step; the account that approved owns it', { skip: chromium ? false : 'Playwright is not installed here (the protocol test below still runs)' }, async () => {
   await withPage(async ({ page, provider, account, sent }) => {
-    const bridge = B.startBridge({ log: () => {} }); await bridge.listening;
+    const bridge = B.startBridge({ log: () => {} }); await bounded(bridge.listening, 5000, 'the bridge to start listening');
     await page.goto(bridge.url);
     await page.click('#go');
     const { account: got } = await bounded(bridge.ready, 5000, 'the wallet to connect');
@@ -80,7 +80,7 @@ test('MetaMask signing: the real page deploys contract v2.3 and sends a setup st
 
 test('MetaMask signing: a rejection in MetaMask sends nothing and stops the run', { skip: chromium ? false : 'Playwright is not installed here (the protocol test below still runs)' }, async () => {
   await withPage(async ({ page, provider, account, sent, setReject }) => {
-    const bridge = B.startBridge({ log: () => {} }); await bridge.listening;
+    const bridge = B.startBridge({ log: () => {} }); await bounded(bridge.listening, 5000, 'the bridge to start listening');
     await page.goto(bridge.url); await page.click('#go'); await bounded(bridge.ready, 5000, 'the wallet to connect');
     setReject(true);
     const signer = new B.MetaMaskSigner(bridge, provider, account);
@@ -93,7 +93,7 @@ test('MetaMask signing: a rejection in MetaMask sends nothing and stops the run'
 });
 
 test('the bridge refuses every request without its secret link, and every post that does not come from its own page', async () => {
-  const bridge = B.startBridge({ log: () => {} }); await bridge.listening;
+  const bridge = B.startBridge({ log: () => {} }); await bounded(bridge.listening, 5000, 'the bridge to start listening');
   const base = new URL(bridge.url); const root = `${base.protocol}//${base.host}`;
   assert.strictEqual((await fetch(root + '/')).status, 404, 'no secret: nothing is served');
   assert.strictEqual((await fetch(root + '/' + 'a'.repeat(36) + '/next')).status, 404, 'a guessed secret: nothing');

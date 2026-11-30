@@ -116,13 +116,26 @@ const tokens = (s) => new Set([...s.matchAll(/\bPOLICY_[A-Z0-9_]{2,}\b/g)].map((
 for (const t of tokens(pol)) if (!codeText.includes(t)) fail(`POLICIES.md: ${t} is named but no code reads it`);
 for (const t of tokens(codeText)) if (!pol.includes(t)) fail(`POLICIES.md: code reads ${t} but the policy file does not name it`);
 
-// ---- 8. versions agree ---------------------------------------------------
+// ---- 8. bounded waits: policy row, helper and guard are wired -------------
+const waitsFile = path.join(PKG, 'test', 'waits.test.cjs');
+const helperFile = path.join(PKG, 'test', 'bounded.cjs');
+if (!fs.existsSync(waitsFile)) fail('test/waits.test.cjs: the bounded-wait guard is missing');
+if (!fs.existsSync(helperFile)) fail('test/bounded.cjs: the bounded() helper is missing');
+if (!/test\/waits\.test\.cjs/.test(read(path.join(PKG, 'test', 'manifest.cjs')))) fail('test/manifest.cjs: the waits guard is not in the one run list');
+for (const [name, doc] of [['POLICIES.md', pol], ['POLICY-MATRIX.md', mat]]) {
+  if (!/\|\s*WAIT\s*\|/.test(doc)) fail(`${name}: no WAIT policy row (bounded test waits)`);
+}
+for (const [file, ms] of [['walletbridge.test.cjs', '5000'], ['narrate.test.cjs', '5000'], ['engine-service.test.cjs', '15000']]) {
+  if (!read(path.join(PKG, 'test', file)).includes(ms)) fail(`test/${file}: the documented ${ms} ms bound is not used`);
+}
+
+// ---- 9. versions agree ---------------------------------------------------
 const pkgVersion = JSON.parse(read(path.join(PKG, 'package.json'))).version;
 if (!new RegExp(`^## ${pkgVersion.replace(/\./g, '\\.')} —`, 'm').test(read(path.join(PKG, 'CHANGELOG.md')))) {
   fail(`CHANGELOG.md: no "## ${pkgVersion} —" entry for package.json version`);
 }
 
-// ---- 9. no git conflict markers in tracked files ------------------------
+// ---- 10. no git conflict markers in tracked files -----------------------
 const tracked = require_('node:child_process').execFileSync('git', ['-C', ROOT, 'ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
 for (const f of tracked) {
   const p = path.join(ROOT, f);

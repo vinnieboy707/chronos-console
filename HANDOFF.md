@@ -463,6 +463,11 @@ nothing to add, just do not set them to off.
   (SIGKILL after 15 s instead of waiting on the per-test timer). `test/waits.test.cjs` is the guard — it proves the
   helper fails fast and then scans every test file; a planted `await bridge.ready` failed it at `narrate.test.cjs:77`
   and it went green again once removed. `engine-service.test.cjs` verified at 45.9 s, 3 pass / 1 skipped (Playwright).
+- **Guard tightened, policy-backed:** the awaited expression itself must be `bounded(...)` (a bound elsewhere on the
+  line fails), exit waits are matched by brace-matching their `new Promise(...)` block (multi-line included), bounds
+  must be numbers ≤ 20 s, and the guard skips itself. Five probes fail/pass as expected. `WAIT` is now a policy row in
+  `POLICIES.md` + `POLICY-MATRIX.md` (5000 ms bridge/narrator, 15000 ms engine stop) enforced by
+  `tooling/lib/policy-consistency.mjs` (helper, guard, manifest entry, both rows, documented bounds).
 - **API/env audit:** 6 functions (`alerts`, `decisions`, `ingest`, `insights`, `release`, `vault`), all device-signed
   (Ed25519 over `ts.raw`, 60 s window, body cap, approved-device lookup); `vault` has no engine caller and is documented
   as owner-only. Four env names read in code were undocumented (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,

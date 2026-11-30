@@ -111,7 +111,17 @@ guard: it proves the helper rejects a never-settling promise in ~50 ms and passe
 every test file - a bridge promise awaited without `bounded()`, a promise stored from `bridge.request()` and awaited
 raw, a single-line exit wait with no timer, or any `setTimeout` of five minutes or more fails the build, as does using
 the bridge without requiring the helper. Proven by planting `await bridge.ready` in a test file: the guard failed at
-`narrate.test.cjs:77` and passed again once removed. Profit path: an unbounded wait turns a caught bug into a stalled
+`narrate.test.cjs:77` and passed again once removed.
+
+The guard is tightened twice over. The awaited expression itself must be the `bounded()` call — a bound sitting
+elsewhere on the line no longer counts — and every promise a process exit resolves is found by brace-matching its
+`new Promise(...)` block, so a wait split across several lines is covered too. It also rejects a bound that is not a
+number or is above 20 s, and it refuses to scan itself. Five planted probes confirm it: a bound elsewhere on the line,
+a multi-line exit wait with no timer, a 600 000 ms raw wait and a 900 000 ms bound all fail; the same multi-line exit
+wait with its timer passes. The rule is now a policy, not a habit: `WAIT` is a row in `POLICIES.md` and
+`POLICY-MATRIX.md` (bridge/narrator 5000 ms, engine stop 15000 ms) and `tooling/lib/policy-consistency.mjs` fails when
+the helper, the guard, its `test/manifest.cjs` entry, either policy row or a documented bound goes missing — proven by
+deleting the row and reading the conflict back. Profit path: an unbounded wait turns a caught bug into a stalled
 run, and a stalled run is indistinguishable from a hung engine in the dark hours before a trade.
 Profit path: a gate that passes with survivors can green-light a change nothing tests, and a leaked node URL is a paid
 key in someone else's log. `POLICIES.md` at the project root is now the one enforcement file: every policy, knob, API
