@@ -398,7 +398,9 @@ try {
     case 'verify': {
       const I = require('../lib/integrity.cjs');
       if (rest.includes('--install')) { const t = I.tidy(); if (t.moved.length) console.log(`  moved ${t.moved.length} file(s) left by an older version to ${t.dest}: ${t.moved.join(', ')}`); }
-      const v = I.verify({ allowMissingDeps: rest.includes('--install') }); printIntegrity(v); process.exit(v.ok ? 0 : 1);
+      const v = I.verify({ allowMissingDeps: rest.includes('--install'), replaceDeps: rest.includes('--replace-deps') });
+      if (v.depsReplaceable) console.log('  ! installed libraries are about to be replaced from vendor/deps.tgz');
+      printIntegrity(v); process.exit(v.ok ? 0 : 1);
     }
     case 'unlock': { require('../lib/integrity.cjs').unlock(); console.log('code is editable. When you are done: chronos test && chronos seal'); return; }
     case 'lock': { require('../lib/integrity.cjs').lock(); console.log('code files are read-only'); return; }

@@ -41,20 +41,25 @@ function depPackages() {
   try { lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')); } catch (_) { return []; }
   return Object.entries(lock.packages || {}).filter(([k, v]) => k.startsWith('node_modules/') && !v.dev).map(([k]) => k).sort();
 }
-function depsDigest() {
+// opts.paths: the package list the seal was taken with. Hashing whatever is installed made the seal depend on how
+// node_modules got there: the tracked bundle ships trimmed runtime packages, npm ci (the dev tools the suite needs)
+// adds its own copies beside them, so the same tree was verified before npm ci and refused after. Verifying the
+// sealed list keeps byte-level detection for every sealed package and ignores packages installed later.
+function depsDigest(opts = {}) {
   if (!fs.existsSync(path.join(ROOT, 'node_modules', 'ethers'))) return null;
-  const pkgs = depPackages().filter((k) => fs.existsSync(path.join(ROOT, k)));
+  const wanted = Array.isArray(opts.paths) ? opts.paths : depPackages();
+  const pkgs = wanted.filter((k) => fs.existsSync(path.join(ROOT, k)));
   const h = crypto.createHash('sha256');
   for (const k of pkgs) {
     // nested node_modules are separate lockfile entries and are hashed on their own
     for (const f of walk(path.join(ROOT, k), [], (name) => name === 'node_modules').sort()) { h.update(rel(f) + '\0'); h.update(content(f)); h.update('\0'); }
   }
-  return { digest: h.digest('hex'), packages: pkgs.length };
+  return { digest: h.digest('hex'), packages: pkgs.length, paths: pkgs };
 }
-function compute() {
+function compute(opts = {}) {
   const files = {};
   for (const f of codeFiles()) files[f] = sha(content(path.join(ROOT, f)));
-  return { files, deps: depsDigest() };
+  return { files, deps: depsDigest(opts) };
 }
 // Every file in the folder except your data, installed libraries and the seal itself. Recorded at seal time as the
 // set the release shipped; anything that appears later is reported as foreign (it is not Chronos code).
@@ -77,7 +82,7 @@ function seal() {
 function verify(opts = {}) {
   let s;
   try { s = JSON.parse(fs.readFileSync(SEAL, 'utf8')); } catch (_) { return { ok: false, sealed: false, changed: [], missing: [], added: [], deps: null, depsSealed: false, depsInstalled: false, depsCount: 0, count: 0 }; }
-  const c = compute();
+  const c = compute(s.deps && Array.isArray(s.deps.paths) ? { paths: s.deps.paths } : {});
   const changed = [], missing = [], added = [];
   for (const [f, h] of Object.entries(s.files || {})) { if (!(f in c.files)) missing.push(f); else if (c.files[f] !== h) changed.push(f); }
   for (const f of Object.keys(c.files)) if (!(f in (s.files || {}))) added.push(f);
@@ -87,8 +92,12 @@ function verify(opts = {}) {
   const sd = s.deps && s.deps.digest;
   const depsDiffer = !!(sd && c.deps && c.deps.digest !== sd);
   const depsAbsent = !!(sd && !c.deps && !opts.allowMissingDeps);
-  const deps = depsDiffer || depsAbsent ? 'installed libraries (node_modules) differ from the sealed copy · reinstall with: sh install.sh' : null;
-  return { ok: !changed.length && !missing.length && !added.length && !deps, sealed: true, foreign, depsSealed: !!sd, depsInstalled: !!c.deps, depsCount: c.deps ? c.deps.packages : 0, sealedAt: s.sealedAt, changed, missing, added, deps, count: Object.keys(c.files).length };
+  // replaceDeps: install.sh's step 1, used only when vendor/deps.tgz will overwrite these very packages from the
+  // sealed bundle in its next step. The difference is reported, never hidden: a library set that will survive the
+  // install is still refused, and plain verify always refuses it.
+  const depsReplaceable = !!(depsDiffer && opts.replaceDeps);
+  const deps = depsReplaceable ? null : depsDiffer || depsAbsent ? 'installed libraries (node_modules) differ from the sealed copy · reinstall with: sh install.sh' : null;
+  return { ok: !changed.length && !missing.length && !added.length && !deps, sealed: true, foreign, depsSealed: !!sd, depsInstalled: !!c.deps, depsCount: c.deps ? c.deps.packages : 0, depsReplaceable, sealedAt: s.sealedAt, changed, missing, added, deps, count: Object.keys(c.files).length };
 }
 function setMode(readOnly) {
   for (const f of codeFiles().concat(['SEAL.json'])) {

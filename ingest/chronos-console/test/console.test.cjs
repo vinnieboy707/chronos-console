@@ -358,6 +358,9 @@ test('security: a fresh archive passes its install-time seal check before the li
   put('node_modules/ethers/package.json', '{"name":"ethers"}');
   put('node_modules/ws/package.json', '{"name":"ws"}');
   J.unlock(); J.seal(); assert.ok(J.verify().ok);
+  // the seal covers the packages it recorded: dev tools installed afterwards are not part of it
+  put('node_modules/ganache/package.json', '{"name":"ganache"}');
+  assert.ok(J.verify().ok, 'a package installed after the seal does not make the seal disagree with itself');
   fs.rmSync(path.join(tmp, 'node_modules'), { recursive: true, force: true });
   // step 1 of install.sh runs `verify --install` BEFORE vendor/deps.tgz is unpacked: absent is not different
   const fresh = J.verify({ allowMissingDeps: true });
@@ -369,6 +372,11 @@ test('security: a fresh archive passes its install-time seal check before the li
   put('node_modules/ethers/package.json', '{"name":"ethers","tampered":true}');
   const differ = J.verify({ allowMissingDeps: true });
   assert.ok(!differ.ok && /node_modules/.test(differ.deps || ''), '--install tolerates missing libraries, never a difference');
+  // --replace-deps is the installer's one exception: vendor/deps.tgz overwrites these very packages in the next step,
+  // so the difference is accepted there and reported, never hidden — plain verify still refuses it
+  const repl = J.verify({ allowMissingDeps: true, replaceDeps: true });
+  assert.ok(repl.ok && repl.depsReplaceable, '--replace-deps accepts only a difference it is about to overwrite, and says so');
+  assert.ok(!J.verify().ok, 'plain verify never accepts a changed library');
 });
 
 test('install: the npm fallback ends up with the same sealed library set as vendor/deps.tgz (one trim, both paths)', () => {

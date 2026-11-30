@@ -21,14 +21,22 @@ cd "$DIR"
 
 step 1 "checking every file against the seal it shipped with"
 if [ -f SEAL.json ]; then
-  if node bin/chronos.cjs verify --install; then echo "✓ archive matches its seal"; else
+  VFLAGS=--install; [ -f vendor/deps.tgz ] && VFLAGS="--install --replace-deps"
+  if node bin/chronos.cjs verify $VFLAGS; then echo "✓ archive matches its seal"; else
     echo "✗ these files differ from the shipped seal. Re-extract the original archive before installing."; exit 1; fi
 fi
 
 step 2 "unpacking the runtime library (offline)"
 if [ -f vendor/deps.tgz ]; then
   rm -rf node_modules.new && mkdir node_modules.new && tar xzf vendor/deps.tgz -C node_modules.new
-  rm -rf node_modules && mv node_modules.new node_modules
+  if [ -d node_modules ]; then
+    # Keep the dev tools a test run installed (ganache, solc) and replace only the runtime packages the bundle ships,
+    # so one folder is both sealed-identical and able to run the suite.
+    for p in node_modules.new/*; do [ -e "$p" ] || continue; n=$(basename "$p"); rm -rf "node_modules/$n"; mv "$p" "node_modules/$n"; done
+    rm -rf node_modules.new
+  else
+    mv node_modules.new node_modules
+  fi
   echo "✓ ethers $(node -p 'require("./node_modules/ethers/package.json").version') and its dependencies unpacked from the sealed bundle · no network used"
 else
   if [ -f package-lock.json ]; then npm ci --omit=dev --prefer-offline --no-audit --no-fund --loglevel=error --no-update-notifier; else npm install --omit=dev --prefer-offline --no-audit --no-fund --loglevel=error --no-update-notifier; fi
