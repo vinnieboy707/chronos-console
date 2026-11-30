@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.29**.
+Version **2.9.31**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -130,6 +130,7 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `BYKARANTELI_API_KEY` | Derivatives | Bybit API key: derivatives context (funding, open interest, liquidations) | tested (live where the service allows) |
 | `CHRONOS_ANTHROPIC_MODEL` | AI | Claude model for ANTHROPIC_API_KEY (default claude-sonnet-5-5) | tested (live where the service allows) |
 | `CHRONOS_OWNER_SIGNER` | Safety | how owner actions (deploy, setup, payouts) are signed: metamask (you approve each one in MetaMask on a local page; the key never leaves MetaMask) or keystore (default: your encrypted keystore passphrase). One run: add --metamask | tested (live where the service allows) |
+| `CHRONOS_STOP_GRACE_MS` | Safety | how long a stop (SIGTERM) may wait for an in-flight call before the engine exits anyway, in ms (default 5000) | tested (live where the service allows) |
 | `CHRONOS_DAILY_SPEND_CAP_USD` | Safety | most a day (UTC) may cost in things no profit pays back: reverted trades' gas, AI calls (default 5). Anything that could go over it waits until the next day; trades that fit keep running | tested (live where the service allows) |
 | `CHRONOS_WATCHDOG_STALL_SEC` | Safety | seconds the engine's loop may go without a sign of life before the watchdog restarts it (default 300, at least 60; off to turn it off) | tested (live where the service allows) |
 | `CHRONOS_AI_CALL_USD` | AI | what one AI call is counted as against the daily spending cap (default 0.02 dollars) | tested (live where the service allows) |
@@ -215,6 +216,7 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `CHRONOS_FEED_MIN_GAP_MS` | Connection | feed trigger: the shortest gap between two feed-started scans in ms (default 2000; 6000000 = 100 min is a free-tier month) | tested (live where the service allows) |
 | `CHRONOS_FEED_WATCHDOG_SEC` | Connection | feed trigger: a full scan runs anyway after this many quiet seconds (default 180; 6000 with the 100-minute gap fits 30M CU a month) | tested (live where the service allows) |
 | `CHRONOS_FEED_SILENT_SEC` | Connection | feed trigger: after this many silent seconds the log says the RPC poll has taken over (default 30) | tested (live where the service allows) |
+| `CHRONOS_CU_BUDGET_MONTH` | Connection | the month's provider capacity in CU (default 30000000 = Alchemy free tier); full scans and fast re-checks stop when it is spent, and the log shows the spend | tested (live where the service allows) |
 | `CHRONOS_AGENT_MAX_TX_ETH` | Execution | the most worst-case gas (gas limit × max fee) the phone key agent signs for one trade (default 0.05 ETH; read at chronos executor unlock) | tested (live where the service allows) |
 | `PAYOUT_WALLET_ADDRESS` | Wallet addresses (public) | where profit is paid | tested (live where the service allows) |
 | `TAX_RESERVE_VAULT` | Wallet addresses (public) | Policy T1 tax reserve address | tested (live where the service allows) |

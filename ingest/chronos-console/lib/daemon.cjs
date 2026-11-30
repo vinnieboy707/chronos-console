@@ -131,7 +131,21 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   let resolver = null;
   const ring = []; const baseLog = log; log = (m) => { ring.push(`${new Date().toISOString()} ${m}`); if (ring.length > 200) ring.shift(); baseLog(m); if (resolver) { try { resolver.trip(String(m)); } catch (_) { /* never in the way */ } } };
   let stop = false;
-  const onStop = () => { stop = true; };
+  // A stop must be prompt even when a scan is stuck in a provider's retries or the watchdog is 100 minutes away. The
+  // loop checks `stop` every 250 ms, so it leaves on its own; anything still waiting on the chain is unblocked by
+  // destroying its provider; and if a wait does not return at all the process exits after the grace time anyway.
+  const stopGraceMs = () => Math.max(500, Number(envGet('CHRONOS_STOP_GRACE_MS') || 5000));
+  const onStop = () => {
+    if (stop) return;
+    stop = true;
+    const STOP_GRACE_MS = stopGraceMs();
+    setTimeout(() => {
+      try { log(`stopped (forced: a wait did not return within ${STOP_GRACE_MS} ms; nothing was left running)`); } catch (_) { /* exiting */ }
+      process.exit(0);
+    }, STOP_GRACE_MS).unref();
+    try { if (S.st && S.st.provider && typeof S.st.provider.destroy === 'function') S.st.provider.destroy(); } catch (_) { /* already gone */ }
+    try { if (S.st && S.st.fan && typeof S.st.fan.destroy === 'function') S.st.fan.destroy(); } catch (_) { /* already gone */ }
+  };
   process.on('SIGTERM', onStop); process.on('SIGINT', onStop);
   const envFile = live.findEnvFile(); S.envFile = envFile;
   // device role (lib/roles.cjs): a standby reads a few settings differently (no AI calls, no tempo); .env unchanged
@@ -157,6 +171,11 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   // the daily spending cap you approved (lib/spend.cjs) and the hang watchdog (lib/watchdog.cjs)
   const spend = new (require('./spend.cjs').Spend)({ dataDir: DATA, cap: envGet('CHRONOS_DAILY_SPEND_CAP_USD') ?? 5, tell: (title, text) => notifier.send({ id: 'spend-cap', title: 'Chronos: ' + title, text, level: 'warn', minIntervalMs: 0 }).catch((e) => { require('./strict.cjs').noteSuppressed('daemon:spend-notify', e); log('spend notice not delivered: ' + redactMsg(e)); }) });
   S.spend = spend.today();
+  // the month's provider capacity (lib/cubudget.cjs): every scan is weighed against it before it runs, so a free 30M CU
+  // month lasts a month instead of being spent by the fast lane in an afternoon
+  const CUB = require('./cubudget.cjs');
+  const budget = new CUB.CuBudget({ cap: Math.max(0, Number(envGet('CHRONOS_CU_BUDGET_MONTH') ?? 30000000)), file: path.join(DATA, 'live', 'cu.json'), log: (m) => log(m) });
+  S.budget = budget.status();
   const WD = require('./watchdog.cjs');
   const stalled = WD.Watchdog.lastStall(DATA);
   if (stalled && !stalled.told) {
@@ -353,6 +372,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   };
   const HOT_MS = Math.max(0, Number(S.cfg.HOT_SCAN_MS ?? 3000));
   let nextHot = 0; S.hot = new Set();
+  let nextBudgetNote = 0, nextFastNote = 0;
   // websocket block feed: with one or more wss:// urls set, the fast lane runs on every new block instead of a timer
   const { BlockFeed, wssUrls } = require('./blockfeed.cjs');
   let blockKick = false; const movedPools = new Set();
@@ -597,7 +617,13 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     // a swap in one of your pools starts a full scan at once (at most one every CHRONOS_FEED_MIN_GAP_MS); the timer is
     // only the watchdog: it fires when the feed has been quiet and nothing moved
     const feedWanted = seqDriven && !S.consecutiveErrors && seqKicks > seqHandled && Date.now() >= nextFeedAt;
-    if (!S.paused && (feedWanted || poke || Date.now() >= nextScan)) {
+    // the month's CU is checked before every full scan: a scan that cannot be paid for waits for the month to roll over
+    const cuFullEst = budget.avg('full') || 69000;
+    if (!S.paused && !budget.canSpend(cuFullEst) && (feedWanted || poke || Date.now() >= nextScan)) {
+      nextScan = Date.now() + 3600000;
+      if (Date.now() >= nextBudgetNote) { nextBudgetNote = Date.now() + 6 * 3600000; const b = budget.status(); log(`CU budget spent for ${b.month}: ${b.used} of ${b.cap} CU (${b.pct}%) · no scan until the month rolls over · set CHRONOS_CU_BUDGET_MONTH if your plan has more`); }
+    }
+    if (!S.paused && budget.canSpend(cuFullEst) && (feedWanted || poke || Date.now() >= nextScan)) {
       S.scanning = true; publish();
       const why = feedWanted ? 'feed' : poke ? 'poke' : 'poll';
       const kickedAt = seqKick, scanStart = Date.now();
@@ -630,6 +656,8 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         { const tp = tempo.observe(res); S.tempo = tempo.status(); if (tp.changed) log(`tempo ${tp.level}/3: ${tp.why} · scans every ${tempo.interval(S.baseInterval)} s, ${tempo.quotes(S.cfg.SCAN_QUOTE_CYCLES || 400)} routes quoted`); }
         gasDesk.observePrice(res.gasGwei); S.gas = gasDesk.status({ executorEth: S.execInfo && Number.isFinite(S.execInfo.gasEth) ? S.execInfo.gasEth : null, gasGwei: res.gasGwei, ethUsd: deps.ethUsd, assumedUnits: S.cfg.GAS_UNITS_ASSUMED });
         S.res = res; S.error = null; S.consecutiveErrors = 0; S.interval = S.baseInterval; S.lastScanAt = Date.now(); S.lastQuotes = { n: deps.counter.n, fail: deps.counter.fail };
+        { const cu = budget.spend('full', (deps.counter.n || 0) * CUB.CU_PER_CALL); S.budget = budget.status();
+          log(`CU budget: this scan ${cu} CU · month ${S.budget.used} of ${S.budget.cap} (${S.budget.pct}%) · full ${S.budget.full.n} · fast ${S.budget.fast.n}`); }
         // what this node billed for the scan decides when it may scan again (its plan); the fast lane runs on the init
         // node every block, so it pauses while that node is on a metered plan's pace
         if (pn) { pool.done(pn, before); if (pn.url === S.cfg.rpcUrl && pn.paceS) S.fastPausedUntil = Math.max(S.fastPausedUntil || 0, pn.nextAt); }
@@ -695,7 +723,9 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       // fast lane: the closest cycles plus every cycle through a pool that just moved, at the newest block
       // (on every new block when a websocket feed is up; otherwise every HOT_SCAN_MS)
       blockKick = false; nextHot = Date.now() + HOT_MS;
-      try {
+      if (!budget.canSpend(budget.avg('fast') || 2000)) {
+        if (Date.now() >= nextFastNote) { nextFastNote = Date.now() + 600000; const b = budget.status(); log(`fast lane paused: this month's CU is spent (${b.used} of ${b.cap}, ${b.pct}%) · the watchdog scans keep their share · set CHRONOS_CU_BUDGET_MONTH for a bigger plan`); }
+      } else try {
         const deps = await live.snapshot(S.cfg, S.st, bursting() ? fan : undefined);
         deps.routePrior = S.routePrior; // chain signals: winners' route shapes quoted first
         deps.contract = await contractInfo();
@@ -703,6 +733,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         // pools that just traded (streamed over websocket): every cycle through them is re-checked now
         if (movedPools.size) { deps.movedMarkets = new Set(S.st.markets.filter((m) => movedPools.has(m.address.toLowerCase())).map((m) => m.id)); movedPools.clear(); }
         const res = await runScan({ ...S.cfg, SCAN_FLIP_TOP: Math.min(S.hot.size, 20) }, deps);
+        budget.spend('fast', (deps.counter.n || 0) * CUB.CU_PER_CALL); S.budget = budget.status();
         S.hotRes = { at: Date.now(), block: res.blockNumber, approved: res.approved, best: res.candidates[0] ? res.candidates[0].netUsd : null, ms: res.tookMs };
         if (res.approved) { for (const c of res.candidates) if (c.approved && c.netUsd > 0) sync.enqueue('opportunities', SYNC.MAP.opportunity({ ...c, routeKey: routeKey(c) }, res.blockNumber, Date.now())); await act(res, deps); }
       } catch (e) { log('fast re-check error ' + redact(e.shortMessage || e.message)); }
