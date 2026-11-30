@@ -111,6 +111,16 @@ test('the team, department and specialist lists come from their own modules, nev
   }
 });
 
+test('assign names a target the same way kindOf does: a cell or an agent, never engine, specialty or crew', () => {
+  const r = mk();
+  for (const id of ['HEX-16-ERRORS', 'HEX-20-DEEDS', 'genie', 'engine:watchdog', 'team:sre', 'specialist:auditor', 'dept:risk']) {
+    const a = r.assign(id, 'report the current state', { by: 'genie' });
+    assert.strictEqual(a.ok, true, `${id} was assigned`);
+    assert.strictEqual(a.kind, r.kindOf(id), `${id} reports the kind kindOf uses`);
+    assert.ok(a.kind === 'cell' || a.kind === 'agent');
+  }
+});
+
 test('every agent has its own idle → active → submitted → dormant life', () => {
   const r = mk(); const id = 'team:sre';
   assert.strictEqual(r.kindOf(id), 'agent');

@@ -188,7 +188,7 @@ class Roster {
     const e = this.entry(id); if (!e) return { ok: false, why: `no such cell or agent: ${id}` };
     const text = String(objective || '').trim(); if (!text) return { ok: false, why: 'an objective is required' };
     this.put(id, { state: 'active', objective: text.slice(0, 500), assignedAt: this.now(), assignedBy: by, report: null });
-    this.save(); return { ok: true, id, kind: e.class, state: 'active', objective: this.raw(id).objective };
+    this.save(); return { ok: true, id, kind: this.kindOf(id), state: 'active', objective: this.raw(id).objective };
   }
   /** Genie chooses a cell from an objective's own words, then assigns it */
   delegate(objective, { cell = null, by = 'genie' } = {}) {

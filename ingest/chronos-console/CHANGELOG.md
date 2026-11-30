@@ -1,3 +1,10 @@
+## 2.9.59 — 2026-12-01T00:05Z
+One word, one meaning: `assign()` now reports the target's kind exactly as `kindOf()` names it — `cell` or `agent` — instead
+of the internal display class (`engine`, `specialty`, `agent`) that made the same HEX cell a different thing depending on
+which call returned it. `delegate()` inherits the fix. Every other lifecycle call still returns its own state and hash.
+1 new test covers all seven id shapes (engine cell, specialty cell, overseer, engine, team, specialist and department
+agent) and asserts `kind === kindOf(id)`. Nothing about the roster's states, delegation rules or the shared store changed.
+
 ## 2.9.58 — 2026-11-30T23:20Z
 The roster is now one live mesh, not one list of cells beside a list of agents copied by hand. **Every agent has a real
 state**: all 28 carry their own record beside the cells in `data/genie/roster.json` — `ready` (idle at its standard
