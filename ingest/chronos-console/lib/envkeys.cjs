@@ -47,6 +47,8 @@ const ENV_KEYS = [
   { key: 'CHRONOS_ROLE_FILE', kind: 'test', def: '~/.chronos/role', what: 'where this device keeps its role (primary / standby); tests point it at a temporary file' },
   { key: 'CHRONOS_WETH', kind: 'test', def: 'WETH on Arbitrum One', what: 'WETH address override (local test chain)' },
   { key: 'CHRONOS_MULTICALL', kind: 'test', def: 'Multicall3', what: 'Multicall3 address override (local test chain)' },
+  { key: 'LD_LIBRARY_PATH', kind: 'platform', def: 'set by the system', what: 'system library search path; CHRONOS_PLAYWRIGHT_LIBS is prepended to it for the browser process only' },
+  { key: 'CHRONOS_PLAYWRIGHT_LIBS', kind: 'test', def: 'unset (system libraries are used)', what: 'folder holding the Playwright browser shared libraries, for a machine with no root to install them (the browser tests in test/browser.cjs)' },
   { key: 'CHRONOS_KMS_ENDPOINT', kind: 'test', def: 'Cloud KMS', what: 'KMS API address override (KMS stand-in)' },
   { key: 'CHRONOS_METADATA_TOKEN_URL', kind: 'test', def: 'the VM metadata server', what: 'token address override (KMS stand-in)' },
 ];

@@ -12,7 +12,7 @@ const ganache = require('ganache');
 const B = require('../lib/walletbridge.cjs');
 const D = require('../lib/deploy.cjs');
 
-let chromium = null; try { ({ chromium } = require('playwright')); } catch (_) { chromium = null; }
+const PW = require('./browser.cjs'); // Playwright is optional: skips with the exact fix when the browser cannot start
 
 const { bounded } = require('./bounded.cjs'); // a bridge step waits 15 minutes: every await here is bounded
 
@@ -32,9 +32,9 @@ const SHIM = `window.ethereum = { isMetaMask: true, _h: {}, on(e, f) { this._h[e
     if (r && r.error) { const e = new Error(r.error.message); e.code = r.error.code; throw e; }
     return r.result; } };`;
 
-async function withPage(fn) {
+async function withPage(b, fn) {
   const { g, provider, account } = await chain();
-  const browser = await chromium.launch();
+  const browser = await b.launch();
   const page = await browser.newPage();
   let reject = false; const sent = [];
   await page.exposeFunction('__wallet', async (method, params) => {
@@ -50,8 +50,9 @@ async function withPage(fn) {
   try { await fn({ page, provider, account, sent, setReject: (v) => { reject = v; } }); } finally { await browser.close(); }
 }
 
-test('MetaMask signing: the real page deploys contract v2.3 and sends a setup step; the account that approved owns it', { skip: chromium ? false : 'Playwright is not installed here (the protocol test below still runs)' }, async () => {
-  await withPage(async ({ page, provider, account, sent }) => {
+test('MetaMask signing: the real page deploys contract v2.3 and sends a setup step; the account that approved owns it', async (t) => {
+  const b = await PW.ready(); if (b.why) return t.skip(b.why);
+  await withPage(b, async ({ page, provider, account, sent }) => {
     const bridge = B.startBridge({ log: () => {} }); await bounded(bridge.listening, 5000, 'the bridge to start listening');
     await page.goto(bridge.url);
     await page.click('#go');
@@ -78,8 +79,9 @@ test('MetaMask signing: the real page deploys contract v2.3 and sends a setup st
   });
 });
 
-test('MetaMask signing: a rejection in MetaMask sends nothing and stops the run', { skip: chromium ? false : 'Playwright is not installed here (the protocol test below still runs)' }, async () => {
-  await withPage(async ({ page, provider, account, sent, setReject }) => {
+test('MetaMask signing: a rejection in MetaMask sends nothing and stops the run', async (t) => {
+  const b = await PW.ready(); if (b.why) return t.skip(b.why);
+  await withPage(b, async ({ page, provider, account, sent, setReject }) => {
     const bridge = B.startBridge({ log: () => {} }); await bounded(bridge.listening, 5000, 'the bridge to start listening');
     await page.goto(bridge.url); await page.click('#go'); await bounded(bridge.ready, 5000, 'the wallet to connect');
     setReject(true);

@@ -825,6 +825,7 @@ function main() {
     try {
       S.policyFails = pol.evaluatePolicies({ envFile: S.envFile, cfg: S.cfg, record: S.record, lastRes: S.res, integrity: S.integrity }).filter((p) => ['FAIL', 'BLOCKING'].includes(p.status));
     } catch (_) { /* shown via other checks */ }
+    try { S.logIssues = require('../lib/logs.cjs').recent(DATA).problems; } catch (_) { S.logIssues = []; }
     const list = HEALTH.problems(S);
     const r = HEALTH.logNew(DATA, list, S.healthSeen);
     if (r.fresh.length) { out.write('\x07'); toast('✗ ' + r.fresh[0].msg.slice(0, 70)); }

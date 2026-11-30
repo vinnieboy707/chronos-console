@@ -28,7 +28,7 @@ const MAX_PER_MIN = 30;
 const LOCKED = 'executor key is locked (the key agent is not running on this phone): run chronos executor unlock';
 
 const sockOf = (dataDir) => path.join(dataDir, 'keystore', 'agent.sock');
-const logOf = (dataDir) => path.join(dataDir, 'keystore', 'agent.log');
+const logOf = (dataDir) => require('./logs.cjs').logPath(dataDir, 'key-agent');
 
 /** the selectors the agent will sign: the execute() of contract v1 and v2, read from their ABIs */
 function executeSelectors() {

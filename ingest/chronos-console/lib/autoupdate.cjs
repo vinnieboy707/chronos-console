@@ -28,7 +28,7 @@ function runnableCopy(root, dataDir) {
 /** starts go.sh detached (it outlives this engine's restart); its output goes to data/update.log */
 function install({ root, dataDir, spawnImpl = spawn }) {
   fs.mkdirSync(dataDir, { recursive: true });
-  const out = fs.openSync(path.join(dataDir, 'update.log'), 'a', 0o600);
+  const out = fs.openSync(require('./logs.cjs').logPath(dataDir, 'update'), 'a', 0o600);
   const script = runnableCopy(root, dataDir); // the install replaces go.sh: never run a file that is being overwritten
   // no terminal attached: go.sh skips its interactive steps by itself
   const child = spawnImpl('sh', [script], { detached: true, stdio: ['ignore', out, out] });

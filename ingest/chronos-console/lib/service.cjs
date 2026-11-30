@@ -34,7 +34,7 @@ function writeConfig(envFile) {
     name: NAME, script: path.join(live.ROOT, 'bin', 'chronos.cjs'), args: 'daemon', cwd: live.ROOT, interpreter: process.execPath,
     env: { ENV_FILE: envFile || '' }, autorestart: true, restart_delay: 30000, max_restarts: 1000,
     stop_exit_codes: [78], kill_timeout: 8000, time: true, merge_logs: true,
-    out_file: path.join(DATA, 'logs', 'engine.out.log'), error_file: path.join(DATA, 'logs', 'engine.err.log'),
+    out_file: require('./logs.cjs').logPath(DATA, 'engine'), error_file: require('./logs.cjs').logPath(DATA, 'engine-errors'),
   };
   fs.writeFileSync(CONF, `// written by chronos service install\nmodule.exports = { apps: [${JSON.stringify(app, null, 2)}] };\n`, { mode: 0o600 });
   return CONF;

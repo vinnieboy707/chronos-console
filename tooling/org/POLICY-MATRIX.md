@@ -8,7 +8,7 @@ refused here.
 Conventions: secrets appear as NAMES only, never values. Money settings are
 fail-closed (no hidden defaults). Live sends obey LIVE rules only.
 
-## 1. Enforced policies (18)
+## 1. Enforced policies (19)
 
 | ID | Rule | Enforced by | Prove it |
 |---|---|---|---|
@@ -27,6 +27,7 @@ fail-closed (no hidden defaults). Live sends obey LIVE rules only.
 | F7 | Delegation: large asks route to one org role with terminal+web | `lib/foresight.cjs` `delegate()`, `tooling/org/org.json` | `org.mjs who "<area>"` |
 | RATE | Compress+batch+offset all providers; 429 cools the host | `lib/apipace.cjs`, `lib/batch.cjs`, `lib/nodepool.cjs`, `lib/providers.cjs` | `test/apipace.test.cjs`, proof-scan time |
 | PROV | Venue/contract provenance: on-chain factory check; quote-only never approved | `venues.json` sources, `lib/chain.cjs` validate, `ChronosFlashArbV2.sol` | `chronos scan` venue report |
+| BROWSER | MetaMask signing tests run in a real Chromium through one loader; without Playwright/browser they skip with the exact fix, never silently pass | Playwright 1.65.1 dev · `npx playwright install --with-deps chromium` · `CHRONOS_PLAYWRIGHT_LIBS` | `node --test test/walletbridge.test.cjs` |
 | LOG | Every log the console writes is read: `lib/logs.cjs` is the one list, `chronos logs` prints all with redaction and exits 1 on an error line, `chronos ask` reads the same list | `lib/logs.cjs` (8 logs, 40-line tail / 100 for the analyst) | `node --test test/logs.test.cjs`; `chronos logs` |
 | WAIT | Every test wait settles locally: bridge/exit/UI waits wrapped in `bounded(<expr>, ms, what)` (≤ 20 s), never the 15-minute bridge timer or the 10-minute per-test timeout | `test/bounded.cjs` (5000 ms bridge + narrator, 15000 ms engine stop) | `node --test test/waits.test.cjs` |
 | CUST | No custody, no auto-rotation into gainers; manual treasury only | org chart (`risk` denies, owner approves) | n/a — absence of code path |

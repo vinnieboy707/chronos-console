@@ -38,7 +38,7 @@ const { ethers } = require('ethers');
 const DAY = 86400000;
 
 const DATA = live.DATA;
-require('./strict.cjs').installGlobalGuards({ log: (m) => { try { fs.appendFileSync(path.join(DATA, 'crash.log'), `${new Date().toISOString()} ${m}\n`); } catch (_) { /* last resort */ } try { console.error(m); } catch (_) { /* last resort */ } } });
+require('./strict.cjs').installGlobalGuards({ log: (m) => { try { fs.appendFileSync(require('./logs.cjs').logPath(DATA, 'crash'), `${new Date().toISOString()} ${m}\n`); } catch (_) { /* last resort */ } try { console.error(m); } catch (_) { /* last resort */ } } });
 // Raw signing keys must never exist as env vars: fail closed before any network or signing work.
 try { require('./strict.cjs').assertNoRawKeys(process.env, 'process environment'); } catch (e) { console.error(String(e.message)); process.exit(78); }
 const EXIT_SETUP = 78;
@@ -687,6 +687,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     }
     // every policy, not only the failing ones: the VP's success pass reports the profit policies that hold
     try { S.policies = pol.evaluatePolicies({ envFile, cfg: S.cfg, record: S.record, lastRes: S.res, integrity: S.integrity, realized: S.realized }); S.policyFails = S.policies.filter((p) => ['FAIL', 'BLOCKING'].includes(p.status)); } catch (_) { /* reported via other checks */ }
+    try { S.logIssues = require('./logs.cjs').recent(DATA).problems; } catch (_) { S.logIssues = []; } // the reader's feedback: a recent error line is a problem
     S.problems = HEALTH.problems(S);
     // problems only the engine can see: all websocket feeds down for a minute; portal rows piling up
     const fs0 = feed ? feed.status() : null;

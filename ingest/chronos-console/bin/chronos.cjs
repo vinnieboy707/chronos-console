@@ -474,6 +474,16 @@ async function doctor() {
   console.log('\n◆ CHRONOS doctor\n');
   console.log(`  .env           ${envFile || 'NOT FOUND'}`);
   console.log(`  RPC variable   ${cfg.rpcEnvKey || 'none'} (url not shown)\n`);
+  { // feedback from the log reader: what each log holds, and any error line written in the last day
+    const L = require('../lib/logs.cjs'); const r = L.recent(live.DATA, { hours: 24 });
+    console.log('  LOGS');
+    for (const f of r.files) console.log(`    ${f.error ? '·' : '✓'} ${f.id.padEnd(13)} ${f.error || f.lines.length + ' line(s)'} · ${f.rel}`);
+    if (r.problems.length) {
+      console.log(`    ✗ ${r.problems.length} error line(s) in the last 24 h:`);
+      for (const p of r.problems.slice(0, 5)) console.log(`      ${p.id}: ${p.line.slice(0, 120)}`);
+    }
+    console.log('');
+  }
   printIntegrity(require('../lib/integrity.cjs').verify());
   console.log('');
   console.log('  POLICIES');

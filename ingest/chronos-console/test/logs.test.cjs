@@ -8,6 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const L = require('../lib/logs.cjs');
+const HEALTH = require('../lib/health.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'logs-'));
@@ -61,4 +62,35 @@ test('every .log this console writes has a reader, and the reader labels, redact
   assert.ok(L.critical('errors', 'PROBLEM integrity code differs from its seal'));
   assert.ok(!L.critical('notifications', 'sent to phone'));
   assert.ok(!L.critical('engine', 'scan complete: 12 pools'));
+});
+
+test('every writer builds its path from the reader, and the reader\'s verdict reaches the dashboard', () => {
+  // 1. one definition of each path: no module may invent a .log path of its own
+  const offenders = [];
+  for (const f of fs.readdirSync(path.join(ROOT, 'lib')).filter((x) => x.endsWith('.cjs') && x !== 'logs.cjs')) {
+    fs.readFileSync(path.join(ROOT, 'lib', f), 'utf8').split('\n').forEach((line, i) => {
+      if (/['"][\w.-]+\.log['"]/.test(line) && !line.includes('logPath(')) offenders.push(`lib/${f}:${i + 1}: ${line.trim().slice(0, 90)}`);
+    });
+  }
+  assert.deepStrictEqual(offenders, [], 'a log path built outside lib/logs.cjs:\n' + offenders.join('\n'));
+  assert.strictEqual(L.logPath('/d', 'engine'), path.join('/d', 'logs', 'engine.out.log'));
+  assert.strictEqual(L.logPath('/d', 'crash'), path.join('/d', 'crash.log'));
+  assert.strictEqual(L.logPath('/d', 'key-agent'), path.join('/d', 'keystore', 'agent.log'));
+  assert.match(L.logPath('/d', 'drive', '/home/x'), /\/home\/x\/\.chronos\/logs\/rclone\.log$/);
+  assert.throws(() => L.logPath('/d', 'nope'), /unknown log 'nope'/);
+
+  // 2. only the last day counts: an old crash is history, a fresh one is a problem
+  const dir = tmp(); const home = tmp();
+  const crash = L.logPath(dir, 'crash'); fs.mkdirSync(path.dirname(crash), { recursive: true });
+  fs.writeFileSync(crash, `${new Date(Date.now() - 3 * 86400000).toISOString()} old crash\n${new Date().toISOString()} new crash\n`);
+  const r = L.recent(dir, { hours: 24, home });
+  assert.strictEqual(r.problems.length, 1, 'only the fresh line is live');
+  assert.match(r.problems[0].line, /new crash/);
+  assert.ok(!r.problems.some((p) => /old crash/.test(p.line)));
+
+  // 3. feedback: the reader's finding becomes a dashboard problem (and so reaches errors.log and the bell)
+  const list = HEALTH.problems({ logIssues: [{ id: 'crash', line: 'uncaughtException: EPIPE' }] });
+  const hit = list.find((p) => p.id === 'log:crash');
+  assert.ok(hit, 'a recent log error is a problem, not just text in a file');
+  assert.match(hit.msg, /EPIPE/);
 });

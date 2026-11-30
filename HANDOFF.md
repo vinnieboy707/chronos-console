@@ -474,6 +474,11 @@ nothing to add, just do not set them to off.
 - **Tables proven filled:** a new test checks all 18 schema tables through four writer paths; `watchdog_state` is filled
   by pg_cron `chronos_watchdog()` every 5 min (schedule pinned by the test). `test/strict.test.cjs` now fails on any
   tracked empty file. `speak()` is bounded at 60 s so a hung TTS child cannot wedge `chronos narrate`.
+- **Log reader feeds back:** every writer builds its path through `logs.logPath()`; `recent()` (last 24 h) feeds
+  `S.logIssues` into the dashboard problems, the bell and `errors.log`, and `chronos doctor` prints a `LOGS` section.
+- **Playwright (1.65.1, dev):** `test/browser.cjs` is the one loader; both MetaMask tests pass in real Chromium (4/4)
+  and skip with the exact fix when it cannot start. This VM needs `CHRONOS_PLAYWRIGHT_LIBS=/tmp/pwroot/usr/lib/x86_64-linux-gnu`
+  (rootless, ephemeral); a normal machine runs `npx playwright install --with-deps chromium`. `BROWSER` policy row.
 - **API/env audit:** 6 functions (`alerts`, `decisions`, `ingest`, `insights`, `release`, `vault`), all device-signed
   (Ed25519 over `ts.raw`, 60 s window, body cap, approved-device lookup); `vault` has no engine caller and is documented
   as owner-only. Four env names read in code were undocumented (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,

@@ -22,11 +22,43 @@ Version **2.9.21**.
 - **Install simulations.** Fresh install, upgrade and the one-command path are run from the packaged archive against a
   local chain and a stand-in release server before every release.
 - **Documentation is tested.** `test/docs.test.cjs` fails when any document is out of date with the code.
+- **A real browser where one can run.** The MetaMask signing tests drive the real wallet page in Chromium through
+  Playwright (optional; see below). They use the library API, not a second test runner: the same `node --test` suite
+  runs them.
+
+## Browser tests (Playwright)
+
+The two MetaMask tests in `test/walletbridge.test.cjs` load the bridge page in Chromium and send through a stand-in
+EIP-1193 wallet backed by a local Arbitrum chain. Playwright is a dev dependency; the browser and its OS libraries are
+installed once per machine:
+
+```
+npm i -D playwright
+npx playwright install --with-deps chromium        # add --only-shell when only headless tests run
+```
+
+Docs: [library mode](https://playwright.dev/docs/library) (what this suite uses) and
+[browsers](https://playwright.dev/docs/browsers) (install, `--with-deps`, `--only-shell`, system requirements).
+
+On a machine without root (a container), install the browser's shared libraries into a folder and point
+`CHRONOS_PLAYWRIGHT_LIBS` at them — `test/browser.cjs` prepends that folder to the browser process's shared-library
+search path:
+
+```
+apt-get download libglib2.0-0t64 libnss3 libnspr4 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 \
+  libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 libcairo2 \
+  libasound2t64 libatspi2.0-0t64
+for d in *.deb; do dpkg-deb -x "$d" /opt/pw-libs; done
+CHRONOS_PLAYWRIGHT_LIBS=/opt/pw-libs/usr/lib/x86_64-linux-gnu chronos test
+```
+
+`test/browser.cjs` probes once per process. When Playwright or Chromium is missing or cannot start, the two tests skip
+with the exact command to run, and the rest of the suite is unaffected.
 
 ## Suite
 
 <!-- GENERATED:tests -->
-**366 tests in 71 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**367 tests in 71 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -100,7 +132,7 @@ Version **2.9.21**.
 | `test/strict.test.cjs` | 10 | Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed. |
 | `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |
 | `test/waits.test.cjs` | 1 | Guard: every wait in this suite must settle on its own terms. A promise that can only settle on a long production |
-| `test/logs.test.cjs` | 1 | Every log the console writes is read by lib/logs.cjs (and `chronos logs` exits 1 when one holds an error). Before |
+| `test/logs.test.cjs` | 2 | Every log the console writes is read by lib/logs.cjs (and `chronos logs` exits 1 when one holds an error). Before |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

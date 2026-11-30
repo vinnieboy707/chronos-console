@@ -48,4 +48,26 @@ function tail(dataDir, { lines = 60, home } = {}) {
   return out;
 }
 
-module.exports = { FILES, tail, fileOf, critical };
+/** the one place a log's path is built: writers call this, so no log can exist outside this list */
+function logPath(dataDir, id, home = os.homedir()) {
+  const f = FILES.find((x) => x.id === id);
+  if (!f) throw new Error(`unknown log '${id}': add it to lib/logs.cjs FILES first`);
+  return fileOf(dataDir, f, home);
+}
+
+const TS = /^(\d{4}-\d{2}-\d{2}T[\d:.]+Z)/;
+
+/** the error lines written in the last `hours` → the feedback the dashboard, doctor and daemon act on */
+function recent(dataDir, { hours = 24, home } = {}) {
+  const cutoff = Date.now() - hours * 3600000;
+  const r = tail(dataDir, { lines: 500, home });
+  const problems = [];
+  for (const f of r.files) for (const l of f.lines) {
+    const m = l.match(TS);
+    if (m && Date.parse(m[1]) < cutoff) continue; // an old crash is history, not a live problem
+    if (critical(f.id, l)) problems.push({ id: f.id, line: l });
+  }
+  return { problems, files: r.files };
+}
+
+module.exports = { FILES, tail, fileOf, critical, logPath, recent };

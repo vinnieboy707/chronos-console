@@ -141,7 +141,18 @@ and the empty-file rule is now a test: an empty file is a missing file that stil
 
 One real hang was left in the product: `speak()` waits for the text-to-speech child's exit, and a hung TTS service
 never exits, which would wedge `chronos narrate` on one line. The wait is now bounded at 60 s (the child is SIGKILLed
-and the line counts as failed), and a test drives a child that never exits to prove it. Profit path: an unbounded wait turns a caught bug into a stalled
+and the line counts as failed), and a test drives a child that never exits to prove it.
+
+The log reader now closes the loop. Every writer builds its path through `lib/logs.cjs` (`logPath`), so a log cannot
+exist outside the one list; `recent()` returns the error lines of the last day, and those become real problems: the
+dashboard banner, `errors.log`, the bell and the daemon's state all see them, and `chronos doctor` gained a `LOGS`
+section. An old crash stays history; a fresh one is a problem within a second.
+
+The MetaMask tests finally run in a real browser. Playwright 1.65.1 is a dev dependency, `test/browser.cjs` is the one
+loader (library mode: `npm i playwright`, browser from `npx playwright install --with-deps chromium`, docs in
+`docs/TESTING.md`), and both tests now pass in Chromium: deploy through the page, MetaMask owns the contract, the setup
+step lands on chain, a rejection sends nothing. Where Playwright or the browser cannot start, they skip with the exact
+fix — and `CHRONOS_PLAYWRIGHT_LIBS` lets a machine without root (this one) run them from user-space libraries. Profit path: an unbounded wait turns a caught bug into a stalled
 run, and a stalled run is indistinguishable from a hung engine in the dark hours before a trade.
 Profit path: a gate that passes with survivors can green-light a change nothing tests, and a leaked node URL is a paid
 key in someone else's log. `POLICIES.md` at the project root is now the one enforcement file: every policy, knob, API

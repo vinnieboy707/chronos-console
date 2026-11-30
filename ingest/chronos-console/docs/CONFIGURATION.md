@@ -272,6 +272,7 @@ generated from the same lists.
 | `HOME` | set by the system | home folder |
 | `PATH` | set by the system | command search path |
 | `TMPDIR` | set by the system | temporary folder (installer) |
+| `LD_LIBRARY_PATH` | set by the system | system library search path; CHRONOS_PLAYWRIGHT_LIBS is prepended to it for the browser process only |
 
 ### Test hooks (never set on a real device)
 
@@ -282,6 +283,7 @@ generated from the same lists.
 | `CHRONOS_ROLE_FILE` | ~/.chronos/role | where this device keeps its role (primary / standby); tests point it at a temporary file |
 | `CHRONOS_WETH` | WETH on Arbitrum One | WETH address override (local test chain) |
 | `CHRONOS_MULTICALL` | Multicall3 | Multicall3 address override (local test chain) |
+| `CHRONOS_PLAYWRIGHT_LIBS` | unset (system libraries are used) | folder holding the Playwright browser shared libraries, for a machine with no root to install them (the browser tests in test/browser.cjs) |
 | `CHRONOS_KMS_ENDPOINT` | Cloud KMS | KMS API address override (KMS stand-in) |
 | `CHRONOS_METADATA_TOKEN_URL` | the VM metadata server | token address override (KMS stand-in) |
 <!-- /GENERATED:envkeys -->

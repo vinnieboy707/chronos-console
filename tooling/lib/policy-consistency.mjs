@@ -141,13 +141,26 @@ for (const n of ['engine.out.log', 'engine.err.log', 'crash.log', 'errors.log', 
   if (!read(logsFile).includes(n)) fail(`lib/logs.cjs: does not read ${n}`);
 }
 
-// ---- 10. versions agree --------------------------------------------------
+// ---- 10. browser tests: one loader, an explicit skip, the docs wired ------
+const browserLoader = path.join(PKG, 'test', 'browser.cjs');
+if (!fs.existsSync(browserLoader)) fail('test/browser.cjs: the optional-Playwright loader is missing');
+const wb = read(path.join(PKG, 'test', 'walletbridge.test.cjs'));
+if (!/require\('\.\/browser\.cjs'\)/.test(wb)) fail('test/walletbridge.test.cjs: does not use test/browser.cjs (one loader, one skip rule)');
+if (!/t\.skip\(b\.why\)/.test(wb)) fail('test/walletbridge.test.cjs: a browser test must skip with the loader\'s reason, never silently return');
+for (const [name, doc] of [['POLICIES.md', pol], ['POLICY-MATRIX.md', mat]]) {
+  if (!/\|\s*BROWSER\s*\|/.test(doc)) fail(`${name}: no BROWSER policy row (real browser, explicit skip)`);
+}
+if (!/playwright\.dev\/docs\/library/.test(read(path.join(PKG, 'docs', 'TESTING.md')))) fail('docs/TESTING.md: the Playwright setup (and its docs) is missing');
+const pkgJson = JSON.parse(read(path.join(PKG, 'package.json')));
+if (!pkgJson.devDependencies || !pkgJson.devDependencies.playwright) fail('package.json: playwright must be a dev dependency (the browser tests need it)');
+
+// ---- 11. versions agree --------------------------------------------------
 const pkgVersion = JSON.parse(read(path.join(PKG, 'package.json'))).version;
 if (!new RegExp(`^## ${pkgVersion.replace(/\./g, '\\.')} —`, 'm').test(read(path.join(PKG, 'CHANGELOG.md')))) {
   fail(`CHANGELOG.md: no "## ${pkgVersion} —" entry for package.json version`);
 }
 
-// ---- 11. no git conflict markers in tracked files -----------------------
+// ---- 12. no git conflict markers in tracked files -----------------------
 const tracked = require_('node:child_process').execFileSync('git', ['-C', ROOT, 'ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
 for (const f of tracked) {
   const p = path.join(ROOT, f);
