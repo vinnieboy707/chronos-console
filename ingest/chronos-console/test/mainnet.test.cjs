@@ -59,3 +59,19 @@ test('contract v2 is not offered when its real-protocol checks did not pass; an 
   const q = await runMainnet(p.d);
   assert.deepStrictEqual(p.calls, []); assert.match(p.out.join(' '), /approve pairing code WXYZ-1234/); assert.deepStrictEqual(q.left, ['approve this device']);
 });
+
+test('headless plan: nothing is run or sent, and every step that needs you is named in the leftover list', async () => {
+  const r = rig({ plan: true });
+  Object.assign(r.d, { plan: true });
+  const o = await runMainnet(r.d);
+  // verify-real is read-only and does run; every step that would ask or send is printed instead
+  assert.deepStrictEqual(r.calls, ['verify-real']);
+  assert.ok(r.out.some((s) => s.includes('headless plan: nothing below is sent')), 'says what it is');
+  assert.ok(r.out.some((s) => s.includes('would run: chronos keys')), 'keys is named, not run');
+  assert.ok(r.out.some((s) => s.includes('would run: chronos deploy --v2')), 'deploy is named, not run');
+  for (const step of ['deploy contract v2 (chronos deploy --v2)', 'Cloud Shell']) {
+    assert.ok(o.left.some((x) => x.includes(step)), 'leftover list must name: ' + step);
+  }
+  assert.ok(o.done.includes('device approved'));
+});
+

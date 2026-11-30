@@ -24,6 +24,11 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.34 — 2026-11-30
+The headless plan is now pinned by tests: injected deps prove that with `plan: true` the only command that runs is the
+read-only `verify-real`, every step that would ask or send appears as `would run: chronos …`, and the leftover list
+names each one. The `--yes` flag is in the help line.
+
 ## 2.9.33 — 2026-11-30
 `chronos mainnet` works without a terminal. In cron, a service or an ssh session with no pty it used to refuse outright
 ("run it in Termux"); now it runs as a headless plan: the read-only checks (`verify-real`, device status, what .env
