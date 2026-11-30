@@ -28,7 +28,7 @@ const M=[
  ['lib/history.cjs',"crypto.timingSafeEqual(Buffer.from(r.mac, 'hex'), Buffer.from(mac(key, r), 'hex'))","true",'forged history lines accepted',['test/console.test.cjs']],
  ['lib/importer.cjs',"if (!v || /^(your|xxx|changeme|<|\\$\\{)/i.test(v) || /\\s/.test(v)) continue;","if (!v) continue;",'placeholder values imported as keys',['test/setup.test.cjs']],
  ['lib/safety.cjs',".replace(URL_RE, '[rpc-url]')","",'node urls not scrubbed from messages',['test/console.test.cjs']],
- ['lib/integrity.cjs',"const deps = depsDiffer || depsAbsent ?","const deps = depsDiffer ?",'a fresh archive fails its install-time seal check (the deadlock)',['test/console.test.cjs']],
+ ['lib/integrity.cjs',"const depsReplaceable = !!(depsDiffer && opts.replaceDeps);","const depsReplaceable = false;",'a replace-deps install hides the library difference it replaces',['test/console.test.cjs']],
  ['lib/integrity.cjs',"const depsAbsent = !!(sd && !c.deps && !opts.allowMissingDeps);","const depsAbsent = false;",'a real install with no libraries is reported as sealed',['test/console.test.cjs']],
  ['lib/integrity.cjs',"const depsDiffer = !!(sd && c.deps && c.deps.digest !== sd);","const depsDiffer = !!(sd && c.deps && c.deps.digest !== sd && !opts.allowMissingDeps);",'--install hides libraries that differ instead of only ones that are absent',['test/console.test.cjs']],
  ['lib/integrity.cjs',"else if (e.isFile() || e.isSymbolicLink()) out.push(p);","else if (e.isFile()) out.push(p);",'symbolic links in the code folders go unnoticed',['test/console.test.cjs']],

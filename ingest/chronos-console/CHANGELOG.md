@@ -24,6 +24,14 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.23 — 2026-11-30
+One folder can now be both sealed and testable. The seal records the package list it was taken with and verifies exactly
+those bytes, so the dev tools the suite needs (`npm ci`) no longer make `chronos verify` report a difference for
+packages installed after the seal. `install.sh` replaces only the runtime packages `vendor/deps.tgz` ships and keeps
+everything else, and its first step — the seal check — accepts a library difference only with `--replace-deps`, i.e.
+only when the next step overwrites those packages from the sealed bundle. That difference is printed, never hidden,
+and plain `verify` still refuses a changed library. The install-time test pins all three behaviours explicitly.
+
 ## 2.9.22 — 2026-11-30
 A release can be built here and proven before it is sent. `chronos build` packs the sealed console into
 `chronos-console-<version>.tgz`, refuses when any code differs from its seal, carries `POLICIES.md` inside the archive
