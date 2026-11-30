@@ -232,6 +232,7 @@ generated from the same lists.
 | `CHRONOS_API_GAP_MULT` | 1 | multiplier on every pacer gap (1-5; raise it when a provider throttles you) |
 | `SCAN_CONCURRENCY` | 6 | parallel chain reads during market discovery |
 | `SCAN_PARALLEL` | 64 | parallel quote calls during a scan (the resolver halves it under load) |
+| `CHRONOS_GATE_CACHE` | on | on: a gate step whose inputs are byte-identical to its last passing run reuses that verdict (shown as cached); off or --fresh: every step runs |
 | `CHRONOS_TEST_CONCURRENCY` | the machine's cores (2-4) | test files node runs at once; the suite is isolated per file, so higher is faster (2 cores: ~134 s instead of ~253 s) |
 | `QUOTE_BATCH` | 100 | calls per Multicall3 batch to start with (it grows per node while the node accepts full batches) |
 | `SCAN_MAX_POOL_DEVIATION_BPS` | 2000 | a pool priced more than this far from the Aave oracle (or its pair's other pools) is broken (drained or abandoned) and left out of routing |

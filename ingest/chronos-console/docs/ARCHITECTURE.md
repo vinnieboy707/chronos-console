@@ -148,6 +148,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/foresight.cjs` | Foresight: every prompt is handled 10 steps ahead, truthfully, easily, fast, with |
 | `lib/frontier.cjs` | Frontier: the pools the scanner cannot value, priced from their own contracts. |
 | `lib/gas.cjs` | The gas specialist. On Arbitrum gas is paid in ETH only (no other token can pay it), and a flash loan needs no |
+| `lib/gatecache.cjs` | A gate step's passing verdict may be reused ONLY while every input it reads is byte-identical to the run that |
 | `lib/handoff.cjs` | The executor hand-off between your engines. The cloud engine holds the Cloud KMS HSM key; it derives its address |
 | `lib/handoffreport.cjs` | Files a handoff note in the Supabase reports table (kind 'handoff'). Read-only-safe: it reads one markdown file, |
 | `lib/health.cjs` | "Fail loudly until running smoothly": every problem the console can see, in one list. |

@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
+const GC = require('./gatecache.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -106,16 +107,51 @@ function snapFiles() {
   return SNAP;
 }
 
-/** run every step in order (none skipped) → { ok, results } */
-function check({ only = null, log = () => {} } = {}) {
+// Every file whose bytes decide a step's verdict. A step with no entry is never cached; `stable` is deliberately
+// absent: it is a statement about the tree during the run, not an input.
+const syntaxFiles = () => ['bin', 'lib', 'tui', 'test'].flatMap((d) => fs.readdirSync(path.join(ROOT, d)).filter((x) => x.endsWith('.cjs')).map((x) => `${d}/${x}`));
+const INPUTS = {
+  version: () => ['package.json', 'CHANGELOG.md'],
+  syntax: () => [...syntaxFiles(), 'install.sh', 'go.sh', 'sync/workspace-sync.sh', 'sync/laptop-setup.sh', 'cloud/gcp-setup.sh', 'cloud/mainnet-cloud.sh'],
+  docs: () => [...require('./integrity.cjs').codeFiles(), ...require('./docs.cjs').DOCS],
+  settings: () => ['lib/envkeys.cjs', 'lib/catalog.cjs', 'test/envkeys.test.cjs', 'docs/CONFIGURATION.md'],
+  contract: () => ['contract/ChronosFlashArb.sol', 'contract/ChronosFlashArb.json', 'contract/ChronosFlashArbV2.sol', 'contract/ChronosFlashArbV2.json', 'contracts/v2/ChronosFlashArbV2.json', 'contracts/v2/ForkProbe.json', 'contracts/v2/real.json'],
+  server: () => ['server/schema.sql', 'server/DEPLOYED.json', ...fs.readdirSync(path.join(ROOT, 'server', 'functions')).flatMap((f) => ['index.ts', 'auth.ts'].map((n) => `server/functions/${f}/${n}`).filter((p) => fs.existsSync(path.join(ROOT, p))))],
+  counterparts: () => ['test/counterparts.json', 'test/realcheck.test.cjs', 'lib/realcheck.cjs'],
+  'planted-bugs': () => ['test/mutate.cjs', ...require('./integrity.cjs').codeFiles()],
+  tests: () => [...require('./integrity.cjs').codeFiles(), ...require('../test/manifest.cjs').files, 'package.json', 'package-lock.json'],
+};
+const cacheSalt = () => {
+  let v = 'unknown';
+  try { v = require('./strict.cjs').mustParseJson(read('package.json'), 'package.json').version; } catch (_) { /* the version step reports it */ }
+  return `${v}|${process.version}|gate-cache-1`;
+};
+
+/** run every step in order (none skipped) → { ok, results }. A pass is reused only on byte-identical inputs. */
+function check({ only = null, log = () => {}, fresh = false } = {}) {
   SNAP = null; snapFiles(); // fingerprint BEFORE the first step, so a mid-run edit cannot masquerade as a failure
+  const enabled = !fresh && String(process.env.CHRONOS_GATE_CACHE || 'on').toLowerCase() !== 'off';
+  const cache = enabled ? GC.load(ROOT) : null;
+  const salt = enabled ? cacheSalt() : null;
   const results = [];
   for (const [id, title, fn] of STEPS) {
     if (only && !only.includes(id)) continue;
-    let r; try { r = fn(); } catch (e) { r = { ok: false, detail: e.message, fix: 'see the error' }; }
-    results.push({ id, title, ...r }); log(`${r.ok ? '✓' : '✗'} ${id.padEnd(13)} ${title}: ${r.detail}${r.ok ? '' : `\n    fix: ${r.fix}`}`);
+    const inputsFor = INPUTS[id];
+    const fp = enabled && !only && inputsFor
+      ? GC.fingerprint(inputsFor().map((f) => path.join(ROOT, f)).filter((p) => fs.existsSync(p)), salt)
+      : null;
+    const hit = fp ? GC.get(cache, id, fp) : null;
+    let r;
+    if (hit) r = { ok: true, detail: `${hit.detail} (cached: inputs identical since ${hit.at})` };
+    else { try { r = fn(); } catch (e) { r = { ok: false, detail: e.message, fix: 'see the error' }; } }
+    results.push({ id, title, ...r });
+    log(`${r.ok ? '✓' : '✗'} ${id.padEnd(13)} ${title}: ${r.detail}${r.ok ? '' : `\n    fix: ${r.fix}`}`);
+    if (fp) {
+      if (!hit && r.ok) { GC.put(cache, id, fp, r.detail); GC.save(ROOT, cache); }
+      else if (!hit) GC.drop(cache, id); // a failure is never stored
+    }
   }
-  return { ok: results.every((r) => r.ok), results };
+  return { ok: results.every((r) => r.ok), results, cached: results.filter((r) => / \(cached: /.test(r.detail || '')).length };
 }
 
 function recordDeployed() { const f = serverFingerprint(); fs.writeFileSync(path.join(ROOT, 'server', 'DEPLOYED.json'), JSON.stringify({ note: 'what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration', at: new Date().toISOString(), ...f }, null, 2) + '\n'); return f; }

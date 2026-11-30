@@ -115,7 +115,9 @@ try {
       const G = require('../lib/releasegate.cjs');
       if (rest[0] === '--record-deployed') { const f = G.recordDeployed(); console.log(`✓ recorded what is deployed: schema + ${Object.keys(f.functions).length} functions (server/DEPLOYED.json)`); return; }
       console.log('◆ release gate: every check must pass before this version can be packaged');
-      const r = G.check({ only: rest.length ? rest : null, log: (l) => console.log('  ' + l) });
+      const fresh = rest.includes('--fresh');
+      const only = rest.filter((x) => x !== '--fresh');
+      const r = G.check({ only: only.length ? only : null, fresh, log: (l) => console.log('  ' + l) });
       console.log(r.ok ? '✓ release gate passed' : `✗ release gate: ${r.results.filter((x) => !x.ok).length} check(s) failed; nothing can be packaged until each is fixed`);
       process.exit(r.ok ? 0 : 1);
     }

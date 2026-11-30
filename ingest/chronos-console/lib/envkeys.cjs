@@ -9,6 +9,7 @@ const ENV_KEYS = [
   { key: 'CHRONOS_API_GAP_MULT', kind: 'advanced', def: '1', what: 'multiplier on every pacer gap (1-5; raise it when a provider throttles you)' },
   { key: 'SCAN_CONCURRENCY', kind: 'advanced', def: '6', what: 'parallel chain reads during market discovery' },
   { key: 'SCAN_PARALLEL', kind: 'advanced', def: '64', what: 'parallel quote calls during a scan (the resolver halves it under load)' },
+  { key: 'CHRONOS_GATE_CACHE', kind: 'advanced', def: 'on', what: 'on: a gate step whose inputs are byte-identical to its last passing run reuses that verdict (shown as cached); off or --fresh: every step runs' },
   { key: 'CHRONOS_TEST_CONCURRENCY', kind: 'advanced', def: 'the machine\'s cores (2-4)', what: 'test files node runs at once; the suite is isolated per file, so higher is faster (2 cores: ~134 s instead of ~253 s)' },
   { key: 'QUOTE_BATCH', kind: 'advanced', def: '100', what: 'calls per Multicall3 batch to start with (it grows per node while the node accepts full batches)' },
   { key: 'SCAN_MAX_POOL_DEVIATION_BPS', kind: 'advanced', def: '2000', what: 'a pool priced more than this far from the Aave oracle (or its pair\'s other pools) is broken (drained or abandoned) and left out of routing' },
