@@ -8,6 +8,13 @@ Every release has an entry here before it can be packaged (`chronos docs --check
 Versions follow MAJOR.MINOR.PATCH: MAJOR for changes in how the engine finds or sends trades, MINOR for new
 capabilities, PATCH for fixes and reporting.
 
+## 2.9.41 — 2026-11-30T12:05Z
+The default cloud is now `cgahfflzotplqsanetbb`, the project that actually holds the releases (2.9.40 at
+2026-11-30T11:53:59Z), the 18-table schema and the approved device — the old default served a stale installer from a
+project this account cannot reach. `go.sh`, the installer one-liner in the README, the portal URL used by real
+checks and the operations notes all move with it; `CHRONOS_RELEASE_BASE` and `CHRONOS_PORTAL_SUPABASE_URL` still
+override, so nothing is pinned.
+
 ## 2.9.40 — 2026-11-30T12:05Z
 `registry-fix` is now tested end to end, not just at its helpers: on a real file in a temp directory the test asserts the
 backup exists and holds the original bytes, that the relabel and the address pass both land, that an entry already
