@@ -223,6 +223,15 @@ else if ([...pol.slice(lawAt).matchAll(/^\|\s*(\d{1,2})\s*\|/gm)].map((m) => Num
   fail('POLICIES.md §12: does not bind laws 1..48, once each, in order');
 }
 
+// ---- 16. the purpose, the gain rule and the lanes parameter are enforced, not remembered ----
+const at13 = pol.indexOf('## 13. What this is');
+if (at13 < 0) fail('POLICIES.md: section 13 (purpose, GAIN, LANES) is missing');
+if (!/\*\*GAIN — every change-set states what it gained/.test(pol)) fail('POLICIES.md: the GAIN rule was dropped');
+if (!/\*\*LANES — work is split and run at once/.test(pol)) fail('POLICIES.md: the LANES parameter was dropped');
+const envkeysSrc = read(path.join(PKG, 'lib', 'envkeys.cjs'));
+if (!/CHRONOS_TEST_CONCURRENCY/.test(envkeysSrc)) fail('lib/envkeys.cjs: the lanes knob is no longer documented');
+if (!/test-concurrency=\$\{conc\}/.test(read(path.join(PKG, 'bin', 'chronos.cjs')))) fail('bin/chronos.cjs: the test command no longer runs lanes');
+
 // ---- report -------------------------------------------------------------
 if (problems.length) {
   console.log(`policy consistency: ${problems.length} conflict(s)`);

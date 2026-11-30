@@ -421,3 +421,24 @@ the laws that would need deception are refused rather than softened.
 | 46 | N1, §10 | the gap list ships with the release |
 | 47 | DD, PROFIT | stop at verified profit; no overreach |
 | 48 | INT, §7.5 | small modules, one source of truth |
+
+## 13. What this is, what every change must state, and the lanes parameter (2026-11-30)
+
+**What we are building.** A flash-loan arbitrage console for Arbitrum One whose value is not any single trade but the
+proof chain around one: a scan that quotes every executable pool at one block, a risk layer that blocks what cannot be
+paid for, a contract that reverts rather than lose, a device-signed record of what happened, and a release gate that
+refuses to ship a change it cannot prove. The trade is the output; the engineered certainty is the product.
+
+**Why we are building it.** The visible streams are already at gas-cost equilibrium — measured 2026-11-30: median kept
+$0.02 per landed arbitrage, $0.22 per liquidation. The durable advantage is seeing what oracle-gated scanners cannot
+value (`chronos frontier`: 15 pools / $39.4M outside Aave's 20-token universe, sUSDai at −29 bps to NAV), and executing
+it with a cost structure and risk rules competitors will not copy.
+
+**GAIN — every change-set states what it gained.** Numbers where a number exists: time, money, coverage, or a failure it
+can no longer hide. A change with no stated gain is not finished; `HANDOFF.md` and every `tooling/org/waves/*.md` carry
+that statement. This is the rule that makes "do everything, every prompt" measurable instead of rhetorical.
+
+**LANES — work is split and run at once where the machine allows it.** `CHRONOS_TEST_CONCURRENCY` (1–4, default the
+machine's cores) sets how many isolated test files run together. Wall-clock cannot fall below `work /
+min(cores, 4)`; the console reports the measured number instead of claiming a multiple. Measured: 253 s serial → 129 s
+at 2 lanes on a 2-core VM; the same switch gives four on a 4-core machine.

@@ -10,7 +10,18 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
-const BASE = process.env.CHRONOS_RELEASE_BASE || 'https://qpjbikkfkpzywyzanrgv.supabase.co/functions/v1/release';
+// One project when you name it: CHRONOS_RELEASE_BASE wins, then SUPABASE_URL (the project the console already syncs
+// to, read from this shell or the console's own .env), and only then the built-in default a brand-new device needs
+// before any .env exists (the installer downloads this file first).
+const BUILTIN_RELEASE = 'https://qpjbikkfkpzywyzanrgv.supabase.co/functions/v1/release';
+function envFileSupabase() {
+  try {
+    const m = fs.readFileSync(path.join(__dirname, '..', '.env'), 'utf8').match(/^\s*SUPABASE_URL\s*=\s*(\S+)\s*$/m);
+    return m ? m[1] : null;
+  } catch (_) { return null; }
+}
+const SUPABASE_PROJECT = process.env.SUPABASE_URL || envFileSupabase();
+const BASE = process.env.CHRONOS_RELEASE_BASE || (SUPABASE_PROJECT ? String(SUPABASE_PROJECT).replace(/\/+$/, '') + '/functions/v1/release' : BUILTIN_RELEASE);
 const KEYFILE = process.env.CHRONOS_DEVICE_KEY || path.join(os.homedir(), '.chronos', 'device.key');
 const VER = /^\d+\.\d+\.\d+$/;
 const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
