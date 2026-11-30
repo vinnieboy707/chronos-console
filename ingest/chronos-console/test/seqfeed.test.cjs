@@ -7,10 +7,17 @@ const test = require('node:test');
 const assert = require('node:assert');
 const zlib = require('zlib');
 const { Wallet } = require('ethers');
+const { Interface } = require('ethers');
 const SF = require('../lib/seqfeed.cjs');
 
 const POOL = '0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640';
+const ROUTER = '0x111111125421ca6dc452d289314280a0f8842a65';
+const WETH = '0x82af49447d8a07e3bd95bd0d56f35241523fbab1';
+const USDC = '0xaf88d065e77c8cc2239327c5edb3a432268e5831';
 const W = new Wallet('0x' + '11'.repeat(32));
+const SWAP = new Interface(['function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)']);
+const ERC20 = new Interface(['function transfer(address to, uint256 amount)', 'function approve(address spender, uint256 amount)']);
+const pairs = new Map([[SF.pairKey(WETH, USDC), [POOL]]]);
 
 async function signedTx(to = POOL, data = '0x38ed1739') {
   const raw = await W.signTransaction({ type: 2, chainId: 42161, nonce: 0, gasLimit: 200000n, maxFeePerGas: 1n, maxPriorityFeePerGas: 1n, to, value: 0n, data });
@@ -65,18 +72,51 @@ test('garbage never throws: an unknown kind, a truncated length and a non-JSON f
 
 test('a swap in a watched pool starts a scan; a swap elsewhere does not', async () => {
   const sock = fakeSocket(); const kicks = []; const blocks = [];
-  const feed = new SF.SeqFeed({ pools: [POOL], connect: () => sock, onSwap: (p, b) => kicks.push([p, b]), onBlock: (n) => blocks.push(n), log: () => {} }).start();
+  const feed = new SF.SeqFeed({ pools: [POOL], connect: () => sock, onSwap: (pools, b, tx, kind) => kicks.push([pools, b, kind]), onBlock: (n) => blocks.push(n), log: () => {} }).start();
   sock.onopen();
   assert.strictEqual(feed.status().up, 1);
   await feed._frame(JSON.stringify(frame(batch([entry(await signedTx())]))));
   await feed._frame(JSON.stringify(frame(batch([entry(await signedTx('0x' + '22'.repeat(20)))]), 26526495)));
-  assert.deepStrictEqual(kicks, [[POOL, 26526494]]);
+  assert.deepStrictEqual(kicks, [[[POOL], 26526494, 'pool']]);
   assert.deepStrictEqual(blocks, [26526494, 26526495]);
   const s = feed.status();
   assert.strictEqual(s.frames, 2);
   assert.strictEqual(s.txs, 2);
   assert.strictEqual(s.swaps, 1);
   assert.strictEqual(s.kicks, 1);
+  assert.strictEqual(s.poolDirect, 1);
+  assert.strictEqual(s.viaRouter, 0);
+});
+
+test('a router swap is attributed to the pools its path names: two watched tokens are the signal', async () => {
+  const sock = fakeSocket(); const kicks = [];
+  const feed = new SF.SeqFeed({ tokens: [WETH, USDC], pairs, connect: () => sock, onSwap: (pools, b, tx, kind) => kicks.push([pools, kind]), log: () => {} }).start();
+  sock.onopen();
+  const data = SWAP.encodeFunctionData('swapExactTokensForTokens', [1_000_000n, 0n, [USDC, WETH], ROUTER, 2_000_000_000n]);
+  await feed._frame(JSON.stringify(frame(batch([entry(await signedTx(ROUTER, data))]))));
+  assert.deepStrictEqual(kicks, [[[POOL], 'router']]);
+  const s = feed.status();
+  assert.strictEqual(s.viaRouter, 1);
+  assert.strictEqual(s.poolDirect, 0);
+  assert.strictEqual(s.kicks, 1);
+  assert.deepStrictEqual(s.topRouters, [`${ROUTER.slice(0, 10)}… 1`]);
+});
+
+test('a transfer or an approval is not a swap, even to a watched token', async () => {
+  const sock = fakeSocket(); const kicks = [];
+  const feed = new SF.SeqFeed({ pools: [POOL], tokens: [WETH, USDC], pairs, connect: () => sock, onSwap: () => kicks.push(1), log: () => {} }).start();
+  sock.onopen();
+  await feed._frame(JSON.stringify(frame(batch([entry(await signedTx(USDC, ERC20.encodeFunctionData('transfer', [ROUTER, 5n])))]))));
+  await feed._frame(JSON.stringify(frame(batch([entry(await signedTx(USDC, ERC20.encodeFunctionData('approve', [ROUTER, 5n])))]))));
+  assert.deepStrictEqual(kicks, []);
+  assert.strictEqual(feed.status().swaps, 0);
+});
+
+test('addresses are read out of ABI-encoded calldata, whole words only', () => {
+  const data = SWAP.encodeFunctionData('swapExactTokensForTokens', [1n, 0n, [USDC, WETH], ROUTER, 1n]);
+  const found = SF.addressesIn(data);
+  assert.ok(found.includes(USDC) && found.includes(WETH) && found.includes(ROUTER));
+  assert.ok(!found.includes('0x' + '0'.repeat(40)));
 });
 
 test('the socket is replaced when it drops: the feed says it is down, backs off, and reconnects', async () => {
