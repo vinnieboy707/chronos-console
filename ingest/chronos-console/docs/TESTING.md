@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.37**.
+Version **2.9.38**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -58,7 +58,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**417 tests in 78 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**420 tests in 79 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -68,6 +68,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/costbreak.test.cjs` | 6 |  |
 | `test/cubudget.test.cjs` | 8 | The month's capacity budget (lib/cubudget.cjs): a scan is only run if the month can pay for it, and the spend is kept |
 | `test/logwatch.test.cjs` | 6 | §15: one finding every 30 minutes, "nothing to report" included, and a finding that repeats three runs escalates once. |
+| `test/registryfix.test.cjs` | 3 |  |
 | `test/gatecache.test.cjs` | 3 | The gate cache may only ever skip work on bytes it has already proved. These tests pin the three ways that could go |
 | `test/autoseal.test.cjs` | 4 | The staggered publisher must never commit an untracked file, never commit on a red gate, never run twice at once, |
 | `test/chain.test.cjs` | 5 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against mock contracts on a local chain, |

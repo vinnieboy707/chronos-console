@@ -8,6 +8,11 @@ Every release has an entry here before it can be packaged (`chronos docs --check
 Versions follow MAJOR.MINOR.PATCH: MAJOR for changes in how the engine finds or sends trades, MINOR for new
 capabilities, PATCH for fixes and reporting.
 
+## 2.9.38 — 2026-11-30
+`chronos registry-fix`: repairs what `chronos audit` flags using addresses the chain supplies, copies `src/registry.ts` to a
+timestamped backup first, re-audits after writing, and exits non-zero unless the registry is genuinely clean. Dry run by
+default; `--yes` writes. `registry_fix.cjs` joins the sealed code list, which the wiring guard had been flagging.
+
 ## Version map
 Each version is a milestone your live data proves (your portal's "Road to mainnet" shows which are met), not a
 feature list. A version number is used only once its milestone is real.

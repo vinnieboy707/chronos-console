@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.37**.
+Version **2.9.38**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -48,6 +48,7 @@ first and wait for you to type YES.
 | `chronos autoseal` | staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit) |
 | `chronos handoff [F]` | file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret) |
 | `chronos measure` | timed measurement run with GO / NO-GO (sends nothing) |
+| `chronos registry-fix` | (registry_fix.cjs) repair what the audit flags, chain-supplied addresses only, after a backup (--yes writes) |
 | `chronos audit` | check src/registry.ts pools on-chain |
 | `chronos gas 0xTX…` | measured gas from your real transactions |
 | `chronos connections` | probe every connection and integration live (read-only; names only) |
