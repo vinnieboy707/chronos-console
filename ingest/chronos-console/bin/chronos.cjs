@@ -603,6 +603,8 @@ try {
       const DV = require('../lib/device.cjs');
       const base = DV.releaseBase();
       console.log('  release base: ' + base);
+      const why = DV.behindReason({ base });
+      if (why) console.log('  ' + why);
       if (!DV.isCanonical(base) && !rest.includes('--force-base')) {
         console.log('  ✗ that is not the canonical release project (' + DV.CANONICAL_BASE + '). Nothing was downloaded.');
         console.log('    a stale SUPABASE_URL or CHRONOS_RELEASE_BASE makes this ask the wrong project for the newest release,');
@@ -632,7 +634,16 @@ try {
     }
     case 'device': {
       const DV = require('../lib/device.cjs');
-      try { const s = await DV.enroll(); console.log(`this device: ${s.status} · pairing code ${s.code}${s.status === 'pending' ? ' · approve it in your portal → Devices' : ''}`); const l = s.status === 'approved' ? await DV.latest(require('../package.json').version) : null; if (l) console.log(`newest release v${l.version} (you have v${require('../package.json').version})`); } catch (e) { console.log('✗ ' + e.message); process.exit(1); }
+      const mine = require('../package.json').version;
+      const auto = (() => { try { const f = require('../lib/live.cjs').findEnvFile(); const e = f ? require('../lib/config.cjs').parseEnvFile(f) : {}; return e.CHRONOS_AUTO_UPDATE || process.env.CHRONOS_AUTO_UPDATE || 'on'; } catch (_) { return 'on'; } })();
+      try {
+        const s = await DV.enroll();
+        console.log(`this device: ${s.status} · pairing code ${s.code}${s.status === 'pending' ? ' · approve it in your portal → Devices' : ''}`);
+        const l = s.status === 'approved' ? await DV.latest(mine) : null;
+        if (l) console.log(`newest release v${l.version} (you have v${mine})`);
+        const why = DV.behindReason({ mine, latest: l, base: DV.releaseBase(), approved: s.status === 'approved', autoUpdate: auto });
+        if (why) console.log('  ' + why);
+      } catch (e) { console.log('✗ ' + e.message); process.exit(1); }
       return;
     }
     case 'session': {

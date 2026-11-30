@@ -130,6 +130,21 @@ if (require.main === module) {
 }
 
 const isCanonical = (base) => String(base || '').replace(/\/+$/, '') === BUILTIN_RELEASE;
+/**
+ * Why this device is behind the newest release: one read-only line, never an install. It names the three things that
+ * look exactly like "nothing to download" — a release base that is not the canonical service, a device your portal has
+ * not approved, automatic updates switched off — and otherwise says the published release is simply newer.
+ * → '' when this device is not behind.
+ */
+function behindReason({ mine = null, latest = null, base = releaseBase(), approved = true, autoUpdate = 'on' } = {}) {
+  if (!isCanonical(base)) return 'behind: this device asks ' + (String(base || '(no base)').replace(/\/+$/, '') || '(no base)') + ' for releases, not the canonical service ' + BUILTIN_RELEASE + ': a stale CHRONOS_RELEASE_BASE makes it ask the wrong project, so chronos update finds nothing; fix it: chronos set CHRONOS_RELEASE_BASE ' + BUILTIN_RELEASE;
+  if (!approved) return 'not checked: this device is not approved in your portal → Devices, so the release service will not hand it a release; approve it, then chronos update';
+  const newer = latest && VER.test(String(latest.version || '')) && VER.test(String(mine || '')) && cmp(latest.version, mine) > 0;
+  if (!newer) return '';
+  if (autoUpdate === 'off') return `behind v${latest.version} (you have v${mine}): automatic updates are off (CHRONOS_AUTO_UPDATE=off), so nothing installs it by itself; run chronos update`;
+  return `behind v${latest.version} (you have v${mine}): the published release is newer than this build; run chronos update — it checks the sha256, keeps your .env and data/, and reseals the code`;
+}
 module.exports.releaseBase = releaseBase;
 module.exports.isCanonical = isCanonical;
 module.exports.CANONICAL_BASE = BUILTIN_RELEASE;
+module.exports.behindReason = behindReason;

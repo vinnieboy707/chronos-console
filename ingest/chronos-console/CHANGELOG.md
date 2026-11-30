@@ -1,3 +1,13 @@
+## 2.9.60 — 2026-12-01T01:20Z
+A device on an old build can now say **why** it is behind instead of only "nothing to download". `behindReason()` in
+`lib/device.cjs` returns one read-only line — it never downloads, installs or writes anything — naming the case that
+kept this device back: a release base that is not the canonical service (a stale `CHRONOS_RELEASE_BASE`, with the
+`chronos set CHRONOS_RELEASE_BASE …` command that fixes it), a device your portal has not approved (worded `not
+checked`, never claiming the build is current), automatic updates switched off (`CHRONOS_AUTO_UPDATE=off`), or simply
+that the published release is newer, in which case it says `chronos update` verifies the sha256, keeps your `.env` and
+`data/` and reseals the code. `chronos device` prints it under the newest-release line; `chronos update` prints it
+before it refuses a stale base, so the command a stuck phone runs is the one that answers. 5 new tests.
+
 ## 2.9.59 — 2026-12-01T00:05Z
 One word, one meaning: `assign()` now reports the target's kind exactly as `kindOf()` names it — `cell` or `agent` — instead
 of the internal display class (`engine`, `specialty`, `agent`) that made the same HEX cell a different thing depending on
