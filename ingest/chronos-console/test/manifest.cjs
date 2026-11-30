@@ -10,6 +10,7 @@ module.exports = { files: [
   'test/cubudget.test.cjs',
   'test/logwatch.test.cjs',
   'test/registryfix.test.cjs',
+  'test/registryfix_e2e.test.cjs',
   'test/gatecache.test.cjs',
   'test/autoseal.test.cjs',
   'test/chain.test.cjs',

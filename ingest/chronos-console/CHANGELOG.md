@@ -8,6 +8,13 @@ Every release has an entry here before it can be packaged (`chronos docs --check
 Versions follow MAJOR.MINOR.PATCH: MAJOR for changes in how the engine finds or sends trades, MINOR for new
 capabilities, PATCH for fixes and reporting.
 
+## 2.9.40 — 2026-11-30T12:05Z
+`registry-fix` is now tested end to end, not just at its helpers: on a real file in a temp directory the test asserts the
+backup exists and holds the original bytes, that the relabel and the address pass both land, that an entry already
+carrying a correct label keeps it byte-identical, that a re-audit which stays dirty reports remaining/stuck and a
+non-zero exit, and that a missing registry is exit 2. The relabel now runs before the address pass, because the lines
+still carry the old addresses when it looks for them; `exitCode()` is shared by the test and the command.
+
 ## 2.9.39 — 2026-11-30T11:40Z
 `chronos registry-fix` now repairs a mislabelled venue too: it reads `factory()` from the pool, matches it against
 `venues.json`, and rewrites the exchange literal on that entry to the proven id — so a pool sitting in your registry
