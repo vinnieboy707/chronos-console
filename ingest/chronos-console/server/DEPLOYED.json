@@ -1,6 +1,6 @@
 {
   "note": "what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration",
-  "at": "2026-11-30T12:59:00.911Z",
+  "at": "2026-11-30T13:20:45.837Z",
   "schema": "88a5f3801ec2f0d2c6ff74996db67aabd82c85c7989da453c42ee937c369e78c",
   "functions": {
     "alerts": "187506db418f25a27487749337b03bab7cc654c9512d77a66a491f765f585b13",
@@ -10,43 +10,48 @@
     "release": "e3f858c9f5bf981f61ba283b69bfef99da0e2c110d346f0d948d679da3e4cba1",
     "vault": "5f1d199c598efd9f3d73e6c38278ab69f9a43683b2f1d23362244c73ae77b3a6"
   },
-  "project": "cgahfflzotplqsanetbb",
   "deploys": {
-    "vault": {
-      "version": 4,
-      "verify_jwt": false,
-      "updated_at": "2026-11-30T11:56:11.394Z",
-      "note": "real body restored after an update that set a placeholder"
-    },
     "alerts": {
-      "version": 2,
+      "version": 3,
       "verify_jwt": false,
-      "updated_at": "2026-11-30T11:56:25.688Z"
+      "bundle_sha256": "465765d5d01c39e8fa65be8789c3115c23cc11765e08e44feb39923d3ceb797f",
+      "updated_at": "2026-11-30T13:20:45.837Z",
+      "how": "repo bundle via Management API PATCH"
     },
     "decisions": {
-      "version": 2,
+      "version": 3,
       "verify_jwt": false,
-      "updated_at": "2026-11-30T11:56:40.643Z"
+      "bundle_sha256": "eeeb2676764b01fe277e85e4ec3fd80876fb0805efb7ca3fd4a2da11652d8457",
+      "updated_at": "2026-11-30T13:20:45.837Z",
+      "how": "repo bundle via Management API PATCH"
     },
     "ingest": {
-      "version": 2,
+      "version": 3,
       "verify_jwt": false,
-      "updated_at": "2026-11-30T11:57:10.612Z"
+      "bundle_sha256": "b6657900efa9da1975d12b68b36462c66022eff4da604e863480f0d87acb3686",
+      "updated_at": "2026-11-30T13:20:45.837Z",
+      "how": "repo bundle via Management API PATCH"
     },
     "insights": {
-      "version": 2,
+      "version": 3,
       "verify_jwt": false,
-      "updated_at": "2026-11-30T11:57:10.618Z"
+      "bundle_sha256": "9090a5bdad867814ca4dabddf86fea6fd52ce9333578ae9846e7553155a50b98",
+      "updated_at": "2026-11-30T13:20:45.837Z",
+      "how": "repo bundle via Management API PATCH"
     },
     "release": {
       "version": 2,
       "verify_jwt": false,
-      "updated_at": "2026-11-30T12:59:00.911Z",
-      "how": "chronos bundle-functions body via Management API PATCH (no CLI)"
+      "bundle_sha256": "e3f858c9f5bf981f61ba283b69bfef99da0e2c110d346f0d948d679da3e4cba1",
+      "updated_at": "2026-11-30T13:20:45.837Z",
+      "how": "repo bundle via Management API PATCH"
+    },
+    "vault": {
+      "version": 5,
+      "verify_jwt": false,
+      "bundle_sha256": "b0ea2bf2eff34dcba7894c412e64c4c28b21825014d4a5ff29842a695f51cf86",
+      "updated_at": "2026-11-30T13:20:45.837Z",
+      "how": "repo bundle via Management API PATCH"
     }
-  },
-  "pending": [
-    "release: deploy from a bundled archive, not hand-retyped source",
-    "project qpjbikkfkpzywyzanrgv (the app default) returns 403 to the connected account: deploy there from the account that owns it, or repoint the app to cgahfflzotplqsanetbb"
-  ]
+  }
 }
