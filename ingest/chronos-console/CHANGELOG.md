@@ -98,8 +98,10 @@ The full run also found three survivors the per-file sample had missed, all pre-
 the engine log tail (a node URL with its key would reach the AI provider), a benched pool that was still routed, and the
 depth probe's bench write. `agents.test.cjs` and `cycles.test.cjs` now assert all three; `strict.test.cjs` reproduces both
 harness defects on a throwaway copy (a blind test must report SURVIVED and exit non-zero, and the same mutant must be
-killed on a 0444 file with the mode restored). One mutant (`an account switch mid-run is ignored`) is killed but leaves
-the walletbridge suite hanging until the 10-minute per-test timeout: recorded, not hidden — that suite should fail fast.
+killed on a 0444 file with the mode restored). One mutant (`an account switch mid-run is ignored`) used to hang the
+walletbridge suite until the 10-minute per-test timeout; the account-switch assertion now bounds its wait at 2 s, so the
+mutant fails with a real assertion in 2.07 s and the whole mutant run takes 3.5 s. Profit path: a test that hangs
+instead of failing hides the same defect the mutation was written to expose, and it stalls every later check.
 Profit path: a gate that passes with survivors can green-light a change nothing tests, and a leaked node URL is a paid
 key in someone else's log. `POLICIES.md` at the project root is now the one enforcement file: every policy, knob, API
 route, env name, webhook contract and proof command, with the owner actions that are still open.

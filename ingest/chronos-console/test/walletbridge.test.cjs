@@ -14,6 +14,14 @@ const D = require('../lib/deploy.cjs');
 
 let chromium = null; try { ({ chromium } = require('playwright')); } catch (_) { chromium = null; }
 
+// A wait must settle on its own terms. If the bridge stops refusing (a mutant that ignores accountsChanged), the run
+// must fail in seconds with a real assertion, not hang until the 10-minute per-test timeout.
+async function bounded(p, ms, what) {
+  let t;
+  const guard = new Promise((_, rej) => { t = setTimeout(() => rej(new Error(`${what} did not settle within ${ms} ms`)), ms); if (t.unref) t.unref(); });
+  try { return await Promise.race([p, guard]); } finally { clearTimeout(t); }
+}
+
 async function chain() {
   const g = ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, miner: { blockGasLimit: '0x3B9ACA00' }, wallet: { deterministic: true, totalAccounts: 3, defaultBalance: 1000 } });
   const provider = new ethers.BrowserProvider(g, { chainId: 42161, name: 'arbitrum' });
@@ -114,7 +122,9 @@ test('the bridge refuses every request without its secret link, and every post t
   const q = bridge.request({ title: 'Second', tx: { to: '0x' + '22'.repeat(20) } }).then(() => { throw new Error('should have been refused'); }, (e) => { throw e; });
   q.catch(() => {}); // handled below
   await fetch(bridge.url + 'event', { method: 'POST', headers: { 'content-type': 'application/json', origin: root }, body: JSON.stringify({ kind: 'accountsChanged', account: '0x' + '33'.repeat(20) }) });
-  await assert.rejects(q, /account changed/);
+  const t0 = Date.now();
+  await assert.rejects(bounded(q, 2000, 'a step waiting when the account switched'), /account changed/);
+  assert.ok(Date.now() - t0 < 2000, 'refused at once, not left to the 15-minute bridge timeout');
   bridge.close();
 });
 

@@ -454,8 +454,10 @@ nothing to add, just do not set them to off.
   → union check **281 covered, 0 uncovered**. The three survivors were pre-existing and real: `map(redact)` missing on
   the engine log tail sent to the AI provider, a benched pool still routed, and the depth probe's bench write. Asserted
   now in `agents.test.cjs` / `cycles.test.cjs`.
-- **Recorded, not hidden:** mutant `an account switch mid-run is ignored` is killed but leaves the walletbridge suite
-  hanging until the 10-minute per-test timeout — that suite should fail fast.
+- **Fixed after the wave:** mutant `an account switch mid-run is ignored` used to leave the walletbridge suite hanging
+  until the 10-minute per-test timeout. The account-switch assertion now bounds its wait at 2 s (`bounded()` in
+  `test/walletbridge.test.cjs`), so the mutant fails with a real assertion in **2.07 s** and the whole mutant run takes
+  **3.5 s**. Proven by applying the mutant by hand and by `MUTANT_ONLY` (both killed, no hang).
 - **API/env audit:** 6 functions (`alerts`, `decisions`, `ingest`, `insights`, `release`, `vault`), all device-signed
   (Ed25519 over `ts.raw`, 60 s window, body cap, approved-device lookup); `vault` has no engine caller and is documented
   as owner-only. Four env names read in code were undocumented (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,

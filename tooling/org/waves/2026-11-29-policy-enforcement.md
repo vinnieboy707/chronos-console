@@ -29,7 +29,7 @@ Grading: elite bar, every claim backed by a command anyone can rerun, nothing pu
 | 4 | `map(redact)` on the engine log tail untested (pre-existing survivor) | **secret leak to AI provider** | `agents.test.cjs` drives the daemon's `chat` path with a node URL and asserts `[rpc-url]` |
 | 5 | Benched (dead) pool still routed — survivor from the old 269-mutant log | gas spent on a dead pool | `cycles.test.cjs` asserts a benched pool costs **no quote at all** |
 | 6 | Depth-probe bench write unobserved — survivor from the same old log | thin pool never benched at probe size | new test: price holds at size, collapses under the probe → benched by the probe |
-| 7 | `an account switch mid-run is ignored` hangs `walletbridge.test.cjs` until the 10-min per-test timeout | test hygiene | killed, but recorded as a hang; that suite must fail fast |
+| 7 | `an account switch mid-run is ignored` hung `walletbridge.test.cjs` until the 10-min per-test timeout | test hygiene | **fixed:** the account-switch assertion bounds its wait at 2 s; the mutant fails with a real assertion in 2.07 s (whole run 3.5 s) |
 | 8 | Four env names read in code, documented nowhere (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `OUT_JSON`, `OUT_MD`) | doc gap | documented in `POLICIES.md` §5 with the server-only rule for the service-role key |
 | 9 | `vault` function deployed but called by no engine code | review item | intentional owner-only endpoint (stores Resend key / alert email into Supabase Vault, shape-checked, never returned); documented in the API table |
 | 10 | No `deno`/`tsc` in this shell, so `deno check` cannot run | verification limit | stated as a limitation; structural audit done instead (imports, `Deno.serve`, env names, shared helpers) |
