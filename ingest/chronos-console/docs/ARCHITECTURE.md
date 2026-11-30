@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.55**.
+Version **2.9.56**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -195,6 +195,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/providers.cjs` | What each node provider can do for Chronos, from its own documentation (sources below, checked 2026-11-25), so the |
 | `lib/realcheck.cjs` | The real counterpart of every stand-in in the test suite. The tests use local stand-ins (a local chain, test |
 | `lib/realized.cjs` | Realized profit, from receipts only. A transaction counts when it is confirmed (status 1) and YOUR ChronosFlashArb |
+| `lib/recall.cjs` | Genie's photographic memory: every record this device already holds is ingested verbatim — field by field, chunked |
 | `lib/record.cjs` | Reads your on-chain record (data/verified_mainnet_actions.json). Only entries with a real tx hash count as transactions. |
 | `lib/registryfix.cjs` | chronos registry-fix: repair the entries the audit flags, using addresses the chain itself supplied, and refuse to |
 | `lib/relay.cjs` | The price-move relay: one node's log stream serves every engine. |

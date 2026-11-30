@@ -12,6 +12,8 @@ const HV = require('../lib/hive.cjs');
 const MP = require('../lib/moneypolicy.cjs');
 const V = require('../lib/genievoice.cjs');
 const K = require('../lib/knowledge.cjs');
+const REC = require('../lib/recall.cjs');
+const LS = require('../lib/livestate.cjs');
 const E = require('../lib/genieemail.cjs');
 
 const ROOT = path.join(__dirname, '..');
@@ -198,4 +200,43 @@ test('the letter carries the thread, the honeycomb count and a signature — sti
   assert.match(L.text, /Since we last spoke/);
   assert.match(L.text, /Nothing was sent because of this email/);
   assert.doesNotMatch(L.text, /made \$|earned \$|profit of \$/i);
+});
+
+test('recall: every record verbatim with its provenance, and an honest gap instead of a guess', async () => {
+  const dir = tmp(); const ws = tmp();
+  const ADDR = '0x1111111111111111111111111111111111111111';
+  const TX = '0x' + 'ab'.repeat(32);
+  LS.write(dir, { phase: 'running', heartbeat: NOW, markets: [{ address: ADDR, venue: 'uniswap_v3', fee: 500 }], nodes: [{ key: 'ARB_RPC_URL', url: 'https://arb-one.example/abcdefghijklmnopqrstuvwxyz012345', ok: true }], lastQuotes: { n: 1598, fail: 0 } });
+  H.append(dir, { role: 'owner', text: 'which pool is the deepest?', at: NOW - 60000 });
+  H.append(dir, { role: 'genie', text: 'I read it from the market list.', at: NOW - 59000, q: 'which pool is the deepest?' });
+  fs.writeFileSync(path.join(dir, 'verified_mainnet_actions.json'), JSON.stringify({ payoutWallet: '0x2222222222222222222222222222222222222222', actions: { flash_first: { txHash: TX, blockNumber: 123, summary: 'first flash loan' } } }));
+  fs.writeFileSync(path.join(ws, 'venues.json'), JSON.stringify({ venues: [{ id: 'uniswap_v3', factory: '0x1F98431c8aD98523631AE4a59f267346ea31F984' }] }));
+  const index = await REC.ingest({ dataDir: dir, workspace: ws, get: () => undefined, online: false, includeDocs: false, now: NOW });
+  assert.ok(index.entries.length >= 8, 'state, journal, record and venues are all in memory');
+  assert.strictEqual(index.coverage.find((c) => c.id === 'state').state, 'ingested');
+  assert.strictEqual(index.coverage.find((c) => c.id === 'journal').state, 'ingested');
+  assert.strictEqual(index.coverage.find((c) => c.id === 'etherscan').state, 'needs-key');
+  assert.strictEqual(index.coverage.find((c) => c.id === 'blockscout').state, 'not-probed');
+  assert.strictEqual(REC.verify(index).ok, true);
+  // the pool address is there exactly, and the entry says which file it came from
+  const pool = REC.search(index, ADDR, 2)[0];
+  assert.ok(pool && pool.text.includes(ADDR), 'the address is remembered verbatim');
+  assert.match(pool.ref, /state\.json/);
+  // a transaction hash is a detail and survives; a node url (and its key) is scrubbed
+  const tx = REC.search(index, TX, 2)[0];
+  assert.ok(tx && tx.text.includes(TX), 'the transaction hash survives');
+  assert.ok(!index.entries.some((e) => /abcdefghijklmnopqrstuvwxyz/.test(e.text)), 'no node url in memory');
+  // a question a record answers gets a quote with its source; one nothing covers gets the gap
+  const a = REC.answer(index, 'which pool is the deepest');
+  assert.strictEqual(a.found, true);
+  assert.match(a.hits[0].ref, /memory\.jsonl/);
+  const gap = REC.answer(index, 'zanzibarian consul');
+  assert.strictEqual(gap.found, false);
+  assert.match(gap.why, /no record in memory/);
+  assert.match(gap.measure, /genie recall/);
+  // written, reloaded and sealed; an edit after the seal is refused, not smoothed over
+  REC.write(dir, index);
+  assert.strictEqual(REC.load(dir).seal, index.seal);
+  const edited = JSON.parse(JSON.stringify(index)); edited.entries[0].text += ' (edited)';
+  assert.strictEqual(REC.verify(edited).ok, false);
 });

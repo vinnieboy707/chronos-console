@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.55**.
+Version **2.9.56**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -52,6 +52,7 @@ first and wait for you to type YES.
 | `chronos genie hive` | the honeycomb: fifteen cells read from the console's own state, unmeasured counted apart from failing, one ask for you |
 | `chronos genie money` | the money policy, every profitability model, and what is untapped right now |
 | `chronos genie memory` | what he remembers (push: sync to genie_threads/genie_messages · --new: a new thread) |
+| `chronos genie recall` | photographic memory: every record this device holds, verbatim with its file and sha256, plus the public indexes it can reach; says what it does not hold (--offline skips them) |
 | `chronos genie voice` | the speaker: --sex female\|male\|neutral --accent en-GB (saved in .env, used by narrate) |
 | `chronos genie learn` | index your own files into the archive (secrets skipped, every text scrubbed) |
 | `chronos genie email` | the letter: an enterprise-formatted email through your project and Resend (--dry prints it) |

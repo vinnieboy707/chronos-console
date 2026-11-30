@@ -49,6 +49,7 @@ const HELP = `
   chronos genie hive    the honeycomb: fifteen cells read from the console's own state, unmeasured counted apart from failing, one ask for you
   chronos genie money   the money policy, every profitability model, and what is untapped right now
   chronos genie memory  what he remembers (push: sync to genie_threads/genie_messages · --new: a new thread)
+  chronos genie recall  photographic memory: every record this device holds, verbatim with its file and sha256, plus the public indexes it can reach; says what it does not hold (--offline skips them)
   chronos genie voice   the speaker: --sex female|male|neutral --accent en-GB (saved in .env, used by narrate)
   chronos genie learn   index your own files into the archive (secrets skipped, every text scrubbed)
   chronos genie email   the letter: an enterprise-formatted email through your project and Resend (--dry prints it)
@@ -147,6 +148,8 @@ try {
         const search = (text) => { try { return require('../lib/knowledge.cjs').archive().search(text, 3); } catch (_) { return []; } };
         const HIST = require('../lib/geniehistory.cjs'); const HV = require('../lib/hive.cjs'); const MP = require('../lib/moneypolicy.cjs');
         const workspace = envFile ? require('path').dirname(envFile) : null;
+        const REC = require('../lib/recall.cjs'); const rIndex = REC.load(live.DATA);
+        const recallFor = (text) => { try { return rIndex ? REC.answer(rIndex, text, { k: 3 }) : null; } catch (_) { return null; } };
         const remember = (text, r) => { try { HIST.append(live.DATA, { role: 'owner', text }); HIST.append(live.DATA, { role: 'genie', text: r.text, intent: r.intent, via: r.via, q: text }); } catch (_) { /* memory is best effort, never in the way */ } };
         // every fact the honeycomb and the money audit read comes from what this console already holds: the signed
         // engine state (nodes, markets, the last quote round, the executor), the keys, the journal and the archive
@@ -167,7 +170,7 @@ try {
         if (sub === 'ask') {
           const mem = HIST.recall(live.DATA, q);
           const factsAll = hiveFacts(b);
-          const r = await CH.answer(q, { brief: b, findings, docs: search(q), brain, memory: mem, hive: HV.status({ brief: b, findings, facts: factsAll }), policy: MP.audit({ facts: factsAll }) });
+          const r = await CH.answer(q, { brief: b, findings, docs: search(q), brain, memory: mem, hive: HV.status({ brief: b, findings, facts: factsAll }), policy: MP.audit({ facts: factsAll }), recall: recallFor(q) });
           remember(q, r); show(r); return;
         }
         if (!process.stdin.isTTY) { console.log('chronos genie chat needs an interactive terminal; use: chronos genie ask "…"'); process.exit(2); }
@@ -183,7 +186,7 @@ try {
           try {
             const fresh = G.brief(G.collect({ dataDir: live.DATA, env: get })); const mem = HIST.recall(live.DATA, t);
             const factsNow = hiveFacts(fresh);
-            const r = await CH.answer(t, { brief: fresh, findings, docs: search(t), brain, seq: seq++, memory: mem, hive: HV.status({ brief: fresh, findings, facts: factsNow }), policy: MP.audit({ facts: factsNow }) });
+            const r = await CH.answer(t, { brief: fresh, findings, docs: search(t), brain, seq: seq++, memory: mem, hive: HV.status({ brief: fresh, findings, facts: factsNow }), policy: MP.audit({ facts: factsNow }), recall: recallFor(t) });
             remember(t, r); show(r);
           }
           catch (e) { console.log('  ✗ ' + require('../lib/safety.cjs').redact(e.message) + '\n'); }
@@ -212,6 +215,17 @@ try {
         if (s.topics.length) console.log('  you keep coming back to: ' + s.topics.map((t) => `${t.word} (${t.n})`).join(', '));
         console.log(''); for (const r of rs) console.log(`  ${r.role === 'owner' ? 'you  ›' : 'genie‹'} ${String(r.text).replace(/\s+/g, ' ').slice(0, 160)}`);
         console.log('\n  copy it to your project: chronos genie push · start a new thread: chronos genie memory --new\n');
+        return;
+      }
+      if (sub === 'recall') {
+        // photographic memory: every record this device holds, verbatim with its provenance, plus the public indexes it
+        // can reach; a question is answered with a quote and its source, or with the gap and the read that fills it.
+        // Nothing here is guessed, signed, deployed or sent.
+        const R = require('../lib/recall.cjs');
+        const q = rest.slice(1).filter((x) => !x.startsWith('--')).join(' ').trim();
+        const idx = await R.ingest({ dataDir: live.DATA, get, workspace: envFile ? require('path').dirname(envFile) : null, online: !rest.includes('--offline') });
+        R.write(live.DATA, idx);
+        console.log(''); for (const line of R.render(idx, { q })) console.log(line); console.log('');
         return;
       }
       if (sub === 'push') {

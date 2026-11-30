@@ -77,6 +77,22 @@ brain answered, when). A new session opens with what the last one said; related 
 topic overlaps; the letter opens with the same thread. `chronos genie memory` shows it, `chronos genie push` copies it to
 your Supabase project (`genie_threads`, `genie_messages`), and any broken link is reported, never smoothed over.
 
+## Photographic memory
+
+`chronos genie recall` builds one index over every record this device holds, verbatim: the signed engine state (every
+key), every journal turn with its link, the on-chain record with its transaction hashes, the research and market
+caches, the venue registry, the documentation this console ships, and the JSON under `data/`. It adds the public
+indexes the console can reach — Blockscout without a key, Etherscan with yours — and it writes the index to
+`data/genie/recall.json` (mode 0600, sealed) in 4,000-character chunks, so a long record is kept whole across parts
+rather than cut. Every entry carries its exact location and a sha256; a secret is scrubbed and a public address or
+transaction hash is kept exactly.
+
+The same command prints the coverage ledger: which sources are in memory and, for each one that is not, whether it
+needs a key, is switched off, was unreachable or was not probed. `chronos genie recall "…"` answers with the records
+that match, quoted and cited; when nothing matches it says **not in memory** and names the command that would measure
+it. That gap is the point: he quotes the record he holds or says he does not have it — he never fills the space with
+a plausible detail. `chronos genie ask` and `chat` answer from the same hits.
+
 ## Money, in writing
 
 The full policy and every profitability model live in `docs/MONEY-POLICY.md` and `lib/moneypolicy.cjs`. In one line:

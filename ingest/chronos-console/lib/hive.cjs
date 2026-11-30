@@ -103,7 +103,9 @@ const CELLS = [
       const m = x.facts && x.facts.memory;
       if (!m) return unmeasured('the journal was not read in this turn');
       if (!m.turns) return { state: 'ok', detail: 'a fresh journal: nothing has been said yet', fix: null, need: null };
-      return { state: 'ok', detail: `${m.turns} turn(s) remembered${m.lastAt ? ` · last ${ago(Date.now() - m.lastAt)} ago` : ''}`, fix: null, need: null };
+      const r = x.facts && x.facts.recall;
+      const full = r ? ` · ${r.records} record(s) in the photographic index` : '';
+      return { state: 'ok', detail: `${m.turns} turn(s) remembered${m.lastAt ? ` · last ${ago(Date.now() - m.lastAt)} ago` : ''}${full}`, fix: null, need: null };
     } },
   { id: 'HEX-13-KNOWLEDGE', name: 'Library (knowledge)', duty: 'answer from the shipped docs and the files you named, with citations', run: 'chronos genie learn <path>', store: 'docs/ + ~/.chronos/archive',
     signal: (x) => {
@@ -164,6 +166,7 @@ function collect({ dataDir, get = () => undefined, brief = null, facts: seed = {
   if (f.portal === undefined) f.portal = !!(brief && brief.settings && brief.settings.portal) || !!(get('SUPABASE_URL') && get('CHRONOS_PORTAL_PUBLISHABLE_KEY'));
   if (!f.knowledge) { try { const K = require('./knowledge.cjs'); f.knowledge = K.stats(K.archive(get, { workspace })); } catch (_) { /* docs unreadable */ } }
   if (!f.memory) { try { f.memory = require('./geniehistory.cjs').summary(dataDir); } catch (_) { /* no journal */ } }
+  if (!f.recall) { try { const i = require('./recall.cjs').load(dataDir); if (i) f.recall = { records: i.stats.records, sources: i.stats.sources.length, held: i.stats.held, known: i.stats.sourcesKnown, at: i.at }; } catch (_) { /* no index yet */ } }
   if (!f.money) { try { f.money = require('./moneypolicy.cjs').audit({ facts: f }); } catch (_) { /* unreadable */ } }
   return f;
 }

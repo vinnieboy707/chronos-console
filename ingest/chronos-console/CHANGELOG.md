@@ -1,3 +1,15 @@
+## 2.9.56 — 2026-11-30T20:20Z
+Genie now has a photographic memory. `lib/recall.cjs` ingests every record this device holds — the signed engine state
+key by key, every journal turn, the on-chain record with its transaction hashes, the research and market caches, the
+venue registry, the shipped documentation section by section and the JSON under `data/` — verbatim, in
+4,000-character chunks so nothing is truncated, each entry carrying its exact location and a sha256. It adds the
+public indexes the console already speaks to (Blockscout without a key, Etherscan with yours) and reports every other
+source as a gap with the reason: no key, off, unreachable or not probed. `chronos genie recall` prints the coverage
+ledger and writes the index (`data/genie/recall.json`, mode 0600, sealed); `chronos genie recall "…"` answers with
+the matching records quoted and cited, and when nothing matches it says **not in memory** and names the read that
+would measure it — it never paraphrases a record it does not hold. `chronos genie ask` and `chat` pass those hits to
+the brain (and quote the first one verbatim when no key is set), and the honeycomb's memory cell counts the records.
+
 ## 2.9.55 — 2026-11-30T19:30Z
 The Honeycomb now reads the console it is drawn from. `lib/hive.cjs` gains `collect()`, which fills every cell's facts
 from what this device already holds — the HMAC-signed engine state (nodes, the 423-pool market count, the last quote
