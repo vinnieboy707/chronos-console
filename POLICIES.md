@@ -465,3 +465,29 @@ Every reply ends with the same four blocks, in this order, so progress is a runn
 
 A projection is stated as a range with its basis, and it is never reported as a result. When a factor is unmeasured,
 the line says so instead of guessing.
+
+## 15. No digression, and what each milestone actually needs (2026-11-30)
+
+**No digression.** Work is done only against the ten milestones in the version map. A request that does not move one of
+them is answered, not built. A milestone is claimed only when its "proven by" evidence exists on chain or in receipts —
+never because code exists. When a claim is found wrong (the V2 fee direction, 2026-11-30), the retraction ships in the
+same turn as the correction, and the version that carried the wrong claim is named.
+
+**The parameters each milestone needs, and who sets them.** Owner settings are set on the phone with `chronos set`
+(never in chat); secrets only through the hidden prompt or the portal.
+
+| milestone | parameters that gate it | set by |
+| --- | --- | --- |
+| 3.0 contract v2 live | `CHRONOS_FLASH_ARB_ADDRESS`; allowlists (factories, `v3Lookup`, routers) | owner signs |
+| 7.0 shadow → LIVE | `MAX_DAILY_DRAWDOWN_USD` (25), `MIN_NET_PROFIT_USD`, `GAS_CEILING_GWEI`, `MIN_PROFIT_CAPTURE_BPS`, executor operator + gas | owner + executor |
+| 8.0 first verified profit | `PAYOUT_WALLET_ADDRESS`, `TAX_RESERVE_VAULT` (30% reserve), receipts from `chronos verify-real` | owner |
+| 9.0 30 days net positive | `CHRONOS_DAILY_SPEND_CAP_USD`, watchdog on, alerts webhook set | owner |
+| 10.0 scale | independent audit report, then more venues/assets one allowlist at a time | owner buys audit |
+
+Nothing in this table can be reached by code alone, and no parameter above is a substitute for the evidence column.
+
+**Logs are read by an agent, not by hope.** Every 30 minutes the VP pass reads the engine's narration and incidents
+(`data/live/narration.jsonl`, `incidents.json`), the daemon's ring log and the portal rows, and writes one finding per
+run into `data/live/narration.jsonl` — including "nothing to report", so silence is evidence too. A finding that repeats
+three runs is escalated to a permanent entry here. The portal (Supabase) is checked on the same cadence: engine
+heartbeats, mode events and failed syncs; a queue that has not flushed in 10 minutes is an incident, not a statistic.
