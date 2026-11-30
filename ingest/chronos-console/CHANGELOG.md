@@ -8,6 +8,12 @@ Every release has an entry here before it can be packaged (`chronos docs --check
 Versions follow MAJOR.MINOR.PATCH: MAJOR for changes in how the engine finds or sends trades, MINOR for new
 capabilities, PATCH for fixes and reporting.
 
+## 2.9.48 — 2026-11-30T15:10Z
+All six edge functions are now the repo bundles, deployed through the Management API and read back byte-identical:
+alerts/decisions/ingest/insights v3, vault v5, release v2, every one `verify_jwt false`. Each answers an unsigned POST
+with 401 "stale or missing device signature", so the signature check survived the redeploy. DEPLOYED.json records the
+hashes, and the suite already fails if any bundle drifts from what is deployed.
+
 ## 2.9.47 — 2026-11-30T14:05Z
 The `release` function went from v1 to v2 without a Supabase CLI: the bundle produced by `chronos bundle-functions` was
 sent as the function body through the Management API and came back `version 2, verify_jwt false`; `DEPLOYED.json`
