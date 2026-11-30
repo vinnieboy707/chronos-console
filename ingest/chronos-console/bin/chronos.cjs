@@ -90,7 +90,11 @@ try {
         console.log('The tests need the test tools (ganache, solc: about 100 MB, not installed on purpose).\nRun:  chronos unlock && npm ci && chronos test && chronos seal --yes');
         process.exit(2);
       }
-      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', '--test-timeout=600000', ...require('../test/manifest.cjs').files], { cwd: ROOT, stdio: 'inherit' });
+      // Files are isolated per process, so running several at once is safe and roughly halves the suite on a
+      // 2-core phone or VM (default node --test concurrency is cores - 1 = 1 here). CHRONOS_TEST_CONCURRENCY overrides.
+      const cores = Number(process.env.CHRONOS_TEST_CONCURRENCY) || require('os').availableParallelism();
+      const conc = Math.min(4, Math.max(2, cores));
+      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', `--test-concurrency=${conc}`, '--test-timeout=600000', ...require('../test/manifest.cjs').files], { cwd: ROOT, stdio: 'inherit' });
       process.exit(r.status);
     }
     case 'sync-key': { console.log('Not needed any more: the engine signs portal data with this device\'s approved key. Nothing to copy. Status: chronos device'); return; }
