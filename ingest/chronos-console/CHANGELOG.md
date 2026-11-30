@@ -1,3 +1,20 @@
+## 2.9.54 — 2026-11-30T18:20Z
+Genie now has a memory, a honeycomb and a money policy. Every exchange is appended to a sha256-linked journal
+(`data/genie/memory.jsonl`), recalled when the next turn touches the same subject, and opened in the letter with
+"since we last spoke"; `chronos genie memory` shows it, `--new` starts a thread, and `chronos genie push` copies it to
+two new tables (`genie_threads`, `genie_messages`, RLS owner-only) whose SQL ships inside `server/schema.sql`
+(printed alone by `chronos genie tables`). The Honeycomb
+is deployed as fifteen cells (`lib/hive.cjs`): each subsystem has one duty, one health signal, the command that fixes it
+and what it needs from you, and **HEX-08-PICKLE-RICK** is the resolver cell that refuses to report a problem without a
+route out. `chronos genie hive` prints it. `chronos genie money` reads `lib/moneypolicy.cjs` and
+`docs/MONEY-POLICY.md`: fourteen real-money rules (each naming the code that enforces it), nine profitability models
+with their arithmetic and what each still needs, and untapped leads that are either measured or say which read would
+measure them. `GENIE.md` is the root file Genie answers from and is indexed with the docs. The voice is yours:
+`chronos genie voice --sex female|male|neutral --accent en-GB` persists to `.env` and drives `chronos narrate`
+(macOS named voices, Android language tag). `chronos genie learn <file|folder>` indexes your own documents — secrets
+skipped by name, every text scrubbed. The letter gains a preheader, a reference line, a four-cell KPI strip, the memory
+paragraph and a signature block. Nothing here signs, deploys, lends or sends funds.
+
 ## 2.9.53 — 2026-11-30T17:05Z
 Genie can be talked to. `chronos genie ask "…"` answers one question and `chronos genie chat` keeps the conversation
 going; both read the same six sections as the briefing, the troubleshooting guide's current findings and the shipped

@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.53**.
+Version **2.9.54**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -47,7 +47,14 @@ first and wait for you to type YES.
 | `chronos device` | this device's approval status and pairing code |
 | `chronos scan` | one scan, printed as text (sends nothing) |
 | `chronos cadence` | the real gap between scans and, for a long one, the waits and errors logged between them (read-only; alias: gaps) |
-| `chronos genie` | the whole brain in one read-only briefing: six sections, the next real commands (--open opens the portal); ask "…" or chat to talk, email for the letter |
+| `chronos genie` | the whole brain in one read-only briefing: six sections, the next real commands (--open opens the portal) |
+| `chronos genie ask|chat` | talk to him: ask "…" once, or chat; he remembers the thread and answers from engine facts |
+| `chronos genie hive` | the honeycomb: fifteen cells, each with its health, its fix and what it needs from you |
+| `chronos genie money` | the money policy, every profitability model, and what is untapped right now |
+| `chronos genie memory` | what he remembers (push: sync to genie_threads/genie_messages · --new: a new thread) |
+| `chronos genie voice` | the speaker: --sex female\|male\|neutral --accent en-GB (saved in .env, used by narrate) |
+| `chronos genie learn` | index your own files into the archive (secrets skipped, every text scrubbed) |
+| `chronos genie email` | the letter: an enterprise-formatted email through your project and Resend (--dry prints it) |
 | `chronos frontier` | read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing) |
 | `chronos autoseal` | staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit) |
 | `chronos handoff [F]` | file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret) |

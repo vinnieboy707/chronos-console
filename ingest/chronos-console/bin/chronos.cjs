@@ -44,7 +44,14 @@ const HELP = `
   chronos device        this device's approval status and pairing code
   chronos scan          one scan, printed as text (sends nothing)
   chronos cadence       the real gap between scans and, for a long one, the waits and errors logged between them (read-only; alias: gaps)
-  chronos genie         the whole brain in one read-only briefing: six sections, the next real commands (--open opens the portal); ask "…" or chat to talk, email for the letter
+  chronos genie         the whole brain in one read-only briefing: six sections, the next real commands (--open opens the portal)
+  chronos genie ask|chat  talk to him: ask "…" once, or chat; he remembers the thread and answers from engine facts
+  chronos genie hive    the honeycomb: fifteen cells, each with its health, its fix and what it needs from you
+  chronos genie money   the money policy, every profitability model, and what is untapped right now
+  chronos genie memory  what he remembers (push: sync to genie_threads/genie_messages · --new: a new thread)
+  chronos genie voice   the speaker: --sex female|male|neutral --accent en-GB (saved in .env, used by narrate)
+  chronos genie learn   index your own files into the archive (secrets skipped, every text scrubbed)
+  chronos genie email   the letter: an enterprise-formatted email through your project and Resend (--dry prints it)
   chronos frontier      read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing)
   chronos autoseal      staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit)
   chronos handoff [F]   file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret)
@@ -138,6 +145,13 @@ try {
         const facts = await A.gather();
         let findings = []; try { findings = A.explain(A.diagnose(facts)); } catch (_) { /* the guide is optional */ }
         const search = (text) => { try { return require('../lib/knowledge.cjs').archive().search(text, 3); } catch (_) { return []; } };
+        const HIST = require('../lib/geniehistory.cjs'); const HV = require('../lib/hive.cjs'); const MP = require('../lib/moneypolicy.cjs');
+        const aiKeys = ['OPENROUTER_API_KEY', 'OPENROUTER_API_KEY_2', 'OPENROUTER_API_KEY_3', 'OPENROUTER_API_KEY_4', 'OPENROUTER_API_KEY_5', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'ANTHROPIC_API_KEY'].filter((k) => get(k)).length;
+        const remember = (text, r) => { try { HIST.append(live.DATA, { role: 'owner', text }); HIST.append(live.DATA, { role: 'genie', text: r.text, intent: r.intent, via: r.via, q: text }); } catch (_) { /* memory is best effort, never in the way */ } };
+        // facts the honeycomb and the money audit read: keys, memory, the knowledge archive
+        try { facts.aiKeys = aiKeys; facts.memory = HIST.summary(live.DATA); } catch (_) { /* none yet */ }
+        try { const K = require('../lib/knowledge.cjs'); facts.knowledge = K.stats(K.archive(get, { workspace: envFile ? require('path').dirname(envFile) : null })); } catch (_) { /* docs unreadable */ }
+        const state = () => ({ brief: b, findings, facts });
         const anyKey = LLM.OR_KEYS.some((k) => get(k)) || ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY'].some((k) => get(k));
         const model = anyKey ? await require('../lib/agentmodel.cjs').resolve(get, live.DATA).catch(() => null) : null;
         const brain = anyKey ? new LLM.Brain({ get, orModel: model }) : null;
@@ -150,16 +164,26 @@ try {
           console.log(`\n  via ${r.via}${r.followups && r.followups.length ? ' · ask next: ' + r.followups.map((x) => `"${x}"`).join(' · ') : ''}`);
           console.log('');
         };
-        if (sub === 'ask') { show(await CH.answer(q, { brief: b, findings, docs: search(q), brain })); return; }
+        if (sub === 'ask') {
+          const mem = HIST.recall(live.DATA, q);
+          const r = await CH.answer(q, { brief: b, findings, docs: search(q), brain, memory: mem, hive: HV.status(state()), policy: MP.audit({ facts }) });
+          remember(q, r); show(r); return;
+        }
         if (!process.stdin.isTTY) { console.log('chronos genie chat needs an interactive terminal; use: chronos genie ask "…"'); process.exit(2); }
+        const m0 = HIST.summary(live.DATA);
         console.log('\n◈ Genie · ask anything · exit to leave');
+        if (m0.turns) console.log(`  (I remember ${m0.turns} earlier turn(s)${m0.topics.length ? ` — you keep coming back to ${m0.topics.slice(0, 3).map((t) => t.word).join(', ')}` : ''})`);
         const rl = require('readline').createInterface({ input: process.stdin, output: process.stdout, prompt: 'you › ' });
         let seq = 0; rl.prompt();
         rl.on('line', async (line) => {
           const t = line.trim();
           if (/^(exit|quit|bye)$/i.test(t)) { rl.close(); return; }
           if (!t) { rl.prompt(); return; }
-          try { const fresh = G.brief(G.collect({ dataDir: live.DATA, env: get })); show(await CH.answer(t, { brief: fresh, findings, docs: search(t), brain, seq: seq++ })); }
+          try {
+            const fresh = G.brief(G.collect({ dataDir: live.DATA, env: get })); const mem = HIST.recall(live.DATA, t);
+            const r = await CH.answer(t, { brief: fresh, findings, docs: search(t), brain, seq: seq++, memory: mem, hive: HV.status({ brief: fresh, findings, facts }), policy: MP.audit({ facts }) });
+            remember(t, r); show(r);
+          }
           catch (e) { console.log('  ✗ ' + require('../lib/safety.cjs').redact(e.message) + '\n'); }
           rl.prompt();
         });
@@ -168,11 +192,69 @@ try {
       }
       if (sub === 'email') {
         // the letter: built here, filed as one signed report row; Supabase's trigger calls Resend with the key in Vault
-        const E = require('../lib/genieemail.cjs'); const host = require('os').hostname(); const L = E.build(b, { host });
+        const E = require('../lib/genieemail.cjs'); const host = require('os').hostname();
+        let memory = null; try { memory = require('../lib/geniehistory.cjs').digest(live.DATA); } catch (_) { /* no history */ }
+        const L = E.build(b, { host, memory });
         if (rest.includes('--dry')) { console.log(L.text); console.log('\n  (dry run: nothing was sent; drop --dry to email it)'); return; }
         const r = await E.send({ url: get('SUPABASE_URL'), key: get('SUPABASE_SERVICE_KEY'), row: E.row(b, L, { host }) });
         console.log(r.ok ? `✓ emailed "${L.subject}" through your project (Resend; the key stays in Vault)` : `✗ ${r.why}\n  needs SUPABASE_URL and SUPABASE_SERVICE_KEY in .env, and resend_api_key + alert_email in Supabase Vault (chronos vault set …)`);
         process.exit(r.ok ? 0 : 1);
+      }
+      if (sub === 'memory') {
+        const HIST = require('../lib/geniehistory.cjs');
+        if (rest.includes('--new')) { HIST.thread(live.DATA, { fresh: true }); console.log('✓ new thread started · the old one stays in the journal'); return; }
+        const s = HIST.summary(live.DATA); const v = HIST.verify(live.DATA); const rs = HIST.read(live.DATA, 6);
+        if (!s.turns) { console.log('\n  No conversation recorded yet. Start one: chronos genie chat\n'); return; }
+        console.log(''); console.log(`◈ Memory · ${s.turns} turn(s) · thread ${s.id.slice(0, 8)} · ${v.ok ? 'journal intact' : `journal broken at turn ${v.brokenAt}`}`);
+        console.log(`  last ${new Date(s.lastAt).toLocaleString()} · ${s.lastRole === 'owner' ? 'you asked' : 'I said'}: ${String(s.lastText).replace(/\s+/g, ' ').slice(0, 140)}`);
+        if (s.topics.length) console.log('  you keep coming back to: ' + s.topics.map((t) => `${t.word} (${t.n})`).join(', '));
+        console.log(''); for (const r of rs) console.log(`  ${r.role === 'owner' ? 'you  ›' : 'genie‹'} ${String(r.text).replace(/\s+/g, ' ').slice(0, 160)}`);
+        console.log('\n  copy it to your project: chronos genie push · start a new thread: chronos genie memory --new\n');
+        return;
+      }
+      if (sub === 'push') {
+        const HIST = require('../lib/geniehistory.cjs');
+        const r = await HIST.push({ dataDir: live.DATA, url: get('SUPABASE_URL'), key: get('SUPABASE_SERVICE_KEY') });
+        console.log(r.ok ? `✓ ${r.turns} turn(s) copied to genie_threads + genie_messages (thread ${r.thread.slice(0, 8)})` : `✗ ${r.why}\n  needs SUPABASE_URL and SUPABASE_SERVICE_KEY, and the two tables: chronos genie tables prints the sql`);
+        process.exit(r.ok ? 0 : 1);
+      }
+      if (sub === 'tables') {
+        const sql = require('fs').readFileSync(require('path').join(__dirname, '..', 'server', 'schema.sql'), 'utf8');
+        const start = sql.indexOf('-- GENIE-TABLES-START'), end = sql.indexOf('-- GENIE-TABLES-END');
+        if (start < 0 || end < 0) { console.log('✗ server/schema.sql has no genie table block'); process.exit(1); }
+        console.log('Apply this once in your Supabase project (SQL editor), then the history syncs:\n'); console.log(sql.slice(start, end)); return;
+      }
+      if (sub === 'hive' || sub === 'money') {
+        const A2 = require('../lib/assist.cjs'); const HV = require('../lib/hive.cjs'); const MP = require('../lib/moneypolicy.cjs'); const HIST = require('../lib/geniehistory.cjs');
+        const facts = await A2.gather(); let f = []; try { f = A2.explain(A2.diagnose(facts)); } catch (_) { /* the guide is optional */ }
+        facts.aiKeys = ['OPENROUTER_API_KEY', 'OPENROUTER_API_KEY_2', 'OPENROUTER_API_KEY_3', 'OPENROUTER_API_KEY_4', 'OPENROUTER_API_KEY_5', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'ANTHROPIC_API_KEY'].filter((k) => get(k)).length;
+        try { facts.memory = HIST.summary(live.DATA); } catch (_) { /* none */ }
+        try { const K = require('../lib/knowledge.cjs'); facts.knowledge = K.stats(K.archive(get, { workspace: envFile ? require('path').dirname(envFile) : null })); } catch (_) { /* none */ }
+        const lines = sub === 'hive' ? HV.render({ brief: b, findings: f, facts }) : MP.render({ facts });
+        console.log(''); for (const line of lines) console.log(line); console.log('');
+        return;
+      }
+      if (sub === 'voice') {
+        const V = require('../lib/genievoice.cjs');
+        const arg = (name) => { const eq = rest.find((x) => x.startsWith(`--${name}=`)); if (eq) return eq.split('=')[1]; const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : null; };
+        const sex = arg('sex'), accent = arg('accent');
+        if (sex || accent) {
+          const r = V.save({ sex: sex || get('CHRONOS_GENIE_VOICE_SEX'), accent: accent || get('CHRONOS_GENIE_ACCENT'), envFile });
+          if (!r.ok) { console.log('✗ ' + r.why); process.exit(1); }
+          console.log(`✓ voice saved: ${r.wrote.accentName} English, ${r.wrote.sex} (${r.wrote.lang})`);
+        }
+        console.log(''); for (const line of V.render(get)) console.log('  ' + line); console.log('');
+        return;
+      }
+      if (sub === 'learn') {
+        const K = require('../lib/knowledge.cjs'); const paths = rest.slice(1).filter((x) => !x.startsWith('--'));
+        if (!paths.length) { console.log('usage: chronos genie learn <file-or-folder> [more…]\n  text files are copied into ~/.chronos/archive and indexed: secrets are skipped by name and every text is scrubbed'); process.exit(2); }
+        const r = K.learn({ paths });
+        const a = K.archive(get, { refresh: true, workspace: envFile ? require('path').dirname(envFile) : null }); const st = K.stats(a);
+        console.log(`✓ learned ${r.copied.length} file(s) into ${r.target.replace(require('os').homedir(), '~')}`);
+        for (const s of r.skipped.slice(0, 5)) console.log(`  skipped ${s.file}: ${s.why}`);
+        console.log(`  archive now ${st.sections} section(s), ${st.ownSections} from your own systems`);
+        return;
       }
       if (rest.includes('--json')) { console.log(JSON.stringify(b, null, 2)); return; }
       console.log('');

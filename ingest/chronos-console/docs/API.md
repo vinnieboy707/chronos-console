@@ -83,6 +83,8 @@ The words in the checked columns (outcomes, severities, modes, stages, statuses,
 | `email_log` | `id`, `ts`, `subject`, `request_id`, `sent`, `why` |
 | `chain_trades` | `tx_hash`, `block`, `seen_at`, `device`, `contract`, `sender`, `lender`, `assets`, `success`, `legs`, `venues`, `gas_used`, `gas_price_gwei`, `gas_usd`, `kept_usd`, `net_usd`, `priced` |
 | `pool_moves` | `id`, `ts`, `block`, `pools`, `device` |
+| `genie_threads` | `id`, `started_at`, `last_at`, `title`, `turns` |
+| `genie_messages` | `id`, `thread_id`, `ts`, `role`, `text`, `intent`, `via`, `seq` |
 <!-- /GENERATED:schema -->
 
 To recreate the database in a new, empty Supabase project, run `server/schema.sql` in its SQL editor, then deploy the

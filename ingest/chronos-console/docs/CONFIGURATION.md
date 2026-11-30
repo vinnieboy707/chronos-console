@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.53**.
+Version **2.9.54**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -133,6 +133,8 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `CHRONOS_ANTHROPIC_MODEL` | AI | Claude model for ANTHROPIC_API_KEY (default claude-sonnet-5-5) | tested (live where the service allows) |
 | `CHRONOS_OPENAI_MODEL` | AI | OpenAI model for OPENAI_API_KEY (default gpt-4.1-mini) | tested (live where the service allows) |
 | `CHRONOS_GEMINI_MODEL` | AI | Gemini model for GEMINI_API_KEY / GOOGLE_API_KEY (default gemini-2.5-flash) | tested (live where the service allows) |
+| `CHRONOS_GENIE_VOICE_SEX` | Voice | the speaker Genie narrates with (chronos genie voice --sex …); Android picks it from the language tag, macOS from the named voice) | tested (live where the service allows) |
+| `CHRONOS_GENIE_ACCENT` | Voice | the accent Genie narrates with (chronos genie voice --accent …); it also sets the language tag the speech engine uses | tested (live where the service allows) |
 | `CHRONOS_OWNER_SIGNER` | Safety | how owner actions (deploy, setup, payouts) are signed: metamask (you approve each one in MetaMask on a local page; the key never leaves MetaMask) or keystore (default: your encrypted keystore passphrase). One run: add --metamask | tested (live where the service allows) |
 | `CHRONOS_STOP_GRACE_MS` | Safety | how long a stop (SIGTERM) may wait for an in-flight call before the engine exits anyway, in ms (default 5000) | tested (live where the service allows) |
 | `CHRONOS_DAILY_SPEND_CAP_USD` | Safety | most a day (UTC) may cost in things no profit pays back: reverted trades' gas, AI calls (default 5). Anything that could go over it waits until the next day; trades that fit keep running | tested (live where the service allows) |

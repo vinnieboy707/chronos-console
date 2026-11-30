@@ -11,8 +11,8 @@ const STOP = new Set('the a an and or of to in on for is are be it this that wit
 const words = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9_.\-]+/g, ' ').split(' ').filter((w) => w.length > 1 && !STOP.has(w));
 
 function files(root = ROOT) {
-  const out = ['README.md', 'CHANGELOG.md'].map((f) => path.join(root, f));
-  for (const d of ['docs', path.join('docs', 'reference')]) { try { for (const f of fs.readdirSync(path.join(root, d))) if (f.endsWith('.md')) out.push(path.join(root, d, f)); } catch (_) { /* none */ } }
+  const out = ['GENIE.md', 'README.md', 'CHANGELOG.md', path.join('docs', 'MONEY-POLICY.md')].map((f) => path.join(root, f));
+  for (const d of ['docs', path.join('docs', 'reference'), path.join('docs', 'imported')]) { try { for (const f of fs.readdirSync(path.join(root, d))) if (f.endsWith('.md')) out.push(path.join(root, d, f)); } catch (_) { /* none */ } }
   return out.filter((f) => fs.existsSync(f));
 }
 
@@ -111,4 +111,37 @@ function archive(get = () => undefined, { refresh = false, workspace = null } = 
   return shared;
 }
 
-module.exports = { Archive, archive, sections, ownSections, mcpSections, words, scrub, SECRET_NAME };
+/**
+ * copy the files (or folders) you name into the archive folder, so the next build indexes them: the Pickle Rick files,
+ * a Drive export, a folder of notes. Secrets are skipped by name, every text is scrubbed, and nothing is executed.
+ */
+function learn({ paths = [], home = require('os').homedir(), dest = null } = {}) {
+  const target = dest || path.join(home, '.chronos', 'archive');
+  const copied = [], skipped = [];
+  fs.mkdirSync(target, { recursive: true });
+  const add = (f) => {
+    const base = path.basename(f);
+    if (SECRET_NAME.test(base)) { skipped.push({ file: f, why: 'the name says it may hold a secret' }); return; }
+    let st; try { st = fs.statSync(f); } catch (_) { skipped.push({ file: f, why: 'not readable' }); return; }
+    if (!st.isFile()) return;
+    if (st.size > 1024 * 1024) { skipped.push({ file: f, why: 'larger than 1 MB' }); return; }
+    let t; try { t = fs.readFileSync(f, 'utf8'); } catch (_) { skipped.push({ file: f, why: 'not text' }); return; }
+    if (/\u0000/.test(t)) { skipped.push({ file: f, why: 'binary' }); return; }
+    const out = path.join(target, base.replace(/[^\w.@-]+/g, '_'));
+    fs.writeFileSync(out, scrub(t), { mode: 0o600 });
+    copied.push(out);
+  };
+  for (const p of paths.filter(Boolean)) {
+    let st; try { st = fs.statSync(p); } catch (_) { skipped.push({ file: p, why: 'not found' }); continue; }
+    if (st.isDirectory()) for (const f of walkText(p, 2)) add(f); else add(p);
+  }
+  return { target, copied, skipped };
+}
+
+/** how much is searchable, and how much of it came from your own systems */
+function stats(a) {
+  const own = a.docs.filter((d) => /^~\/|^\//.test(d.file)).length;
+  return { sections: a.size, ownSections: own };
+}
+
+module.exports = { Archive, archive, sections, ownSections, mcpSections, learn, stats, words, scrub, SECRET_NAME };
