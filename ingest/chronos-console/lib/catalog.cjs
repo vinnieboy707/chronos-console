@@ -231,7 +231,6 @@ const SETTINGS = [
   { group: 'Scanner', key: 'SIZE_LADDER_USD', list: true, min: 1, max: 1000000, suggest: '200,500,1000,2500,5000,10000,25000', what: 'borrow sizes to try; smallest and largest are your limits' },
   { group: 'Scanner', key: 'SCREEN_SIZE_USD', min: 1, max: 1000000, suggest: '1000', what: 'size used to screen every route' },
   { group: 'Scanner', key: 'SCAN_TOPK', min: 1, max: 100, int: true, suggest: '12', what: 'routes that get the full size search' },
-  { group: 'Scanner', key: 'SCAN_SCREEN_QUOTES', min: 0, max: 5000, int: true, suggest: '0', what: 'routes given a real quote per scan, best price spread first (0 = every route); 120 cuts quotes about a third and loses some survivors, so use it only when a metered node forces fewer scans' },
   { group: 'Scanner', key: 'OPT_REFINE_ITERS', min: 0, max: 64, int: true, suggest: '16', what: 'refinement steps after the ladder' },
   { group: 'Scanner', key: 'MIN_PROFIT_CAPTURE_BPS', min: 0, max: 10000, int: true, suggest: '5000', what: 'on-chain minProfit as share of quoted profit' },
   { group: 'Scanner', key: 'SLIPPAGE_PROBE_USD', min: 0.01, max: 10000, suggest: '10', what: 'small probe used to measure price impact' },

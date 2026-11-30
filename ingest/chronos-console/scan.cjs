@@ -37,7 +37,7 @@ const fmt = (n, d = 2) => (n === null || n === undefined ? 'n/a' : Number(n).toF
   const meter = (st.provider && st.provider.meter) || null;
   if (meter) require('./lib/scancost.cjs').write(require('./lib/live.cjs').DATA, { posts: meter.posts, calls: meter.calls, quotes: deps.counter.n });
   const posts = meter ? ` | rpc posts: ${meter.posts}` : '';
-  console.log(`routes: ${res.routesEnumerated} enumerated, ${res.routesQuoted === undefined ? res.routesEnumerated : res.routesQuoted} quoted${res.routesUnquoted ? ` (${res.routesUnquoted} ranked out by SCAN_SCREEN_QUOTES)` : ''}, ${res.routesScreened} survived the screen, ${res.routesDead || 0} drained pools benched, ${res.optimised} optimised | rpc quotes: ${deps.counter.n} (${deps.counter.fail} failed)${posts} | ${res.tookMs} ms\n`);
+  console.log(`routes: ${res.routesEnumerated} enumerated, ${res.routesScreened} survived the screen, ${res.routesDead || 0} drained pools benched, ${res.optimised} optimised | rpc quotes: ${deps.counter.n} (${deps.counter.fail} failed)${posts} | ${res.tookMs} ms\n`);
   console.log('RANK  ROUTE                                         SIZE$     GROSS$   FLASH$    GAS$      NET$   IMPACT  VERDICT');
   res.candidates.slice(0, 15).forEach((c, i) => {
     const route = `${c.borrowSymbol}->${c.otherSymbol} ${c.buyOn.split(':').slice(0, 2).join(':')} -> ${c.sellOn.split(':').slice(0, 2).join(':')}`;

@@ -43,6 +43,7 @@ const HELP = `
   chronos publish [F]   publish a release (newest chronos-console*.tgz in Downloads) to your approved devices
   chronos device        this device's approval status and pairing code
   chronos scan          one scan, printed as text (sends nothing)
+  chronos cadence       the real gap between scans, read from the engine log (read-only; alias: gaps)
   chronos frontier      read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing)
   chronos autoseal      staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit)
   chronos handoff [F]   file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret)
@@ -83,6 +84,24 @@ try {
     case 'console': case 'ui': case 'dash': return require(path.join(ROOT, 'tui', 'app.cjs')).main();
     case 'setup': { const ctx = await require('../tui/setup.cjs').runSetup(); if (ctx.summary.length) { console.log('◆ Came online during this setup:'); for (const n of ctx.summary) console.log('  ✓ ' + n); } console.log('Next: chronos'); process.exit(0); }
     case 'scan': return run('scan.cjs', rest);
+    case 'cadence': case 'gaps': {
+      // read-only: the timestamps the engine itself wrote, one per successful scan. No arithmetic about plans.
+      const live = require('../lib/live.cjs'); const C = require('../lib/cadence.cjs'); const os = require('os');
+      const r = C.read(live.DATA); const s = r.stats; const rel = String(r.file).replace(os.homedir(), '~');
+      const sec = (ms) => (ms >= 10000 ? Math.round(ms / 1000) : (ms / 1000).toFixed(1));
+      console.log('\n◆ chronos cadence — the real gap between scans (read-only)\n');
+      if (!s.n) {
+        console.log(`  no scan lines in ${rel} yet.`);
+        console.log('  the engine writes one per successful scan: start it (chronos service start), then run this again.');
+        console.log('  nothing was sent.\n');
+        return;
+      }
+      console.log(`  scans logged: ${r.at.length} · gaps measured: ${s.n}`);
+      console.log(`  median gap ${sec(s.medianMs)} s · mean ${sec(s.meanMs)} s · min ${sec(s.minMs)} s · max ${sec(s.maxMs)} s · ~${s.perHour} scans/hour`);
+      console.log(`  last ${Math.min(12, r.gaps.length)} gaps: ${r.gaps.slice(-12).map((x) => sec(x) + ' s').join(' · ')}`);
+      console.log(`  source: ${rel} · nothing was sent.\n`);
+      return;
+    }
     case 'autoseal': {
       // staggered and opt-in: dry run unless --seal / --commit; tracked files only; never pushes without a token
       const live = require('../lib/live.cjs');
@@ -203,7 +222,7 @@ try {
       const perWhy = explicit ? 'given' : measured ? `measured: your last scan used ${measured.posts} RPC requests` : 'no scan measured yet on this device, estimate';
       console.log(`◆ chronos nodes — what each provider's plan allows (their docs; sources: docs/PROVIDERS.md)\n`);
       for (const l of PR.lines([...http, ...wss], get, per)) console.log('  ' + l);
-      console.log(`\n  requests a scan: ${per} (${perWhy}) · SCAN_SCREEN_QUOTES trims it at some detection cost`);
+      console.log(`\n  requests a scan: ${per} (${perWhy}) · from your last scan`);
       const ranked = PR.rankForScanning(http, get);
       if (ranked.length) console.log(`\n  scanning node: ${get('CHRONOS_PRIMARY_NODE') || ranked[0].key} · backups (failover, balance checks, second broadcast): ${ranked.slice(1).map((x) => x.key).join(', ') || 'none: add ARB_RPC_URL_2 from another provider'}`);
       console.log(`  plans are read from INFURA_PLAN / SWIFTNODES_PLAN (default free): chronos set INFURA_PLAN developer`);

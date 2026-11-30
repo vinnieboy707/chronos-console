@@ -658,6 +658,8 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         { const tp = tempo.observe(res); S.tempo = tempo.status(); if (tp.changed) log(`tempo ${tp.level}/3: ${tp.why} · scans every ${tempo.interval(S.baseInterval)} s, ${tempo.quotes(S.cfg.SCAN_QUOTE_CYCLES || 400)} routes quoted`); }
         gasDesk.observePrice(res.gasGwei); S.gas = gasDesk.status({ executorEth: S.execInfo && Number.isFinite(S.execInfo.gasEth) ? S.execInfo.gasEth : null, gasGwei: res.gasGwei, ethUsd: deps.ethUsd, assumedUnits: S.cfg.GAS_UNITS_ASSUMED });
         S.res = res; S.error = null; S.consecutiveErrors = 0; S.interval = S.baseInterval; S.lastScanAt = Date.now(); S.lastQuotes = { n: deps.counter.n, fail: deps.counter.fail };
+        // one line per scan, in a fixed shape: `chronos cadence` reads these to show the real gap between scans (2.9.50)
+        log(`scan ok · block ${res.blockNumber} · ${res.tookMs} ms · ${deps.counter.n} quotes · node ${S.scanNode || S.cfg.rpcEnvKey || '?'}`);
         { const cu = budget.spend('full', (deps.counter.n || 0) * CUB.CU_PER_CALL); S.budget = budget.status();
           log(`CU budget: this scan ${cu} CU · month ${S.budget.used} of ${S.budget.cap} (${S.budget.pct}%) · full ${S.budget.full.n} · fast ${S.budget.fast.n}`); }
         // what this node billed for the scan decides when it may scan again (its plan); the fast lane runs on the init
