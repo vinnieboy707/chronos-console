@@ -326,7 +326,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**361 tests in 69 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**362 tests in 70 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -399,6 +399,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/autopilot.test.cjs` | 1 | Autopilot end to end in a fake phone home (synthetic test data only): keys pulled from "Drive" (fake rclone), |
 | `test/strict.test.cjs` | 9 | Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed. |
 | `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |
+| `test/waits.test.cjs` | 1 | Guard: every wait in this suite must settle on its own terms. A promise that can only settle on a long production |
 <!-- /GENERATED:tests -->
 
 ---

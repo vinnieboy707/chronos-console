@@ -458,6 +458,11 @@ nothing to add, just do not set them to off.
   until the 10-minute per-test timeout. The account-switch assertion now bounds its wait at 2 s (`bounded()` in
   `test/walletbridge.test.cjs`), so the mutant fails with a real assertion in **2.07 s** and the whole mutant run takes
   **3.5 s**. Proven by applying the mutant by hand and by `MUTANT_ONLY` (both killed, no hang).
+- **Swept the rest of the suite:** `test/bounded.cjs` is now the one helper. Bounded: the remaining two MetaMask
+  `bridge.ready` waits, the step-hash and rejection promises, both narrator quit waits, and the engine-service stop
+  (SIGKILL after 15 s instead of waiting on the per-test timer). `test/waits.test.cjs` is the guard — it proves the
+  helper fails fast and then scans every test file; a planted `await bridge.ready` failed it at `narrate.test.cjs:77`
+  and it went green again once removed. `engine-service.test.cjs` verified at 45.9 s, 3 pass / 1 skipped (Playwright).
 - **API/env audit:** 6 functions (`alerts`, `decisions`, `ingest`, `insights`, `release`, `vault`), all device-signed
   (Ed25519 over `ts.raw`, 60 s window, body cap, approved-device lookup); `vault` has no engine caller and is documented
   as owner-only. Four env names read in code were undocumented (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,

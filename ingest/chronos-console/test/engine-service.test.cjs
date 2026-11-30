@@ -138,8 +138,9 @@ test('engine end to end: scans, signs state, alerts, obeys scan-now / pause / st
     await until(() => pinned().some((l) => /engine PAUSED/.test(l) && /--button2 Resume --button2-action rm -f '[^']+\/live\/paused'/.test(l)), 10000, 'pinned status shows the pause and offers Resume');
     LS.control.setPaused(dataDir, false);
     // stop
-    const code = await new Promise((r) => { eng.on('exit', r); eng.kill('SIGTERM'); });
-    assert.strictEqual(code, 0, out);
+    // bound the stop: an engine that ignores SIGTERM must fail the test in 15 s, not sit until the per-test timeout
+    const code = await new Promise((r) => { const t = setTimeout(() => { eng.kill('SIGKILL'); r('timeout'); }, 15000); eng.on('exit', (c) => { clearTimeout(t); r(c); }); eng.kill('SIGTERM'); });
+    assert.strictEqual(code, 0, code === 'timeout' ? 'the engine ignored SIGTERM for 15 s' : out);
     assert.strictEqual(LS.read(dataDir).state.phase, 'stopped');
     const lastPin = pinned().pop();
     assert.match(lastPin, /--title Chronos engine stopped/); assert.doesNotMatch(lastPin, /--ongoing/, 'a stopped engine leaves a dismissible notice, not a stale pinned status');

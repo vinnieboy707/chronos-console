@@ -72,4 +72,5 @@ module.exports = { files: [
   'test/autopilot.test.cjs',
   'test/strict.test.cjs',
   'test/venues.test.cjs',
+  'test/waits.test.cjs',
 ] };

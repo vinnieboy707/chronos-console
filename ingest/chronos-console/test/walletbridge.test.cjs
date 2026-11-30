@@ -14,13 +14,7 @@ const D = require('../lib/deploy.cjs');
 
 let chromium = null; try { ({ chromium } = require('playwright')); } catch (_) { chromium = null; }
 
-// A wait must settle on its own terms. If the bridge stops refusing (a mutant that ignores accountsChanged), the run
-// must fail in seconds with a real assertion, not hang until the 10-minute per-test timeout.
-async function bounded(p, ms, what) {
-  let t;
-  const guard = new Promise((_, rej) => { t = setTimeout(() => rej(new Error(`${what} did not settle within ${ms} ms`)), ms); if (t.unref) t.unref(); });
-  try { return await Promise.race([p, guard]); } finally { clearTimeout(t); }
-}
+const { bounded } = require('./bounded.cjs'); // a bridge step waits 15 minutes: every await here is bounded
 
 async function chain() {
   const g = ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, miner: { blockGasLimit: '0x3B9ACA00' }, wallet: { deterministic: true, totalAccounts: 3, defaultBalance: 1000 } });
@@ -61,7 +55,7 @@ test('MetaMask signing: the real page deploys contract v2.3 and sends a setup st
     const bridge = B.startBridge({ log: () => {} }); await bridge.listening;
     await page.goto(bridge.url);
     await page.click('#go');
-    const { account: got } = await bridge.ready;
+    const { account: got } = await bounded(bridge.ready, 5000, 'the wallet to connect');
     assert.strictEqual(got, account, 'the account MetaMask connected');
     const signer = new B.MetaMaskSigner(bridge, provider, got);
     // the deploy, exactly as chronos deploy does it (same constructor arguments, a label shown on the page)
@@ -87,12 +81,12 @@ test('MetaMask signing: the real page deploys contract v2.3 and sends a setup st
 test('MetaMask signing: a rejection in MetaMask sends nothing and stops the run', { skip: chromium ? false : 'Playwright is not installed here (the protocol test below still runs)' }, async () => {
   await withPage(async ({ page, provider, account, sent, setReject }) => {
     const bridge = B.startBridge({ log: () => {} }); await bridge.listening;
-    await page.goto(bridge.url); await page.click('#go'); await bridge.ready;
+    await page.goto(bridge.url); await page.click('#go'); await bounded(bridge.ready, 5000, 'the wallet to connect');
     setReject(true);
     const signer = new B.MetaMaskSigner(bridge, provider, account);
     const p = signer.sendTransaction({ to: account, value: 1n }).then(() => null, (e) => e); // caught at once: the rejection is the expected answer
     await page.waitForSelector('#step:not([hidden]) #send:not([disabled])', { timeout: 20000 }); await page.click('#send');
-    const err = await p; assert.ok(err instanceof Error); assert.match(err.message, /rejected in MetaMask: nothing was sent/);
+    const err = await bounded(p, 5000, 'the MetaMask rejection'); assert.ok(err instanceof Error); assert.match(err.message, /rejected in MetaMask: nothing was sent/);
     assert.strictEqual(sent.length, 0);
     bridge.close();
   });
@@ -112,12 +106,12 @@ test('the bridge refuses every request without its secret link, and every post t
   assert.strictEqual(wrongChain.status, 400, 'a wallet on another chain is refused');
   // the protocol, as the page speaks it: connect, receive a step, answer with a hash
   assert.strictEqual((await hello(root)).status, 200);
-  assert.strictEqual((await bridge.ready).account, ethers.getAddress('0x' + '11'.repeat(20)));
+  assert.strictEqual((await bounded(bridge.ready, 5000, 'the wallet to connect')).account, ethers.getAddress('0x' + '11'.repeat(20)));
   const p = bridge.request({ title: 'Test step', why: 'why', tx: { to: '0x' + '22'.repeat(20), data: '0x1234', value: 0n, gasLimit: 50000n } });
   const next = await (await fetch(bridge.url + 'next')).json();
   assert.strictEqual(next.title, 'Test step'); assert.strictEqual(next.tx.gas, '0xc350'); assert.strictEqual(next.tx.data, '0x1234');
   await fetch(bridge.url + 'result', { method: 'POST', headers: { 'content-type': 'application/json', origin: root }, body: JSON.stringify({ id: next.id, hash: '0x' + 'ab'.repeat(32) }) });
-  assert.strictEqual(await p, '0x' + 'ab'.repeat(32));
+  assert.strictEqual(await bounded(p, 5000, 'the step hash'), '0x' + 'ab'.repeat(32));
   // the wallet switches account mid-run: whatever is waiting is refused
   const q = bridge.request({ title: 'Second', tx: { to: '0x' + '22'.repeat(20) } }).then(() => { throw new Error('should have been refused'); }, (e) => { throw e; });
   q.catch(() => {}); // handled below

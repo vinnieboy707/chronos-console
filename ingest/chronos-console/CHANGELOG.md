@@ -102,6 +102,17 @@ killed on a 0444 file with the mode restored). One mutant (`an account switch mi
 walletbridge suite until the 10-minute per-test timeout; the account-switch assertion now bounds its wait at 2 s, so the
 mutant fails with a real assertion in 2.07 s and the whole mutant run takes 3.5 s. Profit path: a test that hangs
 instead of failing hides the same defect the mutation was written to expose, and it stalls every later check.
+
+The rest of the suite got the same treatment. `test/bounded.cjs` is one helper (`bounded(promise, ms, what)`) and every
+wait that could only settle on a long production timer or on node's per-test timeout now goes through it: the two
+remaining MetaMask browser connections, the step-hash and rejection promises, the narrator's two quit waits, and the
+engine-service stop (which now SIGKILLs and fails in 15 s if the engine ignores SIGTERM). `test/waits.test.cjs` is the
+guard: it proves the helper rejects a never-settling promise in ~50 ms and passes a real rejection through, then scans
+every test file - a bridge promise awaited without `bounded()`, a promise stored from `bridge.request()` and awaited
+raw, a single-line exit wait with no timer, or any `setTimeout` of five minutes or more fails the build, as does using
+the bridge without requiring the helper. Proven by planting `await bridge.ready` in a test file: the guard failed at
+`narrate.test.cjs:77` and passed again once removed. Profit path: an unbounded wait turns a caught bug into a stalled
+run, and a stalled run is indistinguishable from a hung engine in the dark hours before a trade.
 Profit path: a gate that passes with survivors can green-light a change nothing tests, and a leaked node URL is a paid
 key in someone else's log. `POLICIES.md` at the project root is now the one enforcement file: every policy, knob, API
 route, env name, webhook contract and proof command, with the owner actions that are still open.
