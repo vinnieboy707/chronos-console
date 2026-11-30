@@ -116,6 +116,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/assist.cjs` | chronos assist: a help agent you can run at any time. It checks this device and its engine, maps what it finds to |
 | `lib/audit.cjs` | Registry audit as a function: is each pool in src/registry.ts the exchange, pair and fee tier it claims? |
 | `lib/autopilot.cjs` | chronos autopilot: does every step that does not need you, in order, checks each one, and ends with a report |
+| `lib/autoseal.cjs` | Staggered change-set publisher: seal → gate (cached when inputs are unchanged) → commit TRACKED changes only. |
 | `lib/autoupdate.cjs` | Automatic updates on the phone. When your release service has a newer release (published only by a device you |
 | `lib/balances.cjs` | Balances, shown only when they are verified by a second, independent source: |
 | `lib/batch.cjs` | Read-only call batching. Many eth_calls are packed into one Multicall3.aggregate3 eth_call, so a scan costs a |

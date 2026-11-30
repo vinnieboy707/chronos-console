@@ -438,6 +438,12 @@ it with a cost structure and risk rules competitors will not copy.
 can no longer hide. A change with no stated gain is not finished; `HANDOFF.md` and every `tooling/org/waves/*.md` carry
 that statement. This is the rule that makes "do everything, every prompt" measurable instead of rhetorical.
 
+**AUTOSEAL — the change-set closure runs staggered, not on a memory tick.** `chronos autoseal` seals, runs the gate
+(cached when inputs are unchanged) and commits **tracked files only**; untracked archives, scratch dirs and probe output
+are named and left out, a red gate commits nothing, a merge conflict blocks, a lock makes two runs impossible, and a
+run waits `CHRONOS_AUTOSEAL_IDLE_SEC` so it never seals half an edit. Dry run unless `--commit`; pushing needs
+`CHRONOS_AUTOPUSH=on` **and** `GITHUB_TOKEN`, and the missing one is reported as a reason rather than retried.
+
 **LANES — work is split and run at once where the machine allows it.** `CHRONOS_TEST_CONCURRENCY` (1–4, default the
 machine's cores) sets how many isolated test files run together. Wall-clock cannot fall below `work /
 min(cores, 4)`; the console reports the measured number instead of claiming a multiple. Measured: 253 s serial → 129 s

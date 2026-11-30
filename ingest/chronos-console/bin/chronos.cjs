@@ -41,6 +41,7 @@ const HELP = `
   chronos device        this device's approval status and pairing code
   chronos scan          one scan, printed as text (sends nothing)
   chronos frontier      read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing)
+  chronos autoseal      staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit)
   chronos handoff [F]   file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret)
   chronos measure       timed measurement run with GO / NO-GO (sends nothing)
   chronos audit         check src/registry.ts pools on-chain
@@ -77,6 +78,14 @@ try {
     case 'console': case 'ui': case 'dash': return require(path.join(ROOT, 'tui', 'app.cjs')).main();
     case 'setup': { const ctx = await require('../tui/setup.cjs').runSetup(); if (ctx.summary.length) { console.log('◆ Came online during this setup:'); for (const n of ctx.summary) console.log('  ✓ ' + n); } console.log('Next: chronos'); process.exit(0); }
     case 'scan': return run('scan.cjs', rest);
+    case 'autoseal': {
+      // staggered and opt-in: dry run unless --seal / --commit; tracked files only; never pushes without a token
+      const live = require('../lib/live.cjs');
+      const mode = rest.includes('--commit') ? 'commit' : rest.includes('--seal') ? 'seal' : 'dry-run';
+      const r = require('../lib/autoseal.cjs').once({ mode, root: ROOT, dataDir: live.DATA, log: (l) => console.log('  ' + l) });
+      console.log(r.ok ? `✓ autoseal: ${r.why}` : `✗ autoseal: ${r.why}`);
+      process.exit(r.ok ? 0 : 1);
+    }
     case 'frontier': {
       // the pools the scan cannot value (assets Aave does not quote), valued from their own contracts; nothing is sent
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();

@@ -44,6 +44,7 @@ first and wait for you to type YES.
 | `chronos device` | this device's approval status and pairing code |
 | `chronos scan` | one scan, printed as text (sends nothing) |
 | `chronos frontier` | read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing) |
+| `chronos autoseal` | staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit) |
 | `chronos handoff [F]` | file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret) |
 | `chronos measure` | timed measurement run with GO / NO-GO (sends nothing) |
 | `chronos audit` | check src/registry.ts pools on-chain |

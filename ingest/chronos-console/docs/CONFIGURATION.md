@@ -232,6 +232,9 @@ generated from the same lists.
 | `CHRONOS_API_GAP_MULT` | 1 | multiplier on every pacer gap (1-5; raise it when a provider throttles you) |
 | `SCAN_CONCURRENCY` | 6 | parallel chain reads during market discovery |
 | `SCAN_PARALLEL` | 64 | parallel quote calls during a scan (the resolver halves it under load) |
+| `GITHUB_TOKEN` | unset | fine-grained token with contents:write on this repository, read only by chronos autoseal to push after a green commit; never printed and never written into .env by the console |
+| `CHRONOS_AUTOSEAL_IDLE_SEC` | 60 | seconds the newest tracked change must sit untouched before chronos autoseal seals it (0 = do not wait) |
+| `CHRONOS_AUTOPUSH` | off | on: chronos autoseal pushes after a green commit (still needs GITHUB_TOKEN; off by default) |
 | `CHRONOS_GATE_CACHE` | on | on: a gate step whose inputs are byte-identical to its last passing run reuses that verdict (shown as cached); off or --fresh: every step runs |
 | `CHRONOS_TEST_CONCURRENCY` | the machine's cores (2-4) | test files node runs at once; the suite is isolated per file, so higher is faster (2 cores: ~134 s instead of ~253 s) |
 | `QUOTE_BATCH` | 100 | calls per Multicall3 batch to start with (it grows per node while the node accepts full batches) |

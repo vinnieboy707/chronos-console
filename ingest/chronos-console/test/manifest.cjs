@@ -7,6 +7,7 @@ module.exports = { files: [
   'test/engine.test.cjs',
   'test/frontier.test.cjs',
   'test/gatecache.test.cjs',
+  'test/autoseal.test.cjs',
   'test/chain.test.cjs',
   'test/realcheck.test.cjs',
   'test/v2engine.test.cjs',
