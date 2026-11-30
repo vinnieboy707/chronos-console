@@ -448,3 +448,20 @@ run waits `CHRONOS_AUTOSEAL_IDLE_SEC` so it never seals half an edit. Dry run un
 machine's cores) sets how many isolated test files run together. Wall-clock cannot fall below `work /
 min(cores, 4)`; the console reports the measured number instead of claiming a multiple. Measured: 253 s serial → 129 s
 at 2 lanes on a 2-core VM; the same switch gives four on a 4-core machine.
+
+## 14. The standing progress report (every prompt, from 2026-11-30)
+
+Every reply ends with the same four blocks, in this order, so progress is a running number rather than a feeling.
+
+1. **PROGRESS** — roadmap weight met out of 10 (the version map's milestones, each proven by live data), plus the
+   blocker count closed / open, and the delta since the previous prompt.
+2. **NEXT BEST MOVES** — at most five, ranked by value ÷ time, each with the exact command or one action. This is the
+   "max effective suggestion" list: no more than five, never a vague direction.
+3. **EFFECTIVENESS** — three factors, each labelled measured or estimated, never mixed: detection (share of real swaps
+   in the watched pools the trigger sees), executable (share of enumerated cycles the contract can actually trade),
+   capture (share of executable opportunities acted on before a competitor). The product is the overall projection.
+4. **EFFICIENCY** — the cost side: CU per scan and per month, scans the month buys, latency against the 250 ms block,
+   and the resulting cost per opportunity. Only numbers that were measured, or arithmetic over measured numbers.
+
+A projection is stated as a range with its basis, and it is never reported as a result. When a factor is unmeasured,
+the line says so instead of guessing.
