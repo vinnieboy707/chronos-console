@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.44**.
+Version **2.9.45**.
 <!-- /GENERATED:version -->
 
 Chronos is a mainnet-only, fail-closed flash-loan arbitrage engine for Arbitrum One. It finds loops across

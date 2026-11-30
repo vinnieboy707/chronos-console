@@ -129,4 +129,7 @@ if (require.main === module) {
   run().then(done).catch((e) => { console.error('device: ' + e.message); process.exit(e.status === 403 ? 3 : 1); });
 }
 
+const isCanonical = (base) => String(base || '').replace(/\/+$/, '') === BUILTIN_RELEASE;
 module.exports.releaseBase = releaseBase;
+module.exports.isCanonical = isCanonical;
+module.exports.CANONICAL_BASE = BUILTIN_RELEASE;
