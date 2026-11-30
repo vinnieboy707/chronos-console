@@ -174,7 +174,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   // the month's provider capacity (lib/cubudget.cjs): every scan is weighed against it before it runs, so a free 30M CU
   // month lasts a month instead of being spent by the fast lane in an afternoon
   const CUB = require('./cubudget.cjs');
-  const budget = new CUB.CuBudget({ cap: Math.max(0, Number(envGet('CHRONOS_CU_BUDGET_MONTH') ?? 30000000)), file: path.join(DATA, 'live', 'cu.json'), log: (m) => log(m) });
+  const budget = new CUB.CuBudget({ cap: Math.max(0, Number(envGet('CHRONOS_CU_BUDGET_MONTH') ?? 30000000)), pct: Number(envGet('CHRONOS_FAST_BUDGET_PCT') ?? 30) / 100, file: path.join(DATA, 'live', 'cu.json'), log: (m) => log(m) });
   S.budget = budget.status();
   const WD = require('./watchdog.cjs');
   const stalled = WD.Watchdog.lastStall(DATA);
@@ -619,11 +619,11 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     const feedWanted = seqDriven && !S.consecutiveErrors && seqKicks > seqHandled && Date.now() >= nextFeedAt;
     // the month's CU is checked before every full scan: a scan that cannot be paid for waits for the month to roll over
     const cuFullEst = budget.avg('full') || 69000;
-    if (!S.paused && !budget.canSpend(cuFullEst) && (feedWanted || poke || Date.now() >= nextScan)) {
+    if (!S.paused && !budget.canSpendKind('full', cuFullEst) && (feedWanted || poke || Date.now() >= nextScan)) {
       nextScan = Date.now() + 3600000;
       if (Date.now() >= nextBudgetNote) { nextBudgetNote = Date.now() + 6 * 3600000; const b = budget.status(); log(`CU budget spent for ${b.month}: ${b.used} of ${b.cap} CU (${b.pct}%) · no scan until the month rolls over · set CHRONOS_CU_BUDGET_MONTH if your plan has more`); }
     }
-    if (!S.paused && budget.canSpend(cuFullEst) && (feedWanted || poke || Date.now() >= nextScan)) {
+    if (!S.paused && budget.canSpendKind('full', cuFullEst) && (feedWanted || poke || Date.now() >= nextScan)) {
       S.scanning = true; publish();
       const why = feedWanted ? 'feed' : poke ? 'poke' : 'poll';
       const kickedAt = seqKick, scanStart = Date.now();
@@ -716,14 +716,17 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       S.scanning = false; S.progress = null;
       // on the feed the next full scan waits for the next swap; the timer below is the watchdog for a quiet market
       nextFeedAt = Date.now() + FEED_MIN_GAP_MS;
-      nextScan = Date.now() + (S.consecutiveErrors ? S.interval * 1000 : seqDriven ? FEED_WATCHDOG_MS : bursting() ? Math.max(0, Number(envGet('CHRONOS_BURST_GAP_MS') || 0)) : tempo.interval(S.interval) * 1000); // tempo only while scans succeed
+      // the watchdog is stretched to whatever the budget's full-scan share can afford over a month: the gap is what pays
+      // for the fast lane's reserved share, so pacing and reservation always add up to the same month
+      const watchdogMs = Math.max(FEED_WATCHDOG_MS, budget.paceMs(budget.avg('full') || 69000));
+      nextScan = Date.now() + (S.consecutiveErrors ? S.interval * 1000 : seqDriven ? watchdogMs : bursting() ? Math.max(0, Number(envGet('CHRONOS_BURST_GAP_MS') || 0)) : tempo.interval(S.interval) * 1000); // tempo only while scans succeed
       // router attribution makes the feed kick often (dozens a minute), so the fast lane keeps its own floor: one re-check
       // per HOT_SCAN_MS at most, however many swaps arrive
     } else if (!S.paused && (bursting() || !((S.fastPausedUntil || 0) > Date.now())) && (S.hot.size || movedPools.size || ((feed || seq) && S.st)) && (((feed && feed.status().up) || (seq && seq.sockUp)) ? blockKick : HOT_MS > 0) && Date.now() >= nextHot && Date.now() < nextScan - 500) {
       // fast lane: the closest cycles plus every cycle through a pool that just moved, at the newest block
       // (on every new block when a websocket feed is up; otherwise every HOT_SCAN_MS)
       blockKick = false; nextHot = Date.now() + HOT_MS;
-      if (!budget.canSpend(budget.avg('fast') || 2000)) {
+      if (!budget.canSpendKind('fast', budget.avg('fast') || 2000)) {
         if (Date.now() >= nextFastNote) { nextFastNote = Date.now() + 600000; const b = budget.status(); log(`fast lane paused: this month's CU is spent (${b.used} of ${b.cap}, ${b.pct}%) · the watchdog scans keep their share · set CHRONOS_CU_BUDGET_MONTH for a bigger plan`); }
       } else try {
         const deps = await live.snapshot(S.cfg, S.st, bursting() ? fan : undefined);
