@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.26**.
+Version **2.9.27**.
 <!-- /GENERATED:version -->
 
 ## Approach

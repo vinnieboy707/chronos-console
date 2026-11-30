@@ -24,6 +24,12 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.27 — 2026-11-30
+The feed pacing settings accept a whole free-tier month: `CHRONOS_FEED_MIN_GAP_MS` now takes up to 9 digits (so
+6,000,000 ms = 100 minutes is a valid value) and `CHRONOS_FEED_WATCHDOG_SEC` up to 7. One full scan is about 69k CU, so
+30M CU a month is ~432 scans: a 100-minute gap and a 100-minute watchdog hold that ceiling while the feed still decides
+which minutes are spent. Nothing else changed.
+
 ## 2.9.26 — 2026-11-30
 The scan starts when the market moves, not on a timer. Arbitrum's own sequencer feed (`wss://arb1-feed.arbitrum.io/feed`,
 free, no key, no quota) is read in-process: its frames are decoded down to the transactions (kind 3 batch, 8-byte length,
