@@ -4,6 +4,7 @@
 // profitability indicators. Takes its data through `deps`, so tests can feed synthetic pools and production feeds the chain.
 const E = require('./engine.cjs');
 const CY = require('./cycles.cjs');
+const CB = require('./costbreak.cjs');
 const { legMode, blocked } = require('./contractinfo.cjs');
 const { limiter } = require('./batch.cjs');
 
@@ -142,6 +143,7 @@ async function runScan(cfg, deps) {
       // price impact per leg against a small probe pushed through the same legs
       const probe = E.usdToAsset(cfg.SLIPPAGE_PROBE_USD, r.asset.price8, r.asset.decimals);
       const impacts = [];
+      const probeCost = []; // per-leg pool fee in bps, measured: a tiny probe against the pool's own marginal price
       let pin = probe;
       for (let i = 0; i < r.n; i++) {
         const pout = pin ? await deps.quote(r.edges[i].m, r.edges[i].tin, r.edges[i].tout, pin) : null;
@@ -149,16 +151,30 @@ async function runScan(cfg, deps) {
         // price but almost nothing behind it (drained, abandoned): benched for DEPTH_BENCH_HOURS (default 6) so it
         // stops taking the scan's quotes. Unknown price (rate not finite) is never benched.
         const er = r.edges[i].r;
+        let got = null;
         if (pin && pout !== null && pout !== undefined && Number.isFinite(er) && er > 0) {
-          const got = Number(pout) / Number(pin) / er; // 0n out counts as 0% filled (it used to skip the bench)
+          got = Number(pout) / Number(pin) / er; // 0n out counts as 0% filled (it used to skip the bench)
           if (got < num(cfg.DEPTH_MIN_FILL, 0.5)) bench.set(r.edges[i].m.id, { until: Date.now() + num(cfg.DEPTH_BENCH_HOURS, 6) * 3600000, fillPct: Math.round(got * 1000) / 10, pair: [sym(r.edges[i].tin), sym(r.edges[i].tout)], venue: r.edges[i].m.venueId });
         }
+        // the pool's own charge at this leg: what a tiny probe keeps against the marginal price (its impact is tiny)
+        probeCost.push(Number.isFinite(got) ? Math.max(0, (1 - got) * 1e4) : null);
         impacts.push(pout ? E.impactBps({ amountIn: best.ins[i], amountOut: best.outs[i], probeIn: pin, probeOut: pout }) : null);
         pin = pout || null;
       }
       const netUsd = E.assetToUsd(best.net, r.asset.price8, r.asset.decimals);
       const premiumUsd = E.assetToUsd(best.premium, r.asset.price8, r.asset.decimals);
-      const cand = { ...best, netUsd, gasUsd: routeGasUsd, impacts, impact1: impacts[0], impact2: impacts[r.n - 1] }; // gasUsd: the floor is 2× this route's gas
+      // where the cost actually is: pool fees and impact (measured), the loan fee actually chosen (often 0), and gas.
+      // The fee per leg comes from the same model the cycle graph prices with (V3 tier, or the measured V2/Curve fee for
+      // that venue); the probe is only a fallback, and only when it is plausible — an implausible probe is reported as
+      // unknown rather than published as a cost.
+      const metaFee = (m) => (m.kind === 'v3' ? (Number(m.fee) || 0) / 100
+        : ['algebra', 'dromos', 'ramses'].includes(m.kind) ? null
+        : deps.v2Fees && deps.v2Fees[m.venueId] != null ? Number(deps.v2Fees[m.venueId]) : null);
+      const costs = CB.decompose({
+        amountUsd: E.assetToUsd(best.amount, r.asset.price8, r.asset.decimals), netUsd, gasUsd: routeGasUsd, loanBps: feeBps,
+        legs: r.edges.map((e, i) => ({ feeBps: metaFee(e.m) ?? (Number.isFinite(probeCost[i]) && probeCost[i] < 200 ? probeCost[i] : null), impactBps: impacts[i] })),
+      });
+      const cand = { ...best, netUsd, gasUsd: routeGasUsd, impacts, costs, impact1: impacts[0], impact2: impacts[r.n - 1] }; // gasUsd: the floor is 2× this route's gas
       // a Curve pool is tradeable only through a v2.3+ contract that allowlists it (there is no router path)
       const ex = (m) => { const ready = readyNow(m); return { ...m, ready, pending: ready ? null : blocked(deps.contract, m, deps.v2Fees) }; };
       const rms = r.markets.map(ex);
@@ -178,7 +194,9 @@ async function runScan(cfg, deps) {
         borrowSymbol: syms[0], otherSymbol: syms.slice(1, -1).join('→'),
         buyOn: r.markets[0].id, sellOn: r.markets[r.n - 1].id,
         legsCount: r.n, path: syms, pathAddr: r.path,
-        legs: r.edges.map((e, i) => ({ market: e.m.id, venue: e.m.venueId, kind: e.m.kind, from: syms[i], to: syms[i + 1], fee: e.m.fee || 0, impactBps: impacts[i], executable: !!rms[i].executable, ready: rms[i].ready, pending: rms[i].pending })),
+        legs: r.edges.map((e, i) => ({ market: e.m.id, venue: e.m.venueId, kind: e.m.kind, from: syms[i], to: syms[i + 1], fee: e.m.fee || 0, probeCostBps: Number.isFinite(probeCost[i]) ? Math.round(probeCost[i] * 100) / 100 : null, impactBps: impacts[i], executable: !!rms[i].executable, ready: rms[i].ready, pending: rms[i].pending })),
+        costs,
+        breakEvenBps: costs.totalBps, shortBps: costs.shortBps, mustFall: costs.mustFall,
         spotEdgeBps: Number.isFinite(r.c.spot) ? Math.round((r.c.spot / thr(r.borrow) - 1) * 1e5) / 10 : null,
         key: CY.keyOf(r.c), cycleKey: lk.key, loopPath: loopSyms, flip: r.c.flip || null, flipOf: r.c.flipOf || null,
         amountUsd: E.assetToUsd(best.amount, r.asset.price8, r.asset.decimals),
@@ -238,7 +256,16 @@ async function runScan(cfg, deps) {
     // every pair's price this block (the direction model's input: lib/direction.cjs)
     prices: deps.states ? CY.pairPrices(deps.markets, deps.states).map((x) => ({ key: x.pair.join('|'), pair: x.pair.map(sym), p: x.p, pools: x.pools })) : [],
     movedPools: deps.states && deps.prevStates ? CY.moves(deps.markets, deps.states, deps.prevStates).length : null,
-    breakEven: { gasUsdByLegs: [2, 3, 4].map((n) => ({ legs: n, gasUsd: gasUsdFor(n) })), flashFeeBps: { aave_v3: deps.premiumBps, ...(alt ? { [alt.id]: alt.feeBps } : {}) }, gasGwei, gasCeilingGwei: cfg.GAS_CEILING_GWEI, minNetUsd: cfg.MIN_NET_PROFIT_USD },
+    breakEven: { gasUsdByLegs: [2, 3, 4].map((n) => ({ legs: n, gasUsd: gasUsdFor(n) })), flashFeeBps: { aave_v3: deps.premiumBps, ...(alt ? { [alt.id]: alt.feeBps } : {}), ...(deps.morphoFlash ? { [deps.morphoFlash.id || 'morpho_blue']: deps.morphoFlash.feeBps } : {}), ...(deps.v4Flash ? { [deps.v4Flash.id || 'uniswap_v4']: deps.v4Flash.feeBps } : {}) }, gasGwei, gasCeilingGwei: cfg.GAS_CEILING_GWEI, minNetUsd: cfg.MIN_NET_PROFIT_USD },
+    // the answer to "which cost has to fall": averaged over every optimised route, and which cost dominates each one
+    costModel: (() => {
+      const cs = candidates.map((c) => c.costs).filter(Boolean);
+      if (!cs.length) return null;
+      const avg = (k) => Math.round((cs.reduce((s, c) => s + (Number(c[k]) || 0), 0) / cs.length) * 100) / 100;
+      const tally = {};
+      for (const c of cs) if (c.mustFall) tally[c.mustFall.cost] = (tally[c.mustFall.cost] || 0) + 1;
+      return { routes: cs.length, avgFeeBps: avg('feeBps'), avgImpactBps: avg('impactBps'), avgLoanBps: avg('loanBps'), avgGasBps: avg('gasBps'), avgTotalBps: avg('totalBps'), avgShortBps: avg('shortBps'), mustFall: Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([cost, n]) => ({ cost, n })) };
+    })(),
     flashLiquidity: starts.map((a) => ({ symbol: sym(a), aaveUsd: byAddr.get(a).available !== null ? usdOf(a, byAddr.get(a).available) : null, altUsd: altFor(a) ? usdOf(a, alt.available.get(a)) : null })).sort((x, y) => (y.aaveUsd || 0) - (x.aaveUsd || 0)),
     // before the filters: raw gaps at the screen size, and what each filter blocked (with the best it would have netted)
     raw: { screenSizeUsd: cfg.SCREEN_SIZE_USD, grossPositive: screened.filter((x) => x.screenGrossUsd > 0).length, beatsFlashFee: screened.filter((x) => x.screenGrossUsd > 0 && x.screenNetUsd + gasUsdFor(x.r.n) > 0).length, bestGrossUsd: screened.length ? Math.max(...screened.map((x) => x.screenGrossUsd)) : null },

@@ -24,6 +24,18 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.24 — 2026-11-30
+The scan now says where a route's cost actually is, in bps of its size: pool fee, price impact, the loan fee that will
+actually be charged (0 when a fee-free lender is picked) and gas — plus the price gap the pools offered before any of
+that. "What has to fall" is answered with a number and a name instead of a single impact figure next to a flash-loan
+column that is almost always zero. The per-leg pool fee comes from the same model the cycle graph prices with (the V3
+tier, or the measured V2/Curve fee for that venue), and an implausible probe is reported as an unknown fee rather than
+a free leg. The header no longer calls the Aave fallback "the premium": it lists every lender's fee available at that
+block.
+
+First live run: the stable routes need 44.5 bps at $200 (pool fee 33–35, impact 8, gas 1.5, loan 0) against a 36 bps
+gap on offer — short by 8.5 bps. The 30 bps Camelot fee is the wall, not the loan.
+
 ## 2.9.23 — 2026-11-30
 One folder can now be both sealed and testable. The seal records the package list it was taken with and verifies exactly
 those bytes, so the dev tools the suite needs (`npm ci`) no longer make `chronos verify` report a difference for

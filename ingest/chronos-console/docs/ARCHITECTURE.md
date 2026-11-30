@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.23**.
+Version **2.9.24**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -131,6 +131,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/company.cjs` | The company: AI departments that report to a VP, who reports to you (the owner). |
 | `lib/config.cjs` | Loads .env (read-only, never printed) and validates every number the scanner uses. |
 | `lib/contractinfo.cjs` | Which contract is deployed at your address, read from the chain: v1 (ChronosFlashArb: Aave + routers) or v2 |
+| `lib/costbreak.cjs` | Where a route's cost actually goes, in bps of the trade size. The scan used to print a flash-loan column that is |
 | `lib/cycles.cjs` | Cycle finder. Pure math on pool state read from the chain at the scan's block: no network, no clock, no randomness. |
 | `lib/daemon.cjs` | chronos daemon: the 24/7 engine. Scans on a fixed interval, keeps the measurement session, verifies realized |
 | `lib/deploy.cjs` | chronos deploy: puts YOUR ChronosFlashArb on Arbitrum One and sets it up for the engine, from this phone. |
