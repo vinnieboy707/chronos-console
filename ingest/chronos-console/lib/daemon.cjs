@@ -49,6 +49,13 @@ const EPstart = (get) => (readExecPolicy(get).policy.CHRONOS_MODE === 'shadow' ?
 const redactMsg = (e) => require('./safety.cjs').redact(String((e && e.message) || e));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** the two block sources as one status: the wss node feeds plus the free sequencer feed */
+function mergeFeeds(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  return { ...a, up: (a.up || 0) + (b.up || 0), feeds: (a.feeds || 0) + (b.feeds || 0), watchingPools: (a.watchingPools || 0) + (b.watchingPools || 0), swaps: (a.swaps || 0) + (b.swaps || 0), sequencer: b };
+}
+
 function buildState(S, notifier, extra = {}) {
   return {
     v: 1, pid: process.pid, phase: S.phase, blocked: S.blocked || null, startedAt: S.session.startedAt, heartbeat: Date.now(), sync: S.syncStatus || null,
@@ -78,7 +85,11 @@ function portalDetail(S, dataDir) {
     closest: I.bestEdges.slice(0, 3), spreads: I.spreads.slice(0, 3),
   };
   out.fastLane = S.hotRes ? { ...S.hotRes, watching: S.hot ? S.hot.size : 0 } : null;
-  out.blockFeed = S.feedStatus ? { feeds: S.feedStatus.feeds, up: S.feedStatus.up, lastBlock: S.feedStatus.lastBlock, watchingPools: S.feedStatus.watchingPools || 0, swaps: S.feedStatus.swaps || 0 } : null;
+  out.blockFeed = S.feedStatus ? { feeds: S.feedStatus.feeds, up: S.feedStatus.up, lastBlock: S.feedStatus.lastBlock, watchingPools: S.feedStatus.watchingPools || 0, swaps: S.feedStatus.swaps || 0,
+    // the free sequencer feed, when it is the trigger: frames it decoded, scans it started, and what a trigger costs
+    ...(S.feedStatus.sequencer ? { trigger: 'sequencer feed',
+      sequencer: { frames: S.feedStatus.sequencer.frames, txs: S.feedStatus.sequencer.txs, kicks: S.feedStatus.sequencer.kicks, silentSec: S.feedStatus.sequencer.silentSec, openMs: S.feedStatus.sequencer.openMs, why: S.feedStatus.sequencer.why },
+      latency: S.feedStatus.sequencer.latency } : {}) } : null;
   out.incidents = S.resolver ? { open: S.resolver.open.slice(0, 5), resolved: S.resolver.resolved.slice(-5) } : null;
   out.safeMode = S.safe ? { until: S.safe.until, crashes: S.safe.crashes } : null;
   out.company = S.company || null;
@@ -392,6 +403,23 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const relayIn = relayOn && !S.safe ? new RL.Listener({ url: RL.realtimeUrl(envGet('CHRONOS_SYNC_URL') || SYNC.defaultUrl(), envGet('CHRONOS_PORTAL_PUBLISHABLE_KEY') || require('./realcheck.cjs').PORTAL_KEY), onPools: (ps) => { for (const p of ps) movedPools.add(p); blockKick = true; }, log }).start() : null;
   const feed = wss.length && !S.safe ? new BlockFeed({ urls: wss, onBlock: () => { blockKick = true; }, onSwap: (a, b) => { movedPools.add(a); blockKick = true; if (relayPub) relayPub.moved(a, b); }, pools: S.st.markets.map((m) => m.address), log, policy: (u) => PR.feedPolicy(u, envGet) }).start() : null;
   if (!feed) log('no wss:// url set (ARBITRUM_WSS_URL): fast lane runs every ' + HOT_MS + ' ms instead of on every block');
+  // the scan trigger: Arbitrum's own sequencer feed (lib/seqfeed.cjs) — free, no key, no quota. A swap in one of your
+  // pools is broadcast before the block can be queried, so the scan starts on the event instead of a timer; the RPC
+  // block poll stays behind it as the watchdog for a silent feed (a standby device keeps its slow pace).
+  const SF = require('./seqfeed.cjs');
+  const FEED_MIN_GAP_MS = Math.max(250, Number(envGet('CHRONOS_FEED_MIN_GAP_MS') || 2000));
+  const FEED_WATCHDOG_MS = Math.max(5000, Number(envGet('CHRONOS_FEED_WATCHDOG_SEC') || 180) * 1000);
+  const FEED_SILENT_SEC = Math.max(5, Number(envGet('CHRONOS_FEED_SILENT_SEC') || 30));
+  let seqBlock = 0, seqKick = 0, seqKicks = 0, seqHandled = 0, nextFeedAt = 0, seqQuiet = false;
+  const seqOn = !S.safe && S.acting !== 'standby' && envGet('CHRONOS_SEQUENCER_FEED') !== 'off' && SF.available();
+  const seq = seqOn ? new SF.SeqFeed({ url: envGet('CHRONOS_FEED_URL') || SF.DEFAULT_URL, pools: S.st.markets.map((m) => m.address), log,
+    onBlock: (n) => { seqBlock = n; },
+    onSwap: (pool) => { movedPools.add(pool); blockKick = true; seqKick = Date.now(); seqKicks++; } }).start() : null;
+  const seqDriven = !!seq && String(envGet('CHRONOS_SCAN_TRIGGER') || 'feed').toLowerCase() !== 'poll';
+  if (seq) log(seqDriven
+    ? `scan trigger: the Arbitrum sequencer feed (free, no key) · a swap in one of your ${S.st.markets.length} pools starts a full scan, at most one every ${FEED_MIN_GAP_MS} ms · poll watchdog ${Math.round(FEED_WATCHDOG_MS / 1000)} s`
+    : 'scan trigger: the timer (CHRONOS_SCAN_TRIGGER=poll) · the sequencer feed still drives the fast lane');
+  else if (!S.safe) log('sequencer feed off (CHRONOS_SEQUENCER_FEED=off, or no socket client here): scans stay on the timer');
   let nextNearMiss = 0, nextScan = 0, nextNodes = Date.now() + 120000, nextRealized = 0, lastVerdict = null, scans = 0;
   // incident resolver: researched resolutions in order, each verified, never repeated; then the AI agent (allowlisted
   // actions only); then you. Every step goes to the log, the portal (agent activity), your phone and your webhook.
@@ -411,7 +439,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     } catch (e) { log('contract info: ' + redact(e.shortMessage || e.message)); }
     return cInfo;
   };
-  const reinit = async () => { if (watchdog) watchdog.grace(INIT_GRACE_SEC); S.st = await live.init(S.cfg, () => {}); if (executor) executor.rebind(S.st.provider); if (feed) feed.setPools(S.st.markets.map((m) => m.address)); return `${S.st.markets.length} pools on ${S.cfg.rpcEnvKey || 'your node'}`; };
+  const reinit = async () => { if (watchdog) watchdog.grace(INIT_GRACE_SEC); S.st = await live.init(S.cfg, () => {}); if (executor) executor.rebind(S.st.provider); if (feed) feed.setPools(S.st.markets.map((m) => m.address)); if (seq) seq.setPools(S.st.markets.map((m) => m.address)); return `${S.st.markets.length} pools on ${S.cfg.rpcEnvKey || 'your node'}`; };
   const doAction = async (a) => {
     switch (a) {
       case 'web-reference-check': {
@@ -432,7 +460,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       case 'reduce-load': { const par = Math.max(4, Math.floor((S.cfg.SCAN_PARALLEL || 64) / 2)); S.cfg = { ...S.cfg, SCAN_PARALLEL: par, CONCURRENCY: Math.max(2, Math.floor((S.cfg.CONCURRENCY || 6) / 2)) }; S.fastPausedUntil = Date.now() + 3600000; return `parallel quotes ${par}; fast lane paused 1 h`; }
       case 'fast-lane-off': S.fastPausedUntil = Date.now() + 3600000; return 'fast lane paused for 1 h';
       case 'clear-market-cache': { try { fs.unlinkSync(path.join(DATA, 'markets_cache.json')); } catch (_) { /* none */ } return 'pool list rediscovered: ' + (await reinit()); }
-      case 'restart-feed': if (!feed) throw new Error('no websocket feed is configured'); return feed.restart();
+      case 'restart-feed': { const parts = []; if (feed) parts.push(feed.restart()); if (seq) parts.push(seq.restart()); if (!parts.length) throw new Error('no block feed is configured'); return parts.join(' · '); }
       case 'scan-now': nextScan = 0; return 'scan started';
       case 'shadow-only': S.shadowUntil = Date.now() + 3600000; return 'sending paused for 1 h (shadow continues)';
       case 'flush-sync': { await sync.flush(Date.now() + 15000); return `${sync.pending()} row(s) still queued`; }
@@ -546,14 +574,26 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   if (watchdog) watchdog.start();
   while (!stop) {
     if (watchdog) watchdog.beat(false); S.spend = spend.today(); S.watchdog = watchdog ? watchdog.status() : { on: false };
-    S.feedStatus = feed ? feed.status() : null;
+    S.feedStatus = mergeFeeds(feed ? feed.status() : null, seq ? seq.status() : null);
+    if (seq) {
+      seq.latency = SF.latencyStats(S.feedLatency);
+      const silent = seq.status().silentSec;
+      if (seq.sockUp && silent !== null && silent > FEED_SILENT_SEC && !seqQuiet) { seqQuiet = true; log(`sequencer feed silent ${silent} s: the RPC poll carries the scans until it speaks again`); }
+      if (seq.sockUp && silent !== null && silent <= 5 && seqQuiet) { seqQuiet = false; log('sequencer feed is speaking again: it is the scan trigger'); }
+    }
     S.relay = relayOn ? { publisher: relayPub.status(), listener: relayIn ? relayIn.status() : null } : null;
     S.paused = LS.control.isPaused(DATA);
     const pauseChanged = pausedBefore !== null && S.paused !== pausedBefore; pausedBefore = S.paused;
     let refresh = pauseChanged;
     const poke = LS.control.takePoke(DATA);
-    if (!S.paused && (poke || Date.now() >= nextScan)) {
+    // a swap in one of your pools starts a full scan at once (at most one every CHRONOS_FEED_MIN_GAP_MS); the timer is
+    // only the watchdog: it fires when the feed has been quiet and nothing moved
+    const feedWanted = seqDriven && !S.consecutiveErrors && seqKicks > seqHandled && Date.now() >= nextFeedAt;
+    if (!S.paused && (feedWanted || poke || Date.now() >= nextScan)) {
       S.scanning = true; publish();
+      const why = feedWanted ? 'feed' : poke ? 'poke' : 'poll';
+      const kickedAt = seqKick, scanStart = Date.now();
+      if (feedWanted) seqHandled = seqKicks;
       let waitMs = null, pn = null, before = null;
       try {
         S.progress = { phase: 'start', done: 0, total: 0 };
@@ -606,6 +646,13 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         await act(res, deps);
         S.hot = new Set(res.hot || []); nextHot = Date.now() + HOT_MS;
         scans++; refresh = true;
+        // what the trigger actually buys: the gap between the swap being sequenced and the scan starting, and the scan
+        if (why === 'feed') {
+          const ms = Math.max(0, scanStart - kickedAt);
+          S.feedLatency = (S.feedLatency || []).concat({ at: Date.now(), ms, scanMs: res.tookMs, block: res.blockNumber }).slice(-240);
+          S.feedTriggered = (S.feedTriggered || 0) + 1;
+          log(`feed → scan ${ms} ms · sequencer block ${seqBlock || '?'} → scan block ${res.blockNumber} · scan ${res.tookMs} ms`);
+        }
       } catch (e) {
         if (e.poolWait) { S.scanning = false; S.progress = null; nextScan = Date.now() + waitMs; S.poolWaitMs = waitMs; continue; }
         if (e.allCooling || (e.error && e.error.allCooling)) { S.scanning = false; S.progress = null; const w = e.waitMs || (e.error && e.error.waitMs) || 1000; nextScan = Date.now() + w; S.poolWaitMs = w; log(`burst: every node is cooling down; next scan in ${Math.ceil(w / 1000)} s`); continue; }
@@ -624,8 +671,11 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         if (a.alert) await notifier.send({ id: 'scan-errors', title: 'Chronos: scans keep failing', text: `${S.consecutiveErrors} in a row: ${S.error}. Run: chronos assist`, level: 'error' });
       }
       // burst: the next scan starts as soon as this one ends (CHRONOS_BURST_GAP_MS, default 0); errors still back off
-      S.scanning = false; S.progress = null; nextScan = Date.now() + (S.consecutiveErrors ? S.interval * 1000 : bursting() ? Math.max(0, Number(envGet('CHRONOS_BURST_GAP_MS') || 0)) : tempo.interval(S.interval) * 1000); // tempo only while scans succeed
-    } else if (!S.paused && (bursting() || !((S.fastPausedUntil || 0) > Date.now())) && (S.hot.size || movedPools.size || (feed && S.st)) && (feed && feed.status().up ? blockKick : HOT_MS > 0 && Date.now() >= nextHot) && Date.now() < nextScan - 500) {
+      S.scanning = false; S.progress = null;
+      // on the feed the next full scan waits for the next swap; the timer below is the watchdog for a quiet market
+      nextFeedAt = Date.now() + FEED_MIN_GAP_MS;
+      nextScan = Date.now() + (S.consecutiveErrors ? S.interval * 1000 : seqDriven ? FEED_WATCHDOG_MS : bursting() ? Math.max(0, Number(envGet('CHRONOS_BURST_GAP_MS') || 0)) : tempo.interval(S.interval) * 1000); // tempo only while scans succeed
+    } else if (!S.paused && (bursting() || !((S.fastPausedUntil || 0) > Date.now())) && (S.hot.size || movedPools.size || ((feed || seq) && S.st)) && ((feed && feed.status().up) || (seq && seq.sockUp) ? blockKick : HOT_MS > 0 && Date.now() >= nextHot) && Date.now() < nextScan - 500) {
       // fast lane: the closest cycles plus every cycle through a pool that just moved, at the newest block
       // (on every new block when a websocket feed is up; otherwise every HOT_SCAN_MS)
       blockKick = false; nextHot = Date.now() + HOT_MS;
@@ -761,6 +811,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     await sleep(250);
   }
   if (feed) feed.stop();
+  if (seq) seq.stop();
   if (agents.wantRestart) { await sync.flush(Date.now() + 1e9); S.phase = 'restarting'; publish(); return finish(EXIT_RESTART); }
   S.phase = 'stopped'; publish(); log('stopped');
   await unpinStatus('stopped on request · start it again: chronos service start');

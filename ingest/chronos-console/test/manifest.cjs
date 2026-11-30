@@ -37,6 +37,7 @@ module.exports = { files: [
   'test/liquidations.test.cjs',
   'test/tune.test.cjs',
   'test/fan.test.cjs',
+  'test/seqfeed.test.cjs',
   'test/providers.test.cjs',
   'test/vpaudit.test.cjs',
   'test/vpbrain.test.cjs',

@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.25**.
+Version **2.9.26**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -209,6 +209,12 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `CHRONOS_RPC_TIMEOUT_MS` | Connection | burst mode: a node slower than this (ms) is skipped for the request and cools down (default 2500) | tested (live where the service allows) |
 | `CHRONOS_BURST_GAP_MS` | Connection | burst mode: pause between scans in ms (default 0: the next scan starts when one ends) | tested (live where the service allows) |
 | `CHRONOS_SEQUENCER_BROADCAST` | Connection | on (default): trades are also sent through Arbitrum's public endpoint, so they get out when your nodes are rate-limited; off to stop | tested (live where the service allows) |
+| `CHRONOS_SCAN_TRIGGER` | Connection | feed (default): Arbitrum's sequencer feed starts a full scan the moment a swap hits one of your pools; poll: the timer decides and the feed only drives the fast lane | tested (live where the service allows) |
+| `CHRONOS_SEQUENCER_FEED` | Connection | on (default): Arbitrum's free sequencer feed is the scan trigger and a block source (no key, no quota); off to stop using it | tested (live where the service allows) |
+| `CHRONOS_FEED_URL` | Connection | the sequencer feed url (default: Arbitrum One's official feed) | tested (live where the service allows) |
+| `CHRONOS_FEED_MIN_GAP_MS` | Connection | feed trigger: the shortest gap between two feed-started scans in ms (default 2000) | tested (live where the service allows) |
+| `CHRONOS_FEED_WATCHDOG_SEC` | Connection | feed trigger: a full scan runs anyway after this many quiet seconds (default 180) | tested (live where the service allows) |
+| `CHRONOS_FEED_SILENT_SEC` | Connection | feed trigger: after this many silent seconds the log says the RPC poll has taken over (default 30) | tested (live where the service allows) |
 | `CHRONOS_AGENT_MAX_TX_ETH` | Execution | the most worst-case gas (gas limit × max fee) the phone key agent signs for one trade (default 0.05 ETH; read at chronos executor unlock) | tested (live where the service allows) |
 | `PAYOUT_WALLET_ADDRESS` | Wallet addresses (public) | where profit is paid | tested (live where the service allows) |
 | `TAX_RESERVE_VAULT` | Wallet addresses (public) | Policy T1 tax reserve address | tested (live where the service allows) |
