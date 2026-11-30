@@ -8,6 +8,13 @@ Every release has an entry here before it can be packaged (`chronos docs --check
 Versions follow MAJOR.MINOR.PATCH: MAJOR for changes in how the engine finds or sends trades, MINOR for new
 capabilities, PATCH for fixes and reporting.
 
+## 2.9.39 — 2026-11-30T11:40Z
+`chronos registry-fix` now repairs a mislabelled venue too: it reads `factory()` from the pool, matches it against
+`venues.json`, and rewrites the exchange literal on that entry to the proven id — so a pool sitting in your registry
+as SushiSwapV3 while belonging to the UniV3 factory comes back as uniswap_v3 instead of staying red forever.
+Address substitution still happens first, the backup still precedes any write, and the re-audit still decides the
+exit code. Every line it prints is ISO-8601 stamped.
+
 ## 2.9.38 — 2026-11-30
 `chronos registry-fix`: repairs what `chronos audit` flags using addresses the chain supplies, copies `src/registry.ts` to a
 timestamped backup first, re-audits after writing, and exits non-zero unless the registry is genuinely clean. Dry run by

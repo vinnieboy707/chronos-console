@@ -18,12 +18,12 @@ const { fix } = require('./lib/registryfix.cjs');
 
   if (!apply) {
     if (!r.repaired && !r.remaining) return console.log('registry-fix: already clean, nothing to do');
-    console.log(`registry-fix (dry run): ${r.repaired} repairable, ${r.remaining} need a human`);
+    console.log(`[${new Date().toISOString()}] registry-fix (dry run): ${r.repaired} repairable, ${r.remaining} need a human`);
     if (typeof r.text === 'string' && r.text !== 'registry: already clean') console.log('--- corrected file ---\n' + r.text);
     return console.log('run:  chronos registry-fix --yes');
   }
   console.log(`backup written: ${file}.bak-…`);
-  console.log(`repaired ${r.repaired} · remaining ${r.remaining}`);
+  console.log(`[${new Date().toISOString()}] repaired ${r.repaired} · remaining ${r.remaining}`);
   if (!r.clean) {
     for (const b of r.stuck || []) console.log(`  still broken: ${b.claim.exchange} ${b.claim.pair} — ${b.problems[0]}`);
     console.log('FAIL: the registry is not clean'); process.exit(1);

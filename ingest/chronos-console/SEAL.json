@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-30T11:34:10.789Z",
+  "sealedAt": "2026-11-30T11:44:34.139Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "23f593423ea63b8569d7d538ff968f3580d7dd55e53fcf6b2862854fce6b47a9",
@@ -98,7 +98,7 @@
     "lib/realcheck.cjs": "1936c10e0fc957f807dd78f23d89d7f1037edaa386de31de1459d4d6c62fd26a",
     "lib/realized.cjs": "46f55860c7b3b028b03a6ea1b10026f30249c9c9f4eabbdc277c874dd1ef9273",
     "lib/record.cjs": "fe40c5353ea0709953ce7375c7e7efc34e1adeb201357290e5258f9ee619bd81",
-    "lib/registryfix.cjs": "98dd2ae7161927a0ad6f8a32ee23e057fe07bd2bf6a0c7e354f8be55778725f6",
+    "lib/registryfix.cjs": "4992b013ea1ec04c2ca1ae94e660642d4eb03f5648650002f2fe33ab146b63be",
     "lib/relay.cjs": "d8521d64f84bab81d61925f264c060e7e30daa1f89428e617f73c5aea886c5f6",
     "lib/releasegate.cjs": "07701edeb7490d3b6abd6124309993705414f04d097c073cf23eef2642824cb4",
     "lib/remedy.cjs": "0f3b798591b7534bedebfa081280b008319319087cf789a56c95ff4ff2a18e33",
@@ -133,9 +133,9 @@
     "lib/webhook.cjs": "352d17aa9d8f11e7803866beadd28de798039c43e8e34436396f3e62e39f3492",
     "measure.cjs": "e425b8509e6ed92903c47bef164b310a2ef2d84f488a0c24dc64cd00a635b2c1",
     "package-lock.json": "3f768b0de8fe23eee996c321cd5520eb3704dfc884128be1ded950e86e88133b",
-    "package.json": "e481730950dadb5178382da088724189f87fb831d00626cc8ddb1e745c37875f",
+    "package.json": "05365df2082de34fe499fe24247365c98d55a8ee5407f57e2e85ce5215e81f83",
     "registry_audit.cjs": "1f587cec07a5f7d0ff06d69866b8c430b4a08b054e7b23121223a0c74f831fbf",
-    "registry_fix.cjs": "2173f53752c5191cfdb0f6a7eae193bfab57a46efb022752a8cf1900372ec16c",
+    "registry_fix.cjs": "7c3f4608b30855649428cbe4b18d20a91469785d2b526954d70ec5984d21c493",
     "scan.cjs": "204e8242ab99db5fce8912a876cff3b9168576c109164b12ce94be9a8b9a7b79",
     "server/DEPLOYED.json": "9ffe2528bc4661225dffb307feda2f42d5b62cfb7e264429241eeb70318446b0",
     "server/functions/alerts/auth.ts": "355824be35cdb998e7d91d14abc12538ed441676a3fecb4d3f502e17b8f43f85",
