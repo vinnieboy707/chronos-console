@@ -505,3 +505,21 @@ nothing to add, just do not set them to off.
   scan. Exit 1 on the first disagreement; now green, and listed in `POLICIES.md` §7 as the first step of the loop.
 - Changed code re-sealed: `lib/catalog.cjs`, `lib/policies.cjs` → seal `2026-11-29T23:58:23.426Z`, 160 files + 7
   libraries, `verify` green. `release-check` **10/10** after the re-seal (including `tests` and `stable`).
+
+## Consolidation: one policy source 2026-11-30 (after `7ae0685a`)
+
+- **Merged, then deleted** four policy documents that restated the rules and had drifted: `tooling/org/POLICY-MATRIX.md`,
+  `ingest/chronos-console/docs/OPERATING-POLICIES.md`, `tooling/org/API-QUOTA-POLICY.md` and
+  `tooling/org/FEEDBACK-POLICY.md`. Their unique content now lives in the repo-root `POLICIES.md`: provider quota
+  budgets (§3.8), file I/O contracts, review routing and the instant error loop (§7.1–7.3), and the progress-audit
+  rule every prompt now follows (§7.4). The consolidation record and every retired claim's new home are in §11.
+- **One name, one file:** `tooling/chain-history/POLICIES.md` was a research report, not policy; renamed
+  `FINDINGS-2026-11-27.md` with a pointer at the top. Exactly one tracked file is now named `POLICIES.md`.
+- **`tooling/lib/policy-consistency.mjs` rewritten** to read that single file (it used to require both copies to
+  agree, which is exactly what let them drift). It keeps every earlier check and adds a consolidation guard: a
+  retired path returning, a second `POLICIES.md`, or `tooling/org/README.md` losing its pointer fails the gate.
+- Sections above that mention the retired files are history; `POLICIES.md` is the only policy source.
+- `CHRONOS_PLAYWRIGHT_LIBS` was already registered in `lib/envkeys.cjs` as `kind: 'test'` in `7ae0685a`; this
+  change-set re-proves it with `test/envkeys.test.cjs`.
+- Live Supabase row counts are still unreadable from this session: all three Supabase tools answer HTTP 403
+  (Management API scope missing). The owner's one-line query is in the wave record.

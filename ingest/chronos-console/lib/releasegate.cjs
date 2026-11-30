@@ -73,7 +73,16 @@ const STEPS = [
     return { ok: true, detail: 'complete (the test ran and passed)' };
   }],
   ['planted-bugs', 'every planted bug targets real code', () => { const r = run(process.execPath, ['test/mutate.cjs', ROOT], { env: { ...process.env, MUTANT_CHECK: '1' } }); const miss = (r.stdout + r.stderr).split('\n').filter((l) => /MISSING|not found/i.test(l)); return r.status === 0 && !miss.length ? { ok: true, detail: 'all anchors present' } : { ok: false, detail: miss.slice(0, 3).join(' · ') || 'see test/mutate.cjs', fix: 'repoint each planted bug at the code it guards' }; }],
-  ['tests', 'the full suite passes', () => { const r = run(process.execPath, ['bin/chronos.cjs', 'test']); const m = (r.stdout + r.stderr).match(/# pass (\d+)[\s\S]*# fail (\d+)/); return r.status === 0 ? { ok: true, detail: m ? `${m[1]} passed` : 'passed' } : { ok: false, detail: m ? `${m[2]} failing` : 'failed', fix: 'chronos test, then fix each failure' }; }],
+  ['tests', 'the full suite passes', () => {
+    // the suite's own output is kept when it fails: a bare "failed" here used to be undiagnosable after the fact
+    const r = run(process.execPath, ['bin/chronos.cjs', 'test']);
+    const out = (r.stdout || '') + (r.stderr || '');
+    const m = out.match(/ℹ pass (\d+)[\s\S]*?ℹ fail (\d+)/) || out.match(/# pass (\d+)[\s\S]*# fail (\d+)/);
+    if (r.status === 0) return { ok: true, detail: m ? `${m[1]} passed` : 'passed' };
+    const kept = require('./logs.cjs').logPath(path.join(ROOT, 'data'), 'release-tests');
+    try { fs.writeFileSync(kept, out); } catch (_) { /* data/ missing: the detail still names where the output belongs */ }
+    return { ok: false, detail: m ? `${m[2]} failing (full output: ${kept})` : `failed (full output: ${kept})`, fix: 'chronos test, then fix each failure' };
+  }],
   ['stable', 'no file changed while the gate ran', () => {
     const drifted = snapFiles().filter(([f, h]) => fileHash(f) !== h).map(([f]) => f);
     return drifted.length ? { ok: false, detail: `changed mid-run: ${drifted.slice(0, 4).join(', ')}${drifted.length > 4 ? ` (+${drifted.length - 4} more)` : ''}`, fix: 're-run the gate without editing files at the same time' } : { ok: true, detail: 'tree identical before and after' };

@@ -28,7 +28,7 @@ node tooling/lib/check-env.mjs                       # env readiness, names only
 node tooling/lib/competitor-intel.mjs                # ranked competitor gaps
 ```
 
-The integrated policy × parameter matrix lives in `POLICY-MATRIX.md` (every rule, its knob, its enforcer, its proof). Standing rule: more than one action in a task → honeycomb first (`dispatch-all`); single-action work goes direct.
+Every rule, knob, enforcer and proof lives in one file: [`POLICIES.md`](../../POLICIES.md) at the repo root. The policy matrix, the provider quota budgets and the file/review contract were merged into it on 2026-11-30 so there is no second copy to drift; `tooling/lib/policy-consistency.mjs` checks it against the code and fails if a retired policy file returns. Standing rule: more than one action in a task → honeycomb first (`dispatch-all`); single-action work goes direct.
 
 `dispatch` writes a self-contained brief to `tooling/org/queue/` — mandate, KPI, hard limits, the
 role's skill file, and the task. That brief is what gets handed to the role (or to a model); the

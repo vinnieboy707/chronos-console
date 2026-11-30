@@ -17,6 +17,7 @@ const FILES = [
   { id: 'errors', name: 'errors.log', where: '', what: 'every problem the dashboard saw, and when it cleared' },
   { id: 'notifications', name: 'notifications.log', where: '', what: 'each notification: phone, webhook, email, or why not' },
   { id: 'update', name: 'update.log', where: '', what: 'the installer run by a self-update' },
+  { id: 'release-tests', name: 'release-tests.log', where: '', what: 'the full suite output the release gate kept when its tests step failed' },
   { id: 'key-agent', name: 'agent.log', where: 'keystore', what: 'every signature the key agent made (hash only, no key)' },
   { id: 'drive', name: 'rclone.log', where: null, what: 'the Drive pull for the documentation archive' },
 ];

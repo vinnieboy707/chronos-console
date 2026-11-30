@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-30T01:04:37.478Z",
+  "sealedAt": "2026-11-30T03:46:59.065Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "9347c84006d6f66cf7e6d7a256be217549831c5049ff1085dd9c75a1bc13dc31",
@@ -73,7 +73,7 @@
     "lib/live.cjs": "a9bc5dcc6e4b8d526a0a43d783ee7154c1471dc32b53ee273c510ba81f7453f1",
     "lib/livestate.cjs": "1d827e091d3058c4e78bde8d5640b2415950703d69d18f38e718c66acd9e1c40",
     "lib/llm.cjs": "fb450c73ca9c91b5e68e9539f847ce16a4030965d8ec0c4e2c7016b0cedd567b",
-    "lib/logs.cjs": "dbfe89693685001c86c99bfa267c33d9738737684434932f81a3b4a78118f648",
+    "lib/logs.cjs": "d1e0bd5c70c340c7f19c1c61782c62dc7a91ad638d42163aafebee3fd331bb20",
     "lib/milestones.cjs": "063c7e2d065e8655fc03809ff6aae49f573219d2dda7e258446028253ac57471",
     "lib/mind.cjs": "fb890b31c64bce5ebefa516adf2cb691e54ebf7788dcaaa59ef6e751b9a74f22",
     "lib/mirror.cjs": "b8b4d5a2538bce1f18765f9a97429abbb0d00bc63af9eac9c77514b27b8fb09f",
@@ -91,7 +91,7 @@
     "lib/realized.cjs": "2a1f8f3d40c0a8e4f594875afe21bca90109461cfd66b9be0029399612198a8c",
     "lib/record.cjs": "f3978dd38db8308d6a2c35469fe573a4e63d54cfa6cfb5dfa0cc4f4423c737f8",
     "lib/relay.cjs": "78f6fa2dec2444d528bb54504a24fa916cc3942921e900931588b1097dae1936",
-    "lib/releasegate.cjs": "fac1af64701a38fb9a6098bd4d317c2f4a2c6d8030d424539b50f7386a31bba0",
+    "lib/releasegate.cjs": "5d5b4c531fb0ea079c06bb735b55768ff3bcbe4428b0f33020d45a898ed373a2",
     "lib/remedy.cjs": "0f3b798591b7534bedebfa081280b008319319087cf789a56c95ff4ff2a18e33",
     "lib/research.cjs": "51762207e5c0a84ebaf4295e124c1e1ab57d8bd168a0737e3b9c5ad3f33794b8",
     "lib/resolver.cjs": "14058c7d9dbde297fb0db2786190efae0767f4187114ee959a86ae1b217c75ea",
@@ -195,7 +195,6 @@
     "docs/COMMANDS.md",
     "docs/COMPANY.md",
     "docs/CONFIGURATION.md",
-    "docs/OPERATING-POLICIES.md",
     "docs/OPERATIONS.md",
     "docs/PROVIDERS.md",
     "docs/README.md",

@@ -1,12 +1,14 @@
 # POLICIES.md — Chronos 2.9.21: every rule, its knob, its enforcer, its proof
 
 **Authority:** the owner. **Enforcer of record:** this file plus the code it names.
-**Precedence:** this file > `tooling/org/POLICY-MATRIX.md` (same rules, longer prose) > role briefs > convenience.
+**Precedence:** this file > role briefs > convenience. It is the only policy document: the policy matrix, the
+provider quota budgets and the file/review contract were merged in on 2026-11-30 (§11), so there is one place to
+read and one place the checker reads.
 A claim without command output is not a fact. A rule with no enforcer is a wish; both are refused here.
 
 **Guidance sources merged into this file (2026-11-29):** the owner's Google Docs — *Chronos Daily Reports*
 (2026-11-28), *Chronos OS Ultimate Exhaustive Whitepaper V2*, *Chronos OS v12.0 Upgrades & Expansions Ledger* —
-plus the repo's `tooling/org/POLICY-MATRIX.md`, `lib/policies.cjs`, `lib/config.cjs`, `lib/execpolicy.cjs`,
+plus the repo's `lib/policies.cjs`, `lib/config.cjs`, `lib/execpolicy.cjs`,
 `server/functions/*`, and the honeycomb wave briefed at `tooling/org/queue/2026-11-29T23-26-10-567Z-*.md`.
 
 > Note on the Google docs: the Whitepaper and v12.0 Ledger describe an *earlier, different* product (Python/PM2,
@@ -48,12 +50,12 @@ plus the repo's `tooling/org/POLICY-MATRIX.md`, `lib/policies.cjs`, `lib/config.
 | F1–F5 | Foresight: 10 steps, truth-first, easiest path, pre-resolve, fastest-safe | `CHRONOS_FORESIGHT_STEPS`, `CHRONOS_TRUTH_STRICT`, `CHRONOS_EASE_ONE_CMD`, `CHRONOS_PREFLIGHT` | `lib/foresight.cjs` | `chronos doctor` F-rows |
 | F6 | Connection sweep: one live read-only probe per connection, names only | — | `lib/foresight.cjs` `probeConnections()` | `chronos connections` |
 | F7 | Delegation: a multi-action ask routes to the honeycomb, one cell per mandate | — | `tooling/org/org.json` rule 5, `org.mjs dispatch-all` | briefs in `tooling/org/queue/` |
-| RATE | Compress + batch + offset every provider; a 429 cools that host only | `CHRONOS_API_*` | `lib/apipace.cjs`, `lib/batch.cjs`, `lib/nodepool.cjs` | `test/apipace.test.cjs` |
+| RATE | Compress + batch + offset every provider; a 429 cools that host only; a node whose plan may bill per request stays out of burst mode unless `CHRONOS_BURST_NODES=all` | `CHRONOS_API_*` | `lib/apipace.cjs`, `lib/batch.cjs`, `lib/nodepool.cjs`, `lib/fan.cjs` | `test/apipace.test.cjs` |
 | PROV | Venue/contract provenance: on-chain factory check; quote-only venues are never approved | `venues.json`, `v2Fees` | `lib/chain.cjs`, `ChronosFlashArbV2.sol` | `chronos scan` venue report |
 | BENCH | A pool with a price but no depth is benched for 6 h and never quoted while benched | `DEPTH_MIN_FILL`, `DEPTH_BENCH_HOURS`, `DEAD_LOSS_PCT` | `lib/scan.cjs` | `test/cycles.test.cjs` (screen + probe + restart) |
 | TEST | Every test can fail; the mutation harness exits non-zero on a survivor | 281 planted bugs | `test/mutate.cjs`, `test/strict.test.cjs`, `test/manifest.cjs` | `node test/mutate.cjs "$PWD"` |
 | BROWSER | The MetaMask signing tests run in a real Chromium when one can start, through one loader (`test/browser.cjs`); when Playwright or the browser is missing or cannot start, they skip with the exact fix in the reason — never silently pass, never red the suite | Playwright 1.65.1 (dev) · `npx playwright install --with-deps chromium` (or `--only-shell`) · `CHRONOS_PLAYWRIGHT_LIBS` for rootless libs | `test/browser.cjs`, `test/walletbridge.test.cjs`, `docs/TESTING.md` | `chronos test` (with the browser installed); `node --test test/walletbridge.test.cjs` |
-| LOG | Every log the console writes is read: `lib/logs.cjs` lists all of them, `chronos logs` prints each with its file, redacts secrets, and exits 1 when a tail holds an error; `chronos ask` reads the same list (no write-only log may exist) | 8 logs · 40-line tail (100 for the analyst) | `lib/logs.cjs`, `bin/chronos.cjs`, `test/logs.test.cjs` | `node --test test/logs.test.cjs`; `chronos logs` |
+| LOG | Every log the console writes is read: `lib/logs.cjs` lists all of them, `chronos logs` prints each with its file, redacts secrets, and exits 1 when a tail holds an error; `chronos ask` reads the same list (no write-only log may exist) | 9 logs · 40-line tail (100 for the analyst) | `lib/logs.cjs`, `bin/chronos.cjs`, `test/logs.test.cjs` | `node --test test/logs.test.cjs`; `chronos logs` |
 | WAIT | Every test wait settles locally: a bridge step, a process exit or a UI quit is wrapped in `bounded(<expr>, ms, what)` — the awaited expression itself, never a bound elsewhere on the line — with a named bound ≤ 20 s; no test may wait 5 minutes or rely on the 15-minute bridge timer or the 10-minute per-test timeout | bridge/narrator 5000 ms · engine stop 15000 ms | `test/bounded.cjs`, `test/waits.test.cjs`, `test/manifest.cjs` | `node --test test/waits.test.cjs`; release gate `tests` step |
 | API | Every served function is called, every called function is served; no orphan endpoint | 6 functions | `server/functions/*`, `lib/hookurl.cjs` | API audit (§5) |
 | ENV | Every env name the code reads is documented and reachable; secrets never in argv | 51 names | `lib/config.cjs`, `lib/catalog.cjs` | `node tooling/lib/check-env.mjs` |
@@ -106,6 +108,17 @@ suppression 60 s (last 500 keys) · abort at 8 s · payload passed through `reda
 secret) when the URL is this project's own function. **Gap (documented, not silently accepted):** inbound handlers are
 **reporting-only** (they write `reports` rows). There is no durable event-id idempotency, so a replayed delivery can
 duplicate a report row. Keep these endpoints non-financial until an event-id unique index lands.
+
+### 3.8 Provider quota budgets (researched 2026-11-27; enforced client-side by `lib/apipace.cjs`, `lib/fan.cjs`)
+| Provider | Free allowance | Cost per call | Gap and rule |
+|---|---|---|---|
+| Alchemy (Arbitrum reads, preferred) | 300 CU/s, ~3,000 CU per 10 s window, 30M base CUs | `eth_call` 26 CU (~11/s), `eth_getLogs` 60 CU (~5/s), transfers 120 CU (~2/s) | 250 ms; keep batches small (a 1,000-call batch blows the window); 429 → 1–1.25 s jittered backoff, not Retry-After alone |
+| Etherscan V2 (verification and usage checks — never bulk Arbitrum reads) | 3 calls/s, 100K/day across keys | 1 call | 350 ms; Arbitrum free reads come from a chain-wide shared pool that can run dry; responses cap at 1,000 records, so narrow the range and paginate |
+| Blockscout (free mirror) | ~5 req/s | 1 call | 220 ms; keyless fallback when the Etherscan pool is dry |
+| Supabase (engine backend) | API unlimited; PostgREST 1,000 rows/response; Edge Functions 500K/mo, 150 s wall, 2 s CPU, 256 MB; Realtime 2M msgs/mo, 200 connections, 100 msgs/s, 256 KB | 1 request | 120 ms; batch rows and flush together |
+| OpenRouter | plan-dependent | 1 completion | 1 s, advisory |
+
+Rules: one chain-read path per question (Alchemy → Blockscout → Etherscan last); dedupe identical GETs (pacer `compress`); batch rows and stagger hosts (`offset`); a 429 cools the whole host for every caller; no polling loops — rescan per block on signal, cron only for watchdog and retention.
 
 ---
 
@@ -171,7 +184,7 @@ owner's shell and must be deleted and rotated if they ever left the keystore.
 ## 7. The 100% enforcement loop (how "always" is made mechanical)
 
 ```
-write  →  node tooling/lib/policy-consistency.mjs              # this file, POLICY-MATRIX and the code agree
+write         →  node tooling/lib/policy-consistency.mjs              # this file and the code agree
        →  node bin/chronos.cjs test            # one run list: test/manifest.cjs (every file on disk)
        →  node test/mutate.cjs "$PWD"          # all 281 planted bugs; exits 1 on ANY survivor or missing anchor
        →  node tooling/lib/test-validity.mjs ingest/chronos-console   # every test has a real assertion
@@ -188,12 +201,47 @@ Rules that make the loop real:
   (which made a failing nested `node --test` exit 0), and exits non-zero on a survivor or a missing anchor.
 - **Four files are meta-tests** (`wiring`, `releasegate`, `session`, `envkeys`) and cannot be killed by a source
   mutation; they are accepted only because each has been observed failing for a real defect.
-- **Documents cannot drift from code.** `tooling/lib/policy-consistency.mjs` compares both policy files against
+- **Documents cannot drift from code.** `tooling/lib/policy-consistency.mjs` reads this file (the only policy
+  document) and compares it against
   `execpolicy.cjs`, `config.cjs`, `apipace.cjs`, `envkeys.cjs`, `foresight.cjs`, `spend.cjs`, `policies.cjs` and
   `realized.cjs` in both directions (documented-but-unread and read-but-undocumented both fail), checks the version
-  headings and refuses any tracked file holding a git conflict marker. It exits 1 on the first disagreement.
+  headings, refuses any tracked file holding a git conflict marker, and fails if a retired policy document returns
+  or a second `POLICIES.md` appears (§11). It exits 1 on the first disagreement.
 - **Honeycomb first** for any task with more than one action; single-file work goes direct.
 - **A version ships only with a profit-path note** (a version number with no measured profit path is not a release).
+
+### 7.1 File contracts (merged from the feedback policy)
+
+Every file created or edited carries a header stating **INPUT** (what it reads: files, env names only, chain data,
+commands), **OUTPUT** (what it writes or emits: files, reports, alerts, transactions), **OWNER** (one role cell:
+scout, router, auditor, hunter, ops, risk, stealth) and **REVIEWER** (a different cell). Venue and config files record
+their verification proof inline (`venues.json` `source`). A file without a contract is unfinished.
+
+### 7.2 Review routing (every output, no exceptions)
+
+| Output | Owner | Reviewer | Review means |
+|---|---|---|---|
+| Scan/quote/indicator numbers | scout | auditor | re-run the command, compare figures |
+| Route/venue wiring, code edits | router/ops | auditor + risk | tests green, `verify` clean, limits respected |
+| Profit/risk claims | hunter | risk | receipts or it did not happen |
+| Docs, reports, handoffs | any | auditor | `docs --check` clean, no secrets in text |
+| Transactions (deploy, allowlist, payout) | ops | risk + owner YES | simulation first, caps checked, explicit approval |
+
+A reviewer that cannot verify blocks the change: the output goes back to OWNER with the failing command output
+attached. No silent fixes, no skipped checks.
+
+### 7.3 Instant error loop
+
+An error is pasted with the exact command and full output, never paraphrased. Fix the cause (wrong address, ABI or
+param first, code second, config last). Re-run the same command — only its green counts as resolved. If sealed code
+moved: unlock → fix → `chronos test` → `docs --check` → `seal --yes` → `verify` → commit, one cycle per change-set.
+
+### 7.4 Progress audit after every prompt
+
+Every prompt that changes the tree ends with a wave record in `tooling/org/waves/` stating, in order: what changed
+(files, one line each), which capability that unlocked (a command that did not work before), what was discovered
+(a measured fact, with the command that produced it), and the completeness delta (tests, policy rows, gates).
+No record, no done.
 
 ---
 
@@ -239,3 +287,23 @@ and "Environment variables"; Svix webhook-security checklist.
 4. Delete the three `*_WALLET_PRIVATE_KEY` Secrets; rotate those wallets if the keys ever left the keystore.
 5. Nothing is pushed. `shared-chronos-2.9.21` is a local fast-forward; a GitHub merge needs the owner's YES and the
    exact target branch.
+
+---
+
+## 11. Consolidation record — one source of truth (2026-11-30)
+
+Four documents restated these rules and drifted from them. Their unique content was merged here and the files were
+deleted:
+
+| Retired file | What was unique in it | Where it lives now |
+|---|---|---|
+| `tooling/org/POLICY-MATRIX.md` | honeycomb standing rule, parameter tables, cell reports | §2 (F7, parameters §3.1–3.7), §7 and the wave records |
+| `ingest/chronos-console/docs/OPERATING-POLICIES.md` | enforcer mechanics (node stagger, burst exclusions, contract revert) | §2 RATE, §3.5, §7.1–7.3, §8 |
+| `tooling/org/API-QUOTA-POLICY.md` | provider quota numbers and the one-path rule | §3.8 |
+| `tooling/org/FEEDBACK-POLICY.md` | file I/O contract, review routing, error loop | §7.1–7.3 |
+
+`tooling/chain-history/POLICIES.md` was never a policy: it is the 2026-11-27 old-block research record, renamed
+`tooling/chain-history/FINDINGS-2026-11-27.md`. `tooling/lib/policy-consistency.mjs` now reads **this file only** and
+fails if a retired path returns, if a second `POLICIES.md` is tracked, or if `tooling/org/README.md` stops pointing
+here. No rule was dropped in the merge; every retired claim is either enforced in code and cited above or was a stale
+report, and stale reports are history, not policy.
