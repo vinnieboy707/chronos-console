@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.45**.
+Version **2.9.46**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -40,6 +40,7 @@ first and wait for you to type YES.
 | `chronos executor` | save the HSM executor your cloud engine offered (address + KMS key name; nothing to copy) |
 | `chronos liquidations [days] [--arbitrum|--base]` | read-only: every Aave liquidation on Arbitrum and Base, what winners kept, the auction's share, build or not (Etherscan key) |
 | `chronos narrate` | the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start |
+| `chronos bundle-functions` | one deployable file per edge function, auth.ts inlined (--out DIR) |
 | `chronos update` | get the newest private release for this device, install it, deploy, open the dashboard |
 | `chronos build` | pack the release archive from the sealed code (+ POLICIES.md) and prove it installs |
 | `chronos publish [F]` | publish a release (newest chronos-console*.tgz in Downloads) to your approved devices |

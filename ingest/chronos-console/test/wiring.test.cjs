@@ -9,7 +9,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const ls = (d, re) => fs.readdirSync(path.join(ROOT, d)).filter((f) => re.test(f)).map((f) => `${d}/${f}`);
-const ALIASES = { '--version': 'version', console: 'the dashboard', ui: 'the dashboard', dash: 'the dashboard', 'help-me': 'assist', daemon: 'the engine itself (run by chronos service)', 'sync-key': 'retired: says what replaced it', '-h': 'help', '--help': 'help', providers: 'nodes', conns: 'connections' };
+const ALIASES = { '--version': 'version', bundles: 'bundle-functions', console: 'the dashboard', ui: 'the dashboard', dash: 'the dashboard', 'help-me': 'assist', daemon: 'the engine itself (run by chronos service)', 'sync-key': 'retired: says what replaced it', '-h': 'help', '--help': 'help', providers: 'nodes', conns: 'connections' };
 
 test('every module is used by another file (input) and exports something (output)', () => {
   const mods = [...ls('lib', /\.cjs$/), ...ls('tui', /\.cjs$/)];

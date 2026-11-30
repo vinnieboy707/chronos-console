@@ -8,6 +8,13 @@ Every release has an entry here before it can be packaged (`chronos docs --check
 Versions follow MAJOR.MINOR.PATCH: MAJOR for changes in how the engine finds or sends trades, MINOR for new
 capabilities, PATCH for fixes and reporting.
 
+## 2.9.46 — 2026-11-30T13:40Z
+`chronos bundle-functions` turns each edge function into one deployable file with its `auth.ts` inlined, hashes it, and
+refuses if any relative import is left — the step whose absence made it tempting to retype signing code by hand. It
+also lets `CHRONOS_RELEASE_BASE` be set with `chronos set` (the key existed only as an environment variable, which is
+why that command answered "unknown key"). A test asserts the `release` bundle is byte-identical to what is deployed,
+so a drifting function fails the suite instead of the phone.
+
 ## 2.9.45 — 2026-11-30T13:10Z
 `chronos update` now prints the release base it is about to use and refuses to run unless that base is the canonical
 release project, so a stale `SUPABASE_URL` can no longer turn "the wrong project has no newer release" into the
