@@ -548,3 +548,16 @@ nothing to add, just do not set them to off.
 - **48 Laws ingested:** `docs/reference/POWER-48.md`, indexed by `lib/knowledge.cjs` (`Archive.search` returns it), so
   `chronos ask` answers from it; read for defence, with the laws that would require deception marked as not used.
   `POLICIES.md` outranks the file.
+
+## Provable invariants 2026-11-30 (after `9d75f776`)
+
+- **The contract floor is a test now.** `test/v2engine.test.cjs` reads `contract/ChronosFlashArbV2.sol` and asserts
+  `startBal + fee + minProfit`, the `Unprofitable` revert, the pool-only loan callback, the active-pool-only swap
+  callback and the CL factory `v2FeeBps[f] != 0` rule. No contract code changed; the guard already held.
+- **The laws are countable and bound.** `test/strict.test.cjs` asserts `POWER-48.md` carries laws 1..48 once each in
+  order, `POLICIES.md` §12 binds the same 1..48 once each, and every binding names a real policy row or is `refused`
+  (laws 21/27/39 are refused on honesty grounds).
+- **The gate reads code too:** `policy-consistency.mjs` §15 fails if the floor, the revert, the callback guard,
+  `getAddress()` in the catalog, the fee-0 upper bound in `chain.cjs`, or the 48-law/§12 ordering disappears.
+- Suite **384 passed, 0 failed**; `release-check` **10/10**; seal unchanged at `2026-11-30T04:19:16.426Z` (tests and
+  docs are not sealed files, and no sealed file changed); docs counts regenerated.

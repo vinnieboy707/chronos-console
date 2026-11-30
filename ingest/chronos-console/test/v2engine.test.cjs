@@ -14,6 +14,19 @@ const CI = require('../lib/contractinfo.cjs');
 const SH = require('../lib/shadow.cjs');
 
 const art = (dir, n) => JSON.parse(fs.readFileSync(path.join(__dirname, ...dir, n + '.json'), 'utf8'));
+test('the contract source itself enforces the profit floor and the callback rule', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'contract', 'ChronosFlashArbV2.sol'), 'utf8');
+  // the exact floor the console simulates against: end balance >= start + fee + minProfit
+  assert.match(src, /uint256 required = startBal \+ fee \+ minProfit;/, 'the source must compute start + fee + minProfit');
+  assert.match(src, /if \(endBal < required\) revert Unprofitable\(endBal, required\);/, 'the source must revert below that floor');
+  assert.match(src, /error Unprofitable\(uint256 endBalance, uint256 required\);/, 'the revert carries both numbers');
+  // callbacks are accepted only from the pool being swapped, and the swap callback only from the active pool
+  assert.match(src, /msg\.sender != address\(POOL\)/, 'the loan callback is pool-only');
+  assert.match(src, /msg\.sender != _activePool/, 'the swap callback is active-pool-only');
+  // a factory must be allowlisted, and a CL factory must be at fee 0 (the upper bound the scanner prices)
+  assert.match(src, /if \(!allowedFactories\[f\] \|\| v2FeeBps\[f\] != 0\) revert PoolNotAllowed\(\);/, 'CL pools: allowlisted and fee 0');
+});
+
 const CFG = { MIN_NET_PROFIT_USD: 0.01, MAX_SLIPPAGE_BPS: 50, MIN_PROFIT_CAPTURE_BPS: 5000, DEADLINE_SECONDS: 120 };
 const M = (n) => BigInt(n) * 10n ** 6n, W = (n) => BigInt(n) * 10n ** 18n;
 

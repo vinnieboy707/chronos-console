@@ -141,3 +141,20 @@ test('one address pattern: every 0x-address check comes from lib/addr.cjs', () =
   assert.ok(!A.isAddress('0x' + 'ab'.repeat(19)) && !A.isAddress('') && !A.isAddress(null));
   assert.ok(A.ADDR_OR_OFF.test('off') && A.ADDR_OR_OFF.test(lower) && !A.ADDR_OR_OFF.test('0x12'));
 });
+
+test('the power laws are ingested whole: 48 numbered laws, each bound to a rule or refused', () => {
+  const fs = require('fs'); const path = require('path');
+  const root = path.join(__dirname, '..');
+  const laws = fs.readFileSync(path.join(root, 'docs', 'reference', 'POWER-48.md'), 'utf8');
+  const nums = [...laws.matchAll(/^\|\s*(\d{1,2})\s*\|/gm)].map((m) => Number(m[1]));
+  assert.deepStrictEqual(nums, Array.from({ length: 48 }, (_, i) => i + 1), 'POWER-48 must carry laws 1..48, once each, in order');
+  const pol = fs.readFileSync(path.join(root, '..', '..', 'POLICIES.md'), 'utf8');
+  const at = pol.indexOf('## 12. The 48 laws');
+  assert.ok(at > 0, 'POLICIES.md has the §12 binding table');
+  const bound = [...pol.slice(at).matchAll(/^\|\s*(\d{1,2})\s*\|/gm)].map((m) => Number(m[1]));
+  assert.deepStrictEqual(bound, Array.from({ length: 48 }, (_, i) => i + 1), 'POLICIES §12 binds every law 1..48, once each');
+  // a binding names a real policy row or is an explicit refusal
+  const rows = [...pol.slice(at).matchAll(/^\|\s*(\d{1,2})\s*\|\s*([^|]+?)\s*\|/gm)];
+  const BINDS = /\b(N[1-8]|G1|T1|INT|S0|GAS|PROFIT|SLIP|DD|LIVE|F1|F6|F7|RATE|PROV|BENCH|TEST|BROWSER|LOG|WAIT|API|ENV|HOOK)\b|refused/;
+  for (const [, n, target] of rows) assert.match(target, BINDS, `law ${n} must name a policy row or be refused`);
+});

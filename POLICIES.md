@@ -71,8 +71,9 @@ plus the repo's `lib/policies.cjs`, `lib/config.cjs`, `lib/execpolicy.cjs`,
   for the pair (fee, tick spacing, coin indexes).
 - Callbacks are accepted only from the pool being swapped, for at most the amount in.
 - Dynamic-fee pools are priced at fee 0 as an upper bound (it never prunes a real route); a pool with no depth is
-  dropped by discovery, never by hand-editing a venue; every address entering config passes EIP-55 (`getAddress()`);
-  a new venue kind gets a new quoter branch and its own test — no ABI reuse across families.
+  dropped by discovery, never by hand-editing a venue; every address entering config is validated and normalised with
+  `getAddress()` (`lib/catalog.cjs` at `chronos set`, `lib/deploy.cjs` for factory calls); a new venue kind gets a new
+  quoter branch and its own test — no ABI reuse across families.
 
 ---
 
@@ -361,3 +362,62 @@ Usage, pooler, Vault storage) and the change-set batching rules. All are restore
 and `tooling/lib/policy-consistency.mjs` now asserts each one by phrase so a later edit cannot drop it silently.
 Stale cell reports from the retired matrix are history, not policy; every other retired claim is enforced in code and
 cited above.
+
+---
+
+## 12. The 48 laws, bound to rules and parameters
+
+`docs/reference/POWER-48.md` is the text (laws 1–48, indexed by `lib/knowledge.cjs`). This table is the binding: every
+law either governs a named policy row and knob, or is **refused** with the reason. A law never outranks a policy, and
+the laws that would need deception are refused rather than softened.
+
+| Law | Bound to | Rule / knob |
+|---|---|---|
+| 1 | N8 | owner-only signatures; `chronos watch-allow` names the call |
+| 2 | PROV, F6 | `venues.json` source; `chronos connections` |
+| 3 | N1, LOG | edge stays out of logs and webhooks; redaction on the way out |
+| 4 | N4 | names only; `chronos logs` redacts every line |
+| 5 | TEST, INT | mutation harness; `SEAL.json` |
+| 6 | PROFIT | `MIN_NET_PROFIT_USD`, `SCAN_TOPK` |
+| 7 | PROV, RATE | Multicall3 batching; every source recorded |
+| 8 | G1, LIVE | `CHRONOS_MODE=shadow` is the arena before any send |
+| 9 | TEST | `node test/mutate.cjs` (281 mutants) |
+| 10 | BENCH | `DEPTH_BENCH_HOURS`, `DEAD_LOSS_PCT` |
+| 11 | PROFIT | `FLOOR_GAS_MULT`, `MIN_NET_PROFIT_USD` |
+| 12 | DD, §10 | `MAX_DAILY_DRAWDOWN_USD`; gaps published, not smoothed |
+| 13 | N8, F1 | owner actions carry the exact call and its payoff |
+| 14 | F1 | `CHRONOS_FORESIGHT_STEPS` 10 |
+| 15 | TEST | a guard test for every fixed defect |
+| 16 | WAIT | bounded waits; no forced scan |
+| 17 | RATE | node and venue rotation; the risk caps never move |
+| 18 | F7 | `dispatch-all`; wave records |
+| 19 | F6, PROV | per-connection kind; per-venue provenance |
+| 20 | RATE, LIVE | multi-node, multi-lender, no single dependency |
+| 21 | refused | making the owner feel small would break the honesty rule |
+| 22 | DD | a drawdown breach returns to shadow for the day |
+| 23 | PROFIT, SLIP | one strategy; `SCREEN_SIZE_USD`, `MAX_SLIPPAGE_BPS` |
+| 24 | N8, §7.2 | review routing respects the owner's constraints |
+| 25 | INT | versioned milestones behind `SEAL.json` |
+| 26 | N7, CUST | treasury manual; the console never holds funds |
+| 27 | refused | manufactured belief is not a metric |
+| 28 | TEST, BROWSER | release gate; real-browser signing tests |
+| 29 | F1 | ten steps; `DEADLINE_SECONDS` |
+| 30 | ENV, §7.4 | one command; the proof stays in the wave record |
+| 31 | N8, §7.2 | vetted options with trade-offs; the owner chooses |
+| 32 | PROFIT | roadmap tied to measured milestones |
+| 33 | F1, GAS | find the bottleneck; `GAS_CEILING_GWEI` |
+| 34 | INT, LOG | sealed code; every log read |
+| 35 | WAIT, DEADLINE_SECONDS | wait for the block; `DEADLINE_SECONDS` |
+| 36 | BENCH | quote-only venues stay unapproved |
+| 37 | LOG, §7.4 | dashboard, report, receipts |
+| 38 | S0, N4 | venue rules and the law outrank cleverness |
+| 39 | refused | provoking people; the engine stays deterministic |
+| 40 | N1 | no unaudited yield, no free RPC that bills invisibly |
+| 41 | INT, PROV | own contract and architecture |
+| 42 | PROV | the factory allowlist is the root dependency |
+| 43 | F1, §7.2 | reports explain the rejection, not just the verdict |
+| 44 | TEST | reproduce the failure before fixing it |
+| 45 | TEST, §7.5 | one change-set per unlock-test-seal cycle |
+| 46 | N1, §10 | the gap list ships with the release |
+| 47 | DD, PROFIT | stop at verified profit; no overreach |
+| 48 | INT, §7.5 | small modules, one source of truth |

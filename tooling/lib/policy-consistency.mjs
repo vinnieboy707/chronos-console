@@ -204,6 +204,25 @@ const CLAIMS = [
 ];
 for (const [name, re] of CLAIMS) if (!re.test(pol)) fail(`POLICIES.md: the merged invariant "${name}" is missing`);
 
+// ---- 15. the restored invariants are provable from code, not only from this file ----
+const sol = read(path.join(PKG, 'contract', 'ChronosFlashArbV2.sol'));
+if (!/uint256 required = startBal \+ fee \+ minProfit;/.test(sol)) fail('ChronosFlashArbV2.sol: the endBalance floor (start + fee + minProfit) is gone');
+if (!/if \(endBal < required\) revert Unprofitable\(endBal, required\);/.test(sol)) fail('ChronosFlashArbV2.sol: no revert below the floor');
+if (!/msg\.sender != _activePool/.test(sol)) fail('ChronosFlashArbV2.sol: the swap callback is no longer active-pool-only');
+const catalogSrc = read(path.join(PKG, 'lib', 'catalog.cjs'));
+if (!/ethers\.getAddress\(v\)/.test(catalogSrc)) fail('lib/catalog.cjs: the address setting no longer normalises with getAddress()');
+const chainSrc = read(path.join(PKG, 'lib', 'chain.cjs'));
+if (!/fee 0 \(an upper bound/.test(chainSrc)) fail('lib/chain.cjs: the fee-0 upper bound for dynamic-fee pools is gone');
+const laws = read(path.join(PKG, 'docs', 'reference', 'POWER-48.md'));
+const lawNums = [...laws.matchAll(/^\|\s*(\d{1,2})\s*\|/gm)].map((m) => Number(m[1]));
+const ONE_TO_48 = Array.from({ length: 48 }, (_, i) => i + 1);
+if (lawNums.join(',') !== ONE_TO_48.join(',')) fail('docs/reference/POWER-48.md: not exactly laws 1..48, once each, in order');
+const lawAt = pol.indexOf('## 12. The 48 laws');
+if (lawAt < 0) fail('POLICIES.md: the §12 law binding is missing');
+else if ([...pol.slice(lawAt).matchAll(/^\|\s*(\d{1,2})\s*\|/gm)].map((m) => Number(m[1])).join(',') !== ONE_TO_48.join(',')) {
+  fail('POLICIES.md §12: does not bind laws 1..48, once each, in order');
+}
+
 // ---- report -------------------------------------------------------------
 if (problems.length) {
   console.log(`policy consistency: ${problems.length} conflict(s)`);
