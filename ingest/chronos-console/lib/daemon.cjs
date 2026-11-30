@@ -410,11 +410,19 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const FEED_MIN_GAP_MS = Math.max(250, Number(envGet('CHRONOS_FEED_MIN_GAP_MS') || 2000));
   const FEED_WATCHDOG_MS = Math.max(5000, Number(envGet('CHRONOS_FEED_WATCHDOG_SEC') || 180) * 1000);
   const FEED_SILENT_SEC = Math.max(5, Number(envGet('CHRONOS_FEED_SILENT_SEC') || 30));
-  let seqBlock = 0, seqKick = 0, seqKicks = 0, seqHandled = 0, nextFeedAt = 0, seqQuiet = false;
+  let seqBlock = 0, seqKick = 0, seqKicks = 0, seqHandled = 0, nextFeedAt = 0, seqQuiet = false, seqLastKind = null;
+  // what counts as a swap in our universe: a pool called directly, or a router call whose calldata names two of our
+  // tokens (most retail swaps go through routers, so pool-only matching barely ever fires)
+  const watchOf = (st) => {
+    const pools = st.markets.map((m) => m.address); const tokens = st.tokens || []; const pairs = new Map();
+    for (const m of st.markets) { const k = SF.pairKey(m.pair[0], m.pair[1]); if (!pairs.has(k)) pairs.set(k, []); pairs.get(k).push(m.address); }
+    return { pools, tokens, pairs };
+  };
   const seqOn = !S.safe && S.acting !== 'standby' && envGet('CHRONOS_SEQUENCER_FEED') !== 'off' && SF.available();
-  const seq = seqOn ? new SF.SeqFeed({ url: envGet('CHRONOS_FEED_URL') || SF.DEFAULT_URL, pools: S.st.markets.map((m) => m.address), log,
+  const seq = seqOn ? new SF.SeqFeed({ url: envGet('CHRONOS_FEED_URL') || SF.DEFAULT_URL, ...watchOf(S.st), log,
     onBlock: (n) => { seqBlock = n; },
-    onSwap: (pool) => { movedPools.add(pool); blockKick = true; seqKick = Date.now(); seqKicks++; } }).start() : null;
+    onSwap: (pools, block, tx, kind) => { for (const p of [].concat(pools)) movedPools.add(p); blockKick = true; seqKick = Date.now(); seqKicks++; seqLastKind = kind; } }).start() : null;
+  S.triggerCounts = { feed: 0, watchdog: 0, poke: 0 };
   const seqDriven = !!seq && String(envGet('CHRONOS_SCAN_TRIGGER') || 'feed').toLowerCase() !== 'poll';
   if (seq) log(seqDriven
     ? `scan trigger: the Arbitrum sequencer feed (free, no key) · a swap in one of your ${S.st.markets.length} pools starts a full scan, at most one every ${FEED_MIN_GAP_MS} ms · poll watchdog ${Math.round(FEED_WATCHDOG_MS / 1000)} s`
@@ -439,7 +447,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     } catch (e) { log('contract info: ' + redact(e.shortMessage || e.message)); }
     return cInfo;
   };
-  const reinit = async () => { if (watchdog) watchdog.grace(INIT_GRACE_SEC); S.st = await live.init(S.cfg, () => {}); if (executor) executor.rebind(S.st.provider); if (feed) feed.setPools(S.st.markets.map((m) => m.address)); if (seq) seq.setPools(S.st.markets.map((m) => m.address)); return `${S.st.markets.length} pools on ${S.cfg.rpcEnvKey || 'your node'}`; };
+  const reinit = async () => { if (watchdog) watchdog.grace(INIT_GRACE_SEC); S.st = await live.init(S.cfg, () => {}); if (executor) executor.rebind(S.st.provider); if (feed) feed.setPools(S.st.markets.map((m) => m.address)); if (seq) seq.setWatch(watchOf(S.st)); return `${S.st.markets.length} pools on ${S.cfg.rpcEnvKey || 'your node'}`; };
   const doAction = async (a) => {
     switch (a) {
       case 'web-reference-check': {
@@ -593,7 +601,13 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       S.scanning = true; publish();
       const why = feedWanted ? 'feed' : poke ? 'poke' : 'poll';
       const kickedAt = seqKick, scanStart = Date.now();
+      S.triggerCounts[why === 'poll' ? 'watchdog' : why] = (S.triggerCounts[why === 'poll' ? 'watchdog' : why] || 0) + 1;
       if (feedWanted) seqHandled = seqKicks;
+      // how often the trigger actually fires, against the watchdog that runs when nothing in your pools traded
+      if (why === 'poll' && seqDriven) {
+        const quiet = seq.lastFrameAt ? Math.round((Date.now() - seq.lastFrameAt) / 1000) : null;
+        log(`watchdog scan: ${quiet === null ? 'the feed was not up yet' : `no swap in your pools for ${quiet} s`} · feed ${S.triggerCounts.feed} · watchdog ${S.triggerCounts.watchdog} · swaps seen ${seq.matched} (pool ${seq.matchedPool}, router ${seq.matchedRouter})`);
+      }
       let waitMs = null, pn = null, before = null;
       try {
         S.progress = { phase: 'start', done: 0, total: 0 };
@@ -651,7 +665,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
           const ms = Math.max(0, scanStart - kickedAt);
           S.feedLatency = (S.feedLatency || []).concat({ at: Date.now(), ms, scanMs: res.tookMs, block: res.blockNumber }).slice(-240);
           S.feedTriggered = (S.feedTriggered || 0) + 1;
-          log(`feed → scan ${ms} ms · sequencer block ${seqBlock || '?'} → scan block ${res.blockNumber} · scan ${res.tookMs} ms`);
+          log(`feed → scan ${ms} ms · ${seqLastKind === 'router' ? 'router' : 'pool'} swap · sequencer block ${seqBlock || '?'} → scan block ${res.blockNumber} · scan ${res.tookMs} ms · feed ${S.triggerCounts.feed} vs watchdog ${S.triggerCounts.watchdog}`);
         }
       } catch (e) {
         if (e.poolWait) { S.scanning = false; S.progress = null; nextScan = Date.now() + waitMs; S.poolWaitMs = waitMs; continue; }
@@ -675,7 +689,9 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       // on the feed the next full scan waits for the next swap; the timer below is the watchdog for a quiet market
       nextFeedAt = Date.now() + FEED_MIN_GAP_MS;
       nextScan = Date.now() + (S.consecutiveErrors ? S.interval * 1000 : seqDriven ? FEED_WATCHDOG_MS : bursting() ? Math.max(0, Number(envGet('CHRONOS_BURST_GAP_MS') || 0)) : tempo.interval(S.interval) * 1000); // tempo only while scans succeed
-    } else if (!S.paused && (bursting() || !((S.fastPausedUntil || 0) > Date.now())) && (S.hot.size || movedPools.size || ((feed || seq) && S.st)) && ((feed && feed.status().up) || (seq && seq.sockUp) ? blockKick : HOT_MS > 0 && Date.now() >= nextHot) && Date.now() < nextScan - 500) {
+      // router attribution makes the feed kick often (dozens a minute), so the fast lane keeps its own floor: one re-check
+      // per HOT_SCAN_MS at most, however many swaps arrive
+    } else if (!S.paused && (bursting() || !((S.fastPausedUntil || 0) > Date.now())) && (S.hot.size || movedPools.size || ((feed || seq) && S.st)) && (((feed && feed.status().up) || (seq && seq.sockUp)) ? blockKick : HOT_MS > 0) && Date.now() >= nextHot && Date.now() < nextScan - 500) {
       // fast lane: the closest cycles plus every cycle through a pool that just moved, at the newest block
       // (on every new block when a websocket feed is up; otherwise every HOT_SCAN_MS)
       blockKick = false; nextHot = Date.now() + HOT_MS;

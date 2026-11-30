@@ -24,6 +24,25 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.29 — 2026-11-30
+The trigger tally counts itself under the right key: a watchdog scan incremented `poll` but the line printed `watchdog`,
+so the first scan of a run said `feed 0 · watchdog 0`, and it measured "quiet" from a feed that had not connected yet
+(printing 1,796,025,992 s). A watchdog scan now says either `the feed was not up yet` or the real quiet time, with the
+running `feed N · watchdog M` and how many swaps the feed saw (pool vs router). Nothing else changed.
+
+## 2.9.28 — 2026-11-30
+The sequencer feed now catches real swaps, not just transactions sent straight to a pool. A transaction that names two
+of the scanner's tokens in its calldata is a swap, whichever router carried it: the addresses are read out of the
+arguments (every offset, so nested payloads such as Universal Router's inputs and 1inch's data are covered), the token
+pair is looked up in an index built from the pool list, and the pools for that pair are the ones the fast lane
+re-checks. Measured on the live feed with this device's 423 pools and 20 tokens: 522 transactions decoded in 45 s, **38
+swaps matched, 0 of them pool-direct and 38 through routers** (about 51 a minute). Transfers and approvals still do not
+match, because one token in calldata is a transfer and two is a swap. The daemon logs what the trigger earns: each feed
+started scan says whether it was a router or a pool swap and carries the running `feed N vs watchdog M` tally, and a
+watchdog scan says how long the pools have been quiet and how many swaps the feed saw. Because kicks are now frequent,
+the fast lane keeps its own floor of one re-check per `HOT_SCAN_MS`. `verify-real`'s `sequencer-feed` check still
+covers the decode.
+
 ## 2.9.27 — 2026-11-30
 The feed pacing settings accept a whole free-tier month: `CHRONOS_FEED_MIN_GAP_MS` now takes up to 9 digits (so
 6,000,000 ms = 100 minutes is a valid value) and `CHRONOS_FEED_WATCHDOG_SEC` up to 7. One full scan is about 69k CU, so

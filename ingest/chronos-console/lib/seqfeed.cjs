@@ -44,9 +44,36 @@ function splitEntries(buf) {
 function txFrom(bytes) {
   try {
     const tx = Transaction.from('0x' + Buffer.from(bytes).toString('hex'));
-    return tx.to ? { to: String(tx.to).toLowerCase(), selector: tx.data.slice(0, 10), hash: tx.hash } : null;
+    return tx.to ? { to: String(tx.to).toLowerCase(), selector: tx.data.slice(0, 10), data: tx.data, hash: tx.hash } : null;
   } catch (_) { return null; }
 }
+
+/**
+ * every address-shaped word in calldata. ABI pads an address to 32 bytes with 12 zero bytes, but the arguments start
+ * 4 bytes in (after the selector) and a router may nest another ABI payload (Universal Router's inputs, 1inch's data)
+ * at its own alignment, so every offset is tried and the zero-prefix check rejects the rest cheaply.
+ */
+function addressesIn(data) {
+  if (typeof data !== 'string' || data.length < 2 + 64) return [];
+  const b = Buffer.from(data.slice(2), 'hex');
+  const out = [];
+  for (let o = 0; o + 32 <= b.length; o++) {
+    if (b[o] !== 0) continue;
+    let zero = true;
+    for (let i = 1; i < 12; i++) if (b[o + i] !== 0) { zero = false; o += i - 1; break; }
+    if (!zero) continue;
+    let allZero = true;
+    for (let i = 12; i < 32; i++) if (b[o + i] !== 0) { allZero = false; break; }
+    if (allZero) continue; // the zero address is not a token
+    const a = '0x' + b.subarray(o + 12, o + 32).toString('hex');
+    if (out[out.length - 1] !== a) out.push(a);
+    o += 31;
+  }
+  return out;
+}
+
+/** the key a pair of tokens is indexed under (order does not matter) */
+function pairKey(a, b) { return a < b ? `${a}|${b}` : `${b}|${a}`; }
 
 /** one entry of a batch: [kind][payload] */
 function decodeEntry(e, out = [], depth = 0) {
@@ -95,13 +122,16 @@ async function asText(data) {
 }
 
 class SeqFeed {
-  /** url: the feed · pools: addresses whose swaps start a scan · onBlock(n) · onSwap(pool, block, tx) · connect(url) → socket */
-  constructor({ url = DEFAULT_URL, pools = [], onBlock = () => {}, onSwap = () => {}, log = () => {}, connect = null, maxBackoffMs = 30000 } = {}) {
+  /** url · pools/tokens/pairs: what counts as a swap in your universe · onBlock(n) · onSwap(pools[], block, tx, kind) */
+  constructor({ url = DEFAULT_URL, pools = [], tokens = [], pairs = null, onBlock = () => {}, onSwap = () => {}, log = () => {}, connect = null, maxBackoffMs = 30000 } = {}) {
     Object.assign(this, { url, onBlock, onSwap, log, maxBackoffMs, connect: connect || socketFor });
     this.pools = new Set((pools || []).map((a) => String(a).toLowerCase()));
+    this.tokens = new Set((tokens || []).map((a) => String(a).toLowerCase()));
+    this.pairs = pairs instanceof Map ? pairs : new Map();
     this.sock = null; this.sockUp = false; this.stopped = false; this.retrying = false;
-    this.frames = 0; this.txs = 0; this.matched = 0; this.kicks = 0; this.fails = 0; this.decodeFails = 0;
+    this.frames = 0; this.txs = 0; this.matched = 0; this.matchedPool = 0; this.matchedRouter = 0; this.kicks = 0; this.fails = 0; this.decodeFails = 0;
     this.lastFrameAt = 0; this.lastBlock = 0; this.openMs = null; this.why = null; this.latency = null;
+    this.topRouters = new Map();
   }
 
   start() { this._open(); return this; }
@@ -113,17 +143,37 @@ class SeqFeed {
     this._open();
     return 'sequencer feed reconnecting';
   }
-  /** the scanner rediscovered pools */
+  /** the scanner rediscovered pools (and its token/pair index with them) */
   setPools(pools) { this.pools = new Set((pools || []).map((a) => String(a).toLowerCase())); }
+  setWatch({ pools = null, tokens = null, pairs = null } = {}) {
+    if (pools) this.setPools(pools);
+    if (tokens) this.tokens = new Set(tokens.map((a) => String(a).toLowerCase()));
+    if (pairs) this.pairs = pairs instanceof Map ? pairs : new Map();
+  }
+
+  /** is this transaction a swap in our universe? pool-direct, or a router call whose calldata names two of our tokens */
+  attribute(tx) {
+    if (!tx || !tx.to) return null;
+    if (this.pools.has(tx.to)) return { kind: 'pool', pools: [tx.to], tokens: [] };
+    if (!this.tokens.size || !tx.data) return null;
+    const hit = new Set();
+    for (const a of addressesIn(tx.data)) if (this.tokens.has(a)) hit.add(a);
+    if (hit.size < 2) return null; // one token is a transfer or an approval, not a swap
+    const list = [...hit]; const pools = new Set();
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) for (const p of this.pairs.get(pairKey(list[i], list[j])) || []) pools.add(p);
+    return { kind: 'router', pools: [...pools], tokens: list };
+  }
 
   /** what the System tab and the portal show: never the url's path, only the host it is the official feed of */
   status() {
     const silentSec = this.lastFrameAt ? Math.round((Date.now() - this.lastFrameAt) / 1000) : null;
     return {
       source: 'arbitrum sequencer feed', feeds: 1, up: this.sockUp ? 1 : 0, lastBlock: this.lastBlock || null,
-      watchingPools: this.pools.size, swaps: this.matched, frames: this.frames, txs: this.txs, kicks: this.kicks,
+      watchingPools: this.pools.size, watchingTokens: this.tokens.size, swaps: this.matched, poolDirect: this.matchedPool, viaRouter: this.matchedRouter,
+      topRouters: [...this.topRouters.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a, n]) => `${a.slice(0, 10)}… ${n}`),
+      frames: this.frames, txs: this.txs, kicks: this.kicks,
       silentSec, openMs: this.openMs, why: this.why, failed: this.fails, decodeFails: this.decodeFails, latency: this.latency,
-      detail: [{ feed: 'sequencer', up: this.sockUp, frames: this.frames, txs: this.txs, matched: this.matched, silentSec, why: this.why }],
+      detail: [{ feed: 'sequencer', up: this.sockUp, frames: this.frames, txs: this.txs, matched: this.matched, poolDirect: this.matchedPool, viaRouter: this.matchedRouter, silentSec, why: this.why }],
     };
   }
 
@@ -155,9 +205,12 @@ class SeqFeed {
       this.txs += b.txs.length;
       if (b.block && b.block > this.lastBlock) { this.lastBlock = b.block; try { this.onBlock(b.block); } catch (_) { /* the engine handles its own errors */ } }
       for (const tx of b.txs) {
-        if (!this.pools.has(tx.to)) continue;
+        const hit = this.attribute(tx);
+        if (!hit) continue;
         this.matched++; this.kicks++;
-        try { this.onSwap(tx.to, b.block || this.lastBlock, tx); } catch (_) { /* the engine handles its own errors */ }
+        if (hit.kind === 'pool') this.matchedPool++;
+        else { this.matchedRouter++; this.topRouters.set(tx.to, (this.topRouters.get(tx.to) || 0) + 1); }
+        try { this.onSwap(hit.pools, b.block || this.lastBlock, tx, hit.kind); } catch (_) { /* the engine handles its own errors */ }
       }
     }
   }
@@ -181,4 +234,4 @@ function latencyStats(samples) {
   return { n: ms.length, p50: q(0.5), p95: q(0.95), last: ms[ms.length - 1], max: ms[ms.length - 1] };
 }
 
-module.exports = { SeqFeed, parseL2Msg, parseFrame, decodeEntry, splitEntries, latencyStats, socketFor, available, asText, DEFAULT_URL };
+module.exports = { SeqFeed, parseL2Msg, parseFrame, decodeEntry, splitEntries, latencyStats, socketFor, available, asText, addressesIn, pairKey, DEFAULT_URL };
