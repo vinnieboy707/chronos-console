@@ -11,11 +11,36 @@ const CU_PER_CALL = 26; // Alchemy eth_call; the scan is almost entirely eth_cal
 const monthOf = (now) => { const d = new Date(now); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
 const fresh = (month) => ({ month, used: 0, full: { n: 0, cu: 0 }, fast: { n: 0, cu: 0 } });
 
+const MONTH_MS = 30 * 24 * 3600 * 1000; // the pace is worked out over 30 days, so a 31-day month has slack, never a deficit
+
 class CuBudget {
-  /** cap: CU for the month · file: where the month's use is kept (optional) · now: clock (tests) */
-  constructor({ cap = 30000000, file = null, now = () => Date.now(), log = () => {} } = {}) {
-    this.cap = Math.max(0, Number(cap) || 0); this.file = file; this.now = now; this.log = log;
+  /**
+   * cap: CU for the month · pct: the share of it the fast lane may spend (0..0.9) · file: where the month's use is kept
+   * The two shares are disjoint: a full scan can only spend what the fast lane reserved is not using, and vice versa.
+   */
+  constructor({ cap = 30000000, pct = 0.3, file = null, now = () => Date.now(), log = () => {} } = {}) {
+    this.cap = Math.max(0, Number(cap) || 0);
+    this.pct = Math.min(0.9, Math.max(0, Number(pct) || 0));
+    this.file = file; this.now = now; this.log = log;
     this.state = this._load();
+  }
+
+  /** the CU one kind of scan may spend this month: the fast lane its reserved share, full scans the rest */
+  shareOf(kind) { return kind === 'fast' ? this.cap * this.pct : this.cap * (1 - this.pct); }
+  usedOf(kind) { const b = this.roll()[kind === 'fast' ? 'fast' : 'full']; return b.cu; }
+  leftOf(kind) { return Math.max(0, this.shareOf(kind) - this.usedOf(kind)); }
+  /** may this kind of scan run? It is weighed against its own share, not the whole month */
+  canSpendKind(kind, cu) { return this.cap <= 0 || this.leftOf(kind) >= Math.max(0, Number(cu) || 0); }
+  /**
+   * How far apart full scans must be for the month's full-scan share to last it, in ms. Stretching the watchdog to this is
+   * what pays for the fast lane: every second of pace given up buys the fast share its room.
+   */
+  paceMs(avgFull) {
+    const share = this.shareOf('full');
+    const per = Number(avgFull) || 0;
+    if (this.cap <= 0 || !share || per <= 0) return 0;
+    const scans = Math.floor(share / per);
+    return scans > 0 ? Math.ceil(MONTH_MS / scans) : MONTH_MS;
   }
 
   _load() {
@@ -50,4 +75,4 @@ class CuBudget {
   }
 }
 
-module.exports = { CuBudget, CU_PER_CALL, monthOf };
+module.exports = { CuBudget, CU_PER_CALL, MONTH_MS, monthOf };

@@ -57,6 +57,28 @@ test('a cap of zero means no budget is enforced (a paid plan)', () => {
   assert.strictEqual(b.canSpend(10 ** 9), true);
 });
 
+test('the fast lane gets its own share of the month, and full scans cannot borrow from it', () => {
+  const b = new CuBudget({ cap: 1000000, pct: 0.3, now: at('2026-11-10T00:00:00Z') });
+  assert.strictEqual(b.shareOf('fast'), 300000);
+  assert.strictEqual(b.shareOf('full'), 700000);
+  assert.strictEqual(b.canSpendKind('fast', 300000), true);
+  b.spend('fast', 300000);
+  assert.strictEqual(b.canSpendKind('fast', 2000), false);
+  assert.strictEqual(b.canSpendKind('full', 69000), true); // the full share is untouched by the lane's spend
+  assert.strictEqual(b.canSpend(800000), false); // the month as a whole still has 700k, so 800k is refused
+});
+
+test('the full-scan pace is stretched so its share lasts 30 days', () => {
+  const b = new CuBudget({ cap: 30000000, pct: 0.3, now: at('2026-11-10T00:00:00Z') });
+  assert.strictEqual(Math.floor(b.shareOf('full') / 69212), 303);
+  assert.strictEqual(b.paceMs(69212), Math.ceil(2592000000 / 303));
+  assert.ok(b.paceMs(69212) > 142 * 60000 && b.paceMs(69212) < 143 * 60000);
+  // reserving nothing gives the 100-minute free-tier pace the setting already used
+  const z = new CuBudget({ cap: 30000000, pct: 0, now: at('2026-11-10T00:00:00Z') });
+  assert.ok(z.paceMs(69212) > 99 * 60000 && z.paceMs(69212) < 100 * 60000);
+  assert.strictEqual(z.paceMs(0), 0);
+});
+
 test('the CU estimate of a scan is its call count times the price of a call', () => {
   assert.strictEqual(CU_PER_CALL, 26);
   assert.strictEqual(2662 * CU_PER_CALL, 69212); // the measured scan

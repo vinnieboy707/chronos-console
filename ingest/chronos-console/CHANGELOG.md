@@ -24,6 +24,15 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.32 — 2026-11-30
+The fast lane now has a real share of the month instead of none. 30M CU a month is 433 full scans at 69,212 CU each,
+so at the 100-minute pace there was nothing left for a re-check. `CHRONOS_FAST_BUDGET_PCT` (default 30) reserves that
+share: 9M CU for the lane, 21M for full scans, and the watchdog is stretched to whatever the full-scan share affords
+(303 scans = 142.6 min). Pacing and reservation therefore always add up to the same month, and each kind of scan is
+weighed against its own share, so neither can eat the other's. At 30% the lane buys 4,500 re-checks a month (one every
+9.6 min) if a re-check costs 2,000 CU, 1,800 if it costs 5,000, and 450 if it costs 20,000 - the daemon now measures and
+logs what a fast re-check actually costs, which is the number that decides whether the lane is worth its share.
+
 ## 2.9.31 — 2026-11-30
 Route screening charged every cycle Aave's 5 bps even when a zero-fee lender the deployed contract is wired to could
 fund it, so a 3 bps gap that Balancer, Morpho or Uniswap V4 would have made profitable was dropped before it was
