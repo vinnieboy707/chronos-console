@@ -1,3 +1,13 @@
+## 2.9.51 — 2026-11-30T15:55Z
+`chronos cadence` no longer only reports a long gap; it names what filled it. Every timestamped line between two scans
+is read from the same engine log and the ones that are a wait or an error are classified: **plan pace** (`plan pacing: …
+allows one scan every N s at most`, and the new `plan pace: every node is at its plan pace` line the daemon used to take
+silently), **rate limit** (`… is at its plan limit`, a 429, every node cooling down), **scan error** (`scan error …`, a
+node failure, the backoff that follows) and **restart** (`running: … pools`, `start-up:`, `init error`, safe mode, a forced
+stop, the watchdog's restart, a settings change). A gap over three times the median (never under a minute) shows its two
+scan times, a count per reason and the first lines verbatim (redacted); a gap with nothing in it says so instead of
+guessing, and a stall still open when you run it is reported as open. Read-only; `--min SECONDS` moves the threshold.
+
 ## 2.9.50 — 2026-11-30T16:40Z
 The quote-budget setting shipped in 2.9.49 is gone. It existed on the theory that quoting fewer routes would buy cadence; the
 measurement says otherwise — a budget of 120 cut quotes by a third but RPC requests only from 88 to 78 (the cost is

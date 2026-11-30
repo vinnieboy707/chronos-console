@@ -700,7 +700,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
           log(`feed → scan ${ms} ms · ${seqLastKind === 'router' ? 'router' : 'pool'} swap · sequencer block ${seqBlock || '?'} → scan block ${res.blockNumber} · scan ${res.tookMs} ms · feed ${S.triggerCounts.feed} vs watchdog ${S.triggerCounts.watchdog}`);
         }
       } catch (e) {
-        if (e.poolWait) { S.scanning = false; S.progress = null; nextScan = Date.now() + waitMs; S.poolWaitMs = waitMs; continue; }
+        if (e.poolWait) { S.scanning = false; S.progress = null; nextScan = Date.now() + waitMs; S.poolWaitMs = waitMs; if (waitMs >= 5000) log(`plan pace: every node is at its plan pace; next scan in ${Math.ceil(waitMs / 1000)} s`); continue; } // logged so a long gap can name its reason (chronos cadence)
         if (e.allCooling || (e.error && e.error.allCooling)) { S.scanning = false; S.progress = null; const w = e.waitMs || (e.error && e.error.waitMs) || 1000; nextScan = Date.now() + w; S.poolWaitMs = w; log(`burst: every node is cooling down; next scan in ${Math.ceil(w / 1000)} s`); continue; }
         // a node failed: it cools down and the scan is retried on the next node now (a limit is not a failure)
         if (pn && pool.nodes.length > 1) {

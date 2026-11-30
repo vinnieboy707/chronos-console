@@ -43,7 +43,7 @@ const HELP = `
   chronos publish [F]   publish a release (newest chronos-console*.tgz in Downloads) to your approved devices
   chronos device        this device's approval status and pairing code
   chronos scan          one scan, printed as text (sends nothing)
-  chronos cadence       the real gap between scans, read from the engine log (read-only; alias: gaps)
+  chronos cadence       the real gap between scans and, for a long one, the waits and errors logged between them (read-only; alias: gaps)
   chronos frontier      read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing)
   chronos autoseal      staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit)
   chronos handoff [F]   file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret)
@@ -85,10 +85,15 @@ try {
     case 'setup': { const ctx = await require('../tui/setup.cjs').runSetup(); if (ctx.summary.length) { console.log('◆ Came online during this setup:'); for (const n of ctx.summary) console.log('  ✓ ' + n); } console.log('Next: chronos'); process.exit(0); }
     case 'scan': return run('scan.cjs', rest);
     case 'cadence': case 'gaps': {
-      // read-only: the timestamps the engine itself wrote, one per successful scan. No arithmetic about plans.
+      // read-only: the timestamps the engine itself wrote, one per successful scan, and the log lines between a long gap
+      // that say why it was long (plan pace, a rate limit, a scan error, a restart). Nothing here sends or estimates.
       const live = require('../lib/live.cjs'); const C = require('../lib/cadence.cjs'); const os = require('os');
-      const r = C.read(live.DATA); const s = r.stats; const rel = String(r.file).replace(os.homedir(), '~');
+      const i = rest.indexOf('--min');
+      const minMs = i >= 0 ? Math.max(0, Number(rest[i + 1]) || 0) * 1000 : undefined;
+      const r = C.read(live.DATA, { minMs }); const s = r.stats; const rel = String(r.file).replace(os.homedir(), '~');
       const sec = (ms) => (ms >= 10000 ? Math.round(ms / 1000) : (ms / 1000).toFixed(1));
+      const when = (ms) => new Date(ms).toISOString().slice(0, 19) + 'Z';
+      const label = (k) => C.LABEL[k].padEnd(11);
       console.log('\n◆ chronos cadence — the real gap between scans (read-only)\n');
       if (!s.n) {
         console.log(`  no scan lines in ${rel} yet.`);
@@ -99,6 +104,18 @@ try {
       console.log(`  scans logged: ${r.at.length} · gaps measured: ${s.n}`);
       console.log(`  median gap ${sec(s.medianMs)} s · mean ${sec(s.meanMs)} s · min ${sec(s.minMs)} s · max ${sec(s.maxMs)} s · ~${s.perHour} scans/hour`);
       console.log(`  last ${Math.min(12, r.gaps.length)} gaps: ${r.gaps.slice(-12).map((x) => sec(x) + ' s').join(' · ')}`);
+      const G = r.long;
+      console.log(`\n  long gaps (over ${sec(G.minMs)} s: 3 × the median, never under 60 s; --min SECONDS moves it): ${G.long.length}`);
+      for (const g of G.long.slice(-5)) {
+        const why = C.KINDS.filter((k) => g.kinds[k]).map((k) => `${C.LABEL[k]} ×${g.kinds[k]}`);
+        console.log(`    ${sec(g.ms)} s · ${when(g.from)} → ${g.open ? `now (${when(g.to)})` : when(g.to)} · ${why.length ? why.join(' · ') : 'nothing logged in between'}`);
+        if (!g.total) console.log('      no wait or error was written between these two scans: the engine was stopped, or the log was rotated.');
+        for (const l of g.lines) console.log(`      ${label(l.kind)}${l.text}`);
+        if (g.total > g.lines.length) console.log(`      … ${g.total - g.lines.length} more line(s) like these`);
+        if (g.others) console.log(`      (${g.others} other engine line(s) in this gap, none of them a wait or an error)`);
+      }
+      if (G.long.length > 5) console.log(`    … ${G.long.length - 5} earlier long gap(s) not shown`);
+      if (G.unexplained) console.log(`  ${G.unexplained} long gap(s) have nothing logged in them.`);
       console.log(`  source: ${rel} · nothing was sent.\n`);
       return;
     }
