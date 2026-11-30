@@ -491,3 +491,20 @@ Nothing in this table can be reached by code alone, and no parameter above is a 
 run into `data/live/narration.jsonl` — including "nothing to report", so silence is evidence too. A finding that repeats
 three runs is escalated to a permanent entry here. The portal (Supabase) is checked on the same cadence: engine
 heartbeats, mode events and failed syncs; a queue that has not flushed in 10 minutes is an incident, not a statistic.
+
+## 16 — Spend actions like money (standing, owner-set 2026-11-30T11:50Z)
+
+Every action must earn its place. This is not a style preference; it is how the work gets finished.
+
+- **One reply carries one unit of work.** Read, edit, verify and ship in the same turn wherever the results do not
+  depend on each other. A round trip spent asking permission for a routine step is a round trip not spent shipping.
+- **Batch by dependency, not by topic.** Every independent read, search and edit goes out together; only a result
+  that genuinely changes the next call may force a second one.
+- **A chain counts as one action.** `docs → test → seal → release-check → build → publish → push` is a single
+  deliberate operation, not seven.
+- **Never re-verify something unchanged.** A passing check on a file that has not moved since is spent budget.
+- **Never guess to save a call.** A wrong edit costs more than the read that prevents it; the saving is in batching,
+  not in skipping evidence.
+- **Report only what the tools showed.** Hashes, exit codes, counts. "Probably fine" is not a result.
+- **A failure is reported the moment it is seen**, with the real output, in the same turn — never summarised into a
+  success that was not observed.
