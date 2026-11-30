@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.56**.
+Version **2.9.57**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -204,6 +204,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/research.cjs` | chronos research: what the arbitrage that actually lands on Arbitrum One looks like (flash loans and own-capital |
 | `lib/resolver.cjs` | Incident resolver: every problem the engine detects, or an error line in its log, opens an INCIDENT. The resolver |
 | `lib/roles.cjs` | Device roles: one primary (your laptop) does the heavy work, the others stand by. |
+| `lib/roster.cjs` | The roster: every honeycomb cell and every standing agent, in one list, with what each is FOR, what it may do, the |
 | `lib/safety.cjs` | Safety helpers used everywhere text from outside reaches the screen or a log. |
 | `lib/scan.cjs` | Orchestration: find every cycle the pools' own prices allow, flip the best ones (other direction, other borrow |
 | `lib/scancost.cjs` | What one scan really costs the scanning node (RPC requests = `posts`, logical calls, quotes), measured by the last |

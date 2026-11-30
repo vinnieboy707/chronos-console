@@ -85,6 +85,7 @@ module.exports = { files: [
   'test/genie.test.cjs',
   'test/genie_chat.test.cjs',
   'test/genie_brain.test.cjs',
+  'test/roster.test.cjs',
   'test/console.test.cjs',
   'test/setup.test.cjs',
   'test/engine-service.test.cjs',

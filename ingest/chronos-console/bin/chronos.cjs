@@ -53,6 +53,7 @@ const HELP = `
   chronos genie voice   the speaker: --sex female|male|neutral --accent en-GB (saved in .env, used by narrate)
   chronos genie learn   index your own files into the archive (secrets skipped, every text scrubbed)
   chronos genie email   the letter: an enterprise-formatted email through your project and Resend (--dry prints it)
+  chronos genie cells   the roster: every cell and agent, its purpose, capabilities and standard idle state; Genie alone delegates (cells assign|submit|accept|learn, --prepare locks the idle state, --json)
   chronos frontier      read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing)
   chronos autoseal      staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit)
   chronos handoff [F]   file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret)
@@ -150,6 +151,10 @@ try {
         const workspace = envFile ? require('path').dirname(envFile) : null;
         const REC = require('../lib/recall.cjs'); const rIndex = REC.load(live.DATA);
         const recallFor = (text) => { try { return rIndex ? REC.answer(rIndex, text, { k: 3 }) : null; } catch (_) { return null; } };
+        // the roster as one block of facts: every cell's purpose and idle state, so he can name the cell he would wake —
+        // he is the only delegator, and a cell is dormant once its report is accepted
+        const RO = require('../lib/roster.cjs'); const roster = new RO.Roster({ dataDir: live.DATA });
+        const rosterFor = () => { try { const s = roster.summary(); return [`${s.cells} cells (${s.engine} engine + ${s.specialty} specialty) · ${s.agents} agents · ${s.reportReady} report-ready · ${s.active} active · ${s.submitted} waiting · ${s.dormant} dormant · ${s.learned} shared fact(s)`, ...roster.list().map((c) => `${c.id} ${c.name}: ${c.state}${c.objective ? ` — ${c.objective}` : ''}${c.built === 'planned' ? ' (planned: nothing built yet)' : ''}`)]; } catch (_) { return null; } };
         const remember = (text, r) => { try { HIST.append(live.DATA, { role: 'owner', text }); HIST.append(live.DATA, { role: 'genie', text: r.text, intent: r.intent, via: r.via, q: text }); } catch (_) { /* memory is best effort, never in the way */ } };
         // every fact the honeycomb and the money audit read comes from what this console already holds: the signed
         // engine state (nodes, markets, the last quote round, the executor), the keys, the journal and the archive
@@ -170,7 +175,7 @@ try {
         if (sub === 'ask') {
           const mem = HIST.recall(live.DATA, q);
           const factsAll = hiveFacts(b);
-          const r = await CH.answer(q, { brief: b, findings, docs: search(q), brain, memory: mem, hive: HV.status({ brief: b, findings, facts: factsAll }), policy: MP.audit({ facts: factsAll }), recall: recallFor(q) });
+          const r = await CH.answer(q, { brief: b, findings, docs: search(q), brain, memory: mem, hive: HV.status({ brief: b, findings, facts: factsAll }), policy: MP.audit({ facts: factsAll }), recall: recallFor(q), roster: rosterFor() });
           remember(q, r); show(r); return;
         }
         if (!process.stdin.isTTY) { console.log('chronos genie chat needs an interactive terminal; use: chronos genie ask "…"'); process.exit(2); }
@@ -186,7 +191,7 @@ try {
           try {
             const fresh = G.brief(G.collect({ dataDir: live.DATA, env: get })); const mem = HIST.recall(live.DATA, t);
             const factsNow = hiveFacts(fresh);
-            const r = await CH.answer(t, { brief: fresh, findings, docs: search(t), brain, seq: seq++, memory: mem, hive: HV.status({ brief: fresh, findings, facts: factsNow }), policy: MP.audit({ facts: factsNow }), recall: recallFor(t) });
+            const r = await CH.answer(t, { brief: fresh, findings, docs: search(t), brain, seq: seq++, memory: mem, hive: HV.status({ brief: fresh, findings, facts: factsNow }), policy: MP.audit({ facts: factsNow }), recall: recallFor(t), roster: rosterFor() });
             remember(t, r); show(r);
           }
           catch (e) { console.log('  ✗ ' + require('../lib/safety.cjs').redact(e.message) + '\n'); }
@@ -239,6 +244,42 @@ try {
         const start = sql.indexOf('-- GENIE-TABLES-START'), end = sql.indexOf('-- GENIE-TABLES-END');
         if (start < 0 || end < 0) { console.log('✗ server/schema.sql has no genie table block'); process.exit(1); }
         console.log('Apply this once in your Supabase project (SQL editor), then the history syncs:\n'); console.log(sql.slice(start, end)); return;
+      }
+      if (sub === 'cells') {
+        // the roster: every cell and every agent, what each is for, what it may do, and its standard idle state. Only
+        // Genie assigns, wakes, accepts or rejects; a cell submits a report and goes dormant when it is accepted.
+        const RO = require('../lib/roster.cjs'); const HV3 = require('../lib/hive.cjs'); const roster = new RO.Roster({ dataDir: live.DATA });
+        const args = rest.slice(1); const opt = (n) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : null; };
+        const words = args.filter((x, i) => !x.startsWith('--') && !(i > 0 && ['--from', '--source'].includes(args[i - 1]))); // flag values are not part of the text
+        const action = ['assign', 'submit', 'accept', 'reject', 'wake', 'learn'].includes(words[0]) ? words[0] : null;
+        const id = action ? (words.slice(1).find((x) => /^HEX-/.test(x)) || null) : null;
+        const text = (from) => words.slice(from).filter((x) => !/^HEX-/.test(x)).join(' ').trim();
+        const factsNow = () => HV3.collect({ dataDir: live.DATA, get, brief: b, workspace: envFile ? require('path').dirname(envFile) : null });
+        const say = (r) => console.log((r.ok === false ? '✗ ' : '✓ ') + (r.why || `${r.id} → ${r.state}${r.sha256 ? ` · sha256 ${String(r.sha256).slice(0, 12)}…` : ''}`));
+        if (action === 'assign') { say(id ? roster.assign(id, text(1), { by: 'genie' }) : { ok: false, why: 'name a cell: chronos genie cells assign HEX-16-ERRORS "objective"' }); console.log(''); }
+        else if (action === 'wake') { say(id ? roster.wake(id, { by: 'genie' }) : { ok: false, why: 'name a cell to wake' }); console.log(''); }
+        else if (action === 'accept') { say(id ? roster.accept(id, text(1) || 'accepted', { by: 'genie' }) : { ok: false, why: 'name the cell whose report you accept' }); console.log(''); }
+        else if (action === 'reject') { say(id ? roster.reject(id, text(1) || 'not accepted', { by: 'genie' }) : { ok: false, why: 'name the cell whose report you reject' }); console.log(''); }
+        else if (action === 'submit') {
+          if (!id) say({ ok: false, why: 'name the cell that is submitting' });
+          else { const rep = text(1); say(roster.submit(id, rep, { selfCheck: roster.selfCheck(id, rep) })); }
+          console.log('');
+        } else if (action === 'learn') {
+          // one cell learns one fact: it is written to the shared store every cell reads, hash-chained
+          const fact = words.slice(1).join(' ').trim(); const from = opt('from'); const source = opt('source');
+          const r = roster.learn({ cell: from || 'genie', fact, source });
+          console.log(r.ok ? `✓ shared with every cell (${r.shared} fact(s); ${r.learned.cell} learned it)` : `✗ ${r.why}`); console.log('');
+        }
+        if (args.includes('--prepare')) {
+          const r = roster.prepare({ facts: factsNow(), get });
+          console.log(`✓ ${r.prepared} cell(s) prepared from the console's own state and locked to their standard idle state`); console.log('');
+        }
+        if (args.includes('--json')) {
+          const s = roster.summary(); console.log(JSON.stringify({ summary: s, cells: roster.list(), agents: roster.roster(), shared: { resources: RO.RESOURCES, policies: RO.POLICIES, learned: roster.learned(), verify: roster.verify() } }, null, 2)); return;
+        }
+        if (action) { const c = id ? roster.cell(id) : null; if (c) console.log(`  ${c.id} ${c.name} · ${c.state}${c.objective ? ` — ${c.objective}` : ''}\n`); return; }
+        const lines = roster.render({ facts: factsNow(), get }); console.log(''); for (const line of lines) console.log(line); console.log('');
+        return;
       }
       if (sub === 'hive' || sub === 'money') {
         const A2 = require('../lib/assist.cjs'); const HV = require('../lib/hive.cjs'); const MP = require('../lib/moneypolicy.cjs');

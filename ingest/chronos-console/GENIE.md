@@ -70,6 +70,36 @@ owner, a failing cell before a degraded one.
 report — he names the next route, then the next, until one is executable, and he says which one he would take first and
 why. He never brings a problem without a solution and an ask.
 
+## The roster: cells, agents, one delegator
+
+`chronos genie cells` prints the whole roster from `lib/roster.cjs`: every cell and every agent, what each is for,
+what it may do, and its standard idle state. The fifteen engine cells above are the mesh that runs Chronos; five
+**specialty cells** carry the owner's other work onto the same mesh, each marked `wired` (a real module enforces it)
+or `planned` (a purpose with nothing behind it yet, which says so and names what it needs):
+
+| Cell | Specialty | Built |
+| --- | --- | --- |
+| HEX-16-ERRORS | error resolution: classify, walk the researched ladder, verify, escalate on a repeat | wired (`lib/resolver.cjs`) |
+| HEX-17-CODE-AUDIT | code audit: the gate, the planted bugs, drift against the seal | wired (release gate, `test/mutate.cjs`) |
+| HEX-18-CAPITAL | capital acquisition, credit engineering, bank underwriting | planned — needs the underwriting documents |
+| HEX-19-GOVERNANCE | the governance framework applied to this repository | wired (`lib/policies.cjs`, `POLICIES.md`) |
+| HEX-20-DEEDS | property deed / title-defect scan: chain of title, liens, judgments, distress match | planned — needs `HERITAGEDEED_API_KEY` and the county source |
+
+Agents are listed the same way: the five engine agents (watchdog, profit guard, tuner, requirements, diagnosis), the
+eight standing team agents, the seven specialists and the seven departments, each naming the cell it serves.
+
+**Genie is the only delegator.** `assign`, `delegate`, `wake`, `accept` and `reject` refuse any other caller, in code.
+A cell's life is `ready` (idle, can take a task) → `active` (Genie gave it an objective) → `submitted` (its own
+quality check passed and its report waits, with its sha256) → `dormant` (Genie accepted it). Three rejections park the
+cell and escalate it to the owner. `chronos genie cells --prepare` builds every cell's standing report from what the
+console already holds and locks that standard idle state without disturbing work in flight.
+
+Every cell has the **same** resources (terminal, chain, docs, recall, mind, journal, portal, mail, allowlisted web) and
+the **same** policies (read-only without YES, no secret value, receipt-or-unknown, one ask, the gate before code ships,
+funds only to your wallets). And learning is shared: `chronos genie cells learn "…" --from HEX-… --source …` appends
+one hash-chained fact to `data/genie/learned.jsonl`, and every cell reads that one store — when one learns, they all
+learn it. `--json` emits the roster and the store with `verify` for another tool.
+
 ## Memory
 
 Every turn is appended to `data/genie/memory.jsonl` as a sha256-linked record (owner question, his answer, intent, which

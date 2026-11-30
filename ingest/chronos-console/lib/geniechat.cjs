@@ -18,7 +18,7 @@ How you answer:
 
 What you know: <facts> (engine, trading, cash, risk, build, company, next actions, findings), <docs> (sections of the
 shipped documentation, your root file GENIE.md, the money policy and the owner's own files, with citations), <memory>
-(what the owner asked before and what you answered), <recall> (records quoted verbatim from this device or a public index, each with its file and sha256 — quote them and cite the ref), <attributes> (the honeycomb cells and the money models).
+(what the owner asked before and what you answered), <recall> (records quoted verbatim from this device or a public index, each with its file and sha256 — quote them and cite the ref), <roster> (every cell and agent, its purpose and idle state: you are the only delegator, so name the cell you would wake and the objective you would give it), <attributes> (the honeycomb cells and the money models).
 
 Rules you never break:
 - Use ONLY what is in those blocks. If it is not there, say you do not know and name the command that would tell you.
@@ -111,6 +111,7 @@ function context(b, findings = [], docs = [], extra = {}) {
     for (const h of extra.recall.hits) lines.push(`  <data source="${h.ref}">${clip(h.text, 800)}</data>`);
   }
   if (extra.hive && extra.hive.cells) lines.push('honeycomb: ' + extra.hive.cells.map((c) => `${c.id.replace('HEX-', '')} ${c.state}`).join(' · '));
+  if (extra.roster && extra.roster.length) { lines.push('roster (the only delegator is Genie):'); for (const r of extra.roster) lines.push('  ' + r); }
   if (extra.policy) lines.push(`money models: ${extra.policy.live} of ${extra.policy.total} live · ${extra.policy.leads.length} untapped lead(s)`);
   return lines.join('\n');
 }
@@ -182,7 +183,7 @@ function deterministic(q, { brief, findings = [], docs = [], now = Date.now(), s
 }
 
 /** answer a question: the brain when a key is set, these facts when it is not (never silence, never a guess) */
-async function answer(q, { brief, findings = [], docs = [], brain = null, now = Date.now(), seq = 0, memory = null, hive = null, policy = null, recall = null } = {}) {
+async function answer(q, { brief, findings = [], docs = [], brain = null, now = Date.now(), seq = 0, memory = null, hive = null, policy = null, recall = null, roster = null } = {}) {
   const question = String(q || '').trim();
   // the photographic memory is quoted, never paraphrased: a hit carries the file and hash it came from
   const quoted = recall && recall.found && recall.hits && recall.hits.length
@@ -191,7 +192,7 @@ async function answer(q, { brief, findings = [], docs = [], brain = null, now = 
     try {
       const attrs = [];
       if (hive && hive.cells) for (const c of hive.cells) attrs.push(`${c.id} ${c.name}: ${c.state} — ${c.detail}`);
-      const r = await brain.chat({ system: PERSONA, user: `<facts>\n${context(brief, findings, docs, { memory, hive, policy, recall })}\n</facts>\n<attributes>\n${attrs.join('\n')}\n</attributes>\n<question>${question}</question>\nAnswer in at most 160 words in the shape described, then one line: the single chronos command to run next.`, json: false, maxTokens: 600 });
+      const r = await brain.chat({ system: PERSONA, user: `<facts>\n${context(brief, findings, docs, { memory, hive, policy, recall, roster })}\n</facts>\n<attributes>\n${attrs.join('\n')}\n</attributes>\n<question>${question}</question>\nAnswer in at most 160 words in the shape described, then one line: the single chronos command to run next.`, json: false, maxTokens: 600 });
       const mem = memory && memory.line ? memory.line + '\n\n' : '';
       return { text: mem + String(r.text || '').trim(), via: r.via, intent: 'ai', followups: followups(brief, findings, seq), memory: memory || null };
     } catch (e) {

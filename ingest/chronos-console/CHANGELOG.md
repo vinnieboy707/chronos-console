@@ -1,4 +1,22 @@
-## 2.9.56 — 2026-11-30T20:20Z
+## 2.9.57 — 2026-11-30T21:10Z
+The roster exists as one list. `lib/roster.cjs` composes the fifteen engine cells from `lib/hive.cjs` with five
+**specialty cells** taken from the owner's own Drive taxonomy — error resolution (Drive CELL XII / XVII, wired through
+`lib/resolver.cjs`), code audit (CELL MU / LAMBDA, wired through the gate and the planted bugs), capital & credit
+(CELL NU), governance (CELL XV, wired through `lib/policies.cjs`) and the property-deed/title-defect scan
+(HERITAGEDEED + the CA distressed-properties dossier) — each with its purpose, its capabilities, the cell it serves
+and an honest `built: wired | planned` flag; the two unbuilt cells name exactly what they need and say **not built**
+rather than pretending. It also lists all 28 agents (5 engine agents, 8 team agents, 7 specialists, 7 departments)
+with what each serves, and **Genie is the only delegator**: `assign`, `delegate`, `wake`, `accept` and `reject` throw
+for any other caller. Every cell's lifecycle is explicit — `ready` (idle) · `report-ready` (a standing report is
+prepared) · `active` (Genie gave it an objective) · `submitted` (a self-checked report waits) · `dormant` (Genie
+accepted it, the accepted report kept with its sha256). `chronos genie cells` prints the whole roster and its state;
+`--prepare` builds each standing report from the console's own facts and locks the standard idle state without waking
+work in flight; `--json` emits it for another tool. Learning is shared: `learn` appends one hash-chained fact to
+`data/genie/learned.jsonl` and every cell reads the same store, so one cell learning something is every cell knowing
+it, with `verify` naming a tampered link. `chronos genie ask`/`chat` now receive the roster, so Genie names the cell he
+would wake. 6 new tests.
+
+
 Genie now has a photographic memory. `lib/recall.cjs` ingests every record this device holds — the signed engine state
 key by key, every journal turn, the on-chain record with its transaction hashes, the research and market caches, the
 venue registry, the shipped documentation section by section and the JSON under `data/` — verbatim, in
