@@ -1,6 +1,6 @@
 {
   "note": "what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration",
-  "at": "2026-11-28T01:07:26.520Z",
+  "at": "2026-11-30T11:57:49.652Z",
   "schema": "88a5f3801ec2f0d2c6ff74996db67aabd82c85c7989da453c42ee937c369e78c",
   "functions": {
     "alerts": "187506db418f25a27487749337b03bab7cc654c9512d77a66a491f765f585b13",
@@ -9,5 +9,44 @@
     "insights": "c9fc7434d54a95da0a9809a0a7eac15164a43d7b075e932096f50e8ca477762c",
     "release": "e3f858c9f5bf981f61ba283b69bfef99da0e2c110d346f0d948d679da3e4cba1",
     "vault": "5f1d199c598efd9f3d73e6c38278ab69f9a43683b2f1d23362244c73ae77b3a6"
-  }
+  },
+  "project": "cgahfflzotplqsanetbb",
+  "deploys": {
+    "vault": {
+      "version": 4,
+      "verify_jwt": false,
+      "updated_at": "2026-11-30T11:56:11.394Z",
+      "note": "real body restored after an update that set a placeholder"
+    },
+    "alerts": {
+      "version": 2,
+      "verify_jwt": false,
+      "updated_at": "2026-11-30T11:56:25.688Z"
+    },
+    "decisions": {
+      "version": 2,
+      "verify_jwt": false,
+      "updated_at": "2026-11-30T11:56:40.643Z"
+    },
+    "ingest": {
+      "version": 2,
+      "verify_jwt": false,
+      "updated_at": "2026-11-30T11:57:10.612Z"
+    },
+    "insights": {
+      "version": 2,
+      "verify_jwt": false,
+      "updated_at": "2026-11-30T11:57:10.618Z"
+    },
+    "release": {
+      "version": 1,
+      "verify_jwt": false,
+      "updated_at": null,
+      "note": "NOT redeployed: 124 lines of signing code, and the API takes single-file content only; bundle from the repo instead"
+    }
+  },
+  "pending": [
+    "release: deploy from a bundled archive, not hand-retyped source",
+    "project qpjbikkfkpzywyzanrgv (the app default) returns 403 to the connected account: deploy there from the account that owns it, or repoint the app to cgahfflzotplqsanetbb"
+  ]
 }
