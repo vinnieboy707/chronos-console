@@ -196,9 +196,14 @@ try {
       const live = require('../lib/live.cjs'); const f = live.findEnvFile(); const env = f ? require('../lib/config.cjs').parseEnvFile(f) : {};
       const get = (k) => (process.env[k] !== undefined ? process.env[k] : env[k]); const PR = require('../lib/providers.cjs');
       const http = PR.nodeEntries(get); const wss = require('../lib/blockfeed.cjs').WSS_KEYS.map((key) => ({ key, url: get(key) })).filter((e) => /^wss:\/\//.test(e.url || ''));
-      const per = Number(rest.find((x) => /^\d+$/.test(x))) || 236;
+      // the last scan's measured cost, not a constant: an invented 236 read as "one scan every 3161 s at most"
+      const measured = require('../lib/scancost.cjs').read(live.DATA);
+      const explicit = Number(rest.find((x) => /^\d+$/.test(x))) || 0;
+      const per = explicit || (measured && measured.posts) || 236;
+      const perWhy = explicit ? 'given' : measured ? `measured: your last scan used ${measured.posts} RPC requests` : 'no scan measured yet on this device, estimate';
       console.log(`◆ chronos nodes — what each provider's plan allows (their docs; sources: docs/PROVIDERS.md)\n`);
       for (const l of PR.lines([...http, ...wss], get, per)) console.log('  ' + l);
+      console.log(`\n  requests a scan: ${per} (${perWhy}) · SCAN_SCREEN_QUOTES trims it at some detection cost`);
       const ranked = PR.rankForScanning(http, get);
       if (ranked.length) console.log(`\n  scanning node: ${get('CHRONOS_PRIMARY_NODE') || ranked[0].key} · backups (failover, balance checks, second broadcast): ${ranked.slice(1).map((x) => x.key).join(', ') || 'none: add ARB_RPC_URL_2 from another provider'}`);
       console.log(`  plans are read from INFURA_PLAN / SWIFTNODES_PLAN (default free): chronos set INFURA_PLAN developer`);
