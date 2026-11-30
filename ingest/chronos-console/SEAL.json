@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-11-30T09:23:29.976Z",
+  "sealedAt": "2026-11-30T09:35:53.919Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "83399ecf1a41b018309f76cb16c662c2ff7c666272fc9ae7bc003d01fc34191f",
@@ -44,7 +44,7 @@
     "lib/costbreak.cjs": "7a3cc015852e4863480af1a63459549a3161a06545b91acd1e251787d5b80163",
     "lib/cubudget.cjs": "2cdb095aff2010072af242791542508d324af861d4bbb80d1fdd83f0482db406",
     "lib/cycles.cjs": "14528922e534bdc92c96bce3eabdc87021fe9fdc37d0043119a6beee97bc8c63",
-    "lib/daemon.cjs": "fe704ed740b0258ffdb571b93f8f667d3d971ac2ed89d446cc71f6a8739da92a",
+    "lib/daemon.cjs": "e37127e78afda63b03b522f76f4891ed108d1baa102a4406a0b6c8ac337c60d0",
     "lib/deploy.cjs": "2970d0625b3482cc20a9600b940cd572aa9edf2c671ea9db24194755229a32ec",
     "lib/device.cjs": "e64227f56c2aab09f2a3f83ebd3e7bf1a9b22f8c2c3083f1911f428771693634",
     "lib/direction.cjs": "bab3a8aa15b8d7906fd9e804c3257ff18b412bf631ba5864226304818f6563ed",
@@ -131,7 +131,7 @@
     "lib/webhook.cjs": "352d17aa9d8f11e7803866beadd28de798039c43e8e34436396f3e62e39f3492",
     "measure.cjs": "e425b8509e6ed92903c47bef164b310a2ef2d84f488a0c24dc64cd00a635b2c1",
     "package-lock.json": "3f768b0de8fe23eee996c321cd5520eb3704dfc884128be1ded950e86e88133b",
-    "package.json": "4e6eb87d13f03054894ac26f0cb04951c10a93cf1de6920cd75dc3003d200cf7",
+    "package.json": "c5d6d41bff450b1f8ca7182ecc1a60675aa52a916b97f9052067931e0f4ab2cb",
     "registry_audit.cjs": "1f587cec07a5f7d0ff06d69866b8c430b4a08b054e7b23121223a0c74f831fbf",
     "scan.cjs": "204e8242ab99db5fce8912a876cff3b9168576c109164b12ce94be9a8b9a7b79",
     "server/DEPLOYED.json": "9ffe2528bc4661225dffb307feda2f42d5b62cfb7e264429241eeb70318446b0",
@@ -158,7 +158,7 @@
     "tui/hd.cjs": "fabba1cd65e1ae9032a2af43b258cb30913dd53308335bdc886438dc2bcb6164",
     "tui/keys.cjs": "1ce01ceba1779b3d79ef124c80b03a166c05f76060487aa52b4bbfc58ec1b5b2",
     "tui/liquidations.cjs": "2504a7c78fd1949667e32a41176ea67a01fe9ae09fa6ae9fc27de263385c73a8",
-    "tui/mainnet.cjs": "c3b0ac30a4882e59243cd72f2bf77ae031d6866662ca30cb8ce862b1e615b695",
+    "tui/mainnet.cjs": "e87c14b3183eb565fe4979873ef0b210bdd5f26d68e714bcbc6b08a333d1792a",
     "tui/narrate.cjs": "f50cb64edb0f4ce28cf535c02ffd10ca2a73c8dc499aeb382ff953bb231c1a0d",
     "tui/owner.cjs": "323c4887eaa0e6a1b6852f77318a342b5d4d291cadc2bf33683b525330211aab",
     "tui/payout.cjs": "b9a176a53e73627c1dc8341dd45067290c527f599c6bb72039b8caf6bd4911f5",

@@ -22,7 +22,8 @@ async function runMainnet(d) {
   // plan mode (`mainnet --yes`, or any non-interactive shell): the interactive steps are named, never run. verify-real
   // still runs because it is read-only, so the plan is built from live facts rather than from what .env claims.
   const plan = !!d.plan;
-  const step = (args) => { if (!plan) return run(args); log('   would run: chronos ' + args.join(' ')); return 1; };
+  const named = []; // in plan mode: what still has to run, in the words the leftover list uses
+  const step = (args) => { if (!plan) return run(args); log('   would run: chronos ' + args.join(' ')); named.push('chronos ' + args.join(' ')); return 0; };
   const done = [], left = [];
   log('◆ chronos mainnet — every step to trade on Arbitrum One, in order. Safe to run again: finished steps are skipped.' + (plan ? '\n   headless plan: nothing below is sent, typed or confirmed; every command that needs you is listed.' : '') + '\n');
 
@@ -89,6 +90,7 @@ async function runMainnet(d) {
     } else left.push('Cloud Shell: ' + CLOUD_CMD(d.version) + ' — then chronos mainnet again');
   }
 
+  for (const c of named) if (!left.some((x) => x.includes(c))) left.push('run: ' + c); // never claim a step is done because it was only named
   log('\n◆ Done: ' + (done.length ? done.join(' · ') : 'nothing yet'));
   log(left.length ? '◆ Left: ' + left.join(' · ') : '◆ Nothing left: the cloud engine shadow-tests every approved route and goes LIVE when your promotion rules hold.');
   return { done, left };
