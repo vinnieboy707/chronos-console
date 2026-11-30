@@ -160,6 +160,7 @@ const SECRETS = [
   { group: 'Data services', key: 'HERITAGEDEED_API_KEY', secret: true, what: 'HeritageDeed key', test: fmtOnly(/^\S{10,}$/, 'too short') },
   { group: 'Google', key: 'GOOGLE_DRIVE_FOLDER_ID', secret: false, what: 'Drive folder id used by sync scripts', test: fmtOnly(/^[A-Za-z0-9_-]{10,}$/, 'expected a Drive folder id') },
   { group: 'Google', key: 'GOOGLE_APPLICATION_CREDENTIALS', secret: false, what: 'path to your service-account JSON file (the path, not the contents)', test: credsFile },
+  { group: 'Cloud', key: 'CHRONOS_RELEASE_BASE', secret: false, what: 'where releases come from (default: the built-in project)', test: fmtOnly(/^https:\/\/[a-z0-9-]+\.supabase\.co\/functions\/v1\/release$/i, 'must be https://<ref>.supabase.co/functions/v1/release') },
   { group: 'Cloud', key: 'CHRONOS_SYNC_URL', secret: false, what: 'Supabase ingest URL (portal data)', test: fmtOnly(/^https:\/\/[a-z0-9-]+\.supabase\.co\/functions\/v1\/ingest$/i, 'must be https://<ref>.supabase.co/functions/v1/ingest') },
   { group: 'Alerts', key: 'CHRONOS_WEBHOOK_URL', secret: true, what: 'where phone-style alerts also go. Empty: your portal (money made or lost, errors). Your own https url (Discord/Slack style), or off', test: fmtOnly(/^(https:\/\/\S+|off)$/, 'must start with https:// (or be off)') },
   { group: 'Alerts', key: 'ARB_WEBHOOK_URL', secret: true, what: 'webhook for Arbitrum events', test: fmtOnly(/^https:\/\/\S+$/, 'must start with https://') },

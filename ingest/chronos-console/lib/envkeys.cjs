@@ -35,7 +35,6 @@ const ENV_KEYS = [
   { key: 'CHRONOS_DATA_DIR', kind: 'location', def: '<console>/data', what: 'runtime data folder (history, state, logs)' },
   { key: 'CHRONOS_VENUES_FILE', kind: 'location', def: '<console>/venues.json', what: 'venue list file' },
   { key: 'CHRONOS_DEVICE_KEY', kind: 'location', def: '~/.chronos/device.key', what: 'this device\'s Ed25519 key file' },
-  { key: 'CHRONOS_RELEASE_BASE', kind: 'location', def: 'your Supabase release function', what: 'release service address' },
   { key: 'CHRONOS_WS', kind: 'location', def: '~/workspaces/chronos-master-workspace', what: 'workspace folder the installer (go.sh) installs into' },
   { key: 'CHRONOS_DEVICE_NAME', kind: 'location', def: 'the phone\'s host name', what: 'name this device enrolls under (installer)' },
   { key: 'CHRONOS_TGZ', kind: 'location', def: 'newest ~/chronos-console*.tgz', what: 'archive the cloud setup installs (Cloud Shell)' },

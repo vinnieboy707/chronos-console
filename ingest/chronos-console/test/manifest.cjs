@@ -79,6 +79,7 @@ module.exports = { files: [
   'test/version_cmd.test.cjs',
   'test/params_floor.test.cjs',
   'test/update_base.test.cjs',
+  'test/bundle_functions.test.cjs',
   'test/console.test.cjs',
   'test/setup.test.cjs',
   'test/engine-service.test.cjs',

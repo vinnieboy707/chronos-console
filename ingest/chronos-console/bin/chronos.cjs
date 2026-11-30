@@ -37,6 +37,7 @@ const HELP = `
   chronos liquidations [days] [--arbitrum|--base]   read-only: every Aave liquidation on Arbitrum and Base, what winners kept, the auction's share, build or not (Etherscan key)
   chronos narrate       the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start
   chronos executor import | unlock | lock | status   your own operator key signs trades on this phone (encrypted keystore + key agent)
+  chronos bundle-functions  one deployable file per edge function, auth.ts inlined (--out DIR)
   chronos update        get the newest private release for this device, install it, deploy, open the dashboard
   chronos build         pack the release archive from the sealed code (+ POLICIES.md) and prove it installs
   chronos publish [F]   publish a release (newest chronos-console*.tgz in Downloads) to your approved devices
@@ -359,6 +360,16 @@ try {
       }
       const r = require('child_process').spawnSync('sh', [require('../lib/autoupdate.cjs').runnableCopy(ROOT, require('../lib/live.cjs').DATA)], { stdio: 'inherit' });
       process.exit(r.status === null ? 1 : r.status);
+    }
+    case 'bundle-functions': case 'bundles': {
+      const B = require('../tools/bundle_functions.cjs');
+      const outArg = rest.indexOf('--out');
+      try {
+        const list = B.bundleAll(outArg > -1 ? { out: rest[outArg + 1] } : {});
+        for (const b of list) console.log('  ' + b.slug.padEnd(10) + ' ' + String(b.bytes).padStart(6) + ' bytes  ' + b.sha256.slice(0, 16) + '  ' + path.relative(ROOT, b.file));
+        console.log("bundles: " + list.length + " written - deploy each with: supabase functions deploy <slug> --project-ref <ref>");
+      } catch (e) { console.log('✗ ' + e.message); process.exit(1); }
+      return;
     }
     case 'publish': {
       const DV = require('../lib/device.cjs'); const fs = require('fs'); const os = require('os');

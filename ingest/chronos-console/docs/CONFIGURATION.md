@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.45**.
+Version **2.9.46**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -166,6 +166,7 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `HERITAGEDEED_API_KEY` | Data services | HeritageDeed key | tested (live where the service allows) |
 | `GOOGLE_DRIVE_FOLDER_ID` | Google | Drive folder id used by sync scripts | tested (live where the service allows) |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Google | path to your service-account JSON file (the path, not the contents) | tested (live where the service allows) |
+| `CHRONOS_RELEASE_BASE` | Cloud | where releases come from (default: the built-in project) | tested (live where the service allows) |
 | `CHRONOS_SYNC_URL` | Cloud | Supabase ingest URL (portal data) | tested (live where the service allows) |
 | `CHRONOS_WEBHOOK_URL` | Alerts | where phone-style alerts also go. Empty: your portal (money made or lost, errors). Your own https url (Discord/Slack style), or off | tested (live where the service allows) |
 | `ARB_WEBHOOK_URL` | Alerts | webhook for Arbitrum events | tested (live where the service allows) |
@@ -271,7 +272,6 @@ generated from the same lists.
 | `CHRONOS_DATA_DIR` | <console>/data | runtime data folder (history, state, logs) |
 | `CHRONOS_VENUES_FILE` | <console>/venues.json | venue list file |
 | `CHRONOS_DEVICE_KEY` | ~/.chronos/device.key | this device's Ed25519 key file |
-| `CHRONOS_RELEASE_BASE` | your Supabase release function | release service address |
 | `CHRONOS_WS` | ~/workspaces/chronos-master-workspace | workspace folder the installer (go.sh) installs into |
 | `CHRONOS_DEVICE_NAME` | the phone's host name | name this device enrolls under (installer) |
 | `CHRONOS_TGZ` | newest ~/chronos-console*.tgz | archive the cloud setup installs (Cloud Shell) |
