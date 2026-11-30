@@ -1,0 +1,51 @@
+# TOOLING — what this workspace has, what it needs, what it costs
+
+Written 2026-11-30. Two audiences: this repository's CI, and the machine that runs the engine.
+
+## Installed and working
+
+| tool | present | used for |
+|---|---|---|
+| Node 24.22.1 | yes | every console command; the phone runs 24.17.0 |
+| npm | yes | `npm ci` in `ingest/chronos-console` |
+| ganache | yes (devDependency) | the 449-test suite, including contract probes |
+| solc 0.8.24 (solcjs) | yes | the V2 artifact and its hash gate |
+| GitHub Actions | yes (`.github/workflows/ci.yml`) | seal verify → docs check → full suite on every push |
+| Supabase (Project "Chronos") | yes (edge functions + D1-style Postgres + storage + Realtime) | releases, ingest, insights, alerts, decisions, vault |
+| GCP Cloud KMS + Secret Manager | designed in (`cloud/gcp-setup.sh`) | HSM executor key for the cloud engine |
+| Etherscan API | yes, free tier | witness blocks, liquidations read |
+| 1inch API | yes | liquidity checks |
+| OpenRouter | yes | VP narration (key is status-checked, never billed by checks) |
+
+## Missing, and what each one buys
+
+Ordered by what it unblocks. Free tools first: none of the first four costs money.
+
+| tool | install | buys you | cost |
+|---|---|---|---|
+| **Foundry** (`forge`, `cast`) | `curl -L https://foundry.paradigm.xyz \| bash && foundryup` | real EVM tests for `ChronosFlashArbV2.sol`: fuzz the fee maths, invariant "never negative net", `forge script` for reproducible deploys. The current contract tests are JS probes against ganache — good, but no fuzzing. | free |
+| **Slither** | `pipx install slither-analyzer` + `solc-select install 0.8.24` | static analysis the 10.0 audit will ask for: reentrancy, unchecked calls, access control. Run in CI so a regression can't land. | free |
+| **Echidna** or `forge test --invariant` | `pipx install echidna` or Foundry only | property tests: "the owner can never be drained", "a failing leg always reverts". This is the machinery behind an audit you can trust. | free |
+| **c8** | `npm i -D c8` | coverage %, and a floor so a new file cannot ship untested. | free |
+| **Tenderly** (simulation + alerts) | tenderly.co, free tier then ~$50/mo | simulate a live route before sending; alert when a tx reverts in the wild. Replaces "watch the logs and hope". | free → $50/mo |
+| **Paid RPC** (Alchemy or QuickNode) | their dashboard, ~$0-49/mo | your `ARB_RPC_URL_2` is **429ing right now** and the scanner is paced to one scan per 3,161 s on it. A paid tier at ~2,000 CU/s ends the pacing. | $0-49/mo |
+| **Etherscan API Pro** | etherscan.io/apis, ~$199/mo | **required for Base**: your own `verify-real` says "Free API access is not supported for this chain". Also lifts the 5/s limit on Arbitrum. | $199/mo |
+| **Independent audit** | 2-3 firms, quote | the only thing that turns "not externally audited" into 10.0. Budget 2-6 weeks and $15k-60k for a contract this size, or a competitive audit program (~$5k). | $5k-60k |
+| **Secret storage for the owner key** | already have GCP KMS, or 1Password CLI / `age` | the owner keystore is passphrase-encrypted on the phone, which is right; the *passphrase* should live somewhere with a recovery path. | $0-10/mo |
+| **Uptime + log sink** (Better Stack / Grafana Cloud) | free tier → ~$25/mo | the persistent engine logs currently live only on the device; a reboot loses the tail. Free tiers cover one service. | $0-25/mo |
+
+## What "10.0 grade" actually requires, mechanically
+
+1. **Fuzzing and invariants on the contract** — Foundry + Echidna. This is what an auditor looks at first.
+2. **Static analysis in CI** — Slither, failing the build on high severity.
+3. **Coverage floor** — c8, so no untested branch ships.
+4. **A second pair of eyes on the money path** — a paid audit; there is no substitute and no shortcut.
+5. **Redundancy in the data path** — two paid RPCs, one websocket, so a 429 cannot silently stop the scanner.
+6. **A record that survives the device** — off-device log sink and daily report already in Supabase; add an uptime check that pages you.
+7. **Thirty days of documented net-positive results** — no tool replaces this; it is the evidence.
+
+## Current gaps this workspace can close today (free)
+
+- `npm audit` reports **35 vulnerabilities (5 critical, 23 high), 33 transitive** — all in the test/build toolchain (solc, ganache, api-extractor), not in the runtime path (ethers only). Fix by pinning devDeps and running `npm audit --omit=dev` in CI, which currently reports zero runtime issues.
+- CI does not run `release-check`, so the gate's extra checks (contract hash, server/client match, planted bugs) only run by hand. One line in the workflow fixes that.
+- No fuzz test exists for `v2FeeBps`, the exact area that produced the silent-donation bug.
