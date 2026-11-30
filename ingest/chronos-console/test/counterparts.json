@@ -448,6 +448,12 @@
         "burst-nodes"
       ]
     },
+    "fakeSocket": {
+      "real": "Arbitrum's sequencer feed (wss://arb1-feed.arbitrum.io/feed): its frames, decoded to transactions",
+      "checks": [
+        "sequencer-feed"
+      ]
+    },
     "server:fan.test.cjs": {
       "real": "a rate-limited or hung real RPC node",
       "checks": [

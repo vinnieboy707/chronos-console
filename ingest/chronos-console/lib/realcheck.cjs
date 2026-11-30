@@ -296,6 +296,27 @@ const CHECKS = {
       return { status: bad.length === res.length ? FAIL : PASS, detail: `${res.join(' · ')}${m.out.length ? ' · kept out: ' + m.out.map((o) => o.key).join(', ') : ''}${bad.length && bad.length < res.length ? ' (a failing node only cools down; the others carry the scan)' : ''}` };
     },
   },
+  'sequencer-feed': {
+    title: 'Arbitrum\'s sequencer feed opens without a key and its frames decode to real transactions (the free scan trigger)',
+    async run(x) {
+      const SF = require('./seqfeed.cjs');
+      if (String(x.get('CHRONOS_SEQUENCER_FEED') || '').toLowerCase() === 'off') return { status: SKIP, detail: 'CHRONOS_SEQUENCER_FEED=off: scans stay on the timer' };
+      if (!SF.available()) return { status: SKIP, detail: 'no websocket client on this device' };
+      const out = await new Promise((resolve) => {
+        const f = new SF.SeqFeed({ url: x.get('CHRONOS_FEED_URL') || SF.DEFAULT_URL, pools: [], onBlock: () => {}, log: () => {} }).start();
+        let block = null; const s0 = f.status();
+        const done = () => { clearInterval(tick); clearTimeout(end); const s = f.status(); f.stop(); resolve({ frames: s.frames, txs: s.txs, openMs: s.openMs, why: s.why, block: block || s.lastBlock }); };
+        f.onBlock = (n) => { block = n; };
+        const tick = setInterval(() => { const s = f.status(); if (s.frames >= 2 || s.txs >= 5) done(); }, 200);
+        const end = setTimeout(done, 20000);
+        void s0;
+      });
+      if (!out.frames) return { status: FAIL, detail: `no frame in 20 s${out.why ? ` (${out.why})` : ''}: the feed may have moved (chronos set CHRONOS_FEED_URL)` };
+      return out.txs
+        ? { status: PASS, detail: `opened in ${out.openMs} ms · ${out.frames} frames · ${out.txs} transactions decoded · sequencer block ${out.block}` }
+        : { status: FAIL, detail: `${out.frames} frame(s) but no transaction decoded: the batch format changed (lib/seqfeed.cjs)` };
+    },
+  },
   'device-service': {
     title: 'your release service (Supabase) knows this device',
     async run() {

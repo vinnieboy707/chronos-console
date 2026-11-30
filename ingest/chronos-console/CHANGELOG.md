@@ -24,6 +24,18 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.26 — 2026-11-30
+The scan starts when the market moves, not on a timer. Arbitrum's own sequencer feed (`wss://arb1-feed.arbitrum.io/feed`,
+free, no key, no quota) is read in-process: its frames are decoded down to the transactions (kind 3 batch, 8-byte length,
+kind 4/5 entries) and a swap in one of your pools starts a full scan at once, at most one every
+`CHRONOS_FEED_MIN_GAP_MS` (2 s). The RPC block poll stays behind it as the watchdog: a full scan runs anyway after
+`CHRONOS_FEED_WATCHDOG_SEC` (180 s) of quiet, and if the feed goes silent for `CHRONOS_FEED_SILENT_SEC` (30 s) the log
+says the poll has taken over. The feed also drives the fast lane, so no `wss://` node is needed for block-triggered
+scans. Every feed-started scan logs `feed → scan N ms · sequencer block X → scan block Y · scan Z ms`, and the last 240
+samples are kept (p50/p95 in the portal's block-feed status). `CHRONOS_SCAN_TRIGGER=poll` keeps the timer in charge;
+`CHRONOS_SEQUENCER_FEED=off` stops using the feed. `verify-real` gains `sequencer-feed` (opens, decodes real
+transactions, names its block). Measured here: feed open 283 ms, 28 frames and 72 transactions in 9 s.
+
 ## 2.9.25 — 2026-11-30
 Your nodes can be a fallback chain instead of a burst pool: `CHRONOS_SCAN_MODE=fallback` walks your order one node at a
 time — the first live node carries every read, the next is used only when the one before it fails or cools, and the
