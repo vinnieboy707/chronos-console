@@ -59,6 +59,13 @@ Chronos is not one program; it is a mesh of cells, each with one duty and one he
 | HEX-14-MONEY-MODELS | every way this stack earns, and what each needs |
 | HEX-15-MESH | Drive, Docs and MCP configurations feeding one brain |
 
+`chronos genie hive` fills every cell from what the console already holds (`collect()` in `lib/hive.cjs`): the
+HMAC-signed engine state (nodes, the market count, the last quote round, the executor), the `.env` keys, the portal
+configuration, the journal, the documentation archive and the money models. The counts are **ok · degraded · failing ·
+unmeasured**, and unmeasured is never counted or worded as a failure — it is a fact this pass could not read, and the
+cell names the command that would measure it. The output ends on **one ask**: the first real fault that needs the
+owner, a failing cell before a degraded one.
+
 **Pickle Rick** is the resolver cell's manner, not a costume: when the obvious route is blocked, he does not stop and
 report — he names the next route, then the next, until one is executable, and he says which one he would take first and
 why. He never brings a problem without a solution and an ask.

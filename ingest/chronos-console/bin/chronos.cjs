@@ -46,7 +46,7 @@ const HELP = `
   chronos cadence       the real gap between scans and, for a long one, the waits and errors logged between them (read-only; alias: gaps)
   chronos genie         the whole brain in one read-only briefing: six sections, the next real commands (--open opens the portal)
   chronos genie ask|chat  talk to him: ask "…" once, or chat; he remembers the thread and answers from engine facts
-  chronos genie hive    the honeycomb: fifteen cells, each with its health, its fix and what it needs from you
+  chronos genie hive    the honeycomb: fifteen cells read from the console's own state, unmeasured counted apart from failing, one ask for you
   chronos genie money   the money policy, every profitability model, and what is untapped right now
   chronos genie memory  what he remembers (push: sync to genie_threads/genie_messages · --new: a new thread)
   chronos genie voice   the speaker: --sex female|male|neutral --accent en-GB (saved in .env, used by narrate)
@@ -146,12 +146,12 @@ try {
         let findings = []; try { findings = A.explain(A.diagnose(facts)); } catch (_) { /* the guide is optional */ }
         const search = (text) => { try { return require('../lib/knowledge.cjs').archive().search(text, 3); } catch (_) { return []; } };
         const HIST = require('../lib/geniehistory.cjs'); const HV = require('../lib/hive.cjs'); const MP = require('../lib/moneypolicy.cjs');
-        const aiKeys = ['OPENROUTER_API_KEY', 'OPENROUTER_API_KEY_2', 'OPENROUTER_API_KEY_3', 'OPENROUTER_API_KEY_4', 'OPENROUTER_API_KEY_5', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'ANTHROPIC_API_KEY'].filter((k) => get(k)).length;
+        const workspace = envFile ? require('path').dirname(envFile) : null;
         const remember = (text, r) => { try { HIST.append(live.DATA, { role: 'owner', text }); HIST.append(live.DATA, { role: 'genie', text: r.text, intent: r.intent, via: r.via, q: text }); } catch (_) { /* memory is best effort, never in the way */ } };
-        // facts the honeycomb and the money audit read: keys, memory, the knowledge archive
-        try { facts.aiKeys = aiKeys; facts.memory = HIST.summary(live.DATA); } catch (_) { /* none yet */ }
-        try { const K = require('../lib/knowledge.cjs'); facts.knowledge = K.stats(K.archive(get, { workspace: envFile ? require('path').dirname(envFile) : null })); } catch (_) { /* docs unreadable */ }
-        const state = () => ({ brief: b, findings, facts });
+        // every fact the honeycomb and the money audit read comes from what this console already holds: the signed
+        // engine state (nodes, markets, the last quote round, the executor), the keys, the journal and the archive
+        const hiveFacts = (brief) => HV.collect({ dataDir: live.DATA, get, brief, facts, workspace });
+        const state = (brief = b) => ({ brief, findings, facts: hiveFacts(brief) });
         const anyKey = LLM.OR_KEYS.some((k) => get(k)) || ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY'].some((k) => get(k));
         const model = anyKey ? await require('../lib/agentmodel.cjs').resolve(get, live.DATA).catch(() => null) : null;
         const brain = anyKey ? new LLM.Brain({ get, orModel: model }) : null;
@@ -166,7 +166,8 @@ try {
         };
         if (sub === 'ask') {
           const mem = HIST.recall(live.DATA, q);
-          const r = await CH.answer(q, { brief: b, findings, docs: search(q), brain, memory: mem, hive: HV.status(state()), policy: MP.audit({ facts }) });
+          const factsAll = hiveFacts(b);
+          const r = await CH.answer(q, { brief: b, findings, docs: search(q), brain, memory: mem, hive: HV.status({ brief: b, findings, facts: factsAll }), policy: MP.audit({ facts: factsAll }) });
           remember(q, r); show(r); return;
         }
         if (!process.stdin.isTTY) { console.log('chronos genie chat needs an interactive terminal; use: chronos genie ask "…"'); process.exit(2); }
@@ -181,7 +182,8 @@ try {
           if (!t) { rl.prompt(); return; }
           try {
             const fresh = G.brief(G.collect({ dataDir: live.DATA, env: get })); const mem = HIST.recall(live.DATA, t);
-            const r = await CH.answer(t, { brief: fresh, findings, docs: search(t), brain, seq: seq++, memory: mem, hive: HV.status({ brief: fresh, findings, facts }), policy: MP.audit({ facts }) });
+            const factsNow = hiveFacts(fresh);
+            const r = await CH.answer(t, { brief: fresh, findings, docs: search(t), brain, seq: seq++, memory: mem, hive: HV.status({ brief: fresh, findings, facts: factsNow }), policy: MP.audit({ facts: factsNow }) });
             remember(t, r); show(r);
           }
           catch (e) { console.log('  ✗ ' + require('../lib/safety.cjs').redact(e.message) + '\n'); }
@@ -225,12 +227,11 @@ try {
         console.log('Apply this once in your Supabase project (SQL editor), then the history syncs:\n'); console.log(sql.slice(start, end)); return;
       }
       if (sub === 'hive' || sub === 'money') {
-        const A2 = require('../lib/assist.cjs'); const HV = require('../lib/hive.cjs'); const MP = require('../lib/moneypolicy.cjs'); const HIST = require('../lib/geniehistory.cjs');
+        const A2 = require('../lib/assist.cjs'); const HV = require('../lib/hive.cjs'); const MP = require('../lib/moneypolicy.cjs');
         const facts = await A2.gather(); let f = []; try { f = A2.explain(A2.diagnose(facts)); } catch (_) { /* the guide is optional */ }
-        facts.aiKeys = ['OPENROUTER_API_KEY', 'OPENROUTER_API_KEY_2', 'OPENROUTER_API_KEY_3', 'OPENROUTER_API_KEY_4', 'OPENROUTER_API_KEY_5', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'ANTHROPIC_API_KEY'].filter((k) => get(k)).length;
-        try { facts.memory = HIST.summary(live.DATA); } catch (_) { /* none */ }
-        try { const K = require('../lib/knowledge.cjs'); facts.knowledge = K.stats(K.archive(get, { workspace: envFile ? require('path').dirname(envFile) : null })); } catch (_) { /* none */ }
-        const lines = sub === 'hive' ? HV.render({ brief: b, findings: f, facts }) : MP.render({ facts });
+        // the cells read the console's own truth (signed state, keys, journal, archive), never a fact a caller forgot
+        const all = HV.collect({ dataDir: live.DATA, get, brief: b, facts, workspace: envFile ? require('path').dirname(envFile) : null });
+        const lines = sub === 'hive' ? HV.render({ brief: b, findings: f, facts: all }) : MP.render({ facts: all });
         console.log(''); for (const line of lines) console.log(line); console.log('');
         return;
       }

@@ -24,16 +24,19 @@ agent bridge, a chaos/self-healing suite, an escalation matrix, a zip-audit orch
 Persona), then as a wormhole terminal (v3.5.0) and a dynamic engine (v13.5.0): the cell whose job is to get unstuck —
 name the next route, then the next, and never stop at a problem.
 
-## How Chronos deploys it (2.9.54)
+## How Chronos deploys it (2.9.55)
 
 `lib/hive.cjs` maps the idea onto the engine that actually exists, with fifteen cells: reactor, pulse, comb, lens, hand,
 guard, vault, **Rick (resolver)**, cortex, window, seal, thread, library, compass, mesh. Each cell has one duty, one
-health signal read from the signed state or a live probe, the command that fixes it and the one thing it needs from the
-owner. `chronos genie hive` prints them; the resolver refuses to report an open cell without a route.
+health signal read from what the console already holds — the signed engine state, the `.env` keys, the journal, the
+archive and the money models (`collect()` fills them, so no cell is blank for want of a fact) — the command that fixes
+or measures it, and at most one thing it needs from the owner. `chronos genie hive` prints them; the resolver refuses to
+report an open cell without a route, and the output ends on one ask.
 
 What is deliberately different from the source documents: these cells are not a separate server. They read the same
 briefing, findings and facts as the rest of the console, and they are read-only. A cell that cannot be measured says
-`unknown` and names the read that would measure it, instead of inventing a green light.
+`unmeasured` — counted apart from failing, never worded as a fault — and names the read that would measure it, instead
+of inventing a green light.
 
 ## Getting the full masters into the brain
 

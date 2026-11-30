@@ -58,14 +58,60 @@ test('hive: fifteen cells, honest unknowns, and every open cell has a route out'
   assert.strictEqual(s.total, 15);
   assert.ok(s.open.length > 0);
   assert.strictEqual(HV.CELLS.filter((c) => c.id.startsWith('HEX-')).length, 15);
+  assert.strictEqual(s.counts.bad, 1, 'only the stopped engine is a failure');
+  assert.ok(s.counts.unmeasured >= 1);
+  assert.strictEqual(s.attention.length, s.open.length - s.counts.unmeasured, 'unmeasured is counted apart from attention');
+  assert.strictEqual(s.counts.ok + s.counts.warn + s.counts.bad + s.counts.unmeasured, 15);
   const r = HV.resolver({ brief, facts });
   assert.ok(r.routes.length > 0);
   assert.ok(r.routes.every((x) => x.do && x.why), 'no problem is reported without a route and a reason');
   assert.strictEqual(r.stuck.length, 0, 'nothing is left stuck');
+  assert.ok(r.ask && r.ask.state !== 'unmeasured', 'the one ask is a real fault, never a measurement');
   const text = HV.render({ brief, facts }).join('\n');
   assert.match(text, /HEX-08-PICKLE-RICK/);
   assert.match(text, /needs you:/);
   assert.match(text, /read-only/);
+  assert.match(text, /unmeasured — /);
+  assert.match(text, /0 unmeasured|\d+ unmeasured/);
+  assert.match(text.trimEnd().split('\n').pop(), /^One ask for you: /, 'the honeycomb ends on one clear ask');
+});
+
+test('hive: every cell reads the console state it already has, so a healthy install is measured, not unknown', () => {
+  const dir = tmp();
+  const LS = require('../lib/livestate.cjs');
+  LS.write(dir, {
+    phase: 'running', heartbeat: Date.now(), interval: 20, lastScanAt: Date.now() - 5000,
+    nodes: [{ key: 'ARB_RPC_URL', ok: true }], markets: 423, lastQuotes: { n: 400, fail: 0 },
+    exec: { ready: false, why: 'no executor key yet' },
+  });
+  const get = (k) => ({ SUPABASE_URL: 'https://example.supabase.co', CHRONOS_PORTAL_PUBLISHABLE_KEY: 'sb_publishable_test', CHRONOS_PORTAL_URL: 'https://portal.example', OPENAI_API_KEY: 'sk-test' })[k];
+  const brief = {
+    version: '2.9.55', settings: { portal: true },
+    sections: [
+      { id: 'engine', title: 'Engine', state: 'ok', line: 'running · last scan 5 s ago' },
+      { id: 'risk', title: 'Risk', state: 'warn', line: 'SHADOW · executor not ready: no executor key yet' },
+      { id: 'cash', title: 'Cash', state: 'warn', line: 'no verified profit yet' },
+      { id: 'build', title: 'Build', state: 'ok', line: 'v2.9.55' },
+    ],
+  };
+  const facts = HV.collect({ dataDir: dir, get, brief });
+  const s = HV.status({ brief, findings: [], facts });
+  const cell = (id) => s.cells.find((c) => c.id === id);
+  assert.strictEqual(cell('HEX-02-NODES').state, 'ok');
+  assert.strictEqual(cell('HEX-03-MARKET').state, 'ok', 'the market count is in the signed state');
+  assert.match(cell('HEX-03-MARKET').detail, /423 pool/);
+  assert.strictEqual(cell('HEX-04-QUOTES').state, 'ok', 'the last quote round is in the signed state');
+  assert.match(cell('HEX-04-QUOTES').detail, /400 quote/);
+  assert.strictEqual(cell('HEX-05-EXECUTION').state, 'warn');
+  assert.strictEqual(cell('HEX-09-BRAIN').state, 'ok');
+  assert.strictEqual(cell('HEX-10-PORTAL').state, 'ok');
+  assert.strictEqual(cell('HEX-14-MONEY-MODELS').state, 'ok');
+  assert.strictEqual(s.counts.bad, 0);
+  assert.strictEqual(s.counts.unmeasured, 0, 'nothing is unmeasured when the console holds the fact');
+  const text = HV.render({ brief, findings: [], facts }).join('\n');
+  assert.match(text, /0 failing/);
+  assert.match(text, /0 unmeasured/);
+  assert.match(text.trimEnd().split('\n').pop(), /^One ask for you: /);
 });
 
 test('money: every policy names its enforcement, every model its edge, and leads are measured or said to be unmeasured', () => {
@@ -126,6 +172,7 @@ test('the letter carries the thread, the honeycomb count and a signature — sti
     version: '2.9.54', headline: 'The engine is stopped: nothing is being sent.',
     sections: [
       { id: 'engine', title: 'Engine', state: 'bad', line: 'not running' },
+      { id: 'trading', title: 'Trading', state: 'unknown', line: 'no scan to read yet' },
       { id: 'cash', title: 'Cash', state: 'warn', line: 'no verified profit yet' },
       { id: 'build', title: 'Build', state: 'ok', line: 'v2.9.54' },
     ],
@@ -135,7 +182,15 @@ test('the letter carries the thread, the honeycomb count and a signature — sti
   const L = E.build(brief, { now: new Date(NOW), host: 'phone', memory });
   assert.match(L.subject, /where we stand/);
   assert.match(L.html, /Hello — <strong>Genie<\/strong> here/);
-  assert.match(L.html, /Cells green/); assert.match(L.html, /1\/3/);
+  assert.match(L.html, /Cells green/); assert.match(L.html, /1\/4/);
+  assert.match(L.html, /Unmeasured/);
+  assert.strictEqual(L.meta.green, 1);
+  assert.strictEqual(L.meta.failing, 1);
+  assert.strictEqual(L.meta.degraded, 1);
+  assert.strictEqual(L.meta.unmeasured, 1, 'an unread section is unmeasured, not failing');
+  assert.match(L.text, /Trading \(unmeasured\)/);
+  assert.match(L.html, /One ask:/);
+  assert.match(L.text, /One ask: Start the engine/);
   assert.match(L.html, /Since we last spoke/);
   assert.match(L.html, /Chief of staff/);
   assert.ok(!/<a\s|href=/i.test(L.html), 'the letter has no links');

@@ -1,3 +1,16 @@
+## 2.9.55 — 2026-11-30T19:30Z
+The Honeycomb now reads the console it is drawn from. `lib/hive.cjs` gains `collect()`, which fills every cell's facts
+from what this device already holds — the HMAC-signed engine state (nodes, the 423-pool market count, the last quote
+round, the executor), the `.env` keys, the portal configuration, the journal, the documentation archive and the money
+models — so a healthy install shows fifteen measured cells instead of a wall of "unknown". Counts are split into
+**ok · degraded · failing · unmeasured**; "unmeasured" is never counted or worded as a failure, and each such cell
+names the command that would measure it. The guard cell now fails only on a real integrity, policy or crash-loop
+breach (not on a missing executor), a fresh journal is a fresh journal rather than a fault, and an empty live node
+probe no longer hides the last signed one. `chronos genie hive` and `chronos genie email` both end on **one ask** for
+the owner — the first real fault, failing before degraded — with the other routes listed above it. The letter gains
+separate Failing and Unmeasured KPI cells, an "unmeasured" pill instead of "unknown", and the same single ask before
+its signature. `GENIE.md` and the imported honeycomb notes describe the new counts.
+
 ## 2.9.54 — 2026-11-30T18:20Z
 Genie now has a memory, a honeycomb and a money policy. Every exchange is appended to a sha256-linked journal
 (`data/genie/memory.jsonl`), recalled when the next turn touches the same subject, and opened in the letter with
