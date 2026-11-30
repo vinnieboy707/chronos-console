@@ -16,7 +16,8 @@ const M=[
  ['lib/scan.cjs',"return !!(x && x.flashEnabled && x.price8","return !!(x && x.price8",'non-flash assets allowed'],
  ['lib/chain.cjs',"if (unitR[0] !== 100000000n) throw","if (false) throw",'oracle unit check removed',['test/chain.test.cjs']],
  ['lib/chain.cjs',"if (qf.toLowerCase() !== v.factory.toLowerCase())","if (false)",'quoter/factory cross-check removed'],
- ['lib/chain.cjs',"} catch (_) { counter.fail++; return null; }","} catch (_) { counter.fail++; return 0n; }",'failed quote returns 0 instead of null',['test/chain.test.cjs','test/batch.test.cjs']],
+ ['lib/chain.cjs',"} catch (_) { counter.fail++; return null; }","} catch (_) { counter.fail++; return 0n; }",'an undecodable Ramses quoter answer returns 0 instead of null',['test/chain.test.cjs','test/batch.test.cjs']],
+ ['lib/chain.cjs',"if (i < 0 || j < 0 || i === j) { counter.fail++; return null; }","if (i < 0 || j < 0 || i === j) { counter.fail++; return 0n; }",'a Curve leg with an impossible coin index returns 0 instead of null',['test/chain.test.cjs']],
  ['lib/batch.cjs',"this.p.call({ to: this.address, data, blockTag: this.blockTag })","this.p.call({ to: this.address, data })",'batched quotes not pinned to the scan block',['test/batch.test.cjs']],
  ['lib/batch.cjs',"it.resolve({ ok: !!res[i].success, data: res[i].returnData })","it.resolve({ ok: true, data: res[i].returnData })",'a reverted call is treated as an answer',['test/batch.test.cjs']],
  ['lib/realized.cjs',"if (log.address.toLowerCase() !== contract.toLowerCase() || log.topics[0] !== TOPIC) continue;","if (log.topics[0] !== TOPIC) continue;",'profit events from other contracts counted',['test/realized.test.cjs']],
@@ -27,7 +28,9 @@ const M=[
  ['lib/history.cjs',"crypto.timingSafeEqual(Buffer.from(r.mac, 'hex'), Buffer.from(mac(key, r), 'hex'))","true",'forged history lines accepted',['test/console.test.cjs']],
  ['lib/importer.cjs',"if (!v || /^(your|xxx|changeme|<|\\$\\{)/i.test(v) || /\\s/.test(v)) continue;","if (!v) continue;",'placeholder values imported as keys',['test/setup.test.cjs']],
  ['lib/safety.cjs',".replace(URL_RE, '[rpc-url]')","",'node urls not scrubbed from messages',['test/console.test.cjs']],
- ['lib/integrity.cjs',"const deps = sd && (!c.deps || c.deps.digest !== sd) ?","const deps = false ?",'changed libraries (ethers dependencies) not detected',['test/console.test.cjs']],
+ ['lib/integrity.cjs',"const deps = depsDiffer || depsAbsent ?","const deps = depsDiffer ?",'a fresh archive fails its install-time seal check (the deadlock)',['test/console.test.cjs']],
+ ['lib/integrity.cjs',"const depsAbsent = !!(sd && !c.deps && !opts.allowMissingDeps);","const depsAbsent = false;",'a real install with no libraries is reported as sealed',['test/console.test.cjs']],
+ ['lib/integrity.cjs',"const depsDiffer = !!(sd && c.deps && c.deps.digest !== sd);","const depsDiffer = !!(sd && c.deps && c.deps.digest !== sd && !opts.allowMissingDeps);",'--install hides libraries that differ instead of only ones that are absent',['test/console.test.cjs']],
  ['lib/integrity.cjs',"else if (e.isFile() || e.isSymbolicLink()) out.push(p);","else if (e.isFile()) out.push(p);",'symbolic links in the code folders go unnoticed',['test/console.test.cjs']],
  ['lib/integrity.cjs',"if (!v.sealed || v.changed.length || v.missing.length || !v.added.length) return","if (!v.sealed || !v.added.length) return",'install tidies files while sealed code is changed',['test/console.test.cjs']],
  ['lib/profit.cjs',"const current = met[7] ? null : stages.find((s) => !s.met) || null;","const current = stages.find((s) => !s.met) || null;",'verified profit still shows a blocker',['test/console.test.cjs']],
@@ -271,23 +274,47 @@ const M=[
  ['lib/fan.cjs',"    if (mode !== 'all' && bills !== false) {","    if (false) {",'a node that bills per request joins the burst (an unplanned bill)',['test/fan.test.cjs']],
  ['lib/fan.cjs',"  const keep = inFan.filter((e) => e.url !== sendUrl);","  const keep = inFan;",'scans spend the send lane your trades need',['test/fan.test.cjs']],
  ['lib/company.cjs',"if (this.st.lastReportDay !== day && this.localHM(t) >= this.reportAt)","if (this.localHM(t) >= this.reportAt)",'daily report sent many times a day',['test/company.test.cjs']],
+ ['lib/venues.cjs',"if (seen.has(v.id)) throw","if (false) throw",'two venues with one id merge silently',['test/venues.test.cjs']],
+ ['lib/venues.cjs',"if (!doc || typeof doc !== 'object' || Array.isArray(doc) || !Array.isArray(doc.venues)) throw","if (false) throw",'a venues file without a venues array loads as empty',['test/venues.test.cjs']],
+ ['lib/venues.cjs',"if (typeof v.id !== 'string' || !v.id.trim()) throw","if (false) throw",'a venue without an id loads',['test/venues.test.cjs']],
+ ['test/manifest.cjs',"  'test/venues.test.cjs',","",'a test file silently drops out of the one run list',['test/strict.test.cjs']],
+ ['lib/allowwatch.cjs',"fee: 'v2', venueKind: 'v2' })","fee: 0, venueKind: 'v2' })",'a V2 factory is asked for fee 0 (the flip blocks on the wrong want)',['test/allowwatch.test.cjs']],
+ ['lib/apipace.cjs',"    this.nextAt.set(hostOf(url), this.now() + this.gapForUrl(url));\n  }","  }",'the per-host gap is never enforced (429s and bursts come back)',['test/apipace.test.cjs']],
+ ['lib/handoffreport.cjs',"  const hit = secretHit(text);","  const hit = null;",'a handoff file that holds a secret is uploaded anyway',['test/handoffreport.test.cjs']],
+ ['lib/foresight.cjs',"state: !c.needs.length ? 'connected' : set.length === c.needs.length ? 'set' : 'missing',","state: 'set',",'a connection with no key is reported as set',['test/foresight.test.cjs']],
+ ['lib/autopilot.cjs',"return ['Registry audit', bad.length ? 'warn' : 'ok',","return ['Registry audit', 'ok',",'a mismatched registry pool is reported as ok',['test/autopilot.test.cjs']],
 ];
-let killed=0;
-let pending=null; // [file, original source] while a mutant is applied
+let killed=0, ran=0, missing=0;
+// A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and
+// puts it back after. Without this the harness dies on EACCES exactly on the tree you ship, and a run that never
+// started looks like a run that failed.
+const modeOf=(p)=>{ try { return fs.statSync(p).mode & 0o777; } catch (_) { return 0o644; } };
+const put=(p,s,mode)=>{ try { fs.chmodSync(p, (mode & 0o777) | 0o200); } catch (_) {} fs.writeFileSync(p,s); try { fs.chmodSync(p, mode); } catch (_) {} };
+// node's own test runner exports NODE_TEST_CONTEXT to its children. A nested `node --test` that inherits it can exit 0
+// while its assertions fail, which turns a real kill into a survivor (measured 2026-11-29). Strip it for the mutant run.
+const ENV={...process.env}; delete ENV.NODE_TEST_CONTEXT;
+let pending=null; // [file, original source, original mode] while a mutant is applied
 // journal on disk: if this process is killed hard (no exit handler runs), the next run puts the original back first
 const JOURNAL=path.join(root,'test','.mutant-in-progress.json');
-try { const j=JSON.parse(fs.readFileSync(JOURNAL,'utf8')); fs.writeFileSync(j.file,j.src); fs.unlinkSync(JOURNAL); console.log('restored '+path.relative(root,j.file)+' from an interrupted run'); } catch(_){ /* nothing to restore */ }
-const restore=()=>{ if(pending){ fs.writeFileSync(pending[0],pending[1]); pending=null; try{fs.unlinkSync(JOURNAL);}catch(_){} } };
+try { const j=JSON.parse(fs.readFileSync(JOURNAL,'utf8')); put(j.file,j.src,j.mode||0o644); fs.unlinkSync(JOURNAL); console.log('restored '+path.relative(root,j.file)+' from an interrupted run'); } catch(_){ /* nothing to restore */ }
+const restore=()=>{ if(pending){ put(pending[0],pending[1],pending[2]); pending=null; try{fs.unlinkSync(JOURNAL);}catch(_){} } };
 process.on('exit',restore); for (const sig of ['SIGINT','SIGTERM','SIGHUP']) process.on(sig,()=>{ restore(); process.exit(130); });
 for (const [f,a,b,name,tests] of M){
   if(process.env.MUTANT_ONLY && !process.env.MUTANT_ONLY.split('|').some((n)=>name.includes(n))) continue;
-  const src=fs.readFileSync(path.join(root,f),'utf8');
-  if(!src.includes(a)){console.log('SKIP pattern missing:',name);continue;}
+  const file=path.join(root,f);
+  const src=fs.readFileSync(file,'utf8');
+  if(!src.includes(a)){console.log('MISSING  '+name);missing++;continue;}
   if(process.env.MUTANT_CHECK) continue; // only check that every pattern still exists
-  pending=[path.join(root,f),src]; fs.writeFileSync(JOURNAL,JSON.stringify({file:path.join(root,f),src})); fs.writeFileSync(path.join(root,f),src.replace(a,b));
-  const r=cp.spawnSync('node',['--require','./test/isolate.cjs','--test','--test-timeout=600000',...(tests||['test/engine.test.cjs','test/chain.test.cjs'])],{cwd:root,encoding:'utf8'});
+  const mode=modeOf(file);
+  ran++;
+  pending=[file,src,mode]; fs.writeFileSync(JOURNAL,JSON.stringify({file,src,mode})); put(file,src.replace(a,b),mode);
+  const r=cp.spawnSync('node',['--require','./test/isolate.cjs','--test','--test-timeout=600000',...(tests||['test/engine.test.cjs','test/chain.test.cjs'])],{cwd:root,encoding:'utf8',env:ENV});
   restore();
   const dead=r.status!==0; if(dead)killed++;
   console.log((dead?'KILLED   ':'SURVIVED ')+name);
 }
-console.log(killed+'/'+M.length+' caught');
+console.log(killed+'/'+(ran||M.length)+' caught');
+if(missing) console.log(missing+' anchor(s) missing');
+// A survivor is a test that cannot fail, and a missing anchor is a check that stopped checking: exit 1 so a green
+// run means zero survivors, not just a loop that finished. (The release gate uses MUTANT_CHECK=1 and reads this.)
+process.exitCode=(ran-killed+missing)?1:0;

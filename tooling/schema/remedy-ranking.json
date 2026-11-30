@@ -1,0 +1,37 @@
+{
+  "at": "2026-11-27T09:00:27.434Z",
+  "rows": [
+    {
+      "incident": "quote-failures",
+      "action": "escalate",
+      "tries": 1,
+      "fixed": 0,
+      "escalated": 1,
+      "rate": 0
+    },
+    {
+      "incident": "settings-missing",
+      "action": "escalate",
+      "tries": 1,
+      "fixed": 0,
+      "escalated": 1,
+      "rate": 0
+    },
+    {
+      "incident": "suspect-stale-edge",
+      "action": "rescan",
+      "tries": 1,
+      "fixed": 0,
+      "escalated": 0,
+      "rate": 0
+    },
+    {
+      "incident": "zero-approved",
+      "action": "rescan",
+      "tries": 1,
+      "fixed": 0,
+      "escalated": 0,
+      "rate": 0
+    }
+  ]
+}

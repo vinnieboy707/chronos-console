@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
+const GC = require('./gatecache.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -39,8 +40,16 @@ const STEPS = [
     return new RegExp(`^## ${v.replace(/\./g, '\\.')} — `, 'm').test(read('CHANGELOG.md')) ? { ok: true, detail: `v${v}` } : { ok: false, detail: `no "## ${v} — <date>" entry`, fix: 'write the CHANGELOG entry for this version' };
   }],
   ['syntax', 'every code file and script parses', () => {
+    // Compiling in this process is the same parser node --check uses, without ~180 child processes: the gate used to
+    // spend five seconds spawning a node per file to learn the same thing.
+    const vm = require('vm');
     const bad = [];
-    for (const d of ['bin', 'lib', 'tui', 'test']) for (const f of fs.readdirSync(path.join(ROOT, d)).filter((x) => x.endsWith('.cjs'))) { const r = run(process.execPath, ['--check', path.join(d, f)]); if (r.status !== 0) bad.push(`${d}/${f}`); }
+    for (const d of ['bin', 'lib', 'tui', 'test']) for (const f of fs.readdirSync(path.join(ROOT, d)).filter((x) => x.endsWith('.cjs'))) {
+      try {
+        const src = read(`${d}/${f}`).replace(/^#![^\n]*\n/, ''); // a shebang is not JavaScript
+        new vm.Script(src, { filename: `${d}/${f}` });
+      } catch (_) { bad.push(`${d}/${f}`); }
+    }
     for (const f of ['install.sh', 'go.sh', 'sync/workspace-sync.sh', 'sync/laptop-setup.sh', 'cloud/gcp-setup.sh', 'cloud/mainnet-cloud.sh']) if (fs.existsSync(path.join(ROOT, f)) && run('sh', ['-n', f]).status !== 0) bad.push(f);
     return bad.length ? { ok: false, detail: bad.join(', '), fix: 'fix the syntax error in each file' } : { ok: true, detail: 'all parse' };
   }],
@@ -73,7 +82,16 @@ const STEPS = [
     return { ok: true, detail: 'complete (the test ran and passed)' };
   }],
   ['planted-bugs', 'every planted bug targets real code', () => { const r = run(process.execPath, ['test/mutate.cjs', ROOT], { env: { ...process.env, MUTANT_CHECK: '1' } }); const miss = (r.stdout + r.stderr).split('\n').filter((l) => /MISSING|not found/i.test(l)); return r.status === 0 && !miss.length ? { ok: true, detail: 'all anchors present' } : { ok: false, detail: miss.slice(0, 3).join(' · ') || 'see test/mutate.cjs', fix: 'repoint each planted bug at the code it guards' }; }],
-  ['tests', 'the full suite passes', () => { const r = run(process.execPath, ['bin/chronos.cjs', 'test']); const m = (r.stdout + r.stderr).match(/# pass (\d+)[\s\S]*# fail (\d+)/); return r.status === 0 ? { ok: true, detail: m ? `${m[1]} passed` : 'passed' } : { ok: false, detail: m ? `${m[2]} failing` : 'failed', fix: 'chronos test, then fix each failure' }; }],
+  ['tests', 'the full suite passes', () => {
+    // the suite's own output is kept when it fails: a bare "failed" here used to be undiagnosable after the fact
+    const r = run(process.execPath, ['bin/chronos.cjs', 'test']);
+    const out = (r.stdout || '') + (r.stderr || '');
+    const m = out.match(/ℹ pass (\d+)[\s\S]*?ℹ fail (\d+)/) || out.match(/# pass (\d+)[\s\S]*# fail (\d+)/);
+    if (r.status === 0) return { ok: true, detail: m ? `${m[1]} passed` : 'passed' };
+    const kept = require('./logs.cjs').logPath(path.join(ROOT, 'data'), 'release-tests');
+    try { fs.writeFileSync(kept, out); } catch (_) { /* data/ missing: the detail still names where the output belongs */ }
+    return { ok: false, detail: m ? `${m[2]} failing (full output: ${kept})` : `failed (full output: ${kept})`, fix: 'chronos test, then fix each failure' };
+  }],
   ['stable', 'no file changed while the gate ran', () => {
     const drifted = snapFiles().filter(([f, h]) => fileHash(f) !== h).map(([f]) => f);
     return drifted.length ? { ok: false, detail: `changed mid-run: ${drifted.slice(0, 4).join(', ')}${drifted.length > 4 ? ` (+${drifted.length - 4} more)` : ''}`, fix: 're-run the gate without editing files at the same time' } : { ok: true, detail: 'tree identical before and after' };
@@ -89,16 +107,51 @@ function snapFiles() {
   return SNAP;
 }
 
-/** run every step in order (none skipped) → { ok, results } */
-function check({ only = null, log = () => {} } = {}) {
+// Every file whose bytes decide a step's verdict. A step with no entry is never cached; `stable` is deliberately
+// absent: it is a statement about the tree during the run, not an input.
+const syntaxFiles = () => ['bin', 'lib', 'tui', 'test'].flatMap((d) => fs.readdirSync(path.join(ROOT, d)).filter((x) => x.endsWith('.cjs')).map((x) => `${d}/${x}`));
+const INPUTS = {
+  version: () => ['package.json', 'CHANGELOG.md'],
+  syntax: () => [...syntaxFiles(), 'install.sh', 'go.sh', 'sync/workspace-sync.sh', 'sync/laptop-setup.sh', 'cloud/gcp-setup.sh', 'cloud/mainnet-cloud.sh'],
+  docs: () => [...require('./integrity.cjs').codeFiles(), ...require('./docs.cjs').DOCS],
+  settings: () => ['lib/envkeys.cjs', 'lib/catalog.cjs', 'test/envkeys.test.cjs', 'docs/CONFIGURATION.md'],
+  contract: () => ['contract/ChronosFlashArb.sol', 'contract/ChronosFlashArb.json', 'contract/ChronosFlashArbV2.sol', 'contract/ChronosFlashArbV2.json', 'contracts/v2/ChronosFlashArbV2.json', 'contracts/v2/ForkProbe.json', 'contracts/v2/real.json'],
+  server: () => ['server/schema.sql', 'server/DEPLOYED.json', ...fs.readdirSync(path.join(ROOT, 'server', 'functions')).flatMap((f) => ['index.ts', 'auth.ts'].map((n) => `server/functions/${f}/${n}`).filter((p) => fs.existsSync(path.join(ROOT, p))))],
+  counterparts: () => ['test/counterparts.json', 'test/realcheck.test.cjs', 'lib/realcheck.cjs'],
+  'planted-bugs': () => ['test/mutate.cjs', ...require('./integrity.cjs').codeFiles()],
+  tests: () => [...require('./integrity.cjs').codeFiles(), ...require('../test/manifest.cjs').files, 'package.json', 'package-lock.json'],
+};
+const cacheSalt = () => {
+  let v = 'unknown';
+  try { v = require('./strict.cjs').mustParseJson(read('package.json'), 'package.json').version; } catch (_) { /* the version step reports it */ }
+  return `${v}|${process.version}|gate-cache-1`;
+};
+
+/** run every step in order (none skipped) → { ok, results }. A pass is reused only on byte-identical inputs. */
+function check({ only = null, log = () => {}, fresh = false } = {}) {
   SNAP = null; snapFiles(); // fingerprint BEFORE the first step, so a mid-run edit cannot masquerade as a failure
+  const enabled = !fresh && String(process.env.CHRONOS_GATE_CACHE || 'on').toLowerCase() !== 'off';
+  const cache = enabled ? GC.load(ROOT) : null;
+  const salt = enabled ? cacheSalt() : null;
   const results = [];
   for (const [id, title, fn] of STEPS) {
     if (only && !only.includes(id)) continue;
-    let r; try { r = fn(); } catch (e) { r = { ok: false, detail: e.message, fix: 'see the error' }; }
-    results.push({ id, title, ...r }); log(`${r.ok ? '✓' : '✗'} ${id.padEnd(13)} ${title}: ${r.detail}${r.ok ? '' : `\n    fix: ${r.fix}`}`);
+    const inputsFor = INPUTS[id];
+    const fp = enabled && !only && inputsFor
+      ? GC.fingerprint(inputsFor().map((f) => path.join(ROOT, f)).filter((p) => fs.existsSync(p)), salt)
+      : null;
+    const hit = fp ? GC.get(cache, id, fp) : null;
+    let r;
+    if (hit) r = { ok: true, detail: `${hit.detail} (cached: inputs identical since ${hit.at})` };
+    else { try { r = fn(); } catch (e) { r = { ok: false, detail: e.message, fix: 'see the error' }; } }
+    results.push({ id, title, ...r });
+    log(`${r.ok ? '✓' : '✗'} ${id.padEnd(13)} ${title}: ${r.detail}${r.ok ? '' : `\n    fix: ${r.fix}`}`);
+    if (fp) {
+      if (!hit && r.ok) { GC.put(cache, id, fp, r.detail); GC.save(ROOT, cache); }
+      else if (!hit) GC.drop(cache, id); // a failure is never stored
+    }
   }
-  return { ok: results.every((r) => r.ok), results };
+  return { ok: results.every((r) => r.ok), results, cached: results.filter((r) => / \(cached: /.test(r.detail || '')).length };
 }
 
 function recordDeployed() { const f = serverFingerprint(); fs.writeFileSync(path.join(ROOT, 'server', 'DEPLOYED.json'), JSON.stringify({ note: 'what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration', at: new Date().toISOString(), ...f }, null, 2) + '\n'); return f; }

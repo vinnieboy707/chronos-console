@@ -2,9 +2,11 @@
 // chronos daemon: the 24/7 engine. Scans on a fixed interval, keeps the measurement session, verifies realized
 // profit from receipts, publishes a signed state for the dashboard, and alerts you (phone / webhook) on every new
 // problem, every new opportunity episode and every change of the GO verdict. It sends a trade only in LIVE mode (mode.cjs rules), signed by your HSM key.
+const { isAddress } = require('./addr.cjs');
 const fs = require('fs');
 const path = require('path');
 const live = require('./live.cjs');
+const V = require('./venues.cjs');
 const { loadConfig, parseEnvFile } = require('./config.cjs');
 const { runScan } = require('./scan.cjs');
 const { Session } = require('./session.cjs');
@@ -37,7 +39,7 @@ const { ethers } = require('ethers');
 const DAY = 86400000;
 
 const DATA = live.DATA;
-require('./strict.cjs').installGlobalGuards({ log: (m) => { try { fs.appendFileSync(path.join(DATA, 'crash.log'), `${new Date().toISOString()} ${m}\n`); } catch (_) { /* last resort */ } try { console.error(m); } catch (_) { /* last resort */ } } });
+require('./strict.cjs').installGlobalGuards({ log: (m) => { try { fs.appendFileSync(require('./logs.cjs').logPath(DATA, 'crash'), `${new Date().toISOString()} ${m}\n`); } catch (_) { /* last resort */ } try { console.error(m); } catch (_) { /* last resort */ } } });
 // Raw signing keys must never exist as env vars: fail closed before any network or signing work.
 try { require('./strict.cjs').assertNoRawKeys(process.env, 'process environment'); } catch (e) { console.error(String(e.message)); process.exit(78); }
 const EXIT_SETUP = 78;
@@ -258,7 +260,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     // no cloud key: your executor key on this phone signs through the key agent (lib/keyagent.cjs). The engine never
     // holds the key; when the agent is locked (phone restarted), readiness says so and nothing is sent.
     const ksAddr = require('./keystore.cjs').executorAddress(DATA); const want = envGet('CHRONOS_EXECUTOR_ADDRESS');
-    if (/^0x[0-9a-fA-F]{40}$/.test(want || '') && want.toLowerCase() !== ksAddr.toLowerCase()) S.execInfo = { ready: false, why: `the executor keystore here is ${ksAddr} but CHRONOS_EXECUTOR_ADDRESS is ${want}: run chronos executor import with the right key, or chronos set CHRONOS_EXECUTOR_ADDRESS ${ksAddr}`, address: want };
+    if (isAddress(want || '') && want.toLowerCase() !== ksAddr.toLowerCase()) S.execInfo = { ready: false, why: `the executor keystore here is ${ksAddr} but CHRONOS_EXECUTOR_ADDRESS is ${want}: run chronos executor import with the right key, or chronos set CHRONOS_EXECUTOR_ADDRESS ${ksAddr}`, address: want };
     else {
       const { AgentSigner } = require('./keyagent.cjs');
       executor = new Executor({ provider: S.st.provider, broadcast: broadcastProviders, signer: new AgentSigner(DATA, S.st.provider), contract: contract.address, policy: EP.policy, cfg: S.cfg, dataDir: DATA, log, spend });
@@ -281,7 +283,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       } catch (e) { if (!failedOnce) log('executor hand-off not sent yet: ' + redactMsg(e)); failedOnce = true; }
     };
     offer(); setInterval(offer, 300000).unref();
-  } else if (!/^0x[0-9a-fA-F]{40}$/.test(envGet('CHRONOS_EXECUTOR_ADDRESS') || '')) {
+  } else if (!isAddress(envGet('CHRONOS_EXECUTOR_ADDRESS') || '')) {
     let told = false;
     const pickup = async () => {
       if (told || stop) return;
@@ -293,7 +295,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     };
     pickup(); setInterval(pickup, 600000).unref();
   }
-  if (/^0x[0-9a-fA-F]{40}$/.test(envGet('CHRONOS_EXECUTOR_ADDRESS') || '')) executorAddress = ethers.getAddress(envGet('CHRONOS_EXECUTOR_ADDRESS').toLowerCase());
+  if (isAddress(envGet('CHRONOS_EXECUTOR_ADDRESS') || '')) executorAddress = ethers.getAddress(envGet('CHRONOS_EXECUTOR_ADDRESS').toLowerCase());
   S.shadowRuns = [];
   try { S.shadowRuns = fs.readFileSync(path.join(DATA, 'shadow.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((x) => Date.now() - x.at < DAY); } catch (_) { /* first run */ }
   S.mode = MODE.starting();
@@ -462,7 +464,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     researching = true;
     try {
       const R = require('./research.cjs'); const weth = S.st.assets.find((a) => a.address === live.WETH);
-      const venues = JSON.parse(fs.readFileSync(live.VENUES_FILE, 'utf8')).venues;
+      const venues = V.loadList(live.VENUES_FILE);
       const r = await R.run({ logsChunk: PR.logsMaxBlocks(S.cfg.rpcUrl, envGet) || 2000, provider: S.st.provider, aavePool: live.AAVE, balancerVault: S.st.balancer ? S.st.balancer.vault : null, morpho: live.MORPHO, venues, assets: S.st.assets, ethPrice8: weth ? weth.price8 : 0n, hours: 6, maxTx: 60, swapBlocks: Math.max(0, Number(envGet('RESEARCH_SWAP_BLOCKS') || 600)), log });
       fs.writeFileSync(path.join(DATA, 'research.json'), JSON.stringify(r, (_, v) => (typeof v === 'bigint' ? v.toString() : v)), { mode: 0o600 });
       let sent = 0; if (sync.enabled) for (const row of r.rows || []) { const x = SYNC.MAP.chainTrade(row); if (x) { sync.enqueue('chain_trades', x); sent++; } } // every engine's research, pooled in your database
@@ -659,7 +661,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     if (Date.now() >= nextBalances) {
       nextBalances = Date.now() + 300000;
       const acc = [];
-      const add = (label, a) => { if (/^0x[0-9a-fA-F]{40}$/.test(a || '') && !acc.some((x) => x.address.toLowerCase() === a.toLowerCase())) acc.push({ label, address: a }); };
+      const add = (label, a) => { if (isAddress(a || '') && !acc.some((x) => x.address.toLowerCase() === a.toLowerCase())) acc.push({ label, address: a }); };
       add('executor', S.execInfo && S.execInfo.address); add('contract', contract && contract.address);
       add('payout wallet', envGet('PAYOUT_WALLET_ADDRESS') || (S.record && S.record.payoutWallet)); add('tax reserve (T1)', envGet('TAX_RESERVE_VAULT'));
       const bs = envGet('CHRONOS_BLOCKSCOUT_URL'); const bsUrl = bs === 'off' ? null : bs && /^https:\/\//.test(bs) ? bs : 'https://arbitrum.blockscout.com';
@@ -686,6 +688,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     }
     // every policy, not only the failing ones: the VP's success pass reports the profit policies that hold
     try { S.policies = pol.evaluatePolicies({ envFile, cfg: S.cfg, record: S.record, lastRes: S.res, integrity: S.integrity, realized: S.realized }); S.policyFails = S.policies.filter((p) => ['FAIL', 'BLOCKING'].includes(p.status)); } catch (_) { /* reported via other checks */ }
+    try { S.logIssues = require('./logs.cjs').recent(DATA).problems; } catch (_) { S.logIssues = []; } // the reader's feedback: a recent error line is a problem
     S.problems = HEALTH.problems(S);
     // problems only the engine can see: all websocket feeds down for a minute; portal rows piling up
     const fs0 = feed ? feed.status() : null;

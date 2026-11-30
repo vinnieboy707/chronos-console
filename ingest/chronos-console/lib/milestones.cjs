@@ -8,7 +8,7 @@
 //   · notifies you at once if a verified milestone stops holding (it is then worked on again).
 // Reminders for your steps: right away, then every CHRONOS_VP_NUDGE_HOURS (default 3) outside your quiet hours
 // (CHRONOS_VP_QUIET, default 21-08 local), each one saying how long the step has been waiting.
-const ADDR = /^0x[0-9a-fA-F]{40}$/;
+const { ADDR } = require('./addr.cjs');
 const HOUR = 3600000;
 
 /** each milestone: what it is, who acts, and how it is verified (→ { done, evidence, todo }) */

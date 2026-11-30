@@ -1,0 +1,450 @@
+# POLICIES.md — Chronos 2.9.21: every rule, its knob, its enforcer, its proof
+
+**Authority:** the owner. **Enforcer of record:** this file plus the code it names.
+**Precedence:** this file > role briefs > convenience. It is the only policy document: the policy matrix, the
+provider quota budgets and the file/review contract were merged in on 2026-11-30 (§11), so there is one place to
+read and one place the checker reads.
+A claim without command output is not a fact. A rule with no enforcer is a wish; both are refused here.
+
+**Guidance sources merged into this file (2026-11-29):** the owner's Google Docs — *Chronos Daily Reports*
+(2026-11-28), *Chronos OS Ultimate Exhaustive Whitepaper V2*, *Chronos OS v12.0 Upgrades & Expansions Ledger* —
+plus the repo's `lib/policies.cjs`, `lib/config.cjs`, `lib/execpolicy.cjs`,
+`server/functions/*`, and the honeycomb wave briefed at `tooling/org/queue/2026-11-29T23-26-10-567Z-*.md`.
+
+> Note on the Google docs: the Whitepaper and v12.0 Ledger describe an *earlier, different* product (Python/PM2,
+> Plaid/Experian IP-collateral brokerage, Solana/Aerodrome legs). Those components are **not** in this repository and
+> are **not** authorised here. Their operational invariants that *do* apply — fail-closed on missing settings, 30% tax
+> reserve segregation, simulate-before-sign, $200–$250 sizing with a $0.35 net hurdle, 0600 secret files, single
+> signing authority — are carried below as enforced rules. Anything else in those docs is out of scope.
+
+---
+
+## 1. Non-negotiables (P0 class — a breach stops the release, not just the trade)
+
+| # | Rule | Enforced by | Prove it |
+|---|---|---|---|
+| N1 | **Zero mock data.** Every figure comes from the chain. A failed quote is dropped, never guessed. | `lib/scan.cjs`, `lib/batch.cjs`, `lib/chain.cjs` (fail-closed quoters return `null`, never `0n`) | `chronos test` (chain/batch/cycles) |
+| N2 | **Fail-closed settings.** Missing or non-numeric money settings refuse to start. No hidden defaults for money. | `lib/config.cjs` (11 required numbers + size ladder) | `chronos doctor` |
+| N3 | **One signing authority.** Only the GCP KMS key signs. No raw private key in `.env`, code, logs, argv or chat. | `lib/kms.cjs` (`protectionLevel === 'HSM'`), `lib/strict.cjs` `assertNoRawKeys` | `chronos test` (strict/execution), `chronos doctor` |
+| N4 | **Secrets shield.** `.env` is 0600 and owner-only; secrets are never printed, echoed, logged, emailed, synced or written to a report. | `lib/policies.cjs` (S0), `lib/safety.cjs` `redact`/`redactJson` | `chronos doctor` S0 row; `ls -l .env` |
+| N5 | **Code integrity.** Console code must match `SEAL.json`; edits, extra files or missing files block start-up. | `lib/integrity.cjs` | `chronos verify` |
+| N6 | **Shadow by default.** `CHRONOS_MODE=shadow` never sends; `auto` sends only after every promotion rule is met and each send is re-simulated against the floor. | `lib/mode.cjs`, `lib/execpolicy.cjs`, `lib/executor.cjs` | `chronos doctor` LIVE row |
+| N7 | **No custody, no auto-rotation (CUST).** No code path moves funds to a new token or wallet; treasury is manual and owner-approved, and the portal's gainers watchlist is read-only information, never an instruction to move money. | absence of code path; `lib/payout.cjs` requires on-chain owner match | `chronos payout` plan (`--plan` sends nothing) |
+| N8 | **Owner-only signatures.** Three on-chain allowlist calls belong to the owner alone; the console may only name them. | `lib/allowwatch.cjs`, `chronos watch-allow` | `chronos watch-allow` (exit 1 until signed) |
+
+---
+
+## 2. Operational policies (P1 class — enforced in code, proven in tests)
+
+| ID | Rule | Knob(s) | Enforcer | Proof |
+|---|---|---|---|---|
+| G1 | Missing/invalid settings stop the system (superset of N2) | required numbers | `lib/config.cjs` | `chronos doctor` |
+| T1 | 30% of verified profit **net of gas** → tax reserve vault, before retained profit | `POLICY_T1_TAX_BPS=3000`, `TAX_RESERVE_VAULT` | `lib/payout.cjs`, `lib/realized.cjs` (`Math.max(0, totalNetUsd) × bps`) | `chronos payout --plan` |
+| INT | Seal match before start-up | `SEAL.json` | `lib/integrity.cjs` | `chronos verify` |
+| S0 | `.env` mode 0600 | file mode | `lib/policies.cjs` | `chronos doctor` |
+| GAS | No trade above the gas ceiling | `GAS_CEILING_GWEI` | `lib/policies.cjs`, `lib/gas.cjs` | `chronos scan` header |
+| PROFIT | Net after flash premium + gas must clear the floor; floor is `max(MIN_NET_PROFIT_USD, FLOOR_GAS_MULT × route gas)` | `MIN_NET_PROFIT_USD`, `FLOOR_GAS_MULT` | `lib/engine.cjs` decide | rejected-route reasons in `chronos scan` |
+| SLIP | Per-leg price impact cap | `MAX_SLIPPAGE_BPS` | `lib/engine.cjs` | rejected-route reasons |
+| DD | Daily drawdown cap; a breach switches live back to shadow for the day | `MAX_DAILY_DRAWDOWN_USD` | `lib/mode.cjs` | `chronos doctor` DD row |
+| LIVE | Mode switch and promotion rules | `CHRONOS_MODE`, `PROMOTE_*` | `lib/mode.cjs` | `chronos doctor` |
+| F1–F5 | Foresight: 10 steps, truth-first, easiest path, pre-resolve, fastest-safe | `CHRONOS_FORESIGHT_STEPS`, `CHRONOS_TRUTH_STRICT`, `CHRONOS_EASE_ONE_CMD`, `CHRONOS_PREFLIGHT` | `lib/foresight.cjs` | `chronos doctor` F-rows |
+| F6 | Connection sweep: one live read-only probe per connection, names only | — | `lib/foresight.cjs` `probeConnections()` | `chronos connections` |
+| F7 | Delegation: a multi-action ask routes to the honeycomb, one cell per mandate | — | `tooling/org/org.json` rule 5, `org.mjs dispatch-all` | briefs in `tooling/org/queue/` |
+| RATE | Compress + batch + offset every provider; a 429 cools that host only; a node whose plan may bill per request stays out of burst mode unless `CHRONOS_BURST_NODES=all` | `CHRONOS_API_*` | `lib/apipace.cjs`, `lib/batch.cjs`, `lib/nodepool.cjs`, `lib/fan.cjs` | `test/apipace.test.cjs` |
+| PROV | Venue/contract provenance: on-chain factory check; quote-only venues are never approved | `venues.json`, `v2Fees` | `lib/chain.cjs`, `ChronosFlashArbV2.sol` | `chronos scan` venue report |
+| BENCH | A pool with a price but no depth is benched for 6 h and never quoted while benched | `DEPTH_MIN_FILL`, `DEPTH_BENCH_HOURS`, `DEAD_LOSS_PCT` | `lib/scan.cjs` | `test/cycles.test.cjs` (screen + probe + restart) |
+| TEST | Every test can fail; the mutation harness exits non-zero on a survivor | 281 planted bugs | `test/mutate.cjs`, `test/strict.test.cjs`, `test/manifest.cjs` | `node test/mutate.cjs "$PWD"` |
+| BROWSER | The MetaMask signing tests run in a real Chromium when one can start, through one loader (`test/browser.cjs`); when Playwright or the browser is missing or cannot start, they skip with the exact fix in the reason — never silently pass, never red the suite | Playwright 1.65.1 (dev) · `npx playwright install --with-deps chromium` (or `--only-shell`) · `CHRONOS_PLAYWRIGHT_LIBS` for rootless libs | `test/browser.cjs`, `test/walletbridge.test.cjs`, `docs/TESTING.md` | `chronos test` (with the browser installed); `node --test test/walletbridge.test.cjs` |
+| LOG | Every log the console writes is read: `lib/logs.cjs` lists all of them, `chronos logs` prints each with its file, redacts secrets, and exits 1 when a tail holds an error; `chronos ask` reads the same list (no write-only log may exist) | 9 logs · 40-line tail (100 for the analyst) | `lib/logs.cjs`, `bin/chronos.cjs`, `test/logs.test.cjs` | `node --test test/logs.test.cjs`; `chronos logs` |
+| WAIT | Every test wait settles locally: a bridge step, a process exit or a UI quit is wrapped in `bounded(<expr>, ms, what)` — the awaited expression itself, never a bound elsewhere on the line — with a named bound ≤ 20 s; no test may wait 5 minutes or rely on the 15-minute bridge timer or the 10-minute per-test timeout | bridge/narrator 5000 ms · engine stop 15000 ms | `test/bounded.cjs`, `test/waits.test.cjs`, `test/manifest.cjs` | `node --test test/waits.test.cjs`; release gate `tests` step |
+| API | Every served function is called, every called function is served; no orphan endpoint | 6 functions | `server/functions/*`, `lib/hookurl.cjs` | API audit (§5) |
+| ENV | Every env name the code reads is documented and reachable; secrets never in argv | 51 names | `lib/config.cjs`, `lib/catalog.cjs` | `node tooling/lib/check-env.mjs` |
+| HOOK | Outbound: HTTPS only, HMAC-SHA256 over `ts.body`, 8 s timeout, 1 min dedupe, redacted payload. Inbound: Ed25519 device signature over `ts.raw`, 60 s window, body cap, approved-device lookup | `CHRONOS_ALERT_WEBHOOK_URL`, `CHRONOS_ALERT_WEBHOOK_SECRET` | `lib/webhook.cjs`, `lib/hookurl.cjs`, `server/functions/*/auth.ts` | `test/` webhook + alerts suites |
+
+### 2.1 Venue and contract invariants (carried over from the retired operating-policies file)
+
+- A venue is executable only when the deployed contract accepts the exact call (`legMode`), never because a router
+  exists; quote-only venues (Algebra, Camelot V2, Curve) are priced for indicators and never approved.
+- `venues.json` records the source of every factory/router/quoter; the scanner re-checks `factory()` and
+  `feeAmountTickSpacing` on-chain at startup and disables a venue that fails.
+- `ChronosFlashArbV2` accepts a pool only when its factory is allowlisted **and** that factory confirms the exact pool
+  for the pair (fee, tick spacing, coin indexes).
+- Callbacks are accepted only from the pool being swapped, for at most the amount in.
+- Dynamic-fee pools are priced at fee 0 as an upper bound (it never prunes a real route); a pool with no depth is
+  dropped by discovery, never by hand-editing a venue; every address entering config is validated and normalised with
+  `getAddress()` (`lib/catalog.cjs` at `chronos set`, `lib/deploy.cjs` for factory calls); a new venue kind gets a new
+  quoter branch and its own test — no ABI reuse across families.
+
+---
+
+## 3. Parameters
+
+### 3.1 Money — ten required numbers + the size ladder, no defaults (`lib/config.cjs`)
+`MIN_NET_PROFIT_USD` · `MAX_SLIPPAGE_BPS` · `GAS_CEILING_GWEI` · `GAS_UNITS_ASSUMED` · `SCREEN_SIZE_USD` ·
+`SCAN_TOPK` · `OPT_REFINE_ITERS` · `MIN_PROFIT_CAPTURE_BPS` · `SLIPPAGE_PROBE_USD` · `DEADLINE_SECONDS` (ten
+numbers) plus `SIZE_LADDER_USD` (one list). Missing or non-numeric ⇒ refuse to start. **Current owner gap:
+`MAX_DAILY_DRAWDOWN_USD` is unset (`DD MISSING`); catalog suggests 25.**
+
+### 3.2 Execution bounds (`lib/execpolicy.cjs` — out-of-range falls back and reports)
+| Key | Default | Bounds |
+|---|---|---|
+| `CHRONOS_MODE` | `auto` | `auto` \| `shadow` |
+| `EXEC_TIP_SHARE_BPS` | 5000 | 0–9000 |
+| `EXEC_MAX_GAS_UNITS` | 1,500,000 | 200,000–5,000,000 |
+| `MAX_DAILY_GAS_USD` | 5 | 0.1–1000 |
+| `MAX_CONSECUTIVE_REVERTS` | 3 | 1–20 |
+| `EXEC_MIN_GAS_ETH` | 0.002 | 0.0001–1 |
+| `EXEC_ROUTE_COOLDOWN_SEC` | 30 | 0–3600 |
+| `PROMOTE_MIN_WINS` | 5 | 1–1000 |
+| `PROMOTE_MIN_WIN_RATE_BPS` | 6000 | 1000–10000 |
+| `GUARD_MIN_SENDS` | 5 | 1–100 |
+| `EXEC_SHADOW_TOPK` | 3 | 1–20 |
+
+### 3.3 Spend (`lib/spend.cjs`)
+`CHRONOS_DAILY_SPEND_CAP_USD` 5 · `CHRONOS_AI_CALL_USD` 0.02 · `POLICY_T1_TAX_BPS` **must be 3000**.
+
+### 3.4 Scanning / bench (defaults in `lib/scan.cjs`)
+`DEPTH_MIN_USD` = `max(1000, 5 × min(SIZE_LADDER_USD))` · `DEPTH_MIN_FILL` 0.5 · `DEPTH_BENCH_HOURS` 6 ·
+`DEAD_LOSS_PCT` 5 · `SCAN_MAX_POOL_DEVIATION_BPS` 2000 · `SCAN_PER_PAIR` 2 · `SCAN_MAX_CYCLES` 5000 ·
+`SCAN_CONCURRENCY` 6 · `SCAN_PARALLEL` 64 · `QUOTE_BATCH` 100 · `QUOTE_BATCH_MAX` 500 · `MARKET_CACHE_MIN` 360.
+
+### 3.5 Pacer (`lib/apipace.cjs`)
+`CHRONOS_API_JITTER_MS` 75 · `CHRONOS_API_GAP_MULT` 1 · per-host gaps: alchemy.com 250 ms · api.etherscan.io 350 ms ·
+api.blockscout.com 220 ms · arbitrum.blockscout.com 220 ms · openrouter.ai 1000 ms · api.firecrawl.dev 1000 ms ·
+supabase.co 120 ms · default 120 ms.
+
+`lib/nodepool.cjs` staggers scans across every node you set and `lib/providers.cjs` `minScanInterval` paces each
+metered plan inside its own budget; a 429/402 cools that node and the same scan retries at once on the next one —
+never a failed scan. A cost that is not published is never invented: a node with no pacing row (`planOf` null) is
+excluded from burst mode as billing-unknown unless `CHRONOS_BURST_NODES=all`.
+
+### 3.6 Foresight (`lib/foresight.cjs`)
+`CHRONOS_FORESIGHT_STEPS` 10 (fixed) · `CHRONOS_TRUTH_STRICT` on · `CHRONOS_EASE_ONE_CMD` on · `CHRONOS_PREFLIGHT` on.
+
+F6 reports `ok · unverified · invalid · refused · no-key · unreachable · timeout · not-probeable`, and F6 stays
+`CHECK` until a probe is under 24 h old; the cache (`data/connections.json`, 0600) never holds a value. Two kinds are
+never conflated: **engine-env** (alchemy, etherscan, supabase, googledrive, anthropic, openrouter, gemini, oneinch,
+bykaranteli) and **tool** (github, gmail, uniswap — assistant-only, never read by the engine). No parallel
+implementations: every key probe calls the catalog's own `SECRETS` test — one implementation, three callers
+(`chronos set`, `chronos verify-real`, `chronos ai-agent`); a format-level pass that never reached the network
+reports `unverified`, never `ok`. F1's `plan10()` expands every prompt to ten ordered steps: restate, unknowns,
+truth-check, preflight, compress/batch/offset, a read-only step, verify, the one-command ease pass, the file receipt
+and the next bottleneck.
+
+### 3.7 Webhook (`lib/webhook.cjs`)
+HTTPS only · HMAC-SHA256 over `${unixSeconds}.${body}` · header `x-chronos-signature: t=<s>,v1=<hex>` · duplicate
+suppression 60 s (last 500 keys) · abort at 8 s · payload passed through `redactJson` · device-signed (no shared
+secret) when the URL is this project's own function. **Gap (documented, not silently accepted):** inbound handlers are
+**reporting-only** (they write `reports` rows). There is no durable event-id idempotency, so a replayed delivery can
+duplicate a report row. Keep these endpoints non-financial until an event-id unique index lands.
+
+### 3.8 Provider quota budgets (researched 2026-11-27; enforced client-side by `lib/apipace.cjs`, `lib/fan.cjs`)
+| Provider | Free allowance | Cost per call | Gap and rule |
+|---|---|---|---|
+| Alchemy (Arbitrum reads, preferred) | 300 CU/s, ~3,000 CU per 10 s window, 30M base CUs | `eth_call` 26 CU (~11/s), `eth_getLogs` 60 CU (~5/s), transfers 120 CU (~2/s) | 250 ms; keep batches small (a 1,000-call batch blows the window); 429 → 1–1.25 s jittered backoff, not Retry-After alone. Websockets: 100 connections free, `newHeads` and `logs` supported, pending-tx subscriptions are not; the Transfers API is not batchable |
+| Etherscan V2 (verification and usage checks — never bulk Arbitrum reads) | 3 calls/s, 100K/day across keys | 1 call | 350 ms; Arbitrum free reads come from a chain-wide shared pool that can run dry; responses cap at 1,000 records, so narrow the range and paginate. Watch usage with the Get API Usage endpoint |
+| Blockscout (free mirror) | ~5 req/s | 1 call | 220 ms; keyless fallback when the Etherscan pool is dry |
+| Supabase (engine backend) | API unlimited; PostgREST 1,000 rows/response; Edge Functions 500K/mo, 150 s wall, 2 s CPU, 256 MB; Realtime 2M msgs/mo, 200 connections, 100 msgs/s, 256 KB | 1 request | 120 ms; batch rows and flush together. Pooler: 200 clients; Vault rows count against the 500 MB database |
+| OpenRouter | plan-dependent | 1 completion | 1 s, advisory |
+
+Rules: one chain-read path per question (Alchemy → Blockscout → Etherscan last); dedupe identical GETs (pacer `compress`); batch rows and stagger hosts (`offset`); a 429 cools the whole host for every caller; no polling loops — rescan per block on signal, cron only for watchdog and retention.
+
+---
+
+## 4. API contract
+
+Base: `${SUPABASE_URL}/functions/v1/<name>`. Every function must be reachable from code or documented as owner-only.
+All six authenticate with an **Ed25519 device signature** (`x-device-pub`, `x-chronos-ts`, `x-chronos-sig` over
+`${ts}.${body}`, 60 s window, approved device required) — never a shared secret, never the anon key.
+
+| Function | Method | Auth | Body cap | Purpose | Called from |
+|---|---|---|---|---|---|
+| `alerts` | POST | device | 20 KB | keep escalations / critical / profit / mirror-win alerts; others answered `{kept:false}` | `lib/hookurl.cjs` (default `CHRONOS_ALERT_WEBHOOK_URL`) |
+| `ingest` | POST | device | 1 MB | sync engine tables (`reports`, `executions`, `heartbeats`, …) | `lib/sync.cjs` |
+| `insights` | POST | device | 1 MB | VP insights / road-to-mainnet evidence | `lib/sync.cjs` |
+| `decisions` | POST | device | 1 MB | VP decisions and agent activity | `lib/sync.cjs` |
+| `release` | GET/POST | GET public artifact; POST device | 1 MB | release channel + device enrolment, Ed25519 verify | `lib/device.cjs`, `chronos publish` |
+| `vault` | POST | device | 2 KB | owner-only: store `resend_api_key` / `alert_email` into Supabase Vault (shape-checked, never returned) | owner tooling (no engine caller — intentional) |
+
+Rules: `verify_jwt = false` on these functions (the device signature is the credential); `SUPABASE_SERVICE_ROLE_KEY`
+is used **server-side only** in `auth.ts`/`service()`/`db()` and must never reach a browser bundle or a log line; a
+new function ships only with an entry in this table, a caller and a test.
+
+---
+
+## 5. Environment contract (names only — never values)
+
+Code reads **51** names. Grouped:
+
+- **Mode / safety:** `CHRONOS_MODE`, `POLICY_P0_NO_MOCK`, `POLICY_G1_FAIL_CLOSED`, `POLICY_T1_TAX_BPS`,
+  `MAX_DAILY_DRAWDOWN_USD`, `CHRONOS_FORESIGHT_STEPS`, `CHRONOS_TRUTH_STRICT`, `CHRONOS_EASE_ONE_CMD`,
+  `CHRONOS_PREFLIGHT`, `CHRONOS_DATA_DIR`, `CHRONOS_VENUES_FILE`.
+- **Chain / quotes:** `ARB_RPC_URL`, `ARB_RPC_URL_2`, `ARBITRUM_WSS_URL`, `CHRONOS_DISCOVER_TOKENS`.
+- **Trading:** the money + execution keys in §3.1–3.3.
+- **Pacing / AI:** `CHRONOS_API_JITTER_MS`, `CHRONOS_API_GAP_MULT`, `CHRONOS_DAILY_SPEND_CAP_USD`,
+  `CHRONOS_AI_CALL_USD`, `OPENROUTER_API_KEY`, `CHRONOS_AGENT_MODEL`, `ANTHROPIC_API_KEY`.
+- **Cloud / sync:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CHRONOS_ALERT_WEBHOOK_URL`,
+  `CHRONOS_ALERT_WEBHOOK_SECRET`, `CHRONOS_WEBHOOK_URL`, `CHRONOS_SYNC_*`.
+- **Release / device:** `CHRONOS_RELEASE_BASE`, `CHRONOS_DEVICE_KEY`, `CHRONOS_RELEASE_*`.
+- **Tooling-only:** `OUT_JSON`, `OUT_MD` (`tooling/lib/apex-compliance.mjs`), `GITHUB_TOKEN`, `GDRIVE_*`.
+
+`lib/catalog.cjs` validates key formats with a read-only probe (for example Etherscan's 34 characters), and
+`tooling/lib/check-env.mjs` reports `set`/`missing` by NAME only — nothing in this repo can echo a value.
+
+Rules: `SUPABASE_SERVICE_ROLE_KEY` bypasses RLS ⇒ server-side only (Supabase's own guidance); `SUPABASE_ANON_KEY`
+is safe for browser use **only** with RLS on, and no browser bundle in this repo reads it; `*_WALLET_PRIVATE_KEY`
+must never appear in the environment (the test harness deletes it defensively) — three such Secrets still exist in the
+owner's shell and must be deleted and rotated if they ever left the keystore.
+
+---
+
+## 6. TypeScript / Deno rules (`server/functions`, `tooling/api`)
+
+1. Every function module default-exports nothing but `Deno.serve(handler)`; shared helpers live in that function's
+   `auth.ts` (`authentic`, `out`, `service`), never copy-pasted.
+2. Request bodies are `unknown` until validated. `any` is allowed only at the parse boundary and must be narrowed
+   before use (`decisions/index.ts`, `alerts/index.ts`).
+3. `Record<string, RegExp>` (or an explicit shape check) guards any accepted key set — see `vault/index.ts` `SHAPES`.
+4. Responses use the shared `out(status, body)` with an explicit status; never a bare `new Response`.
+5. Imports pin versions (`npm:@supabase/supabase-js@2.45.4`), no floating `latest`.
+6. **Verification limitation, stated honestly:** this cloud shell has no `deno` and no `tsc`, so `deno check` cannot
+   be run here. Types are validated structurally (import resolution, `Deno.serve` presence, env names, shared helper
+   use) by the API audit; a real type check must run where Deno is installed (`deno check server/functions/*/index.ts`).
+
+---
+
+## 7. The 100% enforcement loop (how "always" is made mechanical)
+
+```
+write         →  node tooling/lib/policy-consistency.mjs              # this file and the code agree
+       →  node bin/chronos.cjs test            # one run list: test/manifest.cjs (every file on disk)
+       →  node test/mutate.cjs "$PWD"          # all 281 planted bugs; exits 1 on ANY survivor or missing anchor
+       →  node tooling/lib/test-validity.mjs ingest/chronos-console   # every test has a real assertion
+       →  node --test test/waits.test.cjs      # every wait is bounded (bridge, exit, narrator)
+       →  node bin/chronos.cjs docs --check    # docs match the code
+       →  node bin/chronos.cjs release-check   # 10-step gate
+       →  node bin/chronos.cjs seal --yes && node bin/chronos.cjs verify
+```
+
+Rules that make the loop real:
+- **One run list.** `test/manifest.cjs` feeds `chronos test` and `npm test`; a file on disk not in the list, or listed
+  twice, fails `test/strict.test.cjs`. (This closed a hole where 49 of 69 files never ran.)
+- **The harness cannot lie.** It restores file modes, runs on a sealed 0444 tree, strips node's `NODE_TEST_CONTEXT`
+  (which made a failing nested `node --test` exit 0), and exits non-zero on a survivor or a missing anchor.
+- **Four files are meta-tests** (`wiring`, `releasegate`, `session`, `envkeys`) and cannot be killed by a source
+  mutation; they are accepted only because each has been observed failing for a real defect.
+- **Documents cannot drift from code.** `tooling/lib/policy-consistency.mjs` reads this file (the only policy
+  document) and compares it against
+  `execpolicy.cjs`, `config.cjs`, `apipace.cjs`, `envkeys.cjs`, `foresight.cjs`, `spend.cjs`, `policies.cjs` and
+  `realized.cjs` in both directions (documented-but-unread and read-but-undocumented both fail), checks the version
+  headings, refuses any tracked file holding a git conflict marker, and fails if a retired policy document returns
+  or a second `POLICIES.md` appears (§11). It exits 1 on the first disagreement.
+- **Honeycomb first** for any task with more than one action (multi-file change, multi-venue work, multi-gate
+audit); single-file work goes direct. The rule is machine-readable in `org.json` `delegation_rules` (rule 5).
+- **A version ships only with a profit-path note** (a version number with no measured profit path is not a release).
+- **One change-set, one cycle:** see §7.5 — batch the reads and edits, one unlock/test/seal, docs in the change-set,
+  one commit carrying its proof.
+
+### 7.1 File contracts (merged from the feedback policy)
+
+Every file created or edited carries a header stating **INPUT** (what it reads: files, env names only, chain data,
+commands), **OUTPUT** (what it writes or emits: files, reports, alerts, transactions), **OWNER** (one role cell:
+scout, router, auditor, hunter, ops, risk, stealth) and **REVIEWER** (a different cell). Venue and config files record
+their verification proof inline (`venues.json` `source`). A file without a contract is unfinished.
+
+### 7.2 Review routing (every output, no exceptions)
+
+| Output | Owner | Reviewer | Review means |
+|---|---|---|---|
+| Scan/quote/indicator numbers | scout | auditor | re-run the command, compare figures |
+| Route/venue wiring, code edits | router/ops | auditor + risk | tests green, `verify` clean, limits respected |
+| Profit/risk claims | hunter | risk | receipts or it did not happen |
+| Docs, reports, handoffs | any | auditor | `docs --check` clean, no secrets in text |
+| Transactions (deploy, allowlist, payout) | ops | risk + owner YES | simulation first, caps checked, explicit approval |
+
+A reviewer that cannot verify blocks the change: the output goes back to OWNER with the failing command output
+attached. No silent fixes, no skipped checks.
+
+### 7.3 Instant error loop
+
+An error is resolved in the turn it appears, never queued for later. It is pasted with the exact command and full
+output, never paraphrased. Fix the cause (wrong address, ABI or param first, code second, config last). Re-run the
+same command — only its green counts as resolved. If sealed code moved: unlock → fix → `chronos test` →
+`docs --check` → `seal --yes` → `verify` → commit, one cycle per change-set.
+
+### 7.4 Progress audit after every prompt
+
+Every prompt that changes the tree ends with a wave record in `tooling/org/waves/` stating, in order: what changed
+(files, one line each), which capability that unlocked (a command that did not work before), what was discovered
+(a measured fact, with the command that produced it), and the completeness delta (tests, policy rows, gates).
+No record, no done.
+
+### 7.5 Change-set speed rules
+
+Batch every independent read and edit in one pass; one unlock covers the whole change-set (one test run, one seal);
+generated docs (`README`, the `CHANGELOG` entry, `docs/`) are part of the change-set, not a follow-up; and the
+change-set commits once, with its proof in the message — never "wire up later".
+
+**Strategy reference:** [`docs/reference/POWER-48.md`](ingest/chronos-console/docs/reference/POWER-48.md) is the
+standing long-game doctrine (how power behaves, for defence). The fail-closed rules above outrank any law in it, and
+nothing in it licenses deceiving the owner, a user or a counterparty.
+
+---
+
+## 8. Profitability rules (measured, never assumed)
+
+- A route counts only when **net after flash premium and gas** clears `max(MIN_NET_PROFIT_USD, FLOOR_GAS_MULT × gas)`.
+  Gross is reported alongside net; a negative gross is never described as an opportunity.
+- A quote of `0` is a failed quote, not a 100% edge: Curve/Ramses/RPC failures return `null` and the route is dropped.
+- A venue is executable only when the deployed contract accepts the exact call (`legMode`), not when a router exists.
+  Three owner signatures currently gate Camelot/Dromos: `setFactory(0x6EcCab422D763aC031210895C81787E87B43A652, true, 31)`,
+  `setFactory(0x88a60ee77392577c355C0acb2A8d476D5a4EC03a, true, 0)`, `setV3Lookup(0x88a60ee77392577c355C0acb2A8d476D5a4EC03a, 1)`.
+- Pools with a price and no depth are benched (6 h) and never quoted while benched; the bench survives a restart.
+- Live sends are re-simulated against the floor immediately before signing; a revert or a gas estimate above
+  `EXEC_MAX_GAS_UNITS` drops the trade (gas-burn elimination), and `MAX_DAILY_GAS_USD` caps the day.
+- The contract enforces the same floor on-chain: `ChronosFlashArbV2` reverts unless
+  `endBalance >= startBalance + fee + minProfit`, so a simulation that passes and a send that does not cannot diverge.
+
+---
+
+## 9. Modern practices adopted (researched 2026-11-29)
+
+Sources: OWASP Webhook Security Cheat Sheet; Deno "Verifying webhook signatures"; Supabase "Securing Edge Functions"
+and "Environment variables"; Svix webhook-security checklist.
+
+| Practice | Where it is now |
+|---|---|
+| Verify the signature over the **raw bytes** before parsing | `auth.ts` reads `req.text()` then verifies `${ts}.${raw}` |
+| Sign a **timestamp** and reject outside a window (replay defence) | 60 s window, `authentic()` |
+| **Timing-safe** comparison for HMAC | `tooling/lib/webhooks.mjs` `timingSafeEqual` |
+| Cap body size, reject early (413) | `authentic(req, maxBody)` |
+| Service-role key server-side only; anon key only with RLS | `service()` in `auth.ts`; no anon key in any bundle |
+| `verify_jwt = false` only when the function authenticates itself | all six (device signature) |
+| One secret per webhook, rotated without downtime | `CHRONOS_ALERT_WEBHOOK_SECRET` (HMAC) + device key (own hook) |
+| Deduplicate by **event id** | **missing** — inbound endpoints are reporting-only until it lands (§3.7) |
+| Pin dependency versions | `npm:@supabase/supabase-js@2.45.4` |
+| Idempotent, non-financial webhook handlers | `alerts` answers `{kept:false}` for everything it does not need |
+
+---
+
+## 10. Open owner actions (blocking, in priority order)
+
+1. Sign the three allowlist calls above; then `chronos watch-allow` must exit 0.
+2. `chronos set MAX_DAILY_DRAWDOWN_USD` (25 suggested) — DD is currently `MISSING`.
+3. Raise the Alchemy plan or add `ARB_RPC_URL_2` (probe answered nothing in 8 s; public RPC fine).
+4. Delete the three `*_WALLET_PRIVATE_KEY` Secrets; rotate those wallets if the keys ever left the keystore.
+5. Nothing is pushed. `shared-chronos-2.9.21` is a local fast-forward; a GitHub merge needs the owner's YES and the
+   exact target branch.
+
+---
+
+## 11. Consolidation record — one source of truth (2026-11-30)
+
+Four documents restated these rules and drifted from them. Their unique content was merged here and the files were
+deleted:
+
+| Retired file | What was unique in it | Where it lives now |
+|---|---|---|
+| `tooling/org/POLICY-MATRIX.md` | honeycomb standing rule, parameter tables, cell reports | §2 (F7, parameters §3.1–3.7), §7 and the wave records |
+| `ingest/chronos-console/docs/OPERATING-POLICIES.md` | enforcer mechanics (node stagger, burst exclusions, contract revert) | §2 RATE, §3.5, §7.1–7.3, §8 |
+| `tooling/org/API-QUOTA-POLICY.md` | provider quota numbers and the one-path rule | §3.8 |
+| `tooling/org/FEEDBACK-POLICY.md` | file I/O contract, review routing, error loop | §7.1–7.3 |
+
+`tooling/chain-history/POLICIES.md` was never a policy: it is the 2026-11-27 old-block research record, renamed
+`tooling/chain-history/FINDINGS-2026-11-27.md`. `tooling/lib/policy-consistency.mjs` now reads **this file only** and
+fails if a retired path returns, if a second `POLICIES.md` is tracked, or if `tooling/org/README.md` stops pointing
+here.
+
+**Correction, same day.** A fresh-eyes review of the merge found fifteen invariants the first pass had dropped: the
+contract's `endBalance` floor, the callback rule, the EIP-55 / fee-0 / no-ABI-reuse venue rules, F6's status
+vocabulary and the engine-env/tool split, the shared-probe rule, the quota details (websockets, Transfers API, Get API
+Usage, pooler, Vault storage) and the change-set batching rules. All are restored above (§2.1, §3.6, §3.8, §7.5, §8),
+and `tooling/lib/policy-consistency.mjs` now asserts each one by phrase so a later edit cannot drop it silently.
+Stale cell reports from the retired matrix are history, not policy; every other retired claim is enforced in code and
+cited above.
+
+---
+
+## 12. The 48 laws, bound to rules and parameters
+
+`docs/reference/POWER-48.md` is the text (laws 1–48, indexed by `lib/knowledge.cjs`). This table is the binding: every
+law either governs a named policy row and knob, or is **refused** with the reason. A law never outranks a policy, and
+the laws that would need deception are refused rather than softened.
+
+| Law | Bound to | Rule / knob |
+|---|---|---|
+| 1 | N8 | owner-only signatures; `chronos watch-allow` names the call |
+| 2 | PROV, F6 | `venues.json` source; `chronos connections` |
+| 3 | N1, LOG | edge stays out of logs and webhooks; redaction on the way out |
+| 4 | N4 | names only; `chronos logs` redacts every line |
+| 5 | TEST, INT | mutation harness; `SEAL.json` |
+| 6 | PROFIT | `MIN_NET_PROFIT_USD`, `SCAN_TOPK` |
+| 7 | PROV, RATE | Multicall3 batching; every source recorded |
+| 8 | G1, LIVE | `CHRONOS_MODE=shadow` is the arena before any send |
+| 9 | TEST | `node test/mutate.cjs` (281 mutants) |
+| 10 | BENCH | `DEPTH_BENCH_HOURS`, `DEAD_LOSS_PCT` |
+| 11 | PROFIT | `FLOOR_GAS_MULT`, `MIN_NET_PROFIT_USD` |
+| 12 | DD, §10 | `MAX_DAILY_DRAWDOWN_USD`; gaps published, not smoothed |
+| 13 | N8, F1 | owner actions carry the exact call and its payoff |
+| 14 | F1 | `CHRONOS_FORESIGHT_STEPS` 10 |
+| 15 | TEST | a guard test for every fixed defect |
+| 16 | WAIT | bounded waits; no forced scan |
+| 17 | RATE | node and venue rotation; the risk caps never move |
+| 18 | F7 | `dispatch-all`; wave records |
+| 19 | F6, PROV | per-connection kind; per-venue provenance |
+| 20 | RATE, LIVE | multi-node, multi-lender, no single dependency |
+| 21 | refused | making the owner feel small would break the honesty rule |
+| 22 | DD | a drawdown breach returns to shadow for the day |
+| 23 | PROFIT, SLIP | one strategy; `SCREEN_SIZE_USD`, `MAX_SLIPPAGE_BPS` |
+| 24 | N8, §7.2 | review routing respects the owner's constraints |
+| 25 | INT | versioned milestones behind `SEAL.json` |
+| 26 | N7, CUST | treasury manual; the console never holds funds |
+| 27 | refused | manufactured belief is not a metric |
+| 28 | TEST, BROWSER | release gate; real-browser signing tests |
+| 29 | F1 | ten steps; `DEADLINE_SECONDS` |
+| 30 | ENV, §7.4 | one command; the proof stays in the wave record |
+| 31 | N8, §7.2 | vetted options with trade-offs; the owner chooses |
+| 32 | PROFIT | roadmap tied to measured milestones |
+| 33 | F1, GAS | find the bottleneck; `GAS_CEILING_GWEI` |
+| 34 | INT, LOG | sealed code; every log read |
+| 35 | WAIT, DEADLINE_SECONDS | wait for the block; `DEADLINE_SECONDS` |
+| 36 | BENCH | quote-only venues stay unapproved |
+| 37 | LOG, §7.4 | dashboard, report, receipts |
+| 38 | S0, N4 | venue rules and the law outrank cleverness |
+| 39 | refused | provoking people; the engine stays deterministic |
+| 40 | N1 | no unaudited yield, no free RPC that bills invisibly |
+| 41 | INT, PROV | own contract and architecture |
+| 42 | PROV | the factory allowlist is the root dependency |
+| 43 | F1, §7.2 | reports explain the rejection, not just the verdict |
+| 44 | TEST | reproduce the failure before fixing it |
+| 45 | TEST, §7.5 | one change-set per unlock-test-seal cycle |
+| 46 | N1, §10 | the gap list ships with the release |
+| 47 | DD, PROFIT | stop at verified profit; no overreach |
+| 48 | INT, §7.5 | small modules, one source of truth |
+
+## 13. What this is, what every change must state, and the lanes parameter (2026-11-30)
+
+**What we are building.** A flash-loan arbitrage console for Arbitrum One whose value is not any single trade but the
+proof chain around one: a scan that quotes every executable pool at one block, a risk layer that blocks what cannot be
+paid for, a contract that reverts rather than lose, a device-signed record of what happened, and a release gate that
+refuses to ship a change it cannot prove. The trade is the output; the engineered certainty is the product.
+
+**Why we are building it.** The visible streams are already at gas-cost equilibrium — measured 2026-11-30: median kept
+$0.02 per landed arbitrage, $0.22 per liquidation. The durable advantage is seeing what oracle-gated scanners cannot
+value (`chronos frontier`: 15 pools / $39.4M outside Aave's 20-token universe, sUSDai at −29 bps to NAV), and executing
+it with a cost structure and risk rules competitors will not copy.
+
+**GAIN — every change-set states what it gained.** Numbers where a number exists: time, money, coverage, or a failure it
+can no longer hide. A change with no stated gain is not finished; `HANDOFF.md` and every `tooling/org/waves/*.md` carry
+that statement. This is the rule that makes "do everything, every prompt" measurable instead of rhetorical.
+
+**AUTOSEAL — the change-set closure runs staggered, not on a memory tick.** `chronos autoseal` seals, runs the gate
+(cached when inputs are unchanged) and commits **tracked files only**; untracked archives, scratch dirs and probe output
+are named and left out, a red gate commits nothing, a merge conflict blocks, a lock makes two runs impossible, and a
+run waits `CHRONOS_AUTOSEAL_IDLE_SEC` so it never seals half an edit. Dry run unless `--commit`; pushing needs
+`CHRONOS_AUTOPUSH=on` **and** `GITHUB_TOKEN`, and the missing one is reported as a reason rather than retried.
+
+**LANES — work is split and run at once where the machine allows it.** `CHRONOS_TEST_CONCURRENCY` (1–4, default the
+machine's cores) sets how many isolated test files run together. Wall-clock cannot fall below `work /
+min(cores, 4)`; the console reports the measured number instead of claiming a multiple. Measured: 253 s serial → 129 s
+at 2 lanes on a 2-core VM; the same switch gives four on a 4-core machine.

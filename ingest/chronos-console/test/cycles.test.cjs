@@ -195,11 +195,27 @@ test('depth check: a pool with a real-looking price but nothing behind it is ben
   assert.ok(bench.has('w'), 'the drained pool was benched'); assert.ok(bench.get('w').fillPct < 5);
   assert.ok(first.indicators.benchedPools.some((b) => b.market === 'w'), 'you are shown which pool and why');
   assert.ok(!bench.has('u') && !bench.has('a'), 'healthy pools are never benched');
-  const w2 = triangle(); w2.quote = w.quote; w2.deadPools = bench;
+  const quoted2 = new Set();
+  const w2 = triangle(); w2.quote = async (m, ...a) => { quoted2.add(m.id); return w.quote(m, ...a); }; w2.deadPools = bench;
   const second = await runScan(CFG, w2);
+  assert.ok(!quoted2.has('w'), 'a benched pool costs no quote at all: its routes are never built');
   assert.ok(second.candidates.every((c) => !c.legs.some((l) => l.market === 'w')), 'no route through the benched pool is quoted');
   bench.get('w').until = Date.now() - 1; const w3 = triangle(); w3.deadPools = bench; await runScan(CFG, w3);
   assert.ok(!bench.has('w'), 'after its bench time the pool is tried again');
+});
+
+test('depth probe benches a pool whose price holds at size but not under the tiny probe', async () => {
+  // the probe is the only path that catches this: at the screening size the route looks healthy, so nothing benches
+  // it there. Before this test, removing the probe's bench write was invisible (found by the full 281-mutant run).
+  const w = triangle(); const q = w.quote;
+  const usdOf = (tin, amt) => (tin === WETH ? Number(amt) / 1e18 * 2000 : tin === ARB ? Number(amt) / 1e18 * 0.5 : Number(amt) / 1e6);
+  w.quote = async (m, tin, tout, amt) => { const o = await q(m, tin, tout, amt); return m.id === 'w' && o && usdOf(tin, amt) < 50 ? o / 100n : o; };
+  const bench = new Map(); w.deadPools = bench;
+  const res = await runScan(CFG, w);
+  assert.ok(bench.has('w'), 'the tiny probe benched the pool');
+  assert.strictEqual(bench.get('w').at, undefined, 'benched by the depth probe, not by the screen path');
+  assert.ok(bench.get('w').fillPct < 5);
+  assert.ok(res.indicators.benchedPools.some((b) => b.market === 'w'), 'you are shown which pool and why');
 });
 
 test('contract v2 legs: direct pool / pair swaps where the contract allows the factory, routers elsewhere', () => {
@@ -404,4 +420,28 @@ test('algebra marginal rate: Q96 sqrt price like V3, adaptive fee treated as zer
   const v3 = { id: 'v3:x', venueId: 'v3', kind: 'v3', fee: 0, pair: [A, B] };
   assert.strictEqual(CY.rate(mk(0), A, st.get('alg:x')), CY.rate(v3, A, { sqrtPriceX96: price }), 'same maths as a zero-fee V3 pool');
   assert.strictEqual(CY.rate(mk(0), A, undefined), Infinity, 'no state: no price, never a number');
+});
+
+test('Camelot: pair-direct only (its router is never a leg), and a supported venue that is not allowlisted says AWAITING_ALLOWLIST, not "no adapter"', () => {
+  const { legMode, blocked } = require('../lib/contractinfo.cjs');
+  const { decide } = require('../lib/engine.cjs');
+  const router = '0x' + 'cc'.repeat(20), factory = '0x' + 'dd'.repeat(20), pair = '0x' + 'ab'.repeat(20);
+  const m = { id: 'camelot_v2:1', venueId: 'camelot_v2', kind: 'v2', fee: 0, pair: [USDC, WETH].sort(), address: pair, router, routerUsable: false, factory, executable: true };
+  const no = { kind: 2, factories: { [factory]: { allowed: false, v2FeeBps: 0 } }, curvePools: {} };
+  assert.strictEqual(legMode(no, m), 'none', 'no router leg for a router the contract cannot call');
+  const b = blocked(no, m, { camelot_v2: 30 });
+  assert.match(b.call, /setFactory\(0xdddd/i); assert.match(b.call, /30 bps/, 'the measured fee is named');
+  const yes = { kind: 2, factories: { [factory]: { allowed: true, v2FeeBps: 31 } }, curvePools: {} };
+  assert.strictEqual(legMode(yes, m), 'pair', 'pair-direct once the factory is allowed with a fee');
+  assert.strictEqual(blocked(yes, m, { camelot_v2: 30 }), null);
+  const cfg = { GAS_CEILING_GWEI: 100, MAX_LEGS: 5, MIN_NET_PROFIT_USD: 0.01, FLOOR_GAS_MULT: 2, MAX_SLIPPAGE_BPS: 100 };
+  const cand = { netUsd: 1, gasUsd: 0.01, impacts: [0, 0], amount: 1n };
+  const waiting = decide({ cand, cfg, gasGwei: 0.1, assetUsd: null, route: { markets: [{ ...m, ready: false, pending: b }], path: [USDC, WETH, USDC] }, availableLiquidity: null, flashEnabled: true });
+  assert.strictEqual(waiting.approved, false);
+  assert.ok(waiting.reasons.some((r) => /AWAITING_ALLOWLIST: camelot_v2 \(setFactory/.test(r)), waiting.reasons.join(' | '));
+  assert.ok(!waiting.reasons.some((r) => r.startsWith('NOT_EXECUTABLE')), 'the adapter exists; only the allowlist is missing');
+  const dead = decide({ cand, cfg, gasGwei: 0.1, assetUsd: null, route: { markets: [{ ...m, executable: false, ready: false, pending: null }], path: [USDC, WETH, USDC] }, availableLiquidity: null, flashEnabled: true });
+  assert.ok(dead.reasons.some((r) => /^NOT_EXECUTABLE: contract has no adapter for camelot_v2/.test(r)), 'a venue with no adapter is still NOT_EXECUTABLE');
+  const ready = decide({ cand, cfg, gasGwei: 0.1, assetUsd: null, route: { markets: [{ ...m, ready: true, pending: null }], path: [USDC, WETH, USDC] }, availableLiquidity: null, flashEnabled: true });
+  assert.strictEqual(ready.approved, true, ready.reasons.join(' | '));
 });

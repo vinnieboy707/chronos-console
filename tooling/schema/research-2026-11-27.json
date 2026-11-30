@@ -1,0 +1,743 @@
+{
+  "from": 527937010,
+  "to": 527965810,
+  "at": "2026-11-27T09:09:43.059Z",
+  "flashLoans": {
+    "balancer_v2": 11,
+    "aave_v3": 15,
+    "own capital": 22
+  },
+  "transactions": 24,
+  "succeeded": 24,
+  "profitableAfterGas": 5,
+  "medianProfitUsd": 0.08225622999999999,
+  "legs": {
+    "0": 3,
+    "1": 2,
+    "2": 19,
+    "3": 10,
+    "4": 4,
+    "5": 3
+  },
+  "venues": [
+    {
+      "venue": "uniswap_v3",
+      "swaps": 32
+    },
+    {
+      "venue": "camelot_v2",
+      "swaps": 17
+    },
+    {
+      "venue": "unknown factory 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B",
+      "swaps": 16
+    },
+    {
+      "venue": "pancake_v3",
+      "swaps": 11
+    },
+    {
+      "venue": "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+      "swaps": 8
+    },
+    {
+      "venue": "unknown factory 0xc8B66E63976670d25fEEAad28Fe317212766d823",
+      "swaps": 4
+    },
+    {
+      "venue": "sushi_v3",
+      "swaps": 3
+    },
+    {
+      "venue": "uniswap_v2",
+      "swaps": 3
+    },
+    {
+      "venue": "sushi_v2",
+      "swaps": 3
+    },
+    {
+      "venue": "v2",
+      "swaps": 1
+    },
+    {
+      "venue": "unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+      "swaps": 1
+    },
+    {
+      "venue": "Curve (crypto)",
+      "swaps": 1
+    },
+    {
+      "venue": "unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+      "swaps": 1
+    }
+  ],
+  "venuesYouLack": [
+    {
+      "factory": "0x1a3c9b1d2f0529d97f2afc5136cc23e58f1fd35b",
+      "swaps": 16
+    },
+    {
+      "factory": "0x88a60ee77392577c355c0acb2a8d476d5a4ec03a",
+      "swaps": 8
+    },
+    {
+      "factory": "0xc8b66e63976670d25feeaad28fe317212766d823",
+      "swaps": 4
+    },
+    {
+      "factory": "0x70fe4a44ea505cfa3a57b95cf2862d4fd5f0f687",
+      "swaps": 1
+    },
+    {
+      "factory": "0x9c2abd632771b433e5e7507bcaa41ca3b25d8544",
+      "swaps": 1
+    }
+  ],
+  "medianGas": 1205672,
+  "topContracts": [
+    {
+      "contract": "0x8ad0d011473480919037263ce76de4f11edee50c",
+      "txs": 5,
+      "success": 5,
+      "medianLegs": 4,
+      "medianGas": 580025,
+      "medianGasUsd": 0.02326165,
+      "sources": [
+        "balancer_v2"
+      ],
+      "keptUsd": 0
+    },
+    {
+      "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+      "txs": 3,
+      "success": 3,
+      "medianLegs": 3,
+      "medianGas": 277116,
+      "medianGasUsd": 0.01856056,
+      "sources": [
+        "own capital"
+      ],
+      "keptUsd": 0.06494579
+    },
+    {
+      "contract": "0x94a3c2c3ddbfafaee2209548d8135a6e5972783e",
+      "txs": 2,
+      "success": 2,
+      "medianLegs": 3,
+      "medianGas": 1457217,
+      "medianGasUsd": 0.05051959,
+      "sources": [
+        "aave_v3"
+      ],
+      "keptUsd": 0
+    },
+    {
+      "contract": "0x957064ef5c6a43737eeec3e85fec9868b68faa92",
+      "txs": 2,
+      "success": 2,
+      "medianLegs": 2,
+      "medianGas": 1209793,
+      "medianGasUsd": 0.04190826,
+      "sources": [
+        "aave_v3"
+      ],
+      "keptUsd": 0
+    },
+    {
+      "contract": "",
+      "txs": 2,
+      "success": 2,
+      "medianLegs": 0,
+      "medianGas": 2103273,
+      "medianGasUsd": 0.14603869,
+      "sources": [
+        "balancer_v2"
+      ],
+      "keptUsd": 0
+    },
+    {
+      "contract": "0xda77151be590d790533a3b6b63a0f10278a325e8",
+      "txs": 1,
+      "success": 1,
+      "medianLegs": 4,
+      "medianGas": 1874853,
+      "medianGasUsd": 0.07075633,
+      "sources": [
+        "balancer_v2"
+      ],
+      "keptUsd": 0
+    },
+    {
+      "contract": "0xf754b78c20acce6311c31ca253bbfb11b844155a",
+      "txs": 1,
+      "success": 1,
+      "medianLegs": 5,
+      "medianGas": 1007579,
+      "medianGasUsd": 0.0348755,
+      "sources": [
+        "balancer_v2"
+      ],
+      "keptUsd": 0
+    },
+    {
+      "contract": "0x65a8f7eab927149336aef5bc641933afc8fcbc1c",
+      "txs": 1,
+      "success": 1,
+      "medianLegs": 2,
+      "medianGas": 1205672,
+      "medianGasUsd": 0.04223291,
+      "sources": [
+        "aave_v3"
+      ],
+      "keptUsd": 0
+    },
+    {
+      "contract": "0x58aed1a810634171a944c59383587b9b8bdf3821",
+      "txs": 1,
+      "success": 1,
+      "medianLegs": 0,
+      "medianGas": 1384409,
+      "medianGasUsd": 0.04823983,
+      "sources": [
+        "aave_v3"
+      ],
+      "keptUsd": 0
+    },
+    {
+      "contract": "0xd776641c27cd5a39908408a3c80e03da3b48afaa",
+      "txs": 1,
+      "success": 1,
+      "medianLegs": 1,
+      "medianGas": 1225857,
+      "medianGasUsd": 0.04244352,
+      "sources": [
+        "aave_v3"
+      ],
+      "keptUsd": 0
+    }
+  ],
+  "rows": [
+    {
+      "tx": "0x03293455e8ad6210efe67abdac9446051465117df592cdec3f3c5b0011e5241d",
+      "block": 527938581,
+      "source": "balancer_v2",
+      "contract": "0xda77151be590d790533a3b6b63a0f10278a325e8",
+      "receiver": "0xda77151be590d790533a3b6b63a0f10278a325e8",
+      "sender": "0xaba3b0cf4fdb95b9aba8647e30fbdbd6ecab5f08",
+      "ok": true,
+      "legs": 4,
+      "venues": [
+        "camelot_v2",
+        "pancake_v3"
+      ],
+      "assets": [
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 1874853,
+      "gasPriceGwei": 0.02180654,
+      "gasUsd": 0.07075633,
+      "keptUsd": null,
+      "keptUsdPartial": 0.05196581
+    },
+    {
+      "tx": "0x481f21a56d9f79a42fefb88300a802a7b934c56c576d900fa601a19c888be57a",
+      "block": 527940471,
+      "source": "balancer_v2",
+      "contract": "0x8ad0d011473480919037263ce76de4f11edee50c",
+      "receiver": "0x8ad0d011473480919037263ce76de4f11edee50c",
+      "sender": "0x5aed6fee8b9ecb5da0bf79d75da5dc865d7916e7",
+      "ok": true,
+      "legs": 4,
+      "venues": [
+        "uniswap_v3",
+        "camelot_v2"
+      ],
+      "assets": [
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 580025,
+      "gasPriceGwei": 0.023173014,
+      "gasUsd": 0.02326165,
+      "keptUsd": 0,
+      "keptUsdPartial": null
+    },
+    {
+      "tx": "0x450f1add8f0f8e8765193bf1754a6d05272e33e26152d4e2b1c518ab9ff0f1e6",
+      "block": 527941215,
+      "source": "aave_v3",
+      "contract": "0x94a3c2c3ddbfafaee2209548d8135a6e5972783e",
+      "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+      "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+      "ok": true,
+      "legs": 3,
+      "venues": [
+        "sushi_v3",
+        "pancake_v3",
+        "uniswap_v2"
+      ],
+      "assets": [
+        "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 1457217,
+      "gasPriceGwei": 0.020032,
+      "gasUsd": 0.05051959,
+      "keptUsd": null,
+      "keptUsdPartial": -0.15291688
+    },
+    {
+      "tx": "0xeeecc9d451372b95a8740d434fb5e63165d03101c1efa6b298b4b19553041863",
+      "block": 527941241,
+      "source": "aave_v3",
+      "contract": "0x957064ef5c6a43737eeec3e85fec9868b68faa92",
+      "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+      "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+      "ok": true,
+      "legs": 2,
+      "venues": [
+        "uniswap_v3"
+      ],
+      "assets": [
+        "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 1209793,
+      "gasPriceGwei": 0.020016,
+      "gasUsd": 0.04190826,
+      "keptUsd": null,
+      "keptUsdPartial": 0
+    },
+    {
+      "tx": "0xd39ac154623d188717564aa00fd583d3e717bacd9644f966f45a83d57c3e108e",
+      "block": 527941886,
+      "source": "balancer_v2",
+      "contract": "0x8ad0d011473480919037263ce76de4f11edee50c",
+      "receiver": "0x8ad0d011473480919037263ce76de4f11edee50c",
+      "sender": "0x5aed6fee8b9ecb5da0bf79d75da5dc865d7916e7",
+      "ok": true,
+      "legs": 4,
+      "venues": [
+        "uniswap_v3",
+        "camelot_v2",
+        "pancake_v3"
+      ],
+      "assets": [
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 599283,
+      "gasPriceGwei": 0.022559751,
+      "gasUsd": 0.02339793,
+      "keptUsd": 0,
+      "keptUsdPartial": null
+    },
+    {
+      "tx": "0xea23fa1f2888bce4dd5ebb3ef37411a0492929c75c170e7ac080f86979bedd5f",
+      "block": 527942892,
+      "source": "balancer_v2",
+      "contract": "0x8ad0d011473480919037263ce76de4f11edee50c",
+      "receiver": "0x8ad0d011473480919037263ce76de4f11edee50c",
+      "sender": "0x5aed6fee8b9ecb5da0bf79d75da5dc865d7916e7",
+      "ok": true,
+      "legs": 3,
+      "venues": [
+        "uniswap_v3",
+        "camelot_v2",
+        "pancake_v3"
+      ],
+      "assets": [
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 427744,
+      "gasPriceGwei": 0.023611775,
+      "gasUsd": 0.01747929,
+      "keptUsd": 0,
+      "keptUsdPartial": null
+    },
+    {
+      "tx": "0xa40acd4591483f5f9332af74dbf9ba6492e0fb01fd9b089c37c271071c86e80a",
+      "block": 527944267,
+      "source": "balancer_v2",
+      "contract": "0x8ad0d011473480919037263ce76de4f11edee50c",
+      "receiver": "0x8ad0d011473480919037263ce76de4f11edee50c",
+      "sender": "0x5aed6fee8b9ecb5da0bf79d75da5dc865d7916e7",
+      "ok": true,
+      "legs": 4,
+      "venues": [
+        "uniswap_v3",
+        "camelot_v2",
+        "pancake_v3"
+      ],
+      "assets": [
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 600136,
+      "gasPriceGwei": 0.023363106,
+      "gasUsd": 0.02426563,
+      "keptUsd": 0,
+      "keptUsdPartial": null
+    },
+    {
+      "tx": "0x41ec7c6d891ef5814c1f991c152f262973b1a5833bee42a4792a44e149bc7d88",
+      "block": 527945398,
+      "source": "balancer_v2",
+      "contract": "0x8ad0d011473480919037263ce76de4f11edee50c",
+      "receiver": "0x8ad0d011473480919037263ce76de4f11edee50c",
+      "sender": "0x5aed6fee8b9ecb5da0bf79d75da5dc865d7916e7",
+      "ok": true,
+      "legs": 3,
+      "venues": [
+        "uniswap_v3",
+        "camelot_v2",
+        "pancake_v3"
+      ],
+      "assets": [
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 419527,
+      "gasPriceGwei": 0.022929741,
+      "gasUsd": 0.01664832,
+      "keptUsd": 0,
+      "keptUsdPartial": null
+    },
+    {
+      "tx": "0x945879a81084f799bc0484146b217f2edb02201ffc2e5e86e24cde36595a727f",
+      "block": 527946177,
+      "source": "balancer_v2",
+      "contract": "0xf754b78c20acce6311c31ca253bbfb11b844155a",
+      "receiver": "0xf754b78c20acce6311c31ca253bbfb11b844155a",
+      "sender": "0x57ba1e40ef840635e76e8360e89305000b22061b",
+      "ok": true,
+      "legs": 5,
+      "venues": [
+        "camelot_v2",
+        "unknown factory 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B",
+        "uniswap_v3"
+      ],
+      "assets": [
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 1007579,
+      "gasPriceGwei": 0.02,
+      "gasUsd": 0.0348755,
+      "keptUsd": null,
+      "keptUsdPartial": 0.0851433
+    },
+    {
+      "tx": "0xfda3f53227de8e09f309175c2c1ae3950f3178025a31dd17ddf15b8254c1b6bd",
+      "block": 527948771,
+      "source": "aave_v3",
+      "contract": "0x65a8f7eab927149336aef5bc641933afc8fcbc1c",
+      "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+      "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+      "ok": true,
+      "legs": 2,
+      "venues": [
+        "sushi_v3",
+        "uniswap_v3"
+      ],
+      "assets": [
+        "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 1205672,
+      "gasPriceGwei": 0.02024,
+      "gasUsd": 0.04223291,
+      "keptUsd": null,
+      "keptUsdPartial": 0
+    },
+    {
+      "tx": "0x3a2efb2816fecbd6eb6c4687e3a24fbc34aa2f13561684fb21077bcb0786bb11",
+      "block": 527948808,
+      "source": "aave_v3",
+      "contract": "0x58aed1a810634171a944c59383587b9b8bdf3821",
+      "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+      "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+      "ok": true,
+      "legs": 0,
+      "venues": [],
+      "assets": [
+        "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 1384409,
+      "gasPriceGwei": 0.020134,
+      "gasUsd": 0.04823983,
+      "keptUsd": null,
+      "keptUsdPartial": 0
+    },
+    {
+      "tx": "0xe690e51f77b9d54ae4134df92f63ee3634522f4ec7e04396a1d670d00c248735",
+      "block": 527948822,
+      "source": "aave_v3",
+      "contract": "0xd776641c27cd5a39908408a3c80e03da3b48afaa",
+      "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+      "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+      "ok": true,
+      "legs": 1,
+      "venues": [
+        "sushi_v2"
+      ],
+      "assets": [
+        "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 1225857,
+      "gasPriceGwei": 0.020006,
+      "gasUsd": 0.04244352,
+      "keptUsd": null,
+      "keptUsdPartial": 0
+    },
+    {
+      "tx": "0x99fd64b7801c7c812e9a4052a24d75dbdbf6e084f72c639b6ac115ebb4e1a2e3",
+      "block": 527947477,
+      "source": "balancer_v2",
+      "contract": "0x7d2107560214a3f394a367d3b8424244f30d6b0e",
+      "receiver": "0x7d2107560214a3f394a367d3b8424244f30d6b0e",
+      "sender": "0x858e2ff9b4cdf3cca9b1d227d2504116de093a64",
+      "ok": true,
+      "legs": 3,
+      "venues": [
+        "uniswap_v3",
+        "camelot_v2"
+      ],
+      "assets": [
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 2022043,
+      "gasPriceGwei": 0.020038,
+      "gasUsd": 0.07012229,
+      "keptUsd": 0.15237852,
+      "keptUsdPartial": null
+    },
+    {
+      "tx": "0x51dc88bb9a3191f4b676eaf942fc34638e490ea4203a05d604d14110745e4ce0",
+      "block": 527955511,
+      "source": "balancer_v2",
+      "contract": "0xeb0fb869e90b76dfd0829ad7b97368f294842f26",
+      "receiver": "0xeb0fb869e90b76dfd0829ad7b97368f294842f26",
+      "sender": "0xd3953496333ca18f542548015ae29b57899ec1f1",
+      "ok": true,
+      "legs": 1,
+      "venues": [
+        "uniswap_v3"
+      ],
+      "assets": [
+        "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+      ],
+      "gas": 458126,
+      "gasPriceGwei": 0.02096,
+      "gasUsd": 0.01661833,
+      "keptUsd": 0.16813808,
+      "keptUsdPartial": null
+    },
+    {
+      "tx": "0x1eda7b9c6a998109192a71026febd1a45264f52c39fbabd00d5cc34329b1c93a",
+      "block": 527958676,
+      "source": "aave_v3",
+      "contract": "0x957064ef5c6a43737eeec3e85fec9868b68faa92",
+      "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+      "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+      "ok": true,
+      "legs": 2,
+      "venues": [
+        "uniswap_v3"
+      ],
+      "assets": [
+        "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 1162922,
+      "gasPriceGwei": 0.020006,
+      "gasUsd": 0.04026449,
+      "keptUsd": null,
+      "keptUsdPartial": 0
+    },
+    {
+      "tx": "0x3389476d151e64e7e1147363b2493402185862aa43ce24da2800178aa1268d6a",
+      "block": 527959646,
+      "source": "aave_v3",
+      "contract": "0x94a3c2c3ddbfafaee2209548d8135a6e5972783e",
+      "receiver": "0xf3c3f14dd7bdb7e03e6ebc3bc5ffc6d66de12251",
+      "sender": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+      "ok": true,
+      "legs": 3,
+      "venues": [
+        "sushi_v3",
+        "uniswap_v2"
+      ],
+      "assets": [
+        "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 1309736,
+      "gasPriceGwei": 0.020012,
+      "gasUsd": 0.04536131,
+      "keptUsd": null,
+      "keptUsdPartial": -0.14152223
+    },
+    {
+      "tx": "0x2ccc8ec755e1be30f8e211e1de481451b855e72ce74e37e188256e5457e21536",
+      "block": 527961264,
+      "source": "balancer_v2",
+      "contract": "",
+      "receiver": "0x0b351cf32ac3c93a98fca20aac854d62904dd863",
+      "sender": "0xd8457018e11a3b6ca674fb6906d165948651afef",
+      "ok": true,
+      "legs": 0,
+      "venues": [],
+      "assets": [
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 2103273,
+      "gasPriceGwei": 0.04012,
+      "gasUsd": 0.14603869,
+      "keptUsd": 0,
+      "keptUsdPartial": null
+    },
+    {
+      "tx": "0x804458ecc1c6960f59b93b0afa1e5e75b8d6088b42a8a244b5320729fd02d2eb",
+      "block": 527963425,
+      "source": "balancer_v2",
+      "contract": "",
+      "receiver": "0x34607671bee03fde0f3ce72ad93a833399787625",
+      "sender": "0xeb58daf02a2c421a96cea4fda8dbd74f18b8bb5e",
+      "ok": true,
+      "legs": 0,
+      "venues": [],
+      "assets": [
+        "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"
+      ],
+      "gas": 1962654,
+      "gasPriceGwei": 0.03,
+      "gasUsd": 0.1019005,
+      "keptUsd": 0,
+      "keptUsdPartial": null
+    },
+    {
+      "tx": "0x9707ca59de1c19ba145b0c10ae47bf05350c318408ac765590fd97d2525928c2",
+      "block": 527965664,
+      "source": "aave_v3",
+      "contract": "0x63dfa7c09dc2ff4030d6b8dc2ce6262bf898c8a4",
+      "receiver": "0x63dfa7c09dc2ff4030d6b8dc2ce6262bf898c8a4",
+      "sender": "0x1cd57aa0ac3d855e8dac3dbc0367ecee86085424",
+      "ok": true,
+      "legs": 5,
+      "venues": [
+        "uniswap_v3",
+        "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+        "pancake_v3"
+      ],
+      "assets": [
+        "0xaf88d065e77c8cc2239327c5edb3a432268e5831"
+      ],
+      "gas": 1711215,
+      "gasPriceGwei": 0.020166,
+      "gasUsd": 0.05972218,
+      "keptUsd": null,
+      "keptUsdPartial": 0
+    },
+    {
+      "tx": "0x9088c1d9b9109471ad708834a80baee9b213ab03df3940d1d214105352f43d47",
+      "block": 527965233,
+      "source": "own capital",
+      "contract": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+      "receiver": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+      "sender": "0x4cdba844ceb949567ea18b9ef185515fa626c69d",
+      "ok": true,
+      "legs": 2,
+      "venues": [
+        "unknown factory 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B",
+        "v2"
+      ],
+      "assets": [],
+      "gas": 1503202,
+      "gasPriceGwei": 0.030004,
+      "gasUsd": 0.07805628,
+      "keptUsd": null,
+      "keptUsdPartial": 0
+    },
+    {
+      "tx": "0xaa157103300e8a1bd86b8c2bfaaca816e1a6890de72c7fb7c1871ab6295ae66c",
+      "block": 527965336,
+      "source": "own capital",
+      "contract": "0xa7c75188e445773596d54fae72ec5099eecfafc4",
+      "receiver": "0xa7c75188e445773596d54fae72ec5099eecfafc4",
+      "sender": "0xace000003c87f110c071353da69c7a7a8646d54c",
+      "ok": true,
+      "legs": 2,
+      "venues": [
+        "unknown factory 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B",
+        "uniswap_v3"
+      ],
+      "assets": [],
+      "gas": 381811,
+      "gasPriceGwei": 0.020014001,
+      "gasUsd": 0.01322494,
+      "keptUsd": 0.52684506,
+      "keptUsdPartial": null
+    },
+    {
+      "tx": "0x9ef3fa5014369837b7fac7b47d9324dfee287711e87b09f79fb064086b0a339f",
+      "block": 527965337,
+      "source": "own capital",
+      "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+      "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+      "sender": "0x69c40c6ef4a803aae038c6fad733b963c3b4d1f3",
+      "ok": true,
+      "legs": 3,
+      "venues": [
+        "unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+        "unknown factory 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B",
+        "uniswap_v3"
+      ],
+      "assets": [],
+      "gas": 277116,
+      "gasPriceGwei": 0.048182044,
+      "gasUsd": 0.02310777,
+      "keptUsd": 0.03586177,
+      "keptUsdPartial": null
+    },
+    {
+      "tx": "0x6c9ce0825a575785bb0bfd215c4c8ab740d35b61a8fabea379bb299346310eef",
+      "block": 527965629,
+      "source": "own capital",
+      "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+      "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+      "sender": "0x0ad200f69f3df68bc1dc85a100f995498c3ce3c4",
+      "ok": true,
+      "legs": 3,
+      "venues": [
+        "uniswap_v3",
+        "unknown factory 0xc8B66E63976670d25fEEAad28Fe317212766d823"
+      ],
+      "assets": [],
+      "gas": 263513,
+      "gasPriceGwei": 0.030640774,
+      "gasUsd": 0.01397375,
+      "keptUsd": 0.01488806,
+      "keptUsdPartial": null
+    },
+    {
+      "tx": "0x77c90708f814f1c9d6acefa16c4909841e8d747ea0157835260c341d7de6601e",
+      "block": 527965775,
+      "source": "own capital",
+      "contract": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+      "receiver": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+      "sender": "0x5b17d24e50261dec3097c40b7970dc1a6c48c199",
+      "ok": true,
+      "legs": 2,
+      "venues": [
+        "unknown factory 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B",
+        "uniswap_v3"
+      ],
+      "assets": [],
+      "gas": 412324,
+      "gasPriceGwei": 0.026010055,
+      "gasUsd": 0.01856056,
+      "keptUsd": 0.01419596,
+      "keptUsdPartial": null
+    }
+  ]
+}

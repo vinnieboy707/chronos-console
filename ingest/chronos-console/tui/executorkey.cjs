@@ -5,6 +5,7 @@
 //   lock    stops the agent: nothing can be signed until the next unlock
 //   status  the agent, the keystore, and the real-chain check (operator on your contract, gas, policy probes)
 // The key is never the owner key: the owner key moves money; the executor key can only start trades.
+const { isAddress } = require('../lib/addr.cjs');
 const KS = require('../lib/keystore.cjs');
 const KA = require('../lib/keyagent.cjs');
 
@@ -40,7 +41,7 @@ async function importKey(d) {
   if (owner && owner.toLowerCase() === addr.toLowerCase()) { log(`Refused: ${addr} is your OWNER wallet. The executor must be a separate account (the owner key moves money; the executor only starts trades). Nothing was saved.`); return 1; }
   if (d.contractOwner) { const co = await d.contractOwner().catch(() => null); if (co && co.toLowerCase() === addr.toLowerCase()) { log(`Refused: ${addr} owns your contract. Use a separate operator account. Nothing was saved.`); return 1; } }
   const want = get('CHRONOS_EXECUTOR_ADDRESS');
-  if (/^0x[0-9a-fA-F]{40}$/.test(want || '') && want.toLowerCase() !== addr.toLowerCase()) { log(`Refused: this key is for ${addr}, but your executor is ${want}. Import the key for ${want}, or first: chronos set CHRONOS_EXECUTOR_ADDRESS ${addr} and chronos deploy (to make it an operator). Nothing was saved.`); return 1; }
+  if (isAddress(want || '') && want.toLowerCase() !== addr.toLowerCase()) { log(`Refused: this key is for ${addr}, but your executor is ${want}. Import the key for ${want}, or first: chronos set CHRONOS_EXECUTOR_ADDRESS ${addr} and chronos deploy (to make it an operator). Nothing was saved.`); return 1; }
   log(`Key for ${addr}.`);
   const p1 = await P.secret(`New passphrase for it (at least ${KS.MIN_PASS} characters; a few words is best)`, 'hidden · you type it after every phone restart');
   const p2 = p1 ? await P.secret('Same passphrase again', 'hidden') : null;
@@ -59,7 +60,7 @@ async function unlock(d) {
   const ks = KS.executorAddress(dataDir);
   if (!ks) { log('No executor keystore here: chronos executor import'); return 1; }
   const contract = get('CHRONOS_FLASH_ARB_ADDRESS');
-  if (!/^0x[0-9a-fA-F]{40}$/.test(contract || '')) { log('No contract yet (CHRONOS_FLASH_ARB_ADDRESS): chronos mainnet'); return 1; }
+  if (!isAddress(contract || '')) { log('No contract yet (CHRONOS_FLASH_ARB_ADDRESS): chronos mainnet'); return 1; }
   const st = await KA.status(dataDir);
   if (st) { log(`Already unlocked: ${st.address} for contract ${st.contract}.`); return 0; }
   let pass = d.pass || null;

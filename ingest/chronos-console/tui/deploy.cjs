@@ -1,11 +1,13 @@
 'use strict';
 // `chronos deploy` screen. All reads are live; every transaction is listed with its gas estimate and worst-case cost
 // before you type YES. See lib/deploy.cjs for what each step does and why.
+const { isAddress } = require('../lib/addr.cjs');
 const fs = require('fs');
 const path = require('path');
 const { ethers } = require('ethers');
 const D = require('../lib/deploy.cjs');
 const live = require('../lib/live.cjs');
+const V = require('../lib/venues.cjs');
 const ENV = require('../lib/envfile.cjs');
 const { loadConfig, parseEnvFile } = require('../lib/config.cjs');
 const { SIGNING_KEYS } = require('../lib/catalog.cjs');
@@ -39,9 +41,11 @@ async function runDeploy({ planOnly = false, v2 = false, ask = null, log = say, 
   const provider = st.provider;
   const weth = st.assets.find((a) => a.address === live.WETH);
   const ethPrice8 = weth && weth.price8 ? weth.price8 : null;
-  const venues = JSON.parse(fs.readFileSync(live.VENUES_FILE, 'utf8')).venues;
-  const execVenues = st.venueReport.filter((r) => r.ok && r.executable && (venues.find((x) => x.id === r.id) || {}).kind !== 'curve').map((r) => ({ id: r.id, router: (venues.find((x) => x.id === r.id) || {}).router })); // Curve has no router: its pools are allowed one by one
-  for (const v of execVenues.filter((x) => !x.router)) log(`  ! ${v.id} has no router address in venues.json: it cannot be traded, so it is not allowed on the contract`);
+  const venues = V.loadList(live.VENUES_FILE);
+  // Curve has no router (pools are allowed one by one); a venue whose router the contract cannot call (Camelot: its
+  // swap needs a referrer) is pair-direct only, so its router is neither needed nor sent.
+  const execVenues = st.venueReport.filter((r) => r.ok && r.executable && (venues.find((x) => x.id === r.id) || {}).kind !== 'curve').map((r) => { const v = venues.find((x) => x.id === r.id) || {}; return { id: r.id, router: v.routerUsable === false ? null : v.router }; });
+  for (const v of execVenues.filter((x) => !x.router)) log(`  ! ${v.id}: pair/pool-direct only (its router is not callable by the contract), so no setRouter is sent; its factory or pools are allowlisted instead`);
   const routers = execVenues.filter((x) => x.router).map((x) => ({ id: x.id, address: ethers.getAddress(x.router) }));
   const traded = new Set(st.markets.filter((m) => m.executable).flatMap((m) => m.pair.map((x) => x.toLowerCase())));
   const assets = st.usable.filter((a) => a.flashEnabled && traded.has(a.address)).map((a) => ({ address: ethers.getAddress(a.address), symbol: a.symbol, decimals: a.decimals, price8: a.price8 }));
@@ -53,15 +57,15 @@ async function runDeploy({ planOnly = false, v2 = false, ask = null, log = say, 
     const snap = await live.snapshot(cfg, st); // measures each V2 venue's swap fee from a real quote
     const okIds = new Set(st.venueReport.filter((r) => r.ok).map((r) => r.id));
     const fx = D.v2Factories(venues, okIds, snap.v2Fees || {});
-    for (const id of fx.skipped) log(`  · ${id}: swap fee not measurable right now, so its pairs trade through its router only`);
+    for (const id of fx.skipped) { const v = venues.find((x) => x.id === id) || {}; log(`  · ${id}: swap fee not measurable right now${v.routerUsable === false ? ' and its router is not callable by the contract: it cannot be traded until a fee is measured' : ', so its pairs trade through its router only'}`); }
     // Curve pools: only on a contract that has setCurvePool (v2.3+), only pools discovered and checked this run
     const curveAble = art.abi.some((x) => x.type === 'function' && x.name === 'setCurvePool');
     const curvePools = curveAble ? st.markets.filter((m) => m.kind === 'curve').map((m) => ({ id: m.id, address: ethers.getAddress(m.address) })) : [];
     v2cfg = { vault: ethers.getAddress(String(st.balancer.vault).toLowerCase()), factories: fx.factories, lookups: D.v2Lookups(venues, okIds), curvePools };
   }
   const execRaw = get('CHRONOS_EXECUTOR_ADDRESS');
-  const executor = /^0x[0-9a-fA-F]{40}$/.test(execRaw || '') ? ethers.getAddress(execRaw.toLowerCase()) : null;
-  const asAddr = (x) => (/^0x[0-9a-fA-F]{40}$/.test(x || '') ? ethers.getAddress(x.toLowerCase()) : null);
+  const executor = isAddress(execRaw || '') ? ethers.getAddress(execRaw.toLowerCase()) : null;
+  const asAddr = (x) => (isAddress(x || '') ? ethers.getAddress(x.toLowerCase()) : null);
   let contract = asAddr(get('CHRONOS_FLASH_ARB_ADDRESS'));
   if (!contract && asAddr(get('CONTRACT_ADDRESS'))) {
     // CONTRACT_ADDRESS may belong to another tool: use it only if it really is a ChronosFlashArb; otherwise leave it

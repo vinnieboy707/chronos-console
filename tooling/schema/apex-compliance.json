@@ -1,0 +1,79 @@
+{
+  "tool": "chronos compliance --apex",
+  "root": "/workspace/chats/eecd6abad102a9b3bac8e85d/ingest/chronos-console",
+  "at": "2026-11-27T08:34:32.583Z",
+  "passed": 10,
+  "total": 10,
+  "results": [
+    {
+      "id": "I-static",
+      "title": "Static analysis: every code file parses",
+      "ok": true,
+      "detail": "all parse",
+      "fix": ""
+    },
+    {
+      "id": "II-secrets",
+      "title": "Secrets: no .env committed, no private key in code",
+      "ok": true,
+      "detail": "no committed secrets found",
+      "fix": ""
+    },
+    {
+      "id": "III-unit",
+      "title": "Unit tests: framework + coverage gates present",
+      "ok": true,
+      "detail": "62 test files, npm test defined",
+      "fix": ""
+    },
+    {
+      "id": "IV-integration",
+      "title": "Integration: server functions + schema agree",
+      "ok": true,
+      "detail": "11 tables, 6 functions (alerts,decisions,ingest,insights,release,vault)",
+      "fix": ""
+    },
+    {
+      "id": "V-contracts",
+      "title": "Contracts: source/bytecode/probe agree",
+      "ok": true,
+      "detail": "v2 build 64d71629e869",
+      "fix": ""
+    },
+    {
+      "id": "VI-chaos",
+      "title": "Chaos: burst-mode fast-fail present",
+      "ok": true,
+      "detail": "FanProvider fast-fail + cooldown present",
+      "fix": ""
+    },
+    {
+      "id": "VII-observability",
+      "title": "Observability: JSONL + trace fields",
+      "ok": true,
+      "detail": "health/history present; add trace_id per 4/5",
+      "fix": ""
+    },
+    {
+      "id": "VIII-deploy",
+      "title": "Deployment: seal + release gate enforce",
+      "ok": true,
+      "detail": "SEAL.json + releasegate present (9 gates)",
+      "fix": ""
+    },
+    {
+      "id": "IX-ai",
+      "title": "AI governance: allowlist + human approval",
+      "ok": true,
+      "detail": "allowlist + YES approval documented",
+      "fix": ""
+    },
+    {
+      "id": "X-cert",
+      "title": "Certification: version/CHANGELOG/docs in sync",
+      "ok": true,
+      "detail": "v2.9.19 has CHANGELOG entry",
+      "fix": ""
+    }
+  ]
+}

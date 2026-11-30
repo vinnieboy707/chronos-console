@@ -14,7 +14,7 @@ const crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
 const SEAL = path.join(ROOT, 'SEAL.json');
 const CODE_DIRS = ['bin', 'lib', 'tui'];
-const CODE_FILES = ['scan.cjs', 'measure.cjs', 'registry_audit.cjs', 'calibrate_gas.cjs', 'venues.json', 'package.json', 'package-lock.json', 'contract_abi.json', 'install.sh', 'go.sh', 'vendor/deps.tgz', 'vendor/build-deps.sh', 'cloud/gcp-setup.sh', 'cloud/mainnet-cloud.sh', 'server/schema.sql', 'server/functions/ingest/index.ts', 'server/functions/ingest/auth.ts', 'server/functions/vault/index.ts', 'server/functions/vault/auth.ts', 'sync/workspace-sync.sh', 'sync/laptop-setup.sh', 'server/DEPLOYED.json', 'server/portal-etherscan-footer.html', 'server/functions/decisions/index.ts', 'server/functions/decisions/auth.ts', 'server/functions/release/index.ts', 'server/functions/alerts/index.ts', 'server/functions/alerts/auth.ts', 'server/functions/insights/index.ts', 'server/functions/insights/auth.ts', 'contract/ChronosFlashArb.json', 'contract/ChronosFlashArb.sol', 'contract/ChronosFlashArbV2.json', 'contract/ChronosFlashArbV2.sol', 'contracts/v2/ChronosFlashArbV2.json', 'contracts/v2/ForkProbe.json', 'contracts/v2/real.json'];
+const CODE_FILES = ['scan.cjs', 'measure.cjs', 'registry_audit.cjs', 'calibrate_gas.cjs', 'venues.json', 'package.json', 'package-lock.json', 'contract_abi.json', 'install.sh', 'go.sh', 'vendor/deps.tgz', 'vendor/build-deps.sh', 'vendor/trim-deps.sh', 'cloud/gcp-setup.sh', 'cloud/mainnet-cloud.sh', 'server/schema.sql', 'server/functions/ingest/index.ts', 'server/functions/ingest/auth.ts', 'server/functions/vault/index.ts', 'server/functions/vault/auth.ts', 'sync/workspace-sync.sh', 'sync/laptop-setup.sh', 'server/DEPLOYED.json', 'server/portal-etherscan-footer.html', 'server/functions/decisions/index.ts', 'server/functions/decisions/auth.ts', 'server/functions/release/index.ts', 'server/functions/alerts/index.ts', 'server/functions/alerts/auth.ts', 'server/functions/insights/index.ts', 'server/functions/insights/auth.ts', 'contract/ChronosFlashArb.json', 'contract/ChronosFlashArb.sol', 'contract/ChronosFlashArbV2.json', 'contract/ChronosFlashArbV2.sol', 'contracts/v2/ChronosFlashArbV2.json', 'contracts/v2/ForkProbe.json', 'contracts/v2/real.json'];
 
 // Symbolic links are listed too (and hashed as links, never followed), so a link slipped into the code folders
 // shows up as an unexpected file instead of being silently skipped.
@@ -71,7 +71,10 @@ function seal() {
   fs.writeFileSync(SEAL, JSON.stringify({ sealedAt: new Date().toISOString(), node: process.version, ...c, shipped: allFiles() }, null, 2) + '\n');
   return c;
 }
-function verify() {
+// opts.allowMissingDeps: install-time check. Before the installer unpacks vendor/deps.tgz there are no libraries
+// yet, and "not installed" is not the same as "differs" — without this a fresh archive could never pass the seal
+// check that install.sh runs as its very first step.
+function verify(opts = {}) {
   let s;
   try { s = JSON.parse(fs.readFileSync(SEAL, 'utf8')); } catch (_) { return { ok: false, sealed: false, changed: [], missing: [], added: [], deps: null, depsSealed: false, depsInstalled: false, depsCount: 0, count: 0 }; }
   const c = compute();
@@ -82,7 +85,9 @@ function verify() {
   const shipped = Array.isArray(s.shipped) ? new Set(s.shipped) : null;
   const foreign = shipped ? allFiles().filter((f) => !shipped.has(f)) : [];
   const sd = s.deps && s.deps.digest;
-  const deps = sd && (!c.deps || c.deps.digest !== sd) ? 'installed libraries (node_modules) differ from the sealed copy · reinstall with: sh install.sh' : null;
+  const depsDiffer = !!(sd && c.deps && c.deps.digest !== sd);
+  const depsAbsent = !!(sd && !c.deps && !opts.allowMissingDeps);
+  const deps = depsDiffer || depsAbsent ? 'installed libraries (node_modules) differ from the sealed copy · reinstall with: sh install.sh' : null;
   return { ok: !changed.length && !missing.length && !added.length && !deps, sealed: true, foreign, depsSealed: !!sd, depsInstalled: !!c.deps, depsCount: c.deps ? c.deps.packages : 0, sealedAt: s.sealedAt, changed, missing, added, deps, count: Object.keys(c.files).length };
 }
 function setMode(readOnly) {

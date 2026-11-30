@@ -13,7 +13,8 @@ Version **2.9.21**.
 - **`.env`** in your workspace (`~/workspaces/chronos-master-workspace/.env`), mode 600. Chronos reads it; it is
   never printed, synced or packaged.
 - **Change one value:** `chronos set KEY VALUE` (checked against the ranges below). For a secret, run
-  `chronos set KEY` with no value: it asks at a hidden prompt so the secret stays out of your shell history. Chronos
+  `chronos set KEY` with no value: it asks at a hidden prompt so the secret stays out of your shell history. In a
+  script, pipe it: `printf '%s\n' "$VALUE" | chronos set KEY` (still not in argv or history). Chronos
   never writes a signing key: `chronos deploy` and `chronos payout` use the owner key from your `.env` if you keep
   one there, otherwise they ask for it hidden, for that run only.
 - **Cloud engine:** `chronos cloud-pack` writes `chronos-settings.env` with settings and public addresses only, never
@@ -65,7 +66,7 @@ Version **2.9.21**.
 
 | Setting | Range | Suggested | What it controls |
 | --- | --- | --- | --- |
-| `POLICY_T1_TAX_BPS` | 0 – 10000 (whole) | 3000 | T1: share of verified gross profit reserved for tax (3000 = 30%) |
+| `POLICY_T1_TAX_BPS` | 0 – 10000 (whole) | 3000 | T1: share of verified profit net of gas reserved for tax (3000 = 30%) |
 | `MAX_DAILY_DRAWDOWN_USD` | 0 – 1000000000 | 25 | a realized loss this large in a UTC day switches live trading back to shadow |
 <!-- /GENERATED:settings -->
 
@@ -231,6 +232,11 @@ generated from the same lists.
 | `CHRONOS_API_GAP_MULT` | 1 | multiplier on every pacer gap (1-5; raise it when a provider throttles you) |
 | `SCAN_CONCURRENCY` | 6 | parallel chain reads during market discovery |
 | `SCAN_PARALLEL` | 64 | parallel quote calls during a scan (the resolver halves it under load) |
+| `GITHUB_TOKEN` | unset | fine-grained token with contents:write on this repository, read only by chronos autoseal to push after a green commit; never printed and never written into .env by the console |
+| `CHRONOS_AUTOSEAL_IDLE_SEC` | 60 | seconds the newest tracked change must sit untouched before chronos autoseal seals it (0 = do not wait) |
+| `CHRONOS_AUTOPUSH` | off | on: chronos autoseal pushes after a green commit (still needs GITHUB_TOKEN; off by default) |
+| `CHRONOS_GATE_CACHE` | on | on: a gate step whose inputs are byte-identical to its last passing run reuses that verdict (shown as cached); off or --fresh: every step runs |
+| `CHRONOS_TEST_CONCURRENCY` | the machine's cores (2-4) | test files node runs at once; the suite is isolated per file, so higher is faster (2 cores: ~134 s instead of ~253 s) |
 | `QUOTE_BATCH` | 100 | calls per Multicall3 batch to start with (it grows per node while the node accepts full batches) |
 | `SCAN_MAX_POOL_DEVIATION_BPS` | 2000 | a pool priced more than this far from the Aave oracle (or its pair's other pools) is broken (drained or abandoned) and left out of routing |
 | `QUOTE_BATCH_MAX` | 500 | most quote calls packed into one Multicall3 eth_call (fewer billed calls; a node that refuses gets smaller batches) |
@@ -271,6 +277,7 @@ generated from the same lists.
 | `HOME` | set by the system | home folder |
 | `PATH` | set by the system | command search path |
 | `TMPDIR` | set by the system | temporary folder (installer) |
+| `LD_LIBRARY_PATH` | set by the system | system library search path; CHRONOS_PLAYWRIGHT_LIBS is prepended to it for the browser process only |
 
 ### Test hooks (never set on a real device)
 
@@ -281,6 +288,7 @@ generated from the same lists.
 | `CHRONOS_ROLE_FILE` | ~/.chronos/role | where this device keeps its role (primary / standby); tests point it at a temporary file |
 | `CHRONOS_WETH` | WETH on Arbitrum One | WETH address override (local test chain) |
 | `CHRONOS_MULTICALL` | Multicall3 | Multicall3 address override (local test chain) |
+| `CHRONOS_PLAYWRIGHT_LIBS` | unset (system libraries are used) | folder holding the Playwright browser shared libraries, for a machine with no root to install them (the browser tests in test/browser.cjs) |
 | `CHRONOS_KMS_ENDPOINT` | Cloud KMS | KMS API address override (KMS stand-in) |
 | `CHRONOS_METADATA_TOKEN_URL` | the VM metadata server | token address override (KMS stand-in) |
 <!-- /GENERATED:envkeys -->

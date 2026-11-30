@@ -2,12 +2,14 @@
 // chronos autopilot: does every step that does not need you, in order, checks each one, and ends with a report
 // of what came online and the short list of things only you can do. Safe to run again at any time.
 // Read-only towards the chain: nothing here signs or sends a transaction.
+const { isAddress } = require('./addr.cjs');
 const fs = require('fs');
 const path = require('path');
 const A = require('../tui/ansi.cjs');
 const W = require('../tui/widgets.cjs');
 const { T, paint } = A;
 const live = require('./live.cjs');
+const V = require('./venues.cjs');
 const integrity = require('./integrity.cjs');
 const E = require('./envfile.cjs');
 const CAT = require('./catalog.cjs');
@@ -146,7 +148,7 @@ async function runAutopilot({ service = true, drive = true, firstScan = true, ou
       const regFile = path.join(ws, 'src', 'registry.ts');
       if (!fs.existsSync(regFile)) return ['Registry audit', 'skip', 'no src/registry.ts next to your .env'];
       try {
-        const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(live.ROOT, 'venues.json'), 'utf8')).venues;
+        const venues = V.loadList();
         const ar = await timeout(auditRegistry(provider, regFile, venues), 90000, 'registry audit');
         fs.writeFileSync(path.join(DATA, 'registry_audit.json'), JSON.stringify({ at: new Date().toISOString(), results: ar }, null, 2));
         const bad = ar.filter((x) => x.problems.length); const skipped = ar.filter((x) => x.skipped).length; const cased = ar.filter((x) => (x.notes || []).length).length;
@@ -227,7 +229,7 @@ async function runAutopilot({ service = true, drive = true, firstScan = true, ou
     if (service && s.pm2 && !s.bootAppReady) todo.push('For start at phone boot: install Termux:Boot from F-Droid, open it once, then run: chronos service install');
     if (!require('./notify.cjs').onPath('termux-notification')) todo.push('For phone alerts: install the Termux:API app (F-Droid) and run: pkg install termux-api   (or set CHRONOS_WEBHOOK_URL)');
     // the path to profit, in order (README → Start here)
-    const addr = (k) => /^0x[0-9a-fA-F]{40}$/.test(E.get(d, k) || '');
+    const addr = (k) => isAddress(E.get(d, k) || '');
     if (!addr('CHRONOS_FLASH_ARB_ADDRESS')) todo.unshift('Deploy your contract and set it up: chronos deploy   (shows every cost first; nothing is sent until you type YES)');
     else if (!addr('CHRONOS_EXECUTOR_ADDRESS')) todo.unshift('Start the cloud engine: chronos cloud-pack, upload it with chronos-console.tgz to Google Cloud Shell, run gcp-setup.sh, then chronos set CHRONOS_EXECUTOR_ADDRESS 0x… and chronos deploy (README → Start here, steps 3–5)');
     if (deviceTodo) todo.push(deviceTodo);

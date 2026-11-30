@@ -14,6 +14,19 @@ const CI = require('../lib/contractinfo.cjs');
 const SH = require('../lib/shadow.cjs');
 
 const art = (dir, n) => JSON.parse(fs.readFileSync(path.join(__dirname, ...dir, n + '.json'), 'utf8'));
+test('the contract source itself enforces the profit floor and the callback rule', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'contract', 'ChronosFlashArbV2.sol'), 'utf8');
+  // the exact floor the console simulates against: end balance >= start + fee + minProfit
+  assert.match(src, /uint256 required = startBal \+ fee \+ minProfit;/, 'the source must compute start + fee + minProfit');
+  assert.match(src, /if \(endBal < required\) revert Unprofitable\(endBal, required\);/, 'the source must revert below that floor');
+  assert.match(src, /error Unprofitable\(uint256 endBalance, uint256 required\);/, 'the revert carries both numbers');
+  // callbacks are accepted only from the pool being swapped, and the swap callback only from the active pool
+  assert.match(src, /msg\.sender != address\(POOL\)/, 'the loan callback is pool-only');
+  assert.match(src, /msg\.sender != _activePool/, 'the swap callback is active-pool-only');
+  // a factory must be allowlisted, and a CL factory must be at fee 0 (the upper bound the scanner prices)
+  assert.match(src, /if \(!allowedFactories\[f\] \|\| v2FeeBps\[f\] != 0\) revert PoolNotAllowed\(\);/, 'CL pools: allowlisted and fee 0');
+});
+
 const CFG = { MIN_NET_PROFIT_USD: 0.01, MAX_SLIPPAGE_BPS: 50, MIN_PROFIT_CAPTURE_BPS: 5000, DEADLINE_SECONDS: 120 };
 const M = (n) => BigInt(n) * 10n ** 6n, W = (n) => BigInt(n) * 10n ** 18n;
 
@@ -28,7 +41,12 @@ async function world() {
   const r1 = await deploy('MockRouter'), v3f = await deploy('MockV3Factory'), v2f = await deploy('MockV2Factory'), other = await deploy('MockV3Factory');
   const pool = await deploy('MockV3Pool', await A(v3f), U, Wt, 500); await v3f.register(U, Wt, 500, await A(pool));
   if (U.toLowerCase() < Wt.toLowerCase()) await pool.setRate(5n * 10n ** 8n, 1n); else await pool.setRate(1n, 5n * 10n ** 8n); // 1000 USDC → 0.5 WETH
+  // a CL factory that names pools by tick spacing (the Dromos shape), separate from the fee-tier factory above
+  const tsf = await deploy('MockV3FactoryTS');
+  const tsPool = await deploy('MockV3Pool', await A(tsf), U, Wt, 100); await tsf.register(U, Wt, 100, await A(tsPool));
+  if (U.toLowerCase() < Wt.toLowerCase()) await tsPool.setRate(5n * 10n ** 8n, 1n); else await tsPool.setRate(1n, 5n * 10n ** 8n);
   const pair = await deploy('MockV2Pair', await A(v2f), Wt, U, 30n); await v2f.register(Wt, U, await A(pair));
+  const curve = await deploy('MockCurvePool', U, Wt, 1n, 1n);
   await weth.mint(await A(pair), W(1000)); await usdc.mint(await A(pair), M(2_060_000)); await pair.sync(); // 2060 USDC/WETH
   for (const x of [aave, vault]) await usdc.mint(await A(x), M(10_000_000));
   await usdc.mint(await A(pool), M(10_000_000)); await weth.mint(await A(pool), W(1000));
@@ -40,9 +58,10 @@ async function world() {
   await arb.setFactory(await A(v3f), true, 0); await arb.setFactory(await A(v2f), true, 30); await arb.setMaxLoan(U, M(100_000));
   const lc = async (c) => (await A(c)).toLowerCase();
   const mk = { pool: { kind: 'v3', fee: 500, address: await lc(pool), factory: await lc(v3f), router: await A(r1) },
-    pair: { kind: 'v2', fee: 0, address: await lc(pair), factory: await lc(v2f), router: await A(r1) },
+    pair: { venueId: 'uni_v2', kind: 'v2', fee: 0, address: await lc(pair), factory: await lc(v2f), router: await A(r1) },
+    dromos: { venueId: 'dromos_v3', kind: 'dromos', fee: 0, tickSpacing: 100, address: await lc(tsPool), factory: await lc(tsf), router: await A(r1) },
     viaRouter: { kind: 'v3', fee: 3000, address: '0x' + '0d'.repeat(20), factory: await lc(other), router: await A(r1) } };
-  return { provider, arb, arbA: await A(arb), executor: await executor.getAddress(), U, Wt, aave, vault: await lc(vault), aavePool: await A(aave), factories: [await lc(v3f), await lc(v2f), await lc(other)], mk, other };
+  return { provider, arb, arbA: await A(arb), executor: await executor.getAddress(), U, Wt, aave, vault: await lc(vault), aavePool: await A(aave), factories: [await lc(v3f), await lc(v2f), await lc(other)], tsf: await lc(tsf), curve: await lc(curve), mk, other };
 }
 
 const pairOut = (amtIn) => { const f = amtIn * 9970n; return (f * M(2_060_000)) / (W(1000) * 10000n + f); };
@@ -97,6 +116,76 @@ test('what the contract would refuse is caught before sending, with the fix; its
   // a vault the contract does not use, or not enough Balancer liquidity
   const p2 = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: build(), flash: { vault: '0x' + '1'.repeat(40), available: '1' } });
   assert.deepStrictEqual(p2.checks.filter((c) => /Balancer/.test(c.name)).map((c) => c.ok), [false, false]);
+});
+
+test('shadow preflight: Camelot measured fee and Dromos lookup mode 1, with the exact owner call', async () => {
+  const w = await world();
+  await w.arb.setFactory(w.tsf, true, 0); await w.arb.setV3Lookup(w.tsf, 1);
+  const info = await CI.read(w.provider, w.arbA, [w.factories[0], w.factories[1], w.tsf]);
+  const amount = M(1000), mid = W(1) / 2n, out = pairOut(mid);
+  const nowSec = (await w.provider.getBlock('latest')).timestamp;
+  const build = (markets, v2Fees) => E.buildRunParams({ asset: w.U, amount, cand: { contractProfit: out - amount, premium: 0n, outs: [mid, out] }, route: { markets, path: [w.U, w.Wt, w.U] }, cfg: CFG, assetPrice8: 100000000n, decimals: 6, nowSec, contract: info, source: 1, v2Fees });
+  const flash = { vault: w.vault, available: String(M(10_000_000)) };
+  const dro = build([w.mk.pool, w.mk.dromos], { dromos_v3: 0 });
+  assert.deepStrictEqual(dro.legs.map((l) => [l.v2dex, l.kind, l.fee]), [[2, 'v3', 500], [2, 'dromos', 100]], 'both legs are pool-direct, Dromos with its tick spacing');
+  let pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: dro, aave: null, flash });
+  assert.ok(pf.ok, pf.checks.filter((c) => !c.ok).map((c) => c.name).join(', '));
+  // the owner removes the lookup after the call was built: preflight names the exact fix before simulation
+  await w.arb.setV3Lookup(w.tsf, 0);
+  pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: dro, aave: null, flash });
+  const lookup = pf.checks.find((c) => /Dromos CL/.test(c.name));
+  assert.strictEqual(lookup.ok, false); assert.match(lookup.fix, /setV3Lookup\(0x[0-9a-fA-F]+, 1\)/);
+  // a V2 fee on a CL factory is refused too (the fee lives inside the pool)
+  await w.arb.setV3Lookup(w.tsf, 1); await w.arb.setFactory(w.tsf, true, 30);
+  pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: dro, aave: null, flash });
+  assert.match(pf.checks.find((c) => /Dromos CL/.test(c.name)).fix, /setFactory\(0x[0-9a-fA-F]+, true, 0\)/);
+  await w.arb.setFactory(w.tsf, true, 0);
+  // Camelot-style pair: the quote measured 30 bps, the owner set 50 — preflight says set 31 (measured + 1)
+  const cam = build([w.mk.pair, w.mk.dromos], { uni_v2: 30, dromos_v3: 0 });
+  assert.strictEqual(cam.legs[0].fee, 30, 'the pair leg carries the measured fee');
+  await w.arb.setFactory(w.factories[1], true, 50);
+  pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: cam, aave: null, flash });
+  const fee = pf.checks.find((c) => /V2 pair factory fee/.test(c.name));
+  assert.strictEqual(fee.ok, false); assert.match(fee.name, /measured 30 bps/); assert.match(fee.fix, /setFactory\(0x[0-9a-fA-F]+, true, 31\)/);
+  await w.arb.setFactory(w.factories[1], true, 30);
+  pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: cam, aave: null, flash });
+  assert.ok(pf.ok, pf.checks.filter((c) => !c.ok).map((c) => c.name).join(', '));
+});
+
+test('shadow preflight reads Curve pool allowlists instead of a factory, and names setCurvePool', async () => {
+  const w = await world();
+  await w.arb.setCurvePool(w.curve, true);
+  const info = await CI.read(w.provider, w.arbA, [w.factories[0]], 'latest', [w.curve]);
+  const curveM = { venueId: 'curve', kind: 'curve', address: w.curve, coins: [w.U, w.Wt], fee: 0, router: null, routerUsable: false };
+  const amount = M(1000), mid = W(1) / 2n, out = pairOut(mid);
+  const nowSec = (await w.provider.getBlock('latest')).timestamp;
+  const params = E.buildRunParams({ asset: w.U, amount, cand: { contractProfit: out - amount, premium: 0n, outs: [mid, out] }, route: { markets: [curveM, w.mk.pool], path: [w.U, w.Wt, w.U] }, cfg: CFG, assetPrice8: 100000000n, decimals: 6, nowSec, contract: info, source: 1 });
+  assert.strictEqual(params.legs[0].v2dex, 4, 'Dex.CurvePool');
+  assert.strictEqual(params.legs[0].factory, undefined, 'a Curve leg has no factory');
+  const flash = { vault: w.vault, available: String(M(10_000_000)) };
+  let pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params, aave: null, flash });
+  assert.ok(pf.ok, pf.checks.filter((c) => !c.ok).map((c) => c.name).join(', '));
+  await w.arb.setCurvePool(w.curve, false);
+  pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params, aave: null, flash });
+  const check = pf.checks.find((c) => c.name === 'every Curve pool allowed');
+  assert.strictEqual(check.ok, false); assert.match(check.fix, new RegExp(`setCurvePool\\(${w.curve}, true\\)`, 'i'));
+});
+
+test('shadow preflight: a Curve leg with swapped coin indexes fails with the exact leg fee', async () => {
+  const w = await world();
+  await w.arb.setCurvePool(w.curve, true);
+  const info = await CI.read(w.provider, w.arbA, [w.factories[0]], 'latest', [w.curve]);
+  const curveM = { venueId: 'curve', kind: 'curve', address: w.curve, coins: [w.U, w.Wt], fee: 0, router: null, routerUsable: false };
+  const amount = M(1000), mid = W(1) / 2n, out = pairOut(mid);
+  const nowSec = (await w.provider.getBlock('latest')).timestamp;
+  const params = E.buildRunParams({ asset: w.U, amount, cand: { contractProfit: out - amount, premium: 0n, outs: [mid, out] }, route: { markets: [curveM, w.mk.pool], path: [w.U, w.Wt, w.U] }, cfg: CFG, assetPrice8: 100000000n, decimals: 6, nowSec, contract: info, source: 1 });
+  assert.strictEqual(params.legs[0].fee, 1, 'USDC is coin 0, WETH coin 1: (0 << 8) | 1');
+  const flash = { vault: w.vault, available: String(M(10_000_000)) };
+  const swapped = { ...params, legs: params.legs.map((l, i) => (i === 0 ? { ...l, fee: (1 << 8) | 0 } : l)) };
+  const pf = await SH.preflight({ provider: w.provider, contract: w.arbA, executor: w.executor, params: swapped, aave: null, flash });
+  const check = pf.checks.find((c) => c.name === 'Curve leg 1 fee indexes point at tokenIn and tokenOut');
+  assert.strictEqual(check.ok, false);
+  assert.strictEqual(check.fix, 'leg fee = 1 (coin index 0 -> 1)');
 });
 
 test('deploy artifact for v2: the exact bytecode these tests and the real-protocol probe run, hash-checked', () => {

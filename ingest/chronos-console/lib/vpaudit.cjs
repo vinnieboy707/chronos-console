@@ -8,7 +8,7 @@
 //   3. the road to cash re-evaluated (lib/milestones.cjs) and the top blocker of the last scan → the next step.
 // A failing check is never hidden: the result says fail, the phone is told, and the next step names it.
 // Read-only: nothing here signs or sends.
-const ADDR = /^0x[0-9a-fA-F]{40}$/;
+const { ADDR } = require('./addr.cjs');
 const PASS = 'pass', FAIL = 'fail', SKIP = 'not run', WARN = 'warn';
 
 /**

@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const WALLET_KEYS = ['TAX_RESERVE_VAULT', 'PAYOUT_WALLET_ADDRESS'];
-const isAddr = (x) => /^0x[0-9a-fA-F]{40}$/.test(x || '');
+const { isAddress: isAddr } = require('../lib/addr.cjs');
 const CLOUD_CMD = (ver) => `cd ~ && tar xzf chronos-console-${ver}.tgz && CHRONOS_TGZ=~/chronos-console-${ver}.tgz bash chronos-console/cloud/mainnet-cloud.sh`;
 
 /**

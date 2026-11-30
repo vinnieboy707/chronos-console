@@ -23,6 +23,7 @@ const HELP = `
   chronos payout        move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS
   chronos research [h]  what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept
   chronos service …     background engine: install | status | start | stop | restart | logs | uninstall
+  chronos logs [n]      every log this device writes in one view (engine out/err, crash, errors, notifications, update, key agent, Drive), newest last; exit 1 when a tail holds an error
   chronos cloud-pack    write chronos-settings.env (your settings, no secrets) for the Google Cloud engine
   chronos keys          every wallet address and key in one sitting, in order (websocket derived from your node when it can be)
   chronos keys export   seal every setting and your owner keystore into chronos-keys.enc (passphrase) for another device
@@ -39,6 +40,8 @@ const HELP = `
   chronos publish [F]   publish a release (newest chronos-console*.tgz in Downloads) to your approved devices
   chronos device        this device's approval status and pairing code
   chronos scan          one scan, printed as text (sends nothing)
+  chronos frontier      read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing)
+  chronos autoseal      staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit)
   chronos handoff [F]   file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret)
   chronos measure       timed measurement run with GO / NO-GO (sends nothing)
   chronos audit         check src/registry.ts pools on-chain
@@ -75,6 +78,24 @@ try {
     case 'console': case 'ui': case 'dash': return require(path.join(ROOT, 'tui', 'app.cjs')).main();
     case 'setup': { const ctx = await require('../tui/setup.cjs').runSetup(); if (ctx.summary.length) { console.log('◆ Came online during this setup:'); for (const n of ctx.summary) console.log('  ✓ ' + n); } console.log('Next: chronos'); process.exit(0); }
     case 'scan': return run('scan.cjs', rest);
+    case 'autoseal': {
+      // staggered and opt-in: dry run unless --seal / --commit; tracked files only; never pushes without a token
+      const live = require('../lib/live.cjs');
+      const mode = rest.includes('--commit') ? 'commit' : rest.includes('--seal') ? 'seal' : 'dry-run';
+      const r = require('../lib/autoseal.cjs').once({ mode, root: ROOT, dataDir: live.DATA, log: (l) => console.log('  ' + l) });
+      console.log(r.ok ? `✓ autoseal: ${r.why}` : `✗ autoseal: ${r.why}`);
+      process.exit(r.ok ? 0 : 1);
+    }
+    case 'frontier': {
+      // the pools the scan cannot value (assets Aave does not quote), valued from their own contracts; nothing is sent
+      const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+      console.log('\n◆ CHRONOS frontier — outside the Aave-priced universe, read-only (nothing is sent)\n');
+      let r;
+      try { r = await require('../lib/frontier.cjs').run({ dataDir: live.DATA, rpcUrl: get('ARB_RPC_URL'), log: (s) => console.log('  ' + s) }); }
+      catch (e) { console.log('\n  ✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (nothing was sent)'); process.exit(1); }
+      process.exit(0); // a report, not a pass/fail: an empty frontier is a finding, not an error
+    }
     case 'handoff': {
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
       const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
@@ -89,7 +110,11 @@ try {
         console.log('The tests need the test tools (ganache, solc: about 100 MB, not installed on purpose).\nRun:  chronos unlock && npm ci && chronos test && chronos seal --yes');
         process.exit(2);
       }
-      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', '--test-timeout=600000', 'test/wiring.test.cjs', 'test/engine.test.cjs', 'test/chain.test.cjs', 'test/realcheck.test.cjs', 'test/v2engine.test.cjs', 'test/mainnet.test.cjs', 'test/autoupdate.test.cjs', 'test/phone.test.cjs', 'test/envkeys.test.cjs', 'test/server.test.cjs', 'test/visuals.test.cjs', 'test/alerts.test.cjs', 'test/handoff.test.cjs', 'test/handoffreport.test.cjs', 'test/insights.test.cjs', 'test/milestones.test.cjs', 'test/success.test.cjs', 'test/mirror.test.cjs', 'test/indicators.test.cjs', 'test/keys.test.cjs', 'test/keystore.test.cjs', 'test/keyagent.test.cjs', 'test/emailreport.test.cjs', 'test/drivepull.test.cjs', 'test/dataapis.test.cjs', 'test/witness.test.cjs', 'test/narrate.test.cjs', 'test/liquidations.test.cjs', 'test/tune.test.cjs', 'test/fan.test.cjs', 'test/providers.test.cjs', 'test/vpaudit.test.cjs', 'test/vpbrain.test.cjs', 'test/team.test.cjs', 'test/tempo.test.cjs', 'test/gas.test.cjs', 'test/chainsignals.test.cjs', 'test/relay.test.cjs', 'test/settingswatch.test.cjs', 'test/session.test.cjs', 'test/roles.test.cjs', 'test/spend.test.cjs', 'test/watchdog.test.cjs', 'test/walletbridge.test.cjs', 'test/releasegate.test.cjs', 'test/cycles.test.cjs', 'test/blockfeed.test.cjs', 'test/research.test.cjs', 'test/docs.test.cjs', 'test/assist.test.cjs', 'test/resolver.test.cjs', 'test/company.test.cjs', 'test/batch.test.cjs', 'test/apipace.test.cjs', 'test/allowwatch.test.cjs', 'test/foresight.test.cjs', 'test/realized.test.cjs', 'test/execution.test.cjs', 'test/sync.test.cjs', 'test/agents.test.cjs', 'test/deploy.test.cjs', 'test/payout.test.cjs', 'test/device.test.cjs', 'test/console.test.cjs', 'test/setup.test.cjs', 'test/engine-service.test.cjs', 'test/autopilot.test.cjs', 'test/strict.test.cjs'], { cwd: ROOT, stdio: 'inherit' });
+      // Files are isolated per process, so running several at once is safe and roughly halves the suite on a
+      // 2-core phone or VM (default node --test concurrency is cores - 1 = 1 here). CHRONOS_TEST_CONCURRENCY overrides.
+      const cores = Number(process.env.CHRONOS_TEST_CONCURRENCY) || require('os').availableParallelism();
+      const conc = Math.min(4, Math.max(2, cores));
+      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', `--test-concurrency=${conc}`, '--test-timeout=600000', ...require('../test/manifest.cjs').files], { cwd: ROOT, stdio: 'inherit' });
       process.exit(r.status);
     }
     case 'sync-key': { console.log('Not needed any more: the engine signs portal data with this device\'s approved key. Nothing to copy. Status: chronos device'); return; }
@@ -99,7 +124,9 @@ try {
       const G = require('../lib/releasegate.cjs');
       if (rest[0] === '--record-deployed') { const f = G.recordDeployed(); console.log(`✓ recorded what is deployed: schema + ${Object.keys(f.functions).length} functions (server/DEPLOYED.json)`); return; }
       console.log('◆ release gate: every check must pass before this version can be packaged');
-      const r = G.check({ only: rest.length ? rest : null, log: (l) => console.log('  ' + l) });
+      const fresh = rest.includes('--fresh');
+      const only = rest.filter((x) => x !== '--fresh');
+      const r = G.check({ only: only.length ? only : null, fresh, log: (l) => console.log('  ' + l) });
       console.log(r.ok ? '✓ release gate passed' : `✗ release gate: ${r.results.filter((x) => !x.ok).length} check(s) failed; nothing can be packaged until each is fixed`);
       process.exit(r.ok ? 0 : 1);
     }
@@ -131,8 +158,9 @@ try {
       const m = await require('../lib/agentmodel.cjs').resolve(get, live.DATA).catch(() => null);
       const brain = new LLM.Brain({ get, orModel: m && m.model }); if (!brain.ready) { console.log('No AI key set: chronos set OPENROUTER_API_KEY (or _2…_5, or ANTHROPIC_API_KEY)'); process.exit(2); }
       const BS = require('../lib/blockscout.cjs'); const base = BS.baseUrl(get);
-      const fs = require('fs'); let lines = [];
-      for (const n of ['engine.err.log', 'engine.out.log']) { try { lines.push(...fs.readFileSync(path.join(live.DATA, 'logs', n), 'utf8').split('\n').slice(-100)); } catch (_) { /* no log */ } }
+      const fs = require('fs');
+      const logs = require('../lib/logs.cjs').tail(live.DATA, { lines: 100 });
+      const lines = logs.files.flatMap((f) => f.lines.map((l) => `[${f.id}] ${l}`));
       const audit = (() => { try { return JSON.parse(fs.readFileSync(path.join(live.DATA, 'audit.json'), 'utf8')); } catch (_) { return null; } })();
       const a = require('../lib/vpagent.cjs').createAnalyst({ brain, archive: require('../lib/knowledge.cjs').archive(get, { workspace: f ? live.workspaceDir(f) : null }), mind: new (require('../lib/mind.cjs').Mind)({ dataDir: live.DATA }), logTail: () => lines, lastAudit: () => audit, bs: base ? new BS.Blockscout(base) : null,
         checks: [], runCheck: async () => null, actions: [], act: async () => 'not from the terminal', propose: () => 'proposals come from the engine\'s VP, not the terminal' });
@@ -233,7 +261,7 @@ try {
     }
     case 'payout': { if (rest.includes('--metamask')) process.env.CHRONOS_OWNER_SIGNER = 'metamask'; const live = require('../lib/live.cjs'); const f = live.findEnvFile(); const get = (k) => (process.env[k] !== undefined ? process.env[k] : f ? require('../lib/config.cjs').parseEnvFile(f)[k] : undefined);
       const sync = require('../lib/sync.cjs').createSync({ url: get('CHRONOS_SYNC_URL'), dataDir: live.DATA });
-      let code; try { code = await require('../tui/payout.cjs').runPayout({ planOnly: rest.includes('--plan'), sync }); } catch (e) { if (sync.enabled) await sync.flush().catch(() => {}); // confirmed transfers still reach the portal
+      let code; try { code = await require('../tui/payout.cjs').runPayout({ planOnly: rest.includes('--plan'), sync }); } catch (e) { if (sync.enabled) await sync.flush().catch((x) => require('../lib/strict.cjs').noteSuppressed('payout:sync-flush', x)); // confirmed transfers still reach the portal
         console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message || String(e)) + '\nStopped. data/payouts.jsonl shows anything already sent; run chronos payout again to finish.'); code = 1; } process.exit(code); }
     case 'assist': case 'help-me': { const q = rest.filter((x) => !x.startsWith('--')).join(' '); let code; try { code = await require('../tui/assist.cjs').runAssist({ question: q, doFix: rest.includes('--fix') }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (read-only: nothing was changed)'); code = 1; } process.exit(code); }
     case 'phone': {
@@ -314,18 +342,21 @@ try {
       const W = require('../lib/allowwatch.cjs'); const { ethers } = require('ethers');
       const cfg = require('../lib/config.cjs').loadConfig(envFile);
       if (!cfg.rpcUrl || !get('CHRONOS_FLASH_ARB_ADDRESS')) { console.log('watch-allow needs an RPC url and CHRONOS_FLASH_ARB_ADDRESS'); process.exit(2); }
-      const venues = JSON.parse(require('fs').readFileSync(live.VENUES_FILE, 'utf8')).venues.filter((v) => v.executable && v.factory);
+      const venues = require('../lib/venues.cjs').loadList(live.VENUES_FILE).filter((v) => v.executable && v.factory);
       const wants = venues.flatMap(W.wantsFor);
       const once = async () => {
         const p = new ethers.JsonRpcProvider(cfg.rpcUrl, 42161, { staticNetwork: ethers.Network.from(42161) });
-        const c = new ethers.Contract(get('CHRONOS_FLASH_ARB_ADDRESS'), W.READ_ABI, p);
+        // lowercase: a pasted address with a wrong EIP-55 checksum would otherwise throw on every call
+        const c = new ethers.Contract(ethers.getAddress(String(get('CHRONOS_FLASH_ARB_ADDRESS')).toLowerCase()), W.READ_ABI, p);
         const r = await W.check(c, wants);
         console.log(r.ok ? '✓ every executable venue is allowlisted' : `✗ ${r.detail}`);
         for (const m of r.missing) console.log(`  · ${m.kind}:${m.id} ${m.address} (have: ${JSON.stringify(m.have)})`);
-        return r.ok;
+        for (const m of r.unreadable) console.log(`  · ${m.kind}:${m.id} ${m.address} (unreadable: your node did not answer; this is not a "false")`);
+        return r;
       };
-      if (!loop) process.exit(await once() ? 0 : 1);
-      for (;;) { if (await once()) process.exit(0); await new Promise((r) => setTimeout(r, Math.max(30, loop) * 1000)); }
+      // exit 2 whenever any read was unreadable: a partial read must never be reported as a settled "missing"
+      if (!loop) { const r = await once(); process.exit(r.ok ? 0 : r.unreadable.length ? 2 : 1); }
+      for (;;) { const r = await once(); if (r.ok) process.exit(0); await new Promise((res) => setTimeout(res, Math.max(30, loop) * 1000)); }
     }
     case 'doctor': return doctor();
     case 'daemon': {
@@ -338,11 +369,28 @@ try {
       process.on('uncaughtException', guard); process.on('unhandledRejection', guard);
       let code; try { code = await D.runDaemon(); } catch (e) { fatal(e); } process.exit(code); }
     case 'autopilot': { const r = await require('../lib/autopilot.cjs').runAutopilot({ service: !rest.includes('--no-service'), drive: !rest.includes('--no-drive'), firstScan: !rest.includes('--no-scan') }); process.exit(r.ok ? 0 : 1); }
+    case 'logs': { // every log this device writes, read in one view: exit 1 when the tail of one holds an error
+      const live = require('../lib/live.cjs'); const L = require('../lib/logs.cjs');
+      const n = Number(rest.find((x) => /^\d+$/.test(x)) || 40);
+      const r = L.tail(live.DATA, { lines: n });
+      for (const f of r.files) {
+        console.log(`\n── ${f.id} · ${f.rel}${f.error ? ' (' + f.error + ')' : ''}\n   ${f.what}`);
+        if (!f.lines.length) console.log('   (nothing)');
+        for (const l of f.lines) console.log('   ' + l);
+      }
+      if (r.problems.length) {
+        console.log(`\n✗ ${r.problems.length} error line(s) in the last ${Math.min(Math.max(n || 40, 1), 500)} lines of each log:`);
+        for (const p of r.problems.slice(0, 20)) console.log(`   ${p.id}: ${p.line}`);
+        process.exit(1);
+      }
+      console.log(`\n✓ no error in the last ${Math.min(Math.max(n || 40, 1), 500)} lines of every log this device writes`);
+      return;
+    }
     case 'service': return serviceCmd(rest[0] || 'status');
     case 'verify': {
       const I = require('../lib/integrity.cjs');
       if (rest.includes('--install')) { const t = I.tidy(); if (t.moved.length) console.log(`  moved ${t.moved.length} file(s) left by an older version to ${t.dest}: ${t.moved.join(', ')}`); }
-      const v = I.verify(); printIntegrity(v); process.exit(v.ok ? 0 : 1);
+      const v = I.verify({ allowMissingDeps: rest.includes('--install') }); printIntegrity(v); process.exit(v.ok ? 0 : 1);
     }
     case 'unlock': { require('../lib/integrity.cjs').unlock(); console.log('code is editable. When you are done: chronos test && chronos seal'); return; }
     case 'lock': { require('../lib/integrity.cjs').lock(); console.log('code files are read-only'); return; }
@@ -375,7 +423,7 @@ function printIntegrity(v) {
     console.log(`  ✗ ${v.foreign.length} file(s) in the Chronos folder are not part of this release (not Chronos code): ${v.foreign.slice(0, 5).join(', ')}${v.foreign.length > 5 ? ' …' : ''}`);
     console.log(`      move them out: mkdir -p ~/quarantine && cd ${require('../lib/integrity.cjs').ROOT} && mv ${v.foreign.slice(0, 5).map((f) => JSON.stringify(f)).join(' ')} ~/quarantine/`);
   }
-  if (v.ok) return console.log(`  ✓ integrity: ${v.count} code files${v.depsSealed ? ` + ${v.depsCount} libraries` : ''} match the seal from ${v.sealedAt}`);
+  if (v.ok) return console.log(`  ✓ integrity: ${v.count} code files${v.depsSealed ? (v.depsInstalled ? ` + ${v.depsCount} libraries` : ' (libraries not installed yet)') : ''} match the seal from ${v.sealedAt}`);
   if (!v.sealed) return console.log('  ✗ integrity: not sealed yet (run: chronos seal)');
   console.log('  ✗ integrity: code differs from the seal');
   for (const f of v.changed) console.log('      changed  ' + f);
@@ -411,7 +459,12 @@ async function setCmd(key, value) {
   const sec = C.SECRETS.find((x) => x.key === key); const st = C.SETTINGS.find((x) => x.key === key);
   const pol = POLICY.find((x) => x.key === key) || DEPLOY_POLICY.find((x) => x.key === key);
   if (!sec && !st && !pol) { console.log(`unknown key ${key}. Known: ${keys.join(' ')}`); process.exit(2); }
-  if (sec && sec.secret && value !== undefined) { console.log(`${key} is secret: run "chronos set ${key}" and type it at the hidden prompt, so it stays out of your shell history.`); process.exit(2); }
+  if (sec && sec.secret && value !== undefined) { console.log(`${key} is secret: run "chronos set ${key}" and type it at the hidden prompt, or pipe it: printf '%s\\n' "$VALUE" | chronos set ${key} (never on the command line, so it stays out of your shell history).`); process.exit(2); }
+  // a piped secret (no tty) is read from stdin: still never in argv or your shell history, and scriptable
+  if (value === undefined && sec && sec.secret && !process.stdin.isTTY) {
+    try { value = require('fs').readFileSync(0, 'utf8').split('\n')[0].trim(); } catch (_) { value = undefined; }
+    if (value) console.error(`  ${key} read from stdin (not in argv or history)`);
+  }
   if (value === undefined) {
     const P = require('../tui/prompt.cjs');
     const label = process.env.CHRONOS_SET_LABEL || `${key}: ${(sec || st || pol).what}`; // chronos keys passes its own, once
@@ -447,6 +500,16 @@ async function doctor() {
   console.log('\n◆ CHRONOS doctor\n');
   console.log(`  .env           ${envFile || 'NOT FOUND'}`);
   console.log(`  RPC variable   ${cfg.rpcEnvKey || 'none'} (url not shown)\n`);
+  { // feedback from the log reader: what each log holds, and any error line written in the last day
+    const L = require('../lib/logs.cjs'); const r = L.recent(live.DATA, { hours: 24 });
+    console.log('  LOGS');
+    for (const f of r.files) console.log(`    ${f.error ? '·' : '✓'} ${f.id.padEnd(13)} ${f.error || f.lines.length + ' line(s)'} · ${f.rel}`);
+    if (r.problems.length) {
+      console.log(`    ✗ ${r.problems.length} error line(s) in the last 24 h:`);
+      for (const p of r.problems.slice(0, 5)) console.log(`      ${p.id}: ${p.line.slice(0, 120)}`);
+    }
+    console.log('');
+  }
   printIntegrity(require('../lib/integrity.cjs').verify());
   console.log('');
   console.log('  POLICIES');

@@ -1,0 +1,4818 @@
+{
+ "at": "2026-11-27T22:21:32.315Z",
+ "window": {
+  "from": 528024580,
+  "to": 528104580
+ },
+ "numbers": {
+  "tradesStudied": 582,
+  "winners": 206,
+  "winPct": 35.4,
+  "revertPct": 0,
+  "lowestWinningNetUsd": 0.0000020799999999997903,
+  "medianWinningNetUsd": 0.02640647,
+  "winnerGasP50": 535925,
+  "winnerGasP90": 934484,
+  "winnerGweiP50": 0.021985429,
+  "winnerGweiP90": 0.035531999
+ },
+ "indicators": {
+  "lender": [
+   {
+    "key": "own capital",
+    "samples": 230,
+    "wins": 158,
+    "winPct": 68.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.013914809999999996,
+    "totalNetUsd": 2349.9227,
+    "verdict": "exploit"
+   },
+   {
+    "key": "morpho_blue",
+    "samples": 132,
+    "wins": 23,
+    "winPct": 17.4,
+    "revertPct": 0,
+    "medianNetUsd": 0.14627945,
+    "totalNetUsd": 48.3917,
+    "verdict": "watch"
+   },
+   {
+    "key": "balancer_v2+own capital",
+    "samples": 31,
+    "wins": 13,
+    "winPct": 41.9,
+    "revertPct": 0,
+    "medianNetUsd": 0.03388132,
+    "totalNetUsd": 13.967,
+    "verdict": "exploit"
+   },
+   {
+    "key": "balancer_v2",
+    "samples": 23,
+    "wins": 11,
+    "winPct": 47.8,
+    "revertPct": 0,
+    "medianNetUsd": 0.08835457,
+    "totalNetUsd": 13.2427,
+    "verdict": "exploit"
+   },
+   {
+    "key": "morpho_blue+own capital",
+    "samples": 23,
+    "wins": 1,
+    "winPct": 4.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.04061349,
+    "totalNetUsd": 0.0406,
+    "verdict": "watch"
+   },
+   {
+    "key": "aave_v3+own capital",
+    "samples": 73,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "aave_v3",
+    "samples": 69,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "aave_v3+balancer_v2",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   }
+  ],
+  "legs": [
+   {
+    "key": "4",
+    "samples": 18,
+    "wins": 6,
+    "winPct": 33.3,
+    "revertPct": 0,
+    "medianNetUsd": 111.34213108,
+    "totalNetUsd": 1712.1286,
+    "verdict": "exploit"
+   },
+   {
+    "key": "2",
+    "samples": 245,
+    "wins": 134,
+    "winPct": 54.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.02000327,
+    "totalNetUsd": 489.9841,
+    "verdict": "exploit"
+   },
+   {
+    "key": "3",
+    "samples": 70,
+    "wins": 29,
+    "winPct": 41.4,
+    "revertPct": 0,
+    "medianNetUsd": 0.011881670000000004,
+    "totalNetUsd": 164.6987,
+    "verdict": "exploit"
+   },
+   {
+    "key": "1",
+    "samples": 127,
+    "wins": 27,
+    "winPct": 21.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.10031243999999999,
+    "totalNetUsd": 56.9316,
+    "verdict": "watch"
+   },
+   {
+    "key": "0",
+    "samples": 95,
+    "wins": 6,
+    "winPct": 6.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.14650858,
+    "totalNetUsd": 1.6559,
+    "verdict": "watch"
+   },
+   {
+    "key": "8",
+    "samples": 4,
+    "wins": 1,
+    "winPct": 25,
+    "revertPct": 0,
+    "medianNetUsd": 0.061217700000000014,
+    "totalNetUsd": 0.0612,
+    "verdict": "watch"
+   },
+   {
+    "key": "5",
+    "samples": 8,
+    "wins": 2,
+    "winPct": 25,
+    "revertPct": 0,
+    "medianNetUsd": 0.03963229,
+    "totalNetUsd": 0.0558,
+    "verdict": "watch"
+   },
+   {
+    "key": "7",
+    "samples": 5,
+    "wins": 1,
+    "winPct": 20,
+    "revertPct": 0,
+    "medianNetUsd": 0.048714640000000003,
+    "totalNetUsd": 0.0487,
+    "verdict": "watch"
+   },
+   {
+    "key": "6",
+    "samples": 6,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "10",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "12",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "11",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "9",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   }
+  ],
+  "venue": [
+   {
+    "key": "uniswap_v3",
+    "samples": 339,
+    "wins": 130,
+    "winPct": 38.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.02796353,
+    "totalNetUsd": 2055.0607,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+    "samples": 10,
+    "wins": 7,
+    "winPct": 70,
+    "revertPct": 0,
+    "medianNetUsd": 1.63586845,
+    "totalNetUsd": 1713.7319,
+    "verdict": "exploit"
+   },
+   {
+    "key": "pancake_v3",
+    "samples": 105,
+    "wins": 42,
+    "winPct": 40,
+    "revertPct": 0,
+    "medianNetUsd": 0.02438227,
+    "totalNetUsd": 1114.7894,
+    "verdict": "exploit"
+   },
+   {
+    "key": "algebra_v1",
+    "samples": 66,
+    "wins": 24,
+    "winPct": 36.4,
+    "revertPct": 0,
+    "medianNetUsd": 0.03019678,
+    "totalNetUsd": 980.1743,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "samples": 43,
+    "wins": 29,
+    "winPct": 67.4,
+    "revertPct": 0,
+    "medianNetUsd": 0.04098027,
+    "totalNetUsd": 156.7004,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0xCb85E1222f715a81b8edaeB73b28182fa37cffA8",
+    "samples": 3,
+    "wins": 3,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.8960602,
+    "totalNetUsd": 150.4954,
+    "verdict": "exploit"
+   },
+   {
+    "key": "curve_stable",
+    "samples": 35,
+    "wins": 11,
+    "winPct": 31.4,
+    "revertPct": 0,
+    "medianNetUsd": 0.016165040000000006,
+    "totalNetUsd": 144.6806,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0xaC2ee06A14c52570Ef3B9812Ed240BCe359772e7",
+    "samples": 4,
+    "wins": 1,
+    "winPct": 25,
+    "revertPct": 0,
+    "medianNetUsd": 19.81974486,
+    "totalNetUsd": 19.8197,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x359F20Ad0F42D75a5077e65F30274cABe6f4F01a",
+    "samples": 3,
+    "wins": 1,
+    "winPct": 33.3,
+    "revertPct": 0,
+    "medianNetUsd": 19.81974486,
+    "totalNetUsd": 19.8197,
+    "verdict": "exploit"
+   },
+   {
+    "key": "Balancer pool",
+    "samples": 20,
+    "wins": 7,
+    "winPct": 35,
+    "revertPct": 0,
+    "medianNetUsd": 0.01881586,
+    "totalNetUsd": 13.3887,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+    "samples": 7,
+    "wins": 5,
+    "winPct": 71.4,
+    "revertPct": 0,
+    "medianNetUsd": 0.016165040000000006,
+    "totalNetUsd": 10.2328,
+    "verdict": "exploit"
+   },
+   {
+    "key": "Curve (crypto)",
+    "samples": 21,
+    "wins": 9,
+    "winPct": 42.9,
+    "revertPct": 0,
+    "medianNetUsd": 0.014420350000000002,
+    "totalNetUsd": 6.7933,
+    "verdict": "exploit"
+   },
+   {
+    "key": "sushi_v3",
+    "samples": 35,
+    "wins": 4,
+    "winPct": 11.4,
+    "revertPct": 0,
+    "medianNetUsd": 0.01881586,
+    "totalNetUsd": 5.8361,
+    "verdict": "watch"
+   },
+   {
+    "key": "Curve",
+    "samples": 4,
+    "wins": 2,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 3.04692523,
+    "totalNetUsd": 3.0606,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+    "samples": 7,
+    "wins": 6,
+    "winPct": 85.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.03019678,
+    "totalNetUsd": 0.6997,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x582E08a1B9C02F21684e690a27eBeE07e27fBafe",
+    "samples": 4,
+    "wins": 3,
+    "winPct": 75,
+    "revertPct": 0,
+    "medianNetUsd": 0.08747611999999999,
+    "totalNetUsd": 0.2198,
+    "verdict": "exploit"
+   },
+   {
+    "key": "uniswap_v2",
+    "samples": 26,
+    "wins": 6,
+    "winPct": 23.1,
+    "revertPct": 0,
+    "medianNetUsd": 0.048714640000000003,
+    "totalNetUsd": 0.1902,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0xD99c21C96103F36BC1FA26DD6448af4DA030c1EF",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.08042609,
+    "totalNetUsd": 0.0804,
+    "verdict": "watch"
+   },
+   {
+    "key": "camelot_v2",
+    "samples": 11,
+    "wins": 4,
+    "winPct": 36.4,
+    "revertPct": 0,
+    "medianNetUsd": 0.03019678,
+    "totalNetUsd": 0.0751,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+    "samples": 6,
+    "wins": 2,
+    "winPct": 33.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.00732973,
+    "totalNetUsd": 0.0136,
+    "verdict": "exploit"
+   },
+   {
+    "key": "v2",
+    "samples": 6,
+    "wins": 5,
+    "winPct": 83.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.0011105899999999998,
+    "totalNetUsd": 0.0063,
+    "verdict": "exploit"
+   },
+   {
+    "key": "sushi_v2",
+    "samples": 32,
+    "wins": 15,
+    "winPct": 46.9,
+    "revertPct": 0,
+    "medianNetUsd": 0.0004126899999999994,
+    "totalNetUsd": 0.0054,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0xaE4EC9901c3076D0DdBe76A520F9E90a6227aCB7",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00396494,
+    "totalNetUsd": 0.004,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0xA59B2044EAFD15ee4deF138D410d764c9023E1F0",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0018475099999999993,
+    "totalNetUsd": 0.0018,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x1486397B3C0e6fEB8c483faD2F03E8c404cAEDe7",
+    "samples": 4,
+    "wins": 4,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00023870000000000054,
+    "totalNetUsd": 0.0011,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x20fAfD2B0Ba599416D75Eb54f48cda9812964f46",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.00045363,
+    "totalNetUsd": 0.0009,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x44B678F32a2f6aBB72eeFA2df58f12D17c3eD403",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0008455399999999997,
+    "totalNetUsd": 0.0008,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3",
+    "samples": 4,
+    "wins": 2,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.0004665499999999996,
+    "totalNetUsd": 0.0006,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x8F086a081621bbc13B6d02A9e1123212CF07fdf8",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0004665499999999996,
+    "totalNetUsd": 0.0005,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x5942DB59De936E67155352DfA0e8db0624B84F1e",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0001839799999999994,
+    "totalNetUsd": 0.0002,
+    "verdict": "watch"
+   },
+   {
+    "key": "pancake_v2",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00016151000000000013,
+    "totalNetUsd": 0.0002,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x015e379Ce0Ff195228b3A9eBDFA13F9afC155Dd7",
+    "samples": 2,
+    "wins": 1,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.0001405499999999997,
+    "totalNetUsd": 0.0001,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x6554AD1Afaa3f4ce16dc31030403590F467417A6",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00010390999999999959,
+    "totalNetUsd": 0.0001,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x734d84631f00dC0d3FCD18b04b6cf42BFd407074",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00009760999999999971,
+    "totalNetUsd": 0.0001,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0xd394E9CC20f43d2651293756F8D320668E850F1b",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0000020799999999997903,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x88F1E030eb4C6C4320Da3992070bAF6c648ce37f",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x61f4ECD130291e5D5D7809A112f9F9081b8Ed3A5",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0xC7a590291e07B9fe9E64b86c58fD8fC764308C4A",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0xD757C986a28F82761Fe874Bc40073718dC1e980C",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x824E9C1C1E94454b0128F271a75d819596C5a2A4",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   }
+  ],
+  "venue-pair": [
+   {
+    "key": "uniswap_v3 + unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+    "samples": 7,
+    "wins": 5,
+    "winPct": 71.4,
+    "revertPct": 0,
+    "medianNetUsd": 111.34213108,
+    "totalNetUsd": 1712.0955,
+    "verdict": "exploit"
+   },
+   {
+    "key": "algebra_v1 + uniswap_v3",
+    "samples": 26,
+    "wins": 11,
+    "winPct": 42.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.021563560000000002,
+    "totalNetUsd": 931.4799,
+    "verdict": "exploit"
+   },
+   {
+    "key": "algebra_v1 + unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 931.26222814,
+    "totalNetUsd": 931.2622,
+    "verdict": "watch"
+   },
+   {
+    "key": "pancake_v3 + uniswap_v3",
+    "samples": 52,
+    "wins": 20,
+    "winPct": 38.5,
+    "revertPct": 0,
+    "medianNetUsd": 0.025237669999999997,
+    "totalNetUsd": 834.0815,
+    "verdict": "exploit"
+   },
+   {
+    "key": "pancake_v3 + unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+    "samples": 7,
+    "wins": 5,
+    "winPct": 71.4,
+    "revertPct": 0,
+    "medianNetUsd": 1.63586845,
+    "totalNetUsd": 782.4683,
+    "verdict": "exploit"
+   },
+   {
+    "key": "pancake_v3 + unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "samples": 11,
+    "wins": 4,
+    "winPct": 36.4,
+    "revertPct": 0,
+    "medianNetUsd": 0.04098027,
+    "totalNetUsd": 149.6503,
+    "verdict": "exploit"
+   },
+   {
+    "key": "pancake_v3 + unknown factory 0xCb85E1222f715a81b8edaeB73b28182fa37cffA8",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 149.59210129000002,
+    "totalNetUsd": 149.5921,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a + unknown factory 0xCb85E1222f715a81b8edaeB73b28182fa37cffA8",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 149.59210129000002,
+    "totalNetUsd": 149.5921,
+    "verdict": "watch"
+   },
+   {
+    "key": "curve_stable + pancake_v3",
+    "samples": 13,
+    "wins": 1,
+    "winPct": 7.7,
+    "revertPct": 0,
+    "medianNetUsd": 128.87278454,
+    "totalNetUsd": 128.8728,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x359F20Ad0F42D75a5077e65F30274cABe6f4F01a + unknown factory 0xaC2ee06A14c52570Ef3B9812Ed240BCe359772e7",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 19.81974486,
+    "totalNetUsd": 19.8197,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + curve_stable",
+    "samples": 5,
+    "wins": 3,
+    "winPct": 60,
+    "revertPct": 0,
+    "medianNetUsd": 0.01881586,
+    "totalNetUsd": 10.0634,
+    "verdict": "exploit"
+   },
+   {
+    "key": "Balancer pool + unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 10.02840537,
+    "totalNetUsd": 10.0446,
+    "verdict": "exploit"
+   },
+   {
+    "key": "curve_stable + unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 10.02840537,
+    "totalNetUsd": 10.0446,
+    "verdict": "watch"
+   },
+   {
+    "key": "Curve (crypto) + algebra_v1",
+    "samples": 3,
+    "wins": 1,
+    "winPct": 33.3,
+    "revertPct": 0,
+    "medianNetUsd": 6.6821275700000005,
+    "totalNetUsd": 6.6821,
+    "verdict": "exploit"
+   },
+   {
+    "key": "algebra_v1 + sushi_v3",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 5.80957296,
+    "totalNetUsd": 5.8168,
+    "verdict": "exploit"
+   },
+   {
+    "key": "curve_stable + unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 5.6189694,
+    "totalNetUsd": 5.7325,
+    "verdict": "exploit"
+   },
+   {
+    "key": "Balancer pool + uniswap_v3",
+    "samples": 12,
+    "wins": 2,
+    "winPct": 16.7,
+    "revertPct": 0,
+    "medianNetUsd": 3.26662421,
+    "totalNetUsd": 3.2828,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0xCb85E1222f715a81b8edaeB73b28182fa37cffA8",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.8960602,
+    "totalNetUsd": 0.8961,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "samples": 14,
+    "wins": 8,
+    "winPct": 57.1,
+    "revertPct": 0,
+    "medianNetUsd": 0.04317286000000001,
+    "totalNetUsd": 0.5409,
+    "verdict": "exploit"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+    "samples": 4,
+    "wins": 4,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.03019678,
+    "totalNetUsd": 0.5056,
+    "verdict": "exploit"
+   },
+   {
+    "key": "algebra_v1 + unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "samples": 4,
+    "wins": 2,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.11349080000000011,
+    "totalNetUsd": 0.1803,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544 + unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.17654901,
+    "totalNetUsd": 0.1765,
+    "verdict": "watch"
+   },
+   {
+    "key": "algebra_v1 + curve_stable",
+    "samples": 6,
+    "wins": 4,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.016165040000000006,
+    "totalNetUsd": 0.1331,
+    "verdict": "exploit"
+   },
+   {
+    "key": "algebra_v1 + unknown factory 0x582E08a1B9C02F21684e690a27eBeE07e27fBafe",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.09159859,
+    "totalNetUsd": 0.1323,
+    "verdict": "exploit"
+   },
+   {
+    "key": "uniswap_v2 + uniswap_v3",
+    "samples": 20,
+    "wins": 5,
+    "winPct": 25,
+    "revertPct": 0,
+    "medianNetUsd": 0.018767409999999998,
+    "totalNetUsd": 0.1309,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0x582E08a1B9C02F21684e690a27eBeE07e27fBafe",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.08747611999999999,
+    "totalNetUsd": 0.1282,
+    "verdict": "exploit"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0xD99c21C96103F36BC1FA26DD6448af4DA030c1EF",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.08042609,
+    "totalNetUsd": 0.0804,
+    "verdict": "watch"
+   },
+   {
+    "key": "Curve (crypto) + uniswap_v3",
+    "samples": 10,
+    "wins": 5,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.014420350000000002,
+    "totalNetUsd": 0.0635,
+    "verdict": "exploit"
+   },
+   {
+    "key": "Curve (crypto) + pancake_v3",
+    "samples": 7,
+    "wins": 2,
+    "winPct": 28.6,
+    "revertPct": 0,
+    "medianNetUsd": 0.03963229,
+    "totalNetUsd": 0.0593,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v2 + unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "samples": 2,
+    "wins": 1,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.059276159999999994,
+    "totalNetUsd": 0.0593,
+    "verdict": "watch"
+   },
+   {
+    "key": "algebra_v1 + pancake_v3",
+    "samples": 6,
+    "wins": 3,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.003994729999999999,
+    "totalNetUsd": 0.0513,
+    "verdict": "exploit"
+   },
+   {
+    "key": "Balancer pool + camelot_v2",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.041059399999999996,
+    "totalNetUsd": 0.0411,
+    "verdict": "watch"
+   },
+   {
+    "key": "camelot_v2 + uniswap_v3",
+    "samples": 5,
+    "wins": 2,
+    "winPct": 40,
+    "revertPct": 0,
+    "medianNetUsd": 0.03019678,
+    "totalNetUsd": 0.0315,
+    "verdict": "exploit"
+   },
+   {
+    "key": "algebra_v1 + camelot_v2",
+    "samples": 6,
+    "wins": 1,
+    "winPct": 16.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.03019678,
+    "totalNetUsd": 0.0302,
+    "verdict": "watch"
+   },
+   {
+    "key": "algebra_v1 + unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+    "samples": 2,
+    "wins": 1,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.03019678,
+    "totalNetUsd": 0.0302,
+    "verdict": "watch"
+   },
+   {
+    "key": "camelot_v2 + unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.03019678,
+    "totalNetUsd": 0.0302,
+    "verdict": "watch"
+   },
+   {
+    "key": "curve_stable + sushi_v3",
+    "samples": 4,
+    "wins": 1,
+    "winPct": 25,
+    "revertPct": 0,
+    "medianNetUsd": 0.01881586,
+    "totalNetUsd": 0.0188,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + sushi_v3",
+    "samples": 2,
+    "wins": 1,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.01881586,
+    "totalNetUsd": 0.0188,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.017530940000000002,
+    "totalNetUsd": 0.0175,
+    "verdict": "watch"
+   },
+   {
+    "key": "curve_stable + uniswap_v3",
+    "samples": 10,
+    "wins": 2,
+    "winPct": 20,
+    "revertPct": 0,
+    "medianNetUsd": 0.016165040000000006,
+    "totalNetUsd": 0.0166,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + algebra_v1",
+    "samples": 3,
+    "wins": 1,
+    "winPct": 33.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.016165040000000006,
+    "totalNetUsd": 0.0162,
+    "verdict": "exploit"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+    "samples": 3,
+    "wins": 1,
+    "winPct": 33.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.016165040000000006,
+    "totalNetUsd": 0.0162,
+    "verdict": "exploit"
+   },
+   {
+    "key": "algebra_v1 + unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.016165040000000006,
+    "totalNetUsd": 0.0162,
+    "verdict": "watch"
+   },
+   {
+    "key": "Curve + uniswap_v3",
+    "samples": 2,
+    "wins": 1,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.013713410000000002,
+    "totalNetUsd": 0.0137,
+    "verdict": "watch"
+   },
+   {
+    "key": "Curve (crypto) + curve_stable",
+    "samples": 11,
+    "wins": 2,
+    "winPct": 18.2,
+    "revertPct": 0,
+    "medianNetUsd": 0.005547989999999999,
+    "totalNetUsd": 0.008,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+    "samples": 4,
+    "wins": 1,
+    "winPct": 25,
+    "revertPct": 0,
+    "medianNetUsd": 0.00732973,
+    "totalNetUsd": 0.0073,
+    "verdict": "watch"
+   },
+   {
+    "key": "algebra_v1 + unknown factory 0xCb85E1222f715a81b8edaeB73b28182fa37cffA8",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.007207309999999998,
+    "totalNetUsd": 0.0072,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v3 + unknown factory 0xCb85E1222f715a81b8edaeB73b28182fa37cffA8",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.007207309999999998,
+    "totalNetUsd": 0.0072,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687 + unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.006310950000000003,
+    "totalNetUsd": 0.0063,
+    "verdict": "watch"
+   },
+   {
+    "key": "pancake_v3 + unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+    "samples": 2,
+    "wins": 1,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.005350569999999999,
+    "totalNetUsd": 0.0054,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + v2",
+    "samples": 3,
+    "wins": 3,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0011105899999999998,
+    "totalNetUsd": 0.0042,
+    "verdict": "exploit"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0xaE4EC9901c3076D0DdBe76A520F9E90a6227aCB7",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00396494,
+    "totalNetUsd": 0.004,
+    "verdict": "watch"
+   },
+   {
+    "key": "camelot_v2 + pancake_v3",
+    "samples": 3,
+    "wins": 1,
+    "winPct": 33.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.00261894,
+    "totalNetUsd": 0.0026,
+    "verdict": "exploit"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0xA59B2044EAFD15ee4deF138D410d764c9023E1F0",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0018475099999999993,
+    "totalNetUsd": 0.0018,
+    "verdict": "watch"
+   },
+   {
+    "key": "Curve (crypto) + unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0018231899999999954,
+    "totalNetUsd": 0.0018,
+    "verdict": "watch"
+   },
+   {
+    "key": "pancake_v3 + v2",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0013813999999999996,
+    "totalNetUsd": 0.0014,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v2 + unknown factory 0x1486397B3C0e6fEB8c483faD2F03E8c404cAEDe7",
+    "samples": 4,
+    "wins": 4,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00023870000000000054,
+    "totalNetUsd": 0.0011,
+    "verdict": "exploit"
+   },
+   {
+    "key": "sushi_v2 + unknown factory 0x20fAfD2B0Ba599416D75Eb54f48cda9812964f46",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.00045363,
+    "totalNetUsd": 0.0009,
+    "verdict": "exploit"
+   },
+   {
+    "key": "sushi_v2 + unknown factory 0x44B678F32a2f6aBB72eeFA2df58f12D17c3eD403",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0008455399999999997,
+    "totalNetUsd": 0.0008,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v2 + v2",
+    "samples": 2,
+    "wins": 1,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.0007476299999999991,
+    "totalNetUsd": 0.0007,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v2 + uniswap_v3",
+    "samples": 13,
+    "wins": 2,
+    "winPct": 15.4,
+    "revertPct": 0,
+    "medianNetUsd": 0.0004126899999999994,
+    "totalNetUsd": 0.0006,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v2 + unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0004665499999999996,
+    "totalNetUsd": 0.0006,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v2 + sushi_v3",
+    "samples": 7,
+    "wins": 1,
+    "winPct": 14.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.0004832299999999994,
+    "totalNetUsd": 0.0005,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v2 + unknown factory 0x8F086a081621bbc13B6d02A9e1123212CF07fdf8",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0004665499999999996,
+    "totalNetUsd": 0.0005,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3 + unknown factory 0x8F086a081621bbc13B6d02A9e1123212CF07fdf8",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0004665499999999996,
+    "totalNetUsd": 0.0005,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0x5942DB59De936E67155352DfA0e8db0624B84F1e",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0001839799999999994,
+    "totalNetUsd": 0.0002,
+    "verdict": "watch"
+   },
+   {
+    "key": "pancake_v2 + uniswap_v3",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00016151000000000013,
+    "totalNetUsd": 0.0002,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + sushi_v2",
+    "samples": 4,
+    "wins": 1,
+    "winPct": 25,
+    "revertPct": 0,
+    "medianNetUsd": 0.00011654999999999999,
+    "totalNetUsd": 0.0001,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0x6554AD1Afaa3f4ce16dc31030403590F467417A6",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00010390999999999959,
+    "totalNetUsd": 0.0001,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v2 + unknown factory 0x015e379Ce0Ff195228b3A9eBDFA13F9afC155Dd7",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0001405499999999997,
+    "totalNetUsd": 0.0001,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0x734d84631f00dC0d3FCD18b04b6cf42BFd407074",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00009760999999999971,
+    "totalNetUsd": 0.0001,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00011654999999999999,
+    "totalNetUsd": 0.0001,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v2 + unknown factory 0xd394E9CC20f43d2651293756F8D320668E850F1b",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0000020799999999997903,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v3 + uniswap_v3",
+    "samples": 23,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "pancake_v3 + sushi_v3",
+    "samples": 11,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "sushi_v3 + uniswap_v2",
+    "samples": 8,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "pancake_v3 + uniswap_v2",
+    "samples": 8,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "pancake_v3 + sushi_v2",
+    "samples": 5,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v2 + uniswap_v2",
+    "samples": 4,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "pancake_v3 + unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Curve (crypto) + sushi_v3",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v2 + unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + pancake_v3",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v3 + unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "algebra_v1 + sushi_v2",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "camelot_v2 + sushi_v2",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v2 + unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3 + unknown factory 0x88F1E030eb4C6C4320Da3992070bAF6c648ce37f",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3 + unknown factory 0xaC2ee06A14c52570Ef3B9812Ed240BCe359772e7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x88F1E030eb4C6C4320Da3992070bAF6c648ce37f + unknown factory 0xaC2ee06A14c52570Ef3B9812Ed240BCe359772e7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + uniswap_v2",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v3 + unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687 + unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0x61f4ECD130291e5D5D7809A112f9F9081b8Ed3A5",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Curve (crypto) + unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Curve (crypto) + unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "algebra_v1 + uniswap_v2",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "algebra_v1 + unknown factory 0xC7a590291e07B9fe9E64b86c58fD8fC764308C4A",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "algebra_v1 + unknown factory 0xaC2ee06A14c52570Ef3B9812Ed240BCe359772e7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "camelot_v2 + sushi_v3",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "camelot_v2 + unknown factory 0xaC2ee06A14c52570Ef3B9812Ed240BCe359772e7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v2 + unknown factory 0xaC2ee06A14c52570Ef3B9812Ed240BCe359772e7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v3 + unknown factory 0xaC2ee06A14c52570Ef3B9812Ed240BCe359772e7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0xaC2ee06A14c52570Ef3B9812Ed240BCe359772e7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Curve + algebra_v1",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Curve + curve_stable",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + unknown factory 0x359F20Ad0F42D75a5077e65F30274cABe6f4F01a",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v2 + unknown factory 0x359F20Ad0F42D75a5077e65F30274cABe6f4F01a",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Curve (crypto) + sushi_v2",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "curve_stable + sushi_v2",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "sushi_v2 + unknown factory 0xD757C986a28F82761Fe874Bc40073718dC1e980C",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0x20fAfD2B0Ba599416D75Eb54f48cda9812964f46",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0xD757C986a28F82761Fe874Bc40073718dC1e980C",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x20fAfD2B0Ba599416D75Eb54f48cda9812964f46 + unknown factory 0xD757C986a28F82761Fe874Bc40073718dC1e980C",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + unknown factory 0xaC2ee06A14c52570Ef3B9812Ed240BCe359772e7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "curve_stable + unknown factory 0xaC2ee06A14c52570Ef3B9812Ed240BCe359772e7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "pancake_v3 + unknown factory 0xaC2ee06A14c52570Ef3B9812Ed240BCe359772e7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "algebra_v1 + unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "curve_stable + unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + unknown factory 0x015e379Ce0Ff195228b3A9eBDFA13F9afC155Dd7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0x015e379Ce0Ff195228b3A9eBDFA13F9afC155Dd7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544 + unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "Balancer pool + Curve (crypto)",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "pancake_v3 + unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "uniswap_v3 + unknown factory 0x824E9C1C1E94454b0128F271a75d819596C5a2A4",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   }
+  ],
+  "asset": [
+   {
+    "key": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+    "samples": 138,
+    "wins": 9,
+    "winPct": 6.5,
+    "revertPct": 0,
+    "medianNetUsd": 1.1632338599999998,
+    "totalNetUsd": 56.7558,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+    "samples": 182,
+    "wins": 27,
+    "winPct": 14.8,
+    "revertPct": 0,
+    "medianNetUsd": 0.08835457,
+    "totalNetUsd": 12.1096,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8",
+    "samples": 5,
+    "wins": 3,
+    "winPct": 60,
+    "revertPct": 0,
+    "medianNetUsd": 1.2307353200000002,
+    "totalNetUsd": 4.3077,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x5979d7b546e38e414f7e9822514be443a4800529",
+    "samples": 10,
+    "wins": 7,
+    "winPct": 70,
+    "revertPct": 0,
+    "medianNetUsd": 0.03099364,
+    "totalNetUsd": 2.424,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.03388132,
+    "totalNetUsd": 0.0448,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+    "samples": 99,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x912ce59144191c1204e64559fe8253a0e49e6548",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xec70dcb4a1efa46b8f2d97c310c9c4790ba5ffa8",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   }
+  ],
+  "contract": [
+   {
+    "key": "0x74e6afef5705beb126c6d3bf46f8fad8f3e07825",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 931.26222814,
+    "totalNetUsd": 931.2622,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x9dda6ef3d919c9bc8885d5560999a3640431e8e6",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 669.48307172,
+    "totalNetUsd": 689.3028,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0000000000001ff3684f28c67538d4d072c22734",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 149.59210129000002,
+    "totalNetUsd": 278.4649,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x2d01411773c8c24805306e89a41f7855c3c4fe65",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 238.33465894,
+    "totalNetUsd": 238.889,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xc36442b4a4522e871399cd717abdd847ab11fe88",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 111.34213108,
+    "totalNetUsd": 111.3576,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae",
+    "samples": 2,
+    "wins": 1,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 52.96974497,
+    "totalNetUsd": 52.9697,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xa7c75188e445773596d54fae72ec5099eecfafc4",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 33.328019170000005,
+    "totalNetUsd": 35.8689,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xdc14d41bfcd386e035bd1ba3072d2f8c5e21eb9a",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 10.02840537,
+    "totalNetUsd": 10.0284,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xf68bf16aa0d86b3cd2f2da17f027e32d5d320de3",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 8.68742733,
+    "totalNetUsd": 8.6874,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x09f94b5fc68e227c323a6fbae3bd98c97fd8c849",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 6.6821275700000005,
+    "totalNetUsd": 8.318,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0xf471ffd9560a0cbeedb69fff8b5edc6f92f05548",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 7.300548730000001,
+    "totalNetUsd": 7.3005,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xb300000b72deaeb607a12d5f54773d1c19c7028d",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 5.80957296,
+    "totalNetUsd": 5.8096,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xbc1d9760bd6ca468ca9fb5ff2cfbeac35d86c973",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 5.6189694,
+    "totalNetUsd": 5.619,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x6569127598a37ec37873bdd45d3e4e702a8889ee",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 4.1257909,
+    "totalNetUsd": 4.1258,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x953c1ba7029c92741a1739dcd18a8a462109b618",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 2.40061356,
+    "totalNetUsd": 3.6313,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xe200007fb83b7916a300dfa97c00000073e2edd2",
+    "samples": 68,
+    "wins": 32,
+    "winPct": 47.1,
+    "revertPct": 0,
+    "medianNetUsd": 0.005350569999999999,
+    "totalNetUsd": 3.5332,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0xd151bbd1c4557747a566f24da3e51ceccb10a7ee",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 3.25276553,
+    "totalNetUsd": 3.2528,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xede356e2cd283f14502a12508b2ad396b7e6fcfb",
+    "samples": 68,
+    "wins": 17,
+    "winPct": 25,
+    "revertPct": 0,
+    "medianNetUsd": 0.08227575000000001,
+    "totalNetUsd": 2.4957,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x324c5dc1fc42c7a4d43d92df1eba58a54d13bf2d",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 2.25407875,
+    "totalNetUsd": 2.2541,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x32a4e6384c44687f9061977c662949779a39e802",
+    "samples": 38,
+    "wins": 33,
+    "winPct": 86.8,
+    "revertPct": 0,
+    "medianNetUsd": 0.033060080000000006,
+    "totalNetUsd": 1.5719,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x67d47fab907f89993770be903a329b94a8299223",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 1.1632338599999998,
+    "totalNetUsd": 1.1632,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0729e2a4716d9f7dd17858d5d504426d228697f7",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.8960602,
+    "totalNetUsd": 0.8961,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x9008d19f58aabd9ed0d60971565aa8510560ab41",
+    "samples": 16,
+    "wins": 4,
+    "winPct": 25,
+    "revertPct": 0,
+    "medianNetUsd": 0.17654901,
+    "totalNetUsd": 0.682,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xfe6508f0015c778bdcc1fb5465ba5ebe224c9912",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.34269961,
+    "totalNetUsd": 0.3427,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x3f3f4a27b7ece18b0fae1bb86bfbe64e4413041c",
+    "samples": 27,
+    "wins": 26,
+    "winPct": 96.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.007606260000000004,
+    "totalNetUsd": 0.3011,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0xc1062b7c5dc8e4b1df9f200fe360cdc0ed6e7741",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.26787494,
+    "totalNetUsd": 0.2679,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x8838e995dc55a164163155494d7f092c961c06e5",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.24550077,
+    "totalNetUsd": 0.2455,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x4a55e3390388b3e9e7e329a6cf5cf60e1f5821c0",
+    "samples": 3,
+    "wins": 3,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.08747611999999999,
+    "totalNetUsd": 0.2198,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x479b2d4c58b9dcc6160bec8a4ace695d356cbf84",
+    "samples": 33,
+    "wins": 3,
+    "winPct": 9.1,
+    "revertPct": 0,
+    "medianNetUsd": 0.05128840999999999,
+    "totalNetUsd": 0.2171,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xeb0fb869e90b76dfd0829ad7b97368f294842f26",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.17208137,
+    "totalNetUsd": 0.183,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x2c1e8016cefc60385c834298530bcc527641bc2a",
+    "samples": 4,
+    "wins": 4,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.03792263,
+    "totalNetUsd": 0.1825,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x9aff01e61f8f3df896bf4737286e811f5a0cebc8",
+    "samples": 6,
+    "wins": 6,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.03099364,
+    "totalNetUsd": 0.1699,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0xeda8f98a52e0f07b6095f177b72771fd30ed0bf3",
+    "samples": 6,
+    "wins": 6,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.021563560000000002,
+    "totalNetUsd": 0.1462,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0xf7c70a04d2c0bba340fffb1816d30a25dd3562f6",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.1285712,
+    "totalNetUsd": 0.1286,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xfc9cac67e02db61b6d5a36f2e00941a2f40970d4",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.061217700000000014,
+    "totalNetUsd": 0.1099,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x96ddb840ce45a759636ac949496fcb41fbc1d62b",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.09964093,
+    "totalNetUsd": 0.0996,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xd5c44a3f4fd3ad920327b587fdaefa2d53761c6f",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.08042609,
+    "totalNetUsd": 0.0804,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x455d4006ae3fc0dce12561a21a6c8d1a2d373b3f",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.03719078,
+    "totalNetUsd": 0.0372,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x8ad0d011473480919037263ce76de4f11edee50c",
+    "samples": 5,
+    "wins": 1,
+    "winPct": 20,
+    "revertPct": 0,
+    "medianNetUsd": 0.03388132,
+    "totalNetUsd": 0.0339,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x712ce3aa6795a52d3f2955df084ca05d50c61b8b",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.030061739999999997,
+    "totalNetUsd": 0.0301,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x905c70d269e46d1fcaf974c92f65ba4a363edb66",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.021671359999999997,
+    "totalNetUsd": 0.0217,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xca205425e7e166ce55b34a30f5e1464fc94dff55",
+    "samples": 25,
+    "wins": 21,
+    "winPct": 84,
+    "revertPct": 0,
+    "medianNetUsd": 0.0004832299999999994,
+    "totalNetUsd": 0.0168,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x1c04808ee9d755f7b3b2d7fe7933f4aec8d8ee0e",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0060800199999999985,
+    "totalNetUsd": 0.0061,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x998d7c178a1f9607b47ea3a8e22426451b3ce707",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.005936649999999998,
+    "totalNetUsd": 0.0059,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0b194e7e5c21c562775954489ee19aec29319e2a",
+    "samples": 7,
+    "wins": 7,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00046736,
+    "totalNetUsd": 0.0035,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x0dd5a6842f88c41b41af5eb7ddc78ddbfaaf6f52",
+    "samples": 39,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0xbee162fa5ae892be74f3f3e01c23da89adbccccc",
+    "samples": 21,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0x8f5835e9d756c9bd934bce527157a4b0ef3c5cb7",
+    "samples": 16,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0x9da8b48441583a2b93e2ef8213aad0ec0b392c69",
+    "samples": 13,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0x94a3c2c3ddbfafaee2209548d8135a6e5972783e",
+    "samples": 11,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0x58aed1a810634171a944c59383587b9b8bdf3821",
+    "samples": 10,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0x957064ef5c6a43737eeec3e85fec9868b68faa92",
+    "samples": 8,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0x65a8f7eab927149336aef5bc641933afc8fcbc1c",
+    "samples": 7,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0xd776641c27cd5a39908408a3c80e03da3b48afaa",
+    "samples": 7,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0x1da802833a24e9f0d3f37d6daa7616e6fafaa2c1",
+    "samples": 7,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0x20f6eac763d1c0f6f6b6b8f636c22bbf5da60067",
+    "samples": 6,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0x30f4a032f63df12e9d35d187c2e163acbc6c5f1c",
+    "samples": 5,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x2132400e8ab7afe2d574478a0b05143f84958d4b",
+    "samples": 5,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x3a1b9226af7d67bcab6bee4ebd7b0817b9c7c775",
+    "samples": 4,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x4246360094d9add705316177fcf1b514f55402a0",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x6046ed39fbdff8e5f0bba9221c8826986ab89159",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x625f02dada4d9f1ccea7b562db5b9afb2085a564",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x6ab45fa315fc451f8fdfa9657b9869c6967874ac",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xa067956ce441876791b6f5868a34387dc6a16daf",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xda77151be590d790533a3b6b63a0f10278a325e8",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x7e5d9201f6f6f95e99908592dcae48f70481a9da",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x6e8b93499bfd74c211003e4d95cb51d5151f61e3",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xde7916874206ea3bc4efb948976f585f40124ae1",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x55f3dbea984b0e4e4b5dcc69728380ce895a3008",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x765f209f6b90a80f262d5ec5e1d7865eb5f26cf9",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x5b8d5d42a2c4dc8cf0fcea610286dbb34474620a",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0b2d9635b6bb953d31891b8710c2bf549ce8de1e",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x6df38436d6eabe5013617c847febf5c15c24ba6f",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xf8f056ac95086f255996aa3e55ffabf2ed0af2b5",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x92e44e3daaf502a7d525b33891e45f44ba0ad3f9",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x39c2e673f03c8781830e80d69662fa2ec5b8630a",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xf49f7bb6f4f50d272a0914a671895c4384696e5a",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0b8a2f66af09f2d576a1a37d82f230ffd84a7be2",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x28f40a2b1c94864601fe8e654a95c517e85cc9af",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xbff7451efbabec8d07f2cfd8897c8669bf1cdc27",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x39bd20ebedd26d7d63775675a08a2b15bfbe4a4f",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xf259ae8216cd0c2effef7d600c1cbb4241fdf01a",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0000000000be226afde21672a5e4adc45692e69d",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x7673c235fd0c1b4dcfc551bac476f263ca15effd",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x3fa5800edda15799dfc0db952d4f2731498f38cd",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x63dfa7c09dc2ff4030d6b8dc2ce6262bf898c8a4",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xd900338f35367a2c9db58dbc4a0cc9fbb92f4cb7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x5533cf21cd7190cde4eb412f2d9d5d00a7334f82",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x25f417a9d0431d309b891b7729a7b5ce31790e46",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xac4c6e212a361c968f1725b4d055b47e63f80b75",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x4a3386d3d8d49e2ad3c5bee12e294f2828129fb1",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x275c221684277d8640f03d6cdbe834e28029e175",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x8fb4169e0afeda691de9525d942fbbe5b5c69f58",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x2112074169bc6b0b613b3af36b261003b866fe2b",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xe4719f2d5b85f589b809ac8a1b9463238836325c",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xa5679c4272a056bb83f039961fae7d99c48529f5",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x7efc5e7f2632dd72722cd9d752ccae78185def8f",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0a6414d8acea7f5a6028d5331f2f5436ed7ca53f",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xec1fa101e9db63dd80d490691f15602a2e3aaab7",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x5d0acd0864ad07ba4e1e0474ae69da87482e14a9",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   }
+  ],
+  "sender": [
+   {
+    "key": "0x830bd766d283a073fad76b3fcf1cb12f557fcf6a",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 931.26222814,
+    "totalNetUsd": 931.2622,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x791327e40bdd5d449866131a5f375dec0be0667c",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 669.48307172,
+    "totalNetUsd": 669.4831,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xc8e818a25003562a92e64600c2521dfc5bab02f5",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 238.33465894,
+    "totalNetUsd": 238.3347,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xc0bc307c6e19e308a476893c448a52010ec7221d",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 149.59210129000002,
+    "totalNetUsd": 149.5921,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x4377df1967c1ce84fd40231f27b25e322171071f",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 128.87278454,
+    "totalNetUsd": 128.8728,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xe25d9fbe91e9e87d821ed0e3f6af6fe5a9a58b56",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 111.34213108,
+    "totalNetUsd": 111.3421,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xb843de66d048e87d986c6dda826a79e9a724d894",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 52.96974497,
+    "totalNetUsd": 52.9697,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xace00000a77b2d4f503692f4c6c9e0b1d5469c42",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 33.328019170000005,
+    "totalNetUsd": 33.328,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xa58bd7878e58c8047a32265ee43db521b85ec4db",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 19.81974486,
+    "totalNetUsd": 19.8197,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x18df06d99296475ecf9c549456e26ae3cdc6ac62",
+    "samples": 3,
+    "wins": 1,
+    "winPct": 33.3,
+    "revertPct": 0,
+    "medianNetUsd": 12.18404326,
+    "totalNetUsd": 12.184,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0xe8beda1a78b6f01d1ad7ff4e8578032488064073",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 10.02840537,
+    "totalNetUsd": 10.0284,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xfe836081738af7cc0b7c7e5edc5127a3f62602e1",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 8.68742733,
+    "totalNetUsd": 8.6874,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0e463c7b5295612e520989eb9c2f6824eaf0ca5e",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 7.300548730000001,
+    "totalNetUsd": 7.3005,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x7ac504bfaf4d615bd941b8a03f7825de9a8fca38",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 6.6821275700000005,
+    "totalNetUsd": 6.6821,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xb338e5cdf82c5679787ec5ef5745d8810e05afd3",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 5.80957296,
+    "totalNetUsd": 5.8096,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x806948c8e045686c836cd5ff7674e2b796849806",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 5.6189694,
+    "totalNetUsd": 5.619,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x91276d7852de300906bc0a4dfbee2e56013f0395",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 4.1257909,
+    "totalNetUsd": 4.1258,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x953c1ba7029c92741a1739dcd18a8a462109b618",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 2.40061356,
+    "totalNetUsd": 3.6313,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x03d9964f4d93a24b58c0fc3a8df3474b59ba8557",
+    "samples": 4,
+    "wins": 2,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 3.25276553,
+    "totalNetUsd": 3.3524,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x61faebeb053d4c0e69a8cb9f1309653cec33b688",
+    "samples": 7,
+    "wins": 4,
+    "winPct": 57.1,
+    "revertPct": 0,
+    "medianNetUsd": 0.005350569999999999,
+    "totalNetUsd": 3.2748,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0xab36085a8fe437e1f707e94de446c99e27d3fe4c",
+    "samples": 3,
+    "wins": 1,
+    "winPct": 33.3,
+    "revertPct": 0,
+    "medianNetUsd": 3.04692523,
+    "totalNetUsd": 3.0469,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0xace0000083d3952db57d903f26f2009480d3ebc1",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 2.54084817,
+    "totalNetUsd": 2.5408,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xa8b5f6b9b174aafd91040f6cccabf075818d4ea1",
+    "samples": 68,
+    "wins": 17,
+    "winPct": 25,
+    "revertPct": 0,
+    "medianNetUsd": 0.08227575000000001,
+    "totalNetUsd": 2.4957,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x7576a3a7dfa3221f4e4e93c9091ca729793c5380",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 2.25407875,
+    "totalNetUsd": 2.2541,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x5ddb4a070086a4a37508e9d0240de2beb65960f5",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 1.63586845,
+    "totalNetUsd": 1.6359,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x9348785c9bc1c6cb0b8ff285e8ddd2eb52a04846",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 1.1632338599999998,
+    "totalNetUsd": 1.1632,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x36642ca394c595d5fbdb1c55e5de5c58ba3e7d97",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.8960602,
+    "totalNetUsd": 0.8961,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x4cdba844ceb949567ea18b9ef185515fa626c69d",
+    "samples": 9,
+    "wins": 3,
+    "winPct": 33.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.17654901,
+    "totalNetUsd": 0.6796,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x38937bd69d75a6d7d7bed8d0a30c921ab255dad2",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.55434091,
+    "totalNetUsd": 0.5543,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x2d39bb3abd0bcefcec3c5dc0d8febc80307f5e63",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.34269961,
+    "totalNetUsd": 0.3427,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x04d9634df20aa66b23f114d37c45fa6c6ab76d56",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.26787494,
+    "totalNetUsd": 0.2679,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x2cdc20d78479c67d83cc1792928c1787ca5445fd",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.24550077,
+    "totalNetUsd": 0.2455,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x100ca0e5931d3403b7815e4f3a60d6092759d9c0",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.23651958999999997,
+    "totalNetUsd": 0.2365,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xabaa4082d402834ad83d3748e147e19bc1b786b5",
+    "samples": 3,
+    "wins": 3,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.08747611999999999,
+    "totalNetUsd": 0.2198,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x86bf65cbfc11dc3a6b96cff3504e59b8e7b2a5b0",
+    "samples": 33,
+    "wins": 3,
+    "winPct": 9.1,
+    "revertPct": 0,
+    "medianNetUsd": 0.05128840999999999,
+    "totalNetUsd": 0.2171,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xd3953496333ca18f542548015ae29b57899ec1f1",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.17208137,
+    "totalNetUsd": 0.183,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xbabe5bc63ed23484ce92307f0627b8b4d91af073",
+    "samples": 4,
+    "wins": 4,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.03792263,
+    "totalNetUsd": 0.1825,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x2ecc3729e57fd18d594fd96c9c2c3bff3330b437",
+    "samples": 6,
+    "wins": 6,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.03099364,
+    "totalNetUsd": 0.1699,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0xd0867b40d11d085cb7373ed126d9365b1e29e1ec",
+    "samples": 4,
+    "wins": 4,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.04146312,
+    "totalNetUsd": 0.1614,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x4140e9e8d5ac00918932dba07ae15480f97fa850",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.09317251000000001,
+    "totalNetUsd": 0.1578,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xcd4e58c2935449ce46b1b7b17425afad88a66c1a",
+    "samples": 4,
+    "wins": 4,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0318615,
+    "totalNetUsd": 0.151,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x8b0b75457eaf32e2c98ce477edc04640a6e17064",
+    "samples": 4,
+    "wins": 4,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.04317286000000001,
+    "totalNetUsd": 0.1502,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x2b37cc2b305c79ebf495fbd38c55a91e49219886",
+    "samples": 6,
+    "wins": 6,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.021563560000000002,
+    "totalNetUsd": 0.1462,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x3de7e4a06757a5fac43c78a2f3eef1ab74ea64ee",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.1285712,
+    "totalNetUsd": 0.1286,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x7ec03807b69eb2677780bc6a2f6e8fe9f569b4b0",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.11803513999999998,
+    "totalNetUsd": 0.118,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x8b83319ed141a5763c93547ed9e8303e536c1592",
+    "samples": 2,
+    "wins": 1,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.11349080000000011,
+    "totalNetUsd": 0.1135,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x99999bc829ac80fe1753e683a33d012867f1c03d",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.061217700000000014,
+    "totalNetUsd": 0.1099,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x36f189ac44c9792b21b11acb9488ccf15d17640a",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.07130301,
+    "totalNetUsd": 0.1068,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x1d917a87f111ede27b846815ea68ec88588b600c",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.08042609,
+    "totalNetUsd": 0.0804,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xeb8e42fb44c34cc05b58ef5f52c77133253d06ce",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.07482872,
+    "totalNetUsd": 0.0748,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xcc03d638aaa89949b16688aa9b652533b00b155c",
+    "samples": 9,
+    "wins": 6,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.016165040000000006,
+    "totalNetUsd": 0.0746,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x545ad404d7e4f4d047a0dccdd9b7f77bc93f4bdf",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.040124030000000005,
+    "totalNetUsd": 0.0681,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x3cb241b9a17387df4dbcb9fc34f9547ccf72a477",
+    "samples": 2,
+    "wins": 1,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.059276159999999994,
+    "totalNetUsd": 0.0593,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xdb659aac347be6b1e54ba75db979d56d1c6b4d94",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.02935889,
+    "totalNetUsd": 0.0558,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xf27b3328a18139238ec49a0f2023c48bd365054f",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.027301610000000004,
+    "totalNetUsd": 0.0525,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x5e4a575a7d5f10269a0a8625905262e23069257b",
+    "samples": 7,
+    "wins": 3,
+    "winPct": 42.9,
+    "revertPct": 0,
+    "medianNetUsd": 0.006691179999999998,
+    "totalNetUsd": 0.0496,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x943e892a9641bc428c76575cbe06b9f38ec89a92",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.046698130000000004,
+    "totalNetUsd": 0.0467,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xfabaff9dea8ac8d352baa986a90996d6119ef5f8",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.027985720000000006,
+    "totalNetUsd": 0.0417,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xc3e4e910d41d61d84747e376fb862cff3e97bd7d",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.04098027,
+    "totalNetUsd": 0.041,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xf62f2fc1e0b8d37963f5033194caed2d99fef655",
+    "samples": 4,
+    "wins": 2,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.03963229,
+    "totalNetUsd": 0.0397,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0xa41ba195a6065e29f8f30646eee8212471a6869f",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.03719078,
+    "totalNetUsd": 0.0372,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x3b774d3cbb2fbfc0617acef9ecf1b787c98a4798",
+    "samples": 11,
+    "wins": 5,
+    "winPct": 45.5,
+    "revertPct": 0,
+    "medianNetUsd": 0.005318990000000001,
+    "totalNetUsd": 0.0339,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x5aed6fee8b9ecb5da0bf79d75da5dc865d7916e7",
+    "samples": 5,
+    "wins": 1,
+    "winPct": 20,
+    "revertPct": 0,
+    "medianNetUsd": 0.03388132,
+    "totalNetUsd": 0.0339,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x2bdddc5df4132b9b6da1ac3c5f536273d95ae6a1",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.033060080000000006,
+    "totalNetUsd": 0.0331,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xce70133ea724609264bd335453e7bd295abf5580",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.023869779999999997,
+    "totalNetUsd": 0.0317,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x362c81207aaad3789c0804a355875b085f4b3675",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.030061739999999997,
+    "totalNetUsd": 0.0301,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xbcb6bd6e058d883c90a86dce9b94617b8ffc6cee",
+    "samples": 4,
+    "wins": 4,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.011881670000000004,
+    "totalNetUsd": 0.0293,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x0ad200f69f3df68bc1dc85a100f995498c3ce3c4",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.018767409999999998,
+    "totalNetUsd": 0.029,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x871883e7dac81a9e9a3a59184c7531dbb933b336",
+    "samples": 4,
+    "wins": 4,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.008395619999999996,
+    "totalNetUsd": 0.0273,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x8c8778d11a745d14142273ac49221ff4e514094e",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.02438227,
+    "totalNetUsd": 0.0273,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0xf352261836a9b70247697818335fe502ea41174b",
+    "samples": 8,
+    "wins": 4,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.006310950000000003,
+    "totalNetUsd": 0.0271,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x8a6d1387455859eb76e4c8d16f9da110a8d7c734",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.021671359999999997,
+    "totalNetUsd": 0.0217,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x124ae9d407c6644688f6a667d6a205f26ac36b30",
+    "samples": 4,
+    "wins": 3,
+    "winPct": 75,
+    "revertPct": 0,
+    "medianNetUsd": 0.006699339999999998,
+    "totalNetUsd": 0.0211,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x546f609695a0f4e46eb666decc38e8ccd85a1c2b",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.018183310000000008,
+    "totalNetUsd": 0.0193,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xf25a65624534186a21db6f2fb9b5721db407297d",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.01551605,
+    "totalNetUsd": 0.0155,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x845b993e92f823bb9e3b44975e101313f000bf18",
+    "samples": 7,
+    "wins": 5,
+    "winPct": 71.4,
+    "revertPct": 0,
+    "medianNetUsd": 0.0026787199999999955,
+    "totalNetUsd": 0.0124,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x9d2eddf02cb8d3b1eada794057a524e0ea2fdd19",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.01068073,
+    "totalNetUsd": 0.0118,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xc6aa7357470f0114c121ff0a98756b65588584a2",
+    "samples": 3,
+    "wins": 3,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0009197900000000002,
+    "totalNetUsd": 0.01,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0xab87977d07feb99d4b6cc58a211ceaa093fe4654",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00732973,
+    "totalNetUsd": 0.0077,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x1483d1d17da70152ee75bad118d529d479985c4d",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0060800199999999985,
+    "totalNetUsd": 0.0061,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x5b17d24e50261dec3097c40b7970dc1a6c48c199",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0036812599999999987,
+    "totalNetUsd": 0.0059,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x07ae8551be970cb1cca11dd7a11f47ae82e70e67",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.005936649999999998,
+    "totalNetUsd": 0.0059,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x11e5968c675726da7c255a37cc3865a300a740f2",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.003994729999999999,
+    "totalNetUsd": 0.0041,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x69c40c6ef4a803aae038c6fad733b963c3b4d1f3",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0034928100000000007,
+    "totalNetUsd": 0.0035,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xd399fb541093789af17e089a5fc26ac7be7aa564",
+    "samples": 6,
+    "wins": 6,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0006190799999999993,
+    "totalNetUsd": 0.0031,
+    "verdict": "exploit"
+   },
+   {
+    "key": "0x5c3593481cba011737e36ded62f1797c9f6afce1",
+    "samples": 5,
+    "wins": 1,
+    "winPct": 20,
+    "revertPct": 0,
+    "medianNetUsd": 0.002448660000000002,
+    "totalNetUsd": 0.0024,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x072e401629ac6cb31516a30be883fa053224d108",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00206015,
+    "totalNetUsd": 0.0021,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x8107aa0c3dc8bacdeeaca66f73451e7b05a62b90",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0021306599999999995,
+    "totalNetUsd": 0.0021,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x185d2a1cb8e017009625dc91c7453c103909c183",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0011105899999999998,
+    "totalNetUsd": 0.002,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0dc2c93d013b0f08c783864baa80d3bd7824bbcc",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0018475099999999993,
+    "totalNetUsd": 0.0018,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x164247bc4cfbe8c19f48fecf4958d362a1b78847",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0013813999999999996,
+    "totalNetUsd": 0.0014,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0b0312900af831f8edd9f0445f9ade412d19356e",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0007476299999999991,
+    "totalNetUsd": 0.001,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x02139ab36e4b3dd88c286c5c53306f08258e4d53",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00101242,
+    "totalNetUsd": 0.001,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x098d1768cccfd822d4d16f545ac46c3c6f913a17",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0007269999999999993,
+    "totalNetUsd": 0.0007,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x10717911ae512c76914fff076459b3141da91e05",
+    "samples": 2,
+    "wins": 1,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.0005917600000000002,
+    "totalNetUsd": 0.0006,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0c9efac2ea4064e3a44bbfa4f5e302bf89edd1ee",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0004832299999999994,
+    "totalNetUsd": 0.0005,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0449410ef3b726138a1c2e6f1e0c3bf01bf17c1f",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00045363,
+    "totalNetUsd": 0.0005,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x98083336400731b30122ac9e6fd40b4b677954b5",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00046736,
+    "totalNetUsd": 0.0005,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x1334db15ffbb552e73a7bca40f1cad966772edbe",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0004127999999999996,
+    "totalNetUsd": 0.0004,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x19dd53ad1df24c97f5e4a89fbab32520d4b02f7d",
+    "samples": 2,
+    "wins": 2,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00017325999999999973,
+    "totalNetUsd": 0.0003,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0e64c1a21ead7315ca86def9240126d98398c7c8",
+    "samples": 2,
+    "wins": 1,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.00015408999999999996,
+    "totalNetUsd": 0.0002,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x17fbd10c4023f6df588bef7f96c200e3a423115c",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0001839799999999994,
+    "totalNetUsd": 0.0002,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0372b63390591007e61d0e15ecb40579f0d08de3",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00016151000000000013,
+    "totalNetUsd": 0.0002,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x44ff20cf7f30bb2c327b618c39d4b967fabd209f",
+    "samples": 86,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0x6102fc131ce94a193124de6a3c697d8e0ae47ec8",
+    "samples": 39,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0xb093bfe907d94e8624ce919ac3875c67c464286d",
+    "samples": 9,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0xbee242d3a94420551c65f5b16d9a1c918910cccd",
+    "samples": 7,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0x3d3b14b4e521b87b0a0ce45b92c89748753ad084",
+    "samples": 6,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0xbee156a1f0c92a1c1da9b31595e4b88d163dcccc",
+    "samples": 6,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0xbee355e5a9b1c5359796cf907138448b27f0ccca",
+    "samples": 6,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0x15b5050c0734c073a5275043321a0e0dfbb7225a",
+    "samples": 6,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0xe4a78b41436531217cfa6d61f6185e258c1ffa4a",
+    "samples": 6,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "avoid"
+   },
+   {
+    "key": "0xbcd31510c58c44d1ae82bc80338e9164cb7bd639",
+    "samples": 4,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xdf1c5c55cb8092757fda062b77f98776c1ca5300",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x8c7277b7b0a2e44a804ebab0f57469de3a5ba749",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x9accd7f88441ae8e189cbbffa1ef1432d7d5c27c",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x2835ad8be3b0ae4c067d3c79e3ca203bc1827f82",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xaba3b0cf4fdb95b9aba8647e30fbdbd6ecab5f08",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x061fd2518143546fa6171dfc27839e6a1c160daa",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x3444bc3230dbedbd6bded152a606b413b5126b5d",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xfff90c451ba1cb6a1b8b950da4aa9c3f82270ac3",
+    "samples": 3,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x775b3e5b65ab3399bc5066a3e5fe63bc33e878d8",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x053017c41b2cf81be030fb3110428f193827db79",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xf62b10b2a9c717f4a1e8a327d4494cf972aaa156",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xdf1b0cc433b1f6dbbabe4677973faff0e21be947",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x093aaffe49bf92d3a1811c9477201019d351bb60",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xbee44aba13855ad98d57190906803b09c175cccb",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x09498cf3414616c1d58979fce65438473c998c47",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x6196f175c99598933d0c734c58739ceeba6a2ec4",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x6cb665e1010b378a7cf7930ea06658b9b4f69c73",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x05e4268f1f58b9529aa442ccf4c491aadfe923a1",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x94c8702a7b3dcbb097c71cf5e5e39dcbe7eee72c",
+    "samples": 2,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xb119922f7965b5877b6b261837fd31e831a72985",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x00000000005a07151ea1d4421aa1bd87946f4bb6",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xd660f2a87a7e3134c90817767c5322a2e8219690",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xe77ddfb0bd20034db1ce321b529423894a5a1b3f",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x73c52ad7053bbb85959d9ba7ff9ddb81084e99b0",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x7dea6a6e192ca15a0c5fd3363155668dbc45cece",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xba36cefb45d1cdd2ae30a899c432c5081e095ff8",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x0ff9f59d6d72a4421c745aeb3d792c96b7a5a8cf",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x25cb5b57ddb77d93fc5d3eef862b1a7fd18934ac",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x5fd977edb8371ea9ea9dfaa4358138f1f6091319",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x05c6516a09b04230620843ea2b624056658697c6",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x1276c32d5e97f1b08f3b03a79d5f1421ad559ca0",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x9a270b6d21339fd5733df2fc50691f9a06bdb7e4",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x05ece1283c5462ab55dd5e606cbada1063a09f3b",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xd49cf89361274f5d612bac538bfcec0fdcad9365",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x9c4113329250ae6e173a655a0d097edb4cd0bb8a",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x71eec51752e04b7d6cf56bf94041c66c65bff2f3",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xa5f47eb2ca7043e491bf63ef883ae7fe13b17f58",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x5c1279aff46a022e561b8cb78db295c611c85cfe",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x9416d72257d80b0736d570d4df54963f10d3d6c3",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0x98bc2a1680a4441749bb1d35a69ac148904e4a87",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "0xfe34d5605f3f689ce1913bc1d15c69789a2efd95",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   }
+  ],
+  "hour": [],
+  "unknown-venue": [
+   {
+    "key": "unknown factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+    "samples": 10,
+    "wins": 7,
+    "winPct": 70,
+    "revertPct": 0,
+    "medianNetUsd": 1.63586845,
+    "totalNetUsd": 1713.7319,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+    "samples": 43,
+    "wins": 29,
+    "winPct": 67.4,
+    "revertPct": 0,
+    "medianNetUsd": 0.04098027,
+    "totalNetUsd": 156.7004,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0xCb85E1222f715a81b8edaeB73b28182fa37cffA8",
+    "samples": 3,
+    "wins": 3,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.8960602,
+    "totalNetUsd": 150.4954,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0xaC2ee06A14c52570Ef3B9812Ed240BCe359772e7",
+    "samples": 4,
+    "wins": 1,
+    "winPct": 25,
+    "revertPct": 0,
+    "medianNetUsd": 19.81974486,
+    "totalNetUsd": 19.8197,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x359F20Ad0F42D75a5077e65F30274cABe6f4F01a",
+    "samples": 3,
+    "wins": 1,
+    "winPct": 33.3,
+    "revertPct": 0,
+    "medianNetUsd": 19.81974486,
+    "totalNetUsd": 19.8197,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x9C2ABD632771b433E5E7507BcaA41cA3b25D8544",
+    "samples": 7,
+    "wins": 5,
+    "winPct": 71.4,
+    "revertPct": 0,
+    "medianNetUsd": 0.016165040000000006,
+    "totalNetUsd": 10.2328,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0xAA2cd7477c451E703f3B9Ba5663334914763edF8",
+    "samples": 7,
+    "wins": 6,
+    "winPct": 85.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.03019678,
+    "totalNetUsd": 0.6997,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x582E08a1B9C02F21684e690a27eBeE07e27fBafe",
+    "samples": 4,
+    "wins": 3,
+    "winPct": 75,
+    "revertPct": 0,
+    "medianNetUsd": 0.08747611999999999,
+    "totalNetUsd": 0.2198,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0xD99c21C96103F36BC1FA26DD6448af4DA030c1EF",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.08042609,
+    "totalNetUsd": 0.0804,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687",
+    "samples": 6,
+    "wins": 2,
+    "winPct": 33.3,
+    "revertPct": 0,
+    "medianNetUsd": 0.00732973,
+    "totalNetUsd": 0.0136,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0xaE4EC9901c3076D0DdBe76A520F9E90a6227aCB7",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00396494,
+    "totalNetUsd": 0.004,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0xA59B2044EAFD15ee4deF138D410d764c9023E1F0",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0018475099999999993,
+    "totalNetUsd": 0.0018,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x1486397B3C0e6fEB8c483faD2F03E8c404cAEDe7",
+    "samples": 4,
+    "wins": 4,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00023870000000000054,
+    "totalNetUsd": 0.0011,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x20fAfD2B0Ba599416D75Eb54f48cda9812964f46",
+    "samples": 3,
+    "wins": 2,
+    "winPct": 66.7,
+    "revertPct": 0,
+    "medianNetUsd": 0.00045363,
+    "totalNetUsd": 0.0009,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x44B678F32a2f6aBB72eeFA2df58f12D17c3eD403",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0008455399999999997,
+    "totalNetUsd": 0.0008,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x71539D09D3890195dDa87A6198B98B75211b72F3",
+    "samples": 4,
+    "wins": 2,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.0004665499999999996,
+    "totalNetUsd": 0.0006,
+    "verdict": "exploit"
+   },
+   {
+    "key": "unknown factory 0x8F086a081621bbc13B6d02A9e1123212CF07fdf8",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0004665499999999996,
+    "totalNetUsd": 0.0005,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x5942DB59De936E67155352DfA0e8db0624B84F1e",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0001839799999999994,
+    "totalNetUsd": 0.0002,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x015e379Ce0Ff195228b3A9eBDFA13F9afC155Dd7",
+    "samples": 2,
+    "wins": 1,
+    "winPct": 50,
+    "revertPct": 0,
+    "medianNetUsd": 0.0001405499999999997,
+    "totalNetUsd": 0.0001,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x6554AD1Afaa3f4ce16dc31030403590F467417A6",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00010390999999999959,
+    "totalNetUsd": 0.0001,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x734d84631f00dC0d3FCD18b04b6cf42BFd407074",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.00009760999999999971,
+    "totalNetUsd": 0.0001,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0xd394E9CC20f43d2651293756F8D320668E850F1b",
+    "samples": 1,
+    "wins": 1,
+    "winPct": 100,
+    "revertPct": 0,
+    "medianNetUsd": 0.0000020799999999997903,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x88F1E030eb4C6C4320Da3992070bAF6c648ce37f",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x61f4ECD130291e5D5D7809A112f9F9081b8Ed3A5",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0xC7a590291e07B9fe9E64b86c58fD8fC764308C4A",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0xD757C986a28F82761Fe874Bc40073718dC1e980C",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   },
+   {
+    "key": "unknown factory 0x824E9C1C1E94454b0128F271a75d819596C5a2A4",
+    "samples": 1,
+    "wins": 0,
+    "winPct": 0,
+    "revertPct": 0,
+    "medianNetUsd": null,
+    "totalNetUsd": 0,
+    "verdict": "watch"
+   }
+  ]
+ }
+}

@@ -8,7 +8,7 @@ const { redact } = require('./safety.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const GUIDE = 'docs/OPERATIONS.md';
-const isAddr = (v) => /^0x[0-9a-fA-F]{40}$/.test(v || '');
+const { isAddress: isAddr } = require('./addr.cjs');
 
 /** the troubleshooting and incident tables, parsed: [{ symptom, cause, fix, section }] */
 function guide(text = fs.readFileSync(path.join(ROOT, GUIDE), 'utf8')) {

@@ -84,6 +84,13 @@ exit 1
     const gas = JSON.parse(fs.readFileSync(path.join(tmp, 'data', 'gas_calibration.json'), 'utf8'));
     assert.strictEqual(gas.transactions.length, 1); assert.strictEqual(gas.transactions[0].gasUsed, 21000);
     assert.ok(fs.existsSync(path.join(tmp, 'data', 'registry_audit.json')));
+    // the fixture registry carries a mismatched pool, so the step must read as a warning. The mutation harness showed
+    // this scenario was unasserted: returning 'ok' for a mismatch changed nothing in the test output.
+    const ar = JSON.parse(fs.readFileSync(path.join(tmp, 'data', 'registry_audit.json'), 'utf8')).results;
+    assert.ok(ar.length > 0, 'the registry was audited');
+    assert.ok(ar.some((x) => x.problems.length), 'the fixture registry has a mismatched pool');
+    const plain = outTxt.replace(/\x1b\[[0-9;]*m/g, '');
+    assert.match(plain, /! Registry audit/, 'a mismatched pool is reported as a warning, never as ok');
     for (const s of ['Code integrity', 'Import keys', 'Backup scripts', 'Arbitrum node', 'First scan', 'came online', 'Live opportunity scanner and dashboard', 'Rotate these keys', 'ARB_RPC_URL', 'Restrict link sharing on 4 Drive items']) assert.ok(outTxt.includes(s), 'report mentions: ' + s);
     assert.doesNotMatch(outTxt, /sk-or-v1-TESTKEY|127\.0\.0\.1:\d+/, 'no key or node url is ever printed');
     const report = fs.readFileSync(path.join(tmp, 'data', 'autopilot_report.txt'), 'utf8');

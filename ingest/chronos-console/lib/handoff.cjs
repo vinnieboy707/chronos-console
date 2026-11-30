@@ -4,13 +4,14 @@
 // only). This phone reads the offers (op executors) and saves CHRONOS_EXECUTOR_ADDRESS and CHRONOS_EXECUTOR_KMS_KEY:
 // neither is secret, nothing is copied by hand, and nothing is sent on chain here (chronos mainnet / deploy then show
 // the operator and gas transactions and send them only on YES).
+const { isAddress } = require('./addr.cjs');
 const { ethers } = require('ethers');
 const { KEY_RE } = require('./kms.cjs');
 const E = require('./envfile.cjs');
 
 /** the offer to use: the newest valid one; null when there is none. `others` lists different executors also offered. */
 function choose(offers) {
-  const ok = (offers || []).filter((x) => x && /^0x[0-9a-fA-F]{40}$/.test(x.address || '') && KEY_RE.test(x.kms_key || ''));
+  const ok = (offers || []).filter((x) => x && isAddress(x.address || '') && KEY_RE.test(x.kms_key || ''));
   if (!ok.length) return null;
   const pick = ok[0];
   const others = [...new Set(ok.slice(1).map((x) => x.address.toLowerCase()))].filter((a) => a !== pick.address.toLowerCase());

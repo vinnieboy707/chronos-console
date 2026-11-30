@@ -25,6 +25,149 @@ feature list. A version number is used only once its milestone is real.
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
 ## 2.9.21 — 2026-11-27
+The shadow preflight now checks the two owner settings a pair/pool-direct route depends on: a Camelot-style V2 pair
+factory must store the scanner's measured fee (the measured value or measured + 1, the rounding `deploy` uses), and a
+Dromos/Ramses CL factory must carry fee 0 with `v3Lookup` mode 1 so the contract resolves the pool by tick spacing. An
+approved route is still simulated against the contract's own output, but a factory that is allowlisted with the wrong
+fee or lookup now fails before the simulation with the exact `setFactory`/`setV3Lookup` call instead of an opaque
+`PoolNotAllowed` revert. The leg carries the measured fee for this check (never encoded for a V2 pair, whose swap uses
+the factory's stored fee). Curve legs (`v2dex` 4) are read against `allowedCurvePools(pool)` instead of a factory, so
+they no longer throw during preflight; a missing allowance reports `owner: setCurvePool(<pool>, true)`. Each Curve
+leg's packed coin indexes are also checked against its own tokenIn/tokenOut, so a wrong index fails with the exact
+`leg fee = (i << 8) | j` before simulation.
+
+Camelot v2 and Dromos CL are now real trading venues instead of quote-only names: Camelot pairs are swapped directly
+(`Dex.V2Pair`, fee measured at 30 bps from the pair's own `getAmountOut`, which matches the contract's formula — its
+router resolves a different pool and is never used), and Dromos CL pools are swapped directly like Uniswap V3
+(`Dex.V3Pool` with the tick spacing in the leg's fee) because their implementation carries the
+`uniswapV3SwapCallback` this contract implements. Both are pair/pool-direct only, so no `setRouter` is sent for them.
+
+Screening no longer discards every candidate as untradeable: one-shot scans never read the deployed contract's allowlists,
+so every Curve pool looked unusable and a supported venue looked like "no adapter". `live.snapshot` now reads the
+contract (factories + Curve pools) once per block, a leg is `ready` only when `legMode` finds a call the contract will
+accept, and a new reason separates the two cases — `AWAITING_ALLOWLIST: camelot_v2 (setFactory(0x6eccab…, true, 30 bps))`
+versus `NOT_EXECUTABLE` for a venue with no call path at all. `watch-allow` stops asking for a router the contract cannot
+call, and the markets cache key now includes the venue flags, so a venue cannot stay stale-executable for the cache window.
+
+Secrets can be piped, so a scripted setup works: `printf '%s\n' "$VALUE" | chronos set KEY` reads one line from
+stdin, keeps the value out of argv and your shell history, and runs the same test before saving. Before this, a secret
+such as `ARB_RPC_URL` could only be typed at a prompt, so the documented one-command sequence failed on its first line.
+
+Fresh installs can pass their own seal again, and the npm fallback installs the same library set: `verify --install`
+treats libraries that are not unpacked yet as absent, not different (the deadlock: step 1 of install.sh checks the
+seal before vendor/deps.tgz is unpacked, so a pristine archive could never install), while a library set that is
+present but changed is still refused. `vendor/trim-deps.sh` is now the one trim that both `vendor/build-deps.sh` and
+the npm fallback in install.sh run, so `npm ci --omit=dev` plus the trim verifies against the same seal (256 files,
+7 packages). A regression test plus two planted bugs cover both ways it can rot. Profit path: an archive nobody can
+install is a release nobody can run, and a fallback install that fails the seal cannot reach a live engine.
+
+Allowlist reads fail honestly: `chronos watch-allow` normalises every address before reading, so a pasted address
+with a wrong EIP-55 checksum no longer throws on each call and reports the whole allowlist as missing (one pasted
+address with a single wrong character made all 12 reads fail and exit 1), and a node that did not answer is reported as
+"could not be read" with exit 2 instead of a false `have: false`. `verify-real` reads the contract address lowercased
+for the same reason. Profit path: `watch-allow` is the gate before the three owner setRouter/setFactory/setV3Lookup
+signatures, so a false gap blocked the Dromos flip and a false pass would have unblocked it unsafely.
+
+One fail-closed loader now owns `venues.json`, the file you edit by hand. Seven call sites parsed it bare, so one stray
+comma killed the engine loop, the dashboard, `deploy`, `research` and `watch-allow` with a raw `SyntaxError` and no file
+name. `lib/venues.cjs` reads it through `mustParseJson` (file name and a 200-char preview), refuses a document without
+a `venues` array, an entry with no `id`, and two venues sharing one `id` (they would silently merge into one engine row).
+The remaining promise swallows in the mirror webhook, the success delegate, the console's service-status refresh and the
+payout sync flush are counted by `noteSuppressed` instead of vanishing. `test/venues.test.cjs` pins the four failure
+modes and forbids any caller from parsing the file itself. Profit path: the engine's own config file can no longer take
+the scanner down mid-session, and a venue that never loads is a route the scanner never sees.
+
+Every test can now fail. The suite had two run lists — `chronos test` ran 69 files, `npm test` ran 20 — so 49 test files
+never ran in the default workflow; both read one list now (`test/manifest.cjs`), and a strict test fails if a file on disk
+is missing from it or listed twice. All 281 planted bugs have since been run against the whole suite and every one is
+killed; the three survivors of the first sample were real holes, and they are closed. The Curve quoter branch had no test at all: a bad coin index, a reverted
+`get_dy` or a batcher that threw could return `0` instead of `null`, and downstream `0` reads as a ~100% edge. The
+ApiPacer gap mutant survived only because its anchor mutated dead code (the gap is set inside `pace()`), and Autopilot
+reported a mismatched registry pool as `ok` because the fixture's mismatch was never asserted. `tooling/lib/test-validity.mjs`
+is the permanent check: every test has a real assertion, no duplicate names, no test file outside the run list. Profit
+path: a quoter that answers zero is a fake edge, and a suite that silently runs two thirds of its files is a green light
+that means nothing.
+
+Three defects in the verification instrument itself are closed, found by running all 281 planted bugs instead of one per
+file. The harness exited 0 with survivors, so a run that proved nothing looked green; it crashed with `EACCES` on every
+file `chronos seal` had made read-only (`lib/integrity.cjs` chmods code to 0444), so it could not run on the tree you
+ship; and a nested `node --test` inherited node's own test-context marker, under which a failing test exits 0 — turning
+a real kill into a survivor. The harness now borrows the file mode and puts it back, strips that variable for the mutant run, and
+exits 1 on any survivor or missing anchor (the release gate's `planted-bugs` step still reads it with `MUTANT_CHECK=1`).
+The full run also found three survivors the per-file sample had missed, all pre-existing: the production `map(redact)` on
+the engine log tail (a node URL with its key would reach the AI provider), a benched pool that was still routed, and the
+depth probe's bench write. `agents.test.cjs` and `cycles.test.cjs` now assert all three; `strict.test.cjs` reproduces both
+harness defects on a throwaway copy (a blind test must report SURVIVED and exit non-zero, and the same mutant must be
+killed on a 0444 file with the mode restored). One mutant (`an account switch mid-run is ignored`) used to hang the
+walletbridge suite until the 10-minute per-test timeout; the account-switch assertion now bounds its wait at 2 s, so the
+mutant fails with a real assertion in 2.07 s and the whole mutant run takes 3.5 s. Profit path: a test that hangs
+instead of failing hides the same defect the mutation was written to expose, and it stalls every later check.
+
+The rest of the suite got the same treatment. `test/bounded.cjs` is one helper (`bounded(promise, ms, what)`) and every
+wait that could only settle on a long production timer or on node's per-test timeout now goes through it: the two
+remaining MetaMask browser connections, the step-hash and rejection promises, the narrator's two quit waits, and the
+engine-service stop (which now SIGKILLs and fails in 15 s if the engine ignores SIGTERM). `test/waits.test.cjs` is the
+guard: it proves the helper rejects a never-settling promise in ~50 ms and passes a real rejection through, then scans
+every test file - a bridge promise awaited without `bounded()`, a promise stored from `bridge.request()` and awaited
+raw, a single-line exit wait with no timer, or any `setTimeout` of five minutes or more fails the build, as does using
+the bridge without requiring the helper. Proven by planting `await bridge.ready` in a test file: the guard failed at
+`narrate.test.cjs:77` and passed again once removed.
+
+The guard is tightened twice over. The awaited expression itself must be the `bounded()` call — a bound sitting
+elsewhere on the line no longer counts — and every promise a process exit resolves is found by brace-matching its
+`new Promise(...)` block, so a wait split across several lines is covered too. It also rejects a bound that is not a
+number or is above 20 s, and it refuses to scan itself. Five planted probes confirm it: a bound elsewhere on the line,
+a multi-line exit wait with no timer, a 600 000 ms raw wait and a 900 000 ms bound all fail; the same multi-line exit
+wait with its timer passes. The rule is now a policy, not a habit: `WAIT` is a row in `POLICIES.md` and
+`POLICY-MATRIX.md` (bridge/narrator 5000 ms, engine stop 15000 ms) and `tooling/lib/policy-consistency.mjs` fails when
+the helper, the guard, its `test/manifest.cjs` entry, either policy row or a documented bound goes missing — proven by
+deleting the row and reading the conflict back.
+
+Six of the eight logs this console writes were never read. `chronos ask` opened `engine.out.log` and `engine.err.log`
+and nothing in the product ever opened `crash.log`, `errors.log`, `notifications.log`, `update.log`,
+`keystore/agent.log` or the Drive `rclone.log` — a failure could sit in a file forever. Evidence in this very tree: an
+uncaught `EPIPE` was recorded in `data/crash.log` at 2026-11-29T23:36 and no command would ever have shown it.
+`lib/logs.cjs` is now the one list of all eight (id, path, what it holds); `chronos logs [n]` prints each with its
+file, redacts secrets on the way out, and exits 1 when a tail holds an error; `chronos ask` tails the same list, so the
+analyst sees everything. A `LOG` policy row and the policy checker keep a new write-only log from appearing.
+
+Every one of the 18 tables in `server/schema.sql` now provably has a writer, checked by a new test through four paths:
+the ingest allowlist, an insert/upsert in a server function, a SQL function in the schema, or the owner portal's insert
+grant. `watchdog_state` looked dead until the check found `chronos_watchdog()`: pg_cron runs it every five minutes,
+reads `heartbeats`, writes `watchdog_state` and raises a critical `reports` row when an engine has been silent for 15
+minutes — so the test also pins that schedule, because a writer nobody schedules fills nothing. `email_log` is written
+by `chronos_email()`; `revenue_entries` is the owner's portal. No tracked file is empty (checked across the index),
+and the empty-file rule is now a test: an empty file is a missing file that still ships.
+
+One real hang was left in the product: `speak()` waits for the text-to-speech child's exit, and a hung TTS service
+never exits, which would wedge `chronos narrate` on one line. The wait is now bounded at 60 s (the child is SIGKILLed
+and the line counts as failed), and a test drives a child that never exits to prove it.
+
+The log reader now closes the loop. Every writer builds its path through `lib/logs.cjs` (`logPath`), so a log cannot
+exist outside the one list; `recent()` returns the error lines of the last day, and those become real problems: the
+dashboard banner, `errors.log`, the bell and the daemon's state all see them, and `chronos doctor` gained a `LOGS`
+section. An old crash stays history; a fresh one is a problem within a second.
+
+The MetaMask tests finally run in a real browser. Playwright 1.65.1 is a dev dependency, `test/browser.cjs` is the one
+loader (library mode: `npm i playwright`, browser from `npx playwright install --with-deps chromium`, docs in
+`docs/TESTING.md`), and both tests now pass in Chromium: deploy through the page, MetaMask owns the contract, the setup
+step lands on chain, a rejection sends nothing. Where Playwright or the browser cannot start, they skip with the exact
+fix — and `CHRONOS_PLAYWRIGHT_LIBS` lets a machine without root (this one) run them from user-space libraries. Profit path: an unbounded wait turns a caught bug into a stalled
+run, and a stalled run is indistinguishable from a hung engine in the dark hours before a trade.
+Profit path: a gate that passes with survivors can green-light a change nothing tests, and a leaked node URL is a paid
+key in someone else's log. `POLICIES.md` at the project root is now the one enforcement file: every policy, knob, API
+route, env name, webhook contract and proof command, with the owner actions that are still open.
+
+The T1 reserve is now described the way it has always been charged: 30% of verified profit net of gas, in the policy row,
+the setting description and the console, matching `realized.cjs` (`max(0, gross − gas) × bps`). The earlier wording said
+"gross profit" while the code deducted gas: the one place where two documents disagreed with each other and with the
+code. `tooling/lib/policy-consistency.mjs` now compares `POLICIES.md` and the policy matrix with the code in both
+directions - execution bounds and defaults, the ten required money settings, pacer gaps and hosts, tuning defaults,
+foresight, spend, T1, every `POLICY_*` name and the version heading - and refuses any tracked file holding a git conflict
+marker, so a documented knob the code does not read fails exactly like an undocumented one. Profit path: a reserve rule
+described as gross would over-reserve on every trade, and a parameter table that drifts from the code is a promise the
+engine does not keep.
+
 F6 deduplicated against realcheck: alchemy/etherscan/1inch/anthropic/openrouter probes now call the catalog
 `SECRETS` tests — the exact functions `chronos set` uses to accept a key and verify-real `data-apis`/`ai-agent`
 exercise — instead of keeping parallel fetch code. One implementation, three callers: a key proven here is proven

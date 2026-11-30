@@ -194,6 +194,46 @@ test('meter() paces RPC posts through a shared ApiPacer (Alchemy gap honored)', 
   assert.deepEqual(fake.meter.calls, 2);
 });
 
+test('a Curve leg fails closed: a wrong coin index, a reverted get_dy and a zero answer are null, never a number', async () => {
+  // the quoter branch for Curve had no test at all: the mutation harness showed a bad index returning 0n instead of
+  // null went unnoticed. A zero would be read downstream as a real quote (a ~100% "edge"), so this is a money path.
+  const U = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
+  const W = '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1';
+  const other = '0x' + '22'.repeat(20);
+  const cv = new ethers.Interface(C.ABI.curve);
+  const market = { id: 'curve:test-pool', kind: 'curve', coins: [U, W], address: '0x' + '11'.repeat(20) };
+  const answering = (out) => { const calls = []; return { calls, call: async (to, data) => { calls.push({ to, data }); return { ok: true, data: cv.encodeFunctionResult('get_dy', [out]) }; } }; };
+
+  // a real answer is the quote, and the indexes are the pool's own coin order
+  const b1 = answering(123n); const c1 = { n: 0, fail: 0 };
+  assert.strictEqual(await C.makeQuoter({}, c1, b1)(market, U, W, 10n), 123n);
+  const [i, j, dx] = cv.decodeFunctionData('get_dy', b1.calls[0].data);
+  assert.strictEqual(Number(i), 0); assert.strictEqual(Number(j), 1); assert.strictEqual(dx, 10n);
+
+  // a token outside the pool, and the same coin twice: null, counted, and no eth_call is made
+  const b2 = answering(1n); const c2 = { n: 0, fail: 0 };
+  assert.strictEqual(await C.makeQuoter({}, c2, b2)(market, U, other, 10n), null, 'a token outside the pool is not quoted');
+  assert.strictEqual(await C.makeQuoter({}, c2, b2)(market, U, U, 10n), null, 'the same coin twice is not a swap');
+  assert.strictEqual(c2.fail, 2); assert.strictEqual(b2.calls.length, 0, 'an impossible index never reaches the pool');
+
+  // a reverted get_dy and a zero answer are failures, never a quote of zero
+  const c3 = { n: 0, fail: 0 };
+  assert.strictEqual(await C.makeQuoter({}, c3, { call: async () => ({ ok: false }) })(market, U, W, 10n), null);
+  assert.strictEqual(c3.fail, 1);
+  assert.strictEqual(await C.makeQuoter({}, { n: 0, fail: 0 }, answering(0n))(market, U, W, 10n), null, 'zero output is no quote');
+
+  // a batcher that throws (a node dropped the connection, not a revert) is a failure too, never a quote of zero
+  const c4 = { n: 0, fail: 0 };
+  assert.strictEqual(await C.makeQuoter({}, c4, { call: async () => { throw new Error('node dropped the connection'); } })(market, U, W, 10n), null, 'a transport error is no quote');
+  assert.strictEqual(c4.fail, 1);
+
+  // a Ramses quoter that answers bytes which do not decode (a quoter serving another factory): failure, never a number
+  const ramM = { id: 'ram:test', kind: 'ramses', address: '0x' + '33'.repeat(20), quoter: '0x' + '44'.repeat(20), tickSpacing: 100 };
+  const c5 = { n: 0, fail: 0 };
+  assert.strictEqual(await C.makeQuoter({}, c5, { call: async () => ({ ok: true, data: '0x' }) })(ramM, U, W, 10n), null, 'undecodable quoter bytes are no quote');
+  assert.strictEqual(c5.fail, 1);
+});
+
 test('meter() without a pacer sends immediately (mocks and burst mode unaffected)', async () => {
   let n = 0;
   const fake = { _send: async () => { n++; return {}; } };

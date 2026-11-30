@@ -1,5 +1,6 @@
 'use strict';
 // Registry audit as a function: is each pool in src/registry.ts the exchange, pair and fee tier it claims?
+const { isAddress } = require('./addr.cjs');
 const fs = require('fs');
 const { ethers } = require('ethers');
 const C = require('./chain.cjs');
@@ -43,7 +44,7 @@ const FACTORY_ABI = ['function getPool(address,address,uint24) view returns (add
  */
 async function suggest(provider, claim, venues, onchain) {
   const t0 = claim.token0, t1 = claim.token1;
-  if (!/^0x[0-9a-fA-F]{40}$/.test(t0 || '') || !/^0x[0-9a-fA-F]{40}$/.test(t1 || '')) return { address: null, why: 'add token0 and token1 (0x addresses) to this entry so the right pool can be looked up' };
+  if (!isAddress(t0 || '') || !isAddress(t1 || '')) return { address: null, why: 'add token0 and token1 (0x addresses) to this entry so the right pool can be looked up' };
   const vs = venues.filter((v) => typeof v.factory === 'string' && sameVenue(claim.exchange, v.id, v.kind));
   for (const v of vs) {
     const f = new ethers.Contract(v.factory, FACTORY_ABI, provider);
@@ -67,7 +68,7 @@ async function auditRegistry(provider, file, venues) {
   for (const claim of entries) {
     const r = { claim, problems: [], notes: [], onchain: null };
     // an entry with no literal 0x address (a constant, a comment block, a type) is not a pool to check
-    if (!/^0x[0-9a-fA-F]{40}$/.test(claim.address || '')) { r.skipped = claim.address ? 'address is not a literal 0x… value (a constant or expression): not checked' : 'no pool address in this entry: not checked'; out.push(r); continue; }
+    if (!isAddress(claim.address || '')) { r.skipped = claim.address ? 'address is not a literal 0x… value (a constant or expression): not checked' : 'no pool address in this entry: not checked'; out.push(r); continue; }
     // wrong upper/lower case only breaks the checksum, not the address: read the pool, and say what the right casing is
     const addr = claim.address.toLowerCase();
     try { ethers.getAddress(claim.address); } catch (_) { r.notes.push(`address casing is not a valid checksum; correct form ${ethers.getAddress(addr)} (same address)`); }
@@ -84,7 +85,7 @@ async function auditRegistry(provider, file, venues) {
       // a fee tier is only checked where the pool has a fixed one (V3); V2 and Algebra pools have none to compare
       if (pool.kind === 'v3' && Number.isFinite(claim.fee) && pool.fee !== claim.fee) r.problems.push(`fee labelled ${claim.fee}, on-chain ${pool.fee}`);
       const set = new Set([pool.t0.toLowerCase(), pool.t1.toLowerCase()]);
-      for (const t of [claim.token0, claim.token1]) if (/^0x[0-9a-fA-F]{40}$/.test(t || '') && !set.has(t.toLowerCase())) r.problems.push(`token ${t.slice(0, 10)}… not in this pool`);
+      for (const t of [claim.token0, claim.token1]) if (isAddress(t || '') && !set.has(t.toLowerCase())) r.problems.push(`token ${t.slice(0, 10)}… not in this pool`);
       if (BigInt(pool.liquidity) === 0n) r.problems.push('zero liquidity');
     } catch (e) {
       // "could not decode result data" means the address answered, but not as a pool: usually a token, a router or a

@@ -8,6 +8,7 @@ const W = require('./widgets.cjs');
 const { T, paint } = A;
 const { loadConfig, parseEnvFile } = require('../lib/config.cjs');
 const live = require('../lib/live.cjs');
+const V = require('../lib/venues.cjs');
 const { runScan, jsonSafe } = require('../lib/scan.cjs');
 const { Session } = require('../lib/session.cjs');
 const pol = require('../lib/policies.cjs');
@@ -815,7 +816,7 @@ function main() {
     try { S.realized = await RZ.verifyRealized({ provider: S.st.provider, contract: contract && contract.address, hashes: RZ.candidateHashes(S.record, DATA), assets: S.st.assets, wethAddress: live.WETH, taxBps: S.thresholds.taxBps }); } catch (_) { /* retried */ }
   }
   setInterval(checkRealized, 600000);
-  const refreshService = () => SVC.statusAsync().then((x) => { S.service = x; }).catch(() => {});
+  const refreshService = () => SVC.statusAsync().then((x) => { S.service = x; }).catch((e) => require('../lib/strict.cjs').noteSuppressed('console:service-status', e));
   refreshService(); setInterval(refreshService, 15000);
 
   // fail loudly: refresh policy failures, ring the bell for each new problem, log changes
@@ -824,6 +825,7 @@ function main() {
     try {
       S.policyFails = pol.evaluatePolicies({ envFile: S.envFile, cfg: S.cfg, record: S.record, lastRes: S.res, integrity: S.integrity }).filter((p) => ['FAIL', 'BLOCKING'].includes(p.status));
     } catch (_) { /* shown via other checks */ }
+    try { S.logIssues = require('../lib/logs.cjs').recent(DATA).problems; } catch (_) { S.logIssues = []; }
     const list = HEALTH.problems(S);
     const r = HEALTH.logNew(DATA, list, S.healthSeen);
     if (r.fresh.length) { out.write('\x07'); toast('✗ ' + r.fresh[0].msg.slice(0, 70)); }
@@ -848,7 +850,7 @@ function main() {
     if (!fs.existsSync(file)) { S.audit = { error: `no registry at ${file}` }; return; }
     S.auditing = true;
     try {
-      const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(live.ROOT, 'venues.json'), 'utf8')).venues;
+      const venues = V.loadList();
       S.audit = { results: await auditRegistry(S.st.provider, file, venues) };
       const bad = S.audit.results.filter((r) => r.problems.length).length;
       toast(`registry audit: ${S.audit.results.length} pool${S.audit.results.length === 1 ? '' : 's'}, ${bad} with problems`);

@@ -8,6 +8,7 @@
 //   · it holds every profit and success policy in one place (profit floor, profit capture, tax reserve, drawdown and gas
 //     caps, price impact, promotion to LIVE, payouts, receipts-only profit) with whether each holds right now.
 // Only measured numbers are used: a scan, a shadow run or a receipt. Nothing is estimated or projected.
+const { isAddress } = require('./addr.cjs');
 const HOUR = 3600000;
 const usd = (v) => (Number(v) < 0 ? '-$' : '$') + Math.abs(Number(v) || 0).toFixed(2);
 const PROFIT_POLICY_IDS = ['PROFIT', 'T1', 'DD', 'GAS', 'SLIP', 'LIVE'];
@@ -91,7 +92,7 @@ function balance(st, x, { wins = [], road = [], delegate = async () => null }) {
   ok(wins.length);
   const short = 2 * L.dayFailures - L.daySuccesses;
   let push = null;
-  if (short > 0 && x.now - L.lastPush >= 2 * HOUR) { L.lastPush = x.now; push = ['research', 'scan-now', ...(Object.values(rc).includes('fail') ? ['verify-real'] : [])]; for (const k of push) delegate(k).catch(() => {}); } // the real checks are rerun only when one is failing
+  if (short > 0 && x.now - L.lastPush >= 2 * HOUR) { L.lastPush = x.now; push = ['research', 'scan-now', ...(Object.values(rc).includes('fail') ? ['verify-real'] : [])]; for (const k of push) delegate(k).catch((e) => require('./strict.cjs').noteSuppressed('success:delegate:' + k, e)); } // the real checks are rerun only when one is failing
   return { ...L, short, push };
 }
 
@@ -109,7 +110,7 @@ function policyLines(x) {
   const out = P.map((p) => `  ${/ENFORCED|READY|OK|ON/.test(p.status) ? '✓' : '!'} ${p.name}: ${p.rule} — ${p.status}${p.detail ? ' (' + p.detail + ')' : ''}`);
   out.push(`  ✓ Profit counts only when verified from transaction receipts (never from a quote or a simulation)`);
   out.push(`  ✓ Promotion to LIVE: ${cfg.PROMOTE_MIN_WINS ?? env('PROMOTE_MIN_WINS') ?? 5} shadow wins${env('GO_MIN_USD_PER_DAY') ? ` and ${usd(env('GO_MIN_USD_PER_DAY'))}/day projected from verified wins` : ''}; every trade is shadow-tested first`);
-  out.push(`  ${/^0x[0-9a-fA-F]{40}$/.test(env('PAYOUT_WALLET_ADDRESS') || '') ? '✓' : '!'} Payouts to your wallet ${env('PAYOUT_WALLET_ADDRESS') ? env('PAYOUT_WALLET_ADDRESS').slice(0, 6) + '…' : 'not set (chronos set PAYOUT_WALLET_ADDRESS)'}`);
+  out.push(`  ${isAddress(env('PAYOUT_WALLET_ADDRESS') || '') ? '✓' : '!'} Payouts to your wallet ${env('PAYOUT_WALLET_ADDRESS') ? env('PAYOUT_WALLET_ADDRESS').slice(0, 6) + '…' : 'not set (chronos set PAYOUT_WALLET_ADDRESS)'}`);
   out.push('  ✓ The first verified profit ends the VP\'s full control (limits only from then on)');
   return out;
 }

@@ -1,6 +1,7 @@
 'use strict';
 // Read-only chain access. Nothing in this file can sign or send a transaction.
 // If any check fails the scanner reports it and skips that venue/asset. It never substitutes a made-up number.
+const { isAddress } = require('./addr.cjs');
 const fs = require('fs');
 const path = require('path');
 const { ethers } = require('ethers');
@@ -253,7 +254,9 @@ async function validateVenues(provider, venuesCfg, lim) {
 /** Finds every pool/pair for every token pair on every validated venue. Only pools with liquidity are kept. */
 /** Finds every pool/pair for every token pair on every validated venue (batched). Only pools with liquidity are kept. */
 async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMin, batcher) {
-  const key = tokens.slice().sort().join(',') + '|' + venues.map((v) => v.id + ':' + (v.factory || (v.pools || []).map((p) => p.address).join('+'))).sort().join(',');
+  // the flags are part of the key: a venue that becomes executable (or pair-direct only) must not be served from a
+  // cache written under its old flags, or its pools keep the old executable/ready verdict for cacheMin minutes.
+  const key = tokens.slice().sort().join(',') + '|' + venues.map((v) => `${v.id}:${v.executable ? 1 : 0}:${v.routerUsable === false ? 0 : 1}:${v.factory || (v.pools || []).map((p) => p.address).join('+')}`).sort().join(',');
   if (cacheFile && cacheMin > 0) {
     try {
       const c = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
@@ -314,7 +317,7 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
     } else {
       const r = await b.call(l.address, pr.encodeFunctionData('getReserves'));
       if (r.ok) { try { const [r0, r1] = pr.decodeFunctionResult('getReserves', r.data); if (r0 === 0n || r1 === 0n) return; } catch (_) { /* unusual pair ABI: keep; quotes decide */ } }
-      markets.push({ id: `${l.v.id}:${l.address.slice(0, 8)}`, venueId: l.v.id, kind: 'v2', fee: 0, pair: l.pair, address: l.address.toLowerCase(), executable: l.v.executable, router: l.v.router, factory: l.v.factory.toLowerCase() });
+      markets.push({ id: `${l.v.id}:${l.address.slice(0, 8)}`, venueId: l.v.id, kind: 'v2', fee: 0, pair: l.pair, address: l.address.toLowerCase(), executable: l.v.executable, router: l.v.router, routerUsable: l.v.routerUsable !== false, factory: l.v.factory.toLowerCase() });
     }
   }));
       // Dromos CL: listed pools whose coins are both in the token universe, that hold liquidity right now and
@@ -428,7 +431,7 @@ async function resolveAavePool(provider, providerAddr = AAVE_PROVIDER_ARB) {
   try {
     const c = new ethers.Contract(providerAddr, ['function getPool() view returns (address)'], provider);
     const p = await retry(() => c.getPool());
-    if (/^0x[0-9a-fA-F]{40}$/.test(p) && p !== ethers.ZeroAddress) return p;
+    if (isAddress(p) && p !== ethers.ZeroAddress) return p;
   } catch (_) { /* fallback below */ }
   return AAVE_POOL;
 }

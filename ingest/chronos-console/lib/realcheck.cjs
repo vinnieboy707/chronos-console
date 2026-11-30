@@ -10,11 +10,12 @@ const fs = require('fs');
 const path = require('path');
 const { ethers } = require('ethers');
 const { redact } = require('./safety.cjs');
+const V = require('./venues.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
 const WETH = '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1';
-const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(a || '');
+const { isAddress: isAddr } = require('./addr.cjs');
 const PASS = 'pass', FAIL = 'fail', SKIP = 'not run';
 // every table the portal page uses (portal/counterparts.json; its render test checks the two lists match)
 const PORTAL_TABLES = ['agent_events', 'approvals', 'balances_verified', 'chain_policies', 'chain_trades', 'competitors', 'devices', 'executions', 'heartbeats', 'mainnet_progress', 'opportunities', 'payouts', 'pool_moves', 'profit_gap', 'releases', 'reports', 'revenue_entries', 'route_insights', 'route_stats', 'shadow_runs', 'venue_usage'];
@@ -93,7 +94,7 @@ const CHECKS = {
         const behind = head - mine; const bad = [];
         if (behind > 240) bad.push(`your node is ${behind} blocks behind ${w.name}: it is stale (check it, or add another node)`);
         const c = x.get('CHRONOS_FLASH_ARB_ADDRESS'); let cd = '';
-        if (/^0x[0-9a-fA-F]{40}$/.test(c || '')) { let isC = null; try { isC = await w.contract(c); } catch (_) { isC = null; } if (isC === false) bad.push(`${w.name} does not see a contract at ${c}`); else if (isC) cd = ' · your contract seen'; }
+        if (isAddr(c || '')) { let isC = null; try { isC = await w.contract(c); } catch (_) { isC = null; } if (isC === false) bad.push(`${w.name} does not see a contract at ${c}`); else if (isC) cd = ' · your contract seen'; }
         const note = behind < -40 ? ` (${w.name} indexes ${-behind} blocks behind your node: normal)` : '';
         return bad.length ? { status: FAIL, detail: bad.join('; ') } : { status: PASS, detail: `${w.name} block ${head} · your node ${mine}${cd}${note}${tried.length ? ' · ' + tried.join(' · ') : ''}` };
       }
@@ -127,7 +128,7 @@ const CHECKS = {
     title: 'every venue in venues.json is the real factory / quoter / router it claims',
     async run(x) {
       const C = require('./chain.cjs'); const p = await x.provider();
-      const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(ROOT, 'venues.json'), 'utf8'));
+      const venues = V.loadDoc();
       const { report } = await C.validateVenues(p, venues, C.limiter ? C.limiter(4) : null);
       const bad = report.filter((r) => !r.ok);
       return bad.length ? { status: FAIL, detail: bad.map((r) => `${r.id}: ${r.why}`).join('; ') } : { status: PASS, detail: `${report.length} venues confirmed on chain (${report.filter((r) => r.executable).length} executable)` };
@@ -137,8 +138,8 @@ const CHECKS = {
     title: 'a real quote: 1000 USDC → WETH on Uniswap V3 0.05%',
     async run(x) {
       const C = require('./chain.cjs'); const p = await x.provider();
-      const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(ROOT, 'venues.json'), 'utf8'));
-      const v = venues.venues.find((y) => y.kind === 'v3' && y.quoter && /uni/i.test(y.id || y.name || ''));
+      const venues = V.loadList();
+      const v = venues.find((y) => y.kind === 'v3' && y.quoter && /uni/i.test(y.id || y.name || ''));
       if (!v) return { status: FAIL, detail: 'no Uniswap V3 quoter in venues.json' };
       const q = new ethers.Contract(v.quoter, C.ABI.quoterV2, p);
       const r = await q.quoteExactInputSingle.staticCall({ tokenIn: USDC, tokenOut: WETH, amountIn: 1000n * 10n ** 6n, fee: 500, sqrtPriceLimitX96: 0n });
@@ -163,7 +164,7 @@ const CHECKS = {
   'contract-deployed': {
     title: 'your deployed contract is the one the engine expects',
     async run(x) {
-      const a = x.get('CHRONOS_FLASH_ARB_ADDRESS');
+      const a = String(x.get('CHRONOS_FLASH_ARB_ADDRESS') || '').toLowerCase(); // lowercase: a wrong EIP-55 checksum must not break the read
       if (!isAddr(a)) return { status: SKIP, detail: isAddr(x.get('CONTRACT_ADDRESS')) ? `no Chronos contract yet (CONTRACT_ADDRESS ${x.get('CONTRACT_ADDRESS')} is not used unless it is one): chronos mainnet` : 'no contract address yet: chronos mainnet' };
       const p = await x.provider();
       if ((await p.getCode(a)) === '0x') return { status: FAIL, detail: 'no code at ' + a };
@@ -214,7 +215,7 @@ const CHECKS = {
       if (st.address.toLowerCase() !== ks.toLowerCase()) return { status: FAIL, detail: `the agent signs as ${st.address}, the keystore is ${ks}: chronos executor lock, then unlock` };
       const want = x.get('CHRONOS_EXECUTOR_ADDRESS');
       if (isAddr(want) && want.toLowerCase() !== ks.toLowerCase()) return { status: FAIL, detail: `CHRONOS_EXECUTOR_ADDRESS is ${want}, the keystore here is ${ks}` };
-      const a = x.get('CHRONOS_FLASH_ARB_ADDRESS');
+      const a = String(x.get('CHRONOS_FLASH_ARB_ADDRESS') || '').toLowerCase(); // lowercase: a wrong EIP-55 checksum must not break the read
       if (!isAddr(a)) return { status: SKIP, detail: 'no contract address yet: chronos mainnet' };
       if (st.contract.toLowerCase() !== a.toLowerCase()) return { status: FAIL, detail: `the agent was unlocked for contract ${st.contract}, yours is now ${a}: chronos executor lock, then unlock` };
       // the agent's own policy, on the real agent: a plain ETH transfer to your contract and a call to another address are refused

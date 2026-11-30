@@ -57,10 +57,11 @@
     {
       "id": "camelot_v2",
       "kind": "v2",
-      "executable": false,
+      "executable": true,
+      "routerUsable": false,
       "factory": "0x6EcCab422D763aC031210895C81787E87B43A652",
       "router": "0xc873fEcbd354f5A56E00E710B90EF4201db2448d",
-      "source": "router from_your_files; factory recall. Not executable: Camelot's swap function takes a referrer argument the Drive contract does not send"
+      "source": "Executable pool-direct, never through its router: Camelot's swapExactTokensForTokens takes a referrer argument the contract does not send. Verified on Arbitrum One 2026-11-29: factory.getPair(WETH, USDC) = 0x54B26fAf…732c; that pair's factory() returns this factory; router.factory() returns this factory; swap fee measured from the router's own getAmountsOut against the pair's reserves = 30 bps at 0.001 and 0.1 WETH, so setFactory(factory, true, 30+1) lets the contract compute the pair output. Pairs are standard UniswapV2 (token0/token1/getReserves/swap). Before the owner allowlists the factory every Camelot route reports AWAITING_ALLOWLIST with the exact call; after it, legs are Dex.V2Pair swaps on the pair itself"
     },
     {
       "id": "algebra_v1",
@@ -82,7 +83,8 @@
     {
       "id": "dromos_v3",
       "kind": "dromos",
-      "executable": false,
+      "executable": true,
+      "routerUsable": false,
       "factory": "0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
       "quoter": "0x1dDfeC5058180C207F55BB77D95AcDd0d8227868",
       "router": "0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418",
@@ -142,7 +144,7 @@
           "name": "wstETH/WETH (Dromos CL)"
         }
       ],
-      "source": "Verified on Arbitrum One 2026-11-27: Arbiscan labels 0x88a6 'Dromos: CL Factory' (verified source, contract name CLFactory); Dromos Labs official repo metadex-slipstream-public/deployment-addresses/cl-arbitrum.json lists it as clFactory (with clPoolImplementation 0x1642634C matching the EIP-1167 implementation extracted on-chain from pool 0x30c83a); factory.getPool returns each listed pool and each pool's factory() returns the factory; liquidity non-zero on all three; live quote test via official metaquoter passed ($10 WETH -> $9.9977 USDC, $10 USDC -> $9.9936 WETH at latest block). 2026-11-28: +3 pools (WETH/ARB ts100, PENDLE/WETH ts100, wstETH/WETH ts1) — factory getPool round-trip, factory() back-pointer, non-zero liquidity and live slot0 all verified on-chain; startup validation re-checks every pool. Router code verified 2026-11-28 (10060 bytes on-chain). Execution routes through the router (legMode router until v3Lookup is set, then pool-direct); factory fee 0 + lookup mode 1 pre-allowlisted for the pool-direct upgrade. Quote-only until the contract allowlists the factory+router (owner YES): priced for indicators, never approved"
+      "source": "Verified on Arbitrum One 2026-11-27: Arbiscan labels 0x88a6 'Dromos: CL Factory' (verified source, contract name CLFactory); Dromos Labs official repo metadex-slipstream-public/deployment-addresses/cl-arbitrum.json lists it as clFactory (with clPoolImplementation 0x1642634C matching the EIP-1167 implementation extracted on-chain from pool 0x30c83a); factory.getPool returns each listed pool and each pool's factory() returns the factory; liquidity non-zero on all three; live quote test via official metaquoter passed ($10 WETH -> $9.9977 USDC, $10 USDC -> $9.9936 WETH at latest block). 2026-11-28: +3 pools (WETH/ARB ts100, PENDLE/WETH ts100, wstETH/WETH ts1) — factory getPool round-trip, factory() back-pointer, non-zero liquidity and live slot0 all verified on-chain; startup validation re-checks every pool. Pool-direct only: 2026-11-29 the pool 0x30c83a… was found to be a 45-byte EIP-1167 proxy to implementation 0x1642634C8CB1C9f1B84c9a1a08534F8c3F4E89f8 (24,315 bytes), whose code contains uniswapV3SwapCallback(int256,int256,bytes) — the callback this contract implements — plus slot0/liquidity/factory/tickSpacing/swap. So a Dromos leg is Dex.V3Pool with the leg's fee carrying the tick spacing (v3Lookup mode 1), exactly like Uniswap V3; its V3-style SwapRouter cannot be called by the contract's UniV2 router leg, so routerUsable is false and no setRouter is sent. Owner must setFactory(factory, true, 0) and setV3Lookup(factory, 1) before it trades; until then every Dromos route reports AWAITING_ALLOWLIST with those calls"
     },
     {
       "id": "ramses_v3",

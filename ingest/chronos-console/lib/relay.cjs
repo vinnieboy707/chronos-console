@@ -11,7 +11,7 @@
 // through the broadcast too and are simply re-marked (harmless).
 const PUBLISH_EVERY_MS = 2000, MAX_POOLS_ROW = 500, TAKE_PER_MIN = 2000;
 const TOPIC = 'chronos-pool-moves';
-const ADDR = /^0x[0-9a-f]{40}$/;
+const { ADDR_LOWER: ADDR } = require('./addr.cjs');
 
 /** wss realtime url from the ingest url (https://<ref>.supabase.co/functions/v1/ingest) and the publishable key */
 function realtimeUrl(syncUrl, key) {

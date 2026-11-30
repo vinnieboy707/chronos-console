@@ -1,0 +1,280 @@
+{
+  "at": "2026-11-28T01:49:43.334Z",
+  "results": [
+    {
+      "samples": 3,
+      "wins": 3,
+      "verdict": "exploit",
+      "swaps": 5,
+      "factory": "0xcb85e1222f715a81b8edaeb73b28182fa37cffa8",
+      "codeBytes": 15207,
+      "v3Pools": [],
+      "v2Pairs": "52",
+      "error": null
+    },
+    {
+      "samples": 4,
+      "wins": 1,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0xac2ee06a14c52570ef3b9812ed240bce359772e7",
+      "codeBytes": 14137,
+      "v3Pools": [],
+      "v2Pairs": "238",
+      "error": null
+    },
+    {
+      "samples": 3,
+      "wins": 1,
+      "verdict": "exploit",
+      "swaps": 3,
+      "factory": "0x359f20ad0f42d75a5077e65f30274cabe6f4f01a",
+      "codeBytes": 12070,
+      "v3Pools": [],
+      "v2Pairs": "115",
+      "error": null
+    },
+    {
+      "samples": 7,
+      "wins": 5,
+      "verdict": "exploit",
+      "swaps": 8,
+      "factory": "0x9c2abd632771b433e5e7507bcaa41ca3b25d8544",
+      "codeBytes": 13227,
+      "v3Pools": [],
+      "v2Pairs": null,
+      "error": null
+    },
+    {
+      "samples": 7,
+      "wins": 6,
+      "verdict": "exploit",
+      "swaps": 12,
+      "factory": "0xaa2cd7477c451e703f3b9ba5663334914763edf8",
+      "codeBytes": 2449,
+      "v3Pools": [],
+      "v2Pairs": null,
+      "error": null
+    },
+    {
+      "samples": 4,
+      "wins": 3,
+      "verdict": "exploit",
+      "swaps": 0,
+      "factory": "0x582e08a1b9c02f21684e690a27ebee07e27fbafe",
+      "codeBytes": 24509,
+      "v3Pools": [],
+      "v2Pairs": null,
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 1,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0xd99c21c96103f36bc1fa26dd6448af4da030c1ef",
+      "codeBytes": 20588,
+      "v3Pools": [],
+      "v2Pairs": "4",
+      "error": null
+    },
+    {
+      "samples": 6,
+      "wins": 2,
+      "verdict": "exploit",
+      "swaps": 8,
+      "factory": "0x70fe4a44ea505cfa3a57b95cf2862d4fd5f0f687",
+      "codeBytes": 24510,
+      "v3Pools": [],
+      "v2Pairs": null,
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 1,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0xae4ec9901c3076d0ddbe76a520f9e90a6227acb7",
+      "codeBytes": 11088,
+      "v3Pools": [],
+      "v2Pairs": "259",
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 1,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0xa59b2044eafd15ee4def138d410d764c9023e1f0",
+      "codeBytes": 11061,
+      "v3Pools": [],
+      "v2Pairs": "37",
+      "error": null
+    },
+    {
+      "samples": 4,
+      "wins": 4,
+      "verdict": "exploit",
+      "swaps": 2,
+      "factory": "0x1486397b3c0e6feb8c483fad2f03e8c404caede7",
+      "codeBytes": 11285,
+      "v3Pools": [],
+      "v2Pairs": "14",
+      "error": null
+    },
+    {
+      "samples": 3,
+      "wins": 2,
+      "verdict": "exploit",
+      "swaps": 2,
+      "factory": "0x20fafd2b0ba599416d75eb54f48cda9812964f46",
+      "codeBytes": 11265,
+      "v3Pools": [],
+      "v2Pairs": "261",
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 1,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0x44b678f32a2f6abb72eefa2df58f12d17c3ed403",
+      "codeBytes": 19035,
+      "v3Pools": [],
+      "v2Pairs": "12",
+      "error": null
+    },
+    {
+      "samples": 4,
+      "wins": 2,
+      "verdict": "exploit",
+      "swaps": 7,
+      "factory": "0x71539d09d3890195dda87a6198b98b75211b72f3",
+      "codeBytes": 11276,
+      "v3Pools": [],
+      "v2Pairs": "112",
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 1,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0x8f086a081621bbc13b6d02a9e1123212cf07fdf8",
+      "codeBytes": 18943,
+      "v3Pools": [],
+      "v2Pairs": "7",
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 1,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0x5942db59de936e67155352dfa0e8db0624b84f1e",
+      "codeBytes": 10794,
+      "v3Pools": [],
+      "v2Pairs": "1",
+      "error": null
+    },
+    {
+      "samples": 2,
+      "wins": 1,
+      "verdict": "watch",
+      "swaps": 12,
+      "factory": "0x015e379ce0ff195228b3a9ebdfa13f9afc155dd7",
+      "codeBytes": 14559,
+      "v3Pools": [],
+      "v2Pairs": "6",
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 1,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0x6554ad1afaa3f4ce16dc31030403590f467417a6",
+      "codeBytes": 11261,
+      "v3Pools": [],
+      "v2Pairs": "16",
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 1,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0x734d84631f00dc0d3fcd18b04b6cf42bfd407074",
+      "codeBytes": 23021,
+      "v3Pools": [],
+      "v2Pairs": "205",
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 1,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0xd394e9cc20f43d2651293756f8d320668e850f1b",
+      "codeBytes": 14538,
+      "v3Pools": [],
+      "v2Pairs": "76",
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 0,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0x88f1e030eb4c6c4320da3992070baf6c648ce37f",
+      "codeBytes": 10980,
+      "v3Pools": [],
+      "v2Pairs": "23",
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 0,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0x61f4ecd130291e5d5d7809a112f9f9081b8ed3a5",
+      "codeBytes": 23879,
+      "v3Pools": [],
+      "v2Pairs": "53",
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 0,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0xc7a590291e07b9fe9e64b86c58fd8fc764308c4a",
+      "codeBytes": 5388,
+      "v3Pools": [],
+      "v2Pairs": null,
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 0,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0xd757c986a28f82761fe874bc40073718dc1e980c",
+      "codeBytes": 18911,
+      "v3Pools": [],
+      "v2Pairs": "38",
+      "error": null
+    },
+    {
+      "samples": 1,
+      "wins": 0,
+      "verdict": "watch",
+      "swaps": 0,
+      "factory": "0x824e9c1c1e94454b0128f271a75d819596c5a2a4",
+      "codeBytes": 24198,
+      "v3Pools": [],
+      "v2Pairs": null,
+      "error": null
+    }
+  ]
+}

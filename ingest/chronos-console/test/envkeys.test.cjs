@@ -11,7 +11,8 @@ const ROOT = path.join(__dirname, '..');
 function walk(dir, ext) { const out = []; for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) out.push(...walk(p, ext)); else if (ext.test(e.name)) out.push(p); } return out; }
 function readKeys() {
   const keys = new Map(); const add = (k, f) => { if (!keys.has(k)) keys.set(k, f); };
-  for (const f of [...walk('lib', /\.cjs$/), ...walk('tui', /\.cjs$/), ...walk('bin', /\.cjs$/)]) {
+  // test/browser.cjs is scanned on purpose: the optional Playwright loader reads CHRONOS_PLAYWRIGHT_LIBS
+  for (const f of [...walk('lib', /\.cjs$/), ...walk('tui', /\.cjs$/), ...walk('bin', /\.cjs$/), 'test/browser.cjs']) {
     const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
     for (const re of [/process\.env\.([A-Z][A-Z0-9_]+)/g, /process\.env\[['"]([A-Z][A-Z0-9_]+)['"]\]/g, /\b(?:envGet|get)\(['"]([A-Z][A-Z0-9_]{3,})['"]\)/g, /\bE\.get\(\w+, ['"]([A-Z][A-Z0-9_]{3,})['"]\)/g, /\bopt\(['"]([A-Z][A-Z0-9_]{3,})['"]/g]) for (const m of s.matchAll(re)) add(m[1], f);
   }

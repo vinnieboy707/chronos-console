@@ -32,17 +32,36 @@ async function read(provider, address, factories = [], blockTag = 'latest', curv
 
 /** how the contract can trade on this market: a direct pool/pair leg when it allows the market's factory as that
  * kind (V3 factories with fee 0; CL factories — dromos/ramses — with fee 0 AND v3Lookup mode 1, so the leg's fee
- * field carries the tick spacing; V2 factories with their fee), a router leg when the venue has a router,
+ * field carries the tick spacing; V2 factories with their fee), a router leg when the venue has a router the
+ * contract can call (routerUsable !== false; Camelot's swap takes a referrer argument, so it is pair-direct only),
  * else 'none'. CL legs prefer pool-direct: no router contract in the path. */
 function legMode(info, m) {
   if (m.kind === 'curve') return info && info.kind === 2 && info.curvePools && info.curvePools[m.address] ? 'curve' : 'none'; // no router path for Curve
-  if (!info || info.kind !== 2 || !m.factory || !m.address) return m && m.router ? 'router' : 'none';
+  if (!info || info.kind !== 2 || !m.factory || !m.address) return m && m.router && m.routerUsable !== false ? 'router' : 'none';
   const f = info.factories[m.factory];
-  if (!f || !f.allowed) return m.router ? 'router' : 'none';
+  const router = m.router && m.routerUsable !== false ? 'router' : 'none';
+  if (!f || !f.allowed) return router;
   if (m.kind === 'v3' && f.v2FeeBps === 0) return 'pool';
   if ((m.kind === 'dromos' || m.kind === 'ramses') && f.v2FeeBps === 0 && f.lookup === 1) return 'pool';
   if (m.kind === 'v2' && f.v2FeeBps > 0) return 'pair';
-  return m.router ? 'router' : 'none';
+  return router;
 }
 
-module.exports = { read, legMode, ABI };
+/** What is still missing before legMode() can return a mode for this market: the exact owner call. Null when the
+ * adapter itself does not exist (no factory and no usable router) — then no owner call helps. */
+function blocked(info, m, v2Fees = null) {
+  if (!m || !info || legMode(info, m) !== 'none') return null; // nothing missing (or no contract read to compare against)
+  const fee = v2Fees && Number.isFinite(v2Fees[m.venueId]) ? `, ${v2Fees[m.venueId]} bps` : ', its measured fee';
+  if (m.kind === 'curve') return m.address ? { call: `setCurvePool(${m.address}, true)`, why: 'Curve pool not allowlisted' } : null;
+  if (m.kind === 'v2') return m.factory ? { call: `setFactory(${m.factory}, true${fee})`, why: 'pair factory not allowlisted (pool-direct swap)' } : (m.router && m.routerUsable !== false ? { call: `setRouter(${m.router}, true)`, why: 'router not allowlisted' } : null);
+  if (m.factory) {
+    const f = info.factories && info.factories[m.factory];
+    const cl = m.kind === 'dromos' || m.kind === 'ramses'; // CL pools resolve by tick spacing (v3Lookup mode 1)
+    if (!f || !f.allowed) return { call: `setFactory(${m.factory}, true, 0)${cl ? ` + setV3Lookup(${m.factory}, 1)` : ''}`, why: cl ? 'CL pool factory not allowlisted' : 'pool factory not allowlisted' };
+    if (cl && f.lookup !== 1) return { call: `setV3Lookup(${m.factory}, 1)`, why: 'CL pools must resolve by tick spacing' };
+    return m.router && m.routerUsable !== false ? { call: `setRouter(${m.router}, true)`, why: 'router not allowlisted' } : null;
+  }
+  return m.router && m.routerUsable !== false ? { call: `setRouter(${m.router}, true)`, why: 'router not allowlisted' } : null;
+}
+
+module.exports = { read, legMode, blocked, ABI };

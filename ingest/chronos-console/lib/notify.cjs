@@ -21,7 +21,7 @@ function createNotifier({ webhook = null, dataDir, perIdMs = 10 * 60000, perHour
   const hook = webhookOk(webhook) ? webhook : null;
   const HU = require('./hookurl.cjs');
   const last = new Map(); const recent = [];
-  const log = (line) => { try { fs.mkdirSync(dataDir, { recursive: true }); fs.appendFileSync(path.join(dataDir, 'notifications.log'), `${new Date().toISOString()} ${line}\n`, { mode: 0o600 }); } catch (_) { /* never fatal */ } };
+  const log = (line) => { try { fs.mkdirSync(dataDir, { recursive: true }); fs.appendFileSync(require('./logs.cjs').logPath(dataDir, 'notifications'), `${new Date().toISOString()} ${line}\n`, { mode: 0o600 }); } catch (_) { /* never fatal */ } };
   async function send({ id, title, text, level = 'info', minIntervalMs, buttons = [] }) {
     const now = Date.now();
     const gap = minIntervalMs !== undefined ? minIntervalMs : perIdMs;

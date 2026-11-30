@@ -2,6 +2,7 @@
 // Every key and setting the setup screen knows about: what it is for, whether it is secret, how it is checked.
 // Names come from your own codebase. "verified" means a live test passed; "format" means only the shape was checked
 // because no safe test call exists for that service.
+const { ADDR_OR_OFF } = require('./addr.cjs');
 const fs = require('fs');
 const { ethers } = require('ethers');
 
@@ -130,8 +131,8 @@ const SECRETS = [
   { group: 'AI', key: 'CHRONOS_VP_AI_MIN_GAP_MIN', secret: false, what: 'minutes between two AI analyses (default 60)', test: fmtOnly(/^([5-9]|[1-9][0-9]|[1-9][0-9][0-9]|1440)$/, 'whole minutes, 5 to 1440') },
   { group: 'AI', key: 'CHRONOS_MIND_MAX_CELLS', secret: false, what: 'most cells the honeycomb mind may hold (default 120; it grows by 15 per open task up to this)', test: fmtOnly(/^([4-9][0-9]|[1-3][0-9][0-9]|400)$/, 'a whole number 40 to 400') },
   { group: 'Connection', key: 'CHRONOS_RELAY', secret: false, what: 'price-move relay through your Supabase: share the pools your node sees move and re-quote the ones other engines saw move (default on; off to stop)', test: fmtOnly(/^(on|off)$/, 'on or off') },
-  { group: 'Connection', key: 'CHRONOS_MORPHO', secret: false, what: 'Morpho Blue address that research reads for fee-free flash loans (default: Arbitrum One\'s 0x6c247b1F…8F5e; off to skip)', test: fmtOnly(/^(off|0x[0-9a-fA-F]{40})$/, 'an address or off') },
-  { group: 'Connection', key: 'CHRONOS_UNI_V4', secret: false, what: 'Uniswap V4 PoolManager the engine borrows from with no fee when your contract is v2.3+ (default: Arbitrum One\'s 0x360E68fa…FB32; off to skip)', test: fmtOnly(/^(off|0x[0-9a-fA-F]{40})$/, 'an address or off') },
+  { group: 'Connection', key: 'CHRONOS_MORPHO', secret: false, what: 'Morpho Blue address that research reads for fee-free flash loans (default: Arbitrum One\'s 0x6c247b1F…8F5e; off to skip)', test: fmtOnly(ADDR_OR_OFF, 'an address or off') },
+  { group: 'Connection', key: 'CHRONOS_UNI_V4', secret: false, what: 'Uniswap V4 PoolManager the engine borrows from with no fee when your contract is v2.3+ (default: Arbitrum One\'s 0x360E68fa…FB32; off to skip)', test: fmtOnly(ADDR_OR_OFF, 'an address or off') },
   { group: 'Connection', key: 'CHRONOS_TEMPO_MAX', secret: false, what: 'how far the engine may speed up when scans find real gaps: 0 (never) to 3 (scans 3× as often, 2.5× routes quoted; default 3), always inside each node\'s plan', test: fmtOnly(/^[0-3]$/, '0, 1, 2 or 3') },
   { group: 'AI', key: 'CHRONOS_ARCHIVE_FROM', secret: false, what: 'extra folders (comma-separated) the VP\'s documentation archive indexes, secrets skipped', test: fmtOnly(/^[^\n]{1,1000}$/, 'one line of folder paths') },
   { group: 'Company', key: 'CHRONOS_VP_NUDGE_HOURS', what: 'hours between the VP\'s reminders about a road-to-cash step that is yours (default 3)', test: fmtOnly(/^([1-9]|1\d|2[0-4])$/, 'whole hours, 1 to 24') },
@@ -239,7 +240,7 @@ const SETTINGS = [
   { group: 'Measurement', key: 'GO_MIN_EPISODES', min: 1, max: 100000, int: true, suggest: '5', what: 'GO needs at least this many opportunity episodes' },
   { group: 'Measurement', key: 'GO_MIN_DISTINCT_BLOCKS', min: 1, max: 100000, int: true, suggest: '5', what: 'GO needs opportunities in this many blocks' },
   { group: 'Measurement', key: 'GO_MIN_USD_PER_DAY', min: 0, max: 1e9, suggest: '5', what: 'GO needs this projected $/day (upper bound)' },
-  { group: 'Policies', key: 'POLICY_T1_TAX_BPS', min: 0, max: 10000, int: true, suggest: '3000', what: 'T1: share of verified gross profit reserved for tax (3000 = 30%)' },
+  { group: 'Policies', key: 'POLICY_T1_TAX_BPS', min: 0, max: 10000, int: true, suggest: '3000', what: 'T1: share of verified profit net of gas reserved for tax (3000 = 30%)' },
   { group: 'Policies', key: 'MAX_DAILY_DRAWDOWN_USD', min: 0, max: 1e9, suggest: '25', what: 'a realized loss this large in a UTC day switches live trading back to shadow' },
 ];
 function checkSetting(s, raw) {

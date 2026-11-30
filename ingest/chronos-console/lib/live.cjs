@@ -1,5 +1,6 @@
 'use strict';
 // Glue between the chain and the engine. Read-only: nothing here can sign or send.
+const { isAddress } = require('./addr.cjs');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -31,6 +32,9 @@ const IF = {
   algebra: new ethers.Interface(['function globalState() view returns (uint160,int24,uint16,uint16,uint16,uint8,uint8,bool)']),
   v2: new ethers.Interface(['function getReserves() view returns (uint112, uint112)']),
   v2r: new ethers.Interface(['function getAmountsOut(uint256,address[]) view returns (uint256[])']),
+  // Camelot pairs expose their own exact output calculator; its router resolves a different pool for the same pair,
+  // so the pair is the only faithful fee oracle there (verified 2026-11-29: pair output == the contract's 30 bps math)
+  v2pair: new ethers.Interface(['function getAmountOut(uint256,address) view returns (uint256)']),
   vault: new ethers.Interface(['function getProtocolFeesCollector() view returns (address)']),
   coll: new ethers.Interface(['function getFlashLoanFeePercentage() view returns (uint256)']),
   curve: new ethers.Interface(['function get_dy(int128,int128,uint256) view returns (uint256)']),
@@ -152,17 +156,30 @@ async function snapshot(cfg, st, provider = st.provider) {
     else if (m.kind === 'algebra') { const r = await sb.call(m.address, IF.algebra.encodeFunctionData('globalState')); if (r.ok && r.data.length >= 66) states.set(m.id, { sqrtPriceX96: word(r.data, 0) & ((1n << 160n) - 1n) }); }
     else { const r = await sb.call(m.address, IF.v2.encodeFunctionData('getReserves')); if (r.ok && r.data.length >= 130) states.set(m.id, { r0: word(r.data, 0), r1: word(r.data, 1) }); }
   }));
-  // each V2-style venue's swap fee, derived once from a real quote against real reserves (same block)
+  // each V2-style venue's swap fee, derived once from a real quote against real reserves (same block). The deepest
+  // pair is sampled (0.1 % of its input reserve, so integer rounding cannot distort the fee); a pair that exposes
+  // getAmountOut is asked directly — Camelot's router prices a different pool, which produced a 457 bps "fee" when the
+  // router was trusted. A fee outside 0–200 bps is noise, never a setting (too high only under-trades; too low reverts).
   if (!st.v2Fees) {
     const fees = {};
+    const usdRaw = new Map(st.assets.filter((a) => a.price8 && a.decimals !== null).map((a) => [a.address.toLowerCase(), Number(a.price8) / 1e8 / 10 ** a.decimals]));
+    const depthUsd = (m) => { const s = states.get(m.id); if (!s) return 0; const [a, b] = m.pair.map((x) => String(x).toLowerCase()); const pa = usdRaw.get(a) || 0, pb = usdRaw.get(b) || 0; return Math.min(Number(s.r0) * pa, Number(s.r1) * pb); };
     for (const v of [...new Set(st.markets.filter((m) => m.kind === 'v2').map((m) => m.venueId))]) {
-      const m = st.markets.find((x) => x.venueId === v && states.get(x.id) && states.get(x.id).r0 > 1000000n);
+      const m = st.markets.filter((x) => x.venueId === v && states.get(x.id) && states.get(x.id).r0 > 0n && states.get(x.id).r1 > 0n).sort((x, y) => depthUsd(y) - depthUsd(x))[0];
       if (!m) continue;
       const s0 = states.get(m.id); const [a, b] = m.pair; const t0 = a < b ? a : b; const t1 = a < b ? b : a;
-      const amountIn = s0.r0 / 1000000n;
-      const r = await sb.call(m.router, IF.v2r.encodeFunctionData('getAmountsOut', [amountIn, [t0, t1]]));
-      if (!r.ok) continue;
-      try { const outs = IF.v2r.decodeFunctionResult('getAmountsOut', r.data)[0]; const f = CY.v2FeeFromQuote({ amountIn, amountOut: BigInt(outs[outs.length - 1]), reserveIn: s0.r0, reserveOut: s0.r1 }); if (f !== null) fees[v] = f; } catch (_) { /* unknown: bound stays an upper bound */ }
+      const amountIn = s0.r0 / 1000n;
+      if (amountIn === 0n) continue;
+      let amountOut = null;
+      const pr = await sb.call(m.address, IF.v2pair.encodeFunctionData('getAmountOut', [amountIn, t0]));
+      if (pr.ok) { try { amountOut = BigInt(IF.v2pair.decodeFunctionResult('getAmountOut', pr.data)[0]); } catch (_) { amountOut = null; } }
+      if (amountOut === null) {
+        const r = await sb.call(m.router, IF.v2r.encodeFunctionData('getAmountsOut', [amountIn, [t0, t1]]));
+        if (!r.ok) continue;
+        try { const outs = IF.v2r.decodeFunctionResult('getAmountsOut', r.data)[0]; amountOut = BigInt(outs[outs.length - 1]); } catch (_) { continue; }
+      }
+      const f = CY.v2FeeFromQuote({ amountIn, amountOut, reserveIn: s0.r0, reserveOut: s0.r1 });
+      if (f !== null && f >= 0 && f <= 200) fees[v] = f; // outside that: rounding noise or a different pool, not a fee
     }
     st.v2Fees = fees;
   }
@@ -201,16 +218,33 @@ async function snapshot(cfg, st, provider = st.provider) {
     v4Flash = { id: 'uniswap_v4', feeBps: 0, available, vault: UNI_V4.toLowerCase() };
   }
   const prevStates = st.lastStates || null; st.lastStates = states;
+  // the deployed contract's own allowlists, read once per block: every leg is then built from calls it accepts,
+  // instead of assuming the venue's static adapter flag is enough (Curve pools and V2 pair factories are not).
+  let contract = null;
+  const cAddr = cfg.envGet ? cfg.envGet('CHRONOS_FLASH_ARB_ADDRESS') || cfg.envGet('CONTRACT_ADDRESS') : null;
+  if (isAddress(String(cAddr || ''))) {
+    const key = `${cAddr.toLowerCase()}|${block.number}`;
+    if (!SNAPINFO || SNAPINFO.key !== key) {
+      try {
+        const factories = [...new Set(st.markets.map((m) => m.factory).filter(Boolean))];
+        const curvePools = st.markets.filter((m) => m.kind === 'curve').map((m) => m.address);
+        SNAPINFO = { key, info: await require('./contractinfo.cjs').read(provider, cAddr, factories, block.number, curvePools) };
+      } catch (_) { SNAPINFO = { key, info: null }; }
+    }
+    contract = SNAPINFO.info;
+  }
   return {
     assets: st.assets, ethUsd: Number(weth.price8) / 1e8, gasPriceWei: BigInt(gp), premiumBps: aave.premiumBps,
     markets: st.markets, quote: C.makeQuoter(provider, counter, batcher), counter, rpcMs, batchStats: stats, done: keep,
-    blockNumber: block.number, nowSec: block.timestamp,
+    blockNumber: block.number, nowSec: block.timestamp, contract,
     states, prevStates, v2Fees: st.v2Fees, altFlash, morphoFlash, v4Flash, deadPools: st.deadPools || (st.deadPools = loadBench()), saveBench, tokenInfo: st.tokenInfo || new Map(),
   };
 }
 
 // the depth bench outlives restarts (2.9.12): it was kept in memory only, and every crash or update put the same dead
 // pools back on the shortlist. data/live/deadpools.json; expired entries are dropped on load.
+// the contract read is per (address, block): one snapshot per block in the daemon, one per command elsewhere
+let SNAPINFO = null;
 const BENCH_FILE = () => path.join(DATA, 'live', 'deadpools.json');
 function loadBench() {
   const m = new Map(); const now = Date.now();

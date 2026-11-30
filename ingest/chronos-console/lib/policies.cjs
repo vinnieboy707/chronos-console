@@ -4,7 +4,7 @@
 const fs = require('fs');
 const { parseEnvFile, REQUIRED_NUMBERS, REQUIRED_LISTS } = require('./config.cjs');
 
-const ADDR = /^0x[0-9a-fA-F]{40}$/;
+const { ADDR } = require('./addr.cjs');
 const shortAddr = (a) => (ADDR.test(a || '') ? a.slice(0, 6) + '…' + a.slice(-4) : null);
 
 function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: rz }) {
@@ -21,7 +21,7 @@ function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: 
 
   const t1 = Number(val('POLICY_T1_TAX_BPS'));
   const realized = rz ? (rz.executions || []).length : 0;
-  add('T1', 'Tax reserve', '30% of verified gross profit goes to the tax reserve',
+  add('T1', 'Tax reserve', '30% of verified profit net of gas goes to the tax reserve',
     ['POLICY_T1_TAX_BPS', 'TAX_RESERVE_VAULT'],
     !Number.isFinite(t1) ? 'MISSING' : t1 !== 3000 ? 'CHECK' : !ADDR.test(val('TAX_RESERVE_VAULT') || '') ? 'CHECK' : 'READY',
     `${Number.isFinite(t1) ? (t1 / 100).toFixed(2) + '%' : 'not set'} → vault ${shortAddr(val('TAX_RESERVE_VAULT')) || 'not set'} · verified executions: ${realized}` + (rz && rz.taxReserveUsd ? ` · reserve owed $${rz.taxReserveUsd.toFixed(2)}` : ', nothing owed yet'));

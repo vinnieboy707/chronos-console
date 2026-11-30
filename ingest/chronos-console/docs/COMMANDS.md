@@ -28,6 +28,7 @@ first and wait for you to type YES.
 | `chronos payout` | move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS |
 | `chronos research [h]` | what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept |
 | `chronos service …` | background engine: install \| status \| start \| stop \| restart \| logs \| uninstall |
+| `chronos logs [n]` | every log this device writes in one view (engine out/err, crash, errors, notifications, update, key agent, Drive), newest last; exit 1 when a tail holds an error |
 | `chronos cloud-pack` | write chronos-settings.env (your settings, no secrets) for the Google Cloud engine |
 | `chronos keys` | every wallet address and key in one sitting, in order (websocket derived from your node when it can be) |
 | `chronos keys export` | seal every setting and your owner keystore into chronos-keys.enc (passphrase) for another device |
@@ -42,6 +43,8 @@ first and wait for you to type YES.
 | `chronos publish [F]` | publish a release (newest chronos-console*.tgz in Downloads) to your approved devices |
 | `chronos device` | this device's approval status and pairing code |
 | `chronos scan` | one scan, printed as text (sends nothing) |
+| `chronos frontier` | read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing) |
+| `chronos autoseal` | staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit) |
 | `chronos handoff [F]` | file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret) |
 | `chronos measure` | timed measurement run with GO / NO-GO (sends nothing) |
 | `chronos audit` | check src/registry.ts pools on-chain |

@@ -46,7 +46,7 @@ function explain(r, timeoutMs, folder = null) {
  */
 function filters(exclude, include) { return [...exclude.map((x) => ['--filter', '- ' + x]), ...include.map((x) => ['--filter', '+ ' + x]), ['--filter', '- **']].flat(); }
 function remoteWith(remote, folder) { const f = String(folder || '').trim().replace(/^\/+|\/+$/g, ''); return f ? `${remote}${f}` : remote; }
-function logTo() { const d = path.join(os.homedir(), '.chronos', 'logs'); try { fs.mkdirSync(d, { recursive: true, mode: 0o700 }); } catch (_) { /* */ } return path.join(d, 'rclone.log'); }
+function logTo() { const p = require('./logs.cjs').logPath(os.homedir(), 'drive'); try { fs.mkdirSync(path.dirname(p), { recursive: true, mode: 0o700 }); } catch (_) { /* */ } return p; }
 async function remoteReady(remote = 'gdrive:') {
   const bin = onPath('rclone');
   if (!bin) return { ok: false, why: 'Drive not linked (optional: rclone is not installed; keys on this device were searched instead)' };

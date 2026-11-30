@@ -1,0 +1,21 @@
+{
+  "proposal": "register AlgebraFactory pools as a new quote venue (read-only first, contract adapter later)",
+  "status": "evidence-complete / awaiting-owner-YES for contract work",
+  "evidence": {
+    "factory": "0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B",
+    "factorySource": "verified on Etherscan (chain 42161): contract_name AlgebraFactory, file contracts/AlgebraFactory.sol, Algebra V1.9 directional-fee",
+    "livePool": "0xb1026b8E7276e7Ac75410F1fcbbe21796E8F7526",
+    "poolDiscovery": "factory.poolByPair(WETH, USDC) at block ~527969043 returned this address (nonzero)",
+    "poolToken0": "0x82aF49447D8a07e3Bd95BD0d56f35241523FBAb1 (WETH)",
+    "poolToken1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831 (USDC)",
+    "poolLiquidity": "0x111f66594ad030 (nonzero — live)",
+    "competitorUse": "16 swaps through this factory in our own 2h research window (2026-11-27, blocks 527937010-527965810)"
+  },
+  "missing": [
+    "the periphery quoter address for these pools (must come from a verified source, then pass a real quote test — never invented)",
+    "a fee model: Algebra uses per-pool adaptive fees, so a static tier table cannot price it (see fee-model:dynamic gap)",
+    "contract adapter + factory allowlist + owner YES (contract change, new generation, review)"
+  ],
+  "safeNextStep": "add the factory + pool to the scanner as quote-only (executable:false like camelot_v2), so its prices enter spreads and research without ever reaching approval",
+  "rule": "quoting is read-only and safe; execution needs the adapter. The scanner already enforces this split."
+}

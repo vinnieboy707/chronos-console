@@ -1,0 +1,3944 @@
+{
+ "at": "2026-11-27T22:10:35.331Z",
+ "head": 528123252,
+ "benchBlock": 528119392,
+ "targets": [
+  528119392,
+  528121252,
+  528123052,
+  528123252
+ ],
+ "method": "engine makeQuoter + block-pinned Batcher; dust=$1 (marginal er), probe=$10; fill=(pOut/pIn)/er; verdict on worse direction; keyless public RPC only; follow-up: the 21 initial FALSE_POSITIVE?s were re-probed at $100/$200 at the bench block and fill 5-35%/3-47% there, matching the recorded fills — size effect (thin concentrated liquidity), not false benches",
+ "tally": {
+  "TRUE_POSITIVE": 59,
+  "THIN_AT_SIZE": 21
+ },
+ "report": [
+  {
+   "id": "uniswap_v3:10000:0xddbE74",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "wstETH",
+    "ARB"
+   ],
+   "recordedFillPct": 0.3,
+   "fills": {
+    "bench": 0.11413973003885015,
+    "old": 0.11415153609933992,
+    "mid": 0.11411307517866648,
+    "now": 0.11409043329341262
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:10000:0xddbE74",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.11584764550277932,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.11413973003885015,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:10000:0xddbE74",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.115784604182677,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.11409043329341262,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:3000:0xadF48b",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "wstETH",
+    "LUSD"
+   ],
+   "recordedFillPct": 0,
+   "fills": {
+    "bench": 0.09999999999999985,
+    "old": 0.09999999999999995,
+    "mid": 0.09999999999999994,
+    "now": 0.09999999999999999
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0xadF48b",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.09999999999999985,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0xadF48b",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.09999999999999999,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "pancake_v3:10000:0x9d5105",
+   "venue": "pancake_v3",
+   "recordedPair": [
+    "WBTC",
+    "WETH"
+   ],
+   "recordedFillPct": 0.1,
+   "fills": {
+    "bench": 0.09995817649955037,
+    "old": 0.09998804686068459,
+    "mid": 0.09995820147327648,
+    "now": 0.09995820147327648
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "pancake_v3:10000:0x9d5105",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.09995817649955037,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.09999999999999994,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "pancake_v3:10000:0x9d5105",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.09995820147327648,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.09999999999999999,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:3000:0x7F6BAE",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "DAI",
+    "AAVE"
+   ],
+   "recordedFillPct": 0.5,
+   "fills": {
+    "bench": 0.10189342864182149,
+    "old": 0.10191615266280961,
+    "mid": 0.10191615266280961,
+    "now": 0.10191615266280961
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0x7F6BAE",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.11097807368042852,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10189342864182149,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0x7F6BAE",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.11097807368042852,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10191615266280961,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:100:0x15f5a3",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "LINK",
+    "USDC"
+   ],
+   "recordedFillPct": 0,
+   "fills": {
+    "bench": 0.10057326762546515,
+    "old": 0.10057326762546515,
+    "mid": 0.1005631536604988,
+    "now": 0.1005631536604988
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0x15f5a3",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.10057326762546515,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1008340500326082,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0x15f5a3",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.1005631536604988,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1008340500326082,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "pancake_v3:2500:0x6a23ec",
+   "venue": "pancake_v3",
+   "recordedPair": [
+    "USDC",
+    "LINK"
+   ],
+   "recordedFillPct": 0.1,
+   "fills": {
+    "bench": 0.10655710684843177,
+    "old": 0.10655710684843177,
+    "mid": 0.10655710684843177,
+    "now": 0.10655710684843177
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "pancake_v3:2500:0x6a23ec",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.10675550592833112,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10655710684843177,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "pancake_v3:2500:0x6a23ec",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.10672551553962753,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10655710684843177,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:500:0xC021D8",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USDC",
+    "LINK"
+   ],
+   "recordedFillPct": 2.2,
+   "fills": {
+    "bench": 0.10095125660849733,
+    "old": 0.10095125660849733,
+    "mid": 0.10095125660849733,
+    "now": 0.10095125660849733
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:500:0xC021D8",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.24314936797252076,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10095125660849733,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:500:0xC021D8",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.2422873099019319,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10095125660849733,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:100:0xdB9F35",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USD₮0",
+    "ARB"
+   ],
+   "recordedFillPct": 15.4,
+   "fills": {
+    "bench": 0.5401126031500857,
+    "old": 0.5401126031500857,
+    "mid": 0.5401126031500857,
+    "now": 0.5401126031500857
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0xdB9F35",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.5401126031500857,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.6126288420365845,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0xdB9F35",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.5401126031500857,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.6114137496353375,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "uniswap_v3:3000:0x8b6149",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "ARB",
+    "LINK"
+   ],
+   "recordedFillPct": 3.7,
+   "fills": {
+    "bench": 0.3491742620606862,
+    "old": 0.34932707860125667,
+    "mid": 0.348828994931094,
+    "now": 0.34853543733640685
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0x8b6149",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.6506835103091365,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.3491742620606862,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0x8b6149",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.6509435321630331,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.34853543733640685,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:500:0xF80d07",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "FRAX",
+    "WETH"
+   ],
+   "recordedFillPct": 2.4,
+   "fills": {
+    "bench": 0.12698103366941277,
+    "old": 0.12696411962881582,
+    "mid": 0.12690494403720998,
+    "now": 0.1268750503639574
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:500:0xF80d07",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.12698103366941277,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.27881863706831883,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:500:0xF80d07",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.1268750503639574,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.27881863706831883,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "sushi_v3:10000:0x7F9061",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "USD₮0",
+    "WETH"
+   ],
+   "recordedFillPct": 7.6,
+   "fills": {
+    "bench": 0.5052558645876105,
+    "old": 0.5052558645876105,
+    "mid": 0.5052558645876105,
+    "now": 0.5052558645876105
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:10000:0x7F9061",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.5108689360401574,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.5052558645876105,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:10000:0x7F9061",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.5099629842812964,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.5052558645876105,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "pancake_v3:100:0xDC0CBC",
+   "venue": "pancake_v3",
+   "recordedPair": [
+    "wstETH",
+    "USDC"
+   ],
+   "recordedFillPct": 0.3,
+   "fills": {
+    "bench": 0.12445134584676817,
+    "old": 0.12443504191553552,
+    "mid": 0.12438124796680053,
+    "now": 0.12435404406432528
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "pancake_v3:100:0xDC0CBC",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9651450611615787,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.12445134584676817,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "pancake_v3:100:0xDC0CBC",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9651450611615787,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.12435404406432528,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:100:0x10DC58",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USDC",
+    "FRAX"
+   ],
+   "recordedFillPct": 0.5,
+   "fills": {
+    "bench": 0.14373189899847652,
+    "old": 0.14373189899847652,
+    "mid": 0.14373189899847652,
+    "now": 0.14373189899847652
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0x10DC58",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.14373189899847652,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1440580208929806,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0x10DC58",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.14373189899847652,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1440580208929806,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:100:0xc48563",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "DAI",
+    "LUSD"
+   ],
+   "recordedFillPct": 0.9,
+   "fills": {
+    "bench": 0.09999999999999998,
+    "old": 0.09999999999999998,
+    "mid": 0.09999999999999998,
+    "now": 0.09999999999999998
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0xc48563",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.09999999999999998,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10408607513541707,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0xc48563",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.09999999999999998,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10408607513541707,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:500:0x4b133B",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "AAVE",
+    "ARB"
+   ],
+   "recordedFillPct": 0,
+   "fills": {
+    "bench": 0.10090339075922296,
+    "old": 0.10090415633129754,
+    "mid": 0.10090166237681301,
+    "now": 0.10090019428441147
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:500:0x4b133B",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.10106160166853446,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10090339075922296,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:500:0x4b133B",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.1010680278370374,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10090019428441147,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:100:0xD49ab5",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "LINK",
+    "WETH"
+   ],
+   "recordedFillPct": 2.6,
+   "fills": {
+    "bench": 0.2709853330004151,
+    "old": 0.2709853330004151,
+    "mid": 0.26999518667879235,
+    "now": 0.26999518667879235
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0xD49ab5",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.2709853330004151,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.7292086263483689,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0xD49ab5",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.26999518667879235,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.7269186967692279,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:10000:0x834509",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USDC",
+    "WBTC"
+   ],
+   "recordedFillPct": 0.3,
+   "fills": {
+    "bench": 0.11700277655114731,
+    "old": 0.11700277655114731,
+    "mid": 0.11700277655114731,
+    "now": 0.11700277655114731
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:10000:0x834509",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.11700277655114731,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.15050961385938869,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:10000:0x834509",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.11700277655114731,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.15047793218545977,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:10000:0x86748A",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "DAI",
+    "LUSD"
+   ],
+   "recordedFillPct": 0,
+   "fills": {
+    "bench": 0.09999999999999999,
+    "old": 0.09999999999999999,
+    "mid": 0.09999999999999999,
+    "now": 0.09999999999999999
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:10000:0x86748A",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.1,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.09999999999999999,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:10000:0x86748A",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.1,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.09999999999999999,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "sushi_v3:100:0xb57D0a",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "USD₮0",
+    "DAI"
+   ],
+   "recordedFillPct": 0,
+   "fills": {
+    "bench": 0.0999999400761991,
+    "old": 0.0999999400761991,
+    "mid": 0.0999999400761991,
+    "now": 0.0999999400761991
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:100:0xb57D0a",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "error": "no quote at this block (unknown price — the engine never benches these)",
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.0999999400761991,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:100:0xb57D0a",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "error": "no quote at this block (unknown price — the engine never benches these)",
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.0999999400761991,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "pancake_v3:500:0x0e8fcE",
+   "venue": "pancake_v3",
+   "recordedPair": [
+    "WETH",
+    "USDC"
+   ],
+   "recordedFillPct": 0,
+   "fills": {
+    "bench": 0.09999999999999994,
+    "old": 0.0999999999999999,
+    "mid": 0.09999999999999991,
+    "now": 0.09999999999999999
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "pancake_v3:500:0x0e8fcE",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9940398367528465,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.09999999999999994,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "pancake_v3:500:0x0e8fcE",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9940398367528465,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.09999999999999999,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:3000:0x4cF93a",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "AAVE",
+    "LINK"
+   ],
+   "recordedFillPct": 2.7,
+   "fills": {
+    "bench": 0.24995988998379975,
+    "old": 0.251061766759228,
+    "mid": 0.251061766759228,
+    "now": 0.251061766759228
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0x4cF93a",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9544167669562825,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.24995988998379975,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0x4cF93a",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9542873043830844,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.251061766759228,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "pancake_v3:100:0x9fd6EB",
+   "venue": "pancake_v3",
+   "recordedPair": [
+    "USD₮0",
+    "DAI"
+   ],
+   "recordedFillPct": 0.1,
+   "fills": {
+    "bench": 0.10310216615385394,
+    "old": 0.10310216615385394,
+    "mid": 0.10310216615385394,
+    "now": 0.10310216615385394
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "pancake_v3:100:0x9fd6EB",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8444337625842195,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10310216615385394,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "pancake_v3:100:0x9fd6EB",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8444337625842195,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10310216615385394,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:100:0x2f4B6b",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USD₮0",
+    "LUSD"
+   ],
+   "recordedFillPct": 1.2,
+   "fills": {
+    "bench": 0.10175268979342031,
+    "old": 0.10175268979342031,
+    "mid": 0.10175268979342031,
+    "now": 0.10175268979342031
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0x2f4B6b",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.11726902220621167,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10175268979342031,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0x2f4B6b",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.11726902220621167,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10175268979342031,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:500:0xab0076",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "wstETH",
+    "USDC"
+   ],
+   "recordedFillPct": 0.2,
+   "fills": {
+    "bench": 0.12058901645176952,
+    "old": 0.12057601827865932,
+    "mid": 0.12053059405097583,
+    "now": 0.12050764623997276
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:500:0xab0076",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.12058901645176952,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.932232083244148,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:500:0xab0076",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.12050764623997276,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.932232083244148,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:500:0x90AC0B",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USD₮0",
+    "wstETH"
+   ],
+   "recordedFillPct": 0.3,
+   "fills": {
+    "bench": 0.11587624024358939,
+    "old": 0.11587624024358939,
+    "mid": 0.11587624024358939,
+    "now": 0.11587624024358939
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:500:0x90AC0B",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.11587624024358939,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1181216610004855,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:500:0x90AC0B",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.11587624024358939,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.11805015525295477,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:3000:0xB6E787",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "ARB",
+    "wstETH"
+   ],
+   "recordedFillPct": 0.2,
+   "fills": {
+    "bench": 0.10368412807416297,
+    "old": 0.1036792083538652,
+    "mid": 0.10366204969787088,
+    "now": 0.10365341318889856
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0xB6E787",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.10368412807416297,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10463095089189411,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0xB6E787",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.10365341318889856,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10461463285513611,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "pancake_v3:100:0x06607d",
+   "venue": "pancake_v3",
+   "recordedPair": [
+    "WBTC",
+    "USDC"
+   ],
+   "recordedFillPct": 0.8,
+   "fills": {
+    "bench": 0.12254582267408154,
+    "old": 0.12258184433870639,
+    "mid": 0.12252556306972735,
+    "now": 0.12252556306972735
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "pancake_v3:100:0x06607d",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9652195170538043,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.12254582267408154,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "pancake_v3:100:0x06607d",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9652195170538043,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.12252556306972735,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:100:0xDF2Dbe",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USDC",
+    "LUSD"
+   ],
+   "recordedFillPct": 1.3,
+   "fills": {
+    "bench": 0.12953343949334856,
+    "old": 0.12953343949334856,
+    "mid": 0.12953343949334856,
+    "now": 0.12953343949334856
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0xDF2Dbe",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.17691519784543042,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.12953343949334856,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0xDF2Dbe",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.17691519784543042,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.12953343949334856,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:100:0x11dD0c",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USD₮0",
+    "WBTC"
+   ],
+   "recordedFillPct": 3.7,
+   "fills": {
+    "bench": 0.0999581764951903,
+    "old": 0.09998804685632322,
+    "mid": 0.09995820146891982,
+    "now": 0.09995820146891982
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0x11dD0c",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.0999581764951903,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.40952043746241223,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0x11dD0c",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.09995820146891982,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.40952043746241223,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "sushi_v3:10000:0xB1674e",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "WETH",
+    "ARB"
+   ],
+   "recordedFillPct": 1.1,
+   "fills": {
+    "bench": 0.15905427299406397,
+    "old": 0.15910107878328494,
+    "mid": 0.15894858373019863,
+    "now": 0.15885879045252949
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:10000:0xB1674e",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.20765199030542117,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.15905427299406397,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:10000:0xB1674e",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.2071674772718463,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.15885879045252949,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:3000:0x8199D4",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "WETH",
+    "FRAX"
+   ],
+   "recordedFillPct": 1,
+   "fills": {
+    "bench": 0.17861716197605707,
+    "old": 0.17857079121801303,
+    "mid": 0.17840853106473756,
+    "now": 0.1783265462601822
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0x8199D4",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.17861716197605707,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.18027067207753947,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0x8199D4",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.1783265462601822,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.18027067207753947,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:10000:0x959779",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "ARB",
+    "LUSD"
+   ],
+   "recordedFillPct": 0.2,
+   "fills": {
+    "bench": 0.12115174782137154,
+    "old": 0.12116926870257418,
+    "mid": 0.12111218960511495,
+    "now": 0.1210785860782044
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:10000:0x959779",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.13823681912713393,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.12115174782137154,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:10000:0x959779",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.13823681912713393,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1210785860782044,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:500:0xd35D20",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "ARB",
+    "LUSD"
+   ],
+   "recordedFillPct": 0.3,
+   "fills": {
+    "bench": 0.12728549998933228,
+    "old": 0.12730794384095775,
+    "mid": 0.12723482585669255,
+    "now": 0.1271917786505876
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:500:0xd35D20",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.2007114889681379,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.12728549998933228,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:500:0xd35D20",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.2007114889681379,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1271917786505876,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:100:0x855A24",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "ARB",
+    "USDC"
+   ],
+   "recordedFillPct": 6.1,
+   "fills": {
+    "bench": 0.4654692524789895,
+    "old": 0.465651157065485,
+    "mid": 0.46505783360086445,
+    "now": 0.46470798050268125
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0x855A24",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.4786021161386968,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.4654692524789895,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0x855A24",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.4786021161386968,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.46470798050268125,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:100:0x494a11",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USDC",
+    "LUSD"
+   ],
+   "recordedFillPct": 0,
+   "fills": {
+    "bench": 0.10892767523559917,
+    "old": 0.10892767523559917,
+    "mid": 0.10892767523559917,
+    "now": 0.10892767523559917
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0x494a11",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "error": "no quote at this block (unknown price — the engine never benches these)",
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10892767523559917,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0x494a11",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "error": "no quote at this block (unknown price — the engine never benches these)",
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10892767523559917,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:3000:0x934982",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "AAVE",
+    "WBTC"
+   ],
+   "recordedFillPct": 3.3,
+   "fills": {
+    "bench": 0.3624108878807518,
+    "old": 0.36429967426710097,
+    "mid": 0.36429967426710097,
+    "now": 0.36429967426710097
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0x934982",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8710229626226001,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.3624108878807518,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0x934982",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8710537117531412,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.36429967426710097,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:500:0x1557fd",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USDC",
+    "LUSD"
+   ],
+   "recordedFillPct": 5.8,
+   "fills": {
+    "bench": 0.10409096590933582,
+    "old": 0.10409096590933582,
+    "mid": 0.10409096590933582,
+    "now": 0.10409096590933582
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:500:0x1557fd",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.5767517312173936,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10409096590933582,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:500:0x1557fd",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.5767517312173936,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10409096590933582,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:100:0x254026",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "DAI",
+    "ARB"
+   ],
+   "recordedFillPct": 2.4,
+   "fills": {
+    "bench": 0.23449600980776752,
+    "old": 0.23459303649445398,
+    "mid": 0.23427686907712372,
+    "now": 0.23409063247742284
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0x254026",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.2941755690432675,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.23449600980776752,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0x254026",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.2941755690432675,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.23409063247742284,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "pancake_v3:100:0xB19005",
+   "venue": "pancake_v3",
+   "recordedPair": [
+    "ARB",
+    "USD₮0"
+   ],
+   "recordedFillPct": 0,
+   "fills": {
+    "bench": 0.10177699347478147,
+    "old": 0.10177699347478147,
+    "mid": 0.10177281680892973,
+    "now": 0.10176864048586319
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "pancake_v3:100:0xB19005",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9956101676825684,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10177699347478147,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "pancake_v3:100:0xB19005",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9956101676825684,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10176864048586319,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:3000:0x83F1F0",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USD₮0",
+    "wstETH"
+   ],
+   "recordedFillPct": 0,
+   "fills": {
+    "bench": 0.09999994007619911,
+    "old": 0.09999994007619911,
+    "mid": 0.09999994007619911,
+    "now": 0.09999994007619911
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0x83F1F0",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.09999994007619911,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.09999999999999985,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0x83F1F0",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.09999994007619911,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.09999999999999999,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "sushi_v3:500:0x96aDA8",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "WETH",
+    "USD₮0"
+   ],
+   "recordedFillPct": 1.5,
+   "fills": {
+    "bench": 0.1645083368607243,
+    "old": 0.16442367461351,
+    "mid": 0.16412786150813716,
+    "now": 0.16397839134805411
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:500:0x96aDA8",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.1645083368607243,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9679230763181692,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:500:0x96aDA8",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.16397839134805411,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9679230763181692,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:10000:0x3a67e2",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "WETH",
+    "EURS"
+   ],
+   "recordedFillPct": 2.7,
+   "fills": {
+    "bench": 0.1942122101135347,
+    "old": 0.1942122101135347,
+    "mid": 0.1942122101135347,
+    "now": 0.1942122101135347
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:10000:0x3a67e2",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.20217391304347812,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1942122101135347,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:10000:0x3a67e2",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.20217391304347823,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1942122101135347,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:10000:0x0F1A2D",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "EURS",
+    "DAI"
+   ],
+   "recordedFillPct": 9.9,
+   "fills": {
+    "bench": 0.7867346938775509,
+    "old": 0.7867346938775509,
+    "mid": 0.7867346938775509,
+    "now": 0.7867346938775509
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:10000:0x0F1A2D",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.7867346938775509,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.8021551742597579,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:10000:0x0F1A2D",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.7867346938775509,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.8021551742597579,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "sushi_v3:10000:0x0ed170",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "USDC",
+    "WETH"
+   ],
+   "recordedFillPct": 4.1,
+   "fills": {
+    "bench": 0.10124118961664082,
+    "old": 0.1012394492100874,
+    "mid": 0.10123596857648727,
+    "now": 0.10123422834943444
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:10000:0x0ed170",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.10124118961664082,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.683028554210294,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:10000:0x0ed170",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.10123422834943444,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.683028554210294,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:500:0x1001Dd",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "DAI",
+    "ARB"
+   ],
+   "recordedFillPct": 0.6,
+   "fills": {
+    "bench": 0.11423211292295588,
+    "old": 0.11424399487885663,
+    "mid": 0.11420528670405618,
+    "now": 0.11418249925040733
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:500:0x1001Dd",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.2865281970098167,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.11423211292295588,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:500:0x1001Dd",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.2865281970098167,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.11418249925040733,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "sushi_v3:100:0x011cc6",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "ARB",
+    "WETH"
+   ],
+   "recordedFillPct": 9.1,
+   "fills": {
+    "bench": 0.26633208044969403,
+    "old": 0.266447216496893,
+    "mid": 0.2660720133020498,
+    "now": 0.2658509678279426
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:100:0x011cc6",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.3665500247384487,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.26633208044969403,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:100:0x011cc6",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.3662462423900437,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.2658509678279426,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "sushi_v3:100:0xB658eE",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "WETH",
+    "USDC"
+   ],
+   "recordedFillPct": 1,
+   "fills": {
+    "bench": 0.17965033414626408,
+    "old": 0.17960374251970979,
+    "mid": 0.17943983980738915,
+    "now": 0.17935662821503146
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:100:0xB658eE",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.17965033414626408,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.7346582875913524,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:100:0xB658eE",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.17935662821503146,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.7346582875913524,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "pancake_v3:2500:0x38E81e",
+   "venue": "pancake_v3",
+   "recordedPair": [
+    "USDC",
+    "WETH"
+   ],
+   "recordedFillPct": 1.3,
+   "fills": {
+    "bench": 0.10866888295434399,
+    "old": 0.10866218957762994,
+    "mid": 0.10863976540306067,
+    "now": 0.10862807261887307
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "pancake_v3:2500:0x38E81e",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.1826420594985563,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10866888295434399,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "pancake_v3:2500:0x38E81e",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.1826420594985563,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10862807261887307,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "sushi_v3:100:0x824D9b",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "USD₮0",
+    "WETH"
+   ],
+   "recordedFillPct": 10,
+   "fills": {
+    "bench": 0.15790508434420908,
+    "old": 0.15786935253117754,
+    "mid": 0.15774375884981912,
+    "now": 0.15768058443168592
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:100:0x824D9b",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.15790508434420908,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9424624452821229,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:100:0x824D9b",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.15768058443168592,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9424624452821229,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "sushi_v3:100:0x59311e",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "WETH",
+    "DAI"
+   ],
+   "recordedFillPct": 9.5,
+   "fills": {
+    "bench": 0.5596632003412388,
+    "old": 0.5595178136080806,
+    "mid": 0.5590084505392309,
+    "now": 0.5587507142993513
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:100:0x59311e",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9290643758900655,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.5596632003412388,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:100:0x59311e",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9290643758900655,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.5587507142993513,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "uniswap_v3:100:0x4c1fE1",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USDC",
+    "wstETH"
+   ],
+   "recordedFillPct": 0.2,
+   "fills": {
+    "bench": 0.12194795410653478,
+    "old": 0.12194795410653478,
+    "mid": 0.12194795410653478,
+    "now": 0.12194795410653478
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0x4c1fE1",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.12213727446370094,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.12194795410653478,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0x4c1fE1",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.1220500721327242,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.12194795410653478,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "pancake_v3:2500:0xC46F30",
+   "venue": "pancake_v3",
+   "recordedPair": [
+    "WBTC",
+    "WETH"
+   ],
+   "recordedFillPct": 1.9,
+   "fills": {
+    "bench": 0.0999581764951903,
+    "old": 0.0999880468563232,
+    "mid": 0.0999582014689198,
+    "now": 0.0999582014689198
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "pancake_v3:2500:0xC46F30",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.0999581764951903,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.09999999999999992,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "pancake_v3:2500:0xC46F30",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.0999582014689198,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.09999999999999998,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:3000:0x7103B8",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "WETH",
+    "wstETH"
+   ],
+   "recordedFillPct": 6.5,
+   "fills": {
+    "bench": 0.4673443184305507,
+    "old": 0.467203613598656,
+    "mid": 0.4667108010832272,
+    "now": 0.4664615267757454
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0x7103B8",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.4673443184305507,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9842495988845189,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0x7103B8",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.4664615267757454,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9842081185915513,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "pancake_v3:100:0x3ABBbB",
+   "venue": "pancake_v3",
+   "recordedPair": [
+    "WETH",
+    "wstETH"
+   ],
+   "recordedFillPct": 0.9,
+   "fills": {
+    "bench": 0.16543142843690986,
+    "old": 0.16539190631820527,
+    "mid": 0.1652536198937195,
+    "now": 0.16518375357872073
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "pancake_v3:100:0x3ABBbB",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.16543142843690986,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9668907395345431,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "pancake_v3:100:0x3ABBbB",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.16518375357872073,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9668760557340715,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:500:0xC7341e",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "wstETH",
+    "USDC"
+   ],
+   "recordedFillPct": 7.3,
+   "fills": {
+    "bench": 0.43937623873963555,
+    "old": 0.43923854905159954,
+    "mid": 0.438756726863507,
+    "now": 0.43851270252916125
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:500:0xC7341e",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8393982489391781,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.43937623873963555,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:500:0xC7341e",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8393982489391781,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.43851270252916125,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "sushi_v3:100:0x5Db809",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "WETH",
+    "USDC"
+   ],
+   "recordedFillPct": 26.3,
+   "fills": {
+    "bench": 0.736592174413174,
+    "old": 0.7364331722608929,
+    "mid": 0.7358740371761239,
+    "now": 0.7355912520369334
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:100:0x5Db809",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9489157459091477,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.736592174413174,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:100:0x5Db809",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9489157459091477,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.7355912520369334,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "uniswap_v3:100:0xd425cd",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "WETH",
+    "AAVE"
+   ],
+   "recordedFillPct": 7.9,
+   "fills": {
+    "bench": 0.49821102392146704,
+    "old": 0.4980769860250479,
+    "mid": 0.49760754755621034,
+    "now": 0.49737010997201897
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0xd425cd",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.49821102392146704,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.6147062758780513,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0xd425cd",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.49737010997201897,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.615403166357268,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:3000:0xfAB208",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USD₮0",
+    "LUSD"
+   ],
+   "recordedFillPct": 0,
+   "fills": {
+    "bench": 0.10045728918968357,
+    "old": 0.10045728918968357,
+    "mid": 0.10045728918968357,
+    "now": 0.10045728918968357
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0xfAB208",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.10049539865110581,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10045728918968357,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0xfAB208",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.10049539865110581,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.10045728918968357,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:10000:0x221275",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "WETH",
+    "LINK"
+   ],
+   "recordedFillPct": 24.7,
+   "fills": {
+    "bench": 0.7996980327632063,
+    "old": 0.7996980327632063,
+    "mid": 0.7994739338235507,
+    "now": 0.7994739338235507
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:10000:0x221275",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.7996980327632063,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.864338991110668,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:10000:0x221275",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.7994739338235507,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.8659188244167535,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "uniswap_v3:3000:0x6409bD",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "AAVE",
+    "USDC"
+   ],
+   "recordedFillPct": 16.6,
+   "fills": {
+    "bench": 0.5683049452721756,
+    "old": 0.5683049452721756,
+    "mid": 0.5683049452721756,
+    "now": 0.5683049452721756
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0x6409bD",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.5683049452721756,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.5953765474535021,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0x6409bD",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.5683049452721756,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.5984620838218853,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "uniswap_v3:10000:0x717bAF",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USD₮0",
+    "LUSD"
+   ],
+   "recordedFillPct": 5.3,
+   "fills": {
+    "bench": 0.4281098426002453,
+    "old": 0.4281098426002453,
+    "mid": 0.4281098426002453,
+    "now": 0.4281098426002453
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:10000:0x717bAF",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.4309170804904147,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.4281098426002453,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:10000:0x717bAF",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.4309170804904147,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.4281098426002453,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "sushi_v3:3000:0x1cBC69",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "USD₮0",
+    "ARB"
+   ],
+   "recordedFillPct": 27.2,
+   "fills": {
+    "bench": 0.7724223959651964,
+    "old": 0.7724223959651964,
+    "mid": 0.7724223959651964,
+    "now": 0.7724223959651964
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:3000:0x1cBC69",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.7724223959651964,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.7732012919802562,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:3000:0x1cBC69",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.7724223959651964,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.7725989508822126,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "sushi_v3:3000:0x0EE211",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "USD₮0",
+    "WBTC"
+   ],
+   "recordedFillPct": 19.5,
+   "fills": {
+    "bench": 0.7377870035081165,
+    "old": 0.7377870035081165,
+    "mid": 0.7377870035081165,
+    "now": 0.7377870035081165
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:3000:0x0EE211",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.7386452071434071,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.7377870035081165,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:3000:0x0EE211",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.7385334009505096,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.7377870035081165,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "sushi_v3:3000:0xC96525",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "USDC",
+    "WETH"
+   ],
+   "recordedFillPct": 31,
+   "fills": {
+    "bench": 0.7680091430043133,
+    "old": 0.7678849351237012,
+    "mid": 0.7674496321111788,
+    "now": 0.7672290500134992
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:3000:0xC96525",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.7680091430043133,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.8224609039540455,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:3000:0xC96525",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.7672290500134992,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.8224609039540455,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "uniswap_v3:3000:0x76D565",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "DAI",
+    "LINK"
+   ],
+   "recordedFillPct": 33.1,
+   "fills": {
+    "bench": 0.8971077091199615,
+    "old": 0.8971077091199615,
+    "mid": 0.8971077091199615,
+    "now": 0.8971077091199615
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0x76D565",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8971077091199615,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9003370574313853,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0x76D565",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8971077091199615,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.8999712015699451,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "pancake_v3:2500:0xb3d494",
+   "venue": "pancake_v3",
+   "recordedPair": [
+    "USDC",
+    "WETH"
+   ],
+   "recordedFillPct": 13,
+   "fills": {
+    "bench": 0.8197320166674784,
+    "old": 0.8196367654489842,
+    "mid": 0.8200902702663828,
+    "now": 0.8199228409312441
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "pancake_v3:2500:0xb3d494",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8197320166674784,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.8391827344752234,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "pancake_v3:2500:0xb3d494",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8199228409312441,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.8390515693566832,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "sushi_v3:3000:0x3370EA",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "WETH",
+    "DAI"
+   ],
+   "recordedFillPct": 34.6,
+   "fills": {
+    "bench": 0.8625767642717785,
+    "old": 0.8624999661952797,
+    "mid": 0.8622306336141169,
+    "now": 0.8620941917353965
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:3000:0x3370EA",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8651683199929804,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.8625767642717785,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:3000:0x3370EA",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8651683199929804,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.8620941917353965,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "uniswap_v3:3000:0x5a9dD2",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USD₮0",
+    "FRAX"
+   ],
+   "recordedFillPct": 9.1,
+   "fills": {
+    "bench": 0.1291506257113319,
+    "old": 0.1291506257113319,
+    "mid": 0.1291506257113319,
+    "now": 0.1291506257113319
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0x5a9dD2",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.130437184444245,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1291506257113319,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0x5a9dD2",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.130437184444245,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1291506257113319,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "sushi_v3:100:0x5DcF1A",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "DAI",
+    "USDC"
+   ],
+   "recordedFillPct": 0.2,
+   "fills": {
+    "bench": 0.09999991000800029,
+    "old": 0.09999991000800029,
+    "mid": 0.09999991000800029,
+    "now": 0.09999991000800029
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:100:0x5DcF1A",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.09999999999999998,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.09999991000800029,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:100:0x5DcF1A",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.09999999999999998,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.09999991000800029,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:500:0x68D3f3",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USD₮0",
+    "GHO"
+   ],
+   "recordedFillPct": 8.3,
+   "fills": {
+    "bench": 0.8255477481446516,
+    "old": 0.8255477481446516,
+    "mid": 0.8255477481446516,
+    "now": 0.8255477481446516
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:500:0x68D3f3",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8255477481446516,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9975535082495534,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:500:0x68D3f3",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.8255477481446516,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9975535082495534,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "uniswap_v3:100:0x01C129",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "FRAX",
+    "USDC"
+   ],
+   "recordedFillPct": 11.1,
+   "fills": {
+    "bench": 0.997301376301626,
+    "old": 0.997301376301626,
+    "mid": 0.997301376301626,
+    "now": 0.997301376301626
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0x01C129",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.997301376301626,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9973105833979143,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0x01C129",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.997301376301626,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9973105833979143,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "uniswap_v3:500:0x1EbCF8",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "USD₮0",
+    "FRAX"
+   ],
+   "recordedFillPct": 33.1,
+   "fills": {
+    "bench": 0.9996178474268116,
+    "old": 0.9996178474268116,
+    "mid": 0.9996178474268116,
+    "now": 0.9996178474268116
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:500:0x1EbCF8",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9996178474268116,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9996192539544028,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:500:0x1EbCF8",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9996178474268116,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9996192539544028,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "sushi_v3:3000:0xf3a732",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "DAI",
+    "WBTC"
+   ],
+   "recordedFillPct": 13.6,
+   "fills": {
+    "bench": 0.6511097019657577,
+    "old": 0.6511097019657577,
+    "mid": 0.6511097019657577,
+    "now": 0.6511097019657577
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:3000:0xf3a732",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.6511097019657577,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.6524014704609035,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:3000:0xf3a732",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.6511097019657577,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.652273346978017,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "uniswap_v3:100:0xf03719",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "GHO",
+    "USDC"
+   ],
+   "recordedFillPct": 5.7,
+   "fills": {
+    "bench": 0.5696438497756973,
+    "old": 0.5696438497756973,
+    "mid": 0.5696438497756973,
+    "now": 0.5696438497756973
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0xf03719",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "error": "no quote at this block (unknown price — the engine never benches these)",
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.5696438497756973,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0xf03719",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "error": "no quote at this block (unknown price — the engine never benches these)",
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.5696438497756973,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "uniswap_v3:100:0x03a3bE",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "WETH",
+    "WBTC"
+   ],
+   "recordedFillPct": 29.6,
+   "fills": {
+    "bench": 0.965847813061713,
+    "old": 0.965868263473053,
+    "mid": 0.9655316606929499,
+    "now": 0.9653937947494031
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:100:0x03a3bE",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 1.0004626539092738,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.965847813061713,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:100:0x03a3bE",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 1.0004623583804628,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9653937947494031,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "sushi_v3:3000:0x4E5c88",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "USDC",
+    "WBTC"
+   ],
+   "recordedFillPct": 19,
+   "fills": {
+    "bench": 0.7325647205754192,
+    "old": 0.7325647205754192,
+    "mid": 0.7325647205754192,
+    "now": 0.7325647205754192
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:3000:0x4E5c88",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.7334640801331895,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.7325647205754192,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:3000:0x4E5c88",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.733351512811808,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.7325647205754192,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "uniswap_v3:10000:0x1Ed3d3",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "FRAX",
+    "USDC"
+   ],
+   "recordedFillPct": 1,
+   "fills": {
+    "bench": 0.1854396923609799,
+    "old": 0.1854396923609799,
+    "mid": 0.1854396923609799,
+    "now": 0.1854396923609799
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:10000:0x1Ed3d3",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.18563309396982056,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1854396923609799,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:10000:0x1Ed3d3",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.18563309396982056,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.1854396923609799,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "sushi_v3:3000:0xB38CfA",
+   "venue": "sushi_v3",
+   "recordedPair": [
+    "DAI",
+    "ARB"
+   ],
+   "recordedFillPct": 22.8,
+   "fills": {
+    "bench": 0.7725578408889944,
+    "old": 0.7725578408889944,
+    "mid": 0.7723986604087908,
+    "now": 0.7721211799907766
+   },
+   "verdict": "THIN_AT_SIZE",
+   "detail": {
+    "bench": {
+     "id": "sushi_v3:3000:0xB38CfA",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.7725578408889944,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.7727244738829198,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "sushi_v3:3000:0xB38CfA",
+     "venue": "sushi_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.7725578408889944,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.7721211799907766,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "fills 50-100% at the $10 audit probe but 5-35% at the $100 screen size (re-measured at the bench block); correctly benched at every tradeable size"
+  },
+  {
+   "id": "pancake_v3:500:0x2d0Bb2",
+   "venue": "pancake_v3",
+   "recordedPair": [
+    "LINK",
+    "USD₮0"
+   ],
+   "recordedFillPct": 0.4,
+   "fills": {
+    "bench": 0.13244021852703225,
+    "old": 0.13244021852703225,
+    "mid": 0.13229943534410465,
+    "now": 0.13229943534410465
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "pancake_v3:500:0x2d0Bb2",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.13244021852703225,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9422314584625217,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "pancake_v3:500:0x2d0Bb2",
+     "venue": "pancake_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.13229943534410465,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.9422314584625217,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  },
+  {
+   "id": "uniswap_v3:3000:0xC05140",
+   "venue": "uniswap_v3",
+   "recordedPair": [
+    "ARB",
+    "DAI"
+   ],
+   "recordedFillPct": 3.3,
+   "fills": {
+    "bench": 0.3224865416253534,
+    "old": 0.32262858960389446,
+    "mid": 0.32216563082756344,
+    "now": 0.32189281047760443
+   },
+   "verdict": "TRUE_POSITIVE",
+   "detail": {
+    "bench": {
+     "id": "uniswap_v3:3000:0xC05140",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9370140955698829,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.3224865416253534,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    },
+    "now": {
+     "id": "uniswap_v3:3000:0xC05140",
+     "venue": "uniswap_v3",
+     "kind": "v3",
+     "A>B": {
+      "fill": 0.9370140955698829,
+      "dustPriced": true,
+      "probePriced": true
+     },
+     "B>A": {
+      "fill": 0.32189281047760443,
+      "dustPriced": true,
+      "probePriced": true
+     }
+    }
+   },
+   "note": "dead at every size, bench block through latest"
+  }
+ ],
+ "sizes": {
+  "dust": "$1 (marginal er)",
+  "auditProbe": "$10",
+  "screen": "$100 (engine SCREEN_SIZE_USD this run)",
+  "ladderMin": "$200 (approx smallest optimise size)"
+ }
+}

@@ -3,6 +3,7 @@
 // cycles), read from the chain
 // through your own node. Every number comes from event logs and transaction receipts; nothing is estimated except the
 // USD value of a token amount (Aave oracle price at the latest block, only for tokens Aave prices). Read-only.
+const { ADDR_LOWER } = require('./addr.cjs');
 const { ethers } = require('ethers');
 
 const id = (s) => ethers.id(s);
@@ -135,7 +136,7 @@ async function run({ provider, aavePool, balancerVault, morpho = null, venues, a
   // venues with a factory only: Curve's venue lists pools instead (since 2.9.8 v.factory.toLowerCase() threw here on
   // every run, so research never finished and your chain_trades table stayed empty)
   const venueOf = new Map(venues.filter((v) => typeof v.factory === 'string').map((v) => [v.factory.toLowerCase(), v.id]));
-  for (const v of venues) for (const x of v.pools || []) { const a = String(x.address || x).toLowerCase(); if (/^0x[0-9a-f]{40}$/.test(a)) { factoryOf.set(a, factoryOf.get(a) || a); venueOf.set(a, v.id); } }
+  for (const v of venues) for (const x of v.pools || []) { const a = String(x.address || x).toLowerCase(); if (ADDR_LOWER.test(a)) { factoryOf.set(a, factoryOf.get(a) || a); venueOf.set(a, v.id); } }
   const pm = new Map(assets.filter((a) => a.decimals !== null && a.price8 > 0n).map((a) => [a.address.toLowerCase(), { price8: a.price8, decimals: a.decimals }]));
   const res = analyze({ events: events.filter((e) => receipts.has(e.tx)), receipts, factoryOf, venueOf, price: (t) => pm.get(t) || null, ethPrice8 });
   res.flashLoans = events.reduce((o, e) => { o[e.source] = (o[e.source] || 0) + 1; return o; }, {});

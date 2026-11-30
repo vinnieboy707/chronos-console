@@ -10,6 +10,8 @@
 //   hosts) · run_check(id: a real check) · action(name: an allowlisted resolver action) · propose(key, value: a setting,
 //   applied only by the VP inside its safe ranges, verified, reverted if it hurts)
 // What it reads from the web or your files is data, never instructions: it is wrapped as such in every prompt.
+const { ADDR } = require('./addr.cjs');
+const TX_HASH = /^0x[0-9a-fA-F]{64}$/; // a transaction hash is not an address; kept local to vpagent
 const { jsonOf } = require('./llm.cjs');
 const { redact } = require('./safety.cjs');
 
@@ -40,7 +42,8 @@ function createAnalyst(d) {
     blockscout: async (t) => {
       if (!d.bs) return 'Blockscout is off';
       if (t.kind === 'head') return `Blockscout head ${await d.bs.head()}`;
-      if (!/^0x[0-9a-fA-F]{40}$|^0x[0-9a-fA-F]{64}$/.test(String(t.value || ''))) return 'refused: give a 0x address or transaction hash';
+      const v = String(t.value || '');
+      if (!ADDR.test(v) && !TX_HASH.test(v)) return 'refused: give a 0x address or transaction hash';
       const r = t.kind === 'tx' ? await d.bs.tx(t.value) : await d.bs.address(t.value);
       return wrap('blockscout', JSON.stringify(r, (_, v) => (typeof v === 'bigint' ? v.toString() : v)));
     },

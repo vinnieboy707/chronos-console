@@ -1,0 +1,142 @@
+{
+  "at": "2026-11-27T08:34:32.607Z",
+  "version": "2.9.19",
+  "sealedAt": "2026-11-27T08:34:25.833Z",
+  "sealedFiles": 151,
+  "deployed": {
+    "schema": true,
+    "functions": [
+      "alerts",
+      "decisions",
+      "ingest",
+      "insights",
+      "release",
+      "vault"
+    ]
+  },
+  "tables": [
+    "agent_events",
+    "approvals",
+    "balances_verified",
+    "devices",
+    "executions",
+    "heartbeats",
+    "mode_events",
+    "opportunities",
+    "payouts",
+    "releases",
+    "reports",
+    "revenue_entries",
+    "shadow_runs",
+    "route_stats",
+    "watchdog_state",
+    "email_log",
+    "chain_trades",
+    "pool_moves"
+  ],
+  "functions": [
+    "alerts",
+    "decisions",
+    "ingest",
+    "insights",
+    "release",
+    "vault"
+  ],
+  "cells": [
+    {
+      "id": "ALPHA",
+      "role": "ArbiBot scan/exec",
+      "maps_to": [
+        "lib/engine.cjs",
+        "lib/blockfeed.cjs",
+        "lib/fan.cjs",
+        "lib/chain.cjs"
+      ],
+      "tables": [
+        "opportunities",
+        "shadow_runs",
+        "executions",
+        "route_stats",
+        "chain_trades"
+      ],
+      "status": "mapped"
+    },
+    {
+      "id": "BETA",
+      "role": "Apex orchestrator",
+      "maps_to": [
+        "lib/agents.cjs",
+        "lib/autopilot.cjs",
+        "lib/watchdog.cjs",
+        "lib/remedy.cjs"
+      ],
+      "tables": [
+        "agent_events",
+        "approvals",
+        "reports"
+      ],
+      "status": "mapped"
+    },
+    {
+      "id": "GAMMA",
+      "role": "Portal/API + vault",
+      "maps_to": [
+        "server/functions/ingest/index.ts",
+        "server/functions/decisions/index.ts",
+        "server/functions/vault/index.ts"
+      ],
+      "tables": [
+        "agent_events",
+        "approvals",
+        "balances_verified",
+        "devices",
+        "executions",
+        "heartbeats",
+        "mode_events",
+        "opportunities",
+        "payouts",
+        "releases",
+        "reports",
+        "revenue_entries",
+        "shadow_runs",
+        "route_stats",
+        "watchdog_state",
+        "email_log",
+        "chain_trades",
+        "pool_moves"
+      ],
+      "functions": [
+        "alerts",
+        "decisions",
+        "ingest",
+        "insights",
+        "release",
+        "vault"
+      ],
+      "status": "mapped"
+    },
+    {
+      "id": "DELTA",
+      "role": "Compliance gate",
+      "maps_to": [
+        "tooling/lib/apex-compliance.mjs",
+        "lib/releasegate.cjs",
+        "lib/audit.cjs",
+        "registry_audit.cjs"
+      ],
+      "spec": "APEX I-X",
+      "status": "new in 1/5"
+    },
+    {
+      "id": "EPSILON",
+      "role": "Observability",
+      "maps_to": [
+        "tooling/lib/observability.mjs",
+        "lib/health.cjs",
+        "lib/history.cjs"
+      ],
+      "status": "new in 4/5"
+    }
+  ],
+  "mind_max_cells": "120 (default)"
+}

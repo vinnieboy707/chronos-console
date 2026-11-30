@@ -22,6 +22,8 @@ function problems(S) {
   if (S.policyFails) for (const f of S.policyFails) p.push({ id: 'policy:' + f.id, msg: `policy ${f.id} ${f.status}: ${f.detail}`, tab: 4 });
   if (S.historyRejected) p.push({ id: 'history', msg: `${S.historyRejected} history line(s) were not written by this console (ignored)`, tab: 5 });
   if (S.phase === 'running' && !S.paused && S.lastScanAt && Date.now() - S.lastScanAt > Math.max(60000, S.interval * 3000) && !S.scanning) p.push({ id: 'stale', msg: `no completed scan for ${Math.round((Date.now() - S.lastScanAt) / 1000)} s`, tab: 1 });
+  // feedback from the log reader: an error line written in the last day is a problem, not just text in a file
+  for (const x of S.logIssues || []) p.push({ id: 'log:' + x.id, msg: `log ${x.id}: ${String(x.line).slice(0, 160)}`, tab: 5 });
   if (S.phase === 'running') {
     const pr = require('./profit.cjs').evaluate(S);
     if (!pr.profiting && pr.current) p.push({ id: 'profit-stage:' + pr.current.n, msg: `NOT PROFITING · stage ${pr.current.n} of 7: ${pr.current.name} not met · next: ${pr.current.next}`, tab: 1, profit: true });
@@ -36,7 +38,7 @@ function logNew(dir, list, seen) {
   if (fresh.length || resolved.length) {
     try {
       fs.mkdirSync(dir, { recursive: true });
-      const f = path.join(dir, 'errors.log');
+      const f = require('./logs.cjs').logPath(dir, 'errors');
       try { if (fs.statSync(f).size > 1024 * 1024) fs.renameSync(f, f + '.1'); } catch (_) { /* new */ }
       const t = new Date().toISOString();
       fs.appendFileSync(f, [...fresh.map((x) => `${t} PROBLEM ${x.id} ${x.msg}`), ...resolved.map((id) => `${t} RESOLVED ${id}`)].join('\n') + '\n', { mode: 0o600 });

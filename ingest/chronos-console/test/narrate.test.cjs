@@ -9,6 +9,7 @@ const { EventEmitter } = require('events');
 const N = require('../lib/narrate.cjs');
 const V = require('../lib/voice.cjs');
 const NR = require('../tui/narrate.cjs');
+const { bounded } = require('./bounded.cjs'); // the narrator settles on a keypress: bound it so a stuck UI fails fast
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'nar-'));
 const scanS = (o = {}) => ({ mode: { mode: 'SHADOW' }, lastScanAt: o.at || 1, acting: 'primary', execInfo: { ready: false, why: 'executor key is locked' },
@@ -44,11 +45,11 @@ test('the narrator: reads what you have not heard, pause cuts off and re-reads t
   assert.deepStrictEqual(sp.said, ['one', 'two']); keys.press(' '); await tick(); // paused in the middle of "two"
   assert.strictEqual(N.readCursor(dir), 1, 'your place: after "one"'); keys.press(' '); await tick();
   assert.deepStrictEqual(sp.said, ['one', 'two', 'two'], 'resume re-reads the line that was cut off');
-  sp.finish(); await tick(); keys.press('q'); await p;
+  sp.finish(); await tick(); keys.press('q'); await bounded(p, 5000, 'the narrator to quit');
   assert.strictEqual(N.readCursor(dir), 2, 'quit keeps your place after "two"');
   const sp2 = fakeSpeech(); const k2 = fakeKeys();
   const p2 = NR.run({ dataDir: dir, backend: { name: 'test' }, speakImpl: sp2.speak, stdin: k2, out: () => {}, pollMs: 30 });
-  await tick(); assert.deepStrictEqual(sp2.said, ['three'], 'the next start picks up where you left off'); sp2.finish(); await tick(); k2.press('q'); await p2;
+  await tick(); assert.deepStrictEqual(sp2.said, ['three'], 'the next start picks up where you left off'); sp2.finish(); await tick(); k2.press('q'); await bounded(p2, 5000, 'the narrator to quit');
 });
 
 test('back after a long time: routine scans summed up in one sentence, alerts and money read in full', async () => {
@@ -58,7 +59,7 @@ test('back after a long time: routine scans summed up in one sentence, alerts an
   const sp = fakeSpeech(); const keys = fakeKeys();
   const p = NR.run({ dataDir: dir, backend: { name: 'test' }, speakImpl: sp.speak, stdin: keys, out: () => {}, pollMs: 30 });
   for (let i = 0; i < 4; i++) { await tick(); sp.finish(); }
-  await tick(); keys.press('q'); await p;
+  await tick(); keys.press('q'); await bounded(p, 5000, 'the narrator to quit');
   assert.match(sp.said[0], /While you were away: 32 updates, 30 of them routine scan reports\. 2 worth hearing in full follow\. The latest scan: Scan at block 29\./);
   assert.deepStrictEqual(sp.said.slice(1, 3), ['Switched to live mode.', 'A trade settled on chain.']);
   assert.strictEqual(N.readCursor(dir), 32);
@@ -71,4 +72,14 @@ test('the voice: your phone speech engine with your settings; Mac say; none foun
   assert.strictEqual(V.backend(() => undefined, () => false), null);
   const spawned = []; const fake = (bin, args) => { spawned.push([bin, args]); const e = new EventEmitter(); setImmediate(() => e.emit('exit', 0)); e.kill = () => {}; return e; };
   return V.speak(t, 'Scan at block 1.', fake).done.then((r) => { assert.strictEqual(r, 'done'); assert.deepStrictEqual(spawned[0][0], 'termux-tts-speak'); });
+});
+
+test('a speech engine that never exits is cut off: one hung line cannot wedge the narrator', async () => {
+  const child = new EventEmitter(); let killed = 0; child.kill = () => { killed++; };
+  const b = { bin: 'say', args: (x) => [x], name: 'fake' };
+  const t0 = Date.now();
+  const r = await V.speak(b, 'a long line', () => child, 50).done;
+  assert.strictEqual(r, 'failed');
+  assert.ok(killed >= 1, 'the hung child was killed');
+  assert.ok(Date.now() - t0 < 2000, 'bounded, not waiting for a child that never exits');
 });
