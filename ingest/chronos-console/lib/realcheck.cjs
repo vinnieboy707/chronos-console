@@ -283,13 +283,14 @@ const CHECKS = {
     },
   },
   'burst-nodes': {
-    title: 'burst mode: every node in it answers as Arbitrum One through the fast-fail client (no retry on a limit, short timeout); which nodes are kept out and why',
+    title: 'scan nodes (burst or fallback): every node in it answers as Arbitrum One through the fast-fail client (no retry on a limit, short timeout); which nodes are kept out and why',
     async run(x) {
       const FAN = require('./fan.cjs'); const PR = require('./providers.cjs');
-      if (String(x.get('CHRONOS_SCAN_MODE') || 'burst').toLowerCase() === 'paced') return { status: SKIP, detail: 'CHRONOS_SCAN_MODE=paced: burst mode is off' };
+      const mode = String(x.get('CHRONOS_SCAN_MODE') || 'burst').toLowerCase();
+      if (mode === 'paced') return { status: SKIP, detail: 'CHRONOS_SCAN_MODE=paced: burst and fallback are off' };
       const send = x.get('ARB_RPC_URL') || x.get('RPC_URL') || x.get('ARBITRUM_RPC_URL');
-      const m = FAN.members(PR.nodeEntries(x.get), x.get, send, String(x.get('CHRONOS_BURST_NODES') || 'free').toLowerCase());
-      if (!m.members.length) return { status: SKIP, detail: 'no node can join burst mode: ' + (m.out.map((o) => `${o.key}: ${o.why}`).join('; ') || 'no https nodes') };
+      const m = FAN.members(PR.nodeEntries(x.get), x.get, send, mode === 'fallback' ? 'fallback' : String(x.get('CHRONOS_BURST_NODES') || 'free').toLowerCase());
+      if (!m.members.length) return { status: SKIP, detail: 'no node can join the scan set: ' + (m.out.map((o) => `${o.key}: ${o.why}`).join('; ') || 'no https nodes') };
       const res = await Promise.all(m.members.map(async (e) => { const t0 = Date.now(); try { const id = BigInt(await FAN.fastProvider(e.url, { get: x.get }).send('eth_chainId', [])); return id === 42161n ? `${e.key} ✓ ${Date.now() - t0} ms` : `${e.key} ✗ chain ${id}`; } catch (err) { return `${e.key} ✗ ${redact(err.shortMessage || err.message).slice(0, 50)}`; } }));
       const bad = res.filter((r) => r.includes('✗'));
       return { status: bad.length === res.length ? FAIL : PASS, detail: `${res.join(' · ')}${m.out.length ? ' · kept out: ' + m.out.map((o) => o.key).join(', ') : ''}${bad.length && bad.length < res.length ? ' (a failing node only cools down; the others carry the scan)' : ''}` };
