@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.23**.
+Version **2.9.24**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -58,13 +58,14 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**383 tests in 74 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**389 tests in 75 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
 | `test/wiring.test.cjs` | 6 | No component without an input or an output: every module is used by something and provides something; every |
 | `test/engine.test.cjs` | 15 | Engine math and decisions: flash premium, sizing, guardrails, run parameters, and the synthetic-pool scan pipeline. |
 | `test/frontier.test.cjs` | 6 | The frontier report must never quietly drop a pool, never call an unpriceable token priced, and never rank a thin |
+| `test/costbreak.test.cjs` | 6 |  |
 | `test/gatecache.test.cjs` | 3 | The gate cache may only ever skip work on bytes it has already proved. These tests pin the three ways that could go |
 | `test/autoseal.test.cjs` | 4 | The staggered publisher must never commit an untracked file, never commit on a red gate, never run twice at once, |
 | `test/chain.test.cjs` | 5 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against mock contracts on a local chain, |

@@ -26,7 +26,10 @@ const fmt = (n, d = 2) => (n === null || n === undefined ? 'n/a' : Number(n).toF
 
   const deps = await snapshot(cfg, st);
   const res = await runScan(cfg, deps);
-  console.log(`\nBLOCK ${res.blockNumber} | gas ${res.gasGwei.toFixed(4)} gwei (ceiling ${cfg.GAS_CEILING_GWEI}) | Aave premium ${res.premiumBps} bps | ${res.status}`);
+  // the loan fee that will actually be charged (a fee-free lender is chosen first), never the Aave fallback alone
+  const loanFees = res.indicators && res.indicators.breakEven && res.indicators.breakEven.flashFeeBps ? res.indicators.breakEven.flashFeeBps : {};
+  const loanLine = Object.entries(loanFees).map(([k, v]) => `${k} ${v} bps`).join(' · ') || `${res.premiumBps} bps`;
+  console.log(`\nBLOCK ${res.blockNumber} | gas ${res.gasGwei.toFixed(4)} gwei (ceiling ${cfg.GAS_CEILING_GWEI}) | loan fee available: ${loanLine} | ${res.status}`);
   console.log(`assumed gas per run: ${cfg.GAS_UNITS_ASSUMED} units = $${res.gasCostUsdAssumed.toFixed(4)}   (an assumption: calibrate it)`);
   // "screened" is what survived the screen, not what was quoted: every enumerated route gets real quotes, and a
   // route losing most of its size at the screen size is benched as a drained pool. Say both, so 0 survivors next to
@@ -37,6 +40,18 @@ const fmt = (n, d = 2) => (n === null || n === undefined ? 'n/a' : Number(n).toF
     const route = `${c.borrowSymbol}->${c.otherSymbol} ${c.buyOn.split(':').slice(0, 2).join(':')} -> ${c.sellOn.split(':').slice(0, 2).join(':')}`;
     console.log(String(i + 1).padStart(3) + '   ' + route.padEnd(44).slice(0, 44) + fmt(c.amountUsd, 0).padStart(9) + fmt(c.grossUsd).padStart(10) + fmt(c.premiumUsd).padStart(9) + fmt(c.gasUsdAssumed, 3).padStart(8) + fmt(c.netUsd).padStart(10) + `  ${c.impact1}/${c.impact2}`.padEnd(9) + (c.approved ? ' APPROVED' : ' rejected: ' + c.reasons[0]));
   });
+  // where the cost is: fees and impact are the barrier, the loan fee is usually zero. Shown per route in bps of size,
+  // with the gap the pools offered (raw) and how far that is from covering the costs.
+  const costRows = res.candidates.slice(0, 5).filter((c) => c.costs);
+  if (costRows.length) {
+    console.log('\nWHERE THE COST IS (bps of the size, not dollars):');
+    for (const c of costRows) {
+      const k = c.costs;
+      console.log(`  ${(c.borrowSymbol + '→' + c.otherSymbol).padEnd(18)} $${fmt(c.amountUsd, 0).padStart(6)}: fee ${fmt(k.feeBps, 1)} · impact ${fmt(k.impactBps, 1)} · loan ${fmt(k.loanBps, 1)} · gas ${fmt(k.gasBps, 2)} = ${fmt(k.totalBps, 2)} needed · raw edge ${fmt(k.rawBps, 2)} → ${k.verdict}`);
+    }
+    const cm = res.indicators.costModel;
+    if (cm) console.log(`\n  ${cm.routes} optimised routes on average: fee ${cm.avgFeeBps} · impact ${cm.avgImpactBps} · loan ${cm.avgLoanBps} · gas ${cm.avgGasBps} bps → ${cm.avgTotalBps} bps needed, short by ${cm.avgShortBps} bps; largest cost ${cm.mustFall.map((x) => x.cost + ' on ' + x.n).join(', ')}`);
+  }
   console.log(`\napproved: ${res.approved}. These are quotes at one block, not trades. Nothing was sent.`);
   const DATA = require('./lib/live.cjs').DATA;
   fs.mkdirSync(DATA, { recursive: true });
