@@ -24,6 +24,16 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.35 — 2026-11-30
+An audit of the V2 leg found the contract computes a pair's output itself from the factory fee (`ChronosFlashArbV2.sol`
+line 368: `inWithFee = amountIn * (10_000 - feeBps)`, then `pair.swap(0, amountOut, …)`), so a factory fee set **above**
+the pair's real fee asks for less output than the pair owes and leaves the difference in the pool — a silent donation,
+not a refusal. A fee below the real one asks for more than the pair pays and reverts (gas only). Two consequences are
+encoded now: the unblock notes say what the code does instead of the opposite, and Camelot legs go through Camelot's
+router (which uses the pair's own maths) rather than pool-direct with a guessed constant fee. Also: the stop grace
+ timer is cleared on a clean shutdown so it cannot exit a restarting process, and the headless plan now lists every step
+it only named instead of reporting it as done.
+
 ## 2.9.34 — 2026-11-30
 The headless plan is now pinned by tests: injected deps prove that with `plan: true` the only command that runs is the
 read-only `verify-real`, every step that would ask or send appears as `would run: chronos …`, and the leftover list

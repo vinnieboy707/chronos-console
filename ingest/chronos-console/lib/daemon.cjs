@@ -135,11 +135,13 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   // loop checks `stop` every 250 ms, so it leaves on its own; anything still waiting on the chain is unblocked by
   // destroying its provider; and if a wait does not return at all the process exits after the grace time anyway.
   const stopGraceMs = () => Math.max(500, Number(envGet('CHRONOS_STOP_GRACE_MS') || 5000));
+  let stopTimer = null;
+  const clearStopTimer = () => { if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; } };
   const onStop = () => {
     if (stop) return;
     stop = true;
     const STOP_GRACE_MS = stopGraceMs();
-    setTimeout(() => {
+    stopTimer = setTimeout(() => {
       try { log(`stopped (forced: a wait did not return within ${STOP_GRACE_MS} ms; nothing was left running)`); } catch (_) { /* exiting */ }
       process.exit(0);
     }, STOP_GRACE_MS).unref();
@@ -860,6 +862,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     if (scans >= maxScans) break;
     await sleep(250);
   }
+  clearStopTimer(); // a graceful stop must not leave a timer that exits the process (or a restart) later
   if (feed) feed.stop();
   if (seq) seq.stop();
   if (agents.wantRestart) { await sync.flush(Date.now() + 1e9); S.phase = 'restarting'; publish(); return finish(EXIT_RESTART); }
