@@ -24,6 +24,20 @@ feature list. A version number is used only once its milestone is real.
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
 
+## 2.9.22 — 2026-11-30
+A release can be built here and proven before it is sent. `chronos build` packs the sealed console into
+`chronos-console-<version>.tgz`, refuses when any code differs from its seal, carries `POLICIES.md` inside the archive
+(the 48-law test reads it two folders up, so an archive built without it failed that test while the repo passed), and
+extracts the result to run the same `verify --install` a device runs before installing. Nothing installed, generated or
+private travels: no `node_modules`, no `data`, no dotenv values — the `*.example` template is packed because the
+settings test reads it.
+
+The example env is tracked in git now: `.env.*` used to swallow `.env.scanner.example`, so a fresh clone failed the
+settings check for a file that had never been in history. The ignore rule exempts `*.example` templates.
+
+The library seal is taken over the package list recorded at seal time, so installing the dev tools the suite needs
+(`npm ci`) no longer makes `chronos verify` report a difference for packages added afterwards.
+
 ## 2.9.21 — 2026-11-27
 The shadow preflight now checks the two owner settings a pair/pool-direct route depends on: a Camelot-style V2 pair
 factory must store the scanner's measured fee (the measured value or measured + 1, the rounding `deploy` uses), and a

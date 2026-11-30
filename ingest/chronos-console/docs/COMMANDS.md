@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.21**.
+Version **2.9.22**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -40,6 +40,7 @@ first and wait for you to type YES.
 | `chronos liquidations [days] [--arbitrum|--base]` | read-only: every Aave liquidation on Arbitrum and Base, what winners kept, the auction's share, build or not (Etherscan key) |
 | `chronos narrate` | the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start |
 | `chronos update` | get the newest private release for this device, install it, deploy, open the dashboard |
+| `chronos build` | pack the release archive from the sealed code (+ POLICIES.md) and prove it installs |
 | `chronos publish [F]` | publish a release (newest chronos-console*.tgz in Downloads) to your approved devices |
 | `chronos device` | this device's approval status and pairing code |
 | `chronos scan` | one scan, printed as text (sends nothing) |

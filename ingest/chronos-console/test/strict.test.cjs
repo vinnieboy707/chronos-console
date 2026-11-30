@@ -148,7 +148,10 @@ test('the power laws are ingested whole: 48 numbered laws, each bound to a rule 
   const laws = fs.readFileSync(path.join(root, 'docs', 'reference', 'POWER-48.md'), 'utf8');
   const nums = [...laws.matchAll(/^\|\s*(\d{1,2})\s*\|/gm)].map((m) => Number(m[1]));
   assert.deepStrictEqual(nums, Array.from({ length: 48 }, (_, i) => i + 1), 'POWER-48 must carry laws 1..48, once each, in order');
-  const pol = fs.readFileSync(path.join(root, '..', '..', 'POLICIES.md'), 'utf8');
+  // the repo keeps POLICIES.md at the top, and a built release carries a copy beside the console folder's contents
+  const polPath = [path.join(root, '..', '..', 'POLICIES.md'), path.join(root, 'POLICIES.md')].find((p) => fs.existsSync(p));
+  assert.ok(polPath, 'POLICIES.md is where the laws are bound (repo root, or shipped in the release)');
+  const pol = fs.readFileSync(polPath, 'utf8');
   const at = pol.indexOf('## 12. The 48 laws');
   assert.ok(at > 0, 'POLICIES.md has the §12 binding table');
   const bound = [...pol.slice(at).matchAll(/^\|\s*(\d{1,2})\s*\|/gm)].map((m) => Number(m[1]));
