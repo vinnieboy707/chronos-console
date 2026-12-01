@@ -5,11 +5,12 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.67**.
+Version **2.9.68**.
 <!-- /GENERATED:version -->
 
-Every change ships through this checklist. The gate enforces steps 2, 4 and 6, `chronos build` enforces step 5, and the
-gate's `default-branch` check enforces step 9, so none of them can be skipped silently.
+Every change ships through this checklist. The gate enforces steps 2, 4 and 6, `chronos build` enforces step 5,
+`chronos publish` enforces step 7, and the gate's `default-branch` check enforces step 9, so none of them can be skipped
+silently.
 
 1. **Change the code**, with a one-line header comment on every new file saying what it is for.
 2. **Add tests** that fail on the old behaviour. Add a planted bug to `test/mutate.cjs` for every new guardrail.
@@ -38,9 +39,14 @@ gate's `default-branch` check enforces step 9, so none of them can be skipped si
    untouched. It refuses an archive that carries a `.env`, `data/`, `node_modules/` or a log, and one whose file name
    disagrees with the version inside; a release that does not install on its own is never upgraded into. With no
    arguments it takes the newest two `chronos-console-*.tgz` beside the release. The one-command path (`go.sh`) still
-   needs a real device to enroll and be approved, so that stays a device check.
+   needs a real device to enroll and be approved, so that stays a device check. A run that passes signs the archive
+   off: its sha256 goes into this machine's record (`~/.chronos/rehearsals.json`), and nothing else does. So step 7
+   cannot be skipped, only repeated — and an archive rebuilt after its rehearsal has different bytes, which no
+   rehearsal has approved.
 8. **Publish:** put the archive in Downloads on a device allowed to publish and run the one-command installer, or run
-   `chronos publish`. Approved devices are offered the update.
+   `chronos publish`. It checks the archive against the rehearsal sign-off first and refuses one no rehearsal has
+   approved, naming both sha256 values when the version was rehearsed but the bytes were rebuilt. Approved devices are
+   offered the update.
 9. **Default branch:** publish the released tree to `main` and tag it, so the default branch can never sit at an older
    version: `git push upstream <release-commit>:main`, then `git tag v<version> && git push upstream v<version>`. The
    gate's `default-branch` check reads this repository's record of `main` and fails when it is more than the release in

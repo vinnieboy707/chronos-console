@@ -1,3 +1,12 @@
+## 2.9.68 — 2026-12-01T14:47Z
+Step 7 of the release checklist was optional in practice: `chronos rehearse` existed, but nothing stopped a release
+being published without it. A green rehearse now **signs the archive off** — its sha256 goes into
+`~/.chronos/rehearsals.json` on the machine that ran it — and `chronos publish` refuses any archive whose bytes are not
+in that record. The record is keyed by sha256, never by version or file name: the same version packed again is a
+different archive that no rehearsal has approved, and the refusal names both digests and prints the command that fixes
+it. A rehearsal that fails signs nothing off, and one that cannot write its sign-off reports itself red instead of
+passing quietly. 2 new tests, 3 planted bugs.
+
 ## 2.9.67 — 2026-12-01T13:20Z
 Release checklist step 7 — “simulate: fresh install, upgrade and the one-command path against a local chain” — was the
 part we never ran, because a chain was the price. `chronos rehearse` does the device's side on the archives

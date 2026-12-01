@@ -8,7 +8,9 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const http = require('http');
+const crypto = require('crypto');
+const { spawn, spawnSync } = require('child_process');
 const R = require('../lib/rehearse.cjs');
 
 // a stand-in console: enough of verify/doctor/release-check/version to run the harness's own steps, nothing else
@@ -169,15 +171,85 @@ test('the whole rehearsal keeps the tree when a step fails and removes it when e
   const dir = tmp();
   try {
     const good = [fake(dir, '2.9.9'), fake(dir, '2.9.10')];
-    const ok = R.run({ files: good.map((x) => x.file) });
+    const ok = R.run({ files: good.map((x) => x.file), ledger: path.join(dir, 'rehearsals.json') });
     assert.strictEqual(ok.ok, true, ok.results.filter((r) => !r.ok).map((r) => r.id + ': ' + r.detail).join('; '));
     assert.strictEqual(ok.work, null, 'a green rehearsal leaves nothing behind');
     assert.ok(ok.results.some((r) => r.id === 'upgrade: release-check'), 'the upgraded copy was gated again');
     const broken = fake(dir, '2.9.11', { install: '#!/bin/sh\necho "✗ archive matches its seal" >&2\nexit 1\n' });
-    const bad = R.run({ files: [broken.file, good[1].file] });
+    const bad = R.run({ files: [broken.file, good[1].file], ledger: path.join(dir, 'rehearsals.json') });
     assert.strictEqual(bad.ok, false);
     assert.ok(bad.work && fs.existsSync(bad.work), 'the failed tree is kept for inspection: ' + bad.work);
     assert.ok(bad.results.some((r) => r.id === 'upgrade' && /not run/.test(r.detail)), 'no upgrade over a release that did not install');
     fs.rmSync(bad.work, { recursive: true, force: true });
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a green rehearsal signs off the archive by sha256, and only those exact bytes count as approved', () => {
+  const dir = tmp();
+  const ledger = path.join(dir, '.chronos', 'rehearsals.json');
+  try {
+    const from = fake(dir, '2.9.9'), to = fake(dir, '2.9.10');
+    const ran = R.run({ files: [from.file, to.file], ledger });
+    assert.strictEqual(ran.ok, true, ran.results.filter((r) => !r.ok).map((r) => r.id + ': ' + r.detail).join('; '));
+    const digest = crypto.createHash('sha256').update(fs.readFileSync(to.file)).digest('hex');
+    assert.strictEqual(ran.signed.version, '2.9.10');
+    assert.strictEqual(ran.signed.sha256, digest, 'the sign-off is the archive\'s own sha256, not its name');
+    assert.strictEqual(fs.statSync(ledger).mode & 0o777, 0o600, 'the record is readable by its owner only');
+    const yes = R.approval(to.file, { ledger });
+    assert.strictEqual(yes.ok, true);
+    assert.strictEqual(yes.entry.version, '2.9.10');
+    // the same version packed again is a different archive, and it was never rehearsed
+    fs.mkdirSync(path.join(dir, 'rebuilt'), { recursive: true });
+    const rebuilt = fake(path.join(dir, 'rebuilt'), '2.9.10', { extra: [['lib/extra.cjs', '// rebuilt after the rehearsal\n']] });
+    const no = R.approval(rebuilt.file, { ledger });
+    assert.strictEqual(no.ok, false, 'a rebuilt archive must not ride on the rehearsal of the one before it');
+    assert.match(no.detail, /not the v2\.9\.10 a rehearsal signed off on/);
+    assert.ok(no.detail.includes(no.sha256) && no.detail.includes(digest), 'both sha256 values are named');
+    assert.match(no.fix, /chronos rehearse chronos-console-2\.9\.10\.tgz/);
+    // an archive no rehearsal has seen at all
+    assert.match(R.approval(fake(dir, '2.9.11').file, { ledger }).detail, /no rehearsal has approved this archive \(v2\.9\.11, sha256 /);
+    // a record that cannot be read approves nothing
+    write(ledger, 'not json');
+    assert.match(R.approval(to.file, { ledger }).detail, /not valid JSON/);
+    // and a red rehearsal signs nothing off: step 7 is a verdict, not a run
+    const redLedger = path.join(dir, 'red.json');
+    const red = withEnv('FAKE_GATE', '1', () => R.run({ files: [from.file, fake(dir, '2.9.12').file], ledger: redLedger }));
+    assert.strictEqual(red.ok, false);
+    assert.strictEqual(red.signed, null);
+    assert.strictEqual(fs.existsSync(redLedger), false, 'a rehearsal that did not pass approves nothing');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('chronos publish refuses an archive no rehearsal approved, and sends the one it signed off on', async () => {
+  const dir = tmp();
+  const home = path.join(dir, 'home');
+  const ledger = path.join(home, '.chronos', 'rehearsals.json');
+  const bin = path.join(__dirname, '..', 'bin', 'chronos.cjs');
+  // a device's HOME, its own device key, and a release service that refuses every connection until one is listening
+  const env = { ...process.env, HOME: home, CHRONOS_DEVICE_KEY: path.join(home, '.chronos', 'device.key'), CHRONOS_RELEASE_BASE: 'http://127.0.0.1:9/release' };
+  try {
+    const tgz = fake(dir, '2.9.10', { extra: [['go.sh', '#!/bin/sh\n'], ['lib/device.cjs', '// travels with the release\n']] });
+    const refused = spawnSync(process.execPath, [bin, 'publish', tgz.file], { encoding: 'utf8', env, timeout: 60000 });
+    assert.strictEqual(refused.status, 1, refused.stdout + refused.stderr);
+    assert.match(refused.stdout, /no rehearsal has approved this archive/);
+    assert.match(refused.stdout, /chronos rehearse chronos-console-2\.9\.10\.tgz/);
+    assert.match(refused.stdout, /nothing was published/);
+    // the bytes a rehearsal signed off on go through
+    R.signOff({ file: tgz.file, version: '2.9.10', ledger });
+    const server = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, version: '2.9.10' })); });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    try {
+      // spawned, not spawnSync: the release service answers from this process, and a blocked event loop would hang it
+      const sent = await new Promise((resolve) => {
+        const child = spawn(process.execPath, [bin, 'publish', tgz.file], { env: { ...env, CHRONOS_RELEASE_BASE: `http://127.0.0.1:${server.address().port}/release` } });
+        let out = '';
+        child.stdout.on('data', (d) => { out += d; }); child.stderr.on('data', (d) => { out += d; });
+        const timer = setTimeout(() => child.kill('SIGKILL'), 30000);
+        child.on('close', (code) => { clearTimeout(timer); resolve({ status: code, out }); });
+      });
+      assert.strictEqual(sent.status, 0, sent.out);
+      assert.match(sent.out, /published v2\.9\.10/);
+      assert.match(sent.out, /rehearsed: sha256 /);
+    } finally { await new Promise((r) => server.close(r)); }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

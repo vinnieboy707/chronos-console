@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.67**.
+Version **2.9.68**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -44,7 +44,7 @@ first and wait for you to type YES.
 | `chronos update` | get the newest private release for this device, install it, deploy, open the dashboard |
 | `chronos build` | pack the release archive from the sealed code (+ POLICIES.md) and prove it installs |
 | `chronos rehearse [A [B]]` | install and upgrade the shipped archives the way a device does: unpack, install.sh, doctor, verify; this release passes the whole gate on a fresh install and again after the upgrade, which must keep .env and data/ (no chain, no phone) |
-| `chronos publish [F]` | publish a release (newest chronos-console*.tgz in Downloads) to your approved devices |
+| `chronos publish [F]` | publish a release (newest chronos-console*.tgz in Downloads) to your approved devices; refuses an archive chronos rehearse has not signed off on |
 | `chronos device` | this device's approval status and pairing code |
 | `chronos scan` | one scan, printed as text (sends nothing) |
 | `chronos cadence` | the real gap between scans and, for a long one, the waits and errors logged between them (read-only; alias: gaps) |

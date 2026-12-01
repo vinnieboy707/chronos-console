@@ -9,9 +9,14 @@
 // suite, run inside its own archive, failed a test that only holds in the release tree — that is how this was found).
 // Release checklist step 7 used to say "fresh install, upgrade and the one-command path against a local chain": the
 // chain was the reason it was never run. None of this needs one, and none of it needs a phone.
+// A run that passes is also the only thing that makes an archive publishable: it records the archive's sha256 in this
+// machine's ledger, and `chronos publish` refuses an archive whose bytes are not in it. Step 7 cannot be skipped, only
+// repeated — and because the record is by sha256, an archive rebuilt after its rehearsal is a different archive that
+// needs its own.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
@@ -24,6 +29,9 @@ const NEVER = /(^|\/)\.env$|(^|\/)data\/|(^|\/)node_modules\/|\.log$/;
 const TOOLS = ['ganache', 'solc', 'playwright', 'playwright-core'];
 const ENV_KEPT = '# what the settings were before the upgrade\nCHRONOS_REHEARSE_KEPT=yes\n';
 const DATA_KEPT = '{"kept":"through an upgrade"}\n';
+// Where a green rehearsal signs: this machine's record, never the release tree's (a release cannot ship its own approval).
+const LEDGER = () => path.join(os.homedir(), '.chronos', 'rehearsals.json');
+const KEEP_SIGNOFFS = 50; // plenty for a year of releases, and the file stays small
 
 /** 2.9.9 < 2.9.10: a version is three numbers, never a string */
 const compare = (a, b) => {
@@ -32,6 +40,7 @@ const compare = (a, b) => {
   return 0;
 };
 const readText = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (_) { return null; } };
+const sha256 = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const tail = (s, n = 3) => String(s || '').trim().split('\n').filter(Boolean).slice(-n).join(' · ').slice(0, 300);
 
 function exec(cmd, args, opts = {}) {
@@ -73,6 +82,48 @@ function pick({ files = [], dirs = [] } = {}) {
   const all = [...new Map(dirs.flatMap((d) => archives(d)).map((a) => [a.version, a])).values()].sort((a, b) => compare(a.version, b.version));
   if (!all.length) return { error: 'no chronos-console-<version>.tgz found: chronos build makes one' };
   return all.length > 1 ? { newest: all[all.length - 1], previous: all[all.length - 2] } : { newest: all[0], previous: null };
+}
+
+/** the sign-offs this machine holds: { approved: [{ version, sha256, … }], file, error } */
+function readLedger(file = LEDGER()) {
+  const raw = readText(file);
+  if (raw === null) return { approved: [], file };
+  try {
+    const j = JSON.parse(raw);
+    if (!j || !Array.isArray(j.approved)) return { approved: [], file, error: `${file} carries no approved list` };
+    return { approved: j.approved.filter((a) => a && typeof a.sha256 === 'string'), file };
+  } catch (_) { return { approved: [], file, error: `${file} is not valid JSON` }; }
+}
+
+/** Record the archive a green rehearsal signed off on. Keyed by sha256, so the same version rebuilt is not approved. */
+function signOff({ file, version = (ARCHIVE.exec(path.basename(file)) || [])[1] || null, previous = null, results = [], ledger = LEDGER(), at = new Date() }) {
+  const digest = sha256(file);
+  const { approved, error } = readLedger(ledger);
+  if (error) throw new Error(error);
+  const entry = { version, sha256: digest, size: fs.statSync(file).size, archive: path.basename(file), previous, checks: results.filter((r) => r.ok).length, at: at.toISOString() };
+  const kept = [entry, ...approved.filter((a) => a.sha256 !== digest)].slice(0, KEEP_SIGNOFFS);
+  fs.mkdirSync(path.dirname(ledger), { recursive: true, mode: 0o700 });
+  const tmp = `${ledger}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ note: 'the archive sha256 values a chronos rehearse signed off on; chronos publish refuses any archive that is not in this list', approved: kept }, null, 2) + '\n', { mode: 0o600 });
+  fs.renameSync(tmp, ledger);
+  return { ...entry, ledger };
+}
+
+/** Is this exact archive one a rehearsal signed off on? The answer is by sha256, never by version or file name. */
+function approval(file, opts = {}) {
+  const ledger = opts.ledger || LEDGER();
+  if (!file) return { ok: false, ledger, detail: 'no archive named', fix: 'chronos publish chronos-console-<version>.tgz' };
+  if (!fs.existsSync(file)) return { ok: false, ledger, detail: `${file} does not exist` };
+  let digest; try { digest = sha256(file); } catch (e) { return { ok: false, ledger, detail: `${file} cannot be read: ${e.message}` }; }
+  const { approved, error } = readLedger(ledger);
+  if (error) return { ok: false, ledger, sha256: digest, detail: error, fix: `delete ${ledger} and run chronos rehearse again: an unreadable record approves nothing` };
+  const name = (ARCHIVE.exec(path.basename(file)) || [])[1] || null;
+  const entry = approved.find((a) => a.sha256 === digest);
+  if (entry) return { ok: true, ledger, sha256: digest, entry, detail: `v${entry.version} was rehearsed and signed off on ${entry.at}` };
+  const how = `run chronos rehearse ${path.basename(file)} chronos-console-<the release before it>.tgz first: release checklist step 7 is what makes an archive publishable`;
+  const stale = name ? approved.filter((a) => a.version === name) : [];
+  if (stale.length) return { ok: false, ledger, sha256: digest, detail: `this is not the v${name} a rehearsal signed off on: the rehearsal approved sha256 ${stale[0].sha256}, this file is ${digest}`, fix: `${how} — an archive rebuilt after its rehearsal has not been rehearsed` };
+  return { ok: false, ledger, sha256: digest, detail: `no rehearsal has approved this archive (${name ? 'v' + name + ', ' : ''}sha256 ${digest})`, fix: how };
 }
 
 function listing(file) {
@@ -246,6 +297,7 @@ function run(opts = {}) {
   const home = path.join(work, 'home');
   fs.mkdirSync(home, { recursive: true });
   const results = [];
+  let signed = null;
   const collect = (prefix, r) => { for (const s of r.steps) results.push({ ...s, id: prefix + s.id }); };
   let ok = true;
   try {
@@ -273,11 +325,22 @@ function run(opts = {}) {
       results.push({ id: 'upgrade', ok: true, detail: 'not checked: no earlier archive beside it, so there is nothing to upgrade from' });
       log('  · upgrade: not checked (no earlier archive beside it; the first release has nothing to upgrade from)');
     }
+    // the sign-off: a green run is the approval `chronos publish` looks for, so a run that cannot record it is not green
+    if (ok) {
+      try {
+        signed = signOff({ file: picked.newest.file, version: picked.newest.version, previous: picked.previous ? picked.previous.version : null, results, ledger: opts.ledger || LEDGER() });
+        log(`\n✓ signed off: v${signed.version} sha256 ${signed.sha256} recorded in ${signed.ledger}\n  chronos publish will refuse any other archive`);
+      } catch (e) {
+        ok = false;
+        signed = { error: e.message };
+        log(`\n✗ could not record the sign-off: ${e.message}`);
+      }
+    }
   } finally {
     if (ok) fs.rmSync(work, { recursive: true, force: true });
     else log(`\n  the install tree is kept for inspection: ${work}`);
   }
-  return { ok, results, work: ok ? null : work };
+  return { ok, results, work: ok ? null : work, signed };
 }
 
-module.exports = { run, pick, archives, compare, contents, extract, versionOf, libraries, verify, doctor, gate, installer, tools, installFresh, simulateUpgrade, deviceEnv, ARCHIVE, NEVER, TOOLS };
+module.exports = { run, pick, archives, compare, contents, extract, versionOf, libraries, verify, doctor, gate, installer, tools, installFresh, simulateUpgrade, deviceEnv, signOff, approval, readLedger, sha256, LEDGER, ARCHIVE, NEVER, TOOLS };
