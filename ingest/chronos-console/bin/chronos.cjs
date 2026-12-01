@@ -43,7 +43,17 @@ const HELP = `
   chronos publish [F]   publish a release (newest chronos-console*.tgz in Downloads) to your approved devices
   chronos device        this device's approval status and pairing code
   chronos scan          one scan, printed as text (sends nothing)
-  chronos cadence       the real gap between scans, read from the engine log (read-only; alias: gaps)
+  chronos cadence       the real gap between scans and, for a long one, the waits and errors logged between them (read-only; alias: gaps)
+  chronos genie         the whole brain in one read-only briefing: six sections, the next real commands (--open opens the portal)
+  chronos genie ask|chat  talk to him: ask "…" once, or chat; he remembers the thread and answers from engine facts
+  chronos genie hive    the honeycomb: fifteen cells read from the console's own state, unmeasured counted apart from failing, one ask for you
+  chronos genie money   the money policy, every profitability model, and what is untapped right now
+  chronos genie memory  what he remembers (push: sync to genie_threads/genie_messages · --new: a new thread)
+  chronos genie recall  photographic memory: every record this device holds, verbatim with its file and sha256, plus the public indexes it can reach; says what it does not hold (--offline skips them)
+  chronos genie voice   the speaker: --sex female|male|neutral --accent en-GB (saved in .env, used by narrate)
+  chronos genie learn   index your own files into the archive (secrets skipped, every text scrubbed)
+  chronos genie email   the letter: an enterprise-formatted email through your project and Resend (--dry prints it)
+  chronos genie cells   the roster: every cell and agent, its purpose, capabilities and its own idle/active/dormant state; Genie alone delegates (assign|submit|accept|reject|wake|learn on any cell or agent, --prepare locks the idle state, --json)
   chronos frontier      read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing)
   chronos autoseal      staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit)
   chronos handoff [F]   file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret)
@@ -85,10 +95,15 @@ try {
     case 'setup': { const ctx = await require('../tui/setup.cjs').runSetup(); if (ctx.summary.length) { console.log('◆ Came online during this setup:'); for (const n of ctx.summary) console.log('  ✓ ' + n); } console.log('Next: chronos'); process.exit(0); }
     case 'scan': return run('scan.cjs', rest);
     case 'cadence': case 'gaps': {
-      // read-only: the timestamps the engine itself wrote, one per successful scan. No arithmetic about plans.
+      // read-only: the timestamps the engine itself wrote, one per successful scan, and the log lines between a long gap
+      // that say why it was long (plan pace, a rate limit, a scan error, a restart). Nothing here sends or estimates.
       const live = require('../lib/live.cjs'); const C = require('../lib/cadence.cjs'); const os = require('os');
-      const r = C.read(live.DATA); const s = r.stats; const rel = String(r.file).replace(os.homedir(), '~');
+      const i = rest.indexOf('--min');
+      const minMs = i >= 0 ? Math.max(0, Number(rest[i + 1]) || 0) * 1000 : undefined;
+      const r = C.read(live.DATA, { minMs }); const s = r.stats; const rel = String(r.file).replace(os.homedir(), '~');
       const sec = (ms) => (ms >= 10000 ? Math.round(ms / 1000) : (ms / 1000).toFixed(1));
+      const when = (ms) => new Date(ms).toISOString().slice(0, 19) + 'Z';
+      const label = (k) => C.LABEL[k].padEnd(11);
       console.log('\n◆ chronos cadence — the real gap between scans (read-only)\n');
       if (!s.n) {
         console.log(`  no scan lines in ${rel} yet.`);
@@ -99,7 +114,217 @@ try {
       console.log(`  scans logged: ${r.at.length} · gaps measured: ${s.n}`);
       console.log(`  median gap ${sec(s.medianMs)} s · mean ${sec(s.meanMs)} s · min ${sec(s.minMs)} s · max ${sec(s.maxMs)} s · ~${s.perHour} scans/hour`);
       console.log(`  last ${Math.min(12, r.gaps.length)} gaps: ${r.gaps.slice(-12).map((x) => sec(x) + ' s').join(' · ')}`);
+      const G = r.long;
+      console.log(`\n  long gaps (over ${sec(G.minMs)} s: 3 × the median, never under 60 s; --min SECONDS moves it): ${G.long.length}`);
+      for (const g of G.long.slice(-5)) {
+        const why = C.KINDS.filter((k) => g.kinds[k]).map((k) => `${C.LABEL[k]} ×${g.kinds[k]}`);
+        console.log(`    ${sec(g.ms)} s · ${when(g.from)} → ${g.open ? `now (${when(g.to)})` : when(g.to)} · ${why.length ? why.join(' · ') : 'nothing logged in between'}`);
+        if (!g.total) console.log('      no wait or error was written between these two scans: the engine was stopped, or the log was rotated.');
+        for (const l of g.lines) console.log(`      ${label(l.kind)}${l.text}`);
+        if (g.total > g.lines.length) console.log(`      … ${g.total - g.lines.length} more line(s) like these`);
+        if (g.others) console.log(`      (${g.others} other engine line(s) in this gap, none of them a wait or an error)`);
+      }
+      if (G.long.length > 5) console.log(`    … ${G.long.length - 5} earlier long gap(s) not shown`);
+      if (G.unexplained) console.log(`  ${G.unexplained} long gap(s) have nothing logged in them.`);
       console.log(`  source: ${rel} · nothing was sent.\n`);
+      return;
+    }
+    case 'genie': {
+      // read-only: the signed engine state, the company's own decisions and the engine log, as one briefing. It writes
+      // the plan it shows (brief.json + next.md) so the next login starts from the same real steps. Nothing is sent;
+      // --open opens your portal (https only) and never a key or a signed transaction.
+      const live = require('../lib/live.cjs'); const G = require('../lib/genie.cjs'); const os = require('os');
+      const envFile = live.findEnvFile();
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+      const b = G.brief(G.collect({ dataDir: live.DATA, env: get }));
+      const sub = rest[0] && !rest[0].startsWith('--') ? rest[0] : null;
+      if (sub === 'ask' || sub === 'chat') {
+        // the conversation: the same facts as the briefing, the troubleshooting guide, and the AI brain when a key is set.
+        // It never runs, signs, deploys or sends; when every key is resting it still answers, from the engine's own state.
+        const A = require('../lib/assist.cjs'); const CH = require('../lib/geniechat.cjs'); const LLM = require('../lib/llm.cjs');
+        const q = rest.slice(1).filter((x) => !x.startsWith('--')).join(' ');
+        if (sub === 'ask' && !q) { console.log('usage: chronos genie ask "your question"'); process.exit(2); }
+        const facts = await A.gather();
+        let findings = []; try { findings = A.explain(A.diagnose(facts)); } catch (_) { /* the guide is optional */ }
+        const search = (text) => { try { return require('../lib/knowledge.cjs').archive().search(text, 3); } catch (_) { return []; } };
+        const HIST = require('../lib/geniehistory.cjs'); const HV = require('../lib/hive.cjs'); const MP = require('../lib/moneypolicy.cjs');
+        const workspace = envFile ? require('path').dirname(envFile) : null;
+        const REC = require('../lib/recall.cjs'); const rIndex = REC.load(live.DATA);
+        const recallFor = (text) => { try { return rIndex ? REC.answer(rIndex, text, { k: 3 }) : null; } catch (_) { return null; } };
+        // the roster as one block of facts: every cell's purpose and idle state, so he can name the cell he would wake —
+        // he is the only delegator, and a cell is dormant once its report is accepted
+        const RO = require('../lib/roster.cjs'); const roster = new RO.Roster({ dataDir: live.DATA });
+        const rosterFor = () => { try {
+          const s = roster.summary();
+          return [`${s.cells} cells (${s.engine} engine + ${s.specialty} specialty) · ${s.agents} agents · cells: ${s.reportReady} report-ready, ${s.active} active, ${s.submitted} waiting, ${s.dormant} dormant · agents: ${s.agentReady} ready, ${s.agentActive} active, ${s.agentSubmitted} waiting, ${s.agentDormant} dormant · ${s.learned} shared fact(s)`,
+            ...roster.list().map((c) => `${c.id} ${c.name}: ${c.state}${c.objective ? ` — ${c.objective}` : ''}${c.built === 'planned' ? ' (planned: nothing built yet)' : ''}`),
+            ...roster.roster().map((a) => `${a.id} ${a.title}: ${a.state}${a.objective ? ` — ${a.objective}` : ''}`)];
+        } catch (_) { return null; } };
+        const remember = (text, r) => { try { HIST.append(live.DATA, { role: 'owner', text }); HIST.append(live.DATA, { role: 'genie', text: r.text, intent: r.intent, via: r.via, q: text }); } catch (_) { /* memory is best effort, never in the way */ } };
+        // every fact the honeycomb and the money audit read comes from what this console already holds: the signed
+        // engine state (nodes, markets, the last quote round, the executor), the keys, the journal and the archive
+        const hiveFacts = (brief) => HV.collect({ dataDir: live.DATA, get, brief, facts, workspace });
+        const state = (brief = b) => ({ brief, findings, facts: hiveFacts(brief) });
+        const anyKey = LLM.OR_KEYS.some((k) => get(k)) || ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY'].some((k) => get(k));
+        const model = anyKey ? await require('../lib/agentmodel.cjs').resolve(get, live.DATA).catch(() => null) : null;
+        const brain = anyKey ? new LLM.Brain({ get, orModel: model }) : null;
+        const show = (r) => {
+          console.log('');
+          console.log('◈ Genie');
+          console.log('');
+          for (const line of CH.wrap(r.text, 92)) console.log(line ? '  ' + line : '');
+          if (r.note) console.log('\n  note: ' + r.note);
+          console.log(`\n  via ${r.via}${r.followups && r.followups.length ? ' · ask next: ' + r.followups.map((x) => `"${x}"`).join(' · ') : ''}`);
+          console.log('');
+        };
+        if (sub === 'ask') {
+          const mem = HIST.recall(live.DATA, q);
+          const factsAll = hiveFacts(b);
+          const r = await CH.answer(q, { brief: b, findings, docs: search(q), brain, memory: mem, hive: HV.status({ brief: b, findings, facts: factsAll }), policy: MP.audit({ facts: factsAll }), recall: recallFor(q), roster: rosterFor(), shared: roster.learned() });
+          remember(q, r); show(r); return;
+        }
+        if (!process.stdin.isTTY) { console.log('chronos genie chat needs an interactive terminal; use: chronos genie ask "…"'); process.exit(2); }
+        const m0 = HIST.summary(live.DATA);
+        console.log('\n◈ Genie · ask anything · exit to leave');
+        if (m0.turns) console.log(`  (I remember ${m0.turns} earlier turn(s)${m0.topics.length ? ` — you keep coming back to ${m0.topics.slice(0, 3).map((t) => t.word).join(', ')}` : ''})`);
+        const rl = require('readline').createInterface({ input: process.stdin, output: process.stdout, prompt: 'you › ' });
+        let seq = 0; rl.prompt();
+        rl.on('line', async (line) => {
+          const t = line.trim();
+          if (/^(exit|quit|bye)$/i.test(t)) { rl.close(); return; }
+          if (!t) { rl.prompt(); return; }
+          try {
+            const fresh = G.brief(G.collect({ dataDir: live.DATA, env: get })); const mem = HIST.recall(live.DATA, t);
+            const factsNow = hiveFacts(fresh);
+            const r = await CH.answer(t, { brief: fresh, findings, docs: search(t), brain, seq: seq++, memory: mem, hive: HV.status({ brief: fresh, findings, facts: factsNow }), policy: MP.audit({ facts: factsNow }), recall: recallFor(t), roster: rosterFor(), shared: roster.learned() });
+            remember(t, r); show(r);
+          }
+          catch (e) { console.log('  ✗ ' + require('../lib/safety.cjs').redact(e.message) + '\n'); }
+          rl.prompt();
+        });
+        rl.on('close', () => { console.log(''); process.exit(0); });
+        return;
+      }
+      if (sub === 'email') {
+        // the letter: built here, filed as one signed report row; Supabase's trigger calls Resend with the key in Vault
+        const E = require('../lib/genieemail.cjs'); const host = require('os').hostname();
+        let memory = null; try { memory = require('../lib/geniehistory.cjs').digest(live.DATA); } catch (_) { /* no history */ }
+        const L = E.build(b, { host, memory });
+        if (rest.includes('--dry')) { console.log(L.text); console.log('\n  (dry run: nothing was sent; drop --dry to email it)'); return; }
+        const r = await E.send({ url: get('SUPABASE_URL'), key: get('SUPABASE_SERVICE_KEY'), row: E.row(b, L, { host }) });
+        console.log(r.ok ? `✓ emailed "${L.subject}" through your project (Resend; the key stays in Vault)` : `✗ ${r.why}\n  needs SUPABASE_URL and SUPABASE_SERVICE_KEY in .env, and resend_api_key + alert_email in Supabase Vault (chronos vault set …)`);
+        process.exit(r.ok ? 0 : 1);
+      }
+      if (sub === 'memory') {
+        const HIST = require('../lib/geniehistory.cjs');
+        if (rest.includes('--new')) { HIST.thread(live.DATA, { fresh: true }); console.log('✓ new thread started · the old one stays in the journal'); return; }
+        const s = HIST.summary(live.DATA); const v = HIST.verify(live.DATA); const rs = HIST.read(live.DATA, 6);
+        if (!s.turns) { console.log('\n  No conversation recorded yet. Start one: chronos genie chat\n'); return; }
+        console.log(''); console.log(`◈ Memory · ${s.turns} turn(s) · thread ${s.id.slice(0, 8)} · ${v.ok ? 'journal intact' : `journal broken at turn ${v.brokenAt}`}`);
+        console.log(`  last ${new Date(s.lastAt).toLocaleString()} · ${s.lastRole === 'owner' ? 'you asked' : 'I said'}: ${String(s.lastText).replace(/\s+/g, ' ').slice(0, 140)}`);
+        if (s.topics.length) console.log('  you keep coming back to: ' + s.topics.map((t) => `${t.word} (${t.n})`).join(', '));
+        console.log(''); for (const r of rs) console.log(`  ${r.role === 'owner' ? 'you  ›' : 'genie‹'} ${String(r.text).replace(/\s+/g, ' ').slice(0, 160)}`);
+        console.log('\n  copy it to your project: chronos genie push · start a new thread: chronos genie memory --new\n');
+        return;
+      }
+      if (sub === 'recall') {
+        // photographic memory: every record this device holds, verbatim with its provenance, plus the public indexes it
+        // can reach; a question is answered with a quote and its source, or with the gap and the read that fills it.
+        // Nothing here is guessed, signed, deployed or sent.
+        const R = require('../lib/recall.cjs');
+        const q = rest.slice(1).filter((x) => !x.startsWith('--')).join(' ').trim();
+        const idx = await R.ingest({ dataDir: live.DATA, get, workspace: envFile ? require('path').dirname(envFile) : null, online: !rest.includes('--offline') });
+        R.write(live.DATA, idx);
+        console.log(''); for (const line of R.render(idx, { q })) console.log(line); console.log('');
+        return;
+      }
+      if (sub === 'push') {
+        const HIST = require('../lib/geniehistory.cjs');
+        const r = await HIST.push({ dataDir: live.DATA, url: get('SUPABASE_URL'), key: get('SUPABASE_SERVICE_KEY') });
+        console.log(r.ok ? `✓ ${r.turns} turn(s) copied to genie_threads + genie_messages (thread ${r.thread.slice(0, 8)})` : `✗ ${r.why}\n  needs SUPABASE_URL and SUPABASE_SERVICE_KEY, and the two tables: chronos genie tables prints the sql`);
+        process.exit(r.ok ? 0 : 1);
+      }
+      if (sub === 'tables') {
+        const sql = require('fs').readFileSync(require('path').join(__dirname, '..', 'server', 'schema.sql'), 'utf8');
+        const start = sql.indexOf('-- GENIE-TABLES-START'), end = sql.indexOf('-- GENIE-TABLES-END');
+        if (start < 0 || end < 0) { console.log('✗ server/schema.sql has no genie table block'); process.exit(1); }
+        console.log('Apply this once in your Supabase project (SQL editor), then the history syncs:\n'); console.log(sql.slice(start, end)); return;
+      }
+      if (sub === 'cells') {
+        // the roster: every cell and every agent, what each is for, what it may do, and its standard idle state. Only
+        // Genie assigns, wakes, accepts or rejects; a cell submits a report and goes dormant when it is accepted.
+        const RO = require('../lib/roster.cjs'); const HV3 = require('../lib/hive.cjs'); const roster = new RO.Roster({ dataDir: live.DATA });
+        const args = rest.slice(1);
+        // one action, one target, one body: only the first cell/agent-shaped word after the action is the target, so a
+        // report that itself opens with HEX-… (or names genie, team:sre) keeps every word of its body
+        const { action, id, text, opt, words } = RO.parseCellsArgs(args);
+        const factsNow = () => HV3.collect({ dataDir: live.DATA, get, brief: b, workspace: envFile ? require('path').dirname(envFile) : null });
+        const say = (r) => console.log((r.ok === false ? '✗ ' : '✓ ') + (r.why || `${r.id} → ${r.state}${r.sha256 ? ` · sha256 ${String(r.sha256).slice(0, 12)}…` : ''}`));
+        if (action === 'assign') { say(id ? roster.assign(id, text(1), { by: 'genie' }) : { ok: false, why: 'name a cell or an agent: chronos genie cells assign HEX-16-ERRORS "objective" (or team:sre, dept:risk, specialist:auditor)' }); console.log(''); }
+        else if (action === 'wake') { say(id ? roster.wake(id, { by: 'genie' }) : { ok: false, why: 'name a cell or an agent to wake' }); console.log(''); }
+        else if (action === 'accept') { say(id ? roster.accept(id, text(1) || 'accepted', { by: 'genie' }) : { ok: false, why: 'name the cell or agent whose report you accept' }); console.log(''); }
+        else if (action === 'reject') { say(id ? roster.reject(id, text(1) || 'not accepted', { by: 'genie' }) : { ok: false, why: 'name the cell or agent whose report you reject' }); console.log(''); }
+        else if (action === 'submit') {
+          if (!id) say({ ok: false, why: 'name the cell or agent that is submitting' });
+          else { const rep = text(1); say(roster.submit(id, rep, { selfCheck: roster.selfCheck(id, rep) })); }
+          console.log('');
+        } else if (action === 'learn') {
+          // one cell learns one fact: it is written to the shared store every cell reads, hash-chained
+          const fact = words.slice(1).join(' ').trim(); const from = opt('from'); const source = opt('source');
+          const r = roster.learn({ cell: from || 'genie', fact, source });
+          console.log(r.ok ? `✓ shared with every cell (${r.shared} fact(s); ${r.learned.cell} learned it)` : `✗ ${r.why}`); console.log('');
+        }
+        if (args.includes('--prepare')) {
+          const r = roster.prepare({ facts: factsNow(), get });
+          console.log(`✓ ${r.prepared} cell(s) prepared from the console's own state and locked to their standard idle state`); console.log('');
+        }
+        if (args.includes('--json')) {
+          const s = roster.summary(); console.log(JSON.stringify({ summary: s, cells: roster.list(), agents: roster.roster(), shared: { resources: RO.RESOURCES, policies: RO.POLICIES, learned: roster.learned(), verify: roster.verify() } }, null, 2)); return;
+        }
+        if (action) { const e = id ? roster.entry(id) : null; if (e) console.log(`  ${e.id} ${e.name || e.title} · ${e.state || e.idleLabel}${e.objective ? ` — ${e.objective}` : ''}\n`); return; }
+        const lines = roster.render({ facts: factsNow(), get }); console.log(''); for (const line of lines) console.log(line); console.log('');
+        return;
+      }
+      if (sub === 'hive' || sub === 'money') {
+        const A2 = require('../lib/assist.cjs'); const HV = require('../lib/hive.cjs'); const MP = require('../lib/moneypolicy.cjs');
+        const facts = await A2.gather(); let f = []; try { f = A2.explain(A2.diagnose(facts)); } catch (_) { /* the guide is optional */ }
+        // the cells read the console's own truth (signed state, keys, journal, archive), never a fact a caller forgot
+        const all = HV.collect({ dataDir: live.DATA, get, brief: b, facts, workspace: envFile ? require('path').dirname(envFile) : null });
+        const lines = sub === 'hive' ? HV.render({ brief: b, findings: f, facts: all }) : MP.render({ facts: all });
+        console.log(''); for (const line of lines) console.log(line); console.log('');
+        return;
+      }
+      if (sub === 'voice') {
+        const V = require('../lib/genievoice.cjs');
+        const arg = (name) => { const eq = rest.find((x) => x.startsWith(`--${name}=`)); if (eq) return eq.split('=')[1]; const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : null; };
+        const sex = arg('sex'), accent = arg('accent');
+        if (sex || accent) {
+          const r = V.save({ sex: sex || get('CHRONOS_GENIE_VOICE_SEX'), accent: accent || get('CHRONOS_GENIE_ACCENT'), envFile });
+          if (!r.ok) { console.log('✗ ' + r.why); process.exit(1); }
+          console.log(`✓ voice saved: ${r.wrote.accentName} English, ${r.wrote.sex} (${r.wrote.lang})`);
+        }
+        console.log(''); for (const line of V.render(get)) console.log('  ' + line); console.log('');
+        return;
+      }
+      if (sub === 'learn') {
+        const K = require('../lib/knowledge.cjs'); const paths = rest.slice(1).filter((x) => !x.startsWith('--'));
+        if (!paths.length) { console.log('usage: chronos genie learn <file-or-folder> [more…]\n  text files are copied into ~/.chronos/archive and indexed: secrets are skipped by name and every text is scrubbed'); process.exit(2); }
+        const r = K.learn({ paths });
+        const a = K.archive(get, { refresh: true, workspace: envFile ? require('path').dirname(envFile) : null }); const st = K.stats(a);
+        console.log(`✓ learned ${r.copied.length} file(s) into ${r.target.replace(require('os').homedir(), '~')}`);
+        for (const s of r.skipped.slice(0, 5)) console.log(`  skipped ${s.file}: ${s.why}`);
+        console.log(`  archive now ${st.sections} section(s), ${st.ownSections} from your own systems`);
+        return;
+      }
+      if (rest.includes('--json')) { console.log(JSON.stringify(b, null, 2)); return; }
+      console.log('');
+      console.log(G.render(b).join('\n'));
+      if (!rest.includes('--no-write')) { const files = G.write(live.DATA, b); console.log('  created: ' + files.map((f) => String(f).replace(os.homedir(), '~')).join(' · ')); }
+      if (rest.includes('--open')) {
+        if (!b.open) console.log('  no portal to open: set an https CHRONOS_PORTAL_URL (chronos set CHRONOS_PORTAL_URL …)');
+        else { require('../lib/walletbridge.cjs').openBrowser(b.open); console.log('  opened your portal'); }
+      }
+      console.log('');
       return;
     }
     case 'autoseal': {
@@ -375,6 +600,8 @@ try {
       const DV = require('../lib/device.cjs');
       const base = DV.releaseBase();
       console.log('  release base: ' + base);
+      const why = DV.behindReason({ mine: require('../package.json').version, base });
+      if (why) console.log('  ' + why);
       if (!DV.isCanonical(base) && !rest.includes('--force-base')) {
         console.log('  ✗ that is not the canonical release project (' + DV.CANONICAL_BASE + '). Nothing was downloaded.');
         console.log('    a stale SUPABASE_URL or CHRONOS_RELEASE_BASE makes this ask the wrong project for the newest release,');
@@ -404,7 +631,16 @@ try {
     }
     case 'device': {
       const DV = require('../lib/device.cjs');
-      try { const s = await DV.enroll(); console.log(`this device: ${s.status} · pairing code ${s.code}${s.status === 'pending' ? ' · approve it in your portal → Devices' : ''}`); const l = s.status === 'approved' ? await DV.latest(require('../package.json').version) : null; if (l) console.log(`newest release v${l.version} (you have v${require('../package.json').version})`); } catch (e) { console.log('✗ ' + e.message); process.exit(1); }
+      const mine = require('../package.json').version;
+      const auto = (() => { try { const f = require('../lib/live.cjs').findEnvFile(); const e = f ? require('../lib/config.cjs').parseEnvFile(f) : {}; return e.CHRONOS_AUTO_UPDATE || process.env.CHRONOS_AUTO_UPDATE || 'on'; } catch (_) { return 'on'; } })();
+      try {
+        const s = await DV.enroll();
+        console.log(`this device: ${s.status} · pairing code ${s.code}${s.status === 'pending' ? ' · approve it in your portal → Devices' : ''}`);
+        const l = s.status === 'approved' ? await DV.latest(mine) : null;
+        if (l) console.log(`newest release v${l.version} (you have v${mine})`);
+        const why = DV.behindReason({ mine, latest: l, base: DV.releaseBase(), approved: s.status === 'approved', autoUpdate: auto });
+        if (why) console.log('  ' + why);
+      } catch (e) { console.log('✗ ' + e.message); process.exit(1); }
       return;
     }
     case 'session': {

@@ -178,6 +178,7 @@ const M=[
  ['lib/team.cjs',"if (s.streak === 3) takeovers.push(","if (false) takeovers.push(",'an ineffective agent is never taken over by the VP',['test/team.test.cjs']],
  ['lib/team.cjs',"if (!detail) { s.effective += 1;","if (false) { s.effective += 1;",'a fix that worked is never credited',['test/team.test.cjs']],
  ['lib/mind.cjs',"    if (!selfCheck || !selfCheck.passed) {","    if (false) {",'a cell submits work that failed its own quality check',['test/vpbrain.test.cjs']],
+ ['lib/roster.cjs',"  const text = (from = 1) => words.slice(from).filter((_, i) => from + i !== targetAt).join(' ').trim();","  const text = (from = 1) => words.slice(from).filter((x) => !isTargetToken(x)).join(' ').trim();",'a report that opens with a cell id is emptied before its self-check',['test/roster.test.cjs']],
  ['lib/mind.cjs',"    if (by !== 'vp') throw new Error('only the VP opens cells');","",'anyone opens cells',['test/vpbrain.test.cjs']],
  ['lib/company.cjs',"const v = this.mind.review(c.key, still.length ? { accept: false,","const v = this.mind.review(c.key, false ? { accept: false,",'a fix accepted while its checks still fail',['test/company.test.cjs']],
  ['lib/llm.cjs',"      if (s.restUntil > this.now()) {","      if (false) {",'a key out of credits is hammered again at once',['test/vpbrain.test.cjs']],

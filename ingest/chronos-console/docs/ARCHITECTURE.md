@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.50**.
+Version **2.9.62**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -123,7 +123,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/blockfeed.cjs` | Live block feed over websockets. Every wss:// url you set is connected at once; whichever announces a new block |
 | `lib/blockscout.cjs` | Blockscout: an index of Arbitrum One that Chronos does not run and your node providers do not feed, so it is the |
 | `lib/build.cjs` | chronos build: the archive a device installs, made from the sealed sources. |
-| `lib/cadence.cjs` | The real gap between scans, read from the engine's own log — read-only, never a send and never a guess. |
+| `lib/cadence.cjs` | The real gap between scans and, when a gap is long, what the engine was waiting on or failing at in between — read-only from the log it wrote, never a send and never a guess. |
 | `lib/capabilities.cjs` | What each key unlocks. "built here" = the console uses it now. Otherwise the key makes your own services |
 | `lib/catalog.cjs` | Every key and setting the setup screen knows about: what it is for, whether it is secret, how it is checked. |
 | `lib/chain.cjs` | Read-only chain access. Nothing in this file can sign or send a transaction. |
@@ -154,10 +154,16 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/frontier.cjs` | Frontier: the pools the scanner cannot value, priced from their own contracts. |
 | `lib/gas.cjs` | The gas specialist. On Arbitrum gas is paid in ETH only (no other token can pay it), and a flash loan needs no |
 | `lib/gatecache.cjs` | A gate step's passing verdict may be reused ONLY while every input it reads is byte-identical to the run that |
+| `lib/genie.cjs` | The brain's front door: every section of Chronos in one read-only briefing, with the next real actions — what the |
+| `lib/geniechat.cjs` | Genie's voice: a conversation over the same facts as `chronos genie` — grounded, varied, and honest about what it cannot do. |
+| `lib/genieemail.cjs` | The genie's letter to you: one enterprise-formatted email (inline styles only, tables, no scripts, no images, no |
+| `lib/geniehistory.cjs` | Genie's memory: every exchange kept in a tamper-evident journal on this device (data/genie/memory.jsonl, one |
+| `lib/genievoice.cjs` | Genie's speaking voice: a sex and an accent you choose once, saved in your .env, applied to the speech engine that |
 | `lib/handoff.cjs` | The executor hand-off between your engines. The cloud engine holds the Cloud KMS HSM key; it derives its address |
 | `lib/handoffreport.cjs` | Files a handoff note in the Supabase reports table (kind 'handoff'). Read-only-safe: it reads one markdown file, |
 | `lib/health.cjs` | "Fail loudly until running smoothly": every problem the console can see, in one list. |
 | `lib/history.cjs` | Scan history with a per-install HMAC on every line, so nothing typed or pasted into the file by hand can show up |
+| `lib/hive.cjs` | The Honeycomb: Chronos as a mesh of hexagonal cells instead of one monolith. Every cell has one duty, one health |
 | `lib/hookurl.cjs` | Where alerts go when you have not set a webhook of your own: your Supabase project's `alerts` function (the same |
 | `lib/importer.cjs` | Finds API keys already sitting in env-style files on this device (your workspace, Drive-synced folders, |
 | `lib/indicators.cjs` | The VP's indicators: 40 success and 32 failure (from 50 + 50, with every duplicate removed: see DUPLICATES), every one |
@@ -178,6 +184,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/mirror.cjs` | Every failure, mirrored. When a route fails, the price gap that made it lose points the other way: the same pools in |
 | `lib/mode.cjs` | Automatic shadow ↔ live switching. SHADOW simulates every approved opportunity with your contract's exact call. |
 | `lib/money.cjs` | The money view: are we making money, what is stopping it right now, how to fix that, and how long it should take. |
+| `lib/moneypolicy.cjs` | Real money, in writing: the handling rules this stack enforces, every way it can earn (with the maths and the |
 | `lib/narrate.cjs` | Live commentary (2.9.17): the engine explains what it is doing, in plain words, as it happens, and `chronos narrate` |
 | `lib/nodepool.cjs` | Every Arbitrum node you set works, staggered. Each scan goes to the node with the most room that is free right now: |
 | `lib/notify.cjs` | Alerts that reach you without the dashboard open: an Android notification (Termux:API) and/or your webhook |
@@ -188,6 +195,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/providers.cjs` | What each node provider can do for Chronos, from its own documentation (sources below, checked 2026-11-25), so the |
 | `lib/realcheck.cjs` | The real counterpart of every stand-in in the test suite. The tests use local stand-ins (a local chain, test |
 | `lib/realized.cjs` | Realized profit, from receipts only. A transaction counts when it is confirmed (status 1) and YOUR ChronosFlashArb |
+| `lib/recall.cjs` | Genie's photographic memory: every record this device already holds is ingested verbatim — field by field, chunked |
 | `lib/record.cjs` | Reads your on-chain record (data/verified_mainnet_actions.json). Only entries with a real tx hash count as transactions. |
 | `lib/registryfix.cjs` | chronos registry-fix: repair the entries the audit flags, using addresses the chain itself supplied, and refuse to |
 | `lib/relay.cjs` | The price-move relay: one node's log stream serves every engine. |
@@ -196,6 +204,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/research.cjs` | chronos research: what the arbitrage that actually lands on Arbitrum One looks like (flash loans and own-capital |
 | `lib/resolver.cjs` | Incident resolver: every problem the engine detects, or an error line in its log, opens an INCIDENT. The resolver |
 | `lib/roles.cjs` | Device roles: one primary (your laptop) does the heavy work, the others stand by. |
+| `lib/roster.cjs` | The roster: every honeycomb cell and every standing agent, in one list, with what each is FOR, what it may do, the |
 | `lib/safety.cjs` | Safety helpers used everywhere text from outside reaches the screen or a log. |
 | `lib/scan.cjs` | Orchestration: find every cycle the pools' own prices allow, flip the best ones (other direction, other borrow |
 | `lib/scancost.cjs` | What one scan really costs the scanning node (RPC requests = `posts`, logical calls, quotes), measured by the last |

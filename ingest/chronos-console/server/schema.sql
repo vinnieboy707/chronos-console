@@ -705,3 +705,49 @@ begin
   else perform vault.update_secret(sid, p_secret); end if;
 end $$;
 revoke all on function public.chronos_set_secret(text, text) from public, anon, authenticated;
+
+-- GENIE-TABLES-START
+-- Genie's memory (2.9.54): the conversation journal the engine writes and the owner's portal reads. Rows are the
+-- owner's own words and Genie's answers; the service key writes, the owner reads, a signed-out visitor reads none.
+create table public.genie_threads (
+  id uuid not null,
+  started_at timestamp with time zone not null default now(),
+  last_at timestamp with time zone not null default now(),
+  title text not null,
+  turns integer not null default 0,
+  constraint genie_threads_pkey PRIMARY KEY (id),
+  constraint genie_threads_title_check CHECK (((length(title) >= 1) AND (length(title) <= 200))),
+  constraint genie_threads_turns_check CHECK ((turns >= 0))
+);
+alter table public.genie_threads enable row level security;
+
+create table public.genie_messages (
+  id bigint generated always as identity not null,
+  thread_id uuid not null,
+  ts timestamp with time zone not null default now(),
+  role text not null,
+  text text not null,
+  intent text,
+  via text,
+  seq integer not null,
+  constraint genie_messages_pkey PRIMARY KEY (id),
+  constraint genie_messages_thread_fkey FOREIGN KEY (thread_id) REFERENCES genie_threads(id) ON DELETE CASCADE,
+  constraint genie_messages_once UNIQUE (thread_id, seq),
+  constraint genie_messages_role_check CHECK ((role = ANY (ARRAY['owner'::text, 'genie'::text]))),
+  constraint genie_messages_text_check CHECK (((length(text) >= 1) AND (length(text) <= 8000)))
+);
+alter table public.genie_messages enable row level security;
+
+revoke all on public.genie_threads from anon, authenticated;
+grant insert on public.genie_threads to authenticated;
+revoke all on public.genie_messages from anon, authenticated;
+grant insert on public.genie_messages to authenticated;
+grant update on public.genie_threads to authenticated;
+
+create policy owner_read on public.genie_threads for SELECT to authenticated using (is_owner());
+create policy owner_read on public.genie_messages for SELECT to authenticated using (is_owner());
+create policy owner_write on public.genie_threads for INSERT to authenticated with check (is_owner());
+create policy owner_write on public.genie_messages for INSERT to authenticated with check (is_owner());
+create policy owner_refresh on public.genie_threads for UPDATE to authenticated using (is_owner()) with check (is_owner());
+
+-- GENIE-TABLES-END

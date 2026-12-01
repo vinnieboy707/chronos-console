@@ -14,14 +14,20 @@ const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n
 /** the command that speaks one line on this device → { bin, args(text), name } or null */
 function backend(get = () => undefined, which = has) {
   const rate = num(get('CHRONOS_VOICE_RATE'), 0.25, 4), pitch = num(get('CHRONOS_VOICE_PITCH'), 0.25, 4);
+  // the sex and accent chosen with chronos genie voice: the accent is the language tag the engine speaks
+  const V = require('./genievoice.cjs').apply(get);
   if (which('termux-tts-speak')) {
     const base = [];
-    for (const [k, f] of [['CHRONOS_VOICE_ENGINE', '-e'], ['CHRONOS_VOICE_LANG', '-l'], ['CHRONOS_VOICE_REGION', '-n'], ['CHRONOS_VOICE_VARIANT', '-v']]) { const v = String(get(k) || '').trim(); if (v && /^[\w.@-]{1,80}$/.test(v)) base.push(f, v); }
+    const engine = String(get('CHRONOS_VOICE_ENGINE') || '').trim();
+    if (engine && /^[\w.@-]{1,80}$/.test(engine)) base.push('-e', engine);
+    const lang = String(get('CHRONOS_VOICE_LANG') || V.lang).trim();
+    if (lang && /^[\w.@-]{1,20}$/.test(lang)) base.push('-l', lang);
+    for (const [k, f] of [['CHRONOS_VOICE_REGION', '-n'], ['CHRONOS_VOICE_VARIANT', '-v']]) { const v = String(get(k) || '').trim(); if (v && /^[\w.@-]{1,80}$/.test(v)) base.push(f, v); }
     if (rate) base.push('-r', String(rate)); if (pitch) base.push('-p', String(pitch));
     return { bin: 'termux-tts-speak', args: (t) => [...base, t], name: 'Android text-to-speech (termux-tts-speak)' };
   }
   if (process.platform === 'darwin' && which('say')) {
-    const v = String(get('CHRONOS_VOICE') || '').trim(); const base = v && /^[\w .()-]{1,60}$/.test(v) ? ['-v', v] : [];
+    const v = String(get('CHRONOS_VOICE') || V.voice || '').trim(); const base = v && /^[\w .()-]{1,60}$/.test(v) ? ['-v', v] : [];
     if (rate) base.push('-r', String(Math.round(175 * rate)));
     return { bin: 'say', args: (t) => [...base, t], name: 'macOS say' };
   }

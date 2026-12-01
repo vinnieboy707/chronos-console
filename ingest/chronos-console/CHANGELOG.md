@@ -1,3 +1,151 @@
+## 2.9.62 — 2026-12-01T03:45Z
+A cell can submit a report that opens with a cell id. `chronos genie cells submit HEX-17-CODE-AUDIT "HEX-17-CODE-AUDIT gate
+report …"` used to hand an empty body to the submit step, because the target filter (`isTarget`) ran over every word and
+threw away each one shaped like a cell or an agent — the body was emptied, `selfCheck` failed on "too short to review",
+and the cell was told its own quality check had not passed. The split now counts exactly **one** target: the first cell-
+or agent-shaped word after the action, wherever it sits, and only that word is removed from the body, so a report that
+begins with `HEX-…` and a body that names `genie` or `team:sre` mid-sentence both survive intact. It lives in
+`lib/roster.cjs` as `parseCellsArgs()` instead of inline in `bin/chronos.cjs`, so the rule is testable; `--from` and
+`--source` values still never become text. Nothing about the lifecycle changed — Genie alone assigns, wakes, accepts or
+rejects, and a cell still cannot submit before it is active. 1 new test, 1 planted bug.
+
+## 2.9.61 — 2026-12-01T02:35Z
+The reason line now tells the truth when the release base is stale but the build is already current. A device whose
+`CHRONOS_RELEASE_BASE` (or `SUPABASE_URL`-derived address) points at an older project asks that project for the newest
+release, so it cannot learn whether a newer one exists anywhere else — and `behindReason()` used to call that "behind",
+which accused a build that may be the newest of the lot. It now says **`not checked`**, names the build it is, names the
+address it asks and the canonical service it should ask, and says plainly that a current build looks stuck exactly the
+same way; the fix is still `chronos set CHRONOS_RELEASE_BASE …`, then `chronos update`. `behind` is now reserved for the
+case the device can actually establish: the canonical service answering with a newer version. `chronos update` prints
+the line with this build's version before it refuses the stale base. 2 new assertions, 1 updated test.
+
+## 2.9.60 — 2026-12-01T01:20Z
+A device on an old build can now say **why** it is behind instead of only "nothing to download". `behindReason()` in
+`lib/device.cjs` returns one read-only line — it never downloads, installs or writes anything — naming the case that
+kept this device back: a release base that is not the canonical service (a stale `CHRONOS_RELEASE_BASE`, with the
+`chronos set CHRONOS_RELEASE_BASE …` command that fixes it), a device your portal has not approved (worded `not
+checked`, never claiming the build is current), automatic updates switched off (`CHRONOS_AUTO_UPDATE=off`), or simply
+that the published release is newer, in which case it says `chronos update` verifies the sha256, keeps your `.env` and
+`data/` and reseals the code. `chronos device` prints it under the newest-release line; `chronos update` prints it
+before it refuses a stale base, so the command a stuck phone runs is the one that answers. 5 new tests.
+
+## 2.9.59 — 2026-12-01T00:05Z
+One word, one meaning: `assign()` now reports the target's kind exactly as `kindOf()` names it — `cell` or `agent` — instead
+of the internal display class (`engine`, `specialty`, `agent`) that made the same HEX cell a different thing depending on
+which call returned it. `delegate()` inherits the fix. Every other lifecycle call still returns its own state and hash.
+1 new test covers all seven id shapes (engine cell, specialty cell, overseer, engine, team, specialist and department
+agent) and asserts `kind === kindOf(id)`. Nothing about the roster's states, delegation rules or the shared store changed.
+
+## 2.9.58 — 2026-11-30T23:20Z
+The roster is now one live mesh, not one list of cells beside a list of agents copied by hand. **Every agent has a real
+state**: all 28 carry their own record beside the cells in `data/genie/roster.json` — `ready` (idle at its standard
+state) · `active` (Genie gave it an objective) · `submitted` (a self-checked report waits, with its sha256) ·
+`dormant` (Genie accepted it) — and `assign`, `submit`, `accept`, `reject` and `wake` work on an agent id exactly as on
+a `HEX-…` cell (`team:sre`, `dept:risk`, `specialist:auditor`, `engine:watchdog`), still through Genie alone (any other
+caller throws). `lockAll` parks the agents at their idle as well as the cells, and `summary()` reports both sets of
+counts. **The team, department and specialist lists are derived, never copied**: `lib/roster.cjs` reads the eight team
+agents (mandate, triggers, skills) from `lib/team.cjs`, the seven departments (title, mandate, logs) from
+`lib/company.cjs`, and the seven specialists from `lib/foresight.cjs`, so a new trigger, department or specialist
+appears in the roster with no second edit. **Shared learning reaches Genie's answers**: `answer()` and the
+deterministic path take the one hash-chained store every cell reads, quote a matching fact with the cell that learned
+it and its source, and stay silent when nothing matches — the AI is handed the same `<shared>` block, and the persona
+names it. `chronos genie cells`, `genie ask` and `genie chat` print and pass the agents' states alongside the cells'.
+4 new tests.
+
+## 2.9.57 — 2026-11-30T21:10Z
+The roster exists as one list. `lib/roster.cjs` composes the fifteen engine cells from `lib/hive.cjs` with five
+**specialty cells** taken from the owner's own Drive taxonomy — error resolution (Drive CELL XII / XVII, wired through
+`lib/resolver.cjs`), code audit (CELL MU / LAMBDA, wired through the gate and the planted bugs), capital & credit
+(CELL NU), governance (CELL XV, wired through `lib/policies.cjs`) and the property-deed/title-defect scan
+(HERITAGEDEED + the CA distressed-properties dossier) — each with its purpose, its capabilities, the cell it serves
+and an honest `built: wired | planned` flag; the two unbuilt cells name exactly what they need and say **not built**
+rather than pretending. It also lists all 28 agents (5 engine agents, 8 team agents, 7 specialists, 7 departments)
+with what each serves, and **Genie is the only delegator**: `assign`, `delegate`, `wake`, `accept` and `reject` throw
+for any other caller. Every cell's lifecycle is explicit — `ready` (idle) · `report-ready` (a standing report is
+prepared) · `active` (Genie gave it an objective) · `submitted` (a self-checked report waits) · `dormant` (Genie
+accepted it, the accepted report kept with its sha256). `chronos genie cells` prints the whole roster and its state;
+`--prepare` builds each standing report from the console's own facts and locks the standard idle state without waking
+work in flight; `--json` emits it for another tool. Learning is shared: `learn` appends one hash-chained fact to
+`data/genie/learned.jsonl` and every cell reads the same store, so one cell learning something is every cell knowing
+it, with `verify` naming a tampered link. `chronos genie ask`/`chat` now receive the roster, so Genie names the cell he
+would wake. 6 new tests.
+
+
+Genie now has a photographic memory. `lib/recall.cjs` ingests every record this device holds — the signed engine state
+key by key, every journal turn, the on-chain record with its transaction hashes, the research and market caches, the
+venue registry, the shipped documentation section by section and the JSON under `data/` — verbatim, in
+4,000-character chunks so nothing is truncated, each entry carrying its exact location and a sha256. It adds the
+public indexes the console already speaks to (Blockscout without a key, Etherscan with yours) and reports every other
+source as a gap with the reason: no key, off, unreachable or not probed. `chronos genie recall` prints the coverage
+ledger and writes the index (`data/genie/recall.json`, mode 0600, sealed); `chronos genie recall "…"` answers with
+the matching records quoted and cited, and when nothing matches it says **not in memory** and names the read that
+would measure it — it never paraphrases a record it does not hold. `chronos genie ask` and `chat` pass those hits to
+the brain (and quote the first one verbatim when no key is set), and the honeycomb's memory cell counts the records.
+
+## 2.9.55 — 2026-11-30T19:30Z
+The Honeycomb now reads the console it is drawn from. `lib/hive.cjs` gains `collect()`, which fills every cell's facts
+from what this device already holds — the HMAC-signed engine state (nodes, the 423-pool market count, the last quote
+round, the executor), the `.env` keys, the portal configuration, the journal, the documentation archive and the money
+models — so a healthy install shows fifteen measured cells instead of a wall of "unknown". Counts are split into
+**ok · degraded · failing · unmeasured**; "unmeasured" is never counted or worded as a failure, and each such cell
+names the command that would measure it. The guard cell now fails only on a real integrity, policy or crash-loop
+breach (not on a missing executor), a fresh journal is a fresh journal rather than a fault, and an empty live node
+probe no longer hides the last signed one. `chronos genie hive` and `chronos genie email` both end on **one ask** for
+the owner — the first real fault, failing before degraded — with the other routes listed above it. The letter gains
+separate Failing and Unmeasured KPI cells, an "unmeasured" pill instead of "unknown", and the same single ask before
+its signature. `GENIE.md` and the imported honeycomb notes describe the new counts.
+
+## 2.9.54 — 2026-11-30T18:20Z
+Genie now has a memory, a honeycomb and a money policy. Every exchange is appended to a sha256-linked journal
+(`data/genie/memory.jsonl`), recalled when the next turn touches the same subject, and opened in the letter with
+"since we last spoke"; `chronos genie memory` shows it, `--new` starts a thread, and `chronos genie push` copies it to
+two new tables (`genie_threads`, `genie_messages`, RLS owner-only) whose SQL ships inside `server/schema.sql`
+(printed alone by `chronos genie tables`). The Honeycomb
+is deployed as fifteen cells (`lib/hive.cjs`): each subsystem has one duty, one health signal, the command that fixes it
+and what it needs from you, and **HEX-08-PICKLE-RICK** is the resolver cell that refuses to report a problem without a
+route out. `chronos genie hive` prints it. `chronos genie money` reads `lib/moneypolicy.cjs` and
+`docs/MONEY-POLICY.md`: fourteen real-money rules (each naming the code that enforces it), nine profitability models
+with their arithmetic and what each still needs, and untapped leads that are either measured or say which read would
+measure them. `GENIE.md` is the root file Genie answers from and is indexed with the docs. The voice is yours:
+`chronos genie voice --sex female|male|neutral --accent en-GB` persists to `.env` and drives `chronos narrate`
+(macOS named voices, Android language tag). `chronos genie learn <file|folder>` indexes your own documents — secrets
+skipped by name, every text scrubbed. The letter gains a preheader, a reference line, a four-cell KPI strip, the memory
+paragraph and a signature block. Nothing here signs, deploys, lends or sends funds.
+
+## 2.9.53 — 2026-11-30T17:05Z
+Genie can be talked to. `chronos genie ask "…"` answers one question and `chronos genie chat` keeps the conversation
+going; both read the same six sections as the briefing, the troubleshooting guide's current findings and the shipped
+documentation. Every answer is grounded: a dollar amount only from a verified receipt, an exact command for the next
+step, and an honest "I do not know" when the facts do not settle it. With any AI key set it asks the brain and varies
+its wording; with none set, or every key resting, it answers from those facts itself and says so. The brain now rotates
+five OpenRouter keys, **OPENAI_API_KEY** and **GEMINI_API_KEY/GOOGLE_API_KEY** (OpenAI-compatible) alongside
+ANTHROPIC_API_KEY, each the fallback of the others. `chronos genie email` writes an enterprise-formatted letter —
+header, six sections, what is left, the next command, and a plain statement about money — and files it as one signed
+report row, so Supabase's existing trigger sends it through Resend with the key in Vault. `--dry` prints it without
+sending. Nothing in this release signs, deploys or moves funds; the conversation writes no files and stores no URL.
+
+## 2.9.52 — 2026-11-30T16:20Z
+The commands are now sections of one brain, and there is one front door to them. `chronos genie` reads the signed engine
+state, the company's own decisions and the engine log in one pass and prints six sections — **engine** (`chronos phone`),
+**trading** (`chronos scan`), **cash** (`chronos progress`/`payout`), **risk** (`chronos doctor`), **build**
+(`chronos release-check`/`update`) and **company** (`chronos assist`) — each with its state, its evidence and the command
+that owns it. Below them: the next real actions, in the order that unblocks the most, each with the exact command. It
+writes that plan as `data/genie/brief.json` and `data/genie/next.md`, so the next login starts from the same steps, and
+`--open` opens your portal (https only) without ever storing the URL, a key or a signature. The dashboard's Overview now
+starts with the same briefing, so it is the first thing on screen. It makes one promise in code: a made number only ever
+comes from a verified receipt (`test/genie.test.cjs` asserts it), and an action is only offered when the fact behind it
+is present. Read-only: it scans nothing, signs nothing and sends nothing.
+
+## 2.9.51 — 2026-11-30T15:55Z
+`chronos cadence` no longer only reports a long gap; it names what filled it. Every timestamped line between two scans
+is read from the same engine log and the ones that are a wait or an error are classified: **plan pace** (`plan pacing: …
+allows one scan every N s at most`, and the new `plan pace: every node is at its plan pace` line the daemon used to take
+silently), **rate limit** (`… is at its plan limit`, a 429, every node cooling down), **scan error** (`scan error …`, a
+node failure, the backoff that follows) and **restart** (`running: … pools`, `start-up:`, `init error`, safe mode, a forced
+stop, the watchdog's restart, a settings change). A gap over three times the median (never under a minute) shows its two
+scan times, a count per reason and the first lines verbatim (redacted); a gap with nothing in it says so instead of
+guessing, and a stall still open when you run it is reported as open. Read-only; `--min SECONDS` moves the threshold.
+
 ## 2.9.50 — 2026-11-30T16:40Z
 The quote-budget setting shipped in 2.9.49 is gone. It existed on the theory that quoting fewer routes would buy cadence; the
 measurement says otherwise — a budget of 120 cut quotes by a third but RPC requests only from 88 to 78 (the cost is

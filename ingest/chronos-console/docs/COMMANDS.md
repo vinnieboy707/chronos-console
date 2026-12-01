@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.50**.
+Version **2.9.62**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -46,7 +46,17 @@ first and wait for you to type YES.
 | `chronos publish [F]` | publish a release (newest chronos-console*.tgz in Downloads) to your approved devices |
 | `chronos device` | this device's approval status and pairing code |
 | `chronos scan` | one scan, printed as text (sends nothing) |
-| `chronos cadence` | the real gap between scans, read from the engine log (read-only; alias: gaps) |
+| `chronos cadence` | the real gap between scans and, for a long one, the waits and errors logged between them (read-only; alias: gaps) |
+| `chronos genie` | the whole brain in one read-only briefing: six sections, the next real commands (--open opens the portal) |
+| `chronos genie ask|chat` | talk to him: ask "…" once, or chat; he remembers the thread and answers from engine facts |
+| `chronos genie hive` | the honeycomb: fifteen cells read from the console's own state, unmeasured counted apart from failing, one ask for you |
+| `chronos genie money` | the money policy, every profitability model, and what is untapped right now |
+| `chronos genie memory` | what he remembers (push: sync to genie_threads/genie_messages · --new: a new thread) |
+| `chronos genie recall` | photographic memory: every record this device holds, verbatim with its file and sha256, plus the public indexes it can reach; says what it does not hold (--offline skips them) |
+| `chronos genie voice` | the speaker: --sex female\|male\|neutral --accent en-GB (saved in .env, used by narrate) |
+| `chronos genie learn` | index your own files into the archive (secrets skipped, every text scrubbed) |
+| `chronos genie email` | the letter: an enterprise-formatted email through your project and Resend (--dry prints it) |
+| `chronos genie cells` | the roster: every cell and agent, its purpose, capabilities and its own idle/active/dormant state; Genie alone delegates (assign\|submit\|accept\|reject\|wake\|learn on any cell or agent, --prepare locks the idle state, --json) |
 | `chronos frontier` | read-only: the pools priced outside Aave's universe, valued from their own contracts (sends nothing) |
 | `chronos autoseal` | staggered change-set publisher: seal → gate (cached) → commit tracked files (dry run without --commit) |
 | `chronos handoff [F]` | file this handoff in your Supabase reports (default HANDOFF.md; refused when it holds a secret) |

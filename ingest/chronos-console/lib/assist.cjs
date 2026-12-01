@@ -74,7 +74,7 @@ function diagnose(facts) {
       // the best route losing (nearly) its whole size is a drained pool, not the market: say so, never "gaps closed"
       const best = I.best; const dust = best && best.amountUsd > 0 && best.netUsd <= -0.9 * best.amountUsd;
       if (dust) add('broken-pools', `best route ${(best.path || []).join('→')} loses ${Math.round((-best.netUsd / best.amountUsd) * 100)}% of its $${Math.round(best.amountUsd)}: a drained pool with a fake price is taking the scan's quotes${(I.brokenPools || []).length ? '' : ' (2.9.6 leaves such pools out: chronos update)'}`);
-      add('nothing-approved', b ? `most routes are blocked by the ${b.filter} (${b.routes})${b.onlyThis ? `; best blocked by it alone would net ${b.bestNetIfOnlyThis >= 0 ? '+' : '−'}$${Math.abs(b.bestNetIfOnlyThis).toFixed(3)}` : ''}` : `${I.raw ? I.raw.grossPositive : 0} raw gaps at the screen size; none survived fees and gas`);
+      add('nothing-approved', b ? `most routes are blocked by the ${b.filter}${b.routes ? ` (${b.routes} routes)` : ''}${b.onlyThis ? `; best blocked by it alone would net ${b.bestNetIfOnlyThis >= 0 ? '+' : '−'}$${Math.abs(b.bestNetIfOnlyThis).toFixed(3)}` : ''}` : `${I.raw ? I.raw.grossPositive : 0} raw gaps at the screen size; none survived fees and gas`);
     }
   }
   if (!['ARBITRUM_WSS_URL', 'ARB_WSS_URL', 'ALCHEMY_WSS_URL', 'ARBITRUM_WSS_URL_2'].some((k) => /^wss:\/\//.test(env(k) || ''))) add('no-wss', 'no wss:// url in .env');

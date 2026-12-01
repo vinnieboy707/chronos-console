@@ -1,6 +1,8 @@
 'use strict';
 // The VP's AI brain: every AI key you set, used in turn, each one the fallback of the others.
 //   OPENROUTER_API_KEY, OPENROUTER_API_KEY_2 … _5   (model: CHRONOS_AGENT_MODEL or the newest Claude Sonnet listed)
+//   OPENAI_API_KEY                                  (model: CHRONOS_OPENAI_MODEL, default gpt-4.1-mini)
+//   GEMINI_API_KEY or GOOGLE_API_KEY                (model: CHRONOS_GEMINI_MODEL, default gemini-2.5-flash)
 //   ANTHROPIC_API_KEY                               (model: CHRONOS_ANTHROPIC_MODEL, default claude-sonnet-5-5)
 // Each call goes to the next key in the rotation; if that key fails, the same call moves to the next one at once.
 // A key that answers 402 (out of credits) rests 6 h, 401/403 (revoked) rests 24 h, 429 (rate limit) rests Retry-After
@@ -10,6 +12,8 @@ const { redact } = require('./safety.cjs');
 
 const OR_KEYS = ['OPENROUTER_API_KEY', 'OPENROUTER_API_KEY_2', 'OPENROUTER_API_KEY_3', 'OPENROUTER_API_KEY_4', 'OPENROUTER_API_KEY_5'];
 const ANTHROPIC_MODEL = 'claude-sonnet-5-5';
+const OPENAI_MODEL = 'gpt-4.1-mini';
+const GEMINI_MODEL = 'gemini-2.5-flash';
 
 class Brain {
   /** get: .env reader · orModel: the OpenRouter model (lib/agentmodel.cjs) · fetchImpl, now: tests */
@@ -19,7 +23,9 @@ class Brain {
     this.fetch = fetchImpl; this.now = now; this.timeoutMs = timeoutMs; this.turn = 0;
     const seen = new Set();
     this.slots = [
-      ...OR_KEYS.map((k) => ({ name: k, kind: 'openrouter', key: get(k), model: orModel })),
+      ...OR_KEYS.map((k) => ({ name: k, kind: 'openrouter', url: 'https://openrouter.ai/api/v1/chat/completions', key: get(k), model: orModel })),
+      { name: 'OPENAI_API_KEY', kind: 'openai', url: 'https://api.openai.com/v1/chat/completions', key: get('OPENAI_API_KEY'), model: String(get('CHRONOS_OPENAI_MODEL') || OPENAI_MODEL) },
+      { name: 'GEMINI_API_KEY', kind: 'gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: get('GEMINI_API_KEY') || get('GOOGLE_API_KEY'), model: String(get('CHRONOS_GEMINI_MODEL') || GEMINI_MODEL) },
       { name: 'ANTHROPIC_API_KEY', kind: 'anthropic', key: get('ANTHROPIC_API_KEY'), model: String(get('CHRONOS_ANTHROPIC_MODEL') || ANTHROPIC_MODEL) },
     ].filter((s) => s.key && s.model && !seen.has(s.key) && seen.add(s.key)).map((s) => ({ ...s, restUntil: 0, calls: 0, fails: 0, why: null }));
   }
@@ -56,7 +62,7 @@ class Brain {
           headers: { 'x-api-key': s.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
           body: JSON.stringify({ model: s.model, max_tokens: maxTokens, temperature: 0, system, messages: [{ role: 'user', content: user }] }) });
       } else {
-        r = await this.fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', signal: ac.signal,
+        r = await this.fetch(s.url || 'https://openrouter.ai/api/v1/chat/completions', { method: 'POST', signal: ac.signal,
           headers: { authorization: `Bearer ${s.key}`, 'content-type': 'application/json' },
           body: JSON.stringify({ model: s.model, temperature: 0, max_tokens: maxTokens, ...(json ? { response_format: { type: 'json_object' } } : {}), messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
       }
@@ -75,4 +81,4 @@ class Brain {
 /** the JSON object inside a model's answer, or null */
 function jsonOf(text) { const m = String(text || '').match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch (_) { return null; } }
 
-module.exports = { Brain, jsonOf, OR_KEYS, ANTHROPIC_MODEL };
+module.exports = { Brain, jsonOf, OR_KEYS, ANTHROPIC_MODEL, OPENAI_MODEL, GEMINI_MODEL };
