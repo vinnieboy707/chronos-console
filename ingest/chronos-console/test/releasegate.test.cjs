@@ -1,16 +1,71 @@
 'use strict';
 // The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record
-// matches the functions and schema being shipped. Real counterpart: the deployed functions themselves (portal-backend
-// in chronos verify-real) and package.sh, which refuses to build when the gate fails.
+// matches the functions and schema being shipped; the default branch is compared with the version being released, so a
+// release cannot ship while main sits at an older version. Real counterpart: the deployed functions themselves
+// (portal-backend in chronos verify-real) and chronos build, which refuses to pack code that differs from its seal.
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
 const G = require('../lib/releasegate.cjs');
+const RB = require('../lib/releasebranch.cjs');
 
-test('release gate: all ten checks, in order; the shipped server is what was deployed', () => {
-  assert.deepStrictEqual(G.STEPS.map((s) => s[0]), ['version', 'syntax', 'docs', 'settings', 'contract', 'server', 'counterparts', 'planted-bugs', 'tests', 'stable']);
+const GIT = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
+
+test('release gate: all eleven checks, in order; the shipped server is what was deployed', () => {
+  assert.deepStrictEqual(G.STEPS.map((s) => s[0]), ['version', 'default-branch', 'syntax', 'docs', 'settings', 'contract', 'server', 'counterparts', 'planted-bugs', 'tests', 'stable']);
   const rec = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'server', 'DEPLOYED.json'), 'utf8'));
   assert.deepStrictEqual({ schema: rec.schema, functions: rec.functions }, G.serverFingerprint(), 'server/DEPLOYED.json is current');
   const r = G.check({ only: ['version', 'contract', 'server'] });
   assert.deepStrictEqual(r.results.map((x) => [x.id, x.ok]), [['version', true], ['contract', true], ['server', true]]);
   assert.strictEqual(G.check({ only: ['no-such-check'] }).results.length, 0);
+});
+
+test('the default branch is measured in CHANGELOG order, and only the release in preparation may be missing from it', () => {
+  const order = ['2.9.63', '2.9.62', '2.9.61', '2.9.60'];
+  assert.deepStrictEqual(RB.versions('## 2.9.63 — a\n## 2.9.62 — b\n\n## not a version\n## 2.9\n'), ['2.9.63', '2.9.62']);
+  assert.deepStrictEqual(RB.verdict({ version: '2.9.63', mainVersion: '2.9.63', order }), { state: 'current', behind: 0 });
+  assert.deepStrictEqual(RB.verdict({ version: '2.9.63', mainVersion: '2.9.62', order }), { state: 'preparing', behind: 1 });
+  assert.deepStrictEqual(RB.verdict({ version: '2.9.63', mainVersion: '2.9.60', order }), { state: 'behind', behind: 3 });
+  assert.deepStrictEqual(RB.verdict({ version: '2.9.62', mainVersion: '2.9.63', order }), { state: 'ahead', behind: -1 });
+  assert.strictEqual(RB.verdict({ version: '2.9.63', mainVersion: '1.0.0', order }).state, 'unknown');
+  assert.strictEqual(RB.verdict({ version: '9.9.9', mainVersion: '2.9.63', order }).state, 'unknown');
+  assert.strictEqual(RB.verdict({ version: '2.9.63', mainVersion: null, order }).state, 'unknown');
+});
+
+test('a copy with no repository says "not checked" instead of passing or failing', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-norepo-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version: '2.9.63' }));
+    fs.writeFileSync(path.join(dir, 'CHANGELOG.md'), '## 2.9.63 — 2026-12-01\n');
+    const r = RB.check({ root: dir, version: '2.9.63' });
+    assert.strictEqual(r.ok, true);
+    assert.match(r.detail, /^not checked: /);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a default branch more than one release behind fails the gate, and one release behind is the release being prepared', { skip: GIT ? false : 'git is not installed' }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-main-'));
+  const git = (...args) => { const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' }); assert.strictEqual(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`); return r.stdout; };
+  const write = (version) => {
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version }) + '\n');
+    fs.writeFileSync(path.join(dir, 'CHANGELOG.md'), ['2.9.63', '2.9.62', '2.9.61', '2.9.60'].map((v) => `## ${v} — 2026-12-01`).join('\n') + '\n');
+  };
+  try {
+    git('init', '-q'); git('symbolic-ref', 'HEAD', 'refs/heads/main');
+    git('config', 'user.email', 'gate@example.com'); git('config', 'user.name', 'gate');
+    write('2.9.60'); git('add', '.'); git('commit', '-q', '-m', '2.9.60');
+    const behind = RB.check({ root: dir, version: '2.9.63' });
+    assert.strictEqual(behind.ok, false, 'three releases behind is refused');
+    assert.match(behind.detail, /main is at v2\.9\.60, 3 releases behind v2\.9\.63/);
+    assert.match(behind.fix, /RELEASING\.md step 9/);
+    write('2.9.62'); git('add', '.'); git('commit', '-q', '-m', '2.9.62');
+    const preparing = RB.check({ root: dir, version: '2.9.63' });
+    assert.strictEqual(preparing.ok, true);
+    assert.match(preparing.detail, /the release being prepared/);
+    write('2.9.63'); git('add', '.'); git('commit', '-q', '-m', '2.9.63');
+    assert.match(RB.check({ root: dir, version: '2.9.63' }).detail, /main is at v2\.9\.63/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

@@ -1,3 +1,15 @@
+## 2.9.63 — 2026-12-01T05:10Z
+The release gate now refuses to ship a version the default branch has never seen. `main` had been left at **2.9.50**
+while 2.9.51–2.9.62 went out, because nothing in the release path ever looked at it; it is at 2.9.62 now, tagged
+`v2.9.62`, and a new gate check (`default-branch`, the second one) reads this repository's record of `main`, compares
+its `package.json` version with the one being released in CHANGELOG order, and fails when `main` is more than the
+release in preparation behind — the fix names the exact pushes, and `docs/RELEASING.md` step 9 is the procedure. It
+reads git only, so an installed copy says **not checked** rather than guessing, and so does a copy with no `main`
+recorded. The checklist itself was corrected: step 6 named `sh package.sh`, a file that has not existed since packaging
+became `chronos build`, and step 5 left out the gate it now names (`chronos release-check --fresh`, which runs the suite
+and the planted bugs itself). The gate's header lists all eleven checks it runs; it had listed nine and named
+`package.sh` too. 3 new tests, 1 planted bug.
+
 ## 2.9.62 — 2026-12-01T03:45Z
 A cell can submit a report that opens with a cell id. `chronos genie cells submit HEX-17-CODE-AUDIT "HEX-17-CODE-AUDIT gate
 report …"` used to hand an empty body to the submit step, because the target filter (`isTarget`) ran over every word and

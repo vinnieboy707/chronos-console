@@ -5,11 +5,11 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.62**.
+Version **2.9.63**.
 <!-- /GENERATED:version -->
 
-Every change ships through this checklist. Steps 4 and 6 are enforced: the test suite and packaging fail when they
-are skipped.
+Every change ships through this checklist. The gate enforces steps 2, 4 and 5, `chronos build` enforces step 6, and the
+gate's `default-branch` check enforces step 9, so none of them can be skipped silently.
 
 1. **Change the code**, with a one-line header comment on every new file saying what it is for.
 2. **Add tests** that fail on the old behaviour. Add a planted bug to `test/mutate.cjs` for every new guardrail.
@@ -17,15 +17,24 @@ are skipped.
    and reporting).
 4. **Document it:** add a `## <version> — <date>` entry to `CHANGELOG.md`; update the hand-written parts of `README.md`
    and `docs/` that describe the change; run `chronos docs` to regenerate the reference sections.
-5. **Verify:** `chronos test` (all pass, docs check included) and `node test/mutate.cjs "$PWD"` (every planted bug
-   caught; the source is restored afterwards).
-6. **Package:** `sh package.sh`. It refuses stray files and stale docs, seals the code, and prints the archive's
-   sha256.
+5. **Verify:** `chronos release-check --fresh` — every check, none skipped: the CHANGELOG entry, the default branch,
+   syntax, the docs, the settings, the contract, the deployed server, the counterparts, the planted-bug anchors and the
+   whole suite (`chronos test`). The gate only proves each planted bug still targets real code; running them for real
+   takes about an hour, so do it before a release that adds or moves a guardrail: `node test/mutate.cjs "$PWD"` (every
+   one must be caught; the source is restored afterwards).
+6. **Package:** `chronos seal --yes` records a sha256 for every code file and locks them read-only, then
+   `chronos build` packs the console and `POLICIES.md` into `chronos-console-<version>.tgz`. The build refuses code
+   that differs from its seal, extracts the archive and runs the same `verify --install` a device runs, and prints the
+   archive's sha256.
 7. **Simulate:** fresh install, upgrade and the one-command path against a local chain.
 8. **Publish:** put the archive in Downloads on a device allowed to publish and run the one-command installer, or run
    `chronos publish`. Approved devices are offered the update.
-9. **Portal:** if the portal changed, deploy `chronos-portal.tgz` from Cloud Shell.
-10. **External docs:** update the Builder Playbook document's "Chronos context and current state" section with the
+9. **Default branch:** publish the released tree to `main` and tag it, so the default branch can never sit at an older
+   version: `git push upstream <release-commit>:main`, then `git tag v<version> && git push upstream v<version>`. The
+   gate's `default-branch` check reads this repository's record of `main` and fails when it is more than the release in
+   preparation behind (fetch first if that record is stale).
+10. **Portal:** if the portal changed, deploy `chronos-portal.tgz` from Cloud Shell.
+11. **External docs:** update the Builder Playbook document's "Chronos context and current state" section with the
     new version, test and planted-bug counts, and status.
 
 ## What a release note states
