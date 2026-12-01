@@ -98,14 +98,23 @@ function report(d, exp) {
   return lines;
 }
 
-/** the last grants answer, so the console shows the state without waiting for an alert (data/live/grants.json) */
+/** the last grants answer, so the console shows the state without waiting for an alert (data/live/grants.json), and the
+ *  statements it printed, one per line and nothing else, so the fix can be pasted from a file as well as a terminal
+ *  (data/live/grants.sql) */
 const FILE = path.join('live', 'grants.json');
-function save(dataDir, r) {
+const SQL_FILE = path.join('live', 'grants.sql');
+function save(dataDir, r, statements = []) {
   if (!dataDir) return;
   try {
     fs.mkdirSync(path.join(dataDir, 'live'), { recursive: true });
     fs.writeFileSync(path.join(dataDir, FILE), JSON.stringify({ at: new Date().toISOString(), status: r.status, detail: String(r.detail || '') }, null, 2), { mode: 0o600 });
   } catch (_) { /* the console shows the last answer it has */ }
+  // a closed database leaves no file behind, so an old block is never pasted over one that needs nothing
+  try {
+    const f = path.join(dataDir, SQL_FILE);
+    if (statements.length) fs.writeFileSync(f, statements.join('\n') + '\n', { mode: 0o600 });
+    else fs.rmSync(f, { force: true });
+  } catch (_) { /* the terminal still prints the block */ }
 }
 function last(dataDir) {
   try { return JSON.parse(fs.readFileSync(path.join(dataDir, FILE), 'utf8')); } catch (_) { return null; }

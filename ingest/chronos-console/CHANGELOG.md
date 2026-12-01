@@ -1,3 +1,18 @@
+## 2.9.75 — 2026-12-01T23:10Z
+Two things 2.9.74 got in the way of. The overview's grants header read `asked now ago` for the first minute after a
+check — exactly when you look after running `chronos verify-real` — and now reads `asked just now`, with `asked 45s ago`
+and `asked 4m 12s ago` after that. And the block itself lived only in the terminal, so the console could tell you the
+database was open without anywhere to copy the fix from: `portal-grants` now writes the same verbatim statements to
+`data/live/grants.sql`, next to the last-answer record, one terminated statement per line with nothing else in the file,
+so it can be pasted into the Supabase SQL editor as it stands. A run that finds nothing wrong deletes that file instead
+of leaving an old block to be pasted over a database that is already closed. `docs/OPERATIONS.md` gains "What turns a
+deployment into profit": the ten levers, in the order they matter, for going from a deployed contract to money the chain
+can prove — grants closed, Balancer borrowing and direct swaps, gas per trade, the in-block route, the promotion rules,
+reading "blocked by" before lowering a limit, a floor above the bill, a funded executor and a cold key, payouts on a
+schedule, and receipts rather than quotes. 2 existing tests now guard the new wording and the new file, 3 planted bugs (and two older planted-bug entries that passed
+their test list as a single string, so `node --test` was given one argument per character and every run looked caught;
+they name their test files properly now and still die).
+
 ## 2.9.74 — 2026-12-01T21:05Z
 A leak report that names 26 relations still leaves the fix to be typed out. `portal-grants` now prints the statements
 themselves — every `revoke` and every `grant … to authenticated` copied verbatim out of `server/schema.sql`, one

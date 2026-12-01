@@ -412,7 +412,8 @@ const CHECKS = {
       const exp = G.expected();
       const rows = await G.probe({ url: portalUrl(), key, fetchImpl: (x && x.fetchImpl) || fetch, relations: exp.relations });
       const d = G.differences(exp, rows);
-      const done = (r) => { if (x && x.dataDir) G.save(x.dataDir, r); return r; }; // the console shows the last answer
+      // the console shows the last answer, and the block goes next to it as a file to paste (data/live/grants.sql)
+      const done = (r) => { if (x && x.dataDir) G.save(x.dataDir, r, G.sql(d, exp)); return r; };
       const bad = G.report(d, exp).filter((l) => !/^could not be asked/.test(l));
       // the statements a leak prints come from server/schema.sql itself, one per line, ready for the SQL editor
       if (bad.length) return done({ status: FAIL, detail: bad.join('\n') });

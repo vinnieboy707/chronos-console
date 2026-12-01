@@ -306,8 +306,10 @@ const M=[
  ['lib/grants.cjs',"if (r.anonOpen !== false) { out.neverRevoked.push","if (false) { out.neverRevoked.push",'a relation server/schema.sql never revokes passes the grants check',['test/realcheck.test.cjs']],
  ['lib/grants.cjs',"if (l.live === 'open') { out.readable.push(r.name); out.rows.push(r.name); }","if (l.live === 'open') { }",'a relation anon still selects in the deployed database passes the grants check',['test/realcheck.test.cjs']],
  ['lib/grants.cjs',"if (r.status === 'fail') { try { await send","if (false) { try { await send",'the engine watches the grants but never alerts on a leak',['test/realcheck.test.cjs']],
- ['lib/grants.cjs',"if (st.length) lines.push('', 'paste this","if (false) lines.push('', 'paste this",'a leak names the relations but prints no SQL to paste','test/realcheck.test.cjs'],
- ['tui/app.cjs','  out.push(...grantsBox(S, w));','','the console never draws the last grants answer','test/console.test.cjs'],
+ ['lib/grants.cjs',"if (st.length) lines.push('', 'paste this","if (false) lines.push('', 'paste this",'a leak names the relations but prints no SQL to paste',['test/realcheck.test.cjs']],
+ ['tui/app.cjs','  out.push(...grantsBox(S, w));','','the console never draws the last grants answer',['test/console.test.cjs']],
+ ['tui/app.cjs',"` · asked ${ms < 1000 ? 'just now' : `${ago(ms)} ago`}`","` · asked ${ago(ms)} ago`",'the grants box reads "asked now ago" for the first minute',['test/console.test.cjs']],
+ ['lib/grants.cjs',"if (statements.length) fs.writeFileSync(f, statements.join('\\n') + '\\n'","if (false) fs.writeFileSync(f, statements.join('\\n') + '\\n'",'the block that fixes the database is never written to a file',['test/realcheck.test.cjs']],
 ];
 let killed=0, ran=0, missing=0;
 // A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and
