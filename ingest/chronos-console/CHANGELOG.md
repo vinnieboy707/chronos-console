@@ -1,3 +1,17 @@
+## 2.9.72 — 2026-12-01T19:05Z
+The portal leak 2.9.71 reported was found by a person running `chronos verify-real`, not by a release: `chain_policies`
+and `mainnet_progress` answered a signed-out visitor because the revokes in `server/schema.sql` never took effect on the
+deployed database, and nothing compared the two. There is a real check for that now — `portal-grants`: it reads every
+table and view out of `server/schema.sql`, asks the deployed database for each one as a signed-out visitor, and names the
+relations the schema revokes but the database still lets `anon` select, how many of those return rows, and the command
+that fixes it. A grant that answers with no rows still counts: the permission is the leak, the empty table is luck. It is
+not in the release gate, because it needs the live project and a network. The half that needs neither is in the gate:
+`chronos test` fails when `server/schema.sql` creates a table or view and never revokes `anon` on it, so the next view
+added without its revoke is caught before it ships. Run against today's project, the check reports what a person found by
+hand, and more: 26 of the 28 relations may still be selected by `anon` (23 answer with no rows, so nothing had leaked
+from them yet) and 3 return rows now — `mainnet_progress`, `chain_policies`, `chain_numbers`. 2 new tests, 2 planted
+bugs.
+
 ## 2.9.71 — 2026-12-01T17:40Z
 The fix 2.9.69 printed could not be run. `chronos set CHRONOS_PORTAL_PUBLISHABLE_KEY` answered **unknown key**, because
 the key was never in the setup catalog — the checks told you to set a key the setup screen had never heard of. It is a

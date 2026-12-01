@@ -303,6 +303,8 @@ const M=[
  ['lib/rehearse.cjs',"const entry = approved.find((a) => a.sha256 === digest);","const entry = approved.find((a) => a.version === name);",'an archive rebuilt after its rehearsal published as approved',['test/rehearse.test.cjs']],
  ['lib/rehearse.cjs',"    if (ok) {\n      try {\n        signed = signOff(","    if (true) {\n      try {\n        signed = signOff(",'a rehearsal that failed still signs off its archive',['test/rehearse.test.cjs']],
  ['bin/chronos.cjs',"      if (!okd.ok) {","      if (false) {",'publish skips the rehearsal sign-off',['test/rehearse.test.cjs']],
+ ['lib/grants.cjs',"if (r.anonOpen !== false) { out.neverRevoked.push","if (false) { out.neverRevoked.push",'a relation server/schema.sql never revokes passes the grants check',['test/realcheck.test.cjs']],
+ ['lib/grants.cjs',"if (l.live === 'open') { out.readable.push(r.name); out.rows.push(r.name); }","if (l.live === 'open') { }",'a relation anon still selects in the deployed database passes the grants check',['test/realcheck.test.cjs']],
 ];
 let killed=0, ran=0, missing=0;
 // A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and

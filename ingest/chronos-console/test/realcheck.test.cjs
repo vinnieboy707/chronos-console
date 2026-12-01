@@ -114,6 +114,58 @@ test('the contract v2 probe passes every check on the stand-ins and fails on a l
   assert.deepStrictEqual(failed, ['pair-fee-matches-setting', 'pools-belong-to-their-factory', 'routers-pay-what-they-report']);
 });
 
+test('grants: server/schema.sql revokes anon on every table and view it creates, and the live comparison catches a grant that is still there', async () => {
+  const G = require('../lib/grants.cjs');
+  const exp = G.expected();
+  assert.ok(exp.relations.length >= 28, 'every table and view is read out of server/schema.sql');
+  assert.deepStrictEqual(exp.relations.filter((r) => r.anonOpen !== false).map((r) => `${r.name} (${r.kind})`), [],
+    'each relation the schema creates is revoked from anon (the live check compares the deployed database with this)');
+  // a view shipped without its revoke is caught without the live database, by the suite the gate runs
+  const loose = G.differences(G.expected('create or replace view public.leaky with (security_invoker = true) as select 1 as x;'), []);
+  assert.match(G.report(loose).join('; '), /server\/schema\.sql creates leaky \(view\) and never revokes anon on it/);
+  // the schema revokes it and the deployed database still answers a signed-out read: both halves are named
+  const sql = 'create table public.kept (id int); revoke all on public.kept from anon, authenticated;';
+  const open = G.report(G.differences(G.expected(sql), [{ name: 'kept', live: 'open', why: '1 row(s) came back' }])).join('; ');
+  assert.match(open, /may still select 1 of the 1 relations/, 'the grant that survived is counted');
+  assert.match(open, /1 of them return rows now \(kept\)/, 'and named');
+  assert.match(open, /run the revoke from server\/schema\.sql on the deployed database/, 'and says what to do about it');
+  assert.deepStrictEqual(G.report(G.differences(G.expected(sql), [{ name: 'kept', live: 'closed', why: '' }])), [], 'revoked live: no difference');
+  assert.deepStrictEqual(G.report(G.differences(G.expected(sql), [{ name: 'kept', live: 'error', why: 'timed out' }])), ['could not be asked: kept: timed out'], 'a relation that could not be asked is never a pass');
+});
+
+test('grants check: the relations anon may still select fail and are named; a refused key is not run', async () => {
+  const keptUrl = process.env.CHRONOS_PORTAL_SUPABASE_URL;
+  process.env.CHRONOS_PORTAL_SUPABASE_URL = 'https://abcdefghijklmnop.supabase.co';
+  try {
+    const refuse = async () => ({ status: 401, text: async () => '{"message":"Invalid API key"}' });
+    const noKey = await RC.CHECKS['portal-grants'].run({ fetchImpl: refuse });
+    assert.strictEqual(noKey.status, RC.SKIP, 'a refused key is not a leak report');
+    assert.match(noKey.detail, /CHRONOS_PORTAL_PUBLISHABLE_KEY is not set and the built-in key/, 'names the missing key');
+    assert.match(noKey.detail, /the grants cannot be asked/, 'says what could not be asked');
+    // the real schema's relations, answered by a portal that closes all but three (and allows one with no rows)
+    const withRows = new Set(['chain_policies', 'mainnet_progress', 'chain_numbers']);
+    const fake = async (url) => {
+      const t = url.split('/rest/v1/')[1].split('?')[0];
+      if (withRows.has(t)) return { status: 200, text: async () => '[{"key":"trades_studied"}]' };
+      if (t === 'genie_threads') return { status: 200, text: async () => '[]' };
+      return { status: 401, text: async () => `{"code":"42501","message":"permission denied for table ${t}"}` };
+    };
+    const leak = await RC.CHECKS['portal-grants'].run({ fetchImpl: fake });
+    assert.strictEqual(leak.status, RC.FAIL);
+    assert.match(leak.detail, /may still select 4 of the 28 relations/, 'three with rows and one anon may select but which is empty');
+    assert.match(leak.detail, /3 of them return rows now \(mainnet_progress, chain_policies, chain_numbers\)/, 'the leaked views are named, in the schema\'s order');
+    assert.match(leak.detail, /run the revoke from server\/schema\.sql on the deployed database, then chronos verify-real/, 'prints the fix');
+    const closed = async () => ({ status: 401, text: async () => '{"code":"42501","message":"permission denied"}' });
+    const ok = await RC.CHECKS['portal-grants'].run({ fetchImpl: closed });
+    assert.strictEqual(ok.status, RC.PASS);
+    assert.match(ok.detail, /28 tables and views from server\/schema\.sql: each revokes anon, and a signed-out visitor may select none of them/);
+    const down = async () => { throw new Error('ECONNREFUSED'); };
+    const unknown = await RC.CHECKS['portal-grants'].run({ fetchImpl: down });
+    assert.strictEqual(unknown.status, RC.SKIP, 'nothing could be asked: not run, never a pass');
+    assert.match(unknown.detail, /28 of 28 relations could not be asked/);
+  } finally { if (keptUrl === undefined) delete process.env.CHRONOS_PORTAL_SUPABASE_URL; else process.env.CHRONOS_PORTAL_SUPABASE_URL = keptUrl; }
+});
+
 test('relay check: a refused portal key is not run and names the key; an unreachable relay is still a failure', async () => {
   const seen = [];
   const refuse = async (url, opts = {}) => { seen.push({ url, apikey: opts.headers && opts.headers.apikey }); return { status: 401, text: async () => '{"message":"Invalid API key"}' }; };

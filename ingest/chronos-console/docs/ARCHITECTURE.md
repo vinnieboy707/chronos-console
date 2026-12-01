@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.71**.
+Version **2.9.72**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -159,6 +159,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/genieemail.cjs` | The genie's letter to you: one enterprise-formatted email (inline styles only, tables, no scripts, no images, no |
 | `lib/geniehistory.cjs` | Genie's memory: every exchange kept in a tamper-evident journal on this device (data/genie/memory.jsonl, one |
 | `lib/genievoice.cjs` | Genie's speaking voice: a sex and an accent you choose once, saved in your .env, applied to the speech engine that |
+| `lib/grants.cjs` | What server/schema.sql promises about privileges and what the deployed database actually does: every table and every |
 | `lib/handoff.cjs` | The executor hand-off between your engines. The cloud engine holds the Cloud KMS HSM key; it derives its address |
 | `lib/handoffreport.cjs` | Files a handoff note in the Supabase reports table (kind 'handoff'). Read-only-safe: it reads one markdown file, |
 | `lib/health.cjs` | "Fail loudly until running smoothly": every problem the console can see, in one list. |
