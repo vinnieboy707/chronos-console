@@ -40,6 +40,22 @@ test('every screen fits exactly in the terminal at phone, laptop and wide sizes'
   }
 });
 
+test('the last grants answer is on the overview, so the state is visible without an alert', () => {
+  const S = running();
+  assert.doesNotMatch(renderFrame(S, 120, 40).map(A.strip).join('\n'), /DATABASE GRANTS/, 'nothing is claimed before the check has run');
+  S.grants = { at: new Date().toISOString(), status: 'fail', detail: 'a signed-out visitor may still select 26 of the 28 relations server/schema.sql revokes, and 3 of them return rows now' };
+  let txt = renderFrame(S, 120, 40).map(A.strip).join('\n');
+  assert.match(txt, /DATABASE GRANTS · OPEN/);
+  assert.match(txt, /26 of the 28 relations/);
+  assert.match(txt, /chronos verify-real prints the exact SQL to paste/);
+  S.grants = { at: new Date().toISOString(), status: 'pass', detail: '28 tables and views from server/schema.sql: each revokes anon, and a signed-out visitor may select none of them' };
+  txt = renderFrame(S, 120, 40).map(A.strip).join('\n');
+  assert.match(txt, /DATABASE GRANTS · CLOSED/);
+  assert.doesNotMatch(txt, /exact SQL to paste/, 'a pass needs no fix');
+  S.grants = { at: new Date().toISOString(), status: 'not run', detail: '28 of 28 relations could not be asked' };
+  assert.match(renderFrame(S, 120, 40).map(A.strip).join('\n'), /DATABASE GRANTS · NOT ASKED/, 'a check that could not run is never shown as closed');
+});
+
 test('boot, blocked and error screens render and explain what to do', () => {
   const S = createState(); S.phase = 'blocked'; S.problems = ['GAS_UNITS_ASSUMED missing or not a number'];
   let txt = renderFrame(S, 80, 30).map(A.strip).join('\n');

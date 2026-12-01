@@ -412,10 +412,12 @@ const CHECKS = {
       const exp = G.expected();
       const rows = await G.probe({ url: portalUrl(), key, fetchImpl: (x && x.fetchImpl) || fetch, relations: exp.relations });
       const d = G.differences(exp, rows);
-      const bad = G.report(d).filter((l) => !/^could not be asked/.test(l));
-      if (bad.length) return { status: FAIL, detail: bad.join('; ') };
-      if (d.unknown.length) return { status: SKIP, detail: `${d.unknown.length} of ${d.relations} relations could not be asked: ${d.unknown.join('; ')}` };
-      return { status: PASS, detail: `${d.relations} tables and views from server/schema.sql: each revokes anon, and a signed-out visitor may select none of them` };
+      const done = (r) => { if (x && x.dataDir) G.save(x.dataDir, r); return r; }; // the console shows the last answer
+      const bad = G.report(d, exp).filter((l) => !/^could not be asked/.test(l));
+      // the statements a leak prints come from server/schema.sql itself, one per line, ready for the SQL editor
+      if (bad.length) return done({ status: FAIL, detail: bad.join('\n') });
+      if (d.unknown.length) return done({ status: SKIP, detail: `${d.unknown.length} of ${d.relations} relations could not be asked: ${d.unknown.join('; ')}` });
+      return done({ status: PASS, detail: `${d.relations} tables and views from server/schema.sql: each revokes anon, and a signed-out visitor may select none of them` });
     },
   },
   'relay-realtime': {

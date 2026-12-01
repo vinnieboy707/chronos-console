@@ -166,6 +166,27 @@ test('grants check: the relations anon may still select fail and are named; a re
   } finally { if (keptUrl === undefined) delete process.env.CHRONOS_PORTAL_SUPABASE_URL; else process.env.CHRONOS_PORTAL_SUPABASE_URL = keptUrl; }
 });
 
+test('grants: the fix it prints is the schema\'s own statements, and the last answer is kept for the console', () => {
+  const G = require('../lib/grants.cjs');
+  const exp = G.expected();
+  const st = G.sql({ readable: ['route_insights', 'mainnet_progress', 'genie_threads'] }, exp);
+  assert.ok(st.length && st.every((s) => /;$/.test(s) && !/\n/.test(s)), 'each line is one terminated statement');
+  assert.strictEqual(st.filter((s) => /^revoke all on public\.route_insights, public\.profit_gap, public\.mainnet_progress/.test(s)).length, 1, 'a statement that closes several relations is printed once');
+  assert.ok(st.includes('grant insert on public.genie_threads to authenticated;'), 'the grant back is the schema\'s own text');
+  assert.strictEqual(st.filter((s) => /^grant /.test(s)).length, 3, 'the group select, plus genie_threads insert and update');
+  assert.ok(st.findIndex((s) => /^revoke /.test(s)) < st.findIndex((s) => /^grant /.test(s)), 'every revoke comes before the grants: a grant that ran first would be wiped by its revoke');
+  // the report says where to paste it, then the statements themselves
+  const rep = G.report({ readable: ['genie_threads'], rows: [], neverRevoked: [], missing: [], unknown: [], relations: 28 }, exp).join('\n');
+  assert.match(rep, /paste this into the deployed database[\s\S]*revoke all on public\.genie_threads from anon, authenticated;/);
+  assert.match(rep, /grant insert on public\.genie_threads to authenticated;/);
+  assert.deepStrictEqual(G.sql({ readable: [] }, exp), [], 'nothing is printed when nothing is wrong');
+  // the last answer is on disk for the console, and an absent file is null (not a pass)
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-'));
+  G.save(dir, { status: 'fail', detail: 'x' });
+  assert.deepStrictEqual([G.last(dir).status, G.last(dir).detail], ['fail', 'x']);
+  assert.strictEqual(G.last(fs.mkdtempSync(path.join(os.tmpdir(), 'none-'))), null);
+});
+
 test('grants watch: the engine asks on its own timer and alerts while a grant outlives the schema', async () => {
   const G = require('../lib/grants.cjs');
   let clock = 0; const asked = [], sent = [];

@@ -28,6 +28,7 @@ const RZ = require('../lib/realized.cjs');
 const C = require('../lib/chain.cjs');
 const { onPath } = require('../lib/notify.cjs');
 const { readThresholds } = require('../lib/thresholds.cjs');
+const GR = require('../lib/grants.cjs');
 
 const TABS = ['Overview', 'Routes', 'Visuals', 'Measure', 'Policies', 'System'];
 const STEPS = [['integrity', 'Code integrity (SEAL.json)'], ['config', 'Settings (.env)'], ['rpc', 'Arbitrum One node'], ['aave', 'Aave reserves and flash premium'], ['venues', 'Venues verified on-chain'], ['discover', 'Pool discovery'], ['scan', 'First scan']];
@@ -41,7 +42,7 @@ function createState() {
     scanning: false, scanStart: 0, nextAt: 0, res: null, deps: null, history: [], session: new Session(),
     error: null, problems: [], blockTitle: 'Setup needed', blockIntro: 'These settings are missing or invalid in your .env:', blockFix: 'Copy the lines you need from .env.scanner.example into your .env, save, then press r.', integrity: null, toast: null, toastAt: 0, frame: 0, audit: null, auditing: false,
     consecutiveErrors: 0, lastQuotes: null, lastScanAt: 0, historyRejected: 0, policyFails: [], healthSeen: new Set(), smoothSince: 0,
-    nodes: null, services: null, eco: [], record: null, envFile: null, cfg: null, st: null, thresholds: {}, interval: 20,
+    nodes: null, services: null, eco: [], record: null, envFile: null, cfg: null, st: null, thresholds: {}, interval: 20, grants: null,
   };
 }
 
@@ -316,6 +317,17 @@ function balancesBox(S, w) {
   return W.box('BALANCES · on-chain, verified', L, w);
 }
 
+/** The last grants answer the engine (or chronos verify-real) wrote: the state, without waiting for an alert. */
+function grantsBox(S, w) {
+  const g = S.grants; if (!g) return [];
+  const ok = g.status === 'pass';
+  const at = g.at ? Date.parse(g.at) : 0;
+  const word = ok ? 'CLOSED' : g.status === 'fail' ? 'OPEN' : 'NOT ASKED';
+  const lines = A.wrap(String(g.detail || g.status).split('\n')[0], w - 4).map((x) => paint(x, { fg: ok ? T.text : T.red }));
+  if (!ok) lines.push(label('chronos verify-real prints the exact SQL to paste into the database'));
+  return W.box(`DATABASE GRANTS · ${word}${at ? ` · asked ${ago(Date.now() - at)} ago` : ''} `, lines, w, { accent: ok ? T.green : T.red });
+}
+
 function compactCards(S, w) {
   const r = S.res; const cfg = S.cfg || {};
   const sum = S.session.summary(S.thresholds);
@@ -344,6 +356,7 @@ function overview(S, w, h) {
   const out = [...genieBox(S, w), ...moneyBox(S, w), ...modeBox(S, w)];
   out.push(...(w >= 70 ? cards(S, w) : compactCards(S, w)));
   out.push(...balancesBox(S, w));
+  out.push(...grantsBox(S, w));
   const rest = h - out.length;
   const vb = verdictBox(S, w);
   const routesRows = Math.max(1, rest - vb.length - 3);
@@ -833,6 +846,9 @@ function main() {
   setInterval(checkRealized, 600000);
   const refreshService = () => SVC.statusAsync().then((x) => { S.service = x; }).catch((e) => require('../lib/strict.cjs').noteSuppressed('console:service-status', e));
   refreshService(); setInterval(refreshService, 15000);
+  // the last grants answer, re-read from disk: the engine writes it hourly, chronos verify-real on every run
+  const refreshGrants = () => { try { S.grants = GR.last(DATA); } catch (_) { S.grants = null; } };
+  refreshGrants(); setInterval(refreshGrants, 30000);
 
   // fail loudly: refresh policy failures, ring the bell for each new problem, log changes
   setInterval(() => {

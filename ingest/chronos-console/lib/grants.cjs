@@ -22,10 +22,15 @@ function expected(sql = fs.readFileSync(SCHEMA, 'utf8')) {
     if (created) { ensure(created[2], /^table$/i.test(created[1]) ? 'table' : 'view'); continue; }
     if (!/^(revoke|grant)\b/i.test(s) || / on function /i.test(s)) continue; // a function's rights are not a relation's
     const roles = (s.match(/ (?:from|to) ([^;]+)$/) || [, ''])[1];
-    if (!/\banon\b/i.test(roles)) continue;
+    const stmt = s.replace(/\s+/g, ' ').trim() + ';'; // the statement exactly as the database would take it, one line
+    const revoke = /^revoke/i.test(s);
     for (const m of s.matchAll(/public\.(\w+)/g)) {
       const r = rel.get(m[1]);
-      if (r) r.anonOpen = /^grant/i.test(s); // in statement order: a revoke closes anon, a later grant to anon opens it
+      if (!r) continue;
+      // in statement order: a revoke closes anon, a later grant to anon opens it. Both statements are kept verbatim
+      // so the fix a leak prints is the schema's own text, not a reconstruction of it
+      if (revoke) { if (/\banon\b/i.test(roles)) { r.anonOpen = false; (r.close = r.close || []).push(stmt); } }
+      else { if (/\banon\b/i.test(roles)) r.anonOpen = true; if (/\bauthenticated\b/i.test(roles)) (r.keep = r.keep || []).push(stmt); }
     }
   }
   return { relations: [...rel.values()] };
@@ -67,8 +72,19 @@ function differences(exp, rows) {
   return out;
 }
 
-/** the differences as the lines a person reads: what is wrong, which relations, and the command that fixes it */
-function report(d) {
+/** the exact statements from server/schema.sql that close anon on the named relations and give authenticated the reads back */
+function sql(d, exp) {
+  const by = new Map(((exp && exp.relations) || []).map((r) => [r.name, r]));
+  const out = []; const seen = new Set();
+  const add = (s) => { if (s && !seen.has(s)) { seen.add(s); out.push(s); } };
+  const named = (d && d.readable) || [];
+  for (const n of named) { const r = by.get(n); if (r) (r.close || []).forEach(add); } // every revoke first
+  for (const n of named) { const r = by.get(n); if (r) (r.keep || []).forEach(add); } // then the reads back
+  return out;
+}
+
+/** the differences as the lines a person reads: what is wrong, which relations, and the exact SQL that fixes it */
+function report(d, exp) {
   const lines = [];
   if (d.neverRevoked.length) lines.push(`server/schema.sql creates ${d.neverRevoked.join(', ')} and never revokes anon on ${d.neverRevoked.length === 1 ? 'it' : 'them'}`);
   if (d.readable.length) {
@@ -77,7 +93,22 @@ function report(d) {
   }
   if (d.missing.length) lines.push(`the deployed database has no such table or view: ${d.missing.join(', ')}: apply server/schema.sql, then chronos verify-real`);
   if (d.unknown.length) lines.push(`could not be asked: ${d.unknown.join('; ')}`);
+  const st = sql(d, exp);
+  if (st.length) lines.push('', 'paste this into the deployed database (Supabase → SQL editor) and run it, then chronos verify-real:', ...st);
   return lines;
+}
+
+/** the last grants answer, so the console shows the state without waiting for an alert (data/live/grants.json) */
+const FILE = path.join('live', 'grants.json');
+function save(dataDir, r) {
+  if (!dataDir) return;
+  try {
+    fs.mkdirSync(path.join(dataDir, 'live'), { recursive: true });
+    fs.writeFileSync(path.join(dataDir, FILE), JSON.stringify({ at: new Date().toISOString(), status: r.status, detail: String(r.detail || '') }, null, 2), { mode: 0o600 });
+  } catch (_) { /* the console shows the last answer it has */ }
+}
+function last(dataDir) {
+  try { return JSON.parse(fs.readFileSync(path.join(dataDir, FILE), 'utf8')); } catch (_) { return null; }
 }
 
 /** the grants check on the engine's own timer: the release gate cannot ask a live project, and the daily real checks
@@ -97,4 +128,4 @@ function watch({ runCheck, send, log = () => {}, everyMs = 60 * 60 * 1000, ready
   };
 }
 
-module.exports = { expected, probe, differences, report, watch, SCHEMA };
+module.exports = { expected, probe, differences, report, sql, save, last, watch, SCHEMA };
