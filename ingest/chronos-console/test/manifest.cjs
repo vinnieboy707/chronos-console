@@ -52,6 +52,7 @@ module.exports = { files: [
   'test/chainsignals.test.cjs',
   'test/relay.test.cjs',
   'test/settingswatch.test.cjs',
+  'test/setnames.test.cjs',
   'test/session.test.cjs',
   'test/roles.test.cjs',
   'test/spend.test.cjs',

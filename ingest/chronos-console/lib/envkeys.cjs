@@ -23,7 +23,6 @@ const ENV_KEYS = [
   { key: 'CHRONOS_PROBE_DUMP_WETH', kind: 'advanced', def: '300', what: 'WETH the contract v2 probe sells inside its eth_call to make its own price gap' },
   { key: 'CHRONOS_PROBE_GAS', kind: 'advanced', def: '300000000', what: 'gas limit of the contract v2 probe eth_call (lower it if your RPC caps eth_call gas)' },
   { key: 'CHRONOS_PORTAL_SUPABASE_URL', kind: 'advanced', def: 'your Supabase project', what: 'portal database the portal-backend real check asks' },
-  { key: 'CHRONOS_PORTAL_PUBLISHABLE_KEY', kind: 'advanced', def: 'the portal\'s publishable key', what: 'public key the portal-backend real check uses (row-level security, not secrecy, protects data)' },
   { key: 'CHRONOS_BLOCKSCOUT_URL', kind: 'advanced', def: 'https://arbitrum.blockscout.com', what: 'second, independent source that confirms wallet balances before they are shown ("off": only a second RPC confirms)' },
   { key: 'CHRONOS_SET_LABEL', kind: 'advanced', def: '', what: 'internal: the prompt chronos keys shows for chronos set' },
   { key: 'CHRONOS_NO_RESTART', kind: 'advanced', def: '', what: 'any value: chronos set saves without restarting the engine (chronos keys sets it, then restarts once)' },

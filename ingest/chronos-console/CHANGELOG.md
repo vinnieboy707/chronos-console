@@ -1,3 +1,15 @@
+## 2.9.71 — 2026-12-01T17:40Z
+The fix 2.9.69 printed could not be run. `chronos set CHRONOS_PORTAL_PUBLISHABLE_KEY` answered **unknown key**, because
+the key was never in the setup catalog — the checks told you to set a key the setup screen had never heard of. It is a
+setting now, format-checked and documented, so the command both checks name works. Two consequences followed from
+using a real key. The publishable key built into the console was refused by the project (`HTTP 401: Invalid API key`),
+so every device reported the portal as **not run** until someone set a key by hand; the built-in one is now this
+project's live publishable key, and `relay-realtime` passes against it (joined `chronos-pool-moves`, so engines receive
+pool moves). And the check the dead key had silenced now reports what it was built to find: `chain_policies` and
+`mainnet_progress` are readable by a signed-out visitor — the deployed database still grants `anon` on both views,
+although `server/chain.sql` revokes it. New guardrail: every "chronos set KEY" the console prints must name a key
+`chronos set` accepts. 2 new tests, 1 planted bug.
+
 ## 2.9.70 — 2026-12-01T16:05Z
 The price-move relay had the same dishonest report 2.9.69 fixed for the portal tables, and one worse bug beside it.
 `relay-realtime` built its Realtime url from the built-in publishable key and this shell only, so a key set in `.env`
