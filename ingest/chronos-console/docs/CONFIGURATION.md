@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.66**.
+Version **2.9.67**.
 <!-- /GENERATED:version -->
 
 ## Where settings live

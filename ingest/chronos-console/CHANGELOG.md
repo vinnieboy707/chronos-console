@@ -1,3 +1,17 @@
+## 2.9.67 — 2026-12-01T13:20Z
+Release checklist step 7 — “simulate: fresh install, upgrade and the one-command path against a local chain” — was the
+part we never ran, because a chain was the price. `chronos rehearse` does the device's side on the archives
+themselves: each `chronos-console-*.tgz` is extracted where `go.sh` puts it, checked before `install.sh` can launder a
+difference (`verify --install`, then the libraries from `vendor/deps.tgz`, then a plain `verify`), installed with the
+real `install.sh`, and then `doctor`, `verify` and the whole gate run on that installed copy; the previous release is
+then upgraded in place by extracting this one over it, and the run proves your `.env` and `data/` came through
+untouched. Only the release in preparation is gated: an older archive's tests are not this release's to pass. Running it
+found two things: a release test that only held in the release tree (2.9.66's own suite failed inside its archive) and a
+gate that named a failure log it had never written on a fresh install; both are fixed. It also refuses an archive carrying a `.env`, `data/`, `node_modules/` or a log, and one whose file name
+disagrees with the version inside; a release that does not install on its own is never upgraded into. No chain and no
+phone: the gate's `install` check only proves the archive verifies, this proves a device can install it, run it and
+upgrade it. 6 new tests, 3 planted bugs.
+
 ## 2.9.66 — 2026-12-01T12:48Z
 The path to profit ranked the wrong route. Candidates were ordered by absolute net at the smallest trade size, and at
 $25 the fixed costs dominate: a dead stablecoin triangle (gross −$0.004, gas $0.046) sat on top while a volatile route

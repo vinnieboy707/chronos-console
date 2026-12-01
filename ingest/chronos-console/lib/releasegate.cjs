@@ -117,7 +117,9 @@ const STEPS = [
     const m = out.match(/ℹ pass (\d+)[\s\S]*?ℹ fail (\d+)/) || out.match(/# pass (\d+)[\s\S]*# fail (\d+)/);
     if (r.status === 0) return { ok: true, detail: m ? `${m[1]} passed` : 'passed' };
     const kept = require('./logs.cjs').logPath(path.join(ROOT, 'data'), 'release-tests');
-    try { fs.writeFileSync(kept, out); } catch (_) { /* data/ missing: the detail still names where the output belongs */ }
+    // an installed copy has no data/ yet (it is not in the archive), and a detail that names a file which was never
+    // written sent the first run of chronos rehearse looking for output that did not exist: make the folder, then keep it
+    try { fs.mkdirSync(path.dirname(kept), { recursive: true }); fs.writeFileSync(kept, out); } catch (_) { /* data/ unwritable: the detail still names where the output belongs */ }
     return { ok: false, detail: m ? `${m[2]} failing (full output: ${kept})` : `failed (full output: ${kept})`, fix: 'chronos test, then fix each failure' };
   }],
   ['stable', 'no file changed while the gate ran', () => {

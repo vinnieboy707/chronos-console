@@ -89,7 +89,10 @@ test('the seal lists POLICIES.md because chronos build ships it, so an install n
   try {
     fs.writeFileSync(path.join(repo, 'POLICIES.md'), '# policies\n');
     assert.ok(I.shippedFiles({ repo }).includes('POLICIES.md'), 'the file the build copies in is listed as shipped');
-    assert.ok(!I.shippedFiles({ repo: empty }).includes('POLICIES.md'), 'a repository without the file adds nothing');
+    // where the file sits decides the check: the release tree keeps it one level up (the fallback adds it), an installed
+    // copy carries it inside the console folder (it is already there). Either way it is listed, never foreign.
+    if (I.allFiles().includes('POLICIES.md')) assert.ok(I.shippedFiles({ repo: empty }).includes('POLICIES.md'), 'an installed copy ships the policy file inside its own folder');
+    else assert.ok(!I.shippedFiles({ repo: empty }).includes('POLICIES.md'), 'a repository without the file adds nothing');
   } finally { fs.rmSync(repo, { recursive: true, force: true }); fs.rmSync(empty, { recursive: true, force: true }); }
 });
 

@@ -40,6 +40,7 @@ const HELP = `
   chronos bundle-functions  one deployable file per edge function, auth.ts inlined (--out DIR)
   chronos update        get the newest private release for this device, install it, deploy, open the dashboard
   chronos build         pack the release archive from the sealed code (+ POLICIES.md) and prove it installs
+  chronos rehearse [A [B]]  install and upgrade the shipped archives the way a device does: unpack, install.sh, doctor, verify; this release passes the whole gate on a fresh install and again after the upgrade, which must keep .env and data/ (no chain, no phone)
   chronos publish [F]   publish a release (newest chronos-console*.tgz in Downloads) to your approved devices
   chronos device        this device's approval status and pairing code
   chronos scan          one scan, printed as text (sends nothing)
@@ -386,6 +387,16 @@ try {
       console.log(`✓ ${path.basename(r.file)} · ${(r.bytes / 1024).toFixed(0)} KB · ${r.files} files · ${r.version} · sha256 ${r.sha256.slice(0, 16)}… · ${r.ms} ms`);
       if (r.check) console.log(r.check.ok ? '  ✓ the archive extracts, matches its seal and is ready to publish' : '  ✗ ' + r.check.why);
       process.exit(r.check && !r.check.ok ? 1 : 0);
+    }
+    case 'rehearse': {
+      // release checklist step 7 without a chain or a phone: each archive is installed the way a device does, then
+      // doctor, verify and the whole gate run on the installed copy; then the upgrade between the two releases
+      const R = require('../lib/rehearse.cjs');
+      const r = R.run({ files: rest.filter((x) => !x.startsWith('--')), log: (l) => console.log('  ' + l) });
+      const failed = r.results.filter((x) => !x.ok);
+      console.log(r.ok ? '\n✓ rehearse: every archive installs and verifies like a device, this release passes the gate on a fresh install and after the upgrade, and .env and data/ came through'
+        : `\n✗ rehearse: ${failed.length} step(s) failed${r.work ? ` · the tree is kept: ${r.work}` : ''}`);
+      process.exit(r.ok ? 0 : 1);
     }
     case 'role': {
       // chronos role [primary | standby]: this device's role (kept in ~/.chronos/role, never synced)

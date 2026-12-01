@@ -58,6 +58,7 @@ module.exports = { files: [
   'test/watchdog.test.cjs',
   'test/walletbridge.test.cjs',
   'test/releasegate.test.cjs',
+  'test/rehearse.test.cjs',
   'test/cycles.test.cjs',
   'test/blockfeed.test.cjs',
   'test/research.test.cjs',
