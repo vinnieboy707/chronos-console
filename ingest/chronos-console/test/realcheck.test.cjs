@@ -150,14 +150,22 @@ test('grants check: the relations anon may still select fail and are named; a re
       if (t === 'genie_threads') return { status: 200, text: async () => '[]' };
       return { status: 401, text: async () => `{"code":"42501","message":"permission denied for table ${t}"}` };
     };
-    const leak = await RC.CHECKS['portal-grants'].run({ fetchImpl: fake });
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-run-'));
+    const leak = await RC.CHECKS['portal-grants'].run({ fetchImpl: fake, dataDir: dir });
     assert.strictEqual(leak.status, RC.FAIL);
+    // the block the check printed is on disk, pasteable as it stands, next to the answer the console reads
+    const block = fs.readFileSync(path.join(dir, 'live', 'grants.sql'), 'utf8');
+    assert.match(block, /^revoke all on public\..* from anon, authenticated;\n/, 'the file opens with the first revoke');
+    assert.match(block, /grant \w+[^;]* to authenticated;\n$/, 'and ends with the grant back');
+    assert.ok(block.trim().split('\n').every((l) => /^(revoke|grant) .*;$/.test(l)), 'the file holds the statements and nothing else');
+    assert.match(fs.readFileSync(path.join(dir, 'live', 'grants.json'), 'utf8'), /"status": "fail"/, 'the last answer is beside it');
     assert.match(leak.detail, /may still select 4 of the 28 relations/, 'three with rows and one anon may select but which is empty');
     assert.match(leak.detail, /3 of them return rows now \(mainnet_progress, chain_policies, chain_numbers\)/, 'the leaked views are named, in the schema\'s order');
     assert.match(leak.detail, /run the revoke from server\/schema\.sql on the deployed database, then chronos verify-real/, 'prints the fix');
     const closed = async () => ({ status: 401, text: async () => '{"code":"42501","message":"permission denied"}' });
-    const ok = await RC.CHECKS['portal-grants'].run({ fetchImpl: closed });
+    const ok = await RC.CHECKS['portal-grants'].run({ fetchImpl: closed, dataDir: dir });
     assert.strictEqual(ok.status, RC.PASS);
+    assert.strictEqual(fs.existsSync(path.join(dir, 'live', 'grants.sql')), false, 'a closed database leaves no block to paste by mistake');
     assert.match(ok.detail, /28 tables and views from server\/schema\.sql: each revokes anon, and a signed-out visitor may select none of them/);
     const down = async () => { throw new Error('ECONNREFUSED'); };
     const unknown = await RC.CHECKS['portal-grants'].run({ fetchImpl: down });
@@ -185,6 +193,13 @@ test('grants: the fix it prints is the schema\'s own statements, and the last an
   G.save(dir, { status: 'fail', detail: 'x' });
   assert.deepStrictEqual([G.last(dir).status, G.last(dir).detail], ['fail', 'x']);
   assert.strictEqual(G.last(fs.mkdtempSync(path.join(os.tmpdir(), 'none-'))), null);
+  // the statements go to a file of their own: one per line, terminated, newline at the end, 0600 like the answer
+  G.save(dir, { status: 'fail', detail: 'x' }, st);
+  const f = path.join(dir, 'live', 'grants.sql');
+  assert.strictEqual(fs.readFileSync(f, 'utf8'), st.join('\n') + '\n', 'the file is the block exactly');
+  assert.strictEqual(fs.statSync(f).mode & 0o777, 0o600);
+  G.save(dir, { status: 'pass', detail: 'y' });
+  assert.strictEqual(fs.existsSync(f), false, 'a pass removes the block, so an old fix is never pasted over a closed database');
 });
 
 test('grants watch: the engine asks on its own timer and alerts while a grant outlives the schema', async () => {

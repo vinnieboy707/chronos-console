@@ -101,8 +101,12 @@ the grants rather than the rows: it takes every table and view in `server/schema
 each one as a signed-out visitor, so a relation the schema revokes but the database still lets `anon` select is named
 even while it is empty — the permission is the leak, the empty table is luck. Every revoke and grant it prints is copied
 verbatim out of `server/schema.sql`, one terminated statement per line, in the schema's order (all the revokes, then the
-grants back to `authenticated`), so the block can be pasted into the Supabase SQL editor and run as it stands. It needs
+grants back to `authenticated`), so the block can be pasted into the Supabase SQL editor and run as it stands. Every run
+that prints it also writes it to `data/live/grants.sql`, one statement per line and nothing else, so the block can be
+pasted from the file instead of copied out of a terminal; a run that finds nothing wrong deletes the file rather than
+leave an old block to be pasted over a database that is already closed. It needs
 the live project, so it runs in `chronos verify-real`, not in the release gate; the gate's suite checks the other half,
 that `server/schema.sql` revokes `anon` on every table and view it creates. The engine also asks on its own timer (start-up,
 then hourly) and writes the answer to `data/live/grants.json`, which the console shows as `DATABASE GRANTS` on the
-overview — so the state is visible without waiting for an alert.
+overview — `OPEN`, `CLOSED` or `NOT ASKED`, with how long ago it was asked (`asked just now` under a minute) — so the
+state is visible without waiting for an alert.

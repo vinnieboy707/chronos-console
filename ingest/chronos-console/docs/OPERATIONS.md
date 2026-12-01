@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.74**.
+Version **2.9.75**.
 <!-- /GENERATED:version -->
 
 ## First-time setup, in order
@@ -97,6 +97,42 @@ externally audited. In order:
 4. The engine reads which contract it drives every hour. On v2 it borrows from Balancer when Balancer is cheaper and
    holds enough of the asset (otherwise Aave), swaps directly on pools and pairs of allowed factories (routers
    elsewhere), and shadow-tests each exact call against your contract before anything is sent, as before.
+
+## What turns a deployment into profit
+
+A deployed contract earns nothing by itself. These are the levers that decide whether the engine keeps money on Arbitrum
+One, in the order they matter:
+
+1. **Close the database before you trade.** `portal-grants` (run by every `chronos verify-real`, and by the engine hourly)
+   compares the grants `server/schema.sql` promises with the deployed project and writes the fix to `data/live/grants.sql`,
+   one statement per line, ready to paste into the Supabase SQL editor. A portal a signed-out visitor can read is the one
+   failure that can cost more than any missed trade.
+2. **Borrow where it is cheapest.** Contract v2 borrows from Balancer V2 (0% fee when last read) as well as Aave, and swaps
+   directly on pools it allows instead of paying a router; `chronos deploy --v2 --plan` prices every transaction before
+   anything is sent.
+3. **Spend less gas per trade.** `chronos tune small-trades` moves the size ladder down to $25 and the floor to $0.05 or
+   1.5× the route's own gas (`FLOOR_GAS_MULT`), which is where small gaps become worth taking; `chronos tune undo`
+   reverses it.
+4. **Find the route inside the block.** `ARBITRUM_WSS_URL` turns on the per-block fast lane; a second provider
+   (`ARB_RPC_URL_2`) and a paid plan named in `INFURA_PLAN` or `SWIFTNODES_PLAN` give the scans room to pace themselves. A
+   gap quoted three seconds late is a gap someone else already took.
+5. **Let the shadow earn the promotion.** The engine goes LIVE on its own rules only — `PROMOTE_MIN_WINS` shadow wins at
+   `PROMOTE_MIN_WIN_RATE_BPS`, positive after gas — and `CHRONOS_MODE` is not a switch to force. Every exact call is
+   shadow-tested against your contract before it is sent.
+6. **Read what blocks trades before you lower a limit.** The dashboard's "blocked by", `chronos research 6` (what actually
+   landed in the last six hours: legs, venues, gas, what the winners kept) and `chronos measure` (a timed GO / NO-GO) say
+   which limit is doing the blocking. Change one at a time: `MIN_NET_PROFIT_USD`, `GAS_CEILING_GWEI`, `MAX_SLIPPAGE_BPS`,
+   `DEPTH_MIN_USD`.
+7. **Keep the floor above the bill.** A trade that wins 4 bps and pays 6 in gas loses; `MIN_PROFIT_CAPTURE_BPS` and
+   `MIN_NET_PROFIT_USD` are the two numbers that keep the engine out of those.
+8. **Keep the executor funded and the key cold.** The executor needs ETH for its own gas (`chronos deploy` tops it up). A
+   Cloud KMS HSM key beats a key on the phone, and `chronos executor lock` stops the phone key the moment the KMS one is
+   live.
+9. **Take the profit out on a schedule, not on a feeling.** `chronos payout` sends the confirmed profit's T1 reserve
+   (`POLICY_T1_TAX_BPS`) to `TAX_RESERVE_VAULT` and the rest to `PAYOUT_WALLET_ADDRESS`; the profit guard returns the
+   engine to SHADOW after `MAX_CONSECUTIVE_REVERTS` or `GUARD_MIN_SENDS` losing sends.
+10. **Judge it on receipts.** The portal's Realized tab counts only profit events from your own contract with a real tx
+    hash, and `chronos progress` walks the milestones the chain can prove. Everything else is a quote, not money.
 
 ## Automatic resolution
 

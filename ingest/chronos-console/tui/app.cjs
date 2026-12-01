@@ -325,7 +325,10 @@ function grantsBox(S, w) {
   const word = ok ? 'CLOSED' : g.status === 'fail' ? 'OPEN' : 'NOT ASKED';
   const lines = A.wrap(String(g.detail || g.status).split('\n')[0], w - 4).map((x) => paint(x, { fg: ok ? T.text : T.red }));
   if (!ok) lines.push(label('chronos verify-real prints the exact SQL to paste into the database'));
-  return W.box(`DATABASE GRANTS · ${word}${at ? ` · asked ${ago(Date.now() - at)} ago` : ''} `, lines, w, { accent: ok ? T.green : T.red });
+  // "asked just now", not "asked now ago": the first minute after a check is exactly when you are looking at it
+  const ms = at ? Date.now() - at : 0;
+  const when = at ? ` · asked ${ms < 1000 ? 'just now' : `${ago(ms)} ago`}` : '';
+  return W.box(`DATABASE GRANTS · ${word}${when} `, lines, w, { accent: ok ? T.green : T.red });
 }
 
 function compactCards(S, w) {

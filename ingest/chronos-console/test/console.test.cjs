@@ -48,6 +48,11 @@ test('the last grants answer is on the overview, so the state is visible without
   assert.match(txt, /DATABASE GRANTS · OPEN/);
   assert.match(txt, /26 of the 28 relations/);
   assert.match(txt, /chronos verify-real prints the exact SQL to paste/);
+  // the first minute after a check is exactly when you are looking, so it says "just now", never "asked now ago"
+  assert.match(txt, /asked just now/);
+  assert.doesNotMatch(txt, /asked now ago/);
+  S.grants.at = new Date(Date.now() - 5 * 60000).toISOString();
+  assert.match(renderFrame(S, 120, 40).map(A.strip).join('\n'), /asked 5m \d+s ago/, 'an older answer shows its age');
   S.grants = { at: new Date().toISOString(), status: 'pass', detail: '28 tables and views from server/schema.sql: each revokes anon, and a signed-out visitor may select none of them' };
   txt = renderFrame(S, 120, 40).map(A.strip).join('\n');
   assert.match(txt, /DATABASE GRANTS · CLOSED/);
