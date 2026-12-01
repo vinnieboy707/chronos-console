@@ -114,6 +114,30 @@ test('the contract v2 probe passes every check on the stand-ins and fails on a l
   assert.deepStrictEqual(failed, ['pair-fee-matches-setting', 'pools-belong-to-their-factory', 'routers-pay-what-they-report']);
 });
 
+test('relay check: a refused portal key is not run and names the key; an unreachable relay is still a failure', async () => {
+  const seen = [];
+  const refuse = async (url, opts = {}) => { seen.push({ url, apikey: opts.headers && opts.headers.apikey }); return { status: 401, text: async () => '{"message":"Invalid API key"}' }; };
+  const keptUrl = process.env.CHRONOS_PORTAL_SUPABASE_URL;
+  process.env.CHRONOS_PORTAL_SUPABASE_URL = 'https://abcdefghijklmnop.supabase.co';
+  try {
+    const noKey = await RC.CHECKS['relay-realtime'].run({ fetchImpl: refuse });
+    assert.strictEqual(noKey.status, RC.SKIP, 'a refused key is not a dead relay');
+    assert.match(noKey.detail, /CHRONOS_PORTAL_PUBLISHABLE_KEY is not set and the built-in key/, 'names the missing key');
+    assert.match(noKey.detail, /HTTP 401: Invalid API key/, 'says why it could not be asked');
+    assert.match(noKey.detail, /relay topic cannot be asked/, 'says what could not be asked');
+    assert.doesNotMatch(noKey.detail, /no join within/, 'no 15 s silence blamed on the relay');
+    // the key set in .env is the one asked with (it used to be read from this shell only)
+    const fromFile = (k) => (k === 'CHRONOS_PORTAL_PUBLISHABLE_KEY' ? 'sb_publishable_fromEnvFile' : undefined);
+    const setKey = await RC.CHECKS['relay-realtime'].run({ get: fromFile, fetchImpl: refuse });
+    assert.match(setKey.detail, /CHRONOS_PORTAL_PUBLISHABLE_KEY you set/);
+    assert.strictEqual(seen[seen.length - 1].apikey, 'sb_publishable_fromEnvFile');
+    assert.match(seen[seen.length - 1].url, /^https:\/\/abcdefghijklmnop\.supabase\.co\/rest\/v1\//, 'asks the portal the relay uses');
+    const tables = await RC.CHECKS['portal-backend'].run({ get: fromFile, fetchImpl: refuse });
+    assert.strictEqual(tables.status, RC.SKIP);
+    assert.match(tables.detail, /CHRONOS_PORTAL_PUBLISHABLE_KEY you set/, 'the tables check reads .env too');
+  } finally { if (keptUrl === undefined) delete process.env.CHRONOS_PORTAL_SUPABASE_URL; else process.env.CHRONOS_PORTAL_SUPABASE_URL = keptUrl; }
+});
+
 test('portal check: refused or empty passes; readable rows, a missing table or no answer fails', async () => {
   const http = require('http');
   let mode = 'refuse';

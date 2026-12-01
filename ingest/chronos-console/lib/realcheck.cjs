@@ -23,6 +23,25 @@ const PORTAL_TABLES = ['agent_events', 'approvals', 'balances_verified', 'chain_
 const portalUrl = () => process.env.CHRONOS_PORTAL_SUPABASE_URL || 'https://cgahfflzotplqsanetbb.supabase.co';
 const PORTAL_KEY = 'sb_publishable_nDPXYh455bf-U7Usq8OV8g_UTkgh1qp';
 const portalKey = () => process.env.CHRONOS_PORTAL_PUBLISHABLE_KEY || PORTAL_KEY;
+const KEY_NAME = 'CHRONOS_PORTAL_PUBLISHABLE_KEY';
+/** the key the portal is asked with, and whether the person set it (in .env or this shell) */
+function portalKeyFor(x) {
+  const explicit = String((x && x.get ? x.get(KEY_NAME) : process.env[KEY_NAME]) || '').trim();
+  return { explicit, key: explicit || portalKey() };
+}
+/** a key the portal refuses is one missing key, not a broken database or a dead relay: say it once and name it */
+const refusedKey = (explicit, status, why, what) => `no usable key for the portal: ${explicit ? `${KEY_NAME} you set` : `${KEY_NAME} is not set and the built-in key`} was refused (HTTP ${status}${why ? ': ' + why : ''}), so the ${what} cannot be asked — chronos set ${KEY_NAME}`;
+/** asks the portal once (one table, one row) whether it accepts the key → { refused, status, why } */
+async function keyProbe(key, fetchImpl) {
+  const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 10000);
+  try {
+    const r = await (fetchImpl || fetch)(`${portalUrl()}/rest/v1/${PORTAL_TABLES[0]}?select=*&limit=1`, { headers: { apikey: key }, signal: ac.signal });
+    const body = await r.text(); let j = null; try { j = JSON.parse(body); } catch (_) { /* not json */ }
+    const keyRefused = (r.status === 401 || r.status === 403) && !/42501|permission denied/i.test(body);
+    return { refused: keyRefused, status: r.status, why: keyRefused ? String((j && j.message) || body.slice(0, 80)).trim() : '' };
+  } catch (_) { return { refused: false, status: 0, why: '' }; } // unreachable portal: the check itself reports that
+  finally { clearTimeout(timer); }
+}
 
 /** id → { title, run(ctx) → { status, detail } } */
 const CHECKS = {
@@ -363,19 +382,15 @@ const CHECKS = {
     async run(x) {
       // the key is the first question: a refused key makes every table answer the same 401 "Invalid API key", which
       // reads as 21 broken tables when not one of them was really asked. Say so once, name the key, count it as not run.
-      const explicit = String((x && x.get ? x.get('CHRONOS_PORTAL_PUBLISHABLE_KEY') : process.env.CHRONOS_PORTAL_PUBLISHABLE_KEY) || '').trim();
-      const key = explicit || portalKey();
+      const { explicit, key } = portalKeyFor(x);
+      const probe = await keyProbe(key, x && x.fetchImpl);
+      if (probe.refused) return { status: SKIP, detail: refusedKey(explicit, probe.status, probe.why, 'tables') };
       const bad = [];
       for (const t of PORTAL_TABLES) {
         const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 10000);
         try {
           const r = await fetch(`${portalUrl()}/rest/v1/${t}?select=*&limit=1`, { headers: { apikey: key }, signal: ac.signal });
           const body = await r.text(); let j = null; try { j = JSON.parse(body); } catch (_) { /* not json */ }
-          const keyRefused = (r.status === 401 || r.status === 403) && !/42501|permission denied/i.test(body);
-          if (keyRefused) {
-            const why = String((j && j.message) || body.slice(0, 80)).trim();
-            return { status: SKIP, detail: `no usable key for the portal: ${explicit ? 'CHRONOS_PORTAL_PUBLISHABLE_KEY you set' : 'CHRONOS_PORTAL_PUBLISHABLE_KEY is not set and the built-in key'} was refused (HTTP ${r.status}${why ? ': ' + why : ''}), so the tables cannot be asked — chronos set CHRONOS_PORTAL_PUBLISHABLE_KEY` };
-          }
           if (r.status === 200 && Array.isArray(j) && j.length === 0) continue;               // allowed to ask, sees nothing
           if ((r.status === 401 || r.status === 403) && /42501|permission denied/i.test(body)) continue; // refused outright
           bad.push(r.status === 200 ? `${t}: a signed-out visitor can read rows` : /PGRST205|42P01|does not exist/.test(body) ? `${t}: table missing` : `${t}: HTTP ${r.status}`);
@@ -387,10 +402,15 @@ const CHECKS = {
   },
   'relay-realtime': {
     title: 'the price-move relay: your Supabase Realtime accepts a listener on topic chronos-pool-moves (what every engine joins)',
-    async run() {
+    async run(x) {
       const RL = require('./relay.cjs');
-      const url = RL.realtimeUrl(portalUrl().replace(/\/?$/, '/'), portalKey());
+      const { explicit, key } = portalKeyFor(x);
+      const url = RL.realtimeUrl(portalUrl().replace(/\/?$/, '/'), key);
       if (!url) return { status: SKIP, detail: 'not a supabase.co project url' };
+      // the key is asked first: a refused key never joins the topic, and the 15 s of silence that follows reads as a
+      // dead relay when nothing about the relay was really asked
+      const probe = await keyProbe(key, x && x.fetchImpl);
+      if (probe.refused) return { status: SKIP, detail: refusedKey(explicit, probe.status, probe.why, 'relay topic') };
       return await new Promise((resolve) => {
         let done = false; const finish = (r) => { if (!done) { done = true; clearTimeout(t); l.stop(); resolve(r); } };
         const t = setTimeout(() => finish({ status: FAIL, detail: l.why ? `no join within 15 s (${l.why})` : 'no join within 15 s' }), 15000);
