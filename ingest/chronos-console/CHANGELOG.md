@@ -1,3 +1,13 @@
+## 2.9.74 — 2026-12-01T21:05Z
+A leak report that names 26 relations still leaves the fix to be typed out. `portal-grants` now prints the statements
+themselves — every `revoke` and every `grant … to authenticated` copied verbatim out of `server/schema.sql`, one
+terminated statement per line, all the revokes first so a grant is never wiped by a revoke that follows it — under one
+line saying where to paste it. The engine's hourly answer (and every `chronos verify-real`) is written to
+`data/live/grants.json`, and the console's overview shows it as `DATABASE GRANTS · OPEN / CLOSED / NOT ASKED · asked
+4m ago`, so the state is visible without waiting for an alert; a check that could not run is never shown as closed. The
+phone alert keeps the one-line summary and points at `chronos verify-real` for the SQL instead of pushing 30 statements
+into a notification. 2 new tests, 2 planted bugs.
+
 ## 2.9.73 — 2026-12-01T20:10Z
 The grants comparison shipped in 2.9.72 still only ran when someone — or the VP's daily pass — ran the real checks.
 The engine now asks on its own timer: `portal-grants` runs at start-up and then hourly, on the device that syncs and is

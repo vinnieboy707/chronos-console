@@ -331,8 +331,8 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   // project, and the daily real checks wait for the VP, so the engine asks each hour and alerts while a grant that
   // server/schema.sql revokes is still there. Read-only, 28 requests, no rows kept; only when this device syncs.
   const grantsWatch = require('./grants.cjs').watch({
-    runCheck: () => require('./realcheck.cjs').CHECKS['portal-grants'].run({ get: envGet }),
-    send: (a) => notifier.send({ id: 'grants', title: 'Chronos: the deployed database still lets a signed-out visitor read', text: a.detail, level: 'error', minIntervalMs: 6 * 3600000 }),
+    runCheck: () => require('./realcheck.cjs').CHECKS['portal-grants'].run({ get: envGet, dataDir: DATA }),
+    send: (a) => notifier.send({ id: 'grants', title: 'Chronos: the deployed database still lets a signed-out visitor read', text: `${String(a.detail).split('\n')[0]}\n\nchronos verify-real prints the exact SQL to paste; the console shows the last answer.`, level: 'error', minIntervalMs: 6 * 3600000 }),
     log, ready: () => sync.enabled && S.acting !== 'standby',
   });
   const grantsTick = () => grantsWatch().catch((e) => require('./strict.cjs').noteSuppressed('daemon:grants', e));

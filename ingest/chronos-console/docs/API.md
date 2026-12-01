@@ -99,6 +99,10 @@ owner-only policy, and every word the engine sends is accepted. No rows back mea
 checks the same from your phone: a signed-out visitor reads nothing. Its `portal-grants` check goes further and compares
 the grants rather than the rows: it takes every table and view in `server/schema.sql` and asks the deployed database for
 each one as a signed-out visitor, so a relation the schema revokes but the database still lets `anon` select is named
-even while it is empty — the permission is the leak, the empty table is luck. It needs the live project, so it runs in
-`chronos verify-real`, not in the release gate; the gate's suite checks the other half, that `server/schema.sql` revokes
-`anon` on every table and view it creates.
+even while it is empty — the permission is the leak, the empty table is luck. Every revoke and grant it prints is copied
+verbatim out of `server/schema.sql`, one terminated statement per line, in the schema's order (all the revokes, then the
+grants back to `authenticated`), so the block can be pasted into the Supabase SQL editor and run as it stands. It needs
+the live project, so it runs in `chronos verify-real`, not in the release gate; the gate's suite checks the other half,
+that `server/schema.sql` revokes `anon` on every table and view it creates. The engine also asks on its own timer (start-up,
+then hourly) and writes the answer to `data/live/grants.json`, which the console shows as `DATABASE GRANTS` on the
+overview — so the state is visible without waiting for an alert.
