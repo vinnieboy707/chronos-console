@@ -1,3 +1,14 @@
+## 2.9.66 — 2026-12-01T12:48Z
+The path to profit ranked the wrong route. Candidates were ordered by absolute net at the smallest trade size, and at
+$25 the fixed costs dominate: a dead stablecoin triangle (gross −$0.004, gas $0.046) sat on top while a volatile route
+whose gap was a fraction of a basis point from clearing sat below it. Distance is now measured in **bps of the trade
+size against your floor** — `(floor − net) / size` — which cancels the size and states what the market must actually
+do: the $25 triangle needs 40 bps, a $5,000 route with $0.20 to close needs 0.4. `lib/costbreak.cjs` owns the
+comparison (`needBps`, `rankClosest`); the console's closest route and the path-to-profit rows uploaded for the portal
+both use it; every candidate now carries the floor `decide()` applied (gas-based, not only `MIN_NET_PROFIT_USD`); and
+the closest line says how many bps are left. The net ordering is untouched, so “best net” in the indicators, the daily
+report and the playbook still means the biggest dollar net. 4 new tests, 2 planted bugs.
+
 ## 2.9.65 — 2026-12-01T12:35Z
 The console named the wrong blocker. On a phone it reported the closest route — USDC→DAI→USDC at $25, gross −$0.004,
 gas $0.046, floor $0.05 — as a venue gap (“the best spreads are on venues your contract has no adapter for (e.g.

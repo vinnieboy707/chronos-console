@@ -214,6 +214,7 @@ async function runScan(cfg, deps) {
         key: CY.keyOf(r.c), cycleKey: lk.key, loopPath: loopSyms, flip: r.c.flip || null, flipOf: r.c.flipOf || null,
         amountUsd: E.assetToUsd(best.amount, r.asset.price8, r.asset.decimals),
         grossUsd: E.assetToUsd(best.gross, r.asset.price8, r.asset.decimals),
+        floorUsd: E.floorUsd(cfg, routeGasUsd),
         premiumUsd, gasUsdAssumed: routeGasUsd, netUsd, impact1: impacts[0], impact2: impacts[r.n - 1], impacts,
         flash: useBal ? { provider: bal.id, feeBps: bal.feeBps, vault: bal.vault, available: String(lendable) } : { provider: 'aave_v3', feeBps: deps.premiumBps }, alt: altOut,
         quote: { amount: best.amount, outs: best.outs, out1: best.out1, out2: best.out2, premium: best.premium, contractProfit: best.contractProfit, net: best.net },

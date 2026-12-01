@@ -4,6 +4,7 @@
 // insights function can show, across all your engines, how far from profit each route is and why. Only numbers this
 // scan measured are sent; a missing value stays null.
 const { routeKey } = require('./session.cjs');
+const CB = require('./costbreak.cjs');
 
 const KILLERS = ['dead pool', 'no price gap', 'flash-loan fee', 'gas', 'below your floor', 'price impact cap', 'flash liquidity', 'venue not executable', 'gas ceiling', 'other rule', 'none'];
 const num = (x) => (Number.isFinite(x) ? x : null);
@@ -28,7 +29,8 @@ function killer(c, floorUsd) {
 /** route_stats rows for the n candidates closest to profit in one scan result */
 function nearMisses(res, floorUsd, n = 10, at = Date.now()) {
   if (!res || !Number.isFinite(res.blockNumber)) return [];
-  return (res.candidates || []).filter((c) => Number.isFinite(c.netUsd) && (c.legsCount || 0) >= 2).slice().sort((a, b) => b.netUsd - a.netUsd).slice(0, n).map((c) => ({
+  // fewest bps left to widen first, using the floor decide() applied when the candidate carries it (lib/costbreak.cjs)
+  return CB.rankClosest((res.candidates || []).filter((c) => Number.isFinite(c.netUsd) && (c.legsCount || 0) >= 2), (c) => (Number.isFinite(c.floorUsd) ? c.floorUsd : floorUsd)).slice(0, n).map((c) => ({
     ts: new Date(at).toISOString(), block: res.blockNumber, route_key: routeKey(c), path: (c.loopPath || c.path || []).join('>').slice(0, 200),
     legs: Math.min(6, c.legsCount), lender: (c.flash && c.flash.provider) || 'aave_v3',
     size_usd: num(c.amountUsd), gross_usd: num(c.grossUsd), premium_usd: num(c.premiumUsd), gas_usd: num(c.gasUsdAssumed), net_usd: c.netUsd,

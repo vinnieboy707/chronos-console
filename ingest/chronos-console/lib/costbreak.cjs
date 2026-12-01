@@ -50,4 +50,32 @@ function decompose({ amountUsd, netUsd, gasUsd, loanBps, legs = [] }) {
   };
 }
 
-module.exports = { decompose, BPS };
+/**
+ * How far a route still is from your floor, in bps of its own trade size: (floor − net) / size. Bps is the unit the
+ * market moves in and it cancels the size: at $25 the fixed gas and the floor are ~20 bps each, so a dead stablecoin
+ * triangle needs ~40 bps while a $5,000 route can need a fraction of one. Ranking by absolute net at the smallest size
+ * hid exactly that, and put the triangle on top.
+ */
+function needBps(c, floorUsd) {
+  const amount = Number(c && c.amountUsd), net = Number(c && c.netUsd);
+  const floor = Number(floorUsd === undefined || floorUsd === null ? c && c.floorUsd : floorUsd);
+  if (!Number.isFinite(amount) || amount <= 0 || !Number.isFinite(net)) return null;
+  return round(Math.max(0, (Number.isFinite(floor) ? floor : 0) - net) / amount * BPS, 2);
+}
+
+/** closest first: fewest bps still to close, then the larger dollar net, then the route key (a stable order) */
+function rankClosest(cands, floorOf = (c) => c && c.floorUsd) {
+  return (cands || []).map((c) => {
+    const need = needBps(c, floorOf(c));
+    return need === null ? c : { ...c, needBps: need };
+  }).sort((a, b) => {
+    const na = Number.isFinite(a.needBps) ? a.needBps : Infinity;
+    const nb = Number.isFinite(b.needBps) ? b.needBps : Infinity;
+    if (na !== nb) return na - nb;
+    const x = Number(a.netUsd), y = Number(b.netUsd);
+    if (Number.isFinite(x) && Number.isFinite(y) && x !== y) return y - x;
+    return String(a.key || a.buyOn || '') < String(b.key || b.buyOn || '') ? -1 : 1;
+  });
+}
+
+module.exports = { decompose, needBps, rankClosest, BPS };

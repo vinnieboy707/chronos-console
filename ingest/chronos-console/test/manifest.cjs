@@ -7,6 +7,7 @@ module.exports = { files: [
   'test/engine.test.cjs',
   'test/frontier.test.cjs',
   'test/costbreak.test.cjs',
+  'test/ranking.test.cjs',
   'test/cubudget.test.cjs',
   'test/logwatch.test.cjs',
   'test/registryfix.test.cjs',
