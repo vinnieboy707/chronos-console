@@ -1,3 +1,14 @@
+## 2.9.62 — 2026-12-01T03:45Z
+A cell can submit a report that opens with a cell id. `chronos genie cells submit HEX-17-CODE-AUDIT "HEX-17-CODE-AUDIT gate
+report …"` used to hand an empty body to the submit step, because the target filter (`isTarget`) ran over every word and
+threw away each one shaped like a cell or an agent — the body was emptied, `selfCheck` failed on "too short to review",
+and the cell was told its own quality check had not passed. The split now counts exactly **one** target: the first cell-
+or agent-shaped word after the action, wherever it sits, and only that word is removed from the body, so a report that
+begins with `HEX-…` and a body that names `genie` or `team:sre` mid-sentence both survive intact. It lives in
+`lib/roster.cjs` as `parseCellsArgs()` instead of inline in `bin/chronos.cjs`, so the rule is testable; `--from` and
+`--source` values still never become text. Nothing about the lifecycle changed — Genie alone assigns, wakes, accepts or
+rejects, and a cell still cannot submit before it is active. 1 new test, 1 planted bug.
+
 ## 2.9.61 — 2026-12-01T02:35Z
 The reason line now tells the truth when the release base is stale but the build is already current. A device whose
 `CHRONOS_RELEASE_BASE` (or `SUPABASE_URL`-derived address) points at an older project asks that project for the newest

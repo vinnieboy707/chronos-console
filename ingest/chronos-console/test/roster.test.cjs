@@ -167,3 +167,32 @@ test('prepare builds a standing report for every cell and locks the idle state w
   // the render ends on the one rule: Genie alone delegates, and nothing sends
   assert.match(r.render({ facts: {} }).join('\n'), /Only Genie assigns/);
 });
+
+test('a report that opens with a cell id is still a report: one word is the target, the rest is the body', () => {
+  const P = R.parseCellsArgs;
+  // this was the failure: the body opened with HEX-, the target filter ran over every word, and submit then refused the
+  // emptied text as “the cell’s own quality check did not pass”
+  const argv = ['submit', 'HEX-17-CODE-AUDIT', 'HEX-17-CODE-AUDIT gate report for v2.9.62, chronos release-check --fresh exit 0'];
+  const sub = P(argv);
+  assert.strictEqual(sub.action, 'submit');
+  assert.strictEqual(sub.id, 'HEX-17-CODE-AUDIT');
+  const body = sub.text(1);
+  assert.strictEqual(body, argv.slice(2).join(' '), 'every word of the body survives');
+  // and the cell can actually hand it in
+  const r = mk(); r.assign('HEX-17-CODE-AUDIT', 'audit the 2.9.62 tree', { by: 'genie' });
+  const check = r.selfCheck('HEX-17-CODE-AUDIT', body);
+  assert.strictEqual(check.passed, true, 'the report is long enough and names its evidence');
+  assert.strictEqual(r.submit('HEX-17-CODE-AUDIT', body, { selfCheck: check }).state, 'submitted');
+  // a body that names the overseer or another cell keeps those words too
+  assert.strictEqual(P(['accept', 'HEX-17-CODE-AUDIT', 'genie verified the gate, team:sre agreed']).text(1), 'genie verified the gate, team:sre agreed');
+  // the target is found once, after the action, and the body is what follows
+  const a = P(['assign', 'HEX-16-ERRORS', 'clear the open 429 incidents']);
+  assert.strictEqual(a.id, 'HEX-16-ERRORS');
+  assert.strictEqual(a.text(1), 'clear the open 429 incidents');
+  // no target at all is reported as none, never as an empty body
+  assert.strictEqual(P(['submit', 'the gate passed']).id, null);
+  // --from and --source values are neither the body nor the target
+  const learn = P(['learn', 'a 429 is the plan pace', '--from', 'HEX-02-NODES', '--source', 'chronos nodes']);
+  assert.strictEqual(learn.text(1), 'a 429 is the plan pace');
+  assert.strictEqual(learn.opt('from'), 'HEX-02-NODES');
+});

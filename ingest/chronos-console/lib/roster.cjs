@@ -131,6 +131,29 @@ const agentLabel = (a, s) => (s.state === 'active' ? `active — ${s.objective}`
     : s.state === 'dormant' ? 'dormant — report accepted'
       : IDLE_LABEL[a.idle] || 'ready for a task');
 
+// ── how the terminal's words become an action, one target and a body ─────────────────────────────────────────────────
+const CELL_ACTIONS = Object.freeze(['assign', 'submit', 'accept', 'reject', 'wake', 'learn']);
+/** a cell (HEX-…) or an agent (genie, engine:watchdog, team:sre, specialist:scout, dept:risk) is a valid target */
+const isTargetToken = (x) => /^HEX-|^genie$|^(engine|team|specialist|dept):/.test(String(x));
+/**
+ * Split `chronos genie cells …` arguments into one action, one target and a body. Exactly ONE word is the target: the
+ * first cell- or agent-shaped word after the action. Every other word belongs to the text — a report may itself open
+ * with `HEX-17-CODE-AUDIT …` or name `genie` and `team:sre` mid-sentence, and filtering those out emptied the body.
+ */
+function parseCellsArgs(args = []) {
+  const list = args.map(String);
+  const opt = (n) => { const i = list.indexOf('--' + n); return i >= 0 ? list[i + 1] : null; };
+  // flag values are not part of the text
+  const words = list.filter((x, i) => !x.startsWith('--') && !(i > 0 && ['--from', '--source'].includes(list[i - 1])));
+  const action = CELL_ACTIONS.includes(words[0]) ? words[0] : null;
+  let targetAt = -1;
+  if (action) for (let i = 1; i < words.length; i++) if (isTargetToken(words[i])) { targetAt = i; break; }
+  const id = targetAt > 0 ? words[targetAt] : null;
+  // the body is every word from `from` on, minus that one target token — never a filter on the body's own words
+  const text = (from = 1) => words.slice(from).filter((_, i) => from + i !== targetAt).join(' ').trim();
+  return { action, id, text, opt, words };
+}
+
 class Roster {
   constructor({ dataDir = null, now = () => Date.now() } = {}) {
     this.dataDir = dataDir; this.now = now;
@@ -363,4 +386,4 @@ class Roster {
   }
 }
 
-module.exports = { Roster, cells, agents, ROLES, SPECIALTY, ENGINE_AGENTS, TEAM_AGENTS, SPECIALIST_AGENTS, DEPARTMENT_AGENTS, OVERSEER, RESOURCES, POLICIES, IDLE_LABEL };
+module.exports = { Roster, cells, agents, ROLES, SPECIALTY, ENGINE_AGENTS, TEAM_AGENTS, SPECIALIST_AGENTS, DEPARTMENT_AGENTS, OVERSEER, RESOURCES, POLICIES, IDLE_LABEL, CELL_ACTIONS, isTargetToken, parseCellsArgs };

@@ -98,7 +98,10 @@ cell and escalate it to the owner. Each of the 28 agents has that same life, in 
 `data/genie/roster.json`: idle at its standard state, `active` under an objective from Genie, `submitted` while a
 self-checked report waits, and `dormant` once he accepts it. Every one of them is addressed the same way —
 `chronos genie cells assign team:sre "…"`, `submit specialist:auditor`, `accept dept:risk` — by its id (`genie`,
-`engine:watchdog`, `team:sre`, `specialist:scout`, `dept:risk`) or by a `HEX-…` cell.
+`engine:watchdog`, `team:sre`, `specialist:scout`, `dept:risk`) or by a `HEX-…` cell. In a `submit`, `accept` or
+`reject`, exactly **one** word is the target — the first cell- or agent-shaped word after the action — and every other
+word is the body, so a report that itself opens with `HEX-17-CODE-AUDIT …`, or names `genie` or `team:sre`
+mid-sentence, is handed in whole.
 `chronos genie cells --prepare` builds every cell's standing report from what the console already holds and locks that
 standard idle state without disturbing work in flight; `--prepare` and `lockAll` park the agents at their idle too.
 

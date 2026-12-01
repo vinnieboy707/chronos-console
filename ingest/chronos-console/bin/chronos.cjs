@@ -254,13 +254,10 @@ try {
         // the roster: every cell and every agent, what each is for, what it may do, and its standard idle state. Only
         // Genie assigns, wakes, accepts or rejects; a cell submits a report and goes dormant when it is accepted.
         const RO = require('../lib/roster.cjs'); const HV3 = require('../lib/hive.cjs'); const roster = new RO.Roster({ dataDir: live.DATA });
-        const args = rest.slice(1); const opt = (n) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : null; };
-        const words = args.filter((x, i) => !x.startsWith('--') && !(i > 0 && ['--from', '--source'].includes(args[i - 1]))); // flag values are not part of the text
-        const action = ['assign', 'submit', 'accept', 'reject', 'wake', 'learn'].includes(words[0]) ? words[0] : null;
-        // a cell (HEX-…) or an agent (genie, engine:watchdog, team:sre, specialist:scout, dept:risk) is a valid target
-        const isTarget = (x) => /^HEX-|^genie$|^(engine|team|specialist|dept):/.test(x);
-        const id = action ? (words.slice(1).find(isTarget) || null) : null;
-        const text = (from) => words.slice(from).filter((x) => !isTarget(x)).join(' ').trim();
+        const args = rest.slice(1);
+        // one action, one target, one body: only the first cell/agent-shaped word after the action is the target, so a
+        // report that itself opens with HEX-… (or names genie, team:sre) keeps every word of its body
+        const { action, id, text, opt, words } = RO.parseCellsArgs(args);
         const factsNow = () => HV3.collect({ dataDir: live.DATA, get, brief: b, workspace: envFile ? require('path').dirname(envFile) : null });
         const say = (r) => console.log((r.ok === false ? '✗ ' : '✓ ') + (r.why || `${r.id} → ${r.state}${r.sha256 ? ` · sha256 ${String(r.sha256).slice(0, 12)}…` : ''}`));
         if (action === 'assign') { say(id ? roster.assign(id, text(1), { by: 'genie' }) : { ok: false, why: 'name a cell or an agent: chronos genie cells assign HEX-16-ERRORS "objective" (or team:sre, dept:risk, specialist:auditor)' }); console.log(''); }
