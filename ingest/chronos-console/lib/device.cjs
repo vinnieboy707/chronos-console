@@ -134,10 +134,13 @@ const isCanonical = (base) => String(base || '').replace(/\/+$/, '') === BUILTIN
  * Why this device is behind the newest release: one read-only line, never an install. It names the three things that
  * look exactly like "nothing to download" — a release base that is not the canonical service, a device your portal has
  * not approved, automatic updates switched off — and otherwise says the published release is simply newer.
+ * A stale base is worded `not checked`, never `behind`: that device asks the wrong project, so it cannot learn whether
+ * a newer release exists at all — a build that is in fact the newest looks stuck exactly the same way.
  * → '' when this device is not behind.
  */
 function behindReason({ mine = null, latest = null, base = releaseBase(), approved = true, autoUpdate = 'on' } = {}) {
-  if (!isCanonical(base)) return 'behind: this device asks ' + (String(base || '(no base)').replace(/\/+$/, '') || '(no base)') + ' for releases, not the canonical service ' + BUILTIN_RELEASE + ': a stale CHRONOS_RELEASE_BASE makes it ask the wrong project, so chronos update finds nothing; fix it: chronos set CHRONOS_RELEASE_BASE ' + BUILTIN_RELEASE;
+  const build = VER.test(String(mine || '')) ? ' v' + mine : '';
+  if (!isCanonical(base)) return 'not checked: this build' + build + ' asks ' + (String(base || '').replace(/\/+$/, '') || '(no base)') + ' for releases, not the canonical service ' + BUILTIN_RELEASE + ', so it cannot tell whether a newer release exists there, and a build that is current looks stuck exactly the same way; a stale CHRONOS_RELEASE_BASE makes chronos update find nothing; fix it: chronos set CHRONOS_RELEASE_BASE ' + BUILTIN_RELEASE;
   if (!approved) return 'not checked: this device is not approved in your portal → Devices, so the release service will not hand it a release; approve it, then chronos update';
   const newer = latest && VER.test(String(latest.version || '')) && VER.test(String(mine || '')) && cmp(latest.version, mine) > 0;
   if (!newer) return '';

@@ -1,7 +1,9 @@
 'use strict';
 // A phone can sit on an old build and say only "nothing to download". The reason line now names why, read-only: a
 // release base that is not the canonical service, a device the portal has not approved, automatic updates off — or
-// simply that the published release is newer. It never downloads, installs or writes anything.
+// simply that the published release is newer. A stale base is `not checked`, never `behind`: a build that is current
+// would look stuck for the same reason, so the line fixes the base instead of accusing the build. Read-only throughout:
+// it never downloads, installs or writes anything.
 const test = require('node:test');
 const assert = require('node:assert');
 const { spawnSync } = require('child_process');
@@ -24,10 +26,22 @@ function run(args, env = {}) {
 
 test('a stale release base is named as the reason, with the command that fixes it', () => {
   const why = DV.behindReason({ mine: '2.9.23', latest: null, base: STALE });
-  assert.match(why, /^behind: /);
+  assert.match(why, /^not checked: /);
+  assert.doesNotMatch(why, /behind/);
   assert.match(why, new RegExp(esc(STALE)));
   assert.match(why, /not the canonical service/);
   assert.match(why, new RegExp('chronos set CHRONOS_RELEASE_BASE ' + esc(CANONICAL)));
+});
+
+test('a build that is already current on a stale base is not called behind: the base is fixed, not the build', () => {
+  const why = DV.behindReason({ mine: '2.9.61', latest: { version: '2.9.61' }, base: STALE });
+  assert.match(why, /^not checked: /);
+  assert.doesNotMatch(why, /behind/);
+  assert.match(why, /this build v2\.9\.61 asks /);
+  assert.match(why, /a build that is current looks stuck exactly the same way/);
+  // and a base this device cannot even name is still just 'not checked', never 'behind'
+  const none = DV.behindReason({ mine: '2.9.61', base: '' });
+  assert.match(none, /^not checked: this build v2\.9\.61 asks \(no base\) /);
 });
 
 test('a current device on the canonical base says nothing', () => {
@@ -53,6 +67,7 @@ test('an unapproved device says it cannot check rather than claiming it is curre
 test('update prints the reason line before it refuses a stale base, and downloads nothing', () => {
   const r = run(['update'], { CHRONOS_RELEASE_BASE: STALE });
   assert.strictEqual(r.status, 2);
-  assert.match(r.stdout, /behind: this device asks https:\/\/qpjbikkfkpzywyzanrgv/);
+  assert.match(r.stdout, new RegExp('not checked: this build v\\d+\\.\\d+\\.\\d+ asks ' + esc(STALE)));
+  assert.doesNotMatch(r.stdout, /^  behind/m);
   assert.doesNotMatch(r.stdout, /already installed/);
 });

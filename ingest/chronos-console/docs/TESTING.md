@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.60**.
+Version **2.9.61**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -58,7 +58,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**493 tests in 92 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**494 tests in 92 files; 281 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/version_cmd.test.cjs` | 1 | The runbook and every support step tell people to run `chronos version`; it must exist and name this build. |
 | `test/params_floor.test.cjs` | 3 | A floor below the money a trade costs is a licence to lose: 5 bps of Aave premium plus gas is spent whatever the |
 | `test/update_base.test.cjs` | 4 | A stale SUPABASE_URL once made `chronos update` ask an old project for `latest` and report "nothing newer" while |
-| `test/update_reason.test.cjs` | 5 | A phone can sit on an old build and say only "nothing to download". The reason line now names why, read-only: a |
+| `test/update_reason.test.cjs` | 6 | A phone can sit on an old build and say only "nothing to download". The reason line now names why, read-only: a |
 | `test/bundle_functions.test.cjs` | 3 | A bundle is what gets deployed. It must contain no relative imports (nothing else is uploaded), must carry the |
 | `test/scancost.test.cjs` | 2 | `chronos nodes` used to print "one scan every 3161 s at most (236 requests a scan)" from a constant. That number now |
 | `test/cadence.test.cjs` | 9 | `chronos cadence` shows the gap between scans from the engine log. The log is the only honest source: it is written |

@@ -603,7 +603,7 @@ try {
       const DV = require('../lib/device.cjs');
       const base = DV.releaseBase();
       console.log('  release base: ' + base);
-      const why = DV.behindReason({ base });
+      const why = DV.behindReason({ mine: require('../package.json').version, base });
       if (why) console.log('  ' + why);
       if (!DV.isCanonical(base) && !rest.includes('--force-base')) {
         console.log('  ✗ that is not the canonical release project (' + DV.CANONICAL_BASE + '). Nothing was downloaded.');

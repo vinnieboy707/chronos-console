@@ -1,3 +1,13 @@
+## 2.9.61 — 2026-12-01T02:35Z
+The reason line now tells the truth when the release base is stale but the build is already current. A device whose
+`CHRONOS_RELEASE_BASE` (or `SUPABASE_URL`-derived address) points at an older project asks that project for the newest
+release, so it cannot learn whether a newer one exists anywhere else — and `behindReason()` used to call that "behind",
+which accused a build that may be the newest of the lot. It now says **`not checked`**, names the build it is, names the
+address it asks and the canonical service it should ask, and says plainly that a current build looks stuck exactly the
+same way; the fix is still `chronos set CHRONOS_RELEASE_BASE …`, then `chronos update`. `behind` is now reserved for the
+case the device can actually establish: the canonical service answering with a newer version. `chronos update` prints
+the line with this build's version before it refuses the stale base. 2 new assertions, 1 updated test.
+
 ## 2.9.60 — 2026-12-01T01:20Z
 A device on an old build can now say **why** it is behind instead of only "nothing to download". `behindReason()` in
 `lib/device.cjs` returns one read-only line — it never downloads, installs or writes anything — naming the case that
