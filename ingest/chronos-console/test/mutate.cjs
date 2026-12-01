@@ -114,6 +114,7 @@ const M=[
  ['lib/realcheck.cjs',"const keyRefused = (r.status === 401 || r.status === 403) && !/42501|permission denied/i.test(body);","const keyRefused = false;",'a refused portal key reported as 21 broken tables',['test/realcheck.test.cjs']],
  ['lib/realcheck.cjs',"return { explicit, key: explicit || portalKey() };","return { explicit: '', key: portalKey() };",'the portal key set in .env ignored in favour of the built-in one',['test/realcheck.test.cjs']],
  ['lib/realcheck.cjs',"if (probe.refused) return { status: SKIP, detail: refusedKey(explicit, probe.status, probe.why, 'relay topic') };","if (probe.refused) return { status: FAIL, detail: refusedKey(explicit, probe.status, probe.why, 'relay topic') };",'a refused relay key reported as a dead relay',['test/realcheck.test.cjs']],
+ ['lib/catalog.cjs',"{ group: 'Alerts', key: 'CHRONOS_PORTAL_PUBLISHABLE_KEY', secret: false,","{ group: 'Alerts', key: 'CHRONOS_PORTAL_KEY', secret: false,",'a fix that tells you to set a key chronos set refuses',['test/setnames.test.cjs']],
  ['lib/v2probe.cjs',"return { name: raw[0], ok: raw[1],","return { name: raw[0], ok: true,",'probe failures reported as passes',['test/realcheck.test.cjs']],
  ['lib/contractinfo.cjs',"if (m.kind === 'v2' && f.v2FeeBps > 0) return 'pair';","if (m.kind === 'v2') return 'pair';",'V2 pair swapped directly under a factory set up for V3 pools',['test/cycles.test.cjs','test/v2engine.test.cjs']],
  ['lib/scan.cjs',"&& alt.vault === deps.contract.vault","",'borrows from a Balancer vault the contract does not use',['test/cycles.test.cjs']],

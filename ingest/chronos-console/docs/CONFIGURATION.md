@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.70**.
+Version **2.9.71**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -212,6 +212,7 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `CHRONOS_VOICE_PITCH` | Voice | voice pitch for chronos narrate (1.0 normal) | tested (live where the service allows) |
 | `CHRONOS_NARRATE_SCAN_SEC` | Voice | seconds between routine scan reports in the commentary (anything notable is said at once) | tested (live where the service allows) |
 | `CHRONOS_PORTAL_URL` | Alerts | your portal page (https://…): the buttons in the daily report email open it | tested (live where the service allows) |
+| `CHRONOS_PORTAL_PUBLISHABLE_KEY` | Alerts | your portal project's publishable key: the real checks (portal-backend, relay-realtime) ask the portal with it; unset, the key built into the console is used | tested (live where the service allows) |
 | `CHRONOS_SCAN_MODE` | Connection | burst (default): every scan read spread over all your nodes at once, a rate limit fails over at once; fallback: your order, one node at a time — the next is used only when the one before it fails; paced: one node per scan inside each plan's pace | tested (live where the service allows) |
 | `CHRONOS_BURST_NODES` | Connection | free (default): burst only nodes whose plan refuses past its limit (no bill); all: every node, even ones that may bill per request | tested (live where the service allows) |
 | `CHRONOS_RPC_TIMEOUT_MS` | Connection | burst mode: a node slower than this (ms) is skipped for the request and cools down (default 2500) | tested (live where the service allows) |
@@ -262,7 +263,6 @@ generated from the same lists.
 | `CHRONOS_PROBE_DUMP_WETH` | 300 | WETH the contract v2 probe sells inside its eth_call to make its own price gap |
 | `CHRONOS_PROBE_GAS` | 300000000 | gas limit of the contract v2 probe eth_call (lower it if your RPC caps eth_call gas) |
 | `CHRONOS_PORTAL_SUPABASE_URL` | your Supabase project | portal database the portal-backend real check asks |
-| `CHRONOS_PORTAL_PUBLISHABLE_KEY` | the portal's publishable key | public key the portal-backend real check uses (row-level security, not secrecy, protects data) |
 | `CHRONOS_BLOCKSCOUT_URL` | https://arbitrum.blockscout.com | second, independent source that confirms wallet balances before they are shown ("off": only a second RPC confirms) |
 | `CHRONOS_SET_LABEL` | — | internal: the prompt chronos keys shows for chronos set |
 | `CHRONOS_NO_RESTART` | — | any value: chronos set saves without restarting the engine (chronos keys sets it, then restarts once) |

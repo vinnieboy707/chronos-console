@@ -21,7 +21,7 @@ const PASS = 'pass', FAIL = 'fail', SKIP = 'not run';
 const PORTAL_TABLES = ['agent_events', 'approvals', 'balances_verified', 'chain_policies', 'chain_trades', 'competitors', 'devices', 'executions', 'heartbeats', 'mainnet_progress', 'opportunities', 'payouts', 'pool_moves', 'profit_gap', 'releases', 'reports', 'revenue_entries', 'route_insights', 'route_stats', 'shadow_runs', 'venue_usage'];
 // the portal's public values (the page ships them; row-level security, not secrecy, protects the data)
 const portalUrl = () => process.env.CHRONOS_PORTAL_SUPABASE_URL || 'https://cgahfflzotplqsanetbb.supabase.co';
-const PORTAL_KEY = 'sb_publishable_nDPXYh455bf-U7Usq8OV8g_UTkgh1qp';
+const PORTAL_KEY = 'sb_publishable_exkb61LomNl-4_hFaxmPvg_YJm7TIXn'; // the Chronos project's publishable key (2.9.71: the old one was refused)
 const portalKey = () => process.env.CHRONOS_PORTAL_PUBLISHABLE_KEY || PORTAL_KEY;
 const KEY_NAME = 'CHRONOS_PORTAL_PUBLISHABLE_KEY';
 /** the key the portal is asked with, and whether the person set it (in .env or this shell) */
