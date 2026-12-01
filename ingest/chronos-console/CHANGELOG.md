@@ -1,3 +1,17 @@
+## 2.9.65 — 2026-12-01T12:35Z
+The console named the wrong blocker. On a phone it reported the closest route — USDC→DAI→USDC at $25, gross −$0.004,
+gas $0.046, floor $0.05 — as a venue gap (“the best spreads are on venues your contract has no adapter for (e.g.
+Camelot)”), which invites the single most expensive action available: a contract change and a new review. Two faults.
+The label came from `reasons[0]`, which is code order — `decide()` checks the adapter before the floor — not severity,
+so a route that was simply below its floor was counted and explained as unexecutable. The fix text was worse: a
+hardcoded example naming Camelot, the one venue that has an adapter (`venues.json` `camelot_v2`, pair-direct, 30 bps
+measured on chain; `algebra_v1` quote-only; `v2probe.cjs` wires `CAMELOT_V3_FACTORY` mode 2). The blocker is now chosen
+by **shortfall** — the reason with the fewest dollars still to close, the wall the market would clear first — and the
+fix names the **actual** venue ids taken from the rejection itself, so a supported venue that is only not allowlisted
+gets its owner call instead of a contract change. And a route whose **gross is already negative** is no longer offered
+a venue fix at all: it says plainly that the pools' fees cost more than the gap is worth, in dollars and basis points,
+and that it stays negative at every size and on every venue. 3 new tests, 3 planted bugs.
+
 ## 2.9.64 — 2026-12-01T10:09Z
 A device could not verify the release it had just installed — and `install.sh` resealed over the difference, so the
 install re-established trust instead of checking it. Both causes were in the seal the archive carried, and installing

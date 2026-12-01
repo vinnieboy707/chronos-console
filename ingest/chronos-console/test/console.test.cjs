@@ -295,6 +295,39 @@ test('money view: says exactly what blocks profit, the cost breakdown, a what-if
   assert.match(renderFrame(sl, 120, 60).map(A.strip).join('\n'), /NO\s+2 verified executions, net after gas −\$0\.60: losing money/);
 });
 
+test('the blocker is chosen by shortfall, not by the first reason in code order', () => {
+  const MONEY = require('../lib/money.cjs');
+  // decide() pushes the adapter check before the floor, so reasons[0] is code order and not the nearest wall
+  const c = { ...cand(1, 0.01, false), grossUsd: 0.5, premiumUsd: 0, gasUsdAssumed: 0.02, amountUsd: 25, reasons: ['NOT_EXECUTABLE: contract has no adapter for ramses_v3', 'net $0.0100 below floor $0.0500'] };
+  const S = { cfg: { MIN_NET_PROFIT_USD: 0.35 }, session: { startedAt: Date.now() - 60000 }, res: { approved: 0, candidates: [c] } };
+  const e = MONEY.explain({ n: 3 }, S, { episodes: 0, scans: 1 }, {});
+  assert.match(e.why.join(' | '), /nearest wall: below your profit floor — \$0\.04 still to close/);
+  assert.strictEqual(MONEY.rejectionMix(S.res)[0][0], 'below your profit floor', 'the mix counts the nearest wall, not reasons[0]');
+  assert.doesNotMatch(e.fix.join(' | '), /ramses_v3/, 'a $0.04 floor gap is nearer than a missing adapter');
+});
+
+test('a route whose fees exceed its gap is said plainly, never explained as an adapter gap', () => {
+  const MONEY = require('../lib/money.cjs');
+  // the shape a phone reported: USDC→DAI→USDC at $25, gross −$0.004, gas $0.046, floor $0.05
+  const c = { ...cand(1, -0.05, false), grossUsd: -0.004, premiumUsd: 0, gasUsdAssumed: 0.046, amountUsd: 25, borrowSymbol: 'USDC', otherSymbol: 'DAI', reasons: ['NOT_EXECUTABLE: contract has no adapter for algebra_v1', 'net $-0.0500 below floor $0.0500'] };
+  const S = { cfg: { MIN_NET_PROFIT_USD: 0.05 }, session: { startedAt: Date.now() - 60000 }, res: { approved: 0, candidates: [c] } };
+  const e = MONEY.explain({ n: 3 }, S, { episodes: 0, scans: 1 }, {});
+  assert.match(e.why.join(' | '), /fees exceed the gap: the closest route's gross is −\$0\.0040 on \$25 \(−1\.6 bps\), so it stays negative at every size and on every venue/);
+  assert.match(e.fix.join(' | '), /nothing to do: the pools cost more in fees than the gap is worth/);
+  assert.doesNotMatch(e.fix.join(' | '), /adapter|allowlist|Camelot/, 'no venue fix is offered for a route no venue can save');
+});
+
+test('the venue fix names the venues that route needs, and a missing allowlist is not a missing adapter', () => {
+  const MONEY = require('../lib/money.cjs');
+  const S = (reasons) => ({ cfg: { MIN_NET_PROFIT_USD: 0.35 }, session: { startedAt: Date.now() - 60000 }, res: { approved: 0, candidates: [{ ...cand(1, 0.6, false), grossUsd: 1.1, premiumUsd: 0.4, amountUsd: 5000, reasons }] } });
+  const noAdapter = MONEY.explain({ n: 3 }, S(['NOT_EXECUTABLE: contract has no adapter for ramses_v3, algebra_v1']), { episodes: 0, scans: 1 }, {}).fix.join(' | ');
+  assert.match(noAdapter, /your contract has no adapter for ramses_v3, algebra_v1 — adding one means a contract change and a new review/);
+  assert.doesNotMatch(noAdapter, /Camelot/, 'Camelot has an adapter: it is never the example');
+  const allow = MONEY.explain({ n: 3 }, S(['AWAITING_ALLOWLIST: camelot_v2 (setFactory(0xabc, true, 31))']), { episodes: 0, scans: 1 }, {}).fix.join(' | ');
+  assert.match(allow, /the adapter exists: your contract's owner must allowlist camelot_v2 \(setFactory\(0xabc, true, 31\)\)/);
+  assert.doesNotMatch(allow, /contract change/);
+});
+
 test('dashboard following an engine that has not finished its first scan: no crash on any tab or width, says so, claims nothing', () => {
   const { applyState } = require('../tui/app.cjs');
   const MODE = require('../lib/mode.cjs');
