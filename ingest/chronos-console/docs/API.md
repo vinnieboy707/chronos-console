@@ -96,4 +96,9 @@ JWT verification off (they check device signatures themselves).
 `portal/real_check.sql` (in the portal bundle) checks the live database is what the code needs: every table and column
 exists, row-level security is on, signed-out visitors get nothing, no one may TRUNCATE, every write is covered by an
 owner-only policy, and every word the engine sends is accepted. No rows back means it passes. `chronos verify-real`
-checks the same from your phone: a signed-out visitor reads nothing.
+checks the same from your phone: a signed-out visitor reads nothing. Its `portal-grants` check goes further and compares
+the grants rather than the rows: it takes every table and view in `server/schema.sql` and asks the deployed database for
+each one as a signed-out visitor, so a relation the schema revokes but the database still lets `anon` select is named
+even while it is empty — the permission is the leak, the empty table is luck. It needs the live project, so it runs in
+`chronos verify-real`, not in the release gate; the gate's suite checks the other half, that `server/schema.sql` revokes
+`anon` on every table and view it creates.

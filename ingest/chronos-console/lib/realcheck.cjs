@@ -400,6 +400,24 @@ const CHECKS = {
       return bad.length ? { status: FAIL, detail: bad.join('; ') } : { status: PASS, detail: `${PORTAL_TABLES.length} tables present, all closed to signed-out visitors` };
     },
   },
+  'portal-grants': {
+    title: 'every table and view server/schema.sql revokes from anon is closed to a signed-out visitor in the deployed database',
+    async run(x) {
+      // the grants, not the rows: portal-backend asks whether a table answers at all; this asks each relation the
+      // schema itself lists, so a view added to server/schema.sql is compared without anyone remembering it here
+      const G = require('./grants.cjs');
+      const { explicit, key } = portalKeyFor(x);
+      const probe = await keyProbe(key, x && x.fetchImpl);
+      if (probe.refused) return { status: SKIP, detail: refusedKey(explicit, probe.status, probe.why, 'grants') };
+      const exp = G.expected();
+      const rows = await G.probe({ url: portalUrl(), key, fetchImpl: (x && x.fetchImpl) || fetch, relations: exp.relations });
+      const d = G.differences(exp, rows);
+      const bad = G.report(d).filter((l) => !/^could not be asked/.test(l));
+      if (bad.length) return { status: FAIL, detail: bad.join('; ') };
+      if (d.unknown.length) return { status: SKIP, detail: `${d.unknown.length} of ${d.relations} relations could not be asked: ${d.unknown.join('; ')}` };
+      return { status: PASS, detail: `${d.relations} tables and views from server/schema.sql: each revokes anon, and a signed-out visitor may select none of them` };
+    },
+  },
   'relay-realtime': {
     title: 'the price-move relay: your Supabase Realtime accepts a listener on topic chronos-pool-moves (what every engine joins)',
     async run(x) {

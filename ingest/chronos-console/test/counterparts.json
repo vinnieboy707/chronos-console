@@ -346,7 +346,8 @@
     "portal:render_test.js": {
       "real": "your Supabase project behind the portal (also portal/real_check.sql)",
       "checks": [
-        "portal-backend"
+        "portal-backend",
+        "portal-grants"
       ]
     },
     "fetch:alerts.test.cjs": {
