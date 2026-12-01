@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.66**.
+Version **2.9.67**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -199,6 +199,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/recall.cjs` | Genie's photographic memory: every record this device already holds is ingested verbatim — field by field, chunked |
 | `lib/record.cjs` | Reads your on-chain record (data/verified_mainnet_actions.json). Only entries with a real tx hash count as transactions. |
 | `lib/registryfix.cjs` | chronos registry-fix: repair the entries the audit flags, using addresses the chain itself supplied, and refuse to |
+| `lib/rehearse.cjs` | chronos rehearse — the install and the upgrade a device performs, run on this machine with no chain and no phone. |
 | `lib/relay.cjs` | The price-move relay: one node's log stream serves every engine. |
 | `lib/releasebranch.cjs` | The default branch must not fall behind the version being released. The gate reads the version in the default |
 | `lib/releasegate.cjs` | The release gate: every version passes ALL of these before it can be packaged. `chronos release-check` is the gate |

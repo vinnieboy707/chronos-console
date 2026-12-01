@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.66**.
+Version **2.9.67**.
 <!-- /GENERATED:version -->
 
 Every change ships through this checklist. The gate enforces steps 2, 4 and 6, `chronos build` enforces step 5, and the
@@ -29,7 +29,16 @@ gate's `default-branch` check enforces step 9, so none of them can be skipped si
    every clean install failed verify and `install.sh` resealed over it. The gate only proves each planted bug still
    targets real code; running them for real takes about an hour, so do it before a release that adds or moves a
    guardrail: `node test/mutate.cjs "$PWD"` (every one must be caught; the source is restored afterwards).
-7. **Simulate:** fresh install, upgrade and the one-command path against a local chain.
+7. **Rehearse:** `chronos rehearse <this>.tgz <previous>.tgz` — no chain and no phone. This archive is extracted where
+   `go.sh` puts it and checked before `install.sh` can reseal over a difference (`verify --install`, then the libraries
+   from `vendor/deps.tgz`, then a plain `verify`), installed with the real `install.sh`, and then `doctor`, `verify` and
+   the whole gate run on that installed copy. The previous release is installed the same way (no gate: an older
+   archive's tests are not this release's to pass), `.env` and `data/` are put in place, this archive is extracted over
+   it, its installer runs, and the upgraded copy is verified, doctored and gated again — with `.env` and `data/` proven
+   untouched. It refuses an archive that carries a `.env`, `data/`, `node_modules/` or a log, and one whose file name
+   disagrees with the version inside; a release that does not install on its own is never upgraded into. With no
+   arguments it takes the newest two `chronos-console-*.tgz` beside the release. The one-command path (`go.sh`) still
+   needs a real device to enroll and be approved, so that stays a device check.
 8. **Publish:** put the archive in Downloads on a device allowed to publish and run the one-command installer, or run
    `chronos publish`. Approved devices are offered the update.
 9. **Default branch:** publish the released tree to `main` and tag it, so the default branch can never sit at an older
