@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.62**.
+Version **2.9.63**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -199,7 +199,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/record.cjs` | Reads your on-chain record (data/verified_mainnet_actions.json). Only entries with a real tx hash count as transactions. |
 | `lib/registryfix.cjs` | chronos registry-fix: repair the entries the audit flags, using addresses the chain itself supplied, and refuse to |
 | `lib/relay.cjs` | The price-move relay: one node's log stream serves every engine. |
-| `lib/releasegate.cjs` | The release gate: every version passes ALL of these before it can be packaged (package.sh runs `chronos |
+| `lib/releasebranch.cjs` | The default branch must not fall behind the version being released. The gate reads the version in the default |
+| `lib/releasegate.cjs` | The release gate: every version passes ALL of these before it can be packaged. `chronos release-check` is the gate |
 | `lib/remedy.cjs` | Pre-coded resolutions for every known problem. Each one is either AUTOMATIC (safe and reversible: the engine does it |
 | `lib/research.cjs` | chronos research: what the arbitrage that actually lands on Arbitrum One looks like (flash loans and own-capital |
 | `lib/resolver.cjs` | Incident resolver: every problem the engine detects, or an error line in its log, opens an INCIDENT. The resolver |

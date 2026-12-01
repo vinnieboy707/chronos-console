@@ -1,16 +1,18 @@
 'use strict';
-// The release gate: every version passes ALL of these before it can be packaged (package.sh runs `chronos
-// release-check` and refuses to build on any failure). Nothing is skipped and nothing is marked passed without being
-// run. Each failure names its fix.
-//   1. version     package.json's version has its own CHANGELOG entry
-//   2. syntax      every code file parses (node --check), shell scripts parse (sh -n)
-//   3. docs        every generated document matches the code (README, docs/*, API, schema tables, settings, example .env)
-//   4. settings    every setting the code reads is documented; none twice; none stale
-//   5. contract    the shipped contract source and bytecode match their recorded hashes; the probe embeds that build
-//   6. server      every server function and the schema shipped are the ones deployed (server/DEPLOYED.json)
-//   7. counterparts every test stand-in has a real counterpart check (test/counterparts.json)
-//   8. planted bugs every planted bug still targets real code (test/mutate.cjs anchors)
-//   9. tests       the full suite passes (chronos test)
+// The release gate: every version passes ALL of these before it can be packaged. `chronos release-check` is the gate
+// and `chronos build` refuses to pack code that differs from its seal; nothing is skipped and nothing is marked passed
+// without being run. Each failure names its fix.
+//   1. version        package.json's version has its own CHANGELOG entry
+//   2. default-branch the default branch is not left behind by this release (lib/releasebranch.cjs)
+//   3. syntax         every code file parses (node --check), shell scripts parse (sh -n)
+//   4. docs           every generated document matches the code (README, docs/*, API, schema tables, settings, example .env)
+//   5. settings       every setting the code reads is documented; none twice; none stale
+//   6. contract       the shipped contract source and bytecode match their recorded hashes; the probe embeds that build
+//   7. server         every server function and the schema shipped are the ones deployed (server/DEPLOYED.json)
+//   8. counterparts   every test stand-in has a real counterpart check (test/counterparts.json)
+//   9. planted-bugs   every planted bug still targets real code (test/mutate.cjs anchors)
+//  10. tests          the full suite passes (chronos test)
+//  11. stable         no file changed while the gate ran
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -39,6 +41,7 @@ const STEPS = [
     if (typeof v !== 'string' || !v) return { ok: false, detail: 'package.json has no version', fix: 'restore package.json' };
     return new RegExp(`^## ${v.replace(/\./g, '\\.')} — `, 'm').test(read('CHANGELOG.md')) ? { ok: true, detail: `v${v}` } : { ok: false, detail: `no "## ${v} — <date>" entry`, fix: 'write the CHANGELOG entry for this version' };
   }],
+  ['default-branch', 'the default branch is not left behind by this release', () => require('./releasebranch.cjs').check({ root: ROOT, version: require('./strict.cjs').mustParseJson(read('package.json'), 'package.json').version })],
   ['syntax', 'every code file and script parses', () => {
     // Compiling in this process is the same parser node --check uses, without ~180 child processes: the gate used to
     // spend five seconds spawning a node per file to learn the same thing.

@@ -14,7 +14,7 @@ const HELP = `
   chronos autopilot     do everything that does not need you, then list what does
   chronos setup         import keys from this phone, paste missing ones, settings, action checklist
   chronos set KEY       change one setting or key (checked; secrets are typed hidden)
-  chronos release-check  run the release gate (docs, syntax, settings, contract, server deployed, counterparts, planted bugs, tests)
+  chronos release-check  run the release gate (default branch, docs, syntax, settings, contract, server deployed, counterparts, planted bugs, tests)
   chronos role R        this device's role: primary (your laptop: does the heavy work, the only sender) or standby
   chronos vault set N   save resend_api_key or alert_email in your Supabase Vault, typed hidden (for alert emails)
   chronos ask "…"       ask the VP's analyst (docs, logs, mind-state, Blockscout, allowlisted web; read-only)
@@ -370,7 +370,7 @@ try {
     case 'sync-key': { console.log('Not needed any more: the engine signs portal data with this device\'s approved key. Nothing to copy. Status: chronos device'); return; }
     case 'set': return setCmd(rest[0], rest[1]);
     case 'release-check': {
-      // the release gate: every check, none skipped (package.sh refuses to build when any fails)
+      // the release gate: every check, none skipped (chronos build refuses to pack code that differs from its seal)
       const G = require('../lib/releasegate.cjs');
       if (rest[0] === '--record-deployed') { const f = G.recordDeployed(); console.log(`✓ recorded what is deployed: schema + ${Object.keys(f.functions).length} functions (server/DEPLOYED.json)`); return; }
       console.log('◆ release gate: every check must pass before this version can be packaged');
