@@ -119,6 +119,7 @@ test('portal check: refused or empty passes; readable rows, a missing table or n
   let mode = 'refuse';
   const srv = http.createServer((q, r) => {
     const t = q.url.split('/rest/v1/')[1].split('?')[0];
+    if (mode === 'badkey') { r.writeHead(401); return r.end('{"message":"Invalid API key"}'); }
     if (mode === 'leak' && t === 'payouts') { r.writeHead(200); return r.end('[{"amount_usd":1}]'); }
     if (mode === 'missing' && t === 'reports') { r.writeHead(404); return r.end('{"code":"PGRST205","message":"Could not find the table"}'); }
     if (t === 'heartbeats') { r.writeHead(200); return r.end('[]'); }
@@ -126,10 +127,19 @@ test('portal check: refused or empty passes; readable rows, a missing table or n
   });
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   process.env.CHRONOS_PORTAL_SUPABASE_URL = 'http://127.0.0.1:' + srv.address().port;
+  const keptKey = process.env.CHRONOS_PORTAL_PUBLISHABLE_KEY; delete process.env.CHRONOS_PORTAL_PUBLISHABLE_KEY;
   try {
     const run = () => RC.CHECKS['portal-backend'].run({});
     assert.strictEqual((await run()).status, RC.PASS);
     mode = 'leak'; const leak = await run(); assert.strictEqual(leak.status, RC.FAIL); assert.match(leak.detail, /payouts: a signed-out visitor can read rows/);
     mode = 'missing'; const miss = await run(); assert.strictEqual(miss.status, RC.FAIL); assert.match(miss.detail, /reports: table missing/);
-  } finally { delete process.env.CHRONOS_PORTAL_SUPABASE_URL; srv.close(); }
+    // a refused key is one missing key, not 21 broken tables: say not run and name it
+    mode = 'badkey'; const nokey = await run();
+    assert.strictEqual(nokey.status, RC.SKIP, 'a refused key is not reported as 21 tables failing');
+    assert.match(nokey.detail, /CHRONOS_PORTAL_PUBLISHABLE_KEY is not set and the built-in key/, 'names the missing key');
+    assert.match(nokey.detail, /HTTP 401: Invalid API key/, 'says why it could not be asked');
+    assert.doesNotMatch(nokey.detail, /agent_events|payouts/, 'no per-table list');
+    process.env.CHRONOS_PORTAL_PUBLISHABLE_KEY = 'sb_publishable_wrong'; const wrong = await run();
+    assert.match(wrong.detail, /CHRONOS_PORTAL_PUBLISHABLE_KEY you set/, 'names the key you set');
+  } finally { delete process.env.CHRONOS_PORTAL_SUPABASE_URL; delete process.env.CHRONOS_PORTAL_PUBLISHABLE_KEY; if (keptKey !== undefined) process.env.CHRONOS_PORTAL_PUBLISHABLE_KEY = keptKey; srv.close(); }
 });

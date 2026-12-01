@@ -360,13 +360,22 @@ const CHECKS = {
   },
   'portal-backend': {
     title: 'your portal database: every table it uses exists and a signed-out visitor can read none of it',
-    async run() {
+    async run(x) {
+      // the key is the first question: a refused key makes every table answer the same 401 "Invalid API key", which
+      // reads as 21 broken tables when not one of them was really asked. Say so once, name the key, count it as not run.
+      const explicit = String((x && x.get ? x.get('CHRONOS_PORTAL_PUBLISHABLE_KEY') : process.env.CHRONOS_PORTAL_PUBLISHABLE_KEY) || '').trim();
+      const key = explicit || portalKey();
       const bad = [];
       for (const t of PORTAL_TABLES) {
         const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 10000);
         try {
-          const r = await fetch(`${portalUrl()}/rest/v1/${t}?select=*&limit=1`, { headers: { apikey: portalKey() }, signal: ac.signal });
+          const r = await fetch(`${portalUrl()}/rest/v1/${t}?select=*&limit=1`, { headers: { apikey: key }, signal: ac.signal });
           const body = await r.text(); let j = null; try { j = JSON.parse(body); } catch (_) { /* not json */ }
+          const keyRefused = (r.status === 401 || r.status === 403) && !/42501|permission denied/i.test(body);
+          if (keyRefused) {
+            const why = String((j && j.message) || body.slice(0, 80)).trim();
+            return { status: SKIP, detail: `no usable key for the portal: ${explicit ? 'CHRONOS_PORTAL_PUBLISHABLE_KEY you set' : 'CHRONOS_PORTAL_PUBLISHABLE_KEY is not set and the built-in key'} was refused (HTTP ${r.status}${why ? ': ' + why : ''}), so the tables cannot be asked — chronos set CHRONOS_PORTAL_PUBLISHABLE_KEY` };
+          }
           if (r.status === 200 && Array.isArray(j) && j.length === 0) continue;               // allowed to ask, sees nothing
           if ((r.status === 401 || r.status === 403) && /42501|permission denied/i.test(body)) continue; // refused outright
           bad.push(r.status === 200 ? `${t}: a signed-out visitor can read rows` : /PGRST205|42P01|does not exist/.test(body) ? `${t}: table missing` : `${t}: HTTP ${r.status}`);
