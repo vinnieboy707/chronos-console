@@ -80,4 +80,21 @@ function report(d) {
   return lines;
 }
 
-module.exports = { expected, probe, differences, report, SCHEMA };
+/** the grants check on the engine's own timer: the release gate cannot ask a live project, and the daily real checks
+ *  wait for the VP, so a grant that outlives server/schema.sql is caught by the engine, not by whoever runs them */
+function watch({ runCheck, send, log = () => {}, everyMs = 60 * 60 * 1000, ready = () => true, now = () => Date.now() }) {
+  let last = null;
+  return async function tick() {
+    if (!ready()) return null; // a warm backup or an unpaired engine does not ask
+    const t = now();
+    if (last !== null && t - last < everyMs) return null;
+    last = t;
+    let r;
+    try { r = await runCheck(); } catch (e) { r = { status: 'not run', detail: String((e && e.message) || e) }; }
+    if (r.status === 'fail') { try { await send({ status: r.status, detail: r.detail }); } catch (_) { /* the next tick asks again */ } }
+    if (r.status !== 'pass') log(`grants: ${r.status} · ${String(r.detail).slice(0, 200)}`);
+    return r;
+  };
+}
+
+module.exports = { expected, probe, differences, report, watch, SCHEMA };

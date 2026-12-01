@@ -1,3 +1,11 @@
+## 2.9.73 — 2026-12-01T20:10Z
+The grants comparison shipped in 2.9.72 still only ran when someone — or the VP's daily pass — ran the real checks.
+The engine now asks on its own timer: `portal-grants` runs at start-up and then hourly, on the device that syncs and is
+acting primary, and raises one alert while a relation `server/schema.sql` revokes is still selectable by a signed-out
+visitor (the notifier keeps it to one alert every 6 h while the answer is unchanged). A pass is silent; a check that
+could not run is logged and never reported as a leak; a warm backup or an unpaired engine does not ask at all. The
+deployed database can no longer wear a stale grant for a day, waiting for someone to look. 1 new test, 1 planted bug.
+
 ## 2.9.72 — 2026-12-01T19:05Z
 The portal leak 2.9.71 reported was found by a person running `chronos verify-real`, not by a release: `chain_policies`
 and `mainnet_progress` answered a signed-out visitor because the revokes in `server/schema.sql` never took effect on the

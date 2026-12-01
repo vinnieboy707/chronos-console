@@ -166,6 +166,28 @@ test('grants check: the relations anon may still select fail and are named; a re
   } finally { if (keptUrl === undefined) delete process.env.CHRONOS_PORTAL_SUPABASE_URL; else process.env.CHRONOS_PORTAL_SUPABASE_URL = keptUrl; }
 });
 
+test('grants watch: the engine asks on its own timer and alerts while a grant outlives the schema', async () => {
+  const G = require('../lib/grants.cjs');
+  let clock = 0; const asked = [], sent = [];
+  const tick = G.watch({ runCheck: async () => { asked.push(clock); return { status: 'fail', detail: 'chain_policies: a signed-out visitor may still select it' }; }, send: async (a) => sent.push(a), now: () => clock });
+  assert.strictEqual((await tick()).status, 'fail', 'the first tick asks at once');
+  assert.strictEqual(asked.length, 1);
+  assert.match(sent[0].detail, /chain_policies/, 'the alert says which relation');
+  clock += 10 * 60000; await tick();
+  assert.strictEqual(asked.length, 1, 'not asked again inside the hour');
+  clock += 55 * 60000; await tick();
+  assert.strictEqual(asked.length, 2, 'asked again after the hour');
+  assert.strictEqual(sent.length, 2, 'a leak that is still there alerts again (the notifier dedupes while it is unchanged)');
+  const quiet = G.watch({ runCheck: async () => ({ status: 'pass', detail: '28 relations closed' }), send: async () => sent.push('a pass must never alert'), now: () => 0 });
+  assert.strictEqual((await quiet()).status, 'pass');
+  assert.strictEqual(sent.length, 2, 'a pass sends nothing');
+  const broken = G.watch({ runCheck: async () => { throw new Error('no network'); }, send: async () => sent.push('a failure to ask is not a leak'), now: () => 0 });
+  assert.strictEqual((await broken()).status, 'not run', 'a check that could not run is not run, not a leak');
+  assert.strictEqual(sent.length, 2, 'nothing is alerted for a check that could not run');
+  let ran = false; const backup = G.watch({ ready: () => false, runCheck: async () => { ran = true; return { status: 'pass' }; }, send: async () => {} });
+  assert.strictEqual(await backup(), null); assert.strictEqual(ran, false, 'a standby or unpaired engine does not ask');
+});
+
 test('relay check: a refused portal key is not run and names the key; an unreachable relay is still a failure', async () => {
   const seen = [];
   const refuse = async (url, opts = {}) => { seen.push({ url, apikey: opts.headers && opts.headers.apikey }); return { status: 401, text: async () => '{"message":"Invalid API key"}' }; };

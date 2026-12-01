@@ -305,6 +305,7 @@ const M=[
  ['bin/chronos.cjs',"      if (!okd.ok) {","      if (false) {",'publish skips the rehearsal sign-off',['test/rehearse.test.cjs']],
  ['lib/grants.cjs',"if (r.anonOpen !== false) { out.neverRevoked.push","if (false) { out.neverRevoked.push",'a relation server/schema.sql never revokes passes the grants check',['test/realcheck.test.cjs']],
  ['lib/grants.cjs',"if (l.live === 'open') { out.readable.push(r.name); out.rows.push(r.name); }","if (l.live === 'open') { }",'a relation anon still selects in the deployed database passes the grants check',['test/realcheck.test.cjs']],
+ ['lib/grants.cjs',"if (r.status === 'fail') { try { await send","if (false) { try { await send",'the engine watches the grants but never alerts on a leak',['test/realcheck.test.cjs']],
 ];
 let killed=0, ran=0, missing=0;
 // A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and
