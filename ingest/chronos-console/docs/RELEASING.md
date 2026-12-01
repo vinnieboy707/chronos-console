@@ -5,10 +5,10 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.63**.
+Version **2.9.64**.
 <!-- /GENERATED:version -->
 
-Every change ships through this checklist. The gate enforces steps 2, 4 and 5, `chronos build` enforces step 6, and the
+Every change ships through this checklist. The gate enforces steps 2, 4 and 6, `chronos build` enforces step 5, and the
 gate's `default-branch` check enforces step 9, so none of them can be skipped silently.
 
 1. **Change the code**, with a one-line header comment on every new file saying what it is for.
@@ -17,15 +17,18 @@ gate's `default-branch` check enforces step 9, so none of them can be skipped si
    and reporting).
 4. **Document it:** add a `## <version> — <date>` entry to `CHANGELOG.md`; update the hand-written parts of `README.md`
    and `docs/` that describe the change; run `chronos docs` to regenerate the reference sections.
-5. **Verify:** `chronos release-check --fresh` — every check, none skipped: the CHANGELOG entry, the default branch,
-   syntax, the docs, the settings, the contract, the deployed server, the counterparts, the planted-bug anchors and the
-   whole suite (`chronos test`). The gate only proves each planted bug still targets real code; running them for real
-   takes about an hour, so do it before a release that adds or moves a guardrail: `node test/mutate.cjs "$PWD"` (every
-   one must be caught; the source is restored afterwards).
-6. **Package:** `chronos seal --yes` records a sha256 for every code file and locks them read-only, then
+5. **Package:** `chronos seal --yes` records a sha256 for every code file and locks them read-only, then
    `chronos build` packs the console and `POLICIES.md` into `chronos-console-<version>.tgz`. The build refuses code
    that differs from its seal, extracts the archive and runs the same `verify --install` a device runs, and prints the
-   archive's sha256.
+   archive's sha256. The seal comes first: the gate's `install` check builds the archive again from the sealed tree.
+6. **Verify:** `chronos release-check --fresh` — every check, none skipped: the CHANGELOG entry, the default branch,
+   syntax, the docs, the settings, the contract, the deployed server, the counterparts, the planted-bug anchors, the
+   archive itself and the whole suite (`chronos test`). The `install` check builds the archive that would ship, unpacks
+   it with `vendor/deps.tgz` the way a device does and requires a plain `verify` to exit 0 — the check that would have
+   caught 2.9.63, whose seal listed ganache's dev tree as runtime and did not list the `POLICIES.md` the build ships, so
+   every clean install failed verify and `install.sh` resealed over it. The gate only proves each planted bug still
+   targets real code; running them for real takes about an hour, so do it before a release that adds or moves a
+   guardrail: `node test/mutate.cjs "$PWD"` (every one must be caught; the source is restored afterwards).
 7. **Simulate:** fresh install, upgrade and the one-command path against a local chain.
 8. **Publish:** put the archive in Downloads on a device allowed to publish and run the one-command installer, or run
    `chronos publish`. Approved devices are offered the update.

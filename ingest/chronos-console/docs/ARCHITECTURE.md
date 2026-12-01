@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.63**.
+Version **2.9.64**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -168,6 +168,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/importer.cjs` | Finds API keys already sitting in env-style files on this device (your workspace, Drive-synced folders, |
 | `lib/indicators.cjs` | The VP's indicators: 40 success and 32 failure (from 50 + 50, with every duplicate removed: see DUPLICATES), every one |
 | `lib/insights.cjs` | Path to profit, measured: the routes that came closest in a scan, each with its whole cost breakdown and the one |
+| `lib/installcheck.cjs` | One question, asked by the release gate and by anyone testing the install path: does the archive a device downloads |
 | `lib/integrity.cjs` | Tamper / accident protection for the console's own code. |
 | `lib/keyagent.cjs` | The key agent (2.9.11): signs trades on this phone with your executor key, so the engine can trade 24/7 without a |
 | `lib/keystore.cjs` | Persistence without plaintext. Two encrypted files, both unlocked by a passphrase only you know: |

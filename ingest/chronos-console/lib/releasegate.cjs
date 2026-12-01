@@ -11,8 +11,9 @@
 //   7. server         every server function and the schema shipped are the ones deployed (server/DEPLOYED.json)
 //   8. counterparts   every test stand-in has a real counterpart check (test/counterparts.json)
 //   9. planted-bugs   every planted bug still targets real code (test/mutate.cjs anchors)
-//  10. tests          the full suite passes (chronos test)
-//  11. stable         no file changed while the gate ran
+//  10. install        the archive a device gets verifies once its library bundle is unpacked (lib/installcheck.cjs)
+//  11. tests          the full suite passes (chronos test)
+//  12. stable         no file changed while the gate ran
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -85,6 +86,30 @@ const STEPS = [
     return { ok: true, detail: 'complete (the test ran and passed)' };
   }],
   ['planted-bugs', 'every planted bug targets real code', () => { const r = run(process.execPath, ['test/mutate.cjs', ROOT], { env: { ...process.env, MUTANT_CHECK: '1' } }); const miss = (r.stdout + r.stderr).split('\n').filter((l) => /MISSING|not found/i.test(l)); return r.status === 0 && !miss.length ? { ok: true, detail: 'all anchors present' } : { ok: false, detail: miss.slice(0, 3).join(' · ') || 'see test/mutate.cjs', fix: 'repoint each planted bug at the code it guards' }; }],
+  ['install', 'the archive a device gets verifies once its library bundle is unpacked', () => {
+    // What 2.9.63 shipped: the seal listed 326 "runtime" packages (ganache's dev tree) while vendor/deps.tgz ships 7,
+    // and it did not list the POLICIES.md the build copies in, so a clean device failed verify and install.sh's step 4
+    // resealed over it. Packaging proved itself with `verify --install` before any library existed, which sees neither.
+    // This builds the archive that would ship, unpacks it exactly as a device does and demands exit 0 — no reseal.
+    const os = require('os');
+    const REPO = path.join(ROOT, '..', '..');
+    if (!fs.existsSync(path.join(REPO, 'POLICIES.md'))) {
+      // an installed copy has the policy file in the console folder and no repository above it: it cannot build a release
+      return fs.existsSync(path.join(ROOT, 'POLICIES.md'))
+        ? { ok: true, detail: 'not checked: this is an installed copy, not the release tree' }
+        : { ok: false, detail: 'POLICIES.md is not at the repo root, so the archive cannot be built', fix: 'restore POLICIES.md at the repo root' };
+    }
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-gate-install-'));
+    try {
+      const out = path.join(tmp, 'chronos-console.tgz');
+      const b = require('./build.cjs').build({ out, verify: false });
+      if (!b.ok) return { ok: false, detail: b.why, fix: 'chronos seal --yes, then run the gate again' };
+      const r = require('./installcheck.cjs').checkArchive(out);
+      return r.ok
+        ? { ok: true, detail: `archive ${b.sha256.slice(0, 12)} installs: ${r.detail}` }
+        : { ok: false, detail: r.detail, fix: 'SEAL.json must list POLICIES.md as shipped and its library set must be what vendor/deps.tgz ships; then chronos seal --yes' };
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  }],
   ['tests', 'the full suite passes', () => {
     // the suite's own output is kept when it fails: a bare "failed" here used to be undiagnosable after the fact
     const r = run(process.execPath, ['bin/chronos.cjs', 'test']);

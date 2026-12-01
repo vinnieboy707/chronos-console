@@ -12,6 +12,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const ROOT = path.join(__dirname, '..');
+const REPO = path.join(ROOT, '..', '..'); // the repository around the console folder (absent in an installed copy)
 const SEAL = path.join(ROOT, 'SEAL.json');
 const CODE_DIRS = ['bin', 'lib', 'tui'];
 const CODE_FILES = ['registry_fix.cjs', 'scan.cjs', 'measure.cjs', 'registry_audit.cjs', 'calibrate_gas.cjs', 'venues.json', 'package.json', 'package-lock.json', 'contract_abi.json', 'install.sh', 'go.sh', 'vendor/deps.tgz', 'vendor/build-deps.sh', 'vendor/trim-deps.sh', 'cloud/gcp-setup.sh', 'cloud/mainnet-cloud.sh', 'server/schema.sql', 'server/functions/ingest/index.ts', 'server/functions/ingest/auth.ts', 'server/functions/vault/index.ts', 'server/functions/vault/auth.ts', 'sync/workspace-sync.sh', 'sync/laptop-setup.sh', 'server/DEPLOYED.json', 'server/portal-etherscan-footer.html', 'server/functions/decisions/index.ts', 'server/functions/decisions/auth.ts', 'server/functions/release/index.ts', 'server/functions/alerts/index.ts', 'server/functions/alerts/auth.ts', 'server/functions/insights/index.ts', 'server/functions/insights/auth.ts', 'contract/ChronosFlashArb.json', 'contract/ChronosFlashArb.sol', 'contract/ChronosFlashArbV2.json', 'contract/ChronosFlashArbV2.sol', 'contracts/v2/ChronosFlashArbV2.json', 'contracts/v2/ForkProbe.json', 'contracts/v2/real.json'];
@@ -35,11 +36,39 @@ function codeFiles() {
 const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 function content(p) { const st = fs.lstatSync(p); return st.isSymbolicLink() ? Buffer.from('symlink:' + fs.readlinkSync(p)) : fs.readFileSync(p); }
 
-// Runtime libraries = every package the lockfile marks as not dev-only (ethers and what it loads).
+// Runtime libraries = the production closure: this package's own dependencies, then each installed package's
+// dependencies resolved the way npm does (nested first, then each ancestor, then the top level). "Not marked dev" is
+// not the closure: ganache is a devDependency whose 364 nested entries are mostly not marked dev, so the seal recorded
+// 326 packages while vendor/deps.tgz ships 7 and no clean install could ever match its own seal. Type definitions are
+// trimmed out of the bundle (vendor/trim-deps.sh) and never loaded at run time, so they are not in the set either.
+const TYPE_ONLY = /\/@types\/|\/undici-types$/;
 function depPackages() {
   let lock;
   try { lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')); } catch (_) { return []; }
-  return Object.entries(lock.packages || {}).filter(([k, v]) => k.startsWith('node_modules/') && !v.dev).map(([k]) => k).sort();
+  const P = lock.packages || {};
+  const resolve = (from, name) => {
+    let base = from;
+    for (;;) {
+      const cand = (base ? base + '/node_modules/' : 'node_modules/') + name;
+      if (P[cand]) return cand;
+      if (!base) return null;
+      const i = base.lastIndexOf('/node_modules/');
+      base = i < 0 ? '' : base.slice(0, i);
+    }
+  };
+  const queue = Object.keys((P[''] && P[''].dependencies) || {}).map((d) => resolve('', d)).filter(Boolean);
+  const seen = new Set();
+  while (queue.length) {
+    const k = queue.pop();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const e = P[k] || {};
+    for (const d of Object.keys({ ...(e.dependencies || {}), ...(e.optionalDependencies || {}) })) {
+      const r = resolve(k, d);
+      if (r) queue.push(r);
+    }
+  }
+  return [...seen].filter((k) => !TYPE_ONLY.test(k)).sort();
 }
 // opts.paths: the package list the seal was taken with. Hashing whatever is installed made the seal depend on how
 // node_modules got there: the tracked bundle ships trimmed runtime packages, npm ci (the dev tools the suite needs)
@@ -71,9 +100,18 @@ function allFiles() {
   go(ROOT);
   return out.sort();
 }
+// The files the release carries. chronos build copies the repo-root POLICIES.md into the console folder, so it ships
+// even on the machine that seals, where it sits one level up: without this every install reported the release's own
+// policy file as foreign and told the owner to move it to ~/quarantine.
+function shippedFiles(opts = {}) {
+  const files = allFiles();
+  const repo = opts.repo || REPO;
+  if (!files.includes('POLICIES.md') && fs.existsSync(path.join(repo, 'POLICIES.md'))) files.push('POLICIES.md');
+  return files.sort();
+}
 function seal() {
   const c = compute();
-  fs.writeFileSync(SEAL, JSON.stringify({ sealedAt: new Date().toISOString(), node: process.version, ...c, shipped: allFiles() }, null, 2) + '\n');
+  fs.writeFileSync(SEAL, JSON.stringify({ sealedAt: new Date().toISOString(), node: process.version, ...c, shipped: shippedFiles() }, null, 2) + '\n');
   return c;
 }
 // opts.allowMissingDeps: install-time check. Before the installer unpacks vendor/deps.tgz there are no libraries
@@ -121,4 +159,4 @@ function tidy(dataDir = process.env.CHRONOS_DATA_DIR || path.join(ROOT, 'data'))
   }
   return { moved: v.added, dest, v: verify() };
 }
-module.exports = { seal, verify, tidy, allFiles, lock: () => setMode(true), unlock: () => setMode(false), codeFiles, depPackages, ROOT };
+module.exports = { seal, verify, tidy, allFiles, shippedFiles, lock: () => setMode(true), unlock: () => setMode(false), codeFiles, depPackages, ROOT };

@@ -284,6 +284,9 @@ const M=[
  ['lib/handoffreport.cjs',"  const hit = secretHit(text);","  const hit = null;",'a handoff file that holds a secret is uploaded anyway',['test/handoffreport.test.cjs']],
  ['lib/foresight.cjs',"state: !c.needs.length ? 'connected' : set.length === c.needs.length ? 'set' : 'missing',","state: 'set',",'a connection with no key is reported as set',['test/foresight.test.cjs']],
  ['lib/autopilot.cjs',"return ['Registry audit', bad.length ? 'warn' : 'ok',","return ['Registry audit', 'ok',",'a mismatched registry pool is reported as ok',['test/autopilot.test.cjs']],
+ ['lib/integrity.cjs',"const queue = Object.keys((P[''] && P[''].dependencies) || {}).map((d) => resolve('', d)).filter(Boolean);","const queue = Object.entries(P).filter(([k, v]) => k.startsWith('node_modules/') && !v.dev).map(([k]) => k);",'the sealed library set swallows a dev tree the bundle never ships',['test/releasegate.test.cjs']],
+ ['lib/integrity.cjs',"if (!files.includes('POLICIES.md') && fs.existsSync(path.join(repo, 'POLICIES.md'))) files.push('POLICIES.md');","if (false) files.push('POLICIES.md');",'the release ships a policy file its own seal calls foreign',['test/releasegate.test.cjs']],
+ ['lib/installcheck.cjs',"if (v.status !== 0) {","if (false) {",'an archive that fails verify is reported as installable',['test/releasegate.test.cjs']],
  ['lib/releasebranch.cjs',"if (behind <= ALLOWED) return { state: 'preparing', behind };","if (behind <= 99) return { state: 'preparing', behind };",'the default branch may fall any number of releases behind',['test/releasegate.test.cjs']],
 ];
 let killed=0, ran=0, missing=0;
