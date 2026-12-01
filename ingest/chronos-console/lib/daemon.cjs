@@ -327,6 +327,16 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     };
     pickup(); setInterval(pickup, 600000).unref();
   }
+  // the deployed database's grants, on their own timer (lib/grants.cjs watch): the release gate cannot ask a live
+  // project, and the daily real checks wait for the VP, so the engine asks each hour and alerts while a grant that
+  // server/schema.sql revokes is still there. Read-only, 28 requests, no rows kept; only when this device syncs.
+  const grantsWatch = require('./grants.cjs').watch({
+    runCheck: () => require('./realcheck.cjs').CHECKS['portal-grants'].run({ get: envGet }),
+    send: (a) => notifier.send({ id: 'grants', title: 'Chronos: the deployed database still lets a signed-out visitor read', text: a.detail, level: 'error', minIntervalMs: 6 * 3600000 }),
+    log, ready: () => sync.enabled && S.acting !== 'standby',
+  });
+  const grantsTick = () => grantsWatch().catch((e) => require('./strict.cjs').noteSuppressed('daemon:grants', e));
+  grantsTick(); setInterval(grantsTick, 900000).unref();
   if (isAddress(envGet('CHRONOS_EXECUTOR_ADDRESS') || '')) executorAddress = ethers.getAddress(envGet('CHRONOS_EXECUTOR_ADDRESS').toLowerCase());
   S.shadowRuns = [];
   try { S.shadowRuns = fs.readFileSync(path.join(DATA, 'shadow.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((x) => Date.now() - x.at < DAY); } catch (_) { /* first run */ }

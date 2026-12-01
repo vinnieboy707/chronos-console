@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-01T18:07:20.956Z",
+  "sealedAt": "2026-12-01T18:26:54.125Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "c709497107c6aa9c8a086a1e5e57430402378b09907cf005c41f5a544a908977",
@@ -45,7 +45,7 @@
     "lib/costbreak.cjs": "590e9b158c868f679c487463a4dff47fb51d3a166d04c214a8a43febc3d81310",
     "lib/cubudget.cjs": "2cdb095aff2010072af242791542508d324af861d4bbb80d1fdd83f0482db406",
     "lib/cycles.cjs": "14528922e534bdc92c96bce3eabdc87021fe9fdc37d0043119a6beee97bc8c63",
-    "lib/daemon.cjs": "c8ea434f0774a72751b594a405b8509fa5f8d83cb9a0e54ffb383176f753b902",
+    "lib/daemon.cjs": "68bfd422e9db25de3e19d23d9085436da00a8034406d7fb55a5de282c0117e27",
     "lib/deploy.cjs": "2970d0625b3482cc20a9600b940cd572aa9edf2c671ea9db24194755229a32ec",
     "lib/device.cjs": "66f815b6930a2f5e5692b26aa6e28194a9594fdc87fde699f6d2a7a38ecce508",
     "lib/direction.cjs": "bab3a8aa15b8d7906fd9e804c3257ff18b412bf631ba5864226304818f6563ed",
@@ -69,7 +69,7 @@
     "lib/genieemail.cjs": "3c3bec72df60edafbfeef4157f93628763f0425fdd0e240fe216b4b2d259f78c",
     "lib/geniehistory.cjs": "bc1c5bd6c829b2ff2231b3914d3d043bbaad24072dd31d653e722d57b6ceb88d",
     "lib/genievoice.cjs": "364aa0d8820913375130514d83deb8473f8d7803ae05dbdb355bc0ec7217ac35",
-    "lib/grants.cjs": "af8fa965dbd78df3e90ec91cbd356a41949f425446d1bcbf8e131a0d958302b4",
+    "lib/grants.cjs": "11fb75a5e131c68bb6b1d6515c3975c4fde731930242019324a0ef99baeba618",
     "lib/handoff.cjs": "3e6aeda89bd868fe304cae93211ed70102f35822ceeff4fc06f429e91334369d",
     "lib/handoffreport.cjs": "87ae9cccaea2abd52b29195e9d4e40ce42c0477f8995c91582915315601a2794",
     "lib/health.cjs": "cbe3a7a5fbd68f1cfbcf7760283bf51d2dc73cd21e15eb6cd92c998d76e1d1aa",
@@ -148,7 +148,7 @@
     "lib/webhook.cjs": "352d17aa9d8f11e7803866beadd28de798039c43e8e34436396f3e62e39f3492",
     "measure.cjs": "e425b8509e6ed92903c47bef164b310a2ef2d84f488a0c24dc64cd00a635b2c1",
     "package-lock.json": "3f768b0de8fe23eee996c321cd5520eb3704dfc884128be1ded950e86e88133b",
-    "package.json": "b2724d0eed5ae327d30f15024e8fdd7561d528e3e92ec47a40f58e664844d862",
+    "package.json": "ce750f865f4950bcae698c252529d02247f74e46ea865a4eaf13c4eab252f4c2",
     "registry_audit.cjs": "1f587cec07a5f7d0ff06d69866b8c430b4a08b054e7b23121223a0c74f831fbf",
     "registry_fix.cjs": "07e292174a0bedeecb180d23c08bb6567c6e8a9dbd0760b2f8d6159ff216264c",
     "scan.cjs": "d90530847ae76ca74382dc63c8f7d6d13969260a1256db9bd1193da2318273ee",
