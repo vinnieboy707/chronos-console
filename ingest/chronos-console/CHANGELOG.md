@@ -1,3 +1,14 @@
+## 2.9.70 — 2026-12-01T16:05Z
+The price-move relay had the same dishonest report 2.9.69 fixed for the portal tables, and one worse bug beside it.
+`relay-realtime` built its Realtime url from the built-in publishable key and this shell only, so a key set in `.env`
+was never used, and a key the portal refuses never joined the topic — the check sat silent for 15 s and reported **fail:
+no join within 15 s**, which reads as a dead relay when the relay was never really asked. It now asks the portal once
+with the key it is about to use (`.env` first, then this shell, then the built-in key, the same order as
+`portal-backend`), and a refused key makes it say **not run** once, name `CHRONOS_PORTAL_PUBLISHABLE_KEY`, give the HTTP
+status and the portal's own message, and print the command that sets it. A key the portal accepts but the relay will not
+join is still a failure, and so is a join that times out. `portal-backend` and `relay-realtime` now share the one
+key-first probe (`lib/realcheck.cjs`), so the two cannot drift apart again. 1 new test, 2 planted bugs.
+
 ## 2.9.69 — 2026-12-01T15:25Z
 Two honest-reporting fixes. The portal-backend real check answered a stale or missing publishable key with a list of 21
 tables at HTTP 401, which reads as a broken database when nothing was really asked: a key the portal refuses now makes
