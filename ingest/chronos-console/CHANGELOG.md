@@ -1,3 +1,20 @@
+## 2.9.64 — 2026-12-01T10:09Z
+A device could not verify the release it had just installed — and `install.sh` resealed over the difference, so the
+install re-established trust instead of checking it. Both causes were in the seal the archive carried, and installing
+2.9.63 the way a phone does found them. **Libraries:** the sealed set was every lockfile entry not marked dev, which is
+326 packages on the release machine, because ganache is a devDependency whose 364 nested entries are mostly *not*
+marked dev; `vendor/deps.tgz` ships 7. The seal now records the production closure — this package's own dependencies
+and what they load, resolved the way npm resolves them, without the type definitions the bundle trims — so the set is
+the 7 the bundle unpacks and a clean device matches its own seal. **Files:** `chronos build` copies the repo-root
+`POLICIES.md` into the archive, but the seal's shipped list is computed inside the console folder, where that file does
+not exist on the machine that seals, so every install reported the release's own policy file as foreign and told the
+owner to move it to `~/quarantine`. The seal now lists it. Packaging could not see either, because its proof ran
+`verify --install` before any library was unpacked and only read the last line; the gate has a twelfth check, `install`
+(step 10), that builds the archive that would ship, unpacks it with `vendor/deps.tgz` exactly as a device does and
+requires a plain `verify` to exit 0, while an installed copy says **not checked** rather than guessing. The checklist
+now seals and packages (step 5) before the gate (step 6), because that check builds from the sealed tree. 3 new tests,
+3 planted bugs.
+
 ## 2.9.63 — 2026-12-01T05:10Z
 The release gate now refuses to ship a version the default branch has never seen. `main` had been left at **2.9.50**
 while 2.9.51–2.9.62 went out, because nothing in the release path ever looked at it; it is at 2.9.62 now, tagged

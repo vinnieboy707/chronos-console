@@ -14,8 +14,8 @@ const RB = require('../lib/releasebranch.cjs');
 
 const GIT = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
 
-test('release gate: all eleven checks, in order; the shipped server is what was deployed', () => {
-  assert.deepStrictEqual(G.STEPS.map((s) => s[0]), ['version', 'default-branch', 'syntax', 'docs', 'settings', 'contract', 'server', 'counterparts', 'planted-bugs', 'tests', 'stable']);
+test('release gate: all twelve checks, in order; the shipped server is what was deployed', () => {
+  assert.deepStrictEqual(G.STEPS.map((s) => s[0]), ['version', 'default-branch', 'syntax', 'docs', 'settings', 'contract', 'server', 'counterparts', 'planted-bugs', 'install', 'tests', 'stable']);
   const rec = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'server', 'DEPLOYED.json'), 'utf8'));
   assert.deepStrictEqual({ schema: rec.schema, functions: rec.functions }, G.serverFingerprint(), 'server/DEPLOYED.json is current');
   const r = G.check({ only: ['version', 'contract', 'server'] });
@@ -68,4 +68,54 @@ test('a default branch more than one release behind fails the gate, and one rele
     write('2.9.63'); git('add', '.'); git('commit', '-q', '-m', '2.9.63');
     assert.match(RB.check({ root: dir, version: '2.9.63' }).detail, /main is at v2\.9\.63/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the sealed library set is what vendor/deps.tgz ships: the production closure, not a dev tree beside it', () => {
+  const I = require('../lib/integrity.cjs');
+  const listed = spawnSync('tar', ['tzf', path.join(I.ROOT, 'vendor', 'deps.tgz')], { encoding: 'utf8' });
+  assert.strictEqual(listed.status, 0, listed.stderr);
+  const inBundle = [...new Set(listed.stdout.split('\n').map((l) => l.match(/^(?:\.\/)?((?:@[^/]+\/)?[^/]+)\/package\.json$/)).filter(Boolean).map((m) => m[1]))].sort();
+  const sealed = I.depPackages().map((k) => k.replace(/^node_modules\//, '')).sort();
+  assert.ok(inBundle.length >= 7, 'the bundle ships the runtime packages: ' + inBundle.join(', '));
+  assert.deepStrictEqual(sealed, inBundle, 'the seal records exactly the packages the bundle unpacks');
+  assert.ok(sealed.includes('ethers'), 'ethers is the runtime the console loads');
+  assert.ok(!sealed.some((n) => /ganache/.test(n)), 'a dev-only tree is not part of the production closure');
+});
+
+test('the seal lists POLICIES.md because chronos build ships it, so an install never calls it foreign', () => {
+  const I = require('../lib/integrity.cjs');
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-repo-'));
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-nopolicy-'));
+  try {
+    fs.writeFileSync(path.join(repo, 'POLICIES.md'), '# policies\n');
+    assert.ok(I.shippedFiles({ repo }).includes('POLICIES.md'), 'the file the build copies in is listed as shipped');
+    assert.ok(!I.shippedFiles({ repo: empty }).includes('POLICIES.md'), 'a repository without the file adds nothing');
+  } finally { fs.rmSync(repo, { recursive: true, force: true }); fs.rmSync(empty, { recursive: true, force: true }); }
+});
+
+test('the install check requires a plain verify: an archive that fails it is not installable', () => {
+  const IC = require('../lib/installcheck.cjs');
+  const make = (script) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-arch-'));
+    const app = path.join(dir, 'chronos-console');
+    fs.mkdirSync(path.join(app, 'bin'), { recursive: true });
+    fs.mkdirSync(path.join(app, 'vendor'), { recursive: true });
+    fs.writeFileSync(path.join(app, 'bin', 'chronos.cjs'), script);
+    fs.mkdirSync(path.join(dir, 'bundle', 'ethers'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'bundle', 'ethers', 'package.json'), '{"name":"ethers"}');
+    assert.strictEqual(spawnSync('tar', ['-czf', path.join(app, 'vendor', 'deps.tgz'), '-C', path.join(dir, 'bundle'), '.'], { encoding: 'utf8' }).status, 0);
+    const archive = path.join(dir, 'a.tgz');
+    assert.strictEqual(spawnSync('tar', ['-czf', archive, '-C', dir, 'chronos-console'], { encoding: 'utf8' }).status, 0);
+    return { archive, dir };
+  };
+  const ok = make("process.stdout.write('✓ integrity: 184 code files + 7 libraries match the seal\\n');");
+  const bad = make("process.stdout.write('✗ integrity: code differs from the seal\\n'); process.exit(1);");
+  try {
+    const pass = IC.checkArchive(ok.archive);
+    assert.strictEqual(pass.ok, true, pass.detail);
+    assert.match(pass.detail, /match the seal/);
+    const fail = IC.checkArchive(bad.archive);
+    assert.strictEqual(fail.ok, false, 'an archive whose verify exits 1 is not installable');
+    assert.match(fail.detail, /code differs/);
+  } finally { for (const x of [ok, bad]) fs.rmSync(x.dir, { recursive: true, force: true }); }
 });

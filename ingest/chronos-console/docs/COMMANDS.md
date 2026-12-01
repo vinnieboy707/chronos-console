@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.63**.
+Version **2.9.64**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -19,7 +19,7 @@ first and wait for you to type YES.
 | `chronos autopilot` | do everything that does not need you, then list what does |
 | `chronos setup` | import keys from this phone, paste missing ones, settings, action checklist |
 | `chronos set KEY` | change one setting or key (checked; secrets are typed hidden) |
-| `chronos release-check` | run the release gate (default branch, docs, syntax, settings, contract, server deployed, counterparts, planted bugs, tests) |
+| `chronos release-check` | run the release gate (default branch, docs, syntax, settings, contract, server deployed, counterparts, planted bugs, the archive installs, tests) |
 | `chronos role R` | this device's role: primary (your laptop: does the heavy work, the only sender) or standby |
 | `chronos vault set N` | save resend_api_key or alert_email in your Supabase Vault, typed hidden (for alert emails) |
 | `chronos ask "…"` | ask the VP's analyst (docs, logs, mind-state, Blockscout, allowlisted web; read-only) |
