@@ -1,3 +1,13 @@
+## 2.9.69 — 2026-12-01T15:25Z
+Two honest-reporting fixes. The portal-backend real check answered a stale or missing publishable key with a list of 21
+tables at HTTP 401, which reads as a broken database when nothing was really asked: a key the portal refuses now makes
+the check say **not run** once, name `CHRONOS_PORTAL_PUBLISHABLE_KEY` (whether it was unset and the built-in key
+refused, or the key you set was), give the HTTP status and the portal's own message, and print the command that sets
+it. A valid key refused per table with `42501` still passes as before, and a readable table is still a failure. The
+release checklist now says in steps 7 and 8 that the rehearsal sign-off is **per machine**: `chronos publish` reads
+only the record on the machine it runs on, so publishing from another device needs `~/.chronos/rehearsals.json` copied
+across or a rehearsal run there. 2 new tests, 1 planted bug.
+
 ## 2.9.68 — 2026-12-01T14:47Z
 Step 7 of the release checklist was optional in practice: `chronos rehearse` existed, but nothing stopped a release
 being published without it. A green rehearse now **signs the archive off** — its sha256 goes into

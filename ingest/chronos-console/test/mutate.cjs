@@ -111,6 +111,7 @@ const M=[
  ['lib/company.cjs',"const keep = !riskRed && now >= p.scoreBefore;","const keep = true;",'VP keeps changes that hurt',['test/company.test.cjs']],
  ['lib/company.cjs',"const id = `${ex.key}=${ex.value}`; if (this.st.tried[id]) continue;","const id = `${ex.key}=${ex.value}`;",'VP repeats experiments',['test/company.test.cjs']],
  ['lib/realcheck.cjs',"if (!urls.length) return { status: SKIP, detail: 'no wss url set: chronos set ARBITRUM_WSS_URL' };","if (!urls.length) return { status: PASS, detail: 'no wss url set: chronos set ARBITRUM_WSS_URL' };",'a check that did not run counts as a pass',['test/realcheck.test.cjs']],
+ ['lib/realcheck.cjs',"const keyRefused = (r.status === 401 || r.status === 403) && !/42501|permission denied/i.test(body);","const keyRefused = false;",'a refused portal key reported as 21 broken tables',['test/realcheck.test.cjs']],
  ['lib/v2probe.cjs',"return { name: raw[0], ok: raw[1],","return { name: raw[0], ok: true,",'probe failures reported as passes',['test/realcheck.test.cjs']],
  ['lib/contractinfo.cjs',"if (m.kind === 'v2' && f.v2FeeBps > 0) return 'pair';","if (m.kind === 'v2') return 'pair';",'V2 pair swapped directly under a factory set up for V3 pools',['test/cycles.test.cjs','test/v2engine.test.cjs']],
  ['lib/scan.cjs',"&& alt.vault === deps.contract.vault","",'borrows from a Balancer vault the contract does not use',['test/cycles.test.cjs']],

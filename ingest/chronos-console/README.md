@@ -11,7 +11,7 @@ trades are signed by an HSM key in Google Cloud KMS that cannot be exported, and
 from your `.env` if you keep one there, otherwise asks for it hidden for that run only; Chronos never writes it.
 
 <!-- GENERATED:version -->
-Version **2.9.68**.
+Version **2.9.69**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·
@@ -326,7 +326,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**516 tests in 94 files; 297 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**516 tests in 94 files; 298 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |

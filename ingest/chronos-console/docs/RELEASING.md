@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.68**.
+Version **2.9.69**.
 <!-- /GENERATED:version -->
 
 Every change ships through this checklist. The gate enforces steps 2, 4 and 6, `chronos build` enforces step 5,
@@ -42,11 +42,13 @@ silently.
    needs a real device to enroll and be approved, so that stays a device check. A run that passes signs the archive
    off: its sha256 goes into this machine's record (`~/.chronos/rehearsals.json`), and nothing else does. So step 7
    cannot be skipped, only repeated — and an archive rebuilt after its rehearsal has different bytes, which no
-   rehearsal has approved.
+   rehearsal has approved. The sign-off is **per machine**: publishing from another device needs that record copied
+   across (`~/.chronos/rehearsals.json`), or a rehearsal run there.
 8. **Publish:** put the archive in Downloads on a device allowed to publish and run the one-command installer, or run
    `chronos publish`. It checks the archive against the rehearsal sign-off first and refuses one no rehearsal has
-   approved, naming both sha256 values when the version was rehearsed but the bytes were rebuilt. Approved devices are
-   offered the update.
+   approved, naming both sha256 values when the version was rehearsed but the bytes were rebuilt. The sign-off is
+   **per machine**, so a device that did not rehearse must have `~/.chronos/rehearsals.json` copied from the one that
+   did, or run step 7 itself, or it refuses. Approved devices are offered the update.
 9. **Default branch:** publish the released tree to `main` and tag it, so the default branch can never sit at an older
    version: `git push upstream <release-commit>:main`, then `git tag v<version> && git push upstream v<version>`. The
    gate's `default-branch` check reads this repository's record of `main` and fails when it is more than the release in
