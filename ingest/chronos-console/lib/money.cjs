@@ -3,6 +3,7 @@
 // Every figure comes from receipts, the last real scan or the measurement session. Where a time cannot be estimated
 // honestly, it says so instead of guessing.
 const PROFIT = require('./profit.cjs');
+const CB = require('./costbreak.cjs');
 
 const fmt$ = (n, d = 2) => (Number.isFinite(n) ? (n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—');
 const mins = (m) => (m < 1 ? 'under a minute' : m < 60 ? `about ${Math.ceil(m)} min` : m < 48 * 60 ? `about ${(m / 60).toFixed(1)} h` : `about ${(m / 1440).toFixed(1)} days`);
@@ -87,9 +88,11 @@ function explain(stage, S, sm, ed) {
       }
       const mix = rejectionMix(res);
       if (mix.length) why.push('rejected routes: ' + mix.map(([k, n]) => `${n} ${k}`).join(' · '));
-      const c = cands[0];
-      const floor = cfg.MIN_NET_PROFIT_USD;
-      why.push(`closest: ${c.borrowSymbol} → ${c.otherSymbol} at ${fmt$(c.amountUsd, 0)}: gross ${fmt$(c.grossUsd)} − flash fee ${fmt$(c.premiumUsd)} − gas ${fmt$(c.gasUsdAssumed, 3)} = ${fmt$(c.netUsd)}${Number.isFinite(floor) ? ` (floor ${fmt$(floor)}, short by ${fmt$(Math.max(0, floor - c.netUsd))})` : ''}`);
+      // the route worth watching: fewest bps still to widen against fees and the floor, not the biggest dollar net
+      const c = CB.rankClosest(cands, (x) => (Number.isFinite(x.floorUsd) ? x.floorUsd : cfg.MIN_NET_PROFIT_USD))[0] || cands[0];
+      const floor = Number.isFinite(c.floorUsd) ? c.floorUsd : cfg.MIN_NET_PROFIT_USD;
+      const need = Number.isFinite(c.needBps) ? c.needBps : CB.needBps(c, floor);
+      why.push(`closest: ${c.borrowSymbol} → ${c.otherSymbol} at ${fmt$(c.amountUsd, 0)}: gross ${fmt$(c.grossUsd)} − flash fee ${fmt$(c.premiumUsd)} − gas ${fmt$(c.gasUsdAssumed, 3)} = ${fmt$(c.netUsd)}${Number.isFinite(floor) ? ` (floor ${fmt$(floor)}, short by ${fmt$(Math.max(0, floor - c.netUsd))})` : ''}${Number.isFinite(need) && need > 0 ? ` · needs ${need} bps more` : ''}`);
       const w = wall(c);
       // a route whose gross is already negative is not short of a venue or a size: its pools' fees cost more than the gap
       const dead = Number.isFinite(c.grossUsd) && c.grossUsd <= 0;

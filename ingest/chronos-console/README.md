@@ -11,7 +11,7 @@ trades are signed by an HSM key in Google Cloud KMS that cannot be exported, and
 from your `.env` if you keep one there, otherwise asks for it hidden for that run only; Chronos never writes it.
 
 <!-- GENERATED:version -->
-Version **2.9.65**.
+Version **2.9.66**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·
@@ -326,7 +326,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**504 tests in 92 files; 289 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**508 tests in 93 files; 291 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -334,6 +334,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/engine.test.cjs` | 15 | Engine math and decisions: flash premium, sizing, guardrails, run parameters, and the synthetic-pool scan pipeline. |
 | `test/frontier.test.cjs` | 6 | The frontier report must never quietly drop a pool, never call an unpriceable token priced, and never rank a thin |
 | `test/costbreak.test.cjs` | 6 |  |
+| `test/ranking.test.cjs` | 4 | Path-to-profit ranking: the route worth watching is the one whose spread has the fewest basis points left to widen |
 | `test/cubudget.test.cjs` | 8 | The month's capacity budget (lib/cubudget.cjs): a scan is only run if the month can pay for it, and the spend is kept |
 | `test/logwatch.test.cjs` | 6 | §15: one finding every 30 minutes, "nothing to report" included, and a finding that repeats three runs escalates once. |
 | `test/registryfix.test.cjs` | 5 |  |
