@@ -41,7 +41,7 @@ const HELP = `
   chronos update        get the newest private release for this device, install it, deploy, open the dashboard
   chronos build         pack the release archive from the sealed code (+ POLICIES.md) and prove it installs
   chronos rehearse [A [B]]  install and upgrade the shipped archives the way a device does: unpack, install.sh, doctor, verify; this release passes the whole gate on a fresh install and again after the upgrade, which must keep .env and data/ (no chain, no phone)
-  chronos publish [F]   publish a release (newest chronos-console*.tgz in Downloads) to your approved devices
+  chronos publish [F]   publish a release (newest chronos-console*.tgz in Downloads) to your approved devices; refuses an archive chronos rehearse has not signed off on
   chronos device        this device's approval status and pairing code
   chronos scan          one scan, printed as text (sends nothing)
   chronos cadence       the real gap between scans and, for a long one, the waits and errors logged between them (read-only; alias: gaps)
@@ -634,10 +634,13 @@ try {
       return;
     }
     case 'publish': {
-      const DV = require('../lib/device.cjs'); const fs = require('fs'); const os = require('os');
+      const DV = require('../lib/device.cjs'); const RV = require('../lib/rehearse.cjs'); const fs = require('fs'); const os = require('os');
       const f = rest[0] || [path.join('/sdcard', 'Download'), path.join(os.homedir(), 'storage', 'downloads'), path.join(os.homedir(), 'Downloads')].flatMap((d) => { try { return fs.readdirSync(d).filter((x) => /^chronos-console.*\.tgz$/.test(x)).map((x) => path.join(d, x)); } catch (_) { return []; } }).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
       if (!f) { console.log('usage: chronos publish [chronos-console.tgz]   (default: the newest one in Downloads)'); process.exit(2); }
-      try { const r = await DV.publish(f, rest.slice(1).join(' ')); console.log(`✓ published v${r.version} from ${f}: your approved devices will be offered it`); } catch (e) { console.log('✗ ' + e.message); process.exit(1); }
+      // step 7 is not a suggestion: what ships is the exact archive a rehearsal signed off on, byte for byte
+      const okd = RV.approval(f);
+      if (!okd.ok) { console.log('✗ ' + okd.detail); if (okd.fix) console.log('  ' + okd.fix); console.log('  nothing was published.'); process.exit(1); }
+      try { const r = await DV.publish(f, rest.slice(1).join(' ')); console.log(`✓ published v${r.version} from ${f}: your approved devices will be offered it`); console.log(`  rehearsed: sha256 ${okd.sha256} (${okd.detail})`); } catch (e) { console.log('✗ ' + e.message); process.exit(1); }
       return;
     }
     case 'device': {

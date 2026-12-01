@@ -296,6 +296,9 @@ const M=[
  ['lib/money.cjs',"const dead = Number.isFinite(c.grossUsd) && c.grossUsd <= 0;","const dead = false;",'a route whose fees exceed its gap is offered a venue fix',['test/console.test.cjs']],
  ['lib/money.cjs',"const noAdapter = /no adapter for (.+)$/.exec(w.reason);","const noAdapter = null;",'the venue fix stops naming the venues the route needs',['test/console.test.cjs']],
  ['lib/releasebranch.cjs',"if (behind <= ALLOWED) return { state: 'preparing', behind };","if (behind <= 99) return { state: 'preparing', behind };",'the default branch may fall any number of releases behind',['test/releasegate.test.cjs']],
+ ['lib/rehearse.cjs',"const entry = approved.find((a) => a.sha256 === digest);","const entry = approved.find((a) => a.version === name);",'an archive rebuilt after its rehearsal published as approved',['test/rehearse.test.cjs']],
+ ['lib/rehearse.cjs',"    if (ok) {\n      try {\n        signed = signOff(","    if (true) {\n      try {\n        signed = signOff(",'a rehearsal that failed still signs off its archive',['test/rehearse.test.cjs']],
+ ['bin/chronos.cjs',"      if (!okd.ok) {","      if (false) {",'publish skips the rehearsal sign-off',['test/rehearse.test.cjs']],
 ];
 let killed=0, ran=0, missing=0;
 // A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and

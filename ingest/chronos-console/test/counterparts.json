@@ -293,6 +293,12 @@
         "device-service"
       ]
     },
+    "server:rehearse.test.cjs": {
+      "real": "your Supabase release service (the address chronos publish posts to; the test answers as it does)",
+      "checks": [
+        "device-service"
+      ]
+    },
     "server:sync.test.cjs": {
       "real": "your Supabase ingest",
       "checks": [
