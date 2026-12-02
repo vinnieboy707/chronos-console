@@ -1,3 +1,11 @@
+## 2.9.79 — 2026-12-02T10:05Z
+The operations runbook's first-time setup table said step 7 was done when `chronos doctor` shows the executor. It never
+was: doctor prints the device, the seal, the policies, the parameters it knows (scan and measurement settings), the
+nodes and the services, and the executor is not among them, so the table named a check that does not exist and a
+reader could believe the HSM key was wired when it was not. The table now names what proves it — both values present in
+`.env`, and `verify-real`'s KMS line passing — and says plainly that doctor does not print the executor. Documentation
+only; no code changed and the suite is unchanged.
+
 ## 2.9.78 — 2026-12-02T01:10Z
 The cloud settings guard read names, so a key pasted into an innocuous setting — a count, a model name, a list of public
 addresses — passed it: the wrong-file guard never saw the right file with the wrong contents. The value is checked now,

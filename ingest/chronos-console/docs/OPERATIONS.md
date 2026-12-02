@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.78**.
+Version **2.9.79**.
 <!-- /GENERATED:version -->
 
 ## First-time setup, in order
@@ -21,7 +21,7 @@ One command does the phone side in this order and hands the Google Cloud side to
 | 4 | Websocket feed | `chronos set ARBITRUM_WSS_URL` (hidden prompt; tested live) | portal → Scanner: feeds up, pools watched |
 | 5 | Wallets for profit | `chronos set TAX_RESERVE_VAULT 0x…`, `chronos set PAYOUT_WALLET_ADDRESS 0x…` | both saved (checksummed) |
 | 6 | Executor key | run `cloud/gcp-setup.sh` in Google Cloud Shell, approve device `chronos-engine` | the script prints the executor address and KMS key name |
-| 7 | Executor settings | `chronos set CHRONOS_EXECUTOR_ADDRESS …`, `chronos set CHRONOS_EXECUTOR_KMS_KEY …` | `chronos doctor` shows the executor |
+| 7 | Executor settings | `chronos set CHRONOS_EXECUTOR_ADDRESS …`, `chronos set CHRONOS_EXECUTOR_KMS_KEY …` | both values are in `.env`, and `chronos verify-real`'s KMS line passes (doctor does not print the executor) |
 | 8 | Contract | `chronos deploy` (costs shown, type YES) | contract deployed, routers allowed, executor is operator and funded |
 | 9 | Portal | upload `chronos-portal.tgz` to Cloud Shell, `tar xzf chronos-portal.tgz && sh chronos-portal/deploy.sh`, sign in | portal shows heartbeats |
 
