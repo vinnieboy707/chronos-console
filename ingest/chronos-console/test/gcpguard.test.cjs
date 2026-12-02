@@ -121,6 +121,46 @@ test('the names the script spells out are exactly the catalog secrets its patter
     'the hand-named secrets and the catalog secrets the words miss have drifted apart (add or remove one in cloud/gcp-setup.sh)');
 });
 
+test('a credential pasted into an innocuous setting is refused by the shape of its value', () => {
+  // the name of the setting is the first evidence and the value is the second: a key dropped into a count, a list of
+  // addresses or a model name is still a key, and nothing chronos cloud-pack writes takes any of these shapes.
+  const H = '0123456789abcdef'.repeat(4);
+  const pasted = [
+    ['a JWT', 'MIN_NET_PROFIT_USD=eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.c2lnbmF0dXJl'],
+    ['a 32-byte hex key', `CHRONOS_AGENT_MODEL=0x${H}`],
+    ['a seed phrase', 'SCAN_CONCURRENCY=alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima'],
+    ['an API key', 'SCAN_EXTRA_TOKENS=sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAA'],
+    ['a password in a url', 'CONTRACT_ADDRESS=https://user:hunter2@example.invalid/x'],
+    ['a vendor key prefix', 'SCREEN_SIZE_USD=xoxb-1234567890-abcdefghij'],
+    ['a PEM header', 'OPERATING_TREASURY=-----BEGIN PRIVATE KEY-----'],
+    ['a key among public addresses', `SCAN_EXTRA_TOKENS=0xabc,0x${H}`],
+  ];
+  for (const [what, line] of pasted) {
+    const r = check(fileWith(`${line}\n`));
+    assert.strictEqual(r.code, 1, `${what} in ${line.split('=')[0]} was accepted: ${r.out}`);
+    assert.match(r.out, /value shaped like a credential/);
+  }
+});
+
+test('an address, a url, a count and a model name are values, not credentials', () => {
+  // the other direction: the shapes must not eat the public data the pack carries on purpose, or the real pack is
+  // refused and the install cannot start. 40 hex is an address; 64 hex is a key.
+  const body = [
+    'PAYOUT_WALLET_ADDRESS=0x00000000000000000000000000000000deadbeef',
+    'GAS_WALLET_ADDRESS=0x1111111111111111111111111111111111111111',
+    'TAX_RESERVE_VAULT=0x2222222222222222222222222222222222222222',
+    'CHRONOS_SYNC_URL=https://abcdefghijklmnop.supabase.co/functions/v1/ingest',
+    'CHRONOS_BLOCKSCOUT_URL=https://arbitrum.blockscout.com/api',
+    'SCAN_EXTRA_TOKENS=0xaaa111,0xbbb222',
+    'CHRONOS_DISCOVER_TOKENS=40',
+    'MIN_NET_PROFIT_USD=1.00',
+    'CHRONOS_AGENT_MODEL=claude-sonnet-4-5',
+  ].join('\n') + '\n';
+  const r = check(fileWith(body));
+  assert.strictEqual(r.code, 0, r.out);
+  assert.match(r.out, /settings ok/);
+});
+
 test('a missing file is reported, not silently accepted', () => {
   const r = check(path.join(os.tmpdir(), 'chronos-guard-does-not-exist.env'));
   assert.strictEqual(r.code, 2, r.out);
