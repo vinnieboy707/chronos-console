@@ -1,3 +1,12 @@
+## 2.9.77 — 2026-12-02T00:35Z
+The cloud settings guard read names for credential *words* — PRIVATE, SECRET, API_KEY, RPC_URL, WSS_URL, WEBHOOK, TOKEN,
+PASSWORD, MNEMONIC — and a credential does not always say so: `SUPABASE_SERVICE_KEY`, `VERYFI_CLIENT_ID`, `DRPC_ARB_URL`,
+`ANKR_ARB_URL`, `CHAINSTACK_ARB_URL`, `GETBLOCK_ARB_URL` and `CHRONOS_FEED_URL` hold one and match none of them, so a
+hand-made settings file carrying one of those lines would have been accepted. They are now named in the pattern beside
+the words, and `test/gcpguard.test.cjs` holds both directions: every one of the catalog's 48 secret settings is refused,
+and the names the script spells out are exactly the catalog secrets the words miss — add a secret whose name holds no
+credential word and the suite fails until the script names it too. 2 new tests, 1 planted bug.
+
 ## 2.9.76 — 2026-12-01T23:55Z
 `chronos cloud-pack` writes a settings file with no secret in it, and `cloud/gcp-setup.sh` refuses any settings file
 that carries one — the right instinct, applied by looking for credential-shaped names. Two settings the pack writes on

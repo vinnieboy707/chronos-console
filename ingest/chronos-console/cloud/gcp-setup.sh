@@ -41,7 +41,10 @@ have() { "$@" >/dev/null 2>&1; }
 # Three names hold a word the pattern flags and carry nothing secret: CHRONOS_SYNC_URL (your project's ingest url),
 # CHRONOS_DISCOVER_TOKENS (a count) and SCAN_EXTRA_TOKENS (public token addresses). They are exempt by exact name;
 # anything else that matches is still refused, and a comment is prose, not a setting.
-SECRET_LIKE='^[A-Z0-9_]*(PRIVATE|SECRET|API_KEY|RPC_URL|WSS_URL|WEBHOOK|TOKEN|PASSWORD|MNEMONIC)[A-Z0-9_]*='
+# A credential does not always say so in its name: these seven catalog settings hold one — a service-role key, a
+# client id, five node urls and the sequencer feed — and match none of the words below, so they are named here.
+# test/gcpguard.test.cjs fails when this list drifts from lib/catalog.cjs's secret names the pattern misses.
+SECRET_LIKE='^([A-Z0-9_]*(PRIVATE|SECRET|API_KEY|RPC_URL|WSS_URL|WEBHOOK|TOKEN|PASSWORD|MNEMONIC)[A-Z0-9_]*|SUPABASE_SERVICE_KEY|VERYFI_CLIENT_ID|DRPC_ARB_URL|ANKR_ARB_URL|CHAINSTACK_ARB_URL|GETBLOCK_ARB_URL|CHRONOS_FEED_URL)='
 NOT_SECRET='^(CHRONOS_SYNC_URL|CHRONOS_DISCOVER_TOKENS|SCAN_EXTRA_TOKENS)='
 guard_settings() {
   local f="$1" hits
