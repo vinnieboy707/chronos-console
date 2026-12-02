@@ -23,7 +23,7 @@ Version **2.9.79**.
 | --- | --- | --- | --- |
 | Executor signing key | Google Cloud KMS (HSM, secp256k1) | signing LIVE sends | exported, written to disk, or seen by Chronos |
 | Executor key on your phone (2.9.11, instead of KMS) | encrypted keystore `data/keystore/executor.json` (600); in memory only inside the key agent after `chronos executor unlock` | signing trades: chain 42161, to your contract, `execute()` only, no ETH, ≤ 0.05 ETH worst-case gas, ≤ 30/min | in plaintext, in `.env`, in chat, in the settings bundle, in the engine's memory, or used for anything but a trade; never your owner key |
-| Owner key | your wallet; optionally your `.env` | deploy, contract setup, payout (after YES) | written by Chronos, logged, or sent anywhere |
+| Owner key | your wallet; optionally the encrypted keystore `data/keystore/owner.json` (passphrase) or your `.env` | deploy, contract setup, payout (after YES) | written in plaintext, logged, or sent anywhere |
 | RPC and websocket urls | `.env` (mode 600) | reading the chain | logged, synced, packaged or shown |
 | Device key (Ed25519) | `~/.chronos/device.key` (mode 600) | signing portal requests | shared between devices |
 | Supabase publishable key | portal page | reading tables with your sign-in | sufficient on its own: every table is owner-only |
@@ -74,9 +74,12 @@ touch keys, exceed the gas and loss caps, switch off the profit guard, or run un
 
 ## Code integrity
 
-The installed code is sealed with SHA-256 hashes of every shipped file. The engine refuses to run, and deploy refuses
-to send, if the code differs from its seal. Files that are not part of Chronos are reported. Packaging refuses stray
-files (screenshots, logs, archives, env files).
+The installed code is sealed with SHA-256 hashes of every code file and of the seven bundled libraries — `SEAL.json`
+lists 187 code files plus 7 libraries, and `chronos verify` prints exactly that. The engine refuses to run, and deploy
+refuses to send, if the code differs from its seal. Shipped documentation is not hashed, so editing a `.md` page is not
+detected: `chronos docs --check` is what keeps those pages true. Packaging leaves out `node_modules`, `data/`, real
+`.env` files and every `*.log`, and it does not screen other stray files — a screenshot or an old archive inside the
+package folder would be packed — so keep the folder clean before `chronos build`.
 
 ## Known limits
 

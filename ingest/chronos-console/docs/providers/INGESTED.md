@@ -1,6 +1,9 @@
 # Provider docs — ingested 2026-11-27
 
-Source-of-truth summaries for every API/platform Chronos touches. Each entry: what we use, the provider's hard requirements, and where Chronos enforces them. Full URLs in `SOURCES` in `lib/providers.cjs` and per-file header comments.
+Source-of-truth summaries for the APIs and platforms the engine and its witnesses call. Each entry: what we use, the
+provider's hard requirements, and where Chronos enforces them. Full URLs in `SOURCES` in `lib/providers.cjs` and per-file
+header comments. Assistant-only OAuth connections (GitHub, Gmail, Google Drive and the Uniswap API) are catalogued in
+`lib/foresight.cjs`, not here.
 
 ## RPC providers
 

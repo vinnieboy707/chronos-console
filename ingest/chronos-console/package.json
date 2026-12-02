@@ -17,6 +17,9 @@
   "dependencies": {
     "ethers": "6.17.0"
   },
+  "overrides": {
+    "ws": "8.23.0"
+  },
   "devDependencies": {
     "ganache": "7.9.2",
     "playwright": "1.65.1",

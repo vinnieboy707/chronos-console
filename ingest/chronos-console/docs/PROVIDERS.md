@@ -17,9 +17,9 @@ check **node-plans** sends a real batch to every node and reports the same infor
 | `ARBITRUM_WSS_URL`, `ARB_WSS_URL`, `ALCHEMY_WSS_URL`, `ARBITRUM_WSS_URL_2/_3` | live block feeds; the websocket of every node's provider is added automatically |
 | `INFURA_PLAN`, `SWIFTNODES_PLAN` | your plan (default `free`, the safe assumption); `chronos keys` asks once |
 | `CHRONOS_PRIMARY_NODE` | forces the node that initialises the engine and runs the per-block fast lane |
-| trades | signed by Cloud KMS; broadcast through **every** node you set (the first to reach the sequencer wins) |
+| trades | signed by the configured executor signer — Cloud KMS, or the encrypted phone keystore behind the key agent; broadcast through **every** node you set (the first to reach the sequencer wins) |
 | balances | read on the scanning node and confirmed at the same block on a second node |
-| private keys | never stored in plaintext: the owner key lives in the encrypted keystore (`chronos owner save`); trades need no private key |
+| private keys | never stored in plaintext: the owner key lives in the encrypted keystore (`chronos owner save`); under Cloud KMS trades need no private key, and without it the key agent unlocks the encrypted executor key on the phone to sign |
 
 ## Packing as much into each billed call as possible
 

@@ -6,9 +6,11 @@
 
 A flash-loan arbitrage system for Arbitrum One that runs itself: a 24/7 engine with a **shadow test** of your own
 contract and **automatic live execution** once the shadow test proves profit, a terminal dashboard, an autopilot
-installer, phone alerts and a one-script Google Cloud deployment. There is **no private key anywhere in this code**:
-trades are signed by an HSM key in Google Cloud KMS that cannot be exported, and `chronos deploy` uses your owner key
-from your `.env` if you keep one there, otherwise asks for it hidden for that run only; Chronos never writes it.
+installer, phone alerts and a one-script Google Cloud deployment. There is **no private key in this code or in the
+release**: trades are signed by whichever executor signer you configure — an HSM key in Google Cloud KMS that cannot be
+exported, or the encrypted executor key on your phone behind the key agent. `chronos deploy` resolves your owner key in
+this order: MetaMask (if you chose it), your encrypted keystore (`data/keystore/owner.json`), a key in `.env`, else it
+asks for one hidden for that run and offers to keep it encrypted. A signing key is never written in plaintext.
 
 <!-- GENERATED:version -->
 Version **2.9.79**.
@@ -51,8 +53,9 @@ After step 4 the cloud engine shadow-tests your contract every scan and switches
 met.
 
 ## Payouts (chronos payout)
-The contract can only withdraw to its owner, so `chronos payout` (your owner key, typed hidden or from .env, never
-stored) withdraws each token to the owner wallet and sends it on in the same run:
+The contract can only withdraw to its owner, so `chronos payout` (your owner key from the encrypted keystore, `.env` or
+MetaMask, typed hidden if none is stored; never in plaintext) withdraws each token to the owner wallet and sends it on
+in the same run:
 * **Amounts**: the contract's balances at one block, each confirmed by a second source (second node at that block, or
   Blockscout). A token the sources disagree on is not paid out that run.
 * **Policy T1**: reserve = `POLICY_T1_TAX_BPS` (30%) of *net* = value − the gas every execution paid since your last
@@ -64,8 +67,10 @@ stored) withdraws each token to the owner wallet and sends it on in the same run
 Every device holds its own Ed25519 key (`~/.chronos/device.key`, mode 600; never leaves the device). A device that asks
 to join shows a pairing code; nothing is served to it until you approve that code in the portal. You choose which
 devices may *publish*. Releases live in a private Supabase Storage bucket; an approved device gets a 120-second link and
-checks the sha256 before installing. The engine checks for a newer release every 6 hours and offers it (phone alert +
-dashboard header); `chronos update` installs it. Revoke a device in the portal and it gets nothing from then on.
+checks the sha256 before installing. On the phone the engine checks hourly and installs a newer release by itself
+(phone alert + dashboard header); `CHRONOS_AUTO_UPDATE=off` switches to a 6-hourly notification and `chronos update` does
+the install. The cloud engine is only notified and updates when `gcp-setup.sh` runs again. Revoke a device in the portal
+and it gets nothing from then on.
 `chronos device` shows this device's status and pairing code; `chronos publish` publishes the newest archive in
 Downloads.
 
@@ -136,9 +141,11 @@ the stage changes), and turns into a dismissible "engine stopped" notice when th
 Dashboard tabs: **1 Overview** (money panel, MODE shadow ↔ live with the switch conditions, gas, best opportunity,
 engine with live scan progress, verified balances, opportunities (profitable ones only), GO/NO-GO, recent scans) ·
 **2 Routes** (profitable opportunities only; enter: legs, costs, every guardrail ✓/✗, the exact contract call) ·
-**3 Measure** (money panel and MODE in full with the last shadow runs, path to profit, GO/NO-GO, session, episodes, edge) · **4 Policies** (P0 G1 T1 S0 INT, gas, floor, impact, drawdown, every parameter) ·
-**5 System** (nodes, services, engine, alerts, batching, venues, Aave, registry audit, on-chain record, integrity,
-realized profit, capabilities). Keys: `r` scan now · `p` pause/resume the engine · `L` scan in this window ·
+**3 Visuals** (best net per scan against the floor, what holds routes back, price-gap heatmap per pair, the best route
+drawn token to token, engine vitals) · **4 Measure** (money panel and MODE in full with the last shadow runs, path to
+profit, GO/NO-GO, session, episodes, edge) · **5 Policies** (P0 G1 T1 S0 INT, gas, floor, impact, drawdown, every
+parameter) · **6 System** (nodes, services, engine, alerts, batching, venues, Aave, registry audit, on-chain record,
+integrity, realized profit, capabilities). Keys: `1 … 6` switch tab · `r` scan now · `p` pause/resume the engine · `L` scan in this window ·
 `a` audit · `n` probe nodes · `e` setup · `?` help · `q` quit.
 
 ## Shadow test → live execution (automatic)
@@ -188,7 +195,7 @@ The engine can copy its records to your Supabase project so the web portal (sepa
 Nothing to set up: every engine signs its records with its own device key (`~/.chronos/device.key`, never leaves the
 device) and the portal accepts them only from devices you approved under *Devices*. There is no shared secret.
 
-What is synced: profitable opportunities, shadow runs, mode changes, receipt-verified executions (and reverts), a 30-second heartbeat, and only balances a second source confirmed. Requests are HMAC-signed over timestamp + body (60 s window). The signing key and `.env` never leave the device.
+What is synced: profitable opportunities, shadow runs, mode changes, receipt-verified executions (and reverts), a 30-second heartbeat, and only balances a second source confirmed. Every request is signed with this device's Ed25519 key over `${ts}.${body}` (60 s window, headers `x-device-pub` / `x-chronos-ts` / `x-chronos-sig`) — asymmetric, not a shared HMAC secret. The device key and `.env` never leave the device.
 
 ## Balances: only externally verified
 Executor, contract, payout wallet and tax reserve balances (ETH and every flash-loanable token) are read at one
@@ -263,7 +270,8 @@ transaction is logged to `data/deployments.jsonl`.
 ## Fail loudly until profiting
 A red banner sits under the tabs while anything is wrong, and the engine alerts your phone (Termux:API) and/or
 `CHRONOS_WEBHOOK_URL`. With no faults the banner still reads **NOT PROFITING** and names the first unmet stage:
-1 settings and keys · 2 live scanner · 3 net-positive routes · 4 GO verdict · 5 shadow test · 6 reviewed contract live ·
+1 settings and keys · 2 live scanner · 3 net-positive routes · 4 GO verdict · 5 shadow test · 6 live execution on
+(switches automatically) ·
 7 verified on-chain profit. It turns green only at verified profit; once receipts prove profit, unmet checklist items stay unticked but no
 longer block.
 
@@ -277,7 +285,7 @@ longer block.
 * **No secrets on screen or in alerts**: node urls and key-like strings are scrubbed from every message; token
   symbols and file text are stripped of terminal control codes.
 * `.env` writes: backup first (last 5 kept, 600), atomic rename, permissions 600, your lines and comments preserved.
-* One runtime dependency (ethers 6.17.0, pinned, lockfile): `npm audit` 0 vulnerabilities. It ships as
+* One runtime dependency (ethers 6.17.0, pinned, lockfile, with ws 8.23.0 forced by an `overrides` entry because ethers pins a version an advisory covers): `npm audit --omit=dev` 0 vulnerabilities. It ships as
   `vendor/deps.tgz`, built reproducibly by `vendor/build-deps.sh` (npm ci checks each package against the lockfile's
   sha512, then only the CommonJS build is kept; licence files stay). Test-only tools are never installed on the phone.
 * Honest limit: someone holding your unlocked phone with a shell can unlock and re-seal. These checks stop accidents

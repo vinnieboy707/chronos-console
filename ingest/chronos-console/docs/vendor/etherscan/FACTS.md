@@ -1,6 +1,6 @@
 # Etherscan API V2: verified fact sheet (for Chronos, Arbitrum One 42161)
 
-Ingested 2026-11-26 via Firecrawl. Every line cites its source. "Not stated" means the ingested docs do not give the number. Raw page copies are in `pages/`. Short form `D:/x` means `https://docs.etherscan.io/x.md`.
+Ingested 2026-11-26 via Firecrawl. Every line cites its source. "Not stated" means the ingested docs do not give the number. Raw page copies are not shipped with the console; every line carries its source URL. Short form `D:/x` means `https://docs.etherscan.io/x.md`.
 
 ---
 
@@ -33,7 +33,7 @@ Ingested 2026-11-26 via Firecrawl. Every line cites its source. "Not stated" mea
 - V2 migration: "switch to API V2 by May 31, 2025. V1 API access will be disabled after this date." (https://info.etherscan.com/switch-to-etherscan-api-v2-by-may-31-2025/, published 14 May 2025)
 - Final V1 shutdown: "API V1 will be fully deprecated by August 15, 2025. After that, all V1 requests will stop working." (https://info.etherscan.com/etherscan-api-v1-will-be-fully-deprecated-by-15th-august-2025/, published 30 July 2025)
 - Migration steps: "Use the new base URL, add the chainid parameter, and keep the same query parameters as before." (same article)
-- `https://docs.arbiscan.io/` now resolves to `https://docs.etherscan.io/introduction`. (Firecrawl scrape result; pages/arbiscan-redirect.md)
+- `https://docs.arbiscan.io/` now resolves to `https://docs.etherscan.io/introduction`. (Firecrawl scrape result, 2026-11-26)
 - The old V1 Arbiscan base URL `https://api.arbiscan.io/api` is cited in a third-party GitHub issue as a V1 endpoint to migrate. (github.com/livepeer/explorer/issues/304, search snippet only)
 
 ## 3. Arbitrum One availability
@@ -143,7 +143,7 @@ All endpoints use base `https://api.etherscan.io/v2/api` with `chainid=42161&api
   - Returns blockNumber, timeStamp, hash, nonce, blockHash, from, contractAddress (the token), to, value (smallest unit), tokenName, tokenSymbol, tokenDecimal, statusRep, transactionIndex, gas, gasPrice, gasUsed, cumulativeGasUsed, input (example shows "deprecated"), methodId, functionName, confirmations.
   - `statusRep` (0 Unknown, 1 Neutral, 2 Unsafe) is token reputation, not transaction success.
   - No logIndex field is listed.
-- **Not ingested in full:** tokennfttx, token1155tx, the advanced-filter tokentx/internal variants, getminedblocks, txsbeaconwithdrawal, fundedby (PRO; EOA only). See INDEX.md.
+- **Not ingested in full:** tokennfttx, token1155tx, the advanced-filter tokentx/internal variants, getminedblocks, txsbeaconwithdrawal, fundedby (PRO; EOA only). See the list in this file.
 
 ### Contracts (`module=contract`): free on every plan and chain (D:/supported-chains)
 

@@ -93,6 +93,7 @@ Sends happen only in three places: the engine in LIVE mode (signed by your Googl
 | 1 | stopped safely (cancelled, nothing to do, or a check failed); nothing was sent unless the output says so |
 | 2 | needs setup first (no `.env`, missing settings, integrity check failed) |
 | 75 | engine asked its service manager to restart it (watchdog) |
+| 78 | setup blocked, fix it before restarting: a raw signing key in the environment (`WALLET_PRIVATE_KEY`, `MNEMONIC`, `SEED_PHRASE`, `SEED`), or the engine refusing to start on a bad seal (`BLOCKED integrity:`) or bad settings (`BLOCKED config:`). Service managers must not restart on 78 |
 
 ---
 

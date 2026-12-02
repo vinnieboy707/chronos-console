@@ -8,7 +8,7 @@ Written 2026-11-30. Two audiences: this repository's CI, and the machine that ru
 |---|---|---|
 | Node 24.22.1 | yes | every console command; the phone runs 24.17.0 |
 | npm | yes | `npm ci` in `ingest/chronos-console` |
-| ganache | yes (devDependency) | the 449-test suite, including contract probes |
+| ganache | yes (devDependency) | the 551-test suite (548 passed, 3 skipped), including contract probes |
 | solc 0.8.24 (solcjs) | yes | the V2 artifact and its hash gate |
 | GitHub Actions | yes (`.github/workflows/ci.yml`) | seal verify → docs check → full suite on every push |
 | Supabase (Project "Chronos") | yes (edge functions + D1-style Postgres + storage + Realtime) | releases, ingest, insights, alerts, decisions, vault |
@@ -46,6 +46,6 @@ Ordered by what it unblocks. Free tools first: none of the first four costs mone
 
 ## Current gaps this workspace can close today (free)
 
-- `npm audit` reports **35 vulnerabilities (5 critical, 23 high), 33 transitive** — all in the test/build toolchain (solc, ganache, api-extractor), not in the runtime path (ethers only). Fix by pinning devDeps and running `npm audit --omit=dev` in CI, which currently reports zero runtime issues.
+- `npm audit` reports **36 vulnerabilities (2 low, 6 moderate, 22 high, 6 critical)** — all of them in the test/build toolchain (ganache and the ws it bundles, webpack, mocha, api-extractor, solc's tmp and their neighbours), none installed on a device. The runtime path is clean: `npm audit --omit=dev` reports **0**. Two causes were behind the numbers here that said otherwise: ethers 6.17.0 pinned ws 8.21.0, which an advisory covers (now forced to 8.23.0 through an `overrides` entry), and the lockfile left ganache's 364 nested build packages unflagged as dev, so npm counted them as production even though the root closure is nine packages of ethers. With both fixed, a clean `npm ci` installs all 356 packages and the production view audits at 0. Both checks still belong in CI, so the production tree cannot regress quietly.
 - CI does not run `release-check`, so the gate's extra checks (contract hash, server/client match, planted bugs) only run by hand. One line in the workflow fixes that.
 - No fuzz test exists for `v2FeeBps`, the exact area that produced the silent-donation bug.

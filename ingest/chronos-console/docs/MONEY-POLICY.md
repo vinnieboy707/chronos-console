@@ -10,12 +10,12 @@ capped, owner-approved paths, and a dollar counts only when a receipt proves it.
 | # | Rule | Why | Enforced by |
 | --- | --- | --- | --- |
 | 1 | Keys never leave the device or the cloud HSM; no private key, seed or keystore passphrase reaches a repo, a log or an email | a leaked key is a total loss | `lib/keystore.cjs`, `lib/keyagent.cjs`, `lib/safety.cjs` |
-| 2 | The executor holds gas only; profit is swept to the owner | an exploited executor should cost gas, not the balance | `lib/execution.cjs`, `lib/payout.cjs` |
+| 2 | The executor holds gas only; profit is swept to the owner | an exploited executor should cost gas, not the balance | `lib/executor.cjs`, `lib/payout.cjs` |
 | 3 | A dollar is "made" only from a mined receipt; quotes and simulations are labelled | a quote dressed as profit is how traders lie to themselves | `lib/realized.cjs`, `lib/genie.cjs` |
-| 4 | Every send is re-simulated in the same block before signing; a revert or a net under the floor cancels it | the gap you saw may be gone | `lib/execution.cjs`, `lib/engine.cjs` |
-| 5 | Per-trade and per-day caps; anything that would exceed one waits | the fastest way to zero is one very confident trade | `lib/spend.cjs`, `lib/execpolicy.cjs` |
+| 4 | Every send is re-simulated in the same block before signing; a revert or a net under the floor cancels it | the gap you saw may be gone | `lib/executor.cjs`, `lib/engine.cjs` |
+| 5 | Per-trade and per-day caps: the contract refuses a loan above `maxLoan[asset]`, and today's spending cap stops costs no profit pays back | the fastest way to zero is one very confident trade | `contract/ChronosFlashArbV2.sol` (`maxLoan`), `lib/spend.cjs` |
 | 6 | 30% of realised profit is reserved before a payout is planned; the reserve is not trading capital | tax is a liability | `lib/payout.cjs` |
-| 7 | Nothing that spends real money happens without a YES in that run | assumed consent is not consent | `lib/mainnet.cjs`, `lib/deploy.cjs` |
+| 7 | Nothing that spends real money happens without a YES in that run | assumed consent is not consent | `tui/deploy.cjs`, `tui/payout.cjs` |
 | 8 | A new route, venue or model runs in shadow until its measured net is positive | measure before you risk | `lib/mode.cjs`, `lib/shadow.cjs` |
 | 9 | One ledger: every movement against a transaction hash, reconciled to the chain daily | two books is no books | `lib/realized.cjs`, `server/schema.sql` |
 | 10 | Three infrastructure failures pause sends and keep shadow scanning; a crash loop goes to safe mode | a broken pipe should not be fed money | `lib/watchdog.cjs`, `lib/daemon.cjs` |
@@ -29,7 +29,7 @@ capped, owner-approved paths, and a dollar counts only when a receipt proves it.
 | Model | Arithmetic | Edge needed | Live |
 | --- | --- | --- | --- |
 | Flash-loan DEX arbitrage | `net = size × gap − premium − gas − slippage` | a same-chain gap larger than fees and gas | yes |
-| Multi-leg cycles (3–5) | `net = size × (Π rate − 1) − fees − gas` | a cycle whose product of rates exceeds 1 | yes |
+| Multi-leg cycles (2–5) | `net = size × (Π rate − 1) − fees − gas` | a cycle whose product of rates exceeds 1 | yes |
 | Stablecoin peg dislocations | `net = size × \|1 − price\| − fees − gas` | a stable away from $1 across two venues | yes |
 | Competitor-flow research | not a trade: which route shapes keep profit after gas | knowing what actually wins here | yes |
 | CEX–DEX basis | `net = size × (cex − dex) − 2 taker fees − transfer − gas` | a basis larger than both fees plus the transfer | no — needs a read-only exchange key |
@@ -39,7 +39,9 @@ capped, owner-approved paths, and a dollar counts only when a receipt proves it.
 | Idle-capital yield | `idle stable × supply APY × days / 365` | none: it is the risk-free alternative | no — needs an owner decision |
 
 Each model's machine-readable form (formula, needs, untapped note, next command, ask) is `lib/moneypolicy.cjs`; the
-genie reads it, so the answer to "what else could make money here?" is the same in the terminal, the TUI and the email.
+genie renders it with `chronos genie money`, and the hive's money-models cell reads the same table, so the answer to
+"what else could make money here?" is the same in the terminal and in the hive. The TUI and the daily email report the
+engine's own briefing (`lib/genie.cjs` sections), not this table.
 
 ## 3. Untapped money, honestly
 

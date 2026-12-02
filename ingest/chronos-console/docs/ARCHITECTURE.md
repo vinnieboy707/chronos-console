@@ -32,7 +32,7 @@ through the engine.
                 │  daemon.cjs  (24/7 loop · fast lane · block feed · agents · sync · updates)     │
                 │      ├─► shadow.cjs   your contract's exact call, simulated (nothing sent)      │
                 │      ├─► mode.cjs     SHADOW ↔ LIVE by your rules                               │
-                │      ├─► executor.cjs sends only in LIVE, signed by Cloud KMS (HSM key)         │
+                │      ├─► executor.cjs sends only in LIVE, signed by KMS or key agent           │
                 │      ├─► livestate ─► tui/app.cjs (dashboard follows the engine)               │
                 │      └─► sync.cjs ──── device-signed ────────────────┐                         │
                 └──────────────────────────────────────────────────────┼─────────────────────────┘
@@ -45,7 +45,8 @@ through the engine.
   (factory, router and quoter must agree), finds pools with liquidity among Aave's reserves and discovered tokens,
   and caches the pool list. Every scan re-reads pool prices at one pinned block.
 - **Cycle finder** (`lib/cycles.cjs`): turns pool prices into marginal rates (an upper bound on any trade through
-  that pool) and walks every loop of 2 to 4 legs from each flash-loanable token. Loops that cannot beat the flash fee
+  that pool) and walks every loop of 2 to `SCAN_MAX_LEGS` legs from each flash-loanable token (4 by default, 5 on a
+  v2.1+ contract). Loops that cannot beat the flash fee
   at any size are dropped without a quote. Unreadable prices are never dropped.
 - **Scan** (`lib/scan.cjs`, `lib/engine.cjs`): quotes surviving loops for real, flips the best ones (other
   direction, other borrow token), optimises size, measures price impact per leg, applies guardrails, and builds the
@@ -54,7 +55,8 @@ through the engine.
   and every loop through a pool that just moved, on every new block when a websocket feed is up.
 - **Shadow and live** (`lib/shadow.cjs`, `lib/mode.cjs`, `lib/executor.cjs`): every approved route is simulated as
   your contract's exact call at the scan's block. The engine switches to LIVE only when your promotion rules hold and
-  drops back to SHADOW on losses. In LIVE, the executor re-simulates and sends, signed by an HSM-backed Cloud KMS key.
+  drops back to SHADOW on losses. In LIVE, the executor re-simulates and sends, signed by the configured executor signer:
+  an HSM-backed Cloud KMS key, or the encrypted keystore on your phone behind the key agent (`lib/keyagent.cjs`).
 - **Company** (`lib/company.cjs`): the VP and seven departments assess real state every cycle; the VP runs verified
   experiments toward profit, delegates, and sends your daily report and the three immediate alerts. See
   [Company](COMPANY.md).

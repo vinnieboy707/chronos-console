@@ -111,7 +111,7 @@ department runs the incident resolver ([Operations → Automatic resolution](OPE
 
 | When | What | Where |
 | --- | --- | --- |
-| Every day at your report time (`CHRONOS_REPORT_TIME`, default 07:30, `CHRONOS_TZ` default America/Los_Angeles) | daily report: cash flow, trading, risk, reliability, research, the VP's decisions and their verification, what needs you, department status | phone, portal (Reports), email and the "Chronos daily reports" Google Doc |
+| Every day at your report time (`CHRONOS_REPORT_TIME`, default 07:30, `CHRONOS_TZ` default America/Los_Angeles) | daily report: cash flow, trading, risk, reliability, research, the VP's decisions and their verification, what needs you, department status | phone, portal (Reports) and email (`lib/emailreport.cjs`; a Google Doc copy is not written by the console) |
 | Immediately | money made (each confirmed profitable trade), money lost (a losing trade or reverted sends), the portal database unreachable | phone, portal, webhook |
 | Never on its own | everything else: the VP handles it and it appears in the next daily report | portal |
 

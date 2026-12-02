@@ -1,14 +1,15 @@
 # Flash lenders on Arbitrum One
 
-Read from each protocol's own documentation on 2026-11-25 (links below). Contract v2.2 borrows from the first three;
-the engine picks, per route, the cheapest lender the deployed contract borrows from that holds enough of the asset.
+Read from each protocol's own documentation on 2026-11-25 (links below). Contract v2.2 borrows from Aave V3, Balancer
+V2, Morpho Blue and Uniswap V4 (`enum Source { AaveV3, BalancerV2, MorphoBlue, UniswapV4 }`); the engine picks, per
+route, the cheapest lender the deployed contract borrows from that holds enough of the asset.
 
 | Lender | Address (Arbitrum One) | Fee | How the loan is repaid | Contract source id |
 | --- | --- | --- | --- | --- |
 | Aave V3 | Pool `0x794a61358D6845594F94dc1DB02A252b5b4814aD` | `FLASHLOAN_PREMIUM_TOTAL`, 0.05 % at deployment, changeable by governance (the engine reads it live) | the receiver approves the Pool for amount + premium; the Pool pulls it after `executeOperation` returns `true` | 0 |
 | Balancer V2 | Vault `0xBA12222222228d8Ba445958a75a0704d566BF2C8` | the protocol fee collector's flash-loan fee (read live; 0 today) | the receiver transfers amount + fee back to the Vault inside `receiveFlashLoan` | 1 |
 | Morpho Blue | `0x6c247b1F6182318877311737BaC0844bAa518F5e` (docs.morpho.org/developers/contracts/addresses) | none | Morpho sends, calls `onMorphoFlashLoan(assets, data)`, then pulls `assets` back with `transferFrom`: the callback approves Morpho | 2 |
-| Balancer V3 | Vault (not used yet) | none | `unlock` → `sendTo` → transfer back → `settle` inside the unlock callback | — |
+| Uniswap V4 | PoolManager `0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32` (`lib/live.cjs`, override with `CHRONOS_UNI_V4`) | none | the PoolManager calls `unlockCallback`; inside it the receiver `take`s the asset and pays it back through `sync`/`settle` | 3 |
 
 Note: `0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb` is Morpho Blue on Ethereum mainnet, not Arbitrum.
 

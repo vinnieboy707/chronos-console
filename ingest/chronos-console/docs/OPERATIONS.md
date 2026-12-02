@@ -129,8 +129,9 @@ One, in the order they matter:
    Cloud KMS HSM key beats a key on the phone, and `chronos executor lock` stops the phone key the moment the KMS one is
    live.
 9. **Take the profit out on a schedule, not on a feeling.** `chronos payout` sends the confirmed profit's T1 reserve
-   (`POLICY_T1_TAX_BPS`) to `TAX_RESERVE_VAULT` and the rest to `PAYOUT_WALLET_ADDRESS`; the profit guard returns the
-   engine to SHADOW after `MAX_CONSECUTIVE_REVERTS` or `GUARD_MIN_SENDS` losing sends.
+   (`POLICY_T1_TAX_BPS`) to `TAX_RESERVE_VAULT` and the rest to `PAYOUT_WALLET_ADDRESS`. Two rules return the engine to
+   SHADOW: `MAX_CONSECUTIVE_REVERTS` reverts in a row, and the profit guard — `GUARD_MIN_SENDS` live sends in the UTC day
+   (default 5) with a realized net of $0 or less (`lib/mode.cjs`), not a count of losing sends.
 10. **Judge it on receipts.** The portal's Realized tab counts only profit events from your own contract with a real tx
     hash, and `chronos progress` walks the milestones the chain can prove. Everything else is a quote, not money.
 

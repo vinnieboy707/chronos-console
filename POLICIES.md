@@ -1,4 +1,4 @@
-# POLICIES.md — Chronos 2.9.21: every rule, its knob, its enforcer, its proof
+# POLICIES.md — Chronos 2.9.80: every rule, its knob, its enforcer, its proof
 
 **Authority:** the owner. **Enforcer of record:** this file plus the code it names.
 **Precedence:** this file > role briefs > convenience. It is the only policy document: the policy matrix, the
@@ -24,7 +24,7 @@ plus the repo's `lib/policies.cjs`, `lib/config.cjs`, `lib/execpolicy.cjs`,
 | # | Rule | Enforced by | Prove it |
 |---|---|---|---|
 | N1 | **Zero mock data.** Every figure comes from the chain. A failed quote is dropped, never guessed. | `lib/scan.cjs`, `lib/batch.cjs`, `lib/chain.cjs` (fail-closed quoters return `null`, never `0n`) | `chronos test` (chain/batch/cycles) |
-| N2 | **Fail-closed settings.** Missing or non-numeric money settings refuse to start. No hidden defaults for money. | `lib/config.cjs` (11 required numbers + size ladder) | `chronos doctor` |
+| N2 | **Fail-closed settings.** Missing or non-numeric money settings refuse to start. No hidden defaults for money. | `lib/config.cjs` (10 required numbers + `SIZE_LADDER_USD`, one list) | `chronos doctor` |
 | N3 | **One signing authority.** Only the GCP KMS key signs. No raw private key in `.env`, code, logs, argv or chat. | `lib/kms.cjs` (`protectionLevel === 'HSM'`), `lib/strict.cjs` `assertNoRawKeys` | `chronos test` (strict/execution), `chronos doctor` |
 | N4 | **Secrets shield.** `.env` is 0600 and owner-only; secrets are never printed, echoed, logged, emailed, synced or written to a report. | `lib/policies.cjs` (S0), `lib/safety.cjs` `redact`/`redactJson` | `chronos doctor` S0 row; `ls -l .env` |
 | N5 | **Code integrity.** Console code must match `SEAL.json`; edits, extra files or missing files block start-up. | `lib/integrity.cjs` | `chronos verify` |
@@ -53,7 +53,7 @@ plus the repo's `lib/policies.cjs`, `lib/config.cjs`, `lib/execpolicy.cjs`,
 | RATE | Compress + batch + offset every provider; a 429 cools that host only; a node whose plan may bill per request stays out of burst mode unless `CHRONOS_BURST_NODES=all` | `CHRONOS_API_*` | `lib/apipace.cjs`, `lib/batch.cjs`, `lib/nodepool.cjs`, `lib/fan.cjs` | `test/apipace.test.cjs` |
 | PROV | Venue/contract provenance: on-chain factory check; quote-only venues are never approved | `venues.json`, `v2Fees` | `lib/chain.cjs`, `ChronosFlashArbV2.sol` | `chronos scan` venue report |
 | BENCH | A pool with a price but no depth is benched for 6 h and never quoted while benched | `DEPTH_MIN_FILL`, `DEPTH_BENCH_HOURS`, `DEAD_LOSS_PCT` | `lib/scan.cjs` | `test/cycles.test.cjs` (screen + probe + restart) |
-| TEST | Every test can fail; the mutation harness exits non-zero on a survivor | 281 planted bugs | `test/mutate.cjs`, `test/strict.test.cjs`, `test/manifest.cjs` | `node test/mutate.cjs "$PWD"` |
+| TEST | Every test can fail; the mutation harness exits non-zero on a survivor | 313 planted bugs | `test/mutate.cjs`, `test/strict.test.cjs`, `test/manifest.cjs` | `node test/mutate.cjs "$PWD"` |
 | BROWSER | The MetaMask signing tests run in a real Chromium when one can start, through one loader (`test/browser.cjs`); when Playwright or the browser is missing or cannot start, they skip with the exact fix in the reason — never silently pass, never red the suite | Playwright 1.65.1 (dev) · `npx playwright install --with-deps chromium` (or `--only-shell`) · `CHRONOS_PLAYWRIGHT_LIBS` for rootless libs | `test/browser.cjs`, `test/walletbridge.test.cjs`, `docs/TESTING.md` | `chronos test` (with the browser installed); `node --test test/walletbridge.test.cjs` |
 | LOG | Every log the console writes is read: `lib/logs.cjs` lists all of them, `chronos logs` prints each with its file, redacts secrets, and exits 1 when a tail holds an error; `chronos ask` reads the same list (no write-only log may exist) | 9 logs · 40-line tail (100 for the analyst) | `lib/logs.cjs`, `bin/chronos.cjs`, `test/logs.test.cjs` | `node --test test/logs.test.cjs`; `chronos logs` |
 | WAIT | Every test wait settles locally: a bridge step, a process exit or a UI quit is wrapped in `bounded(<expr>, ms, what)` — the awaited expression itself, never a bound elsewhere on the line — with a named bound ≤ 20 s; no test may wait 5 minutes or rely on the 15-minute bridge timer or the 10-minute per-test timeout | bridge/narrator 5000 ms · engine stop 15000 ms | `test/bounded.cjs`, `test/waits.test.cjs`, `test/manifest.cjs` | `node --test test/waits.test.cjs`; release gate `tests` step |
@@ -126,7 +126,7 @@ F6 reports `ok · unverified · invalid · refused · no-key · unreachable · t
 never conflated: **engine-env** (alchemy, etherscan, supabase, googledrive, anthropic, openrouter, gemini, oneinch,
 bykaranteli) and **tool** (github, gmail, uniswap — assistant-only, never read by the engine). No parallel
 implementations: every key probe calls the catalog's own `SECRETS` test — one implementation, three callers
-(`chronos set`, `chronos verify-real`, `chronos ai-agent`); a format-level pass that never reached the network
+(`chronos set`, `chronos keys import`, `chronos verify-real`); a format-level pass that never reached the network
 reports `unverified`, never `ok`. F1's `plan10()` expands every prompt to ten ordered steps: restate, unknowns,
 truth-check, preflight, compress/batch/offset, a read-only step, verify, the one-command ease pass, the file receipt
 and the next bottleneck.
@@ -174,7 +174,7 @@ new function ships only with an entry in this table, a caller and a test.
 
 ## 5. Environment contract (names only — never values)
 
-Code reads **51** names. Grouped:
+Code reads **46** names (`ENV_KEYS` in `lib/envkeys.cjs`; the full table is generated into `docs/CONFIGURATION.md`). Grouped:
 
 - **Mode / safety:** `CHRONOS_MODE`, `POLICY_P0_NO_MOCK`, `POLICY_G1_FAIL_CLOSED`, `POLICY_T1_TAX_BPS`,
   `MAX_DAILY_DRAWDOWN_USD`, `CHRONOS_FORESIGHT_STEPS`, `CHRONOS_TRUTH_STRICT`, `CHRONOS_EASE_ONE_CMD`,
@@ -218,11 +218,11 @@ owner's shell and must be deleted and rotated if they ever left the keystore.
 ```
 write         →  node tooling/lib/policy-consistency.mjs              # this file and the code agree
        →  node bin/chronos.cjs test            # one run list: test/manifest.cjs (every file on disk)
-       →  node test/mutate.cjs "$PWD"          # all 281 planted bugs; exits 1 on ANY survivor or missing anchor
+       →  node test/mutate.cjs "$PWD"          # all 313 planted bugs; exits 1 on ANY survivor or missing anchor
        →  node tooling/lib/test-validity.mjs ingest/chronos-console   # every test has a real assertion
        →  node --test test/waits.test.cjs      # every wait is bounded (bridge, exit, narrator)
        →  node bin/chronos.cjs docs --check    # docs match the code
-       →  node bin/chronos.cjs release-check   # 10-step gate
+       →  node bin/chronos.cjs release-check   # 12-step gate
        →  node bin/chronos.cjs seal --yes && node bin/chronos.cjs verify
 ```
 
@@ -381,7 +381,7 @@ the laws that would need deception are refused rather than softened.
 | 6 | PROFIT | `MIN_NET_PROFIT_USD`, `SCAN_TOPK` |
 | 7 | PROV, RATE | Multicall3 batching; every source recorded |
 | 8 | G1, LIVE | `CHRONOS_MODE=shadow` is the arena before any send |
-| 9 | TEST | `node test/mutate.cjs` (281 mutants) |
+| 9 | TEST | `node test/mutate.cjs` (313 mutants) |
 | 10 | BENCH | `DEPTH_BENCH_HOURS`, `DEAD_LOSS_PCT` |
 | 11 | PROFIT | `FLOOR_GAS_MULT`, `MIN_NET_PROFIT_USD` |
 | 12 | DD, §10 | `MAX_DAILY_DRAWDOWN_USD`; gaps published, not smoothed |

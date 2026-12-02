@@ -1,0 +1,81 @@
+# Chronos — Arbitrum One flash-loan arbitrage console
+
+This repository holds the Chronos console, its one-page site, the deployment manifests for that site, and the working
+documents around a single unaudited executor contract. Current console version: **2.9.79**.
+
+Chronos is one thing: an arbitrage engine for Arbitrum One with its own executor contract, a terminal dashboard, a
+shadow test of the exact contract call, and a promotion rule that only sends when the rules you set are met. The
+engine finds loops across eleven Arbitrum venues, quotes survivors through each venue's own quoter, sizes them against
+measured per-leg price impact, and counts profit only from receipts of its own contract, net of gas actually paid.
+
+**Status in one line:** the contract is written, tested and **never deployed**; the site is live; two grant
+applications are drafted but **not submitted**; mainnet deployment is pre-written as prompts in
+[MAINNET-DEPLOY-PROMPTS.md](MAINNET-DEPLOY-PROMPTS.md) and deliberately gated.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `ingest/chronos-console/` | The console package: `bin/chronos.cjs`, `lib/`, `tui/`, `server/`, `contract/`, `test/`, `docs/`, `vendor/deps.tgz`. Sealed — see [docs/RELEASING.md](ingest/chronos-console/docs/RELEASING.md). |
+| `ingest/chronos-console/contract/ChronosFlashArbV2.sol` | The audit target and the deployment target: 496 lines, 385 SLOC, Solidity 0.8.24, OpenZeppelin 5.4.0, four lender callbacks, five swap callbacks, three factory lookup conventions. |
+| `site/index.html` | The deployed one-page site (15,619 bytes at 2.9.78). No build step. |
+| `deploy/worker.js`, `sites.json` | Static Worker (`env.ASSETS.fetch`) and the Sites deployment manifest for `./site`. |
+| `supabase/` | Edge functions and project config for the portal side (ingest, insights, alerts, decisions, vault, release). |
+| `tooling/` | Research and verification scripts that are not part of the sealed release (chain history, venue checks, strict lint config). |
+| `POLICIES.md` | The policy text packed into every release archive alongside the console. |
+| `TOOLING.md` | What this workspace has installed, what is missing, and what each missing tool buys. |
+| `HANDOFF.md`, `HANDOFF-git.txt` | Historical handoff from the 2.9.21 work. Kept for the record; it is not current state. |
+| `MAINNET-DEPLOY-PROMPTS.md` | Thirteen ready-to-paste prompts that walk a mainnet deployment in order, with acceptance checks, stop conditions and rollback. |
+
+## Current facts
+
+Checked 2 December 2026 against this tree, not from memory:
+
+- **Release:** `ingest/chronos-console` 2.9.78, tag `v2.9.78` = `243f76fb`, release gate 12/12, suite 551 tests
+  (548 passed, 3 skipped) in 96 files, 313 planted bugs that each have to break a test, archive
+  `chronos-console-2.9.78.tgz` sha256 `6a4c00d5…54d3`.
+- **Site:** live at `https://chronos-arbitrum-flash-loan-arbitrage-oet5ct.freebuff.site`, HTTP 200, served from
+  `site/index.html` through the static Worker; local file sha256 matches what is deployed.
+- **Contract:** never deployed, no `data/deployments.jsonl`, no capital committed, never audited. That is why both grant
+  applications describe it as pre-launch.
+- **Engine:** last recorded scan at block 528,862,023 — 423 markets, 197 usable, 448–460 routes enumerated and quoted,
+  12 sized, 0 cleared the profit floor. Independent real check at block 529,217,163 on chain 42161.
+- **Grants:** the Arbitrum Security Program application (Tally, `?program=asp`) is first; the Uniswap Foundation Open
+  Grants application (HubSpot) is second and gated on evidence of use by independent teams. Neither is submitted. The
+  form text lives in two Freebuff documents — *ASP submission pre-flight* and *UF Open Grants — paste sheet* — and the
+  strategy in *Chronos grant pack*; nothing in this repository duplicates it.
+
+## Commands
+
+Run from `ingest/chronos-console` (the installed `chronos` command points at the same entry point):
+
+```sh
+node bin/chronos.cjs doctor                 # settings, policies, nodes, services
+node bin/chronos.cjs verify                 # code against its integrity seal
+node bin/chronos.cjs test                   # the full suite
+node bin/chronos.cjs release-check --fresh  # the release gate: every check, none skipped
+node bin/chronos.cjs deploy --v2 --plan     # every deployment transaction and its worst-case cost, nothing sent
+node bin/chronos.cjs watch-allow            # what the contract allows vs what venues need (read-only)
+node bin/chronos.cjs verify-real            # every stand-in's real counterpart, sends nothing
+```
+
+A release follows [docs/RELEASING.md](ingest/chronos-console/docs/RELEASING.md) in full: change, test, bump, document,
+`seal --yes`, `build`, `release-check --fresh`, `rehearse`, publish, and `main` tagged at the released tree.
+
+## Rules this repository works under
+
+- **No secret is ever printed, committed, or pasted into a chat.** Settings live in `.env` (mode 600) or the owner's
+  keystore; the executor key lives in Google Cloud KMS and is never exported.
+- **Every send is approved by the owner.** `chronos deploy` and `chronos payout` show each transaction's cost and wait
+  for a typed `YES`; the engine sends only inside its promotion rules.
+- **A failing check is fixed, not skipped.** The gate exists because a green run of a weakened check has shipped a
+  broken archive before.
+- **No deployment while the Arbitrum Security Program application is pending.** "Pre-launch and unaudited" is the
+  application's operative claim; deploying mid-review makes it false. See
+  [MAINNET-DEPLOY-PROMPTS.md](MAINNET-DEPLOY-PROMPTS.md), prompt P0.
+
+## Deploying the site
+
+The site is static: edit `site/index.html`, then deploy `sites.json` (entrypoint `worker.js`, `assetsDirectory ./site`,
+`spa: true`) through the Sites tooling. Preview and production are separate environments; publishing production is the
+owner's call.

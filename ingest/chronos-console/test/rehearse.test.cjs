@@ -97,7 +97,13 @@ test('an archive that carries .env, data, node_modules or a log is refused; code
     const dirty = fake(dir, '2.9.9', { extra: [['.env', 'SECRET=1\n'], ['data/live.json', '{}\n'], ['node_modules/ethers/package.json', '{}'], ['data/engine.log', 'x\n']] });
     const bad = R.contents(dirty.file);
     assert.strictEqual(bad.ok, false);
-    assert.match(bad.detail, /\.env/);
+    // each family is refused on its own: a tar's listing order is not stable, so the combined archive's
+    // "first three leaks" cannot be asserted by name (that assertion failed on entry order, not on a leak)
+    for (const [rel, body, token] of [['.env', 'SECRET=1\n', '.env'], ['data/live.json', '{}\n', 'data/live.json'], ['node_modules/ethers/package.json', '{}', 'node_modules'], ['data/engine.log', 'x\n', 'engine.log']]) {
+      const one = R.contents(fake(dir, '2.9.8', { extra: [[rel, body]] }).file);
+      assert.strictEqual(one.ok, false, `${rel} is refused`);
+      assert.ok(one.detail.includes(token), `${rel} is named in the refusal: ${one.detail}`);
+    }
     assert.match(bad.fix, /chronos build/);
     assert.strictEqual(R.contents(fake(dir, '2.9.10').file).ok, true);
     const empty = path.join(dir, 'empty.tgz');

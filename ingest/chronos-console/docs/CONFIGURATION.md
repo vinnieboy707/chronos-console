@@ -14,9 +14,10 @@ Version **2.9.79**.
   never printed, synced or packaged.
 - **Change one value:** `chronos set KEY VALUE` (checked against the ranges below). For a secret, run
   `chronos set KEY` with no value: it asks at a hidden prompt so the secret stays out of your shell history. In a
-  script, pipe it: `printf '%s\n' "$VALUE" | chronos set KEY` (still not in argv or history). Chronos
-  never writes a signing key: `chronos deploy` and `chronos payout` use the owner key from your `.env` if you keep
-  one there, otherwise they ask for it hidden, for that run only.
+  script, pipe it: `printf '%s\n' "$VALUE" | chronos set KEY` (still not in argv or history). Chronos never writes a
+  signing key in plaintext. `chronos deploy` and `chronos payout` resolve the owner key in this order: MetaMask (if you
+  chose it), your encrypted keystore (`data/keystore/owner.json`, passphrase), a key you keep in `.env`, otherwise they
+  ask for it hidden for that run. After a typed key they offer to keep it encrypted on the device (`chronos owner save`).
 - **Cloud engine:** `chronos cloud-pack` writes `chronos-settings.env` with settings and public addresses only, never
   secrets, signing keys or the executor's identity.
 - **Precedence:** a process environment variable overrides the same key in `.env`. `chronos set` rejects values

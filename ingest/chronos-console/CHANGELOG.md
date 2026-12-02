@@ -6,6 +6,36 @@ reader could believe the HSM key was wired when it was not. The table now names 
 `.env`, and `verify-real`'s KMS line passing — and says plainly that doctor does not print the executor. Documentation
 only; no code changed and the suite is unchanged.
 
+The rest of the documentation was then audited against the code and corrected where it described behaviour the console
+does not have. The routes table now lists all six server functions (vault was missing from the generated table). Fixed:
+the exit-code table omitted 78, which the engine and deploy/payout/executor/owner return to stop a service manager
+restarting; the owner key was described as never written and `.env`-first, when the resolver is MetaMask → encrypted
+keystore → `.env` → typed and `chronos owner save` writes it; LIVE sends were attributed to Cloud KMS only, though the
+phone key agent signs when no KMS key is set; `verify-real` was quoted as 12/12, it has 27 checks; the v2 contract's
+MAX_LEGS is 5, not 4; the round-trip signature is Ed25519, not HMAC; the dashboard has six tabs; automatic updates run
+hourly and install themselves on the phone; the profit guard counts total live sends at a net ≤ $0, not losing sends;
+the fourth flash lender is Uniswap V4, not Balancer V3; the seal covers 187 code files plus 7 libraries, not every
+shipped file, and packaging refuses logs, `.env`, `data/` and `node_modules` but not stray screenshots or archives; the
+`ai-agent` caller, the `pages/` citations and the Google Doc delivery channel named things that do not exist. Stale
+counts corrected: 313 planted bugs, 551 tests, 9 logs, 22 operational policies, 10 required numbers, 46 environment
+names, 11 venues. Documentation and the routes generator only; no runtime behaviour changed.
+
+The runtime tree was then audited for what it actually installs: `npm audit --omit=dev` reported two high advisories,
+both `ws` — ethers 6.17.0 pins ws 8.21.0 exactly, and memory exhaustion from unbounded automatic pong responses is
+fixed only in 8.23.0, the first release past every open `ws` advisory. No ethers release carries a newer pin (6.17.0
+is the latest), so the version cannot come from a dependency bump: `package.json` now carries an `overrides` entry
+pinning `ws` 8.23.0, the lockfile records it, and `vendor/deps.tgz` was rebuilt from that lockfile so the libraries a
+device unpacks are the ones the audit passed. `npm audit --omit=dev` now reports 0 vulnerabilities. Advisories remain
+in the test-only tree — ganache's bundled `@trufflesuite/uws-js-unofficial` carries its own ws 8.13.0, plus ganache,
+solc's tmp and their neighbours — none of which is installed on a device.
+
+That last number was 28 for a while, and not because the runtime tree held 28 problems: the lockfile flagged ganache
+itself as a devDependency but left its 364 nested build packages unflagged, so `npm audit --omit=dev` counted webpack,
+mocha and api-extractor as production. The lockfile now marks every package outside the nine-package ethers closure as
+dev — the same closure the seal and `vendor/deps.tgz` already use — so a clean `npm ci` still installs all 356
+packages for the suite and the production view audits at 0. The dev tree keeps its 36 advisories; the console installs
+seven libraries on a device, none of them affected.
+
 ## 2.9.78 — 2026-12-02T01:10Z
 The cloud settings guard read names, so a key pasted into an innocuous setting — a count, a model name, a list of public
 addresses — passed it: the wrong-file guard never saw the right file with the wrong contents. The value is checked now,

@@ -1,5 +1,9 @@
 # HANDOFF — Chronos 2.9.21 + api pacing + foresight (seal 2026-11-27T21:03:32Z) — same project as 2.9.19
 
+> **Historical.** This records the 2.9.21 handoff and is kept for the record. It is not current state: the tree is at
+> 2.9.78 and the current facts, entry points and rules are in [README.md](README.md). Mainnet deployment is pre-written
+> in [MAINNET-DEPLOY-PROMPTS.md](MAINNET-DEPLOY-PROMPTS.md).
+
 For the next AI assistant taking over. No secrets or keys in this file, ever.
 Same project lineage: 2.9.19 (burst + small-trades) → 2.9.20 (tradeable-edges) → 2.9.21 (handoff + Algebra quote-only + pacer + foresight). Folder `ingest/chronos-console`, branch `freebuff/eecd6abad102a9b3bac8e85d`, seal 155 files PASS.
 
@@ -444,7 +448,7 @@ nothing to add, just do not set them to off.
   Ledger); briefs `tooling/org/queue/2026-11-29T23-26-10-567Z-*.md`; report
   `tooling/org/waves/2026-11-29-policy-enforcement.md`. The Whitepaper/Ledger describe a different (Python/credits)
   product — only their applicable invariants were carried over, nothing from them was implemented.
-- **`POLICIES.md` at the project root** is the single enforcement file: 8 non-negotiables, 18 operational policies, every
+- **`POLICIES.md` at the project root** is the single enforcement file: 8 non-negotiables, 22 operational policies, every
   parameter with default and bounds, the API table (6 functions), the env contract (51 names), webhook rules, Deno/TS
   rules, the enforcement loop, profitability rules, modern-practice sources and the owner actions.
 - **Verification instrument repaired (3 defects):** it exited 0 with survivors; it crashed EACCES on sealed 0444 code;
@@ -468,7 +472,7 @@ nothing to add, just do not set them to off.
   must be numbers ≤ 20 s, and the guard skips itself. Five probes fail/pass as expected. `WAIT` is now a policy row in
   `POLICIES.md` + `POLICY-MATRIX.md` (5000 ms bridge/narrator, 15000 ms engine stop) enforced by
   `tooling/lib/policy-consistency.mjs` (helper, guard, manifest entry, both rows, documented bounds).
-- **Logs are read now:** `lib/logs.cjs` lists all 8 logs the console writes; `chronos logs [n]` prints them (redacted)
+- **Logs are read now:** `lib/logs.cjs` lists all 9 logs the console writes; `chronos logs [n]` prints them (redacted)
   and exits 1 on an error line; `chronos ask` tails the same list. Previously only engine.out/err were read — a real
   uncaught EPIPE sat in `data/crash.log` (2026-11-29T23:36) unseen. `LOG` policy row + checker.
 - **Tables proven filled:** a new test checks all 18 schema tables through four writer paths; `watchdog_state` is filled

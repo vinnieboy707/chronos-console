@@ -1,6 +1,6 @@
 # 1inch APIs: verified facts
 
-Every fact below comes from a page or spec ingested on 2026-11-26 and carries its source URL. The raw copy of each source is in `pages/` (see `INDEX.md`). Where the docs give no number, this file says **not stated**. Where two official pages disagree, both are quoted.
+Every fact below comes from a page or spec ingested on 2026-11-26 and carries its source URL. The vendor pages themselves are not shipped with the console; every fact keeps its source URL below. Where the docs give no number, this file says **not stated**. Where two official pages disagree, both are quoted.
 
 Short source keys used below:
 - [AUTH] https://business.1inch.com/portal/documentation/apis/authentication
@@ -363,7 +363,7 @@ Paths on `/orderbook/v4.1/{chain}`:
   - `eth_getLogs`, `eth_getProof`, `eth_getStorageAt`, `eth_getBlockReceipts`, `eth_feeHistory`, `eth_maxPriorityFeePerGas`
   - `eth_subscribe`/`eth_unsubscribe`, `eth_newFilter`, `eth_newPendingTransactionFilter`
   - **`debug_traceCall`, `debug_traceTransaction`, `debug_traceBlockByNumber/Hash`**, `debug_getRaw*`, `txpool_content`
-  - The full list is in `pages/ref__…arbitrum_execution_api_json.md`.
+  - The full list is in the Arbitrum OpenRPC document at the source URL cited above.
   - The spec says it was "Generated from verified provider method unions". Whether every method is enabled on every plan is **not stated**.
 - **Monthly Web3 RPC quota: Free 25,000. Startup 50,000. Pro 100,000. Business 250,000.** [SUBS]
 - Web3 RPS: not stated separately. The plan rate limit applies, and keys share the account RPS. [SUBS], [SA12380488]

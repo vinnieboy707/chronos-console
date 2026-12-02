@@ -5,7 +5,8 @@
 <!-- /GENERATED:nav -->
 
 Everything the engine and the portal talk to in your Supabase project. The source ships with every release:
-`server/functions/` (the three routes) and `server/schema.sql` (the database). The tables below are generated from that
+`server/functions/` (six routes: ingest, insights, alerts, decisions, release, vault) and `server/schema.sql` (the
+database). The tables below are generated from that
 source by `chronos docs`, so they cannot drift from it.
 
 ## Who may call what
@@ -30,9 +31,11 @@ columns the portal changes.
 | `/functions/v1/decisions` | POST | an approved device, signed | `list`, `ack` |
 | `/functions/v1/insights` | POST | an approved device, signed | `{}` → the 24 h path to profit across your engines (closest routes, what stops them), the road to mainnet step by step, engines the watchdog reports silent, and `chain`: the policies, competitors, venues and chain signals (indicators with verdicts) from every engine's studied trades |
 | `/functions/v1/alerts` | POST | an approved device, signed | one alert as JSON (the default for `CHRONOS_ALERT_WEBHOOK_URL` and `CHRONOS_WEBHOOK_URL`); escalations, errors, money made or lost and the verify-real test are kept in `reports` (kind `alert`), the rest answered `{kept:false}` |
+| `/functions/v1/vault` | POST | an approved device, signed | `{name, secret}` for `resend_api_key` or `alert_email` only, written to Supabase Vault through `chronos_set_secret`; the value is never logged or returned |
 <!-- /GENERATED:routes -->
 
-Answers are JSON. Errors: `400` malformed request, `401` missing, stale or bad signature, `403` device not approved
+Answers are JSON, except the two `GET ?f=` routes on `release`, which return the installer script and the device helper
+as `text/plain` (and their 404 body too). Errors: `400` malformed request, `401` missing, stale or bad signature, `403` device not approved
 (the message carries its pairing code), `404` unknown release, `405` wrong method, `409` release not newer than
 what is published, `413` too large, `422` the database refused the rows (the engine sets those rows aside in
 `data/sync-rejected.jsonl` and carries on), `429` too many pending devices.

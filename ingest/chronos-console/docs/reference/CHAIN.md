@@ -41,8 +41,9 @@ Nothing here is a guess. A fact that can change (a fee, a block time) is re-read
   - Batch size grows while a node accepts it and halves when refused.
 - **Uniswap/Sushi/Pancake V3 QuoterV2** `quoteExactInputSingle`: a simulated swap, read by `eth_call`; nothing is sent.
 - **V2 routers** `getAmountsOut`: the venue's own constant-product quote.
-- **Venues** confirmed on chain (`venues.json`, real check venues-real): uniswap_v3, pancake_v3, sushi_v3, sushi_v2,
-  camelot_v2, uniswap_v2, pancake_v2.
+- **Venues** confirmed on chain (`venues.json`, real check venues-real, which validates every venue in the file):
+  uniswap_v3, pancake_v3, sushi_v3, sushi_v2, camelot_v2, algebra_v1, dromos_v3, ramses_v3, uniswap_v2, pancake_v2,
+  curve_stable.
 - **Broken pools.** A drained or abandoned pool can show any price. Seen live: ezETH/WETH V2 `0x52Ce46…` at a "gap"
   of 1.6e16 bps. From 2.9.6, pools more than 20% from the Aave oracle, or from the pair's other pools, are left out
   (`lib/cycles.cjs` saneMarkets).
