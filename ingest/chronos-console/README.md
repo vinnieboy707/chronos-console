@@ -11,7 +11,7 @@ trades are signed by an HSM key in Google Cloud KMS that cannot be exported, and
 from your `.env` if you keep one there, otherwise asks for it hidden for that run only; Chronos never writes it.
 
 <!-- GENERATED:version -->
-Version **2.9.76**.
+Version **2.9.77**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·
@@ -326,7 +326,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**530 tests in 96 files; 310 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**532 tests in 96 files; 311 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -419,7 +419,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/roster.test.cjs` | 10 | The roster: every cell and agent with its purpose and idle state, Genie as the only delegator and acceptor, the shared |
 | `test/console.test.cjs` | 26 | Console rendering + policy checks. Synthetic state is used ONLY inside these tests. |
 | `test/setup.test.cjs` | 6 | chronos setup and chronos set: key import, validation, hidden secret entry, and safe .env edits. |
-| `test/gcpguard.test.cjs` | 6 | cloud/gcp-setup.sh refuses a settings file that carries a credential — a node url, an API key, a webhook secret — |
+| `test/gcpguard.test.cjs` | 8 | cloud/gcp-setup.sh refuses a settings file that carries a credential — a node url, an API key, a webhook secret — |
 | `test/engine-service.test.cjs` | 4 | The 24/7 engine end to end, against a local test chain (synthetic data, test only): |
 | `test/autopilot.test.cjs` | 1 | Autopilot end to end in a fake phone home (synthetic test data only): keys pulled from "Drive" (fake rclone), |
 | `test/strict.test.cjs` | 12 | Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed. |

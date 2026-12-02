@@ -94,6 +94,33 @@ test('comments and blank lines are prose, not settings', () => {
   assert.strictEqual(r.code, 0, r.out);
 });
 
+test('every catalog secret is refused, not only the ones that say so in their name', () => {
+  // the words in SECRET_LIKE miss SUPABASE_SERVICE_KEY, VERYFI_CLIENT_ID, five node urls and CHRONOS_FEED_URL; those
+  // are named in the script, and this loop is the reason the list cannot quietly fall behind: a secret added to
+  // lib/catalog.cjs is refused here or the suite fails.
+  const C = require('../lib/catalog.cjs');
+  const secrets = C.SECRETS.filter((s) => s.secret).map((s) => s.key);
+  assert.ok(secrets.length >= 40, 'the catalog still declares its secrets');
+  const accepted = [];
+  for (const name of secrets) {
+    const r = check(fileWith(`${name}=x\n`));
+    if (r.code !== 1) accepted.push(`${name} (exit ${r.code})`);
+  }
+  assert.deepStrictEqual(accepted, [], 'these catalog secrets would pass the cloud settings guard');
+});
+
+test('the names the script spells out are exactly the catalog secrets its pattern misses', () => {
+  const C = require('../lib/catalog.cjs');
+  const words = /^[A-Z0-9_]*(PRIVATE|SECRET|API_KEY|RPC_URL|WSS_URL|WEBHOOK|TOKEN|PASSWORD|MNEMONIC)[A-Z0-9_]*=/;
+  const missed = C.SECRETS.filter((s) => s.secret && !words.test(`${s.key}=`)).map((s) => s.key).sort();
+  const line = fs.readFileSync(SCRIPT, 'utf8').split('\n').find((l) => l.startsWith('SECRET_LIKE='));
+  assert.ok(line, 'the guard still declares its pattern');
+  const named = (/\[A-Z0-9_\]\*\|([A-Z0-9_|]+)\)='/).exec(line);
+  assert.ok(named, `the guard names no secret by hand: ${line}`);
+  assert.deepStrictEqual(named[1].split('|').sort(), missed,
+    'the hand-named secrets and the catalog secrets the words miss have drifted apart (add or remove one in cloud/gcp-setup.sh)');
+});
+
 test('a missing file is reported, not silently accepted', () => {
   const r = check(path.join(os.tmpdir(), 'chronos-guard-does-not-exist.env'));
   assert.strictEqual(r.code, 2, r.out);

@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.76**.
+Version **2.9.77**.
 <!-- /GENERATED:version -->
 
 ## First-time setup, in order
@@ -210,7 +210,7 @@ too: `chronos assist "why no trades?"`.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `curl: (22) … 404` on the first device | nothing published yet | put the release archive in Downloads; the installer uses it |
-| `gcp-setup.sh`: `contains a secret-looking line` | the settings file is not the one `chronos cloud-pack` writes: it is an `.env`, or it holds a node url, an API key or a webhook secret | write it again with `chronos cloud-pack`, then check it before uploading: `sh cloud/gcp-setup.sh --check-settings chronos-settings.env` (0 clean, 1 a secret-looking line, 2 no such file) |
+| `gcp-setup.sh`: `contains a secret-looking line` | the settings file is not the one `chronos cloud-pack` writes: it is an `.env`, or it holds a node url, a service-role key, an API key or a webhook secret | write it again with `chronos cloud-pack`, then check it before uploading: `sh cloud/gcp-setup.sh --check-settings chronos-settings.env` (0 clean, 1 a secret-looking line, 2 no such file) |
 | engine stops; logs show `WebSocket was closed before the connection was established` or `provider destroyed` (before 2.9.12) | a websocket feed error that nothing caught | update to 2.9.12 or newer; then `chronos service start` (and `chronos phone` on phones) |
 | `Chronos engine cannot start: exceeded maximum retry limit` | your node is rate-limiting or out of quota | 2.9.12 moves to your next node each minute; add a second provider (`chronos set ARB_RPC_URL_2`) or a paid plan |
 | emails stop with `daily limit of 40 emails reached` in email_log | one alert repeating (before 2.9.12) | fixed server-side: repeats within 30 min are not emailed |
