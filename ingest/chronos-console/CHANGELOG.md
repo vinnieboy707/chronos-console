@@ -1,3 +1,11 @@
+## 2.9.78 — 2026-12-02T01:10Z
+The cloud settings guard read names, so a key pasted into an innocuous setting — a count, a model name, a list of public
+addresses — passed it: the wrong-file guard never saw the right file with the wrong contents. The value is checked now,
+for the shapes a credential takes: a JWT, a 32-byte hex key, a seed phrase, a vendor key prefix (`sk-`, `AIza`, `ghp_`,
+`github_pat_`, `xoxb-`, `sk_live_`, `AKIA`), a PEM header, or a password inside a url. 40 hex is an address and stays
+allowed; 64 hex is a key and does not, wherever it sits on the line. The three exempt names are exempt from the name
+pattern only: a key in `SCAN_EXTRA_TOKENS` is refused like anywhere else. 2 new tests (one per direction), 2 planted bugs.
+
 ## 2.9.77 — 2026-12-02T00:35Z
 The cloud settings guard read names for credential *words* — PRIVATE, SECRET, API_KEY, RPC_URL, WSS_URL, WEBHOOK, TOKEN,
 PASSWORD, MNEMONIC — and a credential does not always say so: `SUPABASE_SERVICE_KEY`, `VERYFI_CLIENT_ID`, `DRPC_ARB_URL`,

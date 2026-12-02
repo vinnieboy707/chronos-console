@@ -6,7 +6,7 @@
 #   3. tar xzf chronos-console.tgz && bash chronos-console/cloud/gcp-setup.sh [PROJECT_ID]
 # It is safe to run again: everything is created only if missing.
 # To check the settings file on its own, before uploading anything:
-#   sh cloud/gcp-setup.sh --check-settings [chronos-settings.env]   (0 clean, 1 a secret-looking line, 2 no such file)
+#   sh cloud/gcp-setup.sh --check-settings [chronos-settings.env]   (0 clean, 1 a secret in a name or a value, 2 no such file)
 #
 # What it creates, and why it is the most secure way to hold the trading key:
 #   • Cloud KMS key ring "chronos" + key "executor": secp256k1, protection level HSM. The private key is generated
@@ -46,14 +46,26 @@ have() { "$@" >/dev/null 2>&1; }
 # test/gcpguard.test.cjs fails when this list drifts from lib/catalog.cjs's secret names the pattern misses.
 SECRET_LIKE='^([A-Z0-9_]*(PRIVATE|SECRET|API_KEY|RPC_URL|WSS_URL|WEBHOOK|TOKEN|PASSWORD|MNEMONIC)[A-Z0-9_]*|SUPABASE_SERVICE_KEY|VERYFI_CLIENT_ID|DRPC_ARB_URL|ANKR_ARB_URL|CHAINSTACK_ARB_URL|GETBLOCK_ARB_URL|CHRONOS_FEED_URL)='
 NOT_SECRET='^(CHRONOS_SYNC_URL|CHRONOS_DISCOVER_TOKENS|SCAN_EXTRA_TOKENS)='
+# A name is not the only evidence: a key pasted into an innocuous setting is still a key, so the VALUE is checked for
+# the shapes a credential takes — a JWT (Supabase's anon and service keys), a 32-byte hex key, a seed phrase, a vendor
+# key prefix (sk-, AIza, ghp_, github_pat_, xoxb-, sk_live_, AKIA), a url with a password in it, or a PEM header.
+# A 40-hex value is an address: public, in the pack on purpose, so the hex rule is exactly 64 and not 40.
+SECRET_VALUE='=(eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.|([a-z]{3,8}[[:space:]]+){11,}[a-z]{3,8}[[:space:]]*$|(sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{30,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[baprs]-[A-Za-z0-9-]{10,}|[ps]k_live_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|-----BEGIN))|(0x)?[0-9a-fA-F]{64}([^0-9A-Za-z]|$)|[a-z]+://[^/[:space:]@]+:[^/[:space:]@]+@'
 guard_settings() {
-  local f="$1" hits
+  local f="$1" hits v
   [ -f "$f" ] || return 0
   # grep -c, not grep -q: a reader that quits on the first match closes the pipe under the writers, and this script runs
   # with pipefail, so a match early in the file would look like a clean one. Reading the whole file has no such race.
   hits=$(grep -Ev '^[[:space:]]*(#|$)' "$f" | grep -Eiv "$NOT_SECRET" | grep -Eic "$SECRET_LIKE" || true)
   if [ "${hits:-0}" -gt 0 ]; then
     echo "$f contains a secret-looking line. Make it with chronos cloud-pack (settings only) and upload that." >&2
+    return 1
+  fi
+  # the name is clean, so look at the value; the three exempt names are not exempt here, because a count and a list of
+  # public addresses never take the shape of a credential and a key does, whatever it is called
+  v=$(grep -Ev '^[[:space:]]*(#|$)' "$f" | grep -Eic "$SECRET_VALUE" || true)
+  if [ "${v:-0}" -gt 0 ]; then
+    echo "$f has a value shaped like a credential (a key, a seed phrase, a password in a url). Make it with chronos cloud-pack (settings only) and upload that." >&2
     return 1
   fi
   return 0
