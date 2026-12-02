@@ -23,9 +23,6 @@ jobs:
       - name: Seal check (fail on unsealed or tampered code)
         run: node bin/chronos.cjs verify
         working-directory: ingest/chronos-console
-      - name: Docs check (generated sections match code)
-        run: node bin/chronos.cjs docs --check
-        working-directory: ingest/chronos-console
-      - name: Full test suite
-        run: node bin/chronos.cjs test
+      - name: Release gate (syntax, docs, settings, contract, server, counterparts, planted bugs, archive install, full suite)
+        run: node bin/chronos.cjs release-check --fresh
         working-directory: ingest/chronos-console
