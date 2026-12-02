@@ -31,9 +31,24 @@ applications are drafted but **not submitted**; mainnet deployment is pre-writte
 
 Checked 2 December 2026 against this tree, not from memory:
 
-- **Release:** `ingest/chronos-console` 2.9.78, tag `v2.9.78` = `243f76fb`, release gate 12/12, suite 551 tests
-  (548 passed, 3 skipped) in 96 files, 313 planted bugs that each have to break a test, archive
+- **Release:** `ingest/chronos-console` 2.9.78, tag `v2.9.78` = `243f76fb`, release gate 12/12, archive
   `chronos-console-2.9.78.tgz` sha256 `6a4c00d5…54d3`.
+- **What the tree holds right now**, counted from the code by `chronos docs`; run `chronos test` for the pass and skip
+  counts on your machine:
+
+<!-- GENERATED:counts -->
+| Count | Value | Where it comes from |
+| --- | --- | --- |
+| Tests | 551 in 96 files | `test/manifest.cjs` |
+| Planted bugs | 313 | `test/mutate.cjs` |
+| Verify-real checks | 27 | `lib/realcheck.cjs` |
+| Operational logs | 9 | `lib/logs.cjs` |
+| Environment names | 46 | `lib/envkeys.cjs` |
+| Required numbers | 10 | `lib/config.cjs` |
+| Venues | 11 | `venues.json` |
+| Sealed code files | 187 | `lib/integrity.cjs` |
+| Sealed libraries | 7 | the lockfile's runtime closure |
+<!-- /GENERATED:counts -->
 - **Site:** live at `https://chronos-arbitrum-flash-loan-arbitrage-oet5ct.freebuff.site`, HTTP 200, served from
   `site/index.html` through the static Worker; local file sha256 matches what is deployed.
 - **Contract:** never deployed, no `data/deployments.jsonl`, no capital committed, never audited. That is why both grant

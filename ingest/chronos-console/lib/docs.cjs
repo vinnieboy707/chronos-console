@@ -41,7 +41,10 @@ function testFiles() {
   return [...new Set(m.map((x) => x.slice(1, -1)))];
 }
 function tests() {
-  return testFiles().map((f) => ({ file: f, tests: (read(f).match(/^test\(/gm) || []).length, about: header(f) }));
+  // both spellings: most files call `test(...)`, several use the `t(...)` alias the suite defines in test/isolate.cjs,
+  // and counting only `test(` printed 534 while the run reported 551 — a generated number that was wrong because its
+  // source was a narrower regex than the one the runner uses.
+  return testFiles().map((f) => ({ file: f, tests: (read(f).match(/^(?:test|t)\(/gm) || []).length, about: header(f) }));
 }
 function mutants() { return (read('test/mutate.cjs').match(/^ \['/gm) || []).length; }
 
@@ -133,10 +136,36 @@ const blocks = {
     return [`**${total} tests in ${t.length} files; ${mutants()} planted bugs in \`test/mutate.cjs\`.** Run \`chronos test\`; run the planted-bug check with \`node test/mutate.cjs "$PWD"\`.`, '', '| Test file | Tests | Covers |', '| --- | --- | --- |', ...t.map((x) => `| \`${x.file}\` | ${x.tests} | ${cell(x.about || '')} |`)].join('\n');
   },
   version: () => `Version **${require('./strict.cjs').mustParseJson(read('package.json'), 'package.json').version}**.`,
+  // every total a reader is told, computed from the file that decides it. These are the numbers that drifted when they
+  // were typed by hand: 551 tests became 534 in one page and 548 in another, and a stale count in the release notes
+  // cost more than the change that moved it.
+  counts: () => {
+    const I = require('./integrity.cjs');
+    const t = tests();
+    const rows = [
+      ['Tests', `${t.reduce((a, x) => a + x.tests, 0)} in ${t.length} files`, '`test/manifest.cjs`'],
+      ['Planted bugs', String(mutants()), '`test/mutate.cjs`'],
+      ['Verify-real checks', String(Object.keys(require('./realcheck.cjs').CHECKS).length), '`lib/realcheck.cjs`'],
+      ['Operational logs', String(require('./logs.cjs').FILES.length), '`lib/logs.cjs`'],
+      ['Environment names', String(require('./envkeys.cjs').ENV_KEYS.length), '`lib/envkeys.cjs`'],
+      ['Required numbers', String(Object.keys(require('./config.cjs').REQUIRED_NUMBERS).length), '`lib/config.cjs`'],
+      ['Venues', String(require('./strict.cjs').mustParseJson(read('venues.json'), 'venues.json').venues.length), '`venues.json`'],
+      ['Sealed code files', String(I.codeFiles().length), '`lib/integrity.cjs`'],
+      ['Sealed libraries', String(I.depPackages().length), 'the lockfile' + "'" + 's runtime closure'],
+    ];
+    return ['| Count | Value | Where it comes from |', '| --- | --- | --- |', ...rows.map(([a, b, c]) => `| ${a} | ${b} | ${c} |`)].join('\n');
+  },
+  seal: () => `**${require('./integrity.cjs').codeFiles().length} code files plus ${require('./integrity.cjs').depPackages().length} libraries are sealed.**`,
 };
 
 const DOCS = ['README.md', 'CHANGELOG.md', 'docs/README.md', 'docs/COMPANY.md', 'docs/ARCHITECTURE.md', 'docs/CONFIGURATION.md', 'docs/COMMANDS.md', 'docs/OPERATIONS.md', 'docs/SECURITY.md', 'docs/TESTING.md', 'docs/RELEASING.md', 'docs/API.md'];
 const RX = /<!-- GENERATED:(\w+) -->[\s\S]*?<!-- \/GENERATED:\1 -->/g;
+
+// The repository's own README and TOOLING.md sit above the console folder, and an installed copy has neither. They
+// quote the same totals, so `chronos docs` rewrites their GENERATED blocks too and `docs --check` fails when one of
+// them disagrees with the code. Their links and setting names are not checked here: those pages describe the whole
+// repository, not only the console.
+const ROOT_DOCS = ['../../README.md', '../../TOOLING.md'];
 
 // navigation shown at the top and bottom of every document: home first, then every other page
 const PAGES = [['README.md', 'Project home'], ['docs/README.md', 'Docs home'], ['docs/COMPANY.md', 'Company'], ['docs/ARCHITECTURE.md', 'Architecture'], ['docs/CONFIGURATION.md', 'Configuration'], ['docs/COMMANDS.md', 'Commands'], ['docs/OPERATIONS.md', 'Operations'], ['docs/SECURITY.md', 'Security'], ['docs/TESTING.md', 'Testing'], ['docs/RELEASING.md', 'Releasing'], ['docs/API.md', 'Server API'], ['CHANGELOG.md', 'Changelog']];
@@ -216,6 +245,10 @@ function check() {
     if (!t.includes('<!-- GENERATED:nav -->')) problems.push(`${f} has no navigation back home`);
     problems.push(...links(f));
   }
+  for (const f of ROOT_DOCS) {
+    if (!fs.existsSync(path.join(ROOT, f))) continue; // an installed copy has no repository above it
+    if (stale(f, read(f))) problems.push(`${f} is out of date: run  chronos docs`);
+  }
   if (!fs.existsSync(path.join(ROOT, ENV_EXAMPLE)) || read(ENV_EXAMPLE) !== envExample()) problems.push(`${ENV_EXAMPLE} is out of date: run  chronos docs`);
   for (const m of modules()) if (!m.purpose) problems.push(`${m.file} has no one-line header comment (what it is for)`);
   const v = require('./strict.cjs').mustParseJson(read('package.json'), 'package.json').version;
@@ -254,7 +287,7 @@ function envExample() {
 /** rewrite every generated block; returns the files changed */
 function write() {
   const changed = [];
-  for (const f of DOCS) {
+  for (const f of [...DOCS, ...ROOT_DOCS]) {
     const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue;
     const t = fs.readFileSync(p, 'utf8'); const n = render(t, f);
     if (n !== t) { fs.writeFileSync(p, n); changed.push(f); }

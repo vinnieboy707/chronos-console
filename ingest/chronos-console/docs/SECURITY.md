@@ -74,9 +74,14 @@ touch keys, exceed the gas and loss caps, switch off the profit guard, or run un
 
 ## Code integrity
 
-The installed code is sealed with SHA-256 hashes of every code file and of the seven bundled libraries — `SEAL.json`
-lists 187 code files plus 7 libraries, and `chronos verify` prints exactly that. The engine refuses to run, and deploy
-refuses to send, if the code differs from its seal. Shipped documentation is not hashed, so editing a `.md` page is not
+The installed code is sealed with SHA-256 hashes of every code file and of every bundled library, and `chronos verify`
+prints the totals it checked:
+
+<!-- GENERATED:seal -->
+**187 code files plus 7 libraries are sealed.**
+<!-- /GENERATED:seal -->
+
+The engine refuses to run, and deploy refuses to send, if the code differs from its seal. Shipped documentation is not hashed, so editing a `.md` page is not
 detected: `chronos docs --check` is what keeps those pages true. Packaging leaves out `node_modules`, `data/`, real
 `.env` files and every `*.log`, and it does not screen other stray files — a screenshot or an old archive inside the
 package folder would be packed — so keep the folder clean before `chronos build`.

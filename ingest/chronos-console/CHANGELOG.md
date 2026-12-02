@@ -36,6 +36,13 @@ dev — the same closure the seal and `vendor/deps.tgz` already use — so a cle
 packages for the suite and the production view audits at 0. The dev tree keeps its 36 advisories; the console installs
 seven libraries on a device, none of them affected.
 
+The totals a reader is told — tests, planted bugs, verify-real checks, logs, environment names, required numbers,
+venues, sealed code files and sealed libraries — are now written into the pages by `chronos docs` from the file that
+decides each one, and `docs --check` fails when one of them disagrees, so a count cannot go stale again. The generator
+itself was wrong: it counted only `test(` lines and printed 534 tests while the suite ran 551, because several files
+call the `t(` alias. The same rewrite covers the repository's own README and TOOLING.md, which sit above the console
+folder and are skipped where no repository exists. CI now fetches the full history, so the gate's default-branch check
+compares this version against main instead of reporting that it cannot see one.
 ## 2.9.78 — 2026-12-02T01:10Z
 The cloud settings guard read names, so a key pasted into an innocuous setting — a count, a model name, a list of public
 addresses — passed it: the wrong-file guard never saw the right file with the wrong contents. The value is checked now,

@@ -8,9 +8,9 @@ Written 2026-11-30. Two audiences: this repository's CI, and the machine that ru
 |---|---|---|
 | Node 24.22.1 | yes | every console command; the phone runs 24.17.0 |
 | npm | yes | `npm ci` in `ingest/chronos-console` |
-| ganache | yes (devDependency) | the 551-test suite (548 passed, 3 skipped), including contract probes |
+| ganache | yes (devDependency) | the test suite, including contract probes |
 | solc 0.8.24 (solcjs) | yes | the V2 artifact and its hash gate |
-| GitHub Actions | yes (`.github/workflows/ci.yml`) | seal verify → docs check → full suite on every push |
+| GitHub Actions | yes (`.github/workflows/ci.yml`) | production audit → seal verify → release gate on every push |
 | Supabase (Project "Chronos") | yes (edge functions + D1-style Postgres + storage + Realtime) | releases, ingest, insights, alerts, decisions, vault |
 | GCP Cloud KMS + Secret Manager | designed in (`cloud/gcp-setup.sh`) | HSM executor key for the cloud engine |
 | Etherscan API | yes, free tier | witness blocks, liquidations read |
@@ -33,6 +33,25 @@ Ordered by what it unblocks. Free tools first: none of the first four costs mone
 | **Independent audit** | 2-3 firms, quote | the only thing that turns "not externally audited" into 10.0. Budget 2-6 weeks and $15k-60k for a contract this size, or a competitive audit program (~$5k). | $5k-60k |
 | **Secret storage for the owner key** | already have GCP KMS, or 1Password CLI / `age` | the owner keystore is passphrase-encrypted on the phone, which is right; the *passphrase* should live somewhere with a recovery path. | $0-10/mo |
 | **Uptime + log sink** (Better Stack / Grafana Cloud) | free tier → ~$25/mo | the persistent engine logs currently live only on the device; a reboot loses the tail. Free tiers cover one service. | $0-25/mo |
+
+## Counted from the code
+
+`chronos docs` writes this table and `docs --check` fails when it disagrees with the code, so a total here cannot drift
+the way the hand-typed ones did — two of them had already gone stale before anyone noticed.
+
+<!-- GENERATED:counts -->
+| Count | Value | Where it comes from |
+| --- | --- | --- |
+| Tests | 551 in 96 files | `test/manifest.cjs` |
+| Planted bugs | 313 | `test/mutate.cjs` |
+| Verify-real checks | 27 | `lib/realcheck.cjs` |
+| Operational logs | 9 | `lib/logs.cjs` |
+| Environment names | 46 | `lib/envkeys.cjs` |
+| Required numbers | 10 | `lib/config.cjs` |
+| Venues | 11 | `venues.json` |
+| Sealed code files | 187 | `lib/integrity.cjs` |
+| Sealed libraries | 7 | the lockfile's runtime closure |
+<!-- /GENERATED:counts -->
 
 ## What "10.0 grade" actually requires, mechanically
 
