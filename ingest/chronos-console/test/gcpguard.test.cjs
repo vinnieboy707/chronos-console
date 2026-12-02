@@ -1,0 +1,107 @@
+'use strict';
+// cloud/gcp-setup.sh refuses a settings file that carries a credential — a node url, an API key, a webhook secret —
+// before it creates a single Google Cloud resource, because a file that trips it is the wrong file (an .env instead of
+// chronos-settings.env). Two settings chronos cloud-pack writes on purpose contain the word TOKEN and carry nothing
+// secret: CHRONOS_DISCOVER_TOKENS (a count) and SCAN_EXTRA_TOKENS (public token addresses). A guard that refuses its own
+// pack stops the install at the door, so these tests run the real script through --check-settings: the whole pack must
+// pass, a real secret line must not, and a match late or early in the file must be seen the same way.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const cp = require('node:child_process');
+const ROOT = path.join(__dirname, '..');
+const SCRIPT = path.join(ROOT, 'cloud', 'gcp-setup.sh');
+const CP = require('../lib/cloudpack.cjs');
+
+/** run only the guard, the way a phone or Cloud Shell would: no project, no archive, no network */
+function check(file, extraEnv = {}) {
+  const r = cp.spawnSync('bash', [SCRIPT, '--check-settings', file], {
+    cwd: os.tmpdir(), encoding: 'utf8', env: { ...process.env, CHRONOS_SETTINGS: '', CHRONOS_TGZ: '/nonexistent/chronos.tgz', ...extraEnv },
+  });
+  return { code: r.status, out: `${r.stdout || ''}${r.stderr || ''}` };
+}
+function fileWith(body, name = 'chronos-settings.env') {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-guard-'));
+  const f = path.join(dir, name);
+  fs.writeFileSync(f, body);
+  return f;
+}
+/** every name the pack can emit, taken from the same lists it reads: no hand-kept copy of the setting names */
+function everyPackKey() {
+  const C = require('../lib/catalog.cjs');
+  const { POLICY } = require('../lib/execpolicy.cjs');
+  const { DEPLOY_POLICY } = require('../lib/deploy.cjs');
+  const E = require('../lib/envkeys.cjs');
+  return [...new Set([
+    ...C.SETTINGS.map((s) => s.key), ...C.SECRETS.map((s) => s.key),
+    ...POLICY.map((p) => p.key), ...DEPLOY_POLICY.map((p) => p.key), ...E.ENV_KEYS.map((k) => k.key),
+  ])];
+}
+
+test('the pack chronos cloud-pack writes passes the guard, the two TOKEN settings included', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-pack-'));
+  const envFile = path.join(dir, '.env');
+  fs.writeFileSync(envFile, everyPackKey().map((k) => `${k}=x`).join('\n') + '\n');
+  const written = CP.writePack(envFile, dir);
+  const body = fs.readFileSync(path.join(dir, 'chronos-settings.env'), 'utf8');
+  assert.ok(/^CHRONOS_DISCOVER_TOKENS=/m.test(body), 'the pack really does carry the count setting this guard used to refuse');
+  assert.ok(/^SCAN_EXTRA_TOKENS=/m.test(body), 'the pack really does carry the public-address setting this guard used to refuse');
+  assert.ok(written.lines.length > 20, 'the pack is the real one, not an empty file');
+  const r = check(path.join(dir, 'chronos-settings.env'));
+  assert.strictEqual(r.code, 0, r.out);
+  assert.match(r.out, /settings ok/);
+});
+
+test('a real secret-looking line is still refused', () => {
+  const secrets = [
+    'ARB_RPC_URL=https://arb-mainnet.g.alchemy.com/v2/abc123',
+    'ARB_RPC_URL_2=https://example.invalid/key',
+    'OPENROUTER_API_KEY=sk-or-v1-0000000000000000',
+    'CHRONOS_WEBHOOK_URL=https://example.invalid/hook',
+    'ARB_PRIVATE_KEY=0x0000000000000000000000000000000000000000000000000000000000000001',
+    'GITHUB_TOKEN=ghp_0000000000000000000000000000000000',
+    'CHRONOS_ALERT_WEBHOOK_SECRET=s3cr3t',
+    'SOME_PASSWORD=hunter2',
+    'WALLET_MNEMONIC=alpha beta gamma',
+  ];
+  for (const line of secrets) {
+    const r = check(fileWith(`${line}\n`));
+    assert.strictEqual(r.code, 1, `${line.split('=')[0]} was not refused: ${r.out}`);
+    assert.match(r.out, /secret-looking line/);
+  }
+});
+
+test('a match is seen wherever it sits in the file (early and late)', () => {
+  const filler = Array.from({ length: 400 }, (_, i) => `MIN_NET_PROFIT_USD=${i}`);
+  const late = check(fileWith([...filler, 'ARB_RPC_URL=https://example.invalid/key'].join('\n') + '\n'));
+  assert.strictEqual(late.code, 1, 'a secret on the last line was missed');
+  const early = check(fileWith(['ARB_RPC_URL=https://example.invalid/key', ...filler].join('\n') + '\n'));
+  assert.strictEqual(early.code, 1, 'a secret on the second line was missed (a reader that quits early closes the pipe)');
+});
+
+test('comments and blank lines are prose, not settings', () => {
+  const f = fileWith([
+    '# chronos cloud-pack 2026-12-02T00:00:00.000Z · settings and public addresses only, no secrets',
+    '# ARB_RPC_URL=https://example.invalid/key',
+    '',
+    '   ',
+    'MIN_NET_PROFIT_USD=1.00',
+    'CHRONOS_SYNC_URL=https://project.supabase.co/functions/v1/ingest',
+  ].join('\n') + '\n');
+  const r = check(f);
+  assert.strictEqual(r.code, 0, r.out);
+});
+
+test('a missing file is reported, not silently accepted', () => {
+  const r = check(path.join(os.tmpdir(), 'chronos-guard-does-not-exist.env'));
+  assert.strictEqual(r.code, 2, r.out);
+  assert.match(r.out, /no such settings file/);
+});
+
+test('the guard runs before any resource is touched', () => {
+  // no archive, no project and no gcloud on PATH: the check must still answer, and must not fail for those reasons
+  const r = check(fileWith('MIN_NET_PROFIT_USD=1.00\n'), { PATH: '/usr/bin:/bin', CHRONOS_TGZ: '/nonexistent/chronos.tgz', CHRONOS_SETTINGS: '' });
+  assert.strictEqual(r.code, 0, r.out);
+});
