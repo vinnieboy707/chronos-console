@@ -92,6 +92,7 @@ module.exports = { files: [
   'test/roster.test.cjs',
   'test/console.test.cjs',
   'test/setup.test.cjs',
+  'test/gcpguard.test.cjs',
   'test/engine-service.test.cjs',
   'test/autopilot.test.cjs',
   'test/strict.test.cjs',

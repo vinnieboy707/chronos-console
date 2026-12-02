@@ -1,3 +1,16 @@
+## 2.9.76 — 2026-12-01T23:55Z
+`chronos cloud-pack` writes a settings file with no secret in it, and `cloud/gcp-setup.sh` refuses any settings file
+that carries one — the right instinct, applied by looking for credential-shaped names. Two settings the pack writes on
+purpose contain the word TOKEN and hold nothing secret: `CHRONOS_DISCOVER_TOKENS` (a count) and `SCAN_EXTRA_TOKENS`
+(public token addresses). So the script that installs the cloud engine refused the file its own phone had just produced,
+before creating anything, with a message saying that file held a secret. Both names are now exempt by exact name, beside
+the `CHRONOS_SYNC_URL` exemption that was already there; every other credential-shaped name is still refused. The guard
+also stopped asking with `grep -q`, which quits at the first hit and — under this script's `pipefail` — closes the pipe
+on the writers, so a match early in the file could look like a clean one: it counts instead, and a test pins a secret on
+the second line of four hundred. `sh cloud/gcp-setup.sh --check-settings [file]` runs that guard alone, needing no
+project, no archive and no network, so the file can be checked where it is written. 6 new tests (the pack is built by
+`chronos cloud-pack` itself and must pass; nine real credential lines must not) and 2 planted bugs.
+
 ## 2.9.75 — 2026-12-01T23:10Z
 Two things 2.9.74 got in the way of. The overview's grants header read `asked now ago` for the first minute after a
 check — exactly when you look after running `chronos verify-real` — and now reads `asked just now`, with `asked 45s ago`

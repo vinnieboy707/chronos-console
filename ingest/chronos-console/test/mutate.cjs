@@ -310,6 +310,8 @@ const M=[
  ['tui/app.cjs','  out.push(...grantsBox(S, w));','','the console never draws the last grants answer',['test/console.test.cjs']],
  ['tui/app.cjs',"` · asked ${ms < 1000 ? 'just now' : `${ago(ms)} ago`}`","` · asked ${ago(ms)} ago`",'the grants box reads "asked now ago" for the first minute',['test/console.test.cjs']],
  ['lib/grants.cjs',"if (statements.length) fs.writeFileSync(f, statements.join('\\n') + '\\n'","if (false) fs.writeFileSync(f, statements.join('\\n') + '\\n'",'the block that fixes the database is never written to a file',['test/realcheck.test.cjs']],
+ ['cloud/gcp-setup.sh',"hits=$(grep -Ev '^[[:space:]]*(#|$)' \"$f\" | grep -Eiv \"$NOT_SECRET\" | grep -Eic \"$SECRET_LIKE\" || true)","hits=0",'a settings file full of secrets passes the cloud guard',['test/gcpguard.test.cjs']],
+ ['cloud/gcp-setup.sh',"NOT_SECRET='^(CHRONOS_SYNC_URL|CHRONOS_DISCOVER_TOKENS|SCAN_EXTRA_TOKENS)='","NOT_SECRET='^(CHRONOS_SYNC_URL)='",'cloud-pack\'s own token-count setting is refused again',['test/gcpguard.test.cjs']],
 ];
 let killed=0, ran=0, missing=0;
 // A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and

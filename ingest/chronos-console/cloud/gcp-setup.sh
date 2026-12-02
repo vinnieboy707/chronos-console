@@ -5,6 +5,8 @@
 #   2. Cloud Shell menu ⋮ → Upload → chronos-console.tgz and chronos-settings.env
 #   3. tar xzf chronos-console.tgz && bash chronos-console/cloud/gcp-setup.sh [PROJECT_ID]
 # It is safe to run again: everything is created only if missing.
+# To check the settings file on its own, before uploading anything:
+#   sh cloud/gcp-setup.sh --check-settings [chronos-settings.env]   (0 clean, 1 a secret-looking line, 2 no such file)
 #
 # What it creates, and why it is the most secure way to hold the trading key:
 #   • Cloud KMS key ring "chronos" + key "executor": secp256k1, protection level HSM. The private key is generated
@@ -33,13 +35,40 @@ BUCKET="gs://$PROJECT-chronos-release"
 N=8; i=0
 step() { i=$((i + 1)); b=""; k=1; while [ $k -le $N ]; do if [ $k -le $i ]; then b="$b━━━"; else b="$b───"; fi; k=$((k + 1)); done; printf '\n%s  [%d/%d] %s\n' "$b" "$i" "$N" "$1"; }
 have() { "$@" >/dev/null 2>&1; }
+
+# The settings a cloud engine may receive carry no secret: a line whose NAME looks like a credential means the wrong
+# file was uploaded (a node url, an API key, a webhook secret), so it is refused before a single resource is created.
+# Three names hold a word the pattern flags and carry nothing secret: CHRONOS_SYNC_URL (your project's ingest url),
+# CHRONOS_DISCOVER_TOKENS (a count) and SCAN_EXTRA_TOKENS (public token addresses). They are exempt by exact name;
+# anything else that matches is still refused, and a comment is prose, not a setting.
+SECRET_LIKE='^[A-Z0-9_]*(PRIVATE|SECRET|API_KEY|RPC_URL|WSS_URL|WEBHOOK|TOKEN|PASSWORD|MNEMONIC)[A-Z0-9_]*='
+NOT_SECRET='^(CHRONOS_SYNC_URL|CHRONOS_DISCOVER_TOKENS|SCAN_EXTRA_TOKENS)='
+guard_settings() {
+  local f="$1" hits
+  [ -f "$f" ] || return 0
+  # grep -c, not grep -q: a reader that quits on the first match closes the pipe under the writers, and this script runs
+  # with pipefail, so a match early in the file would look like a clean one. Reading the whole file has no such race.
+  hits=$(grep -Ev '^[[:space:]]*(#|$)' "$f" | grep -Eiv "$NOT_SECRET" | grep -Eic "$SECRET_LIKE" || true)
+  if [ "${hits:-0}" -gt 0 ]; then
+    echo "$f contains a secret-looking line. Make it with chronos cloud-pack (settings only) and upload that." >&2
+    return 1
+  fi
+  return 0
+}
+# --check-settings [FILE]: run only that guard, so the file can be checked where it is written, before it is uploaded
+# and before anything is created. It needs no project, no archive and no network.
+if [ "${1:-}" = '--check-settings' ]; then
+  F="${2:-${CHRONOS_SETTINGS:-$HOME/chronos-settings.env}}"
+  [ -f "$F" ] || { echo "no such settings file: $F" >&2; exit 2; }
+  guard_settings "$F" || exit 1
+  echo "settings ok: no secret-looking line in $F"; exit 0
+fi
+
 [ -f "$TGZ" ] || { echo "Upload chronos-console.tgz to Cloud Shell first (menu ⋮ → Upload), or set CHRONOS_TGZ=/path/to/it"; exit 1; }
 gcloud config set project "$PROJECT" >/dev/null
 if [ -f "$SETTINGS" ]; then
   # the settings file must hold no secrets (chronos cloud-pack never writes any); refuse it if it does
-  if grep -Ev '^\s*(#|$)' "$SETTINGS" | grep -Eiv '^CHRONOS_SYNC_URL=' | grep -Eiq '^[A-Z0-9_]*(PRIVATE|SECRET|API_KEY|RPC_URL|WSS_URL|WEBHOOK|TOKEN|PASSWORD|MNEMONIC)[A-Z0-9_]*='; then
-    echo "$SETTINGS contains a secret-looking line. Make it with chronos cloud-pack (settings only) and upload that."; exit 1
-  fi
+  guard_settings "$SETTINGS" || exit 1
   CONTRACT=$(grep -E '^CHRONOS_FLASH_ARB_ADDRESS=0x[0-9a-fA-F]{40}$' "$SETTINGS" | tail -1 | cut -d= -f2 || true)
 else
   echo "  ! no chronos-settings.env next to the archive: the cloud engine will start with the suggested starting values."
