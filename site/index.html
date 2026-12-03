@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chronos — flash-loan arbitrage on Arbitrum One</title>
+<meta name="description" content="Chronos is a 24/7 arbitrage engine and an audit-ready executor contract for Arbitrum One. Flash loans from Aave V3, Balancer V2, Morpho Blue and Uniswap V4 across eleven DEX venues.">
+<style>
+  :root{
+    --bg:#0b0c0f; --panel:#12141a; --line:#23262e; --line-soft:#1a1d24;
+    --ink:#e7e5e0; --muted:#938f88; --dim:#6d6a64;
+    --accent:#c9a227; --ok:#5aa87a; --warn:#c2684f;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.62 var(--sans);
+       -webkit-font-smoothing:antialiased;font-feature-settings:"kern" 1}
+  .wrap{max-width:1000px;margin:0 auto;padding-left:28px;padding-right:28px}
+  a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+  a:hover{border-bottom-color:var(--accent);color:#fff}
+  h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.015em;line-height:1.15}
+  p{margin:0 0 14px}
+  .mono{font-family:var(--mono)}
+  .label{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+
+  header{border-bottom:1px solid var(--line);padding:22px 0 20px}
+  .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .brand .mark{color:var(--accent);font-size:18px}
+  .brand .name{font-family:var(--mono);font-size:15px;letter-spacing:.22em;text-transform:uppercase}
+  .brand .ver{font-family:var(--mono);font-size:12px;color:var(--dim)}
+
+  .hero{padding-top:64px;padding-bottom:46px;border-bottom:1px solid var(--line)}
+  .hero h1{font-size:clamp(30px,5.2vw,46px);max-width:22ch}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero .lede{margin-top:20px;font-size:17.5px;color:var(--muted);max-width:62ch}
+  .state{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}
+  .pill{font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;
+        padding:6px 11px;border:1px solid var(--line);border-radius:2px;color:var(--muted);background:var(--panel)}
+  .pill.warn{color:var(--warn);border-color:#3a2a25}
+  .pill.ok{color:var(--ok);border-color:#24322a}
+
+  section{padding-top:54px;padding-bottom:54px;border-bottom:1px solid var(--line-soft)}
+  section > .label{display:block;margin-bottom:18px}
+  section h2{font-size:22px;margin-bottom:22px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:22px 22px 8px}
+  .card h3{font-size:15px;letter-spacing:.01em;margin-bottom:10px}
+  .card p{font-size:14.5px;color:var(--muted);line-height:1.58}
+  .card p:last-child{margin-bottom:14px}
+
+  dl.spec{display:grid;grid-template-columns:max-content 1fr;gap:10px 26px;margin:0;font-size:14.5px}
+  dl.spec dt{font-family:var(--mono);font-size:12.5px;color:var(--dim);letter-spacing:.04em;padding-top:2px}
+  dl.spec dd{margin:0;color:var(--muted)}
+  dl.spec dd b{color:var(--ink);font-weight:500}
+
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{text-align:left;padding:11px 14px 11px 0;border-bottom:1px solid var(--line-soft);vertical-align:top}
+  th{font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:500;
+     border-bottom-color:var(--line)}
+  td:first-child{font-family:var(--mono);font-size:13px;color:var(--ink);white-space:nowrap;padding-right:26px}
+  td:last-child{color:var(--muted)}
+
+  ol.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+  ol.steps li{counter-increment:s;padding:0 0 18px 44px;position:relative;color:var(--muted);font-size:14.8px;max-width:74ch}
+  ol.steps li::before{content:counter(s,decimal-leading-zero);position:absolute;left:0;top:1px;
+    font-family:var(--mono);font-size:12px;color:var(--accent)}
+  ol.steps li b{color:var(--ink);font-weight:500}
+
+  .figures{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-soft);border:1px solid var(--line-soft)}
+  .fig{background:var(--bg);padding:20px 18px}
+  .fig.flag{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px;background:#15100e}
+  .fig.flag .n{font-size:30px;color:var(--warn)}
+  .fig.flag .k{margin-top:0;max-width:64ch;color:var(--muted)}
+  .fig .n{font-family:var(--mono);font-size:26px;letter-spacing:-.02em;color:var(--ink);display:block}
+  .fig .n.small{font-size:18px}
+  .fig .k{display:block;margin-top:6px;font-size:12.5px;color:var(--dim);line-height:1.4}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+  .chip{font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--line);
+        padding:4px 9px;border-radius:2px;background:var(--panel)}
+  .chip.q{color:var(--dim);border-style:dashed}
+
+  footer{padding-top:38px;padding-bottom:56px;color:var(--dim);font-size:13.5px}
+  footer .row{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:14px}
+  footer strong{color:var(--ink);font-weight:500}
+  @media (max-width:720px){
+    .wrap{padding-left:20px;padding-right:20px}
+    .hero{padding-top:44px;padding-bottom:34px}
+    section{padding-top:40px;padding-bottom:40px}
+    footer{padding-top:30px;padding-bottom:46px}
+    .two{grid-template-columns:1fr}
+    .figures{grid-template-columns:repeat(2,1fr)}
+    td:first-child{white-space:normal;padding-right:14px}
+    dl.spec{grid-template-columns:1fr;gap:4px 0}
+    dl.spec dd{margin-bottom:12px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap brand">
+    <span class="mark">◆</span>
+    <span class="name">Chronos</span>
+    <span class="ver">v2.9.78 · Arbitrum One · chain 42161</span>
+  </div>
+</header>
+
+<main>
+
+<div class="wrap hero">
+  <h1>Flash-loan arbitrage on Arbitrum One, built to be <em>checked</em>.</h1>
+  <p class="lede">Chronos is two things: a 24/7 engine that measures price gaps across eleven DEX venues and simulates the
+  exact contract call before anything is sent, and a single executor contract that borrows, swaps and repays inside one
+  transaction — reverting unless the trade is net-profitable after the loan fee.</p>
+  <div class="state">
+    <span class="pill warn">Pre-launch</span>
+    <span class="pill warn">Contract not yet audited</span>
+    <span class="pill">No capital deployed</span>
+    <span class="pill ok">Independent review in preparation</span>
+  </div>
+</div>
+
+<section class="wrap">
+  <span class="label">What it is</span>
+  <div class="two">
+    <div class="card">
+      <h3>The engine</h3>
+      <p>Reads every pool's price at one pinned block, screens loops of two to four legs with exact pool maths before
+      spending a quote, then quotes the survivors through each venue's own quoter and sizes them against measured
+      per-leg price impact.</p>
+      <p>Before a trade is sent, the contract's exact call is simulated as an <span class="mono">eth_call</span> from the
+      executor. Profit is counted only from receipts of the contract's own <span class="mono">Arbitrage</span> event,
+      net of gas actually paid — never from the engine's own numbers.</p>
+    </div>
+    <div class="card">
+      <h3>The contract</h3>
+      <p>One contract, <span class="mono">ChronosFlashArbV2</span>: flash-borrows from Aave V3, Balancer V2, Morpho
+      Blue or Uniswap V4, then swaps through up to five legs — through allowlisted routers, or by calling pools directly
+      under a factory-verified check.</p>
+      <p>It holds no funds between transactions, can only withdraw to its owner, cannot accept ETH, and reverts rather
+      than lose money. That is the file an audit should read.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <span class="label">Contract</span>
+  <h2>ChronosFlashArbV2</h2>
+  <dl class="spec">
+    <dt>source</dt><dd><b>385 SLOC</b> · 496 lines · 37 external and public functions</dd>
+    <dt>toolchain</dt><dd>Solidity <b>0.8.24</b> · OpenZeppelin <b>5.4.0</b> · viaIR · optimizer 200</dd>
+    <dt>lenders</dt><dd>Aave V3 <span class="mono">flashLoanSimple</span> · Balancer V2 · Morpho Blue · Uniswap V4 flash accounting</dd>
+    <dt>legs</dt><dd>2 to <b>5</b> per transaction; the loop must end in the borrowed asset</dd>
+    <dt>withdrawal</dt><dd>owner only, always to <span class="mono">owner()</span>; ownership renounce disabled</dd>
+    <dt>bytecode</dt><dd>sha256-pinned, checked before <span class="mono">chronos deploy</span> uses it</dd>
+  </dl>
+</section>
+
+<section class="wrap">
+  <span class="label">Guardrails</span>
+  <h2>What the contract refuses to do</h2>
+  <table>
+    <thead><tr><th scope="col">Guard</th><th scope="col">What it prevents</th></tr></thead>
+    <tbody>
+      <tr><td>operators</td><td>Only an owner-approved executor may call <span class="mono">execute</span>; the owner can pause, and only the owner can unpause.</td></tr>
+      <tr><td>maxLoan</td><td>A per-asset cap, set by the owner, so a pricing error cannot borrow an unbounded amount.</td></tr>
+      <tr><td>routers</td><td>Router calls are refused unless that exact router was allowlisted by the owner.</td></tr>
+      <tr><td>factories</td><td>Direct pool swaps require the pool's own factory to be allowlisted <em>and</em> to confirm that exact pool for that pair, across three lookup conventions — by fee, by tick spacing, one pool per pair.</td></tr>
+      <tr><td>pool callback</td><td>Only the pool being swapped at that moment may be paid, once, and never more than the amount in.</td></tr>
+      <tr><td>loan hash</td><td>Balancer, Morpho and Uniswap V4 do not name the initiator, so each callback must consume the one-time hash of the loan <span class="mono">execute</span> started — otherwise it is rejected.</td></tr>
+      <tr><td>floors</td><td>Every leg reverts below its own <span class="mono">minOut</span>; the whole loan reverts unless the end balance covers principal, fee and <span class="mono">minProfit</span>.</td></tr>
+      <tr><td>measurement</td><td>Amounts received are balance deltas, never the value a venue reports. V2 output prefers the pair's own <span class="mono">getAmountOut</span>.</td></tr>
+      <tr><td>ETH</td><td>No <span class="mono">receive</span> or <span class="mono">fallback</span>: ETH cannot be sent here and cannot be trapped.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="wrap">
+  <span class="label">Method</span>
+  <h2>How a scan stays honest</h2>
+  <ol class="steps">
+    <li><b>One block per scan.</b> Every price and quote is read at the same block, so a spread cannot be manufactured by mixing blocks. Hundreds of calls are batched through Multicall3.</li>
+    <li><b>A free screen, never a hidden profit.</b> A pool's marginal price after its fee is the best any trade through it can get. A loop whose prices cannot beat the flash fee at any size is dropped before a quote is spent. Unreadable prices are never dropped.</li>
+    <li><b>Real quotes decide.</b> Survivors are quoted by each venue's own quoter at that block, in both directions and borrowed in every flash-loanable token on the loop.</li>
+    <li><b>Simulation before sending.</b> The contract's exact call runs as an <span class="mono">eth_call</span> from the executor; a failure is decoded from the contract's own error, not guessed.</li>
+    <li><b>Failures are failures.</b> A reverted, empty or undecodable answer is dropped, never turned into a number — and what was rejected is reported beside what passed.</li>
+  </ol>
+</section>
+
+<section class="wrap">
+  <span class="label">State of the work</span>
+  <h2>Numbers, including the unflattering one</h2>
+  <div class="figures">
+    <div class="fig"><span class="n">551</span><span class="k">tests in 96 files</span></div>
+    <div class="fig"><span class="n">313</span><span class="k">planted bugs, each one must break a test</span></div>
+    <div class="fig"><span class="n">11</span><span class="k">DEX venues, validated on-chain at start-up</span></div>
+    <div class="fig"><span class="n">4</span><span class="k">flash-loan lenders behind one code path</span></div>
+    <div class="fig"><span class="n small">423 / 197</span><span class="k">markets found / usable, latest scan</span></div>
+    <div class="fig"><span class="n small">448–460</span><span class="k">routes enumerated and quoted for real</span></div>
+    <div class="fig flag"><span class="n">0</span><span class="k">routes cleared the profit floor at block 528,862,023 — the number this project publishes before it has a good one to publish.</span></div>
+  </div>
+  <p style="margin-top:22px;color:var(--muted);font-size:14.5px;max-width:74ch">The engine has run continuously against Arbitrum One and has not yet found a route worth taking at current gas
+  and fees. That is the measurement, not a setback: the contract should be reviewed before it holds a loan, not after it
+  holds a reputation.</p>
+</section>
+
+<section class="wrap">
+  <span class="label">Venues</span>
+  <h2>What it can trade, today</h2>
+  <div class="chips">
+    <span class="chip">Uniswap V3</span><span class="chip">Uniswap V2</span><span class="chip">Pancake V3</span>
+    <span class="chip">Pancake V2</span><span class="chip">Sushi V3</span><span class="chip">Sushi V2</span>
+    <span class="chip">Camelot V2</span><span class="chip">Dromos V3</span><span class="chip">Curve stable</span>
+    <span class="chip q">Algebra V1 — quote only</span><span class="chip q">Ramses V3 — quote only</span>
+  </div>
+  <p style="margin-top:18px;color:var(--muted);font-size:14.5px;max-width:74ch">Each venue is checked at engine start: factory, router and quoter must agree, and for Curve every pool must hold the
+  coins listed for it. A venue that fails is not used, and the check runs again on every start.</p>
+</section>
+
+<section class="wrap">
+  <span class="label">Operations</span>
+  <h2>No private key anywhere in the code</h2>
+  <dl class="spec">
+    <dt>signing</dt><dd>A non-exportable <b>secp256k1 key in Google Cloud KMS, HSM-backed</b>. The engine holds only the key's resource name; a service account can sign with it and read its own secrets, nothing else.</dd>
+    <dt>runtime</dt><dd>Shielded e2-small VM, private network, no inbound traffic except IAP SSH, engine under systemd.</dd>
+    <dt>records</dt><dd>Device-signed rows copied to Supabase: opportunities, shadow runs, receipt-verified executions, a 30-second heartbeat, and only balances a second source confirmed. Row-level security is owner-only.</dd>
+    <dt>devices</dt><dd>Every device holds its own Ed25519 key; nothing is served to a device until its pairing code is approved. Releases are sha256-checked before install.</dd>
+    <dt>integrity</dt><dd>A seal over every code file and every runtime library. The dashboard, engine and installer refuse to run on a mismatch.</dd>
+  </dl>
+</section>
+
+<footer class="wrap">
+  <div class="row">
+    <div><strong>Audit status</strong> — not externally audited. A security review is being sought before any capital is committed.</div>
+    <div><strong>Contact</strong> — <a href="mailto:vinnieboy707@gmail.com">vinnieboy707@gmail.com</a></div>
+  </div>
+  <div class="row">
+    <div>Source is private; review access is available to auditors and grant reviewers on request.</div>
+    <div class="mono">Chronos v2.9.78</div>
+  </div>
+</footer>
+
+</main>
+</body>
+</html>
