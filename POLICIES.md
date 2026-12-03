@@ -606,6 +606,7 @@ names anything except a real command.
 | `test/docs.test.cjs`, `docs --check` | every gate and every trigger that can change a document |
 | `test/mutate.cjs` (planted bugs) | every gate: a survivor means a guard stopped guarding |
 | `tooling/openwork.mjs check` | every prompt, every commit, every gate |
+| `test/openwork.test.cjs` | every `chronos test` and `npm test`, so the ledger check is part of the suite and cannot be skipped by not calling the trigger; an installed copy skips it and says why, naming the absent path |
 
 ### 19.3 The honeycomb rule: when the work is too much
 

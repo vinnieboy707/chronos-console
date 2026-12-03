@@ -35,6 +35,9 @@ the same time.
 
 ## Triggers are the schedule
 
+The ledger check also runs inside `chronos test` (`test/openwork.test.cjs`), so skipping the trigger script does not skip
+the rule: an installed copy reports that it has no ledger, with the path it looked for.
+
 `node tooling/triggers.mjs list` prints every moment and what must pass at it: `prompt`, `first-edit`, `last-edit`,
 `seal`, `commit`, `push`, `publish`, `deploy`, `merge`, `update`. There is no moment without a trigger and no trigger
 that does not name a real command.

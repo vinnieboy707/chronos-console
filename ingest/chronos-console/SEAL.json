@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-03T03:06:42.140Z",
+  "sealedAt": "2026-12-03T18:07:52.968Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "a6b3c154ea571eb360add8f85c89c520f9de3832fd02a347b11490a45c29d68e",
@@ -480,6 +480,7 @@
     "test/mocks/ChainMocks.sol",
     "test/mutate.cjs",
     "test/narrate.test.cjs",
+    "test/openwork.test.cjs",
     "test/pack-exclusions.test.cjs",
     "test/params_floor.test.cjs",
     "test/payout.test.cjs",
