@@ -13,8 +13,11 @@ const ROOT = path.join(__dirname, '..');
 const REPO = path.join(ROOT, '..', '..');
 const VERSION = require(path.join(ROOT, 'package.json')).version;
 const NAME = 'chronos-console-' + VERSION + '.tgz';
-// real dotenv files are private; the *.example template is part of the release (the settings test reads it)
-const KEEP_OUT = /^(node_modules|data)(\/|$)|(^|\/)\.env(\.(local|production|development))?$|\.log$/;
+// real dotenv files are private; the *.example templates are part of the release (the settings test reads one).
+// Every variant counts, not three named ones: a settings backup (.env.bak-<timestamp>) is written next to the code by
+// setup and carries live credentials, and naming only .env/.local/.production/.development packed five of them into
+// every archive from 2.9.22 to 2.9.79.
+const KEEP_OUT = /^(node_modules|data)(\/|$)|(^|\/)\.env(\.(local|production|development|bak[^/]*|save|old|orig|backup[^/]*))?$|\.log$/;
 
 function copy(dir, dest, rel = '') {
   const out = [];
@@ -72,4 +75,4 @@ function build(opts = {}) {
   } finally { fs.rmSync(work, { recursive: true, force: true }); }
 }
 
-module.exports = { build, check, NAME, VERSION };
+module.exports = { build, check, NAME, VERSION, KEEP_OUT };

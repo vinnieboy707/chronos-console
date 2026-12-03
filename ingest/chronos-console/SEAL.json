@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-02T22:03:37.490Z",
+  "sealedAt": "2026-12-03T02:13:00.639Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "c709497107c6aa9c8a086a1e5e57430402378b09907cf005c41f5a544a908977",
@@ -32,7 +32,7 @@
     "lib/batch.cjs": "865b909b8aba2a7fbe5d4cef06772989bc11b167b9e0a76a8b2efd88d1eb66d0",
     "lib/blockfeed.cjs": "2d2d0ea24f5ac71ea319fc0752da414bb19969caaae6ac5d5cf933fe868cfab1",
     "lib/blockscout.cjs": "8bd0dc169492bc4559dca35f8ad80f29af7915f7155805fddbee450ac40d05e6",
-    "lib/build.cjs": "42c1041b4641e7a3cd85fd2eb3c33845c3aa4c96dbe758e4e9c176ba71030757",
+    "lib/build.cjs": "0ae544ba400e91455d363afc6cc988f75627706fd795babd6de489bbc79f1b5d",
     "lib/cadence.cjs": "71e40168c16d407e1464cef01729fcd7f6e7852c9980a82de2586163b316653d",
     "lib/capabilities.cjs": "e7e794823444b9ad73f2619838536d5f487e2befc1bf68be5b660b4f579b0bfc",
     "lib/catalog.cjs": "728ba96a2d23b75881c40cd592a34e8a073de926fd405010f70c214cef31cef3",
@@ -205,11 +205,6 @@
   },
   "shipped": [
     ".env",
-    ".env.bak-20261130-074345-489",
-    ".env.bak-20261130-074345-643",
-    ".env.bak-20261130-075050-420",
-    ".env.bak-20261130-075050-524",
-    ".env.bak-20261201-172842-599",
     ".env.scanner.example",
     "CHANGELOG.md",
     "GENIE.md",
@@ -485,6 +480,7 @@
     "test/mocks/ChainMocks.sol",
     "test/mutate.cjs",
     "test/narrate.test.cjs",
+    "test/pack-exclusions.test.cjs",
     "test/params_floor.test.cjs",
     "test/payout.test.cjs",
     "test/phone.test.cjs",
