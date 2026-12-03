@@ -1,0 +1,132 @@
+# MAINNET STATE — what is actually on Arbitrum One
+
+Verified 2026-12-03 against chain id `42161` and the sealed `ingest/chronos-console` 2.9.79 tree. Every value below came
+from a chain read or an Etherscan response during this audit, not from a document. Nothing here is an estimate.
+
+**This file replaces every earlier statement in this repository that the contract has not been deployed. Those
+statements were wrong.** `README.md` said "never deployed" and `MAINNET-DEPLOY-PROMPTS.md` built its ordering on that
+assumption; both are corrected to point here.
+
+## What is left: the seven steps the console lists
+
+The contract is already deployed, so the remaining work is not a deployment. `chronos mainnet --yes` prints
+exactly seven steps ("headless plan: 7 step(s) left, listed above. Nothing was sent."), reproduced here as the
+shortest true description of the endgame:
+
+| # | Step | Who |
+|---|---|---|
+| 1 | Revoke anon reads on `chain_policies` and `mainnet_progress` (the SQL block `chronos verify-real` prints) | owner — production grants |
+| 2 | Cloud Shell `mainnet-cloud.sh`: HSM key + engine; prints executor address and KMS version | owner |
+| 3 | `chronos keys` | owner — hidden prompts, needs a TTY |
+| 4 | `chronos service install` | owner |
+| 5 | `chronos cloud-pack` | owner |
+| 6 | `chronos set CHRONOS_EXECUTOR_ADDRESS 0x…` | agent, once the public value is known |
+| 7 | `chronos set CHRONOS_EXECUTOR_KMS_KEY projects/…/cryptoKeyVersions/N` | agent, once the public value is known |
+
+**A typed `YES` cannot reach the prompt while the three raw signing keys are set.** `deploy`, `payout`, `executor`
+and `owner` test for raw signing keys at startup, before the command switch, and exit **78**; the YES prompt is never
+reached, so repeating `YES` in any case cannot help. Verified 2026-12-03: `chronos deploy --v2 --plan` →
+`raw signing key in Settings → Secrets / shell: GAS_WALLET_PRIVATE_KEY, TAX_RESERVE_WALLET_PRIVATE_KEY,
+PAYOUT_WALLET_PRIVATE_KEY` · exit 78, nothing sent. Deleting the three names costs nothing: the three ADDRESSES are
+public and stay in `.env`.
+
+The KMS key and executor address are **not recorded anywhere the console reads**: neither is in `.env` (26 names) nor
+in the shell, and `data/keystore/` does not exist, so no owner or executor keystore does either.
+
+## The contract that exists
+
+| Fact | Value | Source |
+|---|---|---|
+| Address | `0x31837899aa8e17a5ef802a17e86149216545d076` | `CHRONOS_FLASH_ARB_ADDRESS` in `.env` |
+| Runtime bytecode | 13,436 bytes | `eth_getCode` at head |
+| Creation transaction | `0x393f3a92b97cfeeea8ae3f94897dda361eb91de6bf5d295ea4769ef42fe5ef67` | Etherscan `getcontractcreation` |
+| Block / time | `527701563` · 2026-11-26T10:30:11Z | same |
+| Creator = owner | `0xbdf5cc5f73e81e5be2d495f04bac1a864372407a` | `owner()` |
+| `MAX_LEGS()` | 5 | `eth_call` |
+| `POOL()` | Aave V3 Pool `0x794a6135…14aD` | `eth_call` |
+| `VAULT()` | Balancer V2 vault `0xBA122222…F2C8` | `eth_call` |
+| `paused()` | false | `eth_call` |
+| ETH balance | 0 | `eth_getBalance` |
+| `maxLoan(WETH)` | 17.655154231013573577 WETH | `eth_call` — caps are set, not zero |
+| Routers allowed | **6 of 9** venue routers | `allowedRouters` per `venues.json` |
+| Allowlist gaps | `factory:camelot_v2`, `factory:dromos_v3`, `lookup:dromos_v3` | `chronos watch-allow` (exit 1) |
+| Operator on chain | **`0xf98C2648D480DfBe80F79c97Ac2ce476C20B6362`** (`GAS_WALLET_ADDRESS`) — `operators()=true`, 0.005 ETH | `operators()` + `eth_getBalance` |
+| Executor registered in the console | **no** — `CHRONOS_EXECUTOR_ADDRESS` / `CHRONOS_EXECUTOR_KMS_KEY` unset; no `data/keystore/` | env + file check |
+| Other balances | owner `0.0001105725370848` ETH, `PAYOUT_WALLET_ADDRESS` `0.005` ETH, `TAX_RESERVE_VAULT` `0.0` ETH | `eth_getBalance` |
+| Arbiscan source | **not verified** (`Proxy: 0`, no source) | Etherscan `getsourcecode` |
+| Console receipt | **absent** — `data/deployments.jsonl` does not exist | file check |
+
+So the setup was partly run: loan caps, 6 routers and **one operator** are on chain. The contract is still inert for a
+different reason: the console holds no key that can sign for that operator — the executor address is not registered
+(`CHRONOS_EXECUTOR_ADDRESS`), the KMS key version is not registered, and there is no keystore on this machine. An
+operator that exists on chain and an executor the engine can actually sign with are two different facts, and only the
+first is true today.
+
+## The finding that changes the plan: the deployed bytecode is not the shipped bytecode
+
+| | Bytes | sha256 |
+|---|---|---|
+| Sealed artifact `contract/ChronosFlashArbV2.json` | 14,089 | `42fd1ca6e40d0759f5326b3bcdf5fc4825b971353ac88e906ad9c2096fd5e86f` |
+| Creation bytecode on chain (Etherscan) | 14,020 | prefix of equal length: `7c35f4bc09337cdd436fa0d89e62434af75efda6b6265dd1f3db49ef0bb315ae` |
+
+The on-chain creation code is **69 bytes shorter** and diverges from the artifact at byte 14 — inside the constructor
+preamble, before any function body. That is not a constructor-argument difference (arguments would make it *longer*, and
+they are appended at the end). It is a different compilation.
+
+The contract was deployed on 2026-11-26, when this repository was around 2.9.21–2.9.5x. The sealed artifact is from
+2.9.79 (2 December). `docs/RELEASING.md` treats the artifact's `bytecodeSha256` as the identity of what ships, and P4 of
+`MAINNET-DEPLOY-PROMPTS.md` compares the deploy plan's bytecode hash against it. **That comparison would fail against the
+live address — correctly.**
+
+Two consequences, and they are the owner's decision, not an agent's:
+
+1. `chronos deploy --v2` run today would *not* deploy the sealed artifact. It would see an address at
+   `CHRONOS_FLASH_ARB_ADDRESS`, treat it as already deployed, and send the remaining setup transactions (operator,
+   three factory allowlist entries, gas top-up) to the **older** bytecode. That configures a contract that is not the
+   one in the archive and has not been reviewed against it.
+2. Reaching the "finished product" bytecode means deploying a **new** address from the 2.9.79 artifact, then moving
+   the caps and allowlist to it. The old address stays owned and withdrawable (`CHRONOS_FLASH_ARB_V1_ADDRESS`), and
+   any funds on it remain the owner's.
+
+Neither path is safe to choose on the owner's behalf, and neither has been taken. No transaction was sent during this
+audit.
+
+## Other verified gaps
+
+| Gap | Evidence | Who can close it |
+|---|---|---|
+| `deploy`/`payout`/`executor`/`owner` refuse with **exit 78** | `chronos deploy --v2 --plan` → "raw signing key in Settings → Secrets: GAS_WALLET_PRIVATE_KEY, TAX_RESERVE_WALLET_PRIVATE_KEY, PAYOUT_WALLET_PRIVATE_KEY" | owner (delete the three names) |
+| Operator exists but cannot sign | `0xf98C…6362` is `operators()=true` with 0.005 ETH, but `CHRONOS_EXECUTOR_ADDRESS` and `CHRONOS_EXECUTOR_KMS_KEY` are unset and no keystore exists | agent can `set` both once the public values exist; HSM creation is owner (P3) |
+| No deploy receipt | `data/deployments.jsonl` missing | agent can reconstruct from chain, marked `reconstructed: true` |
+| Source unverified on Arbiscan | `getsourcecode` returns no source | owner approves the verification submission |
+| Portal database readable by anon | `verify-real`: `chain_policies` and `mainnet_progress` readable signed-out; 26 of 28 revoked relations still readable, 3 return rows | owner (SQL block printed by `verify-real`) |
+| Base liquidations need a paid Etherscan tier | `verify-real`: "Free API access is not supported for this chain" | owner ($199/mo) or leave unset |
+| Money policy on defaults | `POLICY_T1_TAX_BPS` and `MAX_DAILY_DRAWDOWN_USD` unset ⇒ 3000 bps / $25 | owner decides explicitly |
+| `GAS_UNITS_ASSUMED` is a guess | set to 900000, never calibrated against a real transaction | agent, after the first send (`chronos gas 0xTX…`) |
+
+## Real-check summary (read-only, sends nothing)
+
+`chronos verify-real` → **17 pass · 3 fail · 7 not run**, exit 1.
+
+- **Pass (17)**, including: both RPCs answer as 42161; 1inch/Etherscan keys accepted; the sequencer feed opens without
+  a key and decodes to real transactions; Supabase knows this device (`approved · pairing code QDLT-C4RX`); both alert
+  webhooks accept a signed event; the contract-v2 probe runs against the real Aave, Balancer, Uniswap, Sushi and
+  Pancake contracts.
+- **Fail (3)**: Base liquidations via free Etherscan; the two portal-database exposure checks above.
+- **Not run (7)**, each for a named reason: websocket node (none set), Cloud KMS executor key (not created),
+  phone executor keystore (no phone keystore here), Google Drive (rclone absent), speech engine (not installed),
+  Termux notification (not installed), OpenRouter key (not set).
+
+"Not run is never counted as a pass."
+
+## The live URL
+
+The one thing that is genuinely live and verified today:
+
+- `https://chronos-arbitrum-flash-loan-arbitrage-oet5ct.freebuff.site` — HTTP 200, 15,619 bytes,
+  sha256 `fb079841f6aa3321b9afa46da6da815bf612d0a4da50e045265afc7275bd6512`, byte-identical to `site/index.html`.
+- Preview environment `…-preview.freebuff.site` is published too, from the same bytes.
+- The site is static and does not query the portal database, so the portal-RLS gap does not affect it.
+
+That URL serves the product's description. It does not make the product active: "mainnet active" means a receipt of the
+contract's own `Arbitrage` event with a real transaction hash, net of gas actually paid.

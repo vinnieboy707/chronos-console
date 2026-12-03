@@ -1,7 +1,12 @@
 # Mainnet deployment — pre-written prompts, in order
 
-Thirteen prompts that take Chronos from a sealed 2.9.78 tree to a funded, monitored, withdrawing executor on Arbitrum
-One. Each one is written to be pasted whole into a fresh agent session; the order is the dependency order, and no prompt
+Thirteen prompts that take Chronos from a sealed 2.9.79 tree to a funded, monitored, withdrawing executor on Arbitrum
+One.
+
+**Read [MAINNET-STATE.md](MAINNET-STATE.md) first.** The contract is already deployed, from a build older than this
+archive, and `chronos deploy` pointed at its address would configure that older bytecode rather than the sealed one.
+P4 and P5 below assume a fresh deployment and must be read with that note; [LAUNCH-PROMPT.md](LAUNCH-PROMPT.md) is the
+single prompt that walks the corrected order. Each one is written to be pasted whole into a fresh agent session; the order is the dependency order, and no prompt
 may be run out of turn.
 
 These prompts do not invent a deployment procedure. Every command, exit code and acceptance check below is the one the
@@ -27,12 +32,12 @@ reviewer a contradiction. P0 decides this, in writing, before anything else happ
 | Fact | Value |
 |---|---|
 | Chain | Arbitrum One, chain id `42161`. Mainnet only; no testnet path exists in this tree. |
-| Release | `ingest/chronos-console` **2.9.78**, `main` = tag `v2.9.78` = `243f76fb`; gate 12/12; 551 tests (548 passed, 3 skipped) in 96 files; archive sha256 `6a4c00d5…54d3`. Any other version invalidates the bytecode hash in P4. |
+| Release | `ingest/chronos-console` **2.9.79**, tree `c4522628`, **untagged** (newest tag is `v2.9.79`); gate 12/12; 551 tests (548 passed, 3 skipped) in 96 files; archive sha256 `c68b0ee486d1db7dd47ee565a240231edc814a473210e4312a1ca4d0a3c5e257`. Any other version invalidates the bytecode hash in P4. |
 | Contract | `contract/ChronosFlashArbV2.sol` — 496 lines, 385 SLOC, Solidity 0.8.24, OpenZeppelin 5.4.0, viaIR, optimizer 200. `MAX_LEGS = 5`. |
 | Lenders | Aave V3 `flashLoanSimple` → `executeOperation`; Balancer V2 vault → `receiveFlashLoan`; Morpho Blue → `onMorphoFlashLoan`; Uniswap V4 PoolManager → `unlockCallback`. |
 | Swap callbacks | `uniswapV3SwapCallback`, `pancakeV3SwapCallback`, `ramsesV2SwapCallback`, `solidlyV3SwapCallback`, `algebraSwapCallback`, all paying through one `_payPool`. |
 | Admin | `Ownable2Step`; operators may pause, only the owner unpauses; `withdraw` always pays `owner()`; `renounceOwnership` disabled; no `receive`/`fallback`, so the contract cannot hold ETH. |
-| Receipts | `data/deployments.jsonl` (one JSON line per deploy/setup transaction) and `data/payouts.jsonl`. Neither exists yet; the contract has never been deployed. |
+| Receipts | `data/deployments.jsonl` and `data/payouts.jsonl`. **Neither exists**, although `0x31837899aa8e17a5ef802a17e86149216545d076` was deployed on 2026-11-26 from an earlier build (14,020 bytes vs the artifact's 14,089). See [MAINNET-STATE.md](MAINNET-STATE.md); the receipt must be reconstructed before P4, and the bytecode decision comes before P5. |
 | Exit codes | `0` finished · `1` stopped safely, nothing sent unless stated · `2` needs setup first (no `.env`, missing settings, integrity failure) · `75` service restart requested · `78` a raw signing key exists as an environment variable, so `deploy`/`payout`/`executor`/`owner` refuse. |
 | Promotion | `PROMOTE_MIN_WINS` shadow wins at `PROMOTE_MIN_WIN_RATE_BPS`, positive after gas. `CHRONOS_MODE=shadow` is the stop switch, not a permission switch. |
 
@@ -92,7 +97,7 @@ P1 — prove the tree is the sealed release before touching mainnet.
 
 Working directory: ingest/chronos-console.
 
-1. Record the version: node bin/chronos.cjs version. It prints `chronos v2.9.78`. Any other version: stop.
+1. Record the version:    node bin/chronos.cjs version. It prints `chronos v2.9.79`. Any other version: stop.
 2. Prove the code: node bin/chronos.cjs verify. Exit 0 required. A seal failure means the code differs from what
    was tested; reinstall the release (chronos update) rather than re-sealing over it.
 3. Prove the environment: node bin/chronos.cjs doctor. Record every line that is not green. Missing settings are
@@ -106,10 +111,10 @@ Working directory: ingest/chronos-console.
    Do not echo the environment: report the key name and
    the owner unsets it in their own shell. The refusal is correct behaviour, not a bug to work around.
 6. From the repository root (one level above ingest/chronos-console), confirm the archive is the same build:
-   sha256sum chronos-console-2.9.78.tgz
-   It must be 6a4c00d5fd575a5ce22025515f4e8ebbadec66a48e9e9cb5f40bc9365f8054d3.
+   sha256sum chronos-console-2.9.79.tgz
+   It must be c68b0ee486d1db7dd47ee565a240231edc814a473210e4312a1ca4d0a3c5e257.
 
-Acceptance: version 2.9.78, verify 0, doctor with no missing settings, release-check 0, no signing-key names in the
+Acceptance: version 2.9.79, verify 0, doctor with no missing settings, release-check 0, no signing-key names in the
 environment.
 Stop conditions: any seal failure, any gate failure, a version mismatch. Fix the cause; do not skip the check.
 Report: the four exit codes, the gate's last 15 lines verbatim, and the archive sha256.
@@ -163,11 +168,11 @@ repeat a secret.
    sh cloud/gcp-setup.sh --check-settings chronos-settings.env
    Exit 0 = clean; 1 = a secret-shaped name or value (rewrite the pack, do not hand-edit around the guard);
    2 = no such file.
-2. Upload chronos-console-2.9.78.tgz and chronos-settings.env to Google Cloud Shell. The script looks for
+2. Upload chronos-console-2.9.79.tgz and chronos-settings.env to Google Cloud Shell. The script looks for
    $HOME/chronos-console.tgz by default, so rename the archive first, then run it:
-   mv ~/chronos-console-2.9.78.tgz ~/chronos-console.tgz && tar xzf ~/chronos-console.tgz
+   mv ~/chronos-console-2.9.79.tgz ~/chronos-console.tgz && tar xzf ~/chronos-console.tgz
    bash ~/chronos-console/cloud/gcp-setup.sh PROJECT_ID
-   (leave the name alone and run CHRONOS_TGZ=$HOME/chronos-console-2.9.78.tgz bash ~/chronos-console/cloud/gcp-setup.sh
+   (leave the name alone and run CHRONOS_TGZ=$HOME/chronos-console-2.9.79.tgz bash ~/chronos-console/cloud/gcp-setup.sh
    PROJECT_ID instead.) The script creates the KMS HSM key, the VM and the secrets (each typed hidden), prints the
    executor address and the KMS key version, and writes ~/chronos-executor.sh holding the two `chronos set` lines.
    It refuses a settings file that carries a credential; that refusal is the guard working.
@@ -226,7 +231,7 @@ Working directory: ingest/chronos-console.
 Acceptance: --plan exit 0, one deploy plus N setup transactions fully itemised, owner balance sufficient, every
 allowlist gap mapped to a step, caps inside the P0 ceiling.
 Stop conditions: missing Balancer vault, insufficient owner balance, an unmapped allowlist gap, a bytecode hash that
-does not match the 2.9.78 artifact.
+does not match the 2.9.79 artifact.
 Report: the transaction table verbatim (title, why, gas, worst-case cost), the totals, the gap mapping, and the
 bytecode hash. Nothing was sent.
 ```
@@ -479,5 +484,5 @@ Report: the evidence table and the draft note, with the one thing you could not 
   transcript, it is rotated at the provider before anything else happens.
 - They do not submit, amend or chase a grant application. P12 drafts; the owner sends.
 
-*Written against `ingest/chronos-console` 2.9.78, 2 December 2026. If the version moves, the bytecode hash in P4 and
+*Written against `ingest/chronos-console` 2.9.79, 3 December 2026. If the version moves, the bytecode hash in P4 and
 the archive hash in P1 change first; re-read this file before pasting P4.*

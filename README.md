@@ -8,9 +8,11 @@ shadow test of the exact contract call, and a promotion rule that only sends whe
 engine finds loops across eleven Arbitrum venues, quotes survivors through each venue's own quoter, sizes them against
 measured per-leg price impact, and counts profit only from receipts of its own contract, net of gas actually paid.
 
-**Status in one line:** the contract is written, tested and **never deployed**; the site is live; two grant
-applications are drafted but **not submitted**; mainnet deployment is pre-written as prompts in
-[MAINNET-DEPLOY-PROMPTS.md](MAINNET-DEPLOY-PROMPTS.md) and deliberately gated.
+**Status in one line:** the contract is **deployed on Arbitrum One but inert** — an older build than the sealed
+artifact, with an operator on chain (`0xf98C…6362`, `operators()=true`, 0.005 ETH) that the console holds no key for,
+no receipts on disk and no source on Arbiscan; the site is live; two grant applications are drafted but **not
+submitted**. Exact state, including the bytecode mismatch: [MAINNET-STATE.md](MAINNET-STATE.md).
+One paste-ready prompt to finish the launch: [LAUNCH-PROMPT.md](LAUNCH-PROMPT.md).
 
 ## Layout
 
@@ -51,8 +53,14 @@ Checked 2 December 2026 against this tree, not from memory:
 <!-- /GENERATED:counts -->
 - **Site:** live at `https://chronos-arbitrum-flash-loan-arbitrage-oet5ct.freebuff.site`, HTTP 200, served from
   `site/index.html` through the static Worker; local file sha256 matches what is deployed.
-- **Contract:** never deployed, no `data/deployments.jsonl`, no capital committed, never audited. That is why both grant
-  applications describe it as pre-launch.
+- **Contract:** deployed 2026-11-26 at `0x31837899aa8e17a5ef802a17e86149216545d076` (tx `0x393f3a92…ef67`, block
+  527701563), owned by `0xbdf5cc5f…407a`, unpaused, 0 ETH, WETH cap set to 17.655, 6 of 9 routers allowed, and **one
+  operator** on chain (`0xf98C…6362`, `operators()=true`, 0.005 ETH) that the console holds no signing key for, so it
+  cannot trade yet. Its bytecode is 14,020 bytes against the sealed artifact's 14,089 — a different
+  compilation — and `data/deployments.jsonl` was never written, so the console holds no receipt of the deployment.
+  Never audited; source not verified on Arbiscan. Every earlier "never deployed" statement in this repository was
+  wrong and is corrected in [MAINNET-STATE.md](MAINNET-STATE.md). That mismatch is why the grant applications describe
+  the contract as pre-launch, and why deploying the sealed artifact would mean a new address.
 - **Engine:** last recorded scan at block 528,862,023 — 423 markets, 197 usable, 448–460 routes enumerated and quoted,
   12 sized, 0 cleared the profit floor. Independent real check at block 529,217,163 on chain 42161.
 - **Grants:** the Arbitrum Security Program application (Tally, `?program=asp`) is first; the Uniswap Foundation Open
