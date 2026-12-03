@@ -1,0 +1,433 @@
+# VOCABULARY — the normative words of Chronos
+
+This file is **normative**. Where it and a comment, a label, an alert or a doc disagree, this file wins and the other is
+a bug. Where this file and the *code* disagree, one of the two is wrong and the disagreement is a release blocker — the
+gate (§ Enforcement) is what decides.
+
+Two rules govern every entry:
+
+1. **One word, one meaning.** A second meaning for a defined word is a defect, even when it is convenient.
+2. **A number carries its scope.** `net` alone is meaningless; `net (per route, at block N)` is a fact. Any UI string,
+   log line or alert that prints a quantity must name the unit and the scope, or it is not allowed to print it.
+
+**On-chain** here means: the definition is only satisfied by state that a node will confirm — a block, a receipt, a
+`eth_call` at a stated height, an emitted event — not by a local calculation that has not been checked against the chain.
+Every entry below states its anchor. An entry whose anchor cannot be produced is *unknown*, and unknown is said out loud
+(`CHRONOS_TRUTH_STRICT=on`), never filled in.
+
+---
+
+## Index
+
+| # | Word | Scope | Produced by | Anchor |
+|---|---|---|---|---|
+| 1 | gap | per route, per block | `lib/scan.cjs`, `lib/costbreak.cjs` | quotes at one block |
+| 2 | ready | per subject (qualified only) | `lib/scan.cjs`, `tui/app.cjs`, `MASTER-FILES.md` | the subject's own proof |
+| 3 | executable | per venue | `lib/scan.cjs:49` | contract adapter exists |
+| 4 | approved | per candidate | `lib/scan.cjs:262` | every gate passed |
+| 5 | net | per route (expected) / per tx (realized) | `lib/moneypolicy.cjs:26`, `lib/executor.cjs:134` | receipt for realized |
+| 6 | floor | per route, per scan | `MIN_NET_PROFIT_USD` | none — a policy |
+| 7 | legs | per route | `lib/config.cjs`, `lib/catalog.cjs:254` | contract's leg limit |
+| 8 | venue / market / pool | per object | `venues.json`, `lib/scan.cjs` | the pool address |
+| 9 | scan / cycle / episode | per pass / per route / per run | `lib/scan.cjs:262`, `lib/mode.cjs` | block height |
+| 10 | candidate / opportunity | per route | `lib/scan.cjs:226` | simulation |
+| 11 | mode (SHADOW / LIVE / held) | per engine, per moment | `lib/mode.cjs:49-71` | sends or no sends |
+| 12 | blocker | per candidate | `lib/scan.cjs:287` | none — a label |
+| 13 | problem / alert / incident | per condition | `lib/health.cjs`, `lib/resolver.cjs` | none — operational |
+| 14 | seal | per release | `lib/integrity` / `chronos seal` | hashes |
+| 15 | publish vs deploy | per artifact | `bin/chronos.cjs`, release service | tx hash vs receipt |
+| 16 | build / archive / install | per artifact | `lib/build.cjs` | seal match on extract |
+| 17 | probe / counterpart / real check | per verification | `contract/`, gate, `verify-real` | source↔bytecode↔deployed |
+| 18 | strict / truth | per statement | `lib/foresight.cjs:16` | unknown stated, not guessed |
+| 19 | owner / operator / executor | per address | contract, `.env` | `owner()`, `operators()` |
+| 20 | stage vs step | per ladder | `lib/profit.cjs:4`, `lib/milestones.cjs:2` | none — progress only |
+
+---
+
+## 1. gap
+
+**Definition.** A **gap** is a measured price discrepancy on one closed route, expressed in basis points, from quotes
+taken **at a single block height**, after every leg's swap fee and price impact, and **before** the flash-loan premium,
+gas and tax reserve. A route has a gap only if every leg has a quote at that height; a route with one missing quote has
+**no gap**, not a zero gap.
+
+**Scope.** One route, one block. Not a property of a pool pair in general, and never a daily figure.
+
+**Anchor.** Two or more `eth_call` quotes on the same block against the same pool state.
+
+**Banned for this meaning.**
+- *coverage gap* → say **blind spot**: a pool or market the scanner never quotes (`lib/moneypolicy.cjs:27`).
+- *balance gap* → say **audit mismatch**: Blockscout and your node disagreeing about a balance (`lib/vpaudit.cjs:56`).
+- *real gap* (as used in `lib/tempo.cjs:4,27`) → say **sub-floor positive route**: `net > 0` but `net < floor`. It is a
+  route, not a kind of gap.
+- `gap` as a spacing parameter (`tui/widgets.cjs:36`) → say **gutter**.
+
+**Drift to fix.** `lib/tempo.cjs` prints "a real gap"; three unrelated meanings share the word across `vpaudit`, `tempo`
+and `moneypolicy`.
+
+---
+
+## 2. ready
+
+**Definition.** **`ready` is not a state of the engine and may never appear alone.** It is a predicate about a named
+subject, and the canonical form always names the subject:
+
+| Canonical form | Means exactly | Proof required |
+|---|---|---|
+| `routeReady` | this route is quotable at the current block | a quote at that block |
+| `executorReady` | the executor address is set on-chain as an operator **and** holds gas above `GAS_CEILING_GWEI`'s cost | `operators(addr)` + balance |
+| `keyPresent` | a credential exists in settings | file read |
+| `keyVerified` | that credential was accepted by the real service **now** | a live authenticated call |
+| `releaseReady` | the seven-part Definition of ready in `MASTER-FILES.md` | the gate, at the pushed commit |
+
+`keyPresent` is **not** `keyVerified`; the UI already distinguishes them (`tui/setup.cjs:145,156`) and must keep doing so.
+
+**Scope.** Per subject, at a moment. Never global.
+
+**Banned.** Bare `ready`, `READY` as a status pill, and `ready for <service>` unless the sentence also says the service is
+not run by this console.
+
+**Drift to fix.** Five live meanings today: route `ready` (`lib/scan.cjs:210`), executor `ready` (`tui/app.cjs:295`),
+setup `ready for` (`tui/setup.cjs:145`), `bridge.ready` as a promise (`lib/walletbridge.cjs:54`), `d.brain.ready`
+(`lib/vpagent.cjs:34`).
+
+---
+
+## 3. executable
+
+**Definition.** **Executable** is a property of a **venue** (or a market on it): the deployed contract's router has an
+adapter for that venue and kind, so a swap through it can be encoded at all. It says nothing about price, liquidity or
+profit.
+
+**Scope.** Per market, per deployed contract. It is a capability bit, set once per contract version.
+
+**Anchor.** The adapter is present in the deployed bytecode (`legMode(contract, market) !== 'none'`, `lib/scan.cjs:49`).
+
+**Not this word.** "Can be sent right now" is **`sendable`**: executable *and* within the leg limit *and* approved *and*
+gas present. `NOT_EXECUTABLE` and the blocker "venue not executable" refer to this venue bit only.
+
+**Drift to fix.** `lib/scan.cjs:210` writes `legs[].executable` from a per-leg `ready` computation — that field is
+`sendable` and must be renamed before the next release that touches it.
+
+---
+
+## 4. approved
+
+**Definition.** **Approved** describes a **candidate** that has passed every gate, in order: price impact ≤
+`MAX_SLIPPAGE_BPS` per leg, gas ≤ `GAS_CEILING_GWEI`, flash liquidity available on the chosen lender, both venues
+executable, and `net ≥ floor`. Approved means *eligible to be simulated, and in LIVE, sent* — nothing more.
+
+**Scope.** Per candidate, per scan. `approved` is always ≤ `optimised` in the same scan (`lib/scan.cjs:262`).
+
+**Anchor.** Approved candidates are simulated against the real contract before any send; a candidate that fails that
+fresh simulation is no longer approved.
+
+**Banned.** `approved` as a synonym for profitable (`tui/app.cjs:57` aliases `profitable` to `filter(c => c.approved)`).
+Profit is `net`, and profit that exists is `netRealized`.
+
+**Human consent is a different word:** **confirmed** — a person typed YES at a prompt (`tui/deploy.cjs`, `tui/payout.cjs`).
+No automated path may set `confirmed`.
+
+**Drift to fix.** The `profitable` alias at `tui/app.cjs:57`.
+
+---
+
+## 5. net
+
+**Definition.** Two numbers, never one word:
+
+- **`netExpected`** — the value of `net = size × gap − flash premium − gas − slippage` (the strategy's own formula in
+  `lib/moneypolicy.cjs:26-42`), in USD at the quote block's ETH price, **before** the tax reserve.
+- **`netRealized`** — for a confirmed transaction, `profitUsd − gasUsd` (`lib/executor.cjs:134`). It exists only when a
+  receipt exists.
+
+**Scope.** `netExpected`: per route, per block. `netRealized`: per transaction, permanent.
+
+**Anchor.** `netExpected` is a calculation and must be labelled as one. `netRealized` requires `status === 'success'` and
+the `Arbitrage` event's profit.
+
+**Banned.** Bare `net` in UI, logs, alerts and docs. A reverted transaction has `netRealized = −gas`, and calling that
+"a loss on the trade" is wrong: the trade never happened, only gas was spent (`lib/executor.cjs:138`).
+
+**Drift to fix.** Panels print `net` and `net after every cost` (`tui/app.cjs:462`) without saying expected or realized.
+
+---
+
+## 6. floor
+
+**Definition.** The **floor** is `MIN_NET_PROFIT_USD`: the smallest `netExpected` a single route may have and still be
+approved. It is a per-route policy, not a target and not an average.
+
+**Scope.** Per route, per scan. There is **no daily floor**. A daily ambition is `dailyGoal` and must never be called a
+floor.
+
+**Anchor.** None — it is a setting, so it must never be presented as a market fact. "Your floor is $0.35, $0.68 to go"
+means one route is $0.68 short of the setting.
+
+**Banned.** `floor` for anything else, including `Math.floor` in prose and "profit floor" as a blocker name (the blocker
+is `below floor`).
+
+---
+
+## 7. legs
+
+**Definition.** **Legs** is the number of swaps in one route: one leg = one edge = one swap on one market. Valid range is
+**2 to 5**, the lower and upper bound enforced by `SCAN_MAX_LEGS` (`lib/catalog.cjs:254`) and the upper bound finally
+capped by what the deployed contract accepts (5 on v2, 4 on older).
+
+**Scope.** Per route.
+
+**Anchor.** The contract reverts a route with more legs than its loop accepts; the cap is a property of deployed bytecode.
+
+**Banned.** `hop` (say leg), and `legs` for the *structure* — the ordered list is `edges`. `legs: 3` is a count;
+`edges` is the array.
+
+---
+
+## 8. venue / market / pool
+
+**Definition.** Three objects, in a strict containment:
+
+- **venue** — a protocol or exchange this console can trade on (Uniswap v3, Sushi, Camelot…), identified by `venueId`.
+  A venue has adapters, fees and a kind.
+- **market** — one tradable pair on one venue (`m.id`), with a kind (v2, v3, curve, …). A market belongs to exactly one
+  venue.
+- **pool** — the on-chain contract holding the liquidity behind an AMM market, identified by address. A CEX venue has no
+  pool; an aggregator market has many.
+
+**Scope.** Per object, stable across scans.
+
+**Anchor.** The pool address, and the venue's router/adapter in the deployed bytecode.
+
+**Banned.** `pool` for a market, `market` for a venue, and `pair` as a noun for either.
+
+---
+
+## 9. scan / cycle / episode
+
+**Definition.** Three time scales, nested:
+
+- **scan** — one complete pass: enumerate markets, quote, screen, optimise, approve, record. A scan has a start time and a
+  block height. One scan may take seconds; a stale scan is an incident.
+- **cycle** — one candidate route evaluated *within* a scan. "113,680 cycles checked last scan" counts routes, not passes.
+- **episode** — a contiguous run of scans in one mode, from entering a mode to leaving it. Mode changes end an episode.
+
+**Scope.** scan = per pass; cycle = per route; episode = per mode-run.
+
+**Anchor.** A scan's block height. A cycle has no anchor of its own — it inherits the scan's.
+
+**Banned.** `loop`, `tick`, `iteration` for any of the three; `cycle` for a scan (the UI says "cycles checked" and must
+keep meaning routes).
+
+---
+
+## 10. candidate / opportunity
+
+**Definition.**
+
+- **candidate** — a route that survived enumeration and screening and was optimised for size (`lib/scan.cjs:226`). Every
+  candidate has a `netExpected`.
+- **opportunity** — a candidate that is **approved**. If it is not approved it is a candidate and nothing more.
+
+**Scope.** Per route, per scan.
+
+**Anchor.** Simulation against the deployed contract.
+
+**Banned.** `signal`, `setup`, `play`, `trade idea`. A candidate that fails a gate is described by its **blocker**, never
+as "a weak opportunity".
+
+---
+
+## 11. mode (SHADOW / LIVE / held / starting)
+
+**Definition.** The engine is in exactly one of four states, and **"safe mode" is not a fifth**:
+
+- **starting** — first scan not finished; nothing is sent.
+- **SHADOW** — every approved candidate is simulated against the real contract; nothing is sent.
+- **LIVE** — approved candidates whose fresh simulation clears the floor are sent; everything else keeps simulating.
+- **held** — a LIVE engine suspended with a stated `heldWhy` until `heldUntil`; behaviour is SHADOW's.
+
+**Safe mode is SHADOW with a reason** (`heldWhy`, `lib/mode.cjs:52-53`). It must never be reported as a separate mode, and
+"safe" must never be used as a status.
+
+**Scope.** Per engine, per moment. Transitions are recorded with time and reason.
+
+**Anchor.** Whether a transaction was broadcast. SHADOW's anchor is the absence of sends with simulation present.
+
+---
+
+## 12. blocker
+
+**Definition.** The **single highest-priority reason** a candidate was not approved, drawn from a **closed set of seven**:
+`profit floor`, `price impact cap`, `venue not executable`, `gas ceiling`, `flash liquidity`, `too many legs`, `other`
+(`lib/scan.cjs:287`).
+
+**Scope.** Per candidate. The **top blocker** of a scan is the bucket that blocked the most candidates.
+
+**Anchor.** None — a label. It must never be presented as a measurement.
+
+**Rule.** Adding an eighth blocker requires a changelog entry and a gate check, because every dashboard and alert
+aggregates on these seven strings.
+
+**Banned.** Free-text reasons in the position of a blocker; `blocked by` for anything that is not one of the seven.
+
+---
+
+## 13. problem / alert / incident
+
+**Definition.** Three levels of the same condition, never interchangeable:
+
+- **problem** — a health check that is currently failing, with a stable id (`lib/health.cjs`), e.g. `profit-stage:2`.
+- **alert** — one notification emitted about a problem (or about an event that is not a problem, like "engine back").
+  Alerts are countable and timestamped.
+- **incident** — a problem that is open, has outlived its retry ladder and has been escalated for a human
+  (`lib/resolver.cjs`). **"Needs you"** is the subset of incidents whose remedy is an owner action.
+
+**Scope.** problem = per check; alert = per emission; incident = per unresolved escalation.
+
+**Banned.** `issue`, `warning`, `error` for any of the three, and `incident` for a condition that resolved itself.
+
+**Drift to fix.** The daily report prints "Problems", "IMPORTANT (critical alerts)" and "Needs Vincent" for overlapping
+sets without stating the relation.
+
+---
+
+## 14. seal
+
+**Definition.** A **seal** is the recorded set of SHA-256 digests of every sealed code file plus the seven vendored
+libraries, with a timestamp and a version. **Verifying** recomputes them. A mismatch is a hard failure, not a warning.
+
+**Scope.** Per build/release. `187 code files + 7 libraries match the seal from <timestamp>` is the canonical report.
+
+**Anchor.** Content hashes. Nothing about a seal is on-chain, and a seal must never be described as proving safety —
+only integrity against the recorded state.
+
+**Banned.** `checksum`, `hash check`, `signature` for a seal (no key signs it), and `verified` for a file that changed
+after sealing.
+
+---
+
+## 15. publish vs deploy
+
+**Definition.**
+
+- **deploy** — put code where it acts: a contract on chain, the site, the worker. **A contract deploy is an on-chain
+  transaction with a hash**; the site and worker deploys are hosting operations.
+- **publish** — hand a built archive to the release service so that devices can install it. Publishing touches no chain.
+
+**Scope.** deploy = per artifact; publish = per version.
+
+**Anchor.** deploy→tx hash and receipt. publish→release-service receipt and version.
+
+**Banned.** "deploy the app" for publishing; "publish the contract" for deploying; `release` as a verb for either (the
+noun `release` means a version that has been built, sealed and published).
+
+---
+
+## 16. build / archive / install
+
+**Definition.**
+
+- **build** — produce a `.tgz` from the sealed tree, excluding every `.env` variant except `*.example`
+  (`lib/build.cjs`).
+- **archive** — that `.tgz` file itself.
+- **install** — what a device does with an archive: extract, verify the seal, keep the device's settings and data.
+
+**Scope.** per version.
+
+**Anchor.** The seal match after extraction. An archive that installs without matching its seal is not installable.
+
+**Banned.** `package` (npm already means something else), `bundle` for an archive, `update` for install.
+
+---
+
+## 17. probe / counterpart / real check
+
+**Definition.** Three independent verifications:
+
+- **probe** — run the contract source against a local EVM and compare the resulting behaviour and bytecode with the
+  recorded build (`contract/`, `chronos contract --probe`).
+- **counterpart** — a test stand-in that must correspond to something real; the gate fails if a stand-in has no real
+  counterpart.
+- **real check** — a `verify-real` call to the live service (RPC, Aave, Blockscout, KMS, portal, webhooks), producing pass,
+  fail, or **not run**.
+
+**Scope.** probe = per contract build; counterpart = per stand-in; real check = per service, per run.
+
+**Banned.** `mock` (say stand-in), `test` for a real check, and **"passed" for a check that was not run** — not-run is
+reported as not run.
+
+---
+
+## 18. strict / truth
+
+**Definition.** `CHRONOS_TRUTH_STRICT=on` is an **invariant, not a mode**: every statement the system makes about the
+world is either anchored (a block, a receipt, a call, a file that exists) or explicitly labelled unknown. A guessed
+number, a filled-in default presented as a measurement, and a stale value presented as current are all violations.
+
+**Scope.** Every output — UI, logs, alerts, docs, reports.
+
+**Anchor.** The statement's own evidence, cited.
+
+**Banned.** "assumed", "probably", "should be" in any status line; `off` may only be used for diagnosis and must be
+recorded as a violation while it is off.
+
+---
+
+## 19. owner / operator / executor
+
+**Definition.** Three different addresses with three different powers:
+
+- **owner** — the address that can change the contract (set operators, change payout, tax). Cold; not used to trade.
+- **operator** — an address the contract permits to start a trade: `operators(addr) === true`.
+- **executor** — the wallet that signs and pays gas, and therefore **must be an operator**. Its ETH balance is the gas
+  budget.
+
+**Scope.** Per address, permanent until changed on-chain (`owner()`, `operators()`).
+
+**Anchor.** `owner()` and `operators(addr)` read at a block.
+
+**Banned.** `admin` (say owner), `signer` (say executor for this wallet; `signer` only where the code truly abstracts
+key custody), and `wallet` when the role is what matters.
+
+---
+
+## 20. stage vs step
+
+**Definition.** Two ladders that must never be confused:
+
+- **stage** — one of **exactly 7**, from `lib/profit.cjs:4-11`, measuring whether this console can make money: settings
+  and keys → live scanner → net-positive routes → GO verdict → shadow test → live execution → verified on-chain profit.
+  Printed only as `stage N of 7`. Stage 7 is the only thing that means "profiting".
+- **step** — one of **exactly 8**, from `lib/milestones.cjs:2`, the road to cash: each is a deployment milestone the VP
+  verifies and re-verifies, printed as `Step N of 8`. A step that was verified and stops holding raises
+  `✗ Step N no longer holds` (`lib/milestones.cjs:116`).
+
+**Scope.** stage = readiness of the console; step = progress of the launch. They advance independently.
+
+**Rules.**
+1. The word carries the number: `of 7` for stage, `of 8` for step. A bare "step 2" or "stage" in an alert is a defect.
+2. No third word — not `phase`, not `level`, not `milestone` for a stage.
+3. Alerts must name the ladder they come from, because the two contradict each other legitimately: today a step can stop
+   holding while its stage is still met.
+
+**Drift to fix (blocking).** The UI renders both ladders (`PATH TO PROFIT`, `Road to cash`) and the alert stream mixes
+`✗ Step N no longer holds` with `NOT PROFITING · stage N of 7` (`lib/health.cjs:29`) with no ladder name on the milestone
+alert.
+
+---
+
+## Enforcement
+
+This file is checked, not trusted:
+
+- `test/vocabulary.test.cjs` — fails when a banned synonym is reintroduced in code, UI strings, alerts or docs, and fails
+  when a defined word gains a second meaning at a new call site.
+- `chronos docs --check` — the docs must not describe these words differently from this file.
+- `chronos release-check --fresh` — a vocabulary failure blocks packaging like any other gate check.
+
+## Changing a definition
+
+A definition is changed the way code is changed: one commit, stating the old meaning, the new meaning, and every call
+site migrated in the same commit. A definition that changes without its call sites changing is the defect this file
+exists to prevent.
