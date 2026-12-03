@@ -223,7 +223,7 @@ write         →  node tooling/openwork.mjs check                       # no in
        →  node tooling/lib/test-validity.mjs ingest/chronos-console   # every test has a real assertion
        →  node --test test/waits.test.cjs      # every wait is bounded (bridge, exit, narrator)
        →  node bin/chronos.cjs docs --check    # docs match the code
-       →  node bin/chronos.cjs release-check   # 12-step gate
+       →  node bin/chronos.cjs release-check   # 14-step gate (vocabulary + open-work included)
        →  node bin/chronos.cjs seal --yes && node bin/chronos.cjs verify
 ```
 
@@ -559,3 +559,58 @@ the enforcement loop above, before `chronos test`, so a release cannot ship over
 **Why this is a rule and not a preference.** Twice in this project a change-set was interrupted mid-flight — the
 vocabulary test and the stage/step numbering fix — and the next prompt started something else, so both sat unfinished
 while the tree kept moving. The ledger makes that state visible, and `check` makes it expensive.
+
+## 19 — Triggers: every check has a moment (owner-set 2026-12-03)
+
+A check that exists without a trigger is a check that never runs. `tooling/triggers.mjs` is the only moment table, and
+`AGENTS.md` is the contract any agent reads at prompt start. There is no moment without a trigger, and no trigger that
+names anything except a real command.
+
+| Moment | Fires | Blocking checks, in order |
+|---|---|---|
+| `prompt` | the instant a prompt is accepted, before new work | ledger · open-work check · vocabulary · docs |
+| `last-edit` | after the final edit of a change-set | syntax · vocabulary · docs |
+| `seal` | before `chronos seal --yes` | syntax · vocabulary · docs · suite |
+| `commit` | before every commit | vocabulary · docs · open-work |
+| `push` | before every push | fresh gate (14 steps) |
+| `publish` | before an archive a device can install | fresh gate · rehearse |
+| `deploy` | before any on-chain action | fresh gate · contract probe · owner YES |
+| `merge` | on every merge | syntax · vocabulary · docs · suite |
+| `update` | on a device, after extraction | seal verify |
+
+**How "100% of the time" is made mechanical, not rhetorical.**
+
+1. **Two new blocking gate steps.** `vocabulary` and `openwork` are steps in `lib/releasegate.cjs`, so a release cannot
+   be packaged while a defined word has drifted or an interrupted item is unclosed. Neither step is ever cached: a stale
+   pass cannot ride between two gates.
+2. **The trigger script refuses to lie.** `run` exits 1 if `CHRONOS_VOCAB_STRICT` is not `on`, and stops at the first
+   failing check, naming it.
+3. **`AGENTS.md`** carries the six-step per-prompt sequence, so the contract is read before work rather than remembered.
+
+### 19.1 Parameters
+
+| Name | Default | Meaning |
+|---|---|---|
+| `CHRONOS_VOCAB_STRICT` | `on` | `off` is permitted only for diagnosis and is itself reported as a violation |
+| `OPENWORK_STALE_HOURS` | `24` | an open item with no progress note after this is stale |
+| `HONEYCOMB_MIN_FILES` | `6` | a change-set touching more files than this must be split |
+| `HONEYCOMB_MIN_PARTS` | `2` | two or more independent parts always means split |
+| `CHRONOS_GATE_CACHE` | `on` | `off` forces every gate step to re-run |
+
+### 19.2 Which test fires when
+
+| Test file | Its moment |
+|---|---|
+| `test/vocabulary.test.cjs` | every gate, every suite run, and the `prompt`/`last-edit`/`seal`/`commit`/`merge` triggers |
+| `test/pack-exclusions.test.cjs` | every suite run; it guards what may travel in an archive |
+| `test/docs.test.cjs`, `docs --check` | every gate and every trigger that can change a document |
+| `test/mutate.cjs` (planted bugs) | every gate: a survivor means a guard stopped guarding |
+| `tooling/openwork.mjs check` | every prompt, every commit, every gate |
+
+### 19.3 The honeycomb rule: when the work is too much
+
+`node tooling/triggers.mjs escalate --files <n> --parts <n>` decides, not judgement. Above `HONEYCOMB_MIN_FILES` or at
+`HONEYCOMB_MIN_PARTS` independent parts, the change-set is split: **one cell per independent part, no two cells on the
+same file**, each cell returns a report, and the main agent reconciles, gates and pushes. At most six cells at once.
+A single-file change is never split. Splitting is by dependency, never by topic: two parts that must touch the same file
+are one part.

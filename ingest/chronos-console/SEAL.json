@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-03T02:55:20.304Z",
+  "sealedAt": "2026-12-03T03:06:42.140Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "a6b3c154ea571eb360add8f85c89c520f9de3832fd02a347b11490a45c29d68e",
@@ -113,7 +113,7 @@
     "lib/rehearse.cjs": "6ac136e2c14a16ade20fb3009f894f5c56d66c3d728f20ae74d122ca0fdbb630",
     "lib/relay.cjs": "d8521d64f84bab81d61925f264c060e7e30daa1f89428e617f73c5aea886c5f6",
     "lib/releasebranch.cjs": "112ab713b8a746231c873e4a88c67e5000506733b7aec3775f717c15c76c54f7",
-    "lib/releasegate.cjs": "be1b31796f1b851ba8ae92be4147b0bf7ceb780b26cad7d75e8859f75241c055",
+    "lib/releasegate.cjs": "0c2d9e1dc4af62a201ce93eac02bb395cafc539c8c0a8e9072e75f438f72d87c",
     "lib/remedy.cjs": "6ee8c8ed7f1cdf74cc0e931c634e121c78445e0321634cbc2ad741185648e1a0",
     "lib/research.cjs": "d7276113850e9b505a00cff67bb0acbcddef6dea1ecbfc98180226fd257ee756",
     "lib/resolver.cjs": "14058c7d9dbde297fb0db2786190efae0767f4187114ee959a86ae1b217c75ea",
@@ -510,6 +510,7 @@
     "test/sync.test.cjs",
     "test/team.test.cjs",
     "test/tempo.test.cjs",
+    "test/triggers.test.cjs",
     "test/tune.test.cjs",
     "test/update_base.test.cjs",
     "test/update_reason.test.cjs",

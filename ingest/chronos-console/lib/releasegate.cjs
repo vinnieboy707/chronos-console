@@ -110,6 +110,27 @@ const STEPS = [
         : { ok: false, detail: r.detail, fix: 'SEAL.json must list POLICIES.md as shipped and its library set must be what vendor/deps.tgz ships; then chronos seal --yes' };
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   }],
+  // VOCABULARY.md is the spec. This step is deliberately never cached (no INPUTS entry): every gate run re-reads the
+  // code, so a word that regresses between two gates cannot ride a stale pass.
+  ['vocabulary', 'every defined word still means one thing', () => {
+    const r = run(process.execPath, ['--test', 'test/vocabulary.test.cjs']);
+    const out = (r.stdout || '') + (r.stderr || '');
+    return r.status === 0
+      ? { ok: true, detail: 'one meaning per word (VOCABULARY.md)' }
+      : { ok: false, detail: out.split('\n').filter((l) => /✖/.test(l)).slice(0, 3).join(' · ') || 'see test/vocabulary.test.cjs', fix: 'change the code to match VOCABULARY.md, or change the definition in the same commit as every call site' };
+  }],
+  // POLICIES.md §18. Also never cached: the ledger is state, not input.
+  ['openwork', 'no interrupted work was left behind', () => {
+    const repo = path.join(ROOT, '..', '..');
+    const ledger = path.join(repo, 'OPEN-WORK.json');
+    const tool = path.join(repo, 'tooling', 'openwork.mjs');
+    if (!fs.existsSync(ledger) || !fs.existsSync(tool)) return { ok: true, detail: 'not inside a repository checkout: ledger not applicable to an installed copy' };
+    const r = run(process.execPath, [tool, 'check']);
+    const out = ((r.stdout || '') + (r.stderr || '')).trim();
+    return r.status === 0
+      ? { ok: true, detail: out.split('\n').pop() }
+      : { ok: false, detail: out.split('\n').slice(0, 3).join(' · '), fix: 'node tooling/openwork.mjs list, then finish each item and close it with --proof' };
+  }],
   ['tests', 'the full suite passes', () => {
     // the suite's own output is kept when it fails: a bare "failed" here used to be undiagnosable after the fact
     const r = run(process.execPath, ['bin/chronos.cjs', 'test']);

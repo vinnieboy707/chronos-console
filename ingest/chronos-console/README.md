@@ -334,7 +334,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**560 tests in 98 files; 313 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**564 tests in 99 files; 313 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -433,6 +433,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/strict.test.cjs` | 12 | Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed. |
 | `test/pack-exclusions.test.cjs` | 3 | chronos build: what may not travel inside the release. A settings backup (.env.bak-<timestamp>) is written next to |
 | `test/vocabulary.test.cjs` | 6 | VOCABULARY.md is the spec and the code has to match it, not the other way round. Each test below pins one place where |
+| `test/triggers.test.cjs` | 4 | POLICIES.md §19: every check has a moment. These tests pin the two mechanical facts that make "100% of the time" |
 | `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |
 | `test/waits.test.cjs` | 1 | Guard: every wait in this suite must settle on its own terms. A promise that can only settle on a long production |
 | `test/logs.test.cjs` | 2 | Every log the console writes is read by lib/logs.cjs (and `chronos logs` exits 1 when one holds an error). Before |

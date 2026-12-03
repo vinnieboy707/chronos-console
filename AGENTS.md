@@ -1,0 +1,48 @@
+# AGENTS.md — the per-prompt contract
+
+Read this before doing anything else in this repository. It is the machine-level hook for POLICIES.md §18, §19 and
+VOCABULARY.md: an agent that skips it has skipped the product's own rules.
+
+## Every prompt, in this order, no exceptions
+
+1. **`node tooling/triggers.mjs run prompt`** — ledger, open-work violations, vocabulary, docs. If it fails, that is the
+   work: open items outrank new ones, and the new prompt is *input* to finishing them (POLICIES.md §18).
+2. **Read `OPEN-WORK.json`.** For each open item decide: does this prompt change it, narrow it, or complete it? Fold it
+   in. One new item per prompt at most.
+3. **Work.** Sealed code is read-only: `chronos unlock` before the first edit.
+4. **`node tooling/triggers.mjs run last-edit`** — syntax, vocabulary, docs.
+5. **`node tooling/triggers.mjs run seal`** → `chronos seal --yes` → `node tooling/triggers.mjs run commit` → commit →
+   `node tooling/triggers.mjs run push` → push.
+6. **Close the ledger item** with proof: `node tooling/openwork.mjs done <id> --proof "<command output>"`. End the reply
+   with what stays open.
+
+## Words are code
+
+`VOCABULARY.md` is normative. A second meaning for a defined word is a defect, not a style choice. The gate refuses to
+package code that violates it (`vocabulary` step), and `test/vocabulary.test.cjs` names each place the word is pinned.
+When a definition changes, every call site changes in the same commit — never the definition alone, never the code alone.
+
+Banned outright: bare `ready`, `safe mode`, `hop`, `checksum` as a synonym for seal, `profitable` as a synonym for
+approved, bare `net`, `stage N` without `of 7`, `Step N` without `of 8`.
+
+## When the work is too big: split it
+
+`node tooling/triggers.mjs escalate --files <n> --parts <n>` decides. Above `HONEYCOMB_MIN_FILES` (default 6) or with
+`HONEYCOMB_MIN_PARTS` (default 2) independent parts, split into one cell per part: **no two cells on the same file**,
+each cell returns a report, and the main agent merges, gates and pushes. Up to 6 cells at once. A single-file change is
+never split. This is the "honeycomb mind state": the work is divided by dependency, not by topic, and the parts run at
+the same time.
+
+## Triggers are the schedule
+
+`node tooling/triggers.mjs list` prints every moment and what must pass at it: `prompt`, `first-edit`, `last-edit`,
+`seal`, `commit`, `push`, `publish`, `deploy`, `merge`, `update`. There is no moment without a trigger and no trigger
+that does not name a real command.
+
+## What must never happen
+
+- A push that did not run `run push` (the fresh gate).
+- A publish or a chain action that did not run its trigger.
+- A commit that leaves an open ledger item unmentioned.
+- A definition changed on one side only.
+- Closing an item without `--proof`.

@@ -54,7 +54,12 @@
       "state": "open",
       "opened": "2026-12-03T02:30:00.000Z",
       "next": "rename legs[].ready to routeReady; audit the remaining 14 terms against call sites; add the banned-word list to the release gate",
-      "progress": []
+      "progress": [
+        {
+          "at": "2026-12-03T03:10:03.531Z",
+          "note": "banned-word list is now a blocking gate step; remaining: legs[].ready audit and deploy/publish labels"
+        }
+      ]
     }
   ]
 }
