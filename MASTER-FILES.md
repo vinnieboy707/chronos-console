@@ -18,6 +18,34 @@ the map, so a name collision is a decision here rather than an accident in a dir
 4. **Generated text is never hand-written.** Tables in `README.md`, `docs/TESTING.md`, `TOOLING.md` and `docs/COMMANDS.md`
    come from `chronos docs`; `chronos docs --check` fails on drift and the suite fails with it.
 
+## Definition of ready
+
+A file, a change-set or a release is **ready** only when all seven hold at once, each proven by a command rather than by
+someone's opinion. "Ready" is not "committed" and not "looks finished".
+
+| Property | Proven by | Not ready when |
+|---|---|---|
+| **Prepared** | `chronos docs` reports nothing to regenerate; the name exists once (rule 1) | a generated table was hand-edited, or a name has two owners |
+| **Tested** | `chronos test` — the full suite, counted from `test/manifest.cjs` | any failure, or a new test file that is not in the manifest |
+| **Verified** | `chronos verify` — every code file and library matches the seal | a file was edited after sealing |
+| **Proven** | `chronos release-check --fresh` — all 12 checks, nothing cached: version/changelog, default branch, syntax, docs, settings, contract hash, server vs deployed, real counterparts, planted-bug anchors, the archive installs, the suite, a stable tree | a check is skipped, cached, or its failure explained away |
+| **Audited** | `chronos verify-real` — the live counterparts (RPC, Aave, venues, KMS, portal, webhooks) | a real check fails and is not written down as an owner action |
+| **Recent** | the commit under test is the commit on `main`; zero commits reachable only from the branch | the tested tree and the pushed tree differ |
+| **Without regressing** | every SHA the remote ever held is still an ancestor of `main`; the working tree equals what was pushed | a force-push, a lost commit, an uncommitted fix, or a deleted file that something still reads |
+
+Measured at `4395a984` on 2026-12-03, after the merge into main:
+
+- `verify` → 187 code files + 7 libraries match the seal
+- `release-check --fresh` → **12/12**, including `contract v2 build 42fd1ca6e40d`, `archive 05b227cce213 installs`, `551 passed`, and `default branch upstream/main is at v2.9.79`
+- ancestry: `f992a329`, `a9968d80`, `243f76fb`, `c4522628`, `38163623` all still ancestors; 307 commits on main; 0 branch-only
+- working tree: 0 modified, 0 uncommitted, no merge in progress
+
+**Not ready, and why** — the 59 `chronos-console-2.9.*.tgz` at the repo root are build artifacts that carry the pre-fix
+credentials: untracked, unpushed, and not publishable; `verify-real` reports 17 pass · 3 fail · 7 not run, whose three
+failures are owner actions (portal grants, a paid Etherscan tier), not regressions; and the 2.9.79 that this tree now
+builds (`05b227cce213`) is clean but unpublished, because publishing before the credentials are rotated would ship the
+leak again.
+
 ## What was decided today
 
 | Collision | Resolution |
