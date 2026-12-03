@@ -12,10 +12,17 @@ const { spawnSync } = require('node:child_process');
 const REPO = path.join(__dirname, '..', '..', '..');
 const LEDGER = path.join(REPO, 'OPEN-WORK.json');
 const TOOL = path.join(REPO, 'tooling', 'openwork.mjs');
+// A checkout has the repository above the console; an installed copy has only the console folder. That difference
+// decides the verdict, not the absence itself: a missing ledger in a checkout is a deleted rule, not a platform fact.
+const IS_CHECKOUT = fs.existsSync(path.join(REPO, '.git')) || fs.existsSync(path.join(REPO, 'ingest', 'chronos-console', 'package.json'));
 
 test('no interrupted work is carried into this change-set', (t) => {
-  if (!fs.existsSync(LEDGER) || !fs.existsSync(TOOL)) {
-    return t.skip(`not a repository checkout: ${LEDGER} is absent, so an installed copy has no ledger — nothing here can be left open (run from the repository to check it)`);
+  const missing = [LEDGER, TOOL].filter((p) => !fs.existsSync(p));
+  if (missing.length) {
+    if (IS_CHECKOUT) {
+      assert.fail(`repository checkout at ${REPO} has no ${missing.map((p) => path.basename(p)).join(' or ')}: the ledger or its tool was deleted, and interrupted work cannot be recovered from a file that is not there (POLICIES.md §18). Restore it, then run chronos test again.`);
+    }
+    return t.skip(`installed copy: ${LEDGER} is absent because the repository is not above this folder — a device has no ledger to leave open`);
   }
   const r = spawnSync(process.execPath, [TOOL, 'check'], { cwd: REPO, encoding: 'utf8', timeout: 60000 });
   const out = ((r.stdout || '') + (r.stderr || '')).trim();

@@ -124,7 +124,16 @@ const STEPS = [
     const repo = path.join(ROOT, '..', '..');
     const ledger = path.join(repo, 'OPEN-WORK.json');
     const tool = path.join(repo, 'tooling', 'openwork.mjs');
-    if (!fs.existsSync(ledger) || !fs.existsSync(tool)) return { ok: true, detail: 'not inside a repository checkout: ledger not applicable to an installed copy' };
+    // Absence means two different things. Track whether a repository is actually above this folder: an installed copy
+    // legitimately has no ledger, while a checkout without one has deleted the record of unfinished work, which is the
+    // failure POLICIES.md §18 exists to prevent.
+    const checkout = fs.existsSync(path.join(repo, '.git')) || fs.existsSync(path.join(repo, 'ingest', 'chronos-console', 'package.json'));
+    const missing = [ledger, tool].filter((p) => !fs.existsSync(p));
+    if (missing.length) {
+      return checkout
+        ? { ok: false, detail: `repository checkout at ${repo} has no ${missing.map((p) => path.basename(p)).join(' or ')}`, fix: 'restore OPEN-WORK.json and tooling/openwork.mjs: a deleted ledger hides interrupted work instead of closing it' }
+        : { ok: true, detail: 'installed copy: the repository is not above this folder, so there is no ledger to be stale' };
+    }
     const r = run(process.execPath, [tool, 'check']);
     const out = ((r.stdout || '') + (r.stderr || '')).trim();
     return r.status === 0

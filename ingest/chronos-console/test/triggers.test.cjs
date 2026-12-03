@@ -21,7 +21,8 @@ test('the gate blocks packaging when interrupted work is unclosed', () => {
   const src = read('lib/releasegate.cjs');
   assert.ok(/\['openwork',/.test(src), 'the gate has an open-work step');
   assert.ok(!/^\s*openwork:/m.test(src), 'the open-work step must never be cached');
-  assert.ok(/ledger not applicable to an installed copy/.test(src), 'an installed copy says why it does not apply');
+  assert.ok(/installed copy: the repository is not above this folder/.test(src), 'an installed copy says why it does not apply');
+  assert.ok(/repository checkout at \$\{repo\} has no/.test(src), 'a checkout with no ledger fails instead of excusing itself');
 });
 
 test('every trigger names a moment and a real command', () => {

@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-03T18:07:52.968Z",
+  "sealedAt": "2026-12-03T23:30:06.663Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "a6b3c154ea571eb360add8f85c89c520f9de3832fd02a347b11490a45c29d68e",
@@ -113,7 +113,7 @@
     "lib/rehearse.cjs": "6ac136e2c14a16ade20fb3009f894f5c56d66c3d728f20ae74d122ca0fdbb630",
     "lib/relay.cjs": "d8521d64f84bab81d61925f264c060e7e30daa1f89428e617f73c5aea886c5f6",
     "lib/releasebranch.cjs": "112ab713b8a746231c873e4a88c67e5000506733b7aec3775f717c15c76c54f7",
-    "lib/releasegate.cjs": "0c2d9e1dc4af62a201ce93eac02bb395cafc539c8c0a8e9072e75f438f72d87c",
+    "lib/releasegate.cjs": "bda57a0ef0f9e38ab0ec22815f2ed374910228bc777a1af92b8799c03d74ec7e",
     "lib/remedy.cjs": "6ee8c8ed7f1cdf74cc0e931c634e121c78445e0321634cbc2ad741185648e1a0",
     "lib/research.cjs": "d7276113850e9b505a00cff67bb0acbcddef6dea1ecbfc98180226fd257ee756",
     "lib/resolver.cjs": "14058c7d9dbde297fb0db2786190efae0767f4187114ee959a86ae1b217c75ea",

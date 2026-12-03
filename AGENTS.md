@@ -36,7 +36,9 @@ the same time.
 ## Triggers are the schedule
 
 The ledger check also runs inside `chronos test` (`test/openwork.test.cjs`), so skipping the trigger script does not skip
-the rule: an installed copy reports that it has no ledger, with the path it looked for.
+the rule. In a checkout, a missing `OPEN-WORK.json` or `tooling/openwork.mjs` is a **failure**, not a skip — deleting the
+ledger does not delete the unfinished work. Only an installed copy (no repository above the console folder) skips, naming
+the path it looked for.
 
 `node tooling/triggers.mjs list` prints every moment and what must pass at it: `prompt`, `first-edit`, `last-edit`,
 `seal`, `commit`, `push`, `publish`, `deploy`, `merge`, `update`. There is no moment without a trigger and no trigger
