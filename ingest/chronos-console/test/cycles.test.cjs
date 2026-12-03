@@ -400,7 +400,7 @@ test('a cycle the contract cannot trade is never ranked: excluded with its reaso
   const res = await runScan(CFG, w);
   const ranked = res.indicators.bestEdges, out = res.indicators.excludedEdges;
   assert.ok(ranked.length >= 1, 'something rankable remains');
-  assert.ok(ranked.every((e) => e.executable.every(Boolean) && e.priced.every(Boolean) && !e.excluded), 'ranked edges are fully executable and vouched');
+  assert.ok(ranked.every((e) => e.sendable.every(Boolean) && e.priced.every(Boolean) && !e.excluded), 'ranked edges are fully executable and vouched');
   assert.ok(ranked.some((e) => e.venues.includes('u2')), 'the real u/u2 cycle is ranked');
   assert.ok(out.some((e) => e.venues.includes('a') && /venue not executable: uni/.test(e.excluded)), 'the triangle through the dead adapter is excluded with its reason');
   assert.deepStrictEqual(ranked[0].pathAddr[0], ranked[0].pathAddr[ranked[0].pathAddr.length - 1], 'ranked paths carry addresses, and close the loop');

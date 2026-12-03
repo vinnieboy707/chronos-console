@@ -98,7 +98,7 @@ const FAILURE = [
   ['F30', 'portal sync failures in a row', (x) => n(x.sync && x.sync.failures), (v) => v >= 3],
   ['F33', 'rows the portal rejected', (x) => n(x.sync && x.sync.rejected), (v) => v > 0],
   ['F36', 'policies failing', (x) => len(x.policyFails), (v) => v > 0],
-  ['F37', 'safe mode on (1/0)', (x) => (x.safe === undefined ? null : x.safe ? 1 : 0), (v) => v === 1],
+  ['F37', 'SHADOW hold (1/0)', (x) => (x.safe === undefined ? null : x.safe ? 1 : 0), (v) => v === 1],
   ['F38', 'kill switch on (1/0)', (x) => (x.killed === undefined ? null : x.killed ? 1 : 0), (v) => v === 1],
   ['F39', 'engine state tampered (1/0)', (x) => (x.stateTampered === undefined ? null : x.stateTampered ? 1 : 0), (v) => v === 1],
   ['F41', 'not LIVE (1/0)', (x) => (x.mode ? (x.mode === 'LIVE' ? 0 : 1) : null), (v) => v === 1],

@@ -53,7 +53,7 @@ class Commentary {
     } else {
       if (cur.mode !== p.mode && cur.mode) this.say(cur.mode === 'LIVE' ? 'Switched to live mode. Trades that pass every check will now be sent.' : `Switched to ${String(cur.mode).toLowerCase()} mode. Nothing is sent.`, 'notice');
       if (cur.paused !== p.paused) this.say(cur.paused ? 'Scanning is paused.' : 'Scanning resumed.', 'notice');
-      if (cur.safe !== p.safe) this.say(cur.safe ? 'The engine went into safe mode after repeated problems. It keeps scanning but sends nothing.' : 'Safe mode is over.', 'alert');
+      if (cur.safe !== p.safe) this.say(cur.safe ? 'The engine is holding SHADOW after repeated problems. It keeps scanning and sends nothing.' : 'The SHADOW hold is over.', 'alert');
       if (cur.error && cur.error !== p.error) this.say(`A problem: ${clip(cur.error)}. The engine keeps going and retries.`, 'alert');
       if (!cur.error && p.error) this.say('That problem cleared.', 'info');
       if (cur.execReady !== p.execReady && cur.execReady !== null) this.say(cur.execReady ? 'Your executor is ready: it is an operator on your contract, has gas, and its key can sign.' : `Your executor is not ready: ${clip(cur.execWhy || 'no reason given')}.`, 'notice');

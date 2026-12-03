@@ -42,7 +42,7 @@ const ROW = {
   'no-wallets': 'Profit wallets not set',
   'nothing-approved': 'No routes approved for hours',
   'broken-pools': 'Broken pools are taking the quotes',
-  'crash-loop': 'Engine keeps crashing (safe mode)',
+  'crash-loop': 'Engine keeps crashing (SHADOW, held)',
 };
 
 /**

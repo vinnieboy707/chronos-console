@@ -16,7 +16,7 @@ const LABEL = { 'plan-pace': 'plan pace', 'rate-limit': 'rate limit', 'scan-erro
 const RATE = /\b(429|too many requests|rate.?limit|plan limit|exceeded maximum retry|quota|capacity|cooling down)\b/i;
 const PACE = /\bplan pac(e|ing)\b|\bat its plan pace\b/i;
 const ERROR = /^scan error\b|^auto-fix: backing off\b|\bfailed:/i;
-const RESTART = /^(?:running: \d+ pools|start-up:|init error|SAFE MODE|BLOCKED |stopped \(forced|agent restart|settings changed on another device: restarting|watchdog: the last run stalled|Updating Chronos)/;
+const RESTART = /^(?:running: \d+ pools|start-up:|init error|SHADOW HELD|BLOCKED |stopped \(forced|agent restart|settings changed on another device: restarting|watchdog: the last run stalled|Updating Chronos)/;
 
 /** every timestamped line → [{ at, msg, scan }]; a line without a timestamp is not attributable to a moment */
 function entries(text) {

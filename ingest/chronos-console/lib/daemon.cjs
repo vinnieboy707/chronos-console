@@ -214,13 +214,13 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   S.cfg = loadConfig(envFile);
   // daemon RPC posts honor the shared API pacer (Alchemy 250 ms gap), like scan.cjs: pool connect() forwards cfg.pacer via chain.cjs meter()
   try { S.cfg.pacer = new (require('./apipace.cjs').ApiPacer)({ get: envGet }); } catch (_) { S.cfg.pacer = null; }
-  // crash-loop breaker: several unclean starts in a row → safe mode (shadow only, fewer moving parts) until stable
+  // crash-loop breaker: several unclean starts in a row → SHADOW held (sends off, fewer moving parts) until stable
   const crash = RM.onStart(DATA);
   if (crash.safeMode) {
     S.safe = { since: Date.now(), until: crash.until, crashes: crash.crashes, cause: crash.cause ? crash.cause.msg : null };
     S.cfg = RM.safeConfig(S.cfg);
-    log(`SAFE MODE: ${crash.crashes} crashes in 10 min${crash.cause ? ' · last: ' + crash.cause.msg : ''} · shadow only until ${new Date(crash.until).toISOString()}`);
-    await notifier.send({ id: 'safe-mode', title: 'Chronos is in safe mode', text: `It crashed ${crash.crashes} times in 10 minutes${crash.cause ? ': ' + crash.cause.msg.slice(0, 120) : ''}. It keeps scanning in shadow (sends nothing). Run: chronos assist`, level: 'error', minIntervalMs: 0 });
+    log(`SHADOW HELD: ${crash.crashes} crashes in 10 min${crash.cause ? ' · last: ' + crash.cause.msg : ''} · sends off until ${new Date(crash.until).toISOString()}`);
+    await notifier.send({ id: 'safe-mode', title: 'Chronos is holding SHADOW', text: `It crashed ${crash.crashes} times in 10 minutes${crash.cause ? ': ' + crash.cause.msg.slice(0, 120) : ''}. It keeps scanning in SHADOW (sends nothing). Run: chronos assist`, level: 'error', minIntervalMs: 0 });
   }
   if (S.cfg.problems.length) {
     S.phase = 'blocked'; S.blocked = `${S.cfg.problems.length} setting(s) missing or invalid: run chronos setup`;

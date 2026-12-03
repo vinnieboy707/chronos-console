@@ -688,7 +688,7 @@ try {
     case 'doctor': return doctor();
     case 'daemon': {
       // an uncaught error is recorded (cause, time) before the service manager restarts the engine, so the crash-loop
-      // breaker and chronos assist can say why; repeated crashes put the engine in safe mode (lib/remedy.cjs)
+      // breaker and chronos assist can say why; repeated crashes put the engine in SHADOW with a held reason (lib/remedy.cjs)
       const D = require('../lib/daemon.cjs'); const RM = require('../lib/remedy.cjs');
       const fatal = (e) => { try { RM.onCrash(D.DATA, e); console.error('FATAL ' + require('../lib/safety.cjs').redact(String((e && e.message) || e))); } finally { process.exit(1); } };
       // leftovers of a connection already closed or replaced (a websocket feed reconnecting) are logged, never fatal

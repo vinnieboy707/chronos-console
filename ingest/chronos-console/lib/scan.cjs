@@ -207,7 +207,7 @@ async function runScan(cfg, deps) {
         borrowSymbol: syms[0], otherSymbol: syms.slice(1, -1).join('→'),
         buyOn: r.markets[0].id, sellOn: r.markets[r.n - 1].id,
         legsCount: r.n, path: syms, pathAddr: r.path,
-        legs: r.edges.map((e, i) => ({ market: e.m.id, venue: e.m.venueId, kind: e.m.kind, from: syms[i], to: syms[i + 1], fee: e.m.fee || 0, probeCostBps: Number.isFinite(probeCost[i]) ? Math.round(probeCost[i] * 100) / 100 : null, impactBps: impacts[i], executable: !!rms[i].executable, ready: rms[i].ready, pending: rms[i].pending })),
+        legs: r.edges.map((e, i) => ({ market: e.m.id, venue: e.m.venueId, kind: e.m.kind, from: syms[i], to: syms[i + 1], fee: e.m.fee || 0, probeCostBps: Number.isFinite(probeCost[i]) ? Math.round(probeCost[i] * 100) / 100 : null, impactBps: impacts[i], sendable: !!rms[i].executable, ready: rms[i].ready, pending: rms[i].pending })),
         costs,
         breakEvenBps: costs.totalBps, shortBps: costs.shortBps, mustFall: costs.mustFall,
         spotEdgeBps: Number.isFinite(r.c.spot) ? Math.round((r.c.spot / thr(r.borrow) - 1) * 1e5) / 10 : null,
@@ -234,7 +234,7 @@ async function runScan(cfg, deps) {
     const addrs = [c.start, ...c.edges.map((e) => e.tout)];
     const row = {
       path: addrs.map(sym), pathAddr: addrs, venues: c.edges.map((e) => e.m.id),
-      executable: c.edges.map((e) => readyNow(e.m)), priced: c.edges.map((e) => !unref.has(e.m.id)),
+      sendable: c.edges.map((e) => readyNow(e.m)), priced: c.edges.map((e) => !unref.has(e.m.id)),
       edgeBps: Number.isFinite(c.spot) ? Math.round((c.spot / thr(c.start) - 1) * 1e5) / 10 : null,
     };
     if (excluded) row.excluded = excluded;

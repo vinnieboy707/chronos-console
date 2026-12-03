@@ -9,7 +9,7 @@ const path = require('path');
 const { redact } = require('./safety.cjs');
 
 const MIN = 60000;
-// crash loop: this many unclean starts within the window → safe mode, held until it has run cleanly this long
+// crash loop: this many unclean starts within the window → SHADOW held until it has run cleanly this long
 const CRASH = { starts: 4, windowMs: 10 * MIN, holdMs: 30 * MIN };
 // scan failures in a row: re-initialise at REINIT, back off from BACKOFF, alert you at ALERT
 const SCAN = { REINIT: 3, BACKOFF: 6, ALERT: 10, MAX_INTERVAL_S: 300 };
@@ -22,7 +22,7 @@ const REMEDIES = {
   'device-pending': { auto: 'keeps checking and starts reporting the moment you approve', you: 'portal → Devices → approve' },
   'integrity': { auto: 'refuses to run or send with changed code', you: 'chronos update (reinstalls the verified release) or re-seal a deliberate change' },
   'foreign-files': { auto: 'reports them; never runs them', you: 'move them out of the Chronos folder' },
-  'engine-down': { auto: 'the service manager restarts it; a crash loop switches it to safe mode instead of spinning', you: 'chronos service install (first time) or chronos service start' },
+  'engine-down': { auto: 'the service manager restarts it; a crash loop holds SHADOW instead of spinning', you: 'chronos service install (first time) or chronos service start' },
   'scans-stale': { auto: 'the watchdog restarts a stalled engine (at most 3 times an hour), then stops and alerts you', you: 'chronos service status, then chronos service restart' },
   'scan-error': { auto: 're-initialises after 3 failures in a row, backs off after 6, alerts you after 10', you: 'read the message; chronos doctor' },
   'no-wss': { auto: 're-checks on a timer instead of every block', you: 'chronos set ARBITRUM_WSS_URL' },
@@ -31,7 +31,7 @@ const REMEDIES = {
   'no-wallets': { auto: 'payout refuses to run without them', you: 'chronos set TAX_RESERVE_VAULT and PAYOUT_WALLET_ADDRESS' },
   'broken-pools': { auto: 'from 2.9.6 a pool priced more than 20% from the Aave oracle (or its other pools) is left out of routing', you: 'chronos update on every device; nothing else to do' },
   'nothing-approved': { auto: 'keeps scanning every block; shows what each filter blocked', you: 'change a limit only deliberately; chronos research shows what wins on-chain' },
-  'crash-loop': { auto: 'safe mode: shadow only, websocket feed and fast lane off, no token discovery, 4× slower scans, until 30 min without a crash', you: 'chronos assist shows the crash cause; fix it, then chronos service restart' },
+  'crash-loop': { auto: 'SHADOW held: sends off, websocket feed and fast lane off, no token discovery, 4× slower scans, until 30 min without a crash', you: 'chronos assist shows the crash cause; fix it, then chronos service restart' },
 };
 
 const startsFile = (dir) => path.join(dir, 'live', 'starts.json');

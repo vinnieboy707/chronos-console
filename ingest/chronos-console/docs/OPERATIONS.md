@@ -241,7 +241,7 @@ too: `chronos assist "why no trades?"`.
 | Foreign files reported by `chronos doctor` | files from another project in the Chronos folder | move them out (do not delete without checking what they are) |
 | No routes approved for hours | real market: gaps closed or below your floor | read "blocked by" and `chronos research`; lower a limit only deliberately |
 | Broken pools are taking the quotes | the best route loses ~100% of its size: a drained pool with a fake price, not the market | `chronos update` (2.9.6 leaves pools more than 20% from the oracle out of routing) |
-| Engine keeps crashing (safe mode) | an error stops the engine again and again | `chronos assist` shows the recorded cause; fix it, then `chronos service restart` |
+| Engine keeps crashing (SHADOW, held) | an error stops the engine again and again | `chronos assist` shows the recorded cause; fix it, then `chronos service restart` |
 | Node unreachable or timing out | the provider is down, slow, or the network dropped | automatic: reference check, re-initialise, switch node, back off; you: check your provider, add `ARB_RPC_URL_2` |
 | Node rate-limited (HTTP 429) | too many requests for your provider plan | automatic: lower load, back off, pause fast lane, switch node; you: raise the plan or add a node |
 | Node behind the chain | your node's block is well behind Arbitrum's public endpoint | automatic: switch node, re-initialise; you: change provider |

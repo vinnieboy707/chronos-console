@@ -110,10 +110,12 @@ async function drive(st, x, R, { notify, delegate = async () => null, localHour,
       st.done[m.id] = { at: x.now, evidence: m.evidence, tookMs: x.now - startedAt }; delete st.nudged[m.id];
       const next = list.find((n) => !n.done);
       const total = list.filter((n) => n.done).length;
-      say(m.id === 'cash' ? 'money' : 'milestone', `✓ Step ${m.step} verified: ${m.title}`, `${m.evidence}. Version ${m.version} milestone, ${total} of ${list.length} verified. Took ${ago(x.now - startedAt)}.${next ? ` Next, step ${next.step}: ${next.title} (${next.owner === 'you' ? 'yours: ' + next.todo : 'Chronos is on it'}); its clock starts now.` : ' Every milestone is met.'} ${profit(R)}.`);
+      // VOCABULARY.md §20: a step is one of eight, and the alert carries its own ladder, so it can never be read as a
+      // profit stage (which is one of seven).
+      say(m.id === 'cash' ? 'money' : 'milestone', `✓ Step ${m.step} of ${list.length} verified: ${m.title}`, `${m.evidence}. Version ${m.version} milestone, ${total} of ${list.length} verified. Took ${ago(x.now - startedAt)}.${next ? ` Next, step ${next.step} of ${list.length}: ${next.title} (${next.owner === 'you' ? 'yours: ' + next.todo : 'Chronos is on it'}); its clock starts now.` : ' Every milestone is met.'} ${profit(R)}.`);
     } else if (!m.done && was) {
       delete st.done[m.id];
-      say('critical', `✗ Step ${m.step} no longer holds: ${m.title}`, `It was verified ${ago(x.now - was.at)} ago (${was.evidence}). Now: ${m.todo}`);
+      say('critical', `✗ Step ${m.step} of ${list.length} no longer holds: ${m.title}`, `It was verified ${ago(x.now - was.at)} ago (${was.evidence}). Now: ${m.todo}`);
     }
   }
   const current = list.find((m) => !m.done) || null;
@@ -124,7 +126,7 @@ async function drive(st, x, R, { notify, delegate = async () => null, localHour,
     const dueNudge = x.now - n.last >= nudgeHours * HOUR && !quiet(quietHours, localHour);
     if (current.owner === 'you' && dueNudge) {
       n.last = x.now; n.n += 1; st.nudged[current.id] = n;
-      say(n.n >= 3 ? 'critical' : 'milestone', `Step ${current.step} needs you: ${current.title}`, `${n.n > 1 ? `Waiting ${ago(x.now - st.current.at)} (reminder ${n.n}). ` : ''}${current.todo}. Everything after it waits on this; Chronos verifies it the moment it is done. ${profit(R)}.`);
+      say(n.n >= 3 ? 'critical' : 'milestone', `Step ${current.step} of ${list.length} needs you: ${current.title}`, `${n.n > 1 ? `Waiting ${ago(x.now - st.current.at)} (reminder ${n.n}). ` : ''}${current.todo}. Everything after it waits on this; Chronos verifies it the moment it is done. ${profit(R)}.`);
     } else if (current.owner === 'chronos') {
       st.nudged[current.id] = { ...n, first: n.first };
       if (current.id === 'real-checks') await delegate('verify-real');

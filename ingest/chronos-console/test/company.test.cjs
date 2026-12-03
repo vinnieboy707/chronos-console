@@ -57,7 +57,7 @@ test('a change that hurts is reverted; risk vetoes changes while it is red', asy
 test('immediate alerts: money made, money lost, the database down, and the road to cash; first profit ends full control', async () => {
   const r = rig();
   await r.c.tick(base());
-  const road = (a) => /^(✓ Step \d|✗ Step \d|Step \d needs you)/.test(a.title);
+  const road = (a) => /^(✓ Step \d|✗ Step \d|Step \d(?: of \d+)? needs you)/.test(a.title);
   assert.deepStrictEqual(r.alerts.filter((a) => a.level !== 'report' && !road(a)), [], 'a normal day: the daily report and road-to-cash notices only');
   const won = { executions: [{ txHash: '0x' + 'a'.repeat(64), netUsd: 0.42 }], totalNetUsd: 0.42, totalGasUsd: 0.01 };
   await r.c.tick(base({ realized: won }));

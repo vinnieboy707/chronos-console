@@ -75,7 +75,7 @@ function brief(x = {}) {
     : { state: 'warn', line: execN ? `${usd(net)} net from ${execN} verified execution(s): no profit yet` : 'no verified profit yet (no receipt from your contract)', evidence: 'chronos measure' };
 
   if (!e.alive) R.risk = { state: 'unknown', line: 'engine stopped: nothing is being sent', evidence: null };
-  else if (e.safe) R.risk = { state: 'bad', line: 'SAFE MODE after repeated crashes · shadow only', evidence: 'chronos assist' };
+  else if (e.safe) R.risk = { state: 'bad', line: 'SHADOW held after repeated crashes · sends off', evidence: 'chronos assist' };
   else if (e.mode === 'LIVE' && !ex.ready) R.risk = { state: 'bad', line: `LIVE but the executor is not ready: ${ex.why || 'unknown reason'}`, evidence: 'nothing can be sent until this is fixed' };
   else if (!ex.ready) R.risk = { state: 'warn', line: `SHADOW · executor not ready: ${ex.why || 'not configured'}`, evidence: ex.address ? `executor ${short(ex.address)}` : null };
   else R.risk = { state: 'ok', line: `${e.mode || 'SHADOW'} · executor ready${Number.isFinite(Number(ex.gasEth)) ? ` · ${Number(ex.gasEth).toFixed(4)} ETH gas` : ''}`, evidence: ex.address ? `executor ${short(ex.address)}` : null };

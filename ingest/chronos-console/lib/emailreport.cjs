@@ -54,7 +54,7 @@ function build(r) {
   const header = `<tr><td style="background:${C.brand};padding:24px;border-radius:12px 12px 0 0">
 <div style="font-size:12px;color:#93c5fd;letter-spacing:.1em;text-transform:uppercase;font-weight:700">APEX Sovereign · Chronos</div>
 <div style="font-size:22px;color:#ffffff;font-weight:700;margin-top:6px">Daily report · ${esc(r.day)}</div>
-<div style="margin-top:10px">${pill(mode === 'LIVE' ? 'LIVE: trading' : `${mode}: rehearsing, nothing sent`, tone)} ${K.safeMode ? pill('SAFE MODE', 'bad') : ''} <span style="font-size:12px;color:#cbd5e1;margin-left:6px">v${esc(r.version || '')}</span></div></td></tr>`;
+<div style="margin-top:10px">${pill(mode === 'LIVE' ? 'LIVE: trading' : `${mode}: rehearsing, nothing sent`, tone)} ${K.safeMode ? pill('SHADOW HELD', 'bad') : ''} <span style="font-size:12px;color:#cbd5e1;margin-left:6px">v${esc(r.version || '')}</span></div></td></tr>`;
 
   const kpis = section('Money (verified from receipts)', `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>
 ${kpi('Last 24 h', usd(F.netUsdLast24h), `${F.tradesLast24h || 0} trade(s)`)}${kpi('All time', usd(F.realizedNetUsdAllTime), `gas ${usd(F.realizedGasUsdAllTime)}`)}${kpi('Tax reserve', usd(F.taxReserveUsd), '30% of profit')}${kpi('Executor gas', F.executorGasEth == null ? '—' : `${Number(F.executorGasEth).toFixed(4)} ETH`, F.executorReady ? 'ready' : 'not ready')}

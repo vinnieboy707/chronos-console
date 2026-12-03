@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "vocabulary-test-and-stage-step-fix",
+      "title": "Build the vocabulary test and fix the step/stage numbering that contradicts itself in UI and alerts",
+      "state": "done",
+      "opened": "2026-12-03T02:40:39.000Z",
+      "next": "run the suite, seal, gate, push; then close with the gate output as proof",
+      "progress": [
+        {
+          "at": "2026-12-03T02:52:00.000Z",
+          "note": "individual run started, then interrupted; resumed from the definitions rather than restarted"
+        }
+      ],
+      "closed": "2026-12-03T02:57:43.894Z",
+      "proof": "suite 560 tests · 557 pass · 0 fail · 3 skipped; verify 187+7 at seal 2026-12-03T02:55:20Z; release-check --fresh 12/12 at 66e5285"
+    },
+    {
+      "id": "credential-rotation",
+      "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
+      "state": "open",
+      "opened": "2026-12-03T02:00:00.000Z",
+      "next": "owner rotates all three once trading is profitable; until then every archive published before the KEEP_OUT fix carries the old values",
+      "progress": []
+    },
+    {
+      "id": "drive-credential-files",
+      "title": "A Drive folder named 'repo' holds .env and .env.production from 2026-10-21",
+      "state": "open",
+      "opened": "2026-12-03T02:28:00.000Z",
+      "next": "owner deletes both files from Drive (agent must not touch the owner's files unasked); then confirm the folder holds no other credential file",
+      "progress": []
+    },
+    {
+      "id": "gdrive-hearse-clot-scope",
+      "title": "One Google account answers 403 insufficient scopes, so half the Drive scan is blocked",
+      "state": "open",
+      "opened": "2026-12-03T02:28:00.000Z",
+      "next": "re-consent googledrive_hearse-clot with Drive read scope, then re-run the scan for that account",
+      "progress": []
+    },
+    {
+      "id": "dependabot-dev-toolchain",
+      "title": "36 dev-only advisories: ganache 7.9.2 is end-of-life and solc is pinned to the deployed bytecode",
+      "state": "open",
+      "opened": "2026-12-03T02:30:00.000Z",
+      "next": "replace the local test EVM (ganache) with anvil/hardhat, then re-verify the contract bytecode against the deployed one before any version bump",
+      "progress": []
+    },
+    {
+      "id": "vocabulary-remaining-drift",
+      "title": "Vocabulary drift the definitions name but the code still carries",
+      "state": "open",
+      "opened": "2026-12-03T02:30:00.000Z",
+      "next": "rename legs[].ready to routeReady; audit the remaining 14 terms against call sites; add the banned-word list to the release gate",
+      "progress": []
+    }
+  ]
+}

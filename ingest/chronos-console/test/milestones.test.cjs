@@ -33,8 +33,8 @@ test('the VP notifies each verified step once, with evidence and the next step',
   const st = {}; const got = [];
   const notify = (level, title, text) => got.push({ level, title, text });
   await M.drive(st, base(), R0(), { notify, localHour: 12 });
-  assert.match(got[0].title, /^✓ Step 1 verified: The engine runs/); assert.match(got[0].text, /Next, step 2: Contract v2 deployed and yours \(yours: In Termux: chronos mainnet/);
-  assert.match(got[1].title, /^Step 2 needs you: Contract v2/); assert.match(got[1].text, /chronos mainnet {2}→ type YES/);
+  assert.match(got[0].title, /^✓ Step 1 of 8 verified: The engine runs/); assert.match(got[0].text, /Next, step 2 of 8: Contract v2 deployed and yours \(yours: In Termux: chronos mainnet/);
+  assert.match(got[1].title, /^Step 2 of 8 needs you: Contract v2/); assert.match(got[1].text, /chronos mainnet {2}→ type YES/);
   got.length = 0; await M.drive(st, base(), R0(), { notify, localHour: 12 });
   assert.strictEqual(got.length, 0, 'nothing repeats inside the reminder interval');
 });
@@ -51,7 +51,7 @@ test('your step is repeated every few hours, outside quiet hours, saying how lon
   got.length = 0;
   const done = base({ now: 1e12 + 11 * HOUR, lastScanAt: 1e12 + 11 * HOUR, env: { CHRONOS_FLASH_ARB_ADDRESS: A }, contractInfo: { kind: 2, vault: 'v', factoriesAllowed: 6 } });
   await M.drive(st, done, R0(), { notify, localHour: 9 });
-  assert.match(got[0].title, /^✓ Step 2 verified: Contract v2/); assert.match(got[0].text, /read on chain: 0x1{40} is ChronosFlashArbV2/);
+  assert.match(got[0].title, /^✓ Step 2 of 8 verified: Contract v2/); assert.match(got[0].text, /read on chain: 0x1{40} is ChronosFlashArbV2/);
   assert.ok(!st.nudged['contract-v2'], 'reminders stop once verified');
 });
 
@@ -60,7 +60,7 @@ test('a verified step that stops holding is reported at once and worked on again
   await M.drive(st, base(), R0(), { notify, localHour: 12 });
   got.length = 0;
   await M.drive(st, base({ lastScanAt: 1e12 - 20 * 60000 }), R0(), { notify, localHour: 12 });
-  assert.strictEqual(got[0].level, 'critical'); assert.match(got[0].title, /^✗ Step 1 no longer holds/);
+  assert.strictEqual(got[0].level, 'critical');   assert.match(got[0].title, /^✗ Step 1 of 8 no longer holds/);
 });
 
 test('Chronos pushes its own steps (real checks failing → verify-real is rerun) and money is a money alert', async () => {
@@ -90,7 +90,7 @@ test('each verified step says how long it took, the next step\'s clock starts, a
   const o = await M.drive(st, later, R, { notify, localHour: 12 });
   const v = got.find((g) => /^✓ Step 2/.test(g.title));
   assert.match(v.text, /3 of 8 verified\. Took 5 h\./); // step 8, profit from receipts, also holds in this rig
-  assert.match(v.text, /Next, step 3: Every real check passes against Arbitrum One \(Chronos is on it\); its clock starts now\./);
+  assert.match(v.text, /Next, step 3 of 8: Every real check passes against Arbitrum One \(Chronos is on it\); its clock starts now\./);
   assert.match(v.text, /Profit verified from receipts: \$1\.50 all time · \$0\.50 in 24 h \(2 trades\) · \$0\.45 for your tax reserve\./);
   assert.strictEqual(o.list[1].tookMs, 5 * HOUR); assert.strictEqual(o.list[2].runningMs, 0);
   const o2 = await M.drive(st, base({ ...later, now: later.now + 2 * HOUR, lastScanAt: later.now + 2 * HOUR, env: { CHRONOS_FLASH_ARB_ADDRESS: A }, contractInfo: { kind: 2, factoriesAllowed: 6 } }), R, { notify, localHour: 12 });

@@ -52,9 +52,10 @@ const shortVenue = (id) => String(id).split(':').slice(0, 2).join(':');
 const routeName = (c) => (c.legsCount > 2 && c.path && c.legs
   ? `${c.path.join(' → ')}  ${c.legs.map((l) => shortVenue(l.market)).join(' › ')}`
   : `${c.borrowSymbol} → ${c.otherSymbol}  ${shortVenue(c.buyOn)} › ${shortVenue(c.sellOn)}`);
-// Only opportunities that passed every guardrail (net-positive after flash fee and gas, flash-loanable asset,
-// venues your contract can execute) are listed anywhere; the rest are counted, never shown as opportunities.
-const profitable = (r) => (r && r.candidates ? r.candidates.filter((c) => c.approved) : []);
+// Only approved candidates — every guardrail passed (net-positive after flash premium and gas, flash-loanable asset,
+// both venues executable) — are listed anywhere; the rest are counted, never shown. VOCABULARY.md §4/§10: an approved
+// candidate is an opportunity, and "approved" is not a synonym for profitable, so the old `profitable(...)` alias is gone.
+const approvedOnes = (r) => (r && r.candidates ? r.candidates.filter((c) => c.approved) : []);
 function shortReason(c) {
   if (c.shadow) return c.shadow.win ? W.tag('SHADOW ✓', T.green) : paint(c.shadow.stage === 'preflight' ? 'needs setup' : 'sim failed', { fg: T.amber });
   if (c.approved) return W.tag('APPROVED', T.green);
@@ -144,7 +145,7 @@ function cards(S, w) {
   const r = S.res; const H = S.history;
   const cfg = S.cfg || {};
   const gas = r ? r.gasGwei : null;
-  const pr = profitable(r);
+  const pr = approvedOnes(r);
   const best = pr.length ? pr[0].netUsd : null;
   const sum = S.session.summary(S.thresholds);
   const waiting = paint('waiting for first scan', { fg: T.faint });
@@ -155,7 +156,7 @@ function cards(S, w) {
       W.sparkline(H.map((x) => x.gas), iw, T.blue),
     ], cw),
     W.box('BEST OPPORTUNITY', [
-      best === null ? (r ? label('none profitable now') : waiting) : W.money(best) + label(' net'),
+      best === null ? (r ? label('none approved now') : waiting) : W.money(best) + label(' net'),
       pr.length ? A.truncate(paint(routeName(pr[0]), { fg: T.text }), iw) : label(r ? `${r.candidates.length} routes checked` : ''),
       W.sparkline(H.map((x) => x.best), iw, T.green),
     ], cw),
@@ -181,12 +182,12 @@ function routesCompact(S, w, maxRows) {
     : [{ label: 'ROUTE' }, { label: 'NET', w: 9, align: 'right' }, { label: 'STATUS', w: 11 }];
   let lines;
   if (!r) lines = [label('Waiting for the first scan. Quotes come straight from the chain; nothing is estimated.')];
-  else if (!profitable(r).length) lines = A.wrap(`No profitable, flash-loanable opportunity at block ${r.blockNumber}. ${r.candidates.length} route(s) checked; unprofitable ones are not shown. The money panel above says what the closest one is missing.`, w - 4).map((x) => label(x));
+  else if (!approvedOnes(r).length) lines = A.wrap(`No approved, flash-loanable opportunity at block ${r.blockNumber}. ${r.candidates.length} route(s) checked; unapproved ones are not shown. The money panel above says what the closest one is missing.`, w - 4).map((x) => label(x));
   else {
-    const rows = profitable(r).map((c) => (w >= 70 ? [routeName(c), fmtUsd(c.amountUsd), W.money(c.netUsd), shortReason(c)] : [routeName(c), W.money(c.netUsd), shortReason(c)]));
+    const rows = approvedOnes(r).map((c) => (w >= 70 ? [routeName(c), fmtUsd(c.amountUsd), W.money(c.netUsd), shortReason(c)] : [routeName(c), W.money(c.netUsd), shortReason(c)]));
     lines = W.table(cols, rows, w - 4, { maxRows });
   }
-  return W.box(`OPPORTUNITIES · ${r ? profitable(r).length : 0}`, lines, w, { right: r ? label(`block ${r.blockNumber}`) : '' });
+  return W.box(`OPPORTUNITIES · ${r ? approvedOnes(r).length : 0}`, lines, w, { right: r ? label(`block ${r.blockNumber}`) : '' });
 }
 
 function verdictBox(S, w) {
@@ -295,7 +296,7 @@ function modeBox(S, w, { full = false } = {}) {
   if (x) A.wrap(`executor ${x.address ? x.address.slice(0, 8) + '…' + x.address.slice(-4) : '—'} · ${x.ready ? `ready · ${(+x.gasEth).toFixed(4)} ETH for gas` : x.why || 'not ready'}`, iw).forEach((y) => L.push(label(y)));
   if (full && S.shadowRuns && S.shadowRuns.length) {
     L.push(''); L.push(label('last shadow runs'));
-    for (const r of S.shadowRuns.slice(-6).reverse()) L.push(label(`  ${new Date(r.at).toLocaleTimeString('en-US', { hour12: false })} `) + (r.win ? paint(`✓ ${$(r.netUsd)} net`, { fg: T.green }) : paint(A.truncate(r.stage === 'preflight' ? `✗ needs: ${(r.failed || []).map((f) => f.name).join(', ') || r.error}` : `✗ ${r.error || 'below floor ' + $(r.netUsd)}`, iw - 12), { fg: T.amber })));
+    for (const r of S.shadowRuns.slice(-6).reverse()) L.push(label(`  ${new Date(r.at).toLocaleTimeString('en-US', { hour12: false })} `) + (r.win ? paint(`✓ ${$(r.netUsd)} netExpected`, { fg: T.green }) : paint(A.truncate(r.stage === 'preflight' ? `✗ needs: ${(r.failed || []).map((f) => f.name).join(', ') || r.error}` : `✗ ${r.error || 'below floor ' + $(r.netUsd)}`, iw - 12), { fg: T.amber })));
   }
   return W.box('MODE · shadow ↔ live', L, w, { accent: live ? T.green : T.blue, right: live ? paint('LIVE', { fg: T.green, bold: true }) : label('automatic') });
 }
@@ -337,7 +338,7 @@ function compactCards(S, w) {
   const iw = w - 4;
   return W.box('LIVE', [
     label('gas    ') + (r ? value(r.gasGwei.toFixed(4)) + label(` / ${cfg.GAS_CEILING_GWEI} gwei`) : label('—')),
-    label('best   ') + (profitable(r).length ? W.money(profitable(r)[0].netUsd) + ' ' + A.truncate(paint(routeName(profitable(r)[0]), { fg: T.text }), iw - 18) : label(r ? 'none profitable now' : '—')),
+    label('best   ') + (approvedOnes(r).length ? W.money(approvedOnes(r)[0].netUsd) + ' ' + A.truncate(paint(routeName(approvedOnes(r)[0]), { fg: T.text }), iw - 18) : label(r ? 'none approved now' : '—')),
     label('passed ') + (r ? value(String(r.approved)) + label(` of ${r.optimised} · ${sum.episodes} episode${sum.episodes === 1 ? '' : 's'}`) : label('—')),
     label('engine ') + (S.scanning && S.progress && S.progress.total ? W.meter(S.progress.done, S.progress.total, Math.max(6, iw - 14), { invert: true }) + label(` ${Math.round((100 * S.progress.done) / S.progress.total)}%`) : r ? value(`scan #${sum.scans}`) + label(` · ${(r.tookMs / 1000).toFixed(1)} s`) : label('starting')),
   ], w);
@@ -420,7 +421,7 @@ function routeDetail(S, c, w) {
 
 function routes(S, w, h) {
   const r = S.res;
-  const list = profitable(r);
+  const list = approvedOnes(r);
   if (!list.length) return routesCompact(S, w, h - 3);
   S.sel = Math.max(0, Math.min(S.sel, list.length - 1));
   const split = S.detail && w >= 110;
@@ -459,7 +460,7 @@ function visuals(S, w) {
   // 1. best net per scan: area above/below zero, the profit floor dotted
   const best = H.map((x) => (Number.isFinite(x.best) ? x.best : null));
   const last = best.filter(Number.isFinite).slice(-1)[0];
-  panel('Best route · net after every cost', [...HD.chart([{ values: best, color: (v) => (floor !== null && v >= floor ? T.green : v >= 0 ? T.amber : T.red), fill: 'zero' }], inner, 8, { unit: '$', hlines: floor !== null ? [{ value: floor, color: T.gold }, { value: 0, color: T.faint }] : [{ value: 0, color: T.faint }] }),
+  panel('Best route · netExpected after every cost', [...HD.chart([{ values: best, color: (v) => (floor !== null && v >= floor ? T.green : v >= 0 ? T.amber : T.red), fill: 'zero' }], inner, 8, { unit: '$', hlines: floor !== null ? [{ value: floor, color: T.gold }, { value: 0, color: T.faint }] : [{ value: 0, color: T.faint }] }),
     paint('now ', { fg: T.dim }) + paint(Number.isFinite(last) ? HD.short(last, '$') : '—', { fg: Number.isFinite(last) && floor !== null && last >= floor ? T.green : Number.isFinite(last) && last >= 0 ? T.amber : T.red, bold: true }) + paint(` · floor ${floor !== null ? HD.short(floor, '$') : '—'} (gold) · ${H.length} scans`, { fg: T.dim })]);
   // 2. how far each filter holds routes back (routes it blocked, and the best net if only that filter were lifted)
   const bb = I.blockedBy || [];
@@ -869,7 +870,7 @@ function main() {
   setInterval(() => { if (S.phase === 'running' && !S.inSetup) sys.probeNodes(S.envFile).then((x) => { S.nodes = x; }); }, 120000);
 
   function saveRoute() {
-    const c = profitable(S.res)[S.sel];
+    const c = approvedOnes(S.res)[S.sel];
     if (!c) return toast('no route selected');
     const dir = path.join(DATA, 'routes'); fs.mkdirSync(dir, { recursive: true });
     const f = path.join(dir, `route_${S.res.blockNumber}_${S.sel + 1}.json`);

@@ -216,7 +216,8 @@ owner's shell and must be deleted and rotated if they ever left the keystore.
 ## 7. The 100% enforcement loop (how "always" is made mechanical)
 
 ```
-write         →  node tooling/lib/policy-consistency.mjs              # this file and the code agree
+write         →  node tooling/openwork.mjs check                       # no interrupted work was left behind (§18)
+       →  node tooling/lib/policy-consistency.mjs              # this file and the code agree
        →  node bin/chronos.cjs test            # one run list: test/manifest.cjs (every file on disk)
        →  node test/mutate.cjs "$PWD"          # all 313 planted bugs; exits 1 on ANY survivor or missing anchor
        →  node tooling/lib/test-validity.mjs ingest/chronos-console   # every test has a real assertion
@@ -523,3 +524,38 @@ A route that clears `MIN_NET_PROFIT_USD` must also clear the money it spends bef
 - **Measured, not guessed.** `test/params_floor.test.cjs` asserts all three properties against the values in
   `lib/catalog.cjs`, so changing a suggestion without doing the arithmetic fails the suite.
 - **Sizes are chosen after the floor.** `SIZE_LADDER_USD` picks the size that maximises net *after* those two costs.
+
+## 18 — Interrupted work is debt, not cancellation (owner-set 2026-12-03)
+
+**The rule.** A prompt that stops work does not cancel it. Whatever was interrupted becomes an **open item** in
+`OPEN-WORK.json`, and it **outranks** the next prompt. The next prompt is *input* to finishing the open item — a
+constraint, a correction, a new detail — never a replacement for it.
+
+**Words (VOCABULARY.md governs them).**
+
+- **interrupted** — work in progress when a turn ends early, whether the owner stopped it, a command failed or a tool
+  limit was hit.
+- **accepted (a prompt)** — accepted only when all four have happened, in order: the ledger was read; every open item was
+  advanced or closed; the new prompt was folded into the item's `next` where it changes it; the reply states what was
+  closed and what stays open.
+- **finished** — closed with `--proof`: the command output that shows it. Closing without proof is refused by the tool.
+
+**Procedure — every prompt, no exceptions.**
+
+1. **Read the ledger first:** `node tooling/openwork.mjs list`, before any new work.
+2. **Reconcile:** for each open item, does this prompt change it, narrow it or complete it? Fold it in, then continue it.
+3. **One new item per prompt.** If the prompt implies more, the surplus becomes the same item's next action — parallel
+   open work is how items get lost.
+4. **Interrupting again is allowed; forgetting is not.** A second interruption adds a progress note and keeps the item
+   open; it never silently disappears.
+5. **Finish, then close with proof:** `node tooling/openwork.mjs done <id> --proof "<command output>"`.
+6. **The reply ends with the ledger state** — open items and their next action. A reply that does not say what stays
+   open is not an accepted prompt.
+
+**Enforcer.** `node tooling/openwork.mjs check` exits 1 on any of: an open item with no `next` (it cannot be resumed), a
+closed item with no `proof` (closing is not finishing), or an open item older than 24 h with no progress note. It runs in
+the enforcement loop above, before `chronos test`, so a release cannot ship over an abandoned change-set.
+
+**Why this is a rule and not a preference.** Twice in this project a change-set was interrupted mid-flight — the
+vocabulary test and the stage/step numbering fix — and the next prompt started something else, so both sat unfinished
+while the tree kept moving. The ledger makes that state visible, and `check` makes it expensive.
