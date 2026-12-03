@@ -29,9 +29,13 @@ someone's opinion. "Ready" is not "committed" and not "looks finished".
 | **Tested** | `chronos test` — the full suite, counted from `test/manifest.cjs` | any failure, or a new test file that is not in the manifest |
 | **Verified** | `chronos verify` — every code file and library matches the seal | a file was edited after sealing |
 | **Proven** | `chronos release-check --fresh` — all 12 checks, nothing cached: version/changelog, default branch, syntax, docs, settings, contract hash, server vs deployed, real counterparts, planted-bug anchors, the archive installs, the suite, a stable tree | a check is skipped, cached, or its failure explained away |
-| **Audited** | `chronos verify-real` — the live counterparts (RPC, Aave, venues, KMS, portal, webhooks) | a real check fails and is not written down as an owner action |
+| **Audited** | `chronos verify-real` — the live counterparts (RPC, Aave, venues, KMS, portal, webhooks) re-run against the real services | a real check fails and is not written down as an owner action |
 | **Recent** | the commit under test is the commit on `main`; zero commits reachable only from the branch | the tested tree and the pushed tree differ |
 | **Without regressing** | every SHA the remote ever held is still an ancestor of `main`; the working tree equals what was pushed | a force-push, a lost commit, an uncommitted fix, or a deleted file that something still reads |
+
+**Audited means the live counterparts were re-checked, not that a security firm read the code.** Chronos has had no
+third-party audit; `README.md` says so and this definition does not upgrade it. A green `verify-real` proves the
+services answer as described. It does not prove the contract is safe.
 
 Measured at `4395a984` on 2026-12-03, after the merge into main:
 
