@@ -29,13 +29,14 @@ someone's opinion. "Ready" is not "committed" and not "looks finished".
 | **Tested** | `chronos test` — the full suite, counted from `test/manifest.cjs` | any failure, or a new test file that is not in the manifest |
 | **Verified** | `chronos verify` — every code file and library matches the seal | a file was edited after sealing |
 | **Proven** | `chronos release-check --fresh` — all 12 checks, nothing cached: version/changelog, default branch, syntax, docs, settings, contract hash, server vs deployed, real counterparts, planted-bug anchors, the archive installs, the suite, a stable tree | a check is skipped, cached, or its failure explained away |
-| **Audited** | `chronos verify-real` — the live counterparts (RPC, Aave, venues, KMS, portal, webhooks) re-run against the real services | a real check fails and is not written down as an owner action |
+| **Audited** | five runs, all re-run and none inherited: **tested** (`chronos test`) · **verified** (`chronos verify`) · **mainnet-strict verified** (`verify-real` with `CHRONOS_TRUTH_STRICT=on`, the default: unknown is said, never guessed) · **compared** (archive vs seal, contract source vs bytecode vs probe, shipped server vs deployed) · **no regression** (every earlier remote SHA still an ancestor, working tree equal to what was pushed) | any one of the five is skipped or cached, or the five ran on a different commit than the one pushed |
 | **Recent** | the commit under test is the commit on `main`; zero commits reachable only from the branch | the tested tree and the pushed tree differ |
 | **Without regressing** | every SHA the remote ever held is still an ancestor of `main`; the working tree equals what was pushed | a force-push, a lost commit, an uncommitted fix, or a deleted file that something still reads |
 
-**Audited means the live counterparts were re-checked, not that a security firm read the code.** Chronos has had no
-third-party audit; `README.md` says so and this definition does not upgrade it. A green `verify-real` proves the
-services answer as described. It does not prove the contract is safe.
+**Audited is those five runs and nothing more.** It does not mean a security firm read the contract: Chronos has never
+had a third-party audit, `README.md` says so, and no number of green checks upgrades that. "Mainnet strict" is
+`CHRONOS_TRUTH_STRICT=on` in `lib/foresight.cjs` — on is the default, and it means an unknown is said out loud
+rather than filled in.
 
 Measured at `4395a984` on 2026-12-03, after the merge into main:
 
@@ -49,6 +50,51 @@ credentials: untracked, unpushed, and not publishable; `verify-real` reports 17 
 failures are owner actions (portal grants, a paid Etherscan tier), not regressions; and the 2.9.79 that this tree now
 builds (`05b227cce213`) is clean but unpublished, because publishing before the credentials are rotated would ship the
 leak again.
+
+## Drive and Docs scan — 2026-12-03
+
+Every Chronos-named item reachable through the Google accounts was listed, and the code-bearing ones compared against
+this repository. **Nothing in Drive or Docs is more advanced than what is already here, so nothing was integrated.**
+
+| Found | Date | Newest here | Verdict |
+|---|---|---|---|
+| `ChronosFlashArb.sol` (8,294 B) | 2026-10-22 | `contract/ChronosFlashArb.sol`, same size | **byte-identical** (md5 `004029f45c493475006cda27b2ed3222` on both) — the Drive copy is this file |
+| `ChronosFlashArb.sol.old` (3,850 B) | 2026-10-22 | — | superseded ancestor, discarded |
+| `chronos-console-2.9.19.tgz` / `.pdf` | 2026-11-27 | 2.9.79 | 60 versions older |
+| `chronos-console-2.9.19.pdf`, `repo/` tree (`build.cjs`, `package.json`, lock, hardhat configs, `src/`, `contracts/`) | 2026-10-21…23 | 2.9.79 | a pre-1.0 prototype tree; every file older and smaller |
+| `chronos_settlement_engine.py`, `chronos_readiness.js`, `chronos_payout_check.js`, `chronos-hud.js`, `execute_gasless_flash_arb.py`, `scan_and_execute_sponsored_arb.py`, `solana_capital_allocator.py`, `revenue_engine_247.js` | 2026-10-13 | `lib/*.cjs`, `tui/*.cjs` | Python/JS prototypes of behaviour the console now does in tested code |
+| `Chronos Daily Reports` (Doc, 2026-11-28) | 2026-11-28 | — | a log, not code; its failures are read and listed below |
+| Acquisition/valuation/whitepaper Docs, `ChronosBackups/*`, `chronos_workspace_backup_*.tar.gz` (193 MB) | Oct–Nov | — | business text and backups; no code to merge |
+
+**Two things worth acting on, neither a code merge:**
+
+1. A Drive folder named `repo` contains **`.env` (2,516 B) and `.env.production` (2,622 B)**, uploaded 2026-10-21 —
+the same credential family as the archives, in a file-sharing service. This is the second leak vector after the archives
+and it is not fixed by anything in this repository.
+2. One Google account (`googledrive_hearse-clot`) answers **403 insufficient authentication scopes**, so its Drive could
+not be scanned at all. The scan above covers `googledrive_sitch-puna`. A clean scan needs that account re-consented
+with Drive read scope.
+
+What the Nov 25–28 reports say, against code that is now 60 versions newer: engine start failing with **401**, `eth_subscribe`
+rejected as `UNSUPPORTED_OPERATION` while in safe mode, Blockscout **403** on chain checks, `scans-stale` escalating
+after being resolved, and a build-request blocker of "venue not executable". Those are runtime conditions on 2.9.0–2.9.19;
+none is a file in this repository that can be merged.
+
+## Dependency advisories — why 73 is not 73 fixable bumps
+
+CI gates the tree that ships: `npm audit --omit=dev` reports **0 vulnerabilities**. Every advisory lives in the
+development toolchain, and they cannot be bumped away:
+
+- **36 advisories** in this tree (GitHub counts 73 across history; 7 critical, 33 high) — **34 transitive, 2 direct**.
+- The two direct ones are `ganache@7.9.2` (high) and `solc@0.8.24` (low). **`ganache` 7.9.2 is the last version ever
+  published** — there is no fixed release to upgrade to, because the package is end-of-life. It is also the local EVM the
+  contract probe runs on; removing it means replacing the probe, not bumping a version.
+- `solc` is pinned to **0.8.24 on purpose**: that is the compiler that reproduces the deployed bytecode. Moving to 0.8.39
+  would recompile the contract to different bytes and break the gate's contract check — a regression, not a fix.
+- The 34 transitive advisories arrive through those two packages and through `playwright`'s tooling.
+
+So the honest resolution is: **0 in what ships; the rest need the test EVM replaced (anvil/hardhat) and the contract
+re-verified against deployed bytecode** — a deliberate migration, not a `npm audit fix`. That work is not started.
 
 ## What was decided today
 
