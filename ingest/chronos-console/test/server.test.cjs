@@ -42,6 +42,20 @@ test('server/schema.sql defines every table; each has row-level security; no gra
   assert.doesNotMatch(sql, /grant [^;]*truncate/i); assert.doesNotMatch(sql, /grant [^;]* to [^;]*anon/i);
 });
 
+test('server/schema.sql takes anon out of the default privileges, so a table created later starts closed', () => {
+  // The per-table revokes name the tables this file creates. The live project's tables were created by the server
+  // functions, so they carried Supabase's default grant to anon, and on 2026-12-03 a signed-out visitor could still
+  // select 26 of the 28 relations. These four statements are the half that covers tables this file has never seen,
+  // and the next one somebody creates: delete them and the hole comes back without any other test noticing.
+  const { sql } = schema();
+  const flat = sql.replace(/--[^\n]*/g, ' ').replace(/\s+/g, ' ');
+  assert.match(flat, /revoke all on all tables in schema public from anon;/, 'the catch-all revoke is the file\'s, not the owner\'s memory');
+  assert.match(flat, /revoke all on all sequences in schema public from anon;/);
+  assert.match(flat, /alter default privileges in schema public revoke all on tables from anon;/, 'a table created later must not start readable by signed-out visitors');
+  assert.match(flat, /alter default privileges in schema public revoke all on sequences from anon;/);
+  assert.doesNotMatch(flat, /alter default privileges[^;]*\bgrant\b[^;]*\banon\b/i, 'nothing may put anon back into the default privileges');
+});
+
 test('every table and column the engine sends is accepted by the ingest route and exists in the schema', () => {
   const ing = ingestTables(); const { tables } = schema();
   const SYNC = require('../lib/sync.cjs'); const V = require('../lib/vocab.cjs');

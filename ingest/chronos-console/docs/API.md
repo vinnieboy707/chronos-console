@@ -109,7 +109,8 @@ that prints it also writes it to `data/live/grants.sql`, one statement per line 
 pasted from the file instead of copied out of a terminal; a run that finds nothing wrong deletes the file rather than
 leave an old block to be pasted over a database that is already closed. It needs
 the live project, so it runs in `chronos verify-real`, not in the release gate; the gate's suite checks the other half,
-that `server/schema.sql` revokes `anon` on every table and view it creates. The engine also asks on its own timer (start-up,
+that `server/schema.sql` revokes `anon` on every table and view it creates, and takes `anon` out of the schema's default
+privileges so a table created later starts closed too. The engine also asks on its own timer (start-up,
 then hourly) and writes the answer to `data/live/grants.json`, which the console shows as `DATABASE GRANTS` on the
 overview — `OPEN`, `CLOSED` or `NOT ASKED`, with how long ago it was asked (`asked just now` under a minute) — so the
 state is visible without waiting for an alert.

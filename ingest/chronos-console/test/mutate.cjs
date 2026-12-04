@@ -304,6 +304,7 @@ const M=[
  ['lib/rehearse.cjs',"    if (ok) {\n      try {\n        signed = signOff(","    if (true) {\n      try {\n        signed = signOff(",'a rehearsal that failed still signs off its archive',['test/rehearse.test.cjs']],
  ['bin/chronos.cjs',"      if (!okd.ok) {","      if (false) {",'publish skips the rehearsal sign-off',['test/rehearse.test.cjs']],
  ['lib/grants.cjs',"if (r.anonOpen !== false) { out.neverRevoked.push","if (false) { out.neverRevoked.push",'a relation server/schema.sql never revokes passes the grants check',['test/realcheck.test.cjs']],
+ ['server/schema.sql','alter default privileges in schema public revoke all on tables from anon;','-- every table created later is granted to signed-out visitors again','a table created later starts readable by signed-out visitors',['test/server.test.cjs']],
  ['lib/grants.cjs',"if (l.live === 'open') { out.readable.push(r.name); out.rows.push(r.name); }","if (l.live === 'open') { }",'a relation anon still selects in the deployed database passes the grants check',['test/realcheck.test.cjs']],
  ['lib/grants.cjs',"if (r.status === 'fail') { try { await send","if (false) { try { await send",'the engine watches the grants but never alerts on a leak',['test/realcheck.test.cjs']],
  ['lib/grants.cjs',"if (st.length) lines.push('', 'paste this","if (false) lines.push('', 'paste this",'a leak names the relations but prints no SQL to paste',['test/realcheck.test.cjs']],

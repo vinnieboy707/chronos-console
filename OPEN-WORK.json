@@ -104,6 +104,18 @@
       "proof": "live project cgahfflzotplqsanetbb: before, data/live/grants.json (2026-12-03T01:35) recorded status fail, 'a signed-out visitor may still select 26 of the 28 relations'; after revoking anon on all tables and sequences and taking anon out of the schema default privileges, has_table_privilege('anon', ...) is false for select/insert/update/delete on all 28 public tables and views while authenticated keeps its reads; chronos verify-real: '✓ every table and view server/schema.sql revokes from anon is closed to a signed-out visitor in the deployed database'; data/live/grants.json now status pass, '28 tables and views from server/schema.sql: each revokes anon, and a signed-out visitor may select none of them', and data/live/grants.sql was deleted because there is nothing left to paste"
     },
     {
+      "id": "keep-anon-out-of-the-schema-default-privileges-b",
+      "title": "Keep anon out of the schema default privileges by test",
+      "state": "done",
+      "opened": "2026-12-04T09:57:00.004Z",
+      "next": "assert the default-privilege revokes in test/server.test.cjs, add the planted bug that deletes one, and prove the deletion is caught",
+      "progress": [],
+      "estimateMin": 20,
+      "dependsOn": [],
+      "closed": "2026-12-04T09:58:42.389Z",
+      "proof": "test/server.test.cjs asserts the four statements that keep anon out of the schema default privileges (catch-all revoke on all tables and all sequences, plus the two alter default privileges revokes) and forbids any alter default privileges that grants to anon: 8/8 pass. The deletion is proven caught, not assumed: the new planted bug in test/mutate.cjs removes 'alter default privileges in schema public revoke all on tables from anon;' and the run printed 'KILLED a table created later starts readable by signed-out visitors', 1/1 caught, with server/schema.sql restored byte for byte (git status clean). Full suite green in 91.8s"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
