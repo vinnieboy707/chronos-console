@@ -52,7 +52,9 @@
           "at": "2026-12-04T02:05:12.128Z",
           "note": "owner deferred rotation until profitable (unchanged); named next action still stands"
         }
-      ]
+      ],
+      "estimateMin": 20,
+      "dependsOn": []
     },
     {
       "id": "drive-credential-files",
@@ -60,7 +62,14 @@
       "state": "open",
       "opened": "2026-12-03T02:28:00.000Z",
       "next": "owner deletes both files from Drive (agent must not touch the owner's files unasked); then confirm the folder holds no other credential file",
-      "progress": []
+      "progress": [
+        {
+          "at": "2026-12-04T02:40:51.083Z",
+          "note": "still an owner action: the Drive folder is untouched; no credential file was opened or copied"
+        }
+      ],
+      "estimateMin": 5,
+      "dependsOn": []
     },
     {
       "id": "gdrive-hearse-clot-scope",
@@ -68,7 +77,14 @@
       "state": "open",
       "opened": "2026-12-03T02:28:00.000Z",
       "next": "re-consent googledrive_hearse-clot with Drive read scope, then re-run the scan for that account",
-      "progress": []
+      "progress": [
+        {
+          "at": "2026-12-04T02:40:51.120Z",
+          "note": "still needs re-consent with Drive read scope; the blocked account was not retried"
+        }
+      ],
+      "estimateMin": 10,
+      "dependsOn": []
     },
     {
       "id": "dependabot-dev-toolchain",
@@ -76,7 +92,14 @@
       "state": "open",
       "opened": "2026-12-03T02:30:00.000Z",
       "next": "replace the local test EVM (ganache) with anvil/hardhat, then re-verify the contract bytecode against the deployed one before any version bump",
-      "progress": []
+      "progress": [
+        {
+          "at": "2026-12-04T02:40:51.165Z",
+          "note": "still 36 dev-only advisories; ganache 7.9.2 is EOL and solc stays pinned to reproduce the deployed bytecode, so no bump was made"
+        }
+      ],
+      "estimateMin": 180,
+      "dependsOn": []
     },
     {
       "id": "residuals-after-2-9-80-crash-hold-safemode-and-v",
@@ -84,7 +107,9 @@
       "state": "open",
       "opened": "2026-12-04T02:05:23.731Z",
       "next": "rename the crash-hold fact safeMode to shadowHeld across remedy/daemon/company/emailreport/assist and pin it (§11); deploy V3 only on owner YES, after lib/engine.cjs encodes its Leg (tickSpacing/hook), then verify source on Arbiscan and re-run the contract gate against the live address",
-      "progress": []
+      "progress": [],
+      "estimateMin": 240,
+      "dependsOn": []
     }
   ]
 }

@@ -29,6 +29,7 @@ const sh = (cmd, args, cwd = REPO) => [cmd, args, cwd];
 const CHECKS = {
   openwork: sh(node, [path.join(REPO, 'tooling', 'openwork.mjs'), 'check']),
   ledger: sh(node, [path.join(REPO, 'tooling', 'openwork.mjs'), 'list']),
+  plan: sh(node, [path.join(REPO, 'tooling', 'plan.mjs'), 'check']),
   verify: sh(node, ['bin/chronos.cjs', 'verify'], CONSOLE),
   docs: sh(node, ['bin/chronos.cjs', 'docs', '--check'], CONSOLE),
   vocab: sh(node, ['--test', 'test/vocabulary.test.cjs'], CONSOLE),
@@ -44,7 +45,7 @@ const CHECKS = {
 const TRIGGERS = {
   prompt: {
     when: 'the moment a prompt is accepted, before any new work',
-    blocking: ['ledger', 'openwork', 'vocab', 'docs'],
+    blocking: ['ledger', 'plan', 'openwork', 'vocab', 'docs'],
     note: 'open work outranks new work (POLICIES.md §18); a word that already drifted is cheaper to fix before editing',
   },
   'first-edit': {

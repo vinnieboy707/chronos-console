@@ -7,8 +7,10 @@ VOCABULARY.md: an agent that skips it has skipped the product's own rules.
 
 1. **`node tooling/triggers.mjs run prompt`** — ledger, open-work violations, vocabulary, docs. If it fails, that is the
    work: open items outrank new ones, and the new prompt is *input* to finishing them (POLICIES.md §18).
-2. **Read `OPEN-WORK.json`.** For each open item decide: does this prompt change it, narrow it, or complete it? Fold it
-   in. One new item per prompt at most.
+2. **Read the plan.** `node tooling/plan.mjs list` orders its open work by dependency first, then longest first, with a
+   whole-minute estimate on every item. Work in that order; do not start a dependent task early and do not re-do work
+   that is already complete (POLICIES.md §21). For each open item decide: does this prompt change it, narrow it, or
+   complete it? Fold it in. One new item per prompt at most, and it needs `estimateMin`.
 3. **Work.** Sealed code is read-only: `chronos unlock` before the first edit.
 4. **`node tooling/triggers.mjs run last-edit`** — syntax, vocabulary, docs.
 5. **`node tooling/triggers.mjs run seal`** → `chronos seal --yes` → `node tooling/triggers.mjs run commit` → commit →

@@ -648,3 +648,32 @@ check that refuses a violation.
 The thresholds are deliberately constants, not settings: zero unresolved items, zero blocking items, and the markers
 `TODO`, `FIXME`, `XXX`, `HACK`. A configurable allowance would be a supported way to ship with unresolved work, which is
 the thing §26 exists to refuse.
+
+## 21 — Every prompt is planned in time (owner-set 2026-12-04)
+
+Every prompt starts with a plan, and the plan has an order that is not a preference. `tooling/plan.mjs` reads the ledger
+and prints it; the `prompt` trigger runs `plan check` before anything else, so an unplannable change-set is refused at
+the moment it is accepted.
+
+**The order.** Dependencies first — a task starts only after the tasks it depends on are closed. Among the tasks that
+are ready, the **longest** starts first and the **shortest** finishes last. The tail of a change-set is small edits, not a
+half-finished rewrite, and no long task is left to the end where it is most likely to be interrupted.
+
+**The estimate.** Every open ledger item carries `estimateMin`: a positive whole number of minutes. An item without one
+is refused by `plan check`, because a task with no time cannot be ordered against another. An estimate that turns out
+wrong is corrected with a progress note; it is never quietly ignored.
+
+**No doubling down.** Work already committed is not redone, and an item already in the ledger is not opened a second time
+to work around its dependencies. If new evidence changes an item, the item is narrowed with a progress note and its new
+`next` — it is not duplicated. Rework is allowed only when a check proves the earlier work wrong, and then the failed
+check output is the proof attached to the correction.
+
+**Chronological means dependency order, not arrival order.** A prompt that arrives while a longer item is open does not
+outrank it: the ledger item outranks new work (§18), and the plan puts it in its dependency position.
+
+**The tool is the only implementation.** `plan.mjs` owns ordering and refuses; `test/plan.test.cjs` pins the order and
+each refusal; the `prompt` trigger names it. No second script may re-order the ledger.
+
+**Enterprise requirements.** `ENTERPRISE.md` is the checklist of what this tool must be able to prove, with the evidence
+for each row and the gaps stated. `test/enterprise.test.cjs` fails if an evidence path disappears or a release-gate step
+is unclaimed, so the checklist cannot drift into aspiration.
