@@ -333,6 +333,15 @@
       "next": "deploy ChronosFlashArb on Base (8453) and OP Mainnet (10), then replace the 20 hardcoded 42161 sites with the chain registry so scan, deploy and the money paths take a chain; verification today is read-only and both chains are view-only until this lands",
       "progress": [],
       "estimateMin": 240
+    },
+    {
+      "id": "mainnet-onboarding-the-webhook-verifier-and-the-",
+      "title": "Mainnet onboarding: the webhook verifier and the key checklist were unverified",
+      "state": "open",
+      "opened": "2026-12-04T20:46:05.644Z",
+      "next": "verify alert and notify webhooks against the real service; refuse a malformed signature instead of throwing; record the verified state in the key checklist",
+      "progress": [],
+      "estimateMin": 15
     }
   ]
 }

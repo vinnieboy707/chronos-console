@@ -1,6 +1,17 @@
 # Mainnet Keys — Establish Checklist (names only, no values)
 
-No `.env` exists in workspace. No secrets are stored here.
+`ingest/chronos-console/.env` exists in this workspace and is gitignored; no secret value is stored in this file or in
+the repository. Which names are set is answered by `node tooling/lib/check-env.mjs` and `chronos doctor`, by name only.
+
+## Verified 2026-12-04 (names only)
+
+- `chronos verify` ✓ — 205 code files + 7 libraries match the seal.
+- `node tooling/triggers.mjs run deploy` ✓ — gate-fresh (full release gate) → contract (artifact == compiled source).
+- `chronos verify-real` 19 pass · 1 fail · 7 not run. Passing: alert webhook HTTP 200, notify webhook HTTP 200, release
+  service, portal tables, grants, Realtime relay, deployed contract + 18 real-protocol calls. Failing: Base liquidations
+  (Etherscan Free does not serve Base; Arbitrum answers). Not run, because this device holds no key for them: Cloud KMS,
+  executor keystore, OpenRouter (AI agent off), Termux notification, Drive, speech.
+- `check-env` T1 4/6 · T2 3/5 · T3 0/3 — no second provider, no dedicated websocket, no executor, no AI key.
 
 ## Minimum to scan (read-only, safe first)
 - ARB_RPC_URL (https Arbitrum One, provider 1)
