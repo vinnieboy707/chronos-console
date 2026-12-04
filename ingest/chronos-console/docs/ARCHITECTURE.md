@@ -193,6 +193,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/money.cjs` | The money view: are we making money, what is stopping it right now, how to fix that, and how long it should take. |
 | `lib/moneypolicy.cjs` | Real money, in writing: the handling rules this stack enforces, every way it can earn (with the maths and the |
 | `lib/narrate.cjs` | Live commentary (2.9.17): the engine explains what it is doing, in plain words, as it happens, and `chronos narrate` |
+| `lib/networks.cjs` | The chains this console knows, and what it can honestly say about each. |
 | `lib/nodepool.cjs` | Every Arbitrum node you set works, staggered. Each scan goes to the node with the most room that is free right now: |
 | `lib/notify.cjs` | Alerts that reach you without the dashboard open: an Android notification (Termux:API) and/or your webhook |
 | `lib/oldblocks.cjs` | What old blocks teach, stated as things that can be implemented and checked. |

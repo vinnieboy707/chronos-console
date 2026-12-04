@@ -1,0 +1,106 @@
+'use strict';
+// The chains this console knows, and what it can honestly say about each.
+//
+// Arbitrum One is the chain this install trades on: its contract is deployed, its venues are wired and every money path
+// in the console is built for it. Base and Optimism are registered here with the addresses of the shared infrastructure
+// (Aave V3, Balancer V2 vault, Uniswap V3, Morpho Blue, WETH) so the console can SEE them — but a chain is only
+// tradeable once a ChronosFlashArb contract is deployed there, and none is. `deployed: false` is what every caller
+// must check before quoting or sending; it is never inferred from "the RPC answered".
+//
+// Nothing here is taken on trust: `verify()` asks the chain itself for its id and for code at each address, so a wrong
+// or dead address comes back as a failed check with the name of the contract, not as a working venue.
+const { ethers } = require('ethers');
+
+const A = {
+  arbitrum: {
+    name: 'Arbitrum One', id: 42161, native: 'ETH', explorer: 'https://arbiscan.io',
+    rpcEnv: ['ARB_RPC_URL', 'ARBITRUM_RPC_URL'], publicRpc: 'https://arb1.arbitrum.io/rpc',
+    aavePool: '0x794a61358D6845594F94dc1DB02A252b5b4814aD',
+    balancerVault: '0xBA12222222228d8Ba445958a75a0704d566BF2C8',
+    uniswapV3Factory: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
+    uniswapV3Router: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
+    morphoBlue: '0x6c247b1F6182318877311737BaC0844bAa518F5e',
+    weth: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1',
+    deployed: true, deployEnv: 'CHRONOS_FLASH_ARB_ADDRESS',
+  },
+  base: {
+    name: 'Base', id: 8453, native: 'ETH', explorer: 'https://basescan.org',
+    rpcEnv: ['BASE_RPC_URL'], publicRpc: 'https://mainnet.base.org',
+    aavePool: '0xA238Dd80C259a72e81d7e4664a9801593F98d1c5',
+    balancerVault: '0xBA12222222228d8Ba445958a75a0704d566BF2C8',
+    uniswapV3Factory: '0x33128a8fC17869897dcE68Ed026d694621f6FDfD',
+    uniswapV3Router: '0x2626664c2603336E57B271c5C0b26F421741e481',
+    morphoBlue: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb',
+    weth: '0x4200000000000000000000000000000000000006',
+    deployed: false, deployEnv: 'CHRONOS_FLASH_BASE_ADDRESS',
+  },
+  optimism: {
+    name: 'OP Mainnet', id: 10, native: 'ETH', explorer: 'https://optimistic.etherscan.io',
+    rpcEnv: ['OP_RPC_URL', 'OPTIMISM_RPC_URL'], publicRpc: 'https://mainnet.optimism.io',
+    aavePool: '0x794a61358D6845594F94dc1DB02A252b5b4814aD',
+    balancerVault: '0xBA12222222228d8Ba445958a75a0704d566BF2C8',
+    uniswapV3Factory: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
+    uniswapV3Router: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
+    // verified live on 2026-12-04: there is no Morpho Blue at the superchain address on OP Mainnet. Recorded as absent
+    // rather than guessed at a "probable" address — an absent contract is a fact, a wrong address is a trap.
+    morphoBlue: null,
+    weth: '0x4200000000000000000000000000000000000006',
+    deployed: false, deployEnv: 'CHRONOS_FLASH_OP_ADDRESS',
+  },
+};
+
+const ALIASES = { arb: 'arbitrum', 'arbitrum-one': 'arbitrum', op: 'optimism', 'op-mainnet': 'optimism', eth: null };
+
+/** Resolve a chain by key, alias or chain id. Unknown names return null — the caller refuses, never guesses. */
+function resolve(chain) {
+  if (chain === undefined || chain === null || chain === '') return A.arbitrum;
+  const k = String(chain).toLowerCase().trim();
+  if (k in A) return A[k];
+  if (k in ALIASES) return ALIASES[k] ? A[ALIASES[k]] : null;
+  const byId = Object.values(A).find((n) => String(n.id) === k);
+  return byId || null;
+}
+
+const CONTRACTS = ['aavePool', 'balancerVault', 'uniswapV3Factory', 'uniswapV3Router', 'morphoBlue', 'weth'];
+
+/** Every chain, as a table row: what it is, how to reach it, and whether this install can trade on it. */
+function list(env = {}) {
+  return Object.entries(A).map(([key, n]) => ({
+    key, name: n.name, chainId: n.id, explorer: n.explorer,
+    rpc: n.rpcEnv.map((e) => env[e]).find((v) => v && String(v).trim()) || n.publicRpc,
+    rpcFromEnv: n.rpcEnv.some((e) => env[e] && String(env[e]).trim()),
+    contract: n.deployed ? String(env[n.deployEnv] || '') || null : null,
+    deployed: n.deployed, deployEnv: n.deployEnv,
+  }));
+}
+
+/**
+ * Ask the chain itself. Checks its id first (a wrong RPC is the most common mistake and would otherwise make every
+ * address look dead), then code at each shared contract. Returns one entry per check, never a bare boolean.
+ */
+async function verify(provider, net) {
+  const checks = [];
+  let id = null;
+  try { id = Number(BigInt(await provider.send('eth_chainId', []))); } catch (e) { checks.push({ what: 'rpc', ok: false, detail: `no answer: ${(e && e.message) || e}` }); }
+  if (id !== null) checks.push({ what: 'chainId', ok: id === net.id, detail: id === net.id ? `${net.id} as expected` : `RPC reports ${id}, not ${net.id}` });
+  if (id === net.id) {
+    for (const c of CONTRACTS) {
+      if (!net[c]) { checks.push({ what: c, ok: true, absent: true, detail: 'not deployed on this chain' }); continue; }
+      let code = '0x';
+      try { code = await provider.getCode(net[c]); } catch (_) { code = '0x'; }
+      const size = Math.max(0, (String(code).length - 2) / 2);
+      checks.push({ what: c, ok: size > 0, detail: size > 0 ? `${size} bytes at ${net[c]}` : `no code at ${net[c]}` });
+    }
+  }
+  return { key: Object.keys(A).find((k) => A[k] === net), checks, ok: checks.length > 0 && checks.every((c) => c.ok) };
+}
+
+/** A chain can only be traded on when this install has a contract there. */
+function tradeable(net, env = {}) {
+  if (!net || !net.deployed) return { ok: false, why: `${net ? net.name : 'this chain'} has no ChronosFlashArb deployed by this install: deploy it there first`, fix: 'chronos deploy --plan' };
+  const addr = String(env[net.deployEnv] || '').trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) return { ok: false, why: `${net.deployEnv} is not set, so there is no contract address on ${net.name}`, fix: `chronos set ${net.deployEnv}` };
+  return { ok: true, address: addr };
+}
+
+module.exports = { NETWORKS: A, ALIASES, CONTRACTS, resolve, list, verify, tradeable };

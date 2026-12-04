@@ -20,6 +20,7 @@ const HELP = `
   chronos ask "…"       ask the VP's analyst (docs, logs, mind-state, Blockscout, allowlisted web; read-only)
   chronos archive       the VP's documentation archive: search <words> · sync (copies your Drive documents, never secrets)
   chronos nodes         every node and websocket: provider, plan limits (from their docs), its turn in the scans (alias: providers)
+  chronos chains        the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live
   chronos history       what old blocks teach: study | anomalies | contracts (measured lessons, live bytecode comparison of the winners)
   chronos center        the read-only command center on http://127.0.0.1:8787 (readiness, heartbeat, deploy plan, receipt; --json prints the snapshot, --port changes the port)
   chronos deploy        deploy your ChronosFlashArb and set it up (asks YES before each send; --plan shows costs only; --v2 deploys contract v2: Balancer loans and direct pool swaps; --v3 deploys contract v3: V3 and V4 legs, Morpho and the Uniswap V4 PoolManager)
@@ -113,6 +114,34 @@ try {
       const info = await CS.listen(server, { port });
       console.log(`◆ command center: ${info.url}`);
       console.log('  read-only: GET only, no key, no wallet, no send. The deploy is a prepare-and-authorise handoff — page 5 gives you the command to run where the owner key lives.');
+      return;
+    }
+    case 'chains': {
+      // What this install can honestly say about each chain. Arbitrum One is tradeable (contract deployed, venues wired);
+      // Base and OP Mainnet are registered and probed, but view-only until a contract is deployed there. --verify asks
+      // the chain itself: its id, then code at Aave, Balancer, Uniswap V3, Morpho and WETH.
+      const N = require('../lib/networks.cjs');
+      const { parseEnvFile } = require('../lib/config.cjs'); const liveM = require('../lib/live.cjs');
+      const envF = liveM.findEnvFile(); const env = { ...(envF ? parseEnvFile(envF) : {}), ...process.env };
+      const rows = N.list(env);
+      for (const r of rows) console.log(`  ${r.key.padEnd(9)} ${String(r.chainId).padStart(6)}  ${r.name.padEnd(13)} ${r.deployed ? 'tradeable' : 'view only '}  ${r.rpcFromEnv ? 'rpc: your own' : 'rpc: public'}`);
+      if (!rest.includes('--verify')) { console.log('\n  chains --verify asks each chain for its id and for code at Aave, Balancer, Uniswap V3, Morpho and WETH.'); return; }
+      // raw JSON-RPC: a pinned ethers network would hide the very mistake --verify exists to catch (an RPC serving another chain)
+      const rpc = (url) => {
+        const call = async (method, params) => {
+          const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(15000) });
+          const j = await r.json(); if (j.error) throw new Error(j.error.message || 'rpc error'); return j.result;
+        };
+        return { send: call, getCode: (a) => call('eth_getCode', [a, 'latest']) };
+      };
+      for (const r of rows) {
+        const net = N.NETWORKS[r.key];
+        const v = await N.verify(rpc(r.rpc), net);
+        console.log(`\n${net.name}: ${v.ok ? 'every check passes' : 'not verified'}`);
+        for (const c of v.checks) console.log(`  ${c.absent ? '·' : c.ok ? '✓' : '✗'} ${c.what.padEnd(16)} ${c.detail}`);
+        const t = N.tradeable(net, env);
+        console.log(`  ${t.ok ? '✓' : '·'} tradeable        ${t.ok ? t.address : t.why}`);
+      }
       return;
     }
     case 'history': {

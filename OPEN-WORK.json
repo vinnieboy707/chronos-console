@@ -287,6 +287,15 @@
       "next": "merge data/lessons.json into the research rows the engine loads at start so the measured shapes order the quote table; verify a shape-first route is quoted before the rest",
       "progress": [],
       "estimateMin": 45
+    },
+    {
+      "id": "deploy-and-wire-base-and-op-mainnet-for-trading",
+      "title": "Deploy and wire Base and OP Mainnet for trading",
+      "state": "open",
+      "opened": "2026-12-04T11:33:20.134Z",
+      "next": "deploy ChronosFlashArb on Base (8453) and OP Mainnet (10), then replace the 20 hardcoded 42161 sites with the chain registry so scan, deploy and the money paths take a chain; verification today is read-only and both chains are view-only until this lands",
+      "progress": [],
+      "estimateMin": 240
     }
   ]
 }

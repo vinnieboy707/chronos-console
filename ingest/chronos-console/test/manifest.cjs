@@ -113,4 +113,5 @@ module.exports = { files: [
   'test/setupcost.test.cjs',
   'test/center.test.cjs',
   'test/oldblocks.test.cjs',
+  'test/networks.test.cjs',
 ] };
