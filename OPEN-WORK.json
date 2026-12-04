@@ -106,14 +106,18 @@
       "title": "Residuals after 2.9.80: V3 leg encoding and deployment",
       "state": "open",
       "opened": "2026-12-04T02:05:23.731Z",
-      "next": "encode V4 tickSpacing/hook in the V3 Leg built by lib/engine.cjs; deploy V3 only on owner YES, then verify source on Arbiscan and re-run the contract gate against the live address",
+      "next": "deploy V3 only on owner YES and funds, then verify its source on Arbiscan and re-run the contract gate against the live address",
       "progress": [
         {
           "at": "2026-12-04T03:32:09.000Z",
           "note": "renamed the crash-hold fact safeMode to shadowHeld across remedy/daemon/company/emailreport/assist and its test (25 focused tests pass); V3 leg encoding and the owner-gated deploy remain"
+        },
+        {
+          "at": "2026-12-04T03:55:45.312Z",
+          "note": "engine now builds the V3 Leg tuple: hookless V4 legs carry tickSpacing/hook=0 and the contract PoolManager; contractinfo.read recognises 3.x by version() and reports v4; 6 new unit tests plus the V3 chain test pass (35 focused)"
         }
       ],
-      "estimateMin": 180,
+      "estimateMin": 45,
       "dependsOn": []
     },
     {

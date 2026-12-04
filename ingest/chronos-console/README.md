@@ -334,7 +334,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**586 tests in 104 files; 313 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**592 tests in 105 files; 313 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -435,6 +435,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/vocabulary.test.cjs` | 10 | VOCABULARY.md is the spec and the code has to match it, not the other way round. Each test below pins one place where |
 | `test/shipready.test.cjs` | 6 | VOCABULARY.md §26: shipReady is a claim with four proofs, and one failing proof makes it false. Each case below is a |
 | `test/enterprise.test.cjs` | 4 | ENTERPRISE.md is the requirements checklist, and this test is what keeps it honest: every evidence path must exist, |
+| `test/v3legs.test.cjs` | 6 | The V3 contract takes a fixed Leg tuple (dex, target, tokenOut, fee, tickSpacing, hook, minOut). These tests pin the |
 | `test/plan.test.cjs` | 5 | POLICIES.md §21: a plan is dependency-ordered, longest task first, with a whole-minute estimate on every open item. |
 | `test/contractv3.test.cjs` | 2 | ChronosFlashArbV3 — local proof on a ganache chain (chain id 42161, shanghai). Test-only stand-ins: a token, an |
 | `test/triggers.test.cjs` | 4 | POLICIES.md §19: every check has a moment. These tests pin the two mechanical facts that make "100% of the time" |

@@ -3,6 +3,8 @@
 // All token amounts are BigInt in token units. USD figures are Numbers for display and gating only.
 
 const BPS = 10000n;
+// the contract's zero address: a V3 swap leg is hookless by construction
+const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 const ceilDiv = (a, b) => (a + b - 1n) / b;
 
 /** Aave V3 flash-loan premium, rounded up like the pool does. */
@@ -148,10 +150,30 @@ function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, 
   const outs = cand.outs || [cand.out1, cand.out2];
   const mustReturn = amount + cand.premium + minProfit;
   const v2 = !!(contract && contract.kind === 2);
+  const v3 = !!(contract && contract.kind === 3);
   const { legMode } = require('./contractinfo.cjs');
   const legs = markets.map((m, i) => {
     let minOut = (outs[i] * (BPS - slip)) / BPS;
     if (i === markets.length - 1 && minOut < mustReturn) minOut = mustReturn;
+    // V3 Leg is a fixed tuple: no router/factory/v2dex fields, and a V4 leg carries the pool's tick spacing and a zero
+    // hook (the contract refuses a hook). Built exactly, not by adding fields to the v1 shape.
+    if (v3) {
+      const tokenOut = path[i + 1];
+      if (m.kind === 'v4') {
+        if (!contract.v4) throw new Error(`${m.id}: this contract has no V4 PoolManager, so a V4 leg cannot be encoded`);
+        const pm = String(m.poolManager || contract.v4).toLowerCase();
+        if (pm !== String(contract.v4).toLowerCase()) throw new Error(`${m.id}: its PoolManager is not this contract's V4 (${contract.v4})`);
+        if (m.hook && String(m.hook).toLowerCase() !== ZERO_ADDRESS) throw new Error(`${m.id}: a V4 pool with a hook cannot be encoded (hooks are not allowed on a V3 swap leg)`);
+        if (!Number.isInteger(m.tickSpacing) || m.tickSpacing <= 0) throw new Error(`${m.id}: a V4 pool needs its tick spacing, and none was read`);
+        return { dex: 5, target: pm, tokenOut, fee: m.fee || 0, tickSpacing: m.tickSpacing, hook: ZERO_ADDRESS, minOut: minOut.toString() }; // enum Dex { …, V4Pool }
+      }
+      const mode = legMode(contract, m);
+      if (mode === 'none') throw new Error(`no way for your contract to trade on ${m.id}`);
+      if (mode === 'curve') { const ci = m.coins.indexOf(path[i]), cj = m.coins.indexOf(tokenOut); return { dex: 4, target: m.address, tokenOut, fee: (ci << 8) | cj, tickSpacing: 0, hook: ZERO_ADDRESS, minOut: minOut.toString() }; }
+      if (mode === 'pool') return { dex: 2, target: m.address, tokenOut, fee: m.kind === 'dromos' || m.kind === 'ramses' ? m.tickSpacing || 0 : m.fee || 0, tickSpacing: 0, hook: ZERO_ADDRESS, minOut: minOut.toString() };
+      if (mode === 'pair') return { dex: 3, target: m.address, tokenOut, fee: v2Fees && Number.isFinite(v2Fees[m.venueId]) ? v2Fees[m.venueId] : m.fee || 0, tickSpacing: 0, hook: ZERO_ADDRESS, minOut: minOut.toString() };
+      return { dex: m.kind === 'v3' ? 0 : 1, target: m.router, tokenOut, fee: m.fee || 0, tickSpacing: 0, hook: ZERO_ADDRESS, minOut: minOut.toString() };
+    }
     const leg = { dex: m.kind === 'v3' ? 0 : 1, router: m.router, tokenOut: path[i + 1], fee: m.fee || 0, minOut: minOut.toString() }; // enum Dex { UniV3, UniV2 } in v1
     if (v2) {
       leg.kind = m.kind; // for the shadow preflight's venue-specific checks; never encoded on chain
@@ -168,6 +190,7 @@ function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, 
   });
   const out = { asset, amount: amount.toString(), minProfit: minProfit.toString(), deadline: nowSec + cfg.DEADLINE_SECONDS, legs };
   if (v2) Object.assign(out, { v: 2, source });
+  if (v3) Object.assign(out, { v: 3, source });
   return out;
 }
 

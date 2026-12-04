@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-04T03:32:08.931Z",
+  "sealedAt": "2026-12-04T03:55:46.012Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "b994ff59be1e2ff160ed1d04c975f157961ddb58722fca8d7bea0c9dfa04772c",
@@ -44,7 +44,7 @@
     "lib/cloudpack.cjs": "96b3993ea34aa6051d118203b747a6b07cdd09aeb18d9e741b4fdd47c1b8d33e",
     "lib/company.cjs": "6793ea0d102003af9a71a0623ac59a52085df565dc85a096eefbb557efe2b3f5",
     "lib/config.cjs": "c10cc54486ff27ac0942363c36bda5a0961bbc94331fe4b4fc660a1c172605ff",
-    "lib/contractinfo.cjs": "76089d65c508445146c021174dd9c9bfa56d9547d02e57eedc5453f41b73add3",
+    "lib/contractinfo.cjs": "2ea8f041da4016489ec9ab280d4300dab30efae1f8382da623b92dbb28ad49e6",
     "lib/costbreak.cjs": "590e9b158c868f679c487463a4dff47fb51d3a166d04c214a8a43febc3d81310",
     "lib/cubudget.cjs": "2cdb095aff2010072af242791542508d324af861d4bbb80d1fdd83f0482db406",
     "lib/cycles.cjs": "14528922e534bdc92c96bce3eabdc87021fe9fdc37d0043119a6beee97bc8c63",
@@ -55,7 +55,7 @@
     "lib/docs.cjs": "84f8005b3dc38f827bdbec1739eec353b771feadf09b0efdb54039f3514c86ed",
     "lib/drivepull.cjs": "0618531562fffab242dbe511d071eee4929dc2e297b77c9da7e007018b28f670",
     "lib/emailreport.cjs": "f41cffd26b88ff42a41c55c9c2543865f6701378c319d6576d9960455a7a9fc3",
-    "lib/engine.cjs": "620201dac3b6bb982822412f803b4ca4c75f08246649ff7e5e4bae062c187687",
+    "lib/engine.cjs": "de1d54beb33a41b358e80e6429ae0cf5876e3985033269c9ef10a85f65f8c97e",
     "lib/envfile.cjs": "82246f7c09c92b6a85c0ffdc91a1b5016cbb8e8e1715b60104070f46638e5cbc",
     "lib/envkeys.cjs": "9448244c53ff9451d8c1faa7366635ffccf2155b79307c3620b9296de80b5efe",
     "lib/etherscan.cjs": "732de319b3b4797d7e76591a205e05c8af58646ed69e76f33babfd230a55bf23",
@@ -530,6 +530,7 @@
     "test/update_base.test.cjs",
     "test/update_reason.test.cjs",
     "test/v2engine.test.cjs",
+    "test/v3legs.test.cjs",
     "test/venues.test.cjs",
     "test/version_cmd.test.cjs",
     "test/visuals.test.cjs",

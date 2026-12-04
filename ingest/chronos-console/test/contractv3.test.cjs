@@ -153,6 +153,10 @@ test('V3 on a local chain: config, pause, profit, V4 venue, and every guard', as
     const v3 = await new ethers.ContractFactory(V3.abi, '0x' + V3.evm.bytecode.object, owner).deploy(await aave.getAddress(), ethers.ZeroAddress, ethers.ZeroAddress, PMA);
     await v3.waitForDeployment();
     const V = await v3.getAddress();
+    // the engine must be able to recognise this contract before it can build a V3 leg for it
+    const info = await require('../lib/contractinfo.cjs').read(p, V, []);
+    assert.strictEqual(info.kind, 3, 'the reader recognises V3 by its version string');
+    assert.strictEqual(info.v4, PMA.toLowerCase(), 'and reports the PoolManager a V4 leg must target');
     const z = ethers.ZeroAddress;
     const iface = new ethers.Interface(V3.abi);
     const expectErr = async (promise, name) => {
