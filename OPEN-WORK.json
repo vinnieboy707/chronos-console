@@ -269,6 +269,15 @@
       "dependsOn": [],
       "next": "on the device run: sh install.sh --autostart, then chronos service install, then chronos doctor; confirm the shell hook and boot start are both on",
       "notes": []
+    },
+    {
+      "id": "command-center-pages-3-4-and-7-10",
+      "title": "Command center pages 3-4 and 7-10",
+      "state": "open",
+      "opened": "2026-12-04T11:11:52.115Z",
+      "next": "build market (3), route detail (4), money (7), operations (8), research (9) and audit log (10) as views over the same /api/telemetry contract; pages 1-2 and 5-6 ship in 29a5f8aa",
+      "progress": [],
+      "estimateMin": 180
     }
   ]
 }
