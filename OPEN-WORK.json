@@ -63,6 +63,23 @@
       "proof": "mock→stand-in (lib/policies.cjs, lib/foresight.cjs, docs/ARCHITECTURE.md, test comments); every bare ready field named for its subject (routeReady, executorReady, bridgeReady, brainReady, keyReady, connectionsReady, connected, roster available/reportReady); deploy-vs-publish label fixed; suite 577 tests · 574 pass · 3 skipped; fresh gate at seal 2026-12-04T02:00:17.585Z with ship-ready green (151 files, 0 unresolved, 0 blocking)"
     },
     {
+      "id": "deployed-contract-provenance",
+      "title": "The deployed ChronosFlashArbV2 is a different build from the sealed artifact (13,436 vs 13,633 bytes, first difference at offset 36, metadata hashes differ)",
+      "state": "done",
+      "opened": "2026-12-04T07:32:08.838Z",
+      "next": "install @openzeppelin/contracts, recompile contract/ChronosFlashArbV2.sol with the pinned solc and the artifact settings, and either reproduce the deployed runtime or record where the deployed build came from; do not edit the artifact to fit",
+      "estimateMin": 60,
+      "dependsOn": [],
+      "progress": [
+        {
+          "at": "2026-12-04T07:32:08.838Z",
+          "note": "found while replacing the test EVM: eth_getCode and the artifact disagree; recompilation blocked because @openzeppelin/contracts is not installed"
+        }
+      ],
+      "closed": "2026-12-04T09:54:04.044Z",
+      "proof": "installed @openzeppelin/contracts 5.4.0 and compiled the shipped artifact's own source (solc 0.8.24, optimizer 200, viaIR, paris): it reproduces the artifact exactly (13,633 bytes, sha256 09448cea…), so the artifact is a clean build of its source — now guarded by test/provenance.test.cjs and shown by chronos provenance. The live runtime (13,436 bytes, 193d6699…) is the 2.9.30 build: its creation bytecode is an exact prefix of the deploy tx 0x393f3a92… data (13,892 of 14,020 bytes, the rest constructor args), block 527,701,563 at 2026-11-26T10:30:11Z from owner 0xbdf5cc5f…; recompiling the 2.9.30 source with the same compiler/settings gives exactly 13,436 bytes differing only in 312 bytes across 14 immutable slots (zeros compiled, constructor addresses on chain). The 197-byte gap is the 2.9.36 pair-fee fix, compiled after the deploy"
+    },
+    {
       "id": "prove-a-failing-test-still-exits-non-zero-under-",
       "title": "Prove a failing test still exits non-zero under --test-force-exit",
       "state": "done",
@@ -174,21 +191,6 @@
       "dependsOn": [],
       "next": "on the device run: sh install.sh --autostart, then chronos service install, then chronos doctor; confirm the shell hook and boot start are both on",
       "notes": []
-    },
-    {
-      "id": "deployed-contract-provenance",
-      "title": "The deployed ChronosFlashArbV2 is a different build from the sealed artifact (13,436 vs 13,633 bytes, first difference at offset 36, metadata hashes differ)",
-      "state": "open",
-      "opened": "2026-12-04T07:32:08.838Z",
-      "next": "install @openzeppelin/contracts, recompile contract/ChronosFlashArbV2.sol with the pinned solc and the artifact settings, and either reproduce the deployed runtime or record where the deployed build came from; do not edit the artifact to fit",
-      "estimateMin": 60,
-      "dependsOn": [],
-      "progress": [
-        {
-          "at": "2026-12-04T07:32:08.838Z",
-          "note": "found while replacing the test EVM: eth_getCode and the artifact disagree; recompilation blocked because @openzeppelin/contracts is not installed"
-        }
-      ]
     }
   ]
 }

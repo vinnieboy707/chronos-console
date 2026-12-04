@@ -214,6 +214,25 @@ Measured while replacing the end-of-life test EVM. **No transaction was sent**; 
 So the runtime the engine points at was produced by a different build than the artifact that ships and that the test
 suite exercises. Both are real, owner-held, configured contracts — but "what the tests prove" is not "what is on chain".
 
-Recompiling the sealed source here to close the gap was not possible: `contract/ChronosFlashArbV2.sol` imports
-`@openzeppelin/contracts`, which is not in `node_modules` this release. The check therefore stops at the finding. The
+`@openzeppelin/contracts` was not installed when that comparison was made, so the check stopped at the finding. The
 artifact was not edited to make the numbers agree.
+
+## 2026-12-04 — where that build came from
+
+Closed, with the compiler installed: the deployed runtime is the build shipped in **2.9.30** and the 197-byte gap is a
+later source change, not an unknown build.
+
+| Question | Answer |
+|---|---|
+| Is the shipped artifact a clean build of its source? | **Yes.** `chronos provenance` compiles `contract/ChronosFlashArbV2.json`'s own source with solc 0.8.24 + OpenZeppelin 5.4.0 (optimizer 200, viaIR, paris) and reproduces `deployedBytecode` byte for byte: 13,633 bytes, sha256 `09448cea…` |
+| What is on chain? | 13,436 bytes, sha256 `193d6699…` — a different build, not a corrupted one |
+| Which build? | The `chronos-console-2.9.30.tgz` artifact: its creation bytecode is an exact **prefix of the deploy transaction's data** (13,892 of 14,020 bytes; the last 128 are the four constructor addresses) |
+| Deploy transaction | `0x393f3a92b97cfeeea8ae3f94897dda361eb91de6bf5d295ea4769ef42fe5ef67`, block **527,701,563**, 2026-11-26T10:30:11Z, from `0xbdf5cc5f…407a` (the owner) |
+| Reproduced? | **Yes.** Compiling the 2.9.30 source with the same compiler and settings gives exactly **13,436 bytes**, differing from the live runtime in 312 bytes inside 14 runs: thirteen 20-byte immutable slots and the 32-byte immutable block at the end — all zeros in a fresh compile, the constructor's addresses on chain (`0xBA12…` is Balancer's vault). Every other byte matches |
+| Why the 197-byte difference? | 2.9.36 (2026-11-30) made the V2 leg ask the pair for `getAmountOut` instead of computing it from the factory fee. That fix was compiled **after** the deploy, so the contract on chain still carries the fee-donation bug the audit found |
+
+So "what the tests prove" is still not "what is on chain", but for a named reason: the deployed V2 predates the pair-fee
+fix, and no later V2 build was ever sent. It cannot be patched in place — the remedy is the V3 deploy, not a rebuild.
+
+Evidence and tooling: `chronos provenance --onchain` prints the three-way comparison (artifact, fresh compile,
+`eth_getCode`); `test/provenance.test.cjs` keeps the artifact and its source from drifting apart again.

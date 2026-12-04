@@ -72,6 +72,7 @@ const HELP = `
   chronos watch-logs    one review of the logs and the portal: incidents, heartbeat, stuck queue, error lines, stale narration; §15 says every 30 min (—loop)
   chronos mainnet       every remaining step to trade on Arbitrum One, in order (settings, real checks, contract v2, executor); safe to run again. --yes (or any shell without a terminal) prints the plan: read-only checks run, nothing is asked or sent
   chronos verify-real   run every test stand-in's real counterpart: your RPC, Multicall3, Aave, venues, a real quote, websocket feed, deployed contract, contract v2 against the real protocols (one eth_call), KMS, release service and its database's grants, phone notification, webhook, AI agent. Sends nothing on chain
+  chronos provenance    compile the shipped contract artifact from its own source and compare it with the deployment (--onchain reads eth_getCode). Sends nothing
   chronos docs          regenerate the reference sections of the docs from the code (--check: report stale docs)
   chronos verify        check the code against its integrity seal
   chronos unlock        make the code editable (for a deliberate change)
@@ -357,8 +358,13 @@ try {
     case 'audit': return run('registry_audit.cjs', rest);
     case 'gas': return run('calibrate_gas.cjs', rest);
     case 'test': {
-      try { require.resolve('@nomicfoundation/edr', { paths: [ROOT] }); require.resolve('solc', { paths: [ROOT] }); } catch (_) {
-        console.log('The tests need the test tools (@nomicfoundation/edr, solc: downloaded by npm ci, not installed on purpose).\nRun:  chronos unlock && npm ci && chronos test && chronos seal --yes');
+      // @openzeppelin/contracts is Solidity only (no JS entry to resolve): the provenance test reads its package.json
+      // and its .sol files straight off disk, so the presence of the package is the check.
+      let tooling = true;
+      try { require.resolve('@nomicfoundation/edr', { paths: [ROOT] }); require.resolve('solc', { paths: [ROOT] }); } catch (_) { tooling = false; }
+      if (!require('fs').existsSync(require('path').join(ROOT, 'node_modules', '@openzeppelin', 'contracts', 'package.json'))) tooling = false;
+      if (!tooling) {
+        console.log('The tests need the test tools (@nomicfoundation/edr, solc, @openzeppelin/contracts: downloaded by npm ci, not installed on purpose).\nRun:  chronos unlock && npm ci && chronos test && chronos seal --yes');
         process.exit(2);
       }
       // Files are isolated per process, so running several at once is safe and roughly halves the suite on a
@@ -592,6 +598,13 @@ try {
       console.log(`  ${t('ok')} ok · ${t('unverified')} format-only · ${t('invalid')} malformed · ${t('refused')} refused · ${t('no-key')} no key · ${t('unreachable') + t('timeout')} unreachable · ${t('not-probeable')} not probeable`);
       console.log(`\n  saved: data/${F.PROBE_CACHE} (names and status words only)\n`);
       process.exit(t('refused') + t('unreachable') + t('timeout') ? 1 : 0);
+    }
+    case 'provenance': {
+      try {
+        const r = await require('../lib/provenance.cjs').main(rest);
+        const ok = r.matches['artifact == compiled'] && (!('compiled == deployed' in r.matches) || r.matches['compiled == deployed']);
+        process.exit(ok ? 0 : 1);
+      } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.message)); process.exit(1); }
     }
     case 'verify-real': {
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();

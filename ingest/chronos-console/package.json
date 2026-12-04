@@ -22,6 +22,7 @@
   },
   "devDependencies": {
     "@nomicfoundation/edr": "^0.27.0",
+    "@openzeppelin/contracts": "5.4.0",
     "playwright": "1.65.1",
     "solc": "0.8.24",
     "ws": "8.23.0"
