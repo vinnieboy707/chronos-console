@@ -30,6 +30,7 @@ const CHECKS = {
   openwork: sh(node, [path.join(REPO, 'tooling', 'openwork.mjs'), 'check']),
   ledger: sh(node, [path.join(REPO, 'tooling', 'openwork.mjs'), 'list']),
   plan: sh(node, [path.join(REPO, 'tooling', 'plan.mjs'), 'check']),
+  audit: sh(node, [path.join(REPO, 'tooling', 'audit.mjs'), '--strict']),
   verify: sh(node, ['bin/chronos.cjs', 'verify'], CONSOLE),
   docs: sh(node, ['bin/chronos.cjs', 'docs', '--check'], CONSOLE),
   vocab: sh(node, ['--test', 'test/vocabulary.test.cjs'], CONSOLE),
@@ -64,8 +65,8 @@ const TRIGGERS = {
   },
   commit: {
     when: 'before every commit',
-    blocking: ['vocab', 'docs', 'openwork'],
-    note: 'a commit is a claim; these four are the claim being true',
+    blocking: ['vocab', 'docs', 'openwork', 'audit'],
+    note: 'a commit is a claim; these four are the claim being true: the words, the docs, the ledger, and no orphaned test or trigger',
   },
   push: {
     when: 'before every push',
