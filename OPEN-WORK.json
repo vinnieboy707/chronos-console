@@ -248,6 +248,17 @@
       "proof": "Of the six alerts, three highs and one low were runtime scope, all from tooling/package-lock.json and all traceable to two packages nothing imports: firebase (via @firebase/firestore -> @grpc/grpc-js 1.9.16 and @firebase/database -> faye-websocket -> websocket-driver 0.8.1) and @mendable/firecrawl-js (-> zod 3.25.76). Both removed from tooling/package.json; only @supabase/supabase-js remains, which tooling/lib/supabase.mjs actually imports; Firecrawl is called over HTTP in tooling/lib/firecrawl.mjs. Lockfile regenerated with npm install --package-lock-only, validated by npm ci (9 packages added, lock consistent), npm audit --omit=dev reports 0 vulnerabilities, every tooling .mjs passes node --check, release-check --fresh passed 15/15 with the tree stable, push gate-fresh passed; commit e8a223b9 on upstream main and the chat branch. The two remaining alerts are dev-scope tmp in the console lockfile, untouched."
     },
     {
+      "id": "the-check-battery-had-no-one-shot-runner-with-li",
+      "title": "The check battery had no one-shot runner with live telemetry",
+      "state": "done",
+      "opened": "2026-12-04T23:15:39.216Z",
+      "next": "keep tooling/run-all.mjs: 8 stages, live bar, per-stage exit codes and a loud failure block; log every run under reports/",
+      "progress": [],
+      "estimateMin": 25,
+      "closed": "2026-12-04T23:19:29.538Z",
+      "proof": "tooling/run-all.mjs runs the eight stages in trigger order with a live bar (percent, stage n/8, elapsed vs estimate, ETA, last output line), reprints every command, exit code, duration and output-line count, and paints a red block plus exit 1 on any failure; each run logs to reports/. First real run 2026-12-04T23:10:59Z: 8/8 stages, 3:54 total, seal exit 0 (635 tests), gate exit 0 (15 checks, tree stable), prompt/verify/doctor/last-edit exit 0. Two loud failures: connections exit 1 (4 ok · 1 refused bykaranteli · 5 no key · 2 not probeable) and verify-real exit 1 (19 pass · 1 fail · 7 not run; the fail is Etherscan's Free tier refusing Base liquidations). Full log reports/run-all-2026-12-04T23-10-59-588Z.log. Commit 799482d0 pushed to upstream main and the chat branch."
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -366,15 +377,6 @@
       "next": "deploy ChronosFlashArb on Base (8453) and OP Mainnet (10), then replace the 20 hardcoded 42161 sites with the chain registry so scan, deploy and the money paths take a chain; verification today is read-only and both chains are view-only until this lands",
       "progress": [],
       "estimateMin": 240
-    },
-    {
-      "id": "the-check-battery-had-no-one-shot-runner-with-li",
-      "title": "The check battery had no one-shot runner with live telemetry",
-      "state": "open",
-      "opened": "2026-12-04T23:15:39.216Z",
-      "next": "keep tooling/run-all.mjs: 8 stages, live bar, per-stage exit codes and a loud failure block; log every run under reports/",
-      "progress": [],
-      "estimateMin": 25
     }
   ]
 }
