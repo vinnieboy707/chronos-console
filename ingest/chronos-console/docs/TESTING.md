@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**631 tests in 113 files; 315 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**638 tests in 114 files; 315 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -179,6 +179,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/networks.test.cjs` | 5 | Chains are only added when the console can say something true about them: a registry entry is not a working venue, |
 | `test/capability.test.cjs` | 7 | Three checks that keep claims honest: the contract audit must read the shipping Solidity and admit what the console |
 | `test/v3call.test.cjs` | 4 | The V3 leg encoder, proved against the shipped artifact — and one simulated call end to end. |
+| `test/basis.test.cjs` | 7 | The cross-system basis: dYdX v4 funding and open interest against Arbitrum spot. Everything here is measured or |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

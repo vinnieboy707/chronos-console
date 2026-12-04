@@ -121,6 +121,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/autoseal.cjs` | Staggered change-set publisher: seal → gate (cached when inputs are unchanged) → commit TRACKED changes only. |
 | `lib/autoupdate.cjs` | Automatic updates on the phone. When your release service has a newer release (published only by a device you |
 | `lib/balances.cjs` | Balances, shown only when they are verified by a second, independent source: |
+| `lib/basis.cjs` | Cross-system basis: what a dYdX v4 perpetual is priced at against Arbitrum spot. |
 | `lib/batch.cjs` | Read-only call batching. Many eth_calls are packed into one Multicall3.aggregate3 eth_call, so a scan costs a |
 | `lib/blockfeed.cjs` | Live block feed over websockets. Every wss:// url you set is connected at once; whichever announces a new block |
 | `lib/blockscout.cjs` | Blockscout: an index of Arbitrum One that Chronos does not run and your node providers do not feed, so it is the |

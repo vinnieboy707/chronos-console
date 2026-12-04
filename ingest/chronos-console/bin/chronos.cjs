@@ -23,6 +23,7 @@ const HELP = `
   chronos caps          what the V3 contract supports against what this console can do with it (sources, DEX kinds, legs, encoder, gaps)
   chronos encode        build the V3 execute(...) call for a route and a lender: --route <file> (or -), then --simulate (eth_call, nothing sent) or --send (owner key, typed YES)
   chronos markets       dYdX v4 perpetuals from the public indexer (read-only, no key) — --limit N, --symbol BTC-USD
+  chronos basis         dYdX v4 perp against Arbitrum spot: basis in bps, funding per day, open interest, largest dislocation first (read-only, no key; it ranks where to look, it cannot size or send)
   chronos chains        the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live
   chronos history       what old blocks teach: study | anomalies | contracts (measured lessons, live bytecode comparison of the winners)
   chronos center        the read-only command center on http://127.0.0.1:8787 (readiness, heartbeat, deploy plan, receipt; --json prints the snapshot, --port changes the port)
@@ -148,6 +149,23 @@ try {
         const f = (n, d = 2) => (Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: d }) : '—');
         console.log('  ' + m.ticker.padEnd(12) + f(m.price).padStart(12) + f(m.volume24hUsd, 0).padStart(14) + f(m.openInterestUsd, 0).padStart(14) + (Number.isFinite(m.nextFundingRate) ? (m.nextFundingRate * 100).toFixed(4) + '%' : '—').padStart(14));
       }
+      return;
+    }
+    case 'basis': {
+      // Cross-system and read-only: what a dYdX v4 perpetual is priced at against Arbitrum spot, from the Aave oracle
+      // the scanner already trusts. Two systems that share no infrastructure: a Cosmos chain's public indexer on one
+      // side, the EVM oracle on the other. It ranks where to look first (lib/basis.cjs); it cannot size, approve or send.
+      const B = require('../lib/basis.cjs');
+      const { parseEnvFile } = require('../lib/config.cjs'); const liveM = require('../lib/live.cjs');
+      const envF = liveM.findEnvFile(); const fileEnv = envF ? parseEnvFile(envF) : {};
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : fileEnv[k]);
+      const url = get('ARB_RPC_URL') || get('ARBITRUM_RPC_URL') || 'https://arb1.arbitrum.io/rpc';
+      const provider = new (require('ethers').JsonRpcProvider)(url, 42161, { staticNetwork: true });
+      let t;
+      try { t = await B.table({ provider }); }
+      catch (e) { console.log(`✗ ${String(e.message).split('\n')[0].slice(0, 180)}\n  nothing was sent: this command only reads.`); process.exit(1); }
+      if (rest.includes('--json')) { console.log(JSON.stringify({ ...t, prior: [...t.prior] }, null, 2)); return; }
+      for (const l of B.lines(t)) console.log(l);
       return;
     }
     case 'chains': {

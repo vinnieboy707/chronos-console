@@ -182,6 +182,17 @@
       "proof": "lib/deploy.cjs now carries SETUP_GAS (setOperator 48,014; setRouter 48,366; setFactory 71,212; setV3Lookup 48,510; setCurvePool 47,700; setMaxLoan 47,832 gas, each measured by running the shipped V3 artifact's own setters on the local EVM) and priceFreshSetup(), which prices a fresh deploy's steps at SETUP_GAS x 1.2 (the same 20% the live price adds) x the chain's maxFeePerGas right now, counts a real ETH top-up apart from gas, and refuses any setter it has not measured. tui/deploy.cjs prints that block in --plan before returning, including the deploy + setup total and the balance check. test/setupcost.test.cjs (new, in test/manifest.cjs) re-measures all six setters and fails on any drift, and proves the pricing path never calls estimateGas against a not-yet-existing address; 2/2 pass, suite green in 106.9s. Not proven: the printed screen itself — tui/deploy.cjs needs the owner wallet, which this session does not have, so the block was exercised through its function and its numbers cross-checked against the same measured setters"
     },
     {
+      "id": "build-the-v3-leg-encoder-so-the-console-can-call",
+      "title": "Build the V3 leg encoder so the console can call execute()",
+      "state": "done",
+      "opened": "2026-12-04T11:44:54.816Z",
+      "next": "map a route (source, legs) to the contract's (Source, Leg[]) and send it: the contract supports 4 sources x 6 DEX kinds x 5 legs, and chronos caps shows no library can build the call today, so deploy and configure are proven while execution is not",
+      "progress": [],
+      "estimateMin": 180,
+      "closed": "2026-12-04T12:23:12.320Z",
+      "proof": "lib/encode.cjs: route+lender -> (Source, Leg[]) encoded through contracts/v3/ChronosFlashArbV3.json, enum order read from the .sol, every call decoded back before return; lib/shadow.cjs v3 no longer falls through to the V1 ABI. test/v3call.test.cjs 4/4: artifact signature execute(uint8,address,uint256,uint256,uint256,(uint8,address,address,uint24,int24,address,uint256)[]), 4 lenders -> source 0/1/2/3, and end-to-end on the local chain: '◆ V3 call end to end · selector 0x5bd1cb5a · 676 bytes · 2 legs · simulated profit 5000000 (5 USDC) · gas 319080 · tx 0xf84c2e35... · routeHash 0xeebd5c87...'. capability.test.cjs 7/7, chronos caps now 'encoder: encode.cjs' + all 4 sources wired. Suite via push gate: 630 tests, 626 pass 3 skipped; gate-fresh passed 108.6s. commit ba0d87e6 pushed to upstream main."
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -298,13 +309,13 @@
       "estimateMin": 240
     },
     {
-      "id": "build-the-v3-leg-encoder-so-the-console-can-call",
-      "title": "Build the V3 leg encoder so the console can call execute()",
+      "id": "use-dydx-funding-and-open-interest-as-a-read-onl",
+      "title": "Use dYdX funding and open interest as a read-only basis prior",
       "state": "open",
-      "opened": "2026-12-04T11:44:54.816Z",
-      "next": "map a route (source, legs) to the contract's (Source, Leg[]) and send it: the contract supports 4 sources x 6 DEX kinds x 5 legs, and chronos caps shows no library can build the call today, so deploy and configure are proven while execution is not",
+      "opened": "2026-12-04T12:33:18.171Z",
+      "next": "wire lib/basis.cjs: dYdX v4 oracle/funding vs Arbitrum Aave-oracle spot, basis bps and a crowding score that only re-orders quoting, never sizes or approves; chronos basis prints it, tests use fixtures, no key and no order path",
       "progress": [],
-      "estimateMin": 180
+      "estimateMin": 50
     }
   ]
 }

@@ -28,6 +28,7 @@ first and wait for you to type YES.
 | `chronos caps` | what the V3 contract supports against what this console can do with it (sources, DEX kinds, legs, encoder, gaps) |
 | `chronos encode` | build the V3 execute(...) call for a route and a lender: --route <file> (or -), then --simulate (eth_call, nothing sent) or --send (owner key, typed YES) |
 | `chronos markets` | dYdX v4 perpetuals from the public indexer (read-only, no key) — --limit N, --symbol BTC-USD |
+| `chronos basis` | dYdX v4 perp against Arbitrum spot: basis in bps, funding per day, open interest, largest dislocation first (read-only, no key; it ranks where to look, it cannot size or send) |
 | `chronos chains` | the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live |
 | `chronos history` | what old blocks teach: study \| anomalies \| contracts (measured lessons, live bytecode comparison of the winners) |
 | `chronos center` | the read-only command center on http://127.0.0.1:8787 (readiness, heartbeat, deploy plan, receipt; --json prints the snapshot, --port changes the port) |

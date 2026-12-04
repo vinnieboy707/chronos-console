@@ -116,4 +116,5 @@ module.exports = { files: [
   'test/networks.test.cjs',
   'test/capability.test.cjs',
   'test/v3call.test.cjs',
+  'test/basis.test.cjs',
 ] };
