@@ -16,7 +16,18 @@ test('a leg is sendable, never "executable" (executable is a venue capability)',
   const src = read('lib/scan.cjs');
   assert.ok(/sendable: !!rms\[i\]\.executable/.test(src), 'the leg record must publish `sendable`');
   assert.ok(!/executable: !!rms\[i\]\.executable/.test(src), 'a leg must not publish `executable`');
-  assert.ok(/sendable: c\.edges\.map\(\(e\) => readyNow\(e\.m\)\)/.test(src), 'the candidate record must publish `sendable`');
+  assert.ok(/sendable: c\.edges\.map\(\(e\) => routeReadyNow\(e\.m\)\)/.test(src), 'the candidate record must publish `sendable`');
+});
+
+test('route readiness is routeReady, never a bare ready field', () => {
+  const src = read('lib/scan.cjs');
+  assert.ok(/routeReady: rms\[i\]\.routeReady/.test(src), 'the leg record publishes `routeReady`');
+  assert.ok(!/\bready: rms\[i\]/.test(src), 'a leg must not publish a bare `ready`');
+  assert.ok(/const routeReady = routeReadyNow\(m\)/.test(src), 'the market record is built from routeReadyNow');
+  assert.ok(!/const ready = /.test(src), 'no bare ready local carries the predicate');
+  const eng = read('lib/engine.cjs');
+  assert.ok(/m\.routeReady === false/.test(eng), 'the guardrail reads routeReady');
+  assert.ok(!/m\.ready === false/.test(eng), 'the guardrail must not read a bare ready');
 });
 
 test('"approved" is not aliased to "profitable"', () => {
@@ -50,6 +61,7 @@ test('a stage alert carries its own ladder count (of 7) and never the word step'
 test('no banned synonym is used as a status word in code, UI or CLI', () => {
   const banned = [
     [/\bsafe mode\b/i, 'say SHADOW with a held reason (VOCABULARY.md §11)'],
+    [/\bready: rms\[i\]/i, 'say routeReady (VOCABULARY.md §2)'],
     [/\bhop count\b/i, 'say legs (§7)'],
     [/(seal|archive)[^.]{0,30}\bchecksum\b/i, 'say seal (§14) — an EIP-55 checksum is a different thing'],
   ];

@@ -334,7 +334,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**565 tests in 100 files; 313 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**566 tests in 100 files; 313 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -432,7 +432,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/autopilot.test.cjs` | 1 | Autopilot end to end in a fake phone home (synthetic test data only): keys pulled from "Drive" (fake rclone), |
 | `test/strict.test.cjs` | 12 | Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed. |
 | `test/pack-exclusions.test.cjs` | 3 | chronos build: what may not travel inside the release. A settings backup (.env.bak-<timestamp>) is written next to |
-| `test/vocabulary.test.cjs` | 6 | VOCABULARY.md is the spec and the code has to match it, not the other way round. Each test below pins one place where |
+| `test/vocabulary.test.cjs` | 7 | VOCABULARY.md is the spec and the code has to match it, not the other way round. Each test below pins one place where |
 | `test/triggers.test.cjs` | 4 | POLICIES.md §19: every check has a moment. These tests pin the two mechanical facts that make "100% of the time" |
 | `test/openwork.test.cjs` | 1 | POLICIES.md §18. `chronos test` is the one command nothing skips, so the ledger check lives here as well as in the |
 | `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |

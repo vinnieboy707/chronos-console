@@ -2,6 +2,21 @@
   "version": 1,
   "items": [
     {
+      "id": "vocabulary-remaining-drift",
+      "title": "Vocabulary drift the definitions name but the code still carries",
+      "state": "done",
+      "opened": "2026-12-03T02:30:00.000Z",
+      "next": "rename legs[].ready to routeReady; audit the remaining 14 terms against call sites; add the banned-word list to the release gate",
+      "progress": [
+        {
+          "at": "2026-12-03T03:10:03.531Z",
+          "note": "banned-word list is now a blocking gate step; remaining: legs[].ready audit and deploy/publish labels"
+        }
+      ],
+      "closed": "2026-12-04T00:35:31.562Z",
+      "proof": "legs[].ready renamed routeReady in lib/scan.cjs + lib/engine.cjs; 566 tests, 563 pass, 0 fail, 3 skipped; fresh release gate 14/14 at seal 2026-12-04T00:32:46.872Z; test/vocabulary.test.cjs now 7 tests and refuses the bare field"
+    },
+    {
       "id": "vocabulary-test-and-stage-step-fix",
       "title": "Build the vocabulary test and fix the step/stage numbering that contradicts itself in UI and alerts",
       "state": "done",
@@ -49,17 +64,12 @@
       "progress": []
     },
     {
-      "id": "vocabulary-remaining-drift",
-      "title": "Vocabulary drift the definitions name but the code still carries",
+      "id": "vocabulary-drift-remaining",
+      "title": "Vocabulary drift the definitions still name after §2 routeReady",
       "state": "open",
-      "opened": "2026-12-03T02:30:00.000Z",
-      "next": "rename legs[].ready to routeReady; audit the remaining 14 terms against call sites; add the banned-word list to the release gate",
-      "progress": [
-        {
-          "at": "2026-12-03T03:10:03.531Z",
-          "note": "banned-word list is now a blocking gate step; remaining: legs[].ready audit and deploy/publish labels"
-        }
-      ]
+      "opened": "2026-12-04T00:35:31.593Z",
+      "next": "rename mock to stand-in across test/, lib/policies.cjs, lib/foresight.cjs, docs (§17); split problem/alert/incident in the daily report (§13); audit deploy-vs-publish labels (§15); qualify bridge.ready, brain.ready and the setup ready-for line (§2); pin each with a vocabulary test",
+      "progress": []
     }
   ]
 }

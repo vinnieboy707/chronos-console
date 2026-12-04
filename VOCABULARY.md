@@ -87,9 +87,7 @@ subject, and the canonical form always names the subject:
 **Banned.** Bare `ready`, `READY` as a status pill, and `ready for <service>` unless the sentence also says the service is
 not run by this console.
 
-**Drift to fix.** Five live meanings today: route `ready` (`lib/scan.cjs:210`), executor `ready` (`tui/app.cjs:295`),
-setup `ready for` (`tui/setup.cjs:145`), `bridge.ready` as a promise (`lib/walletbridge.cjs:54`), `d.brain.ready`
-(`lib/vpagent.cjs:34`).
+**Drift to fix.** Four live meanings today: executor `ready` (`tui/app.cjs:295`), setup `ready for` (`tui/setup.cjs:145`), `bridge.ready` as a promise (`lib/walletbridge.cjs:54`), `d.brain.ready` (`lib/vpagent.cjs:34`). The fifth — the route flag — is fixed: `legs[].ready` in `lib/scan.cjs` is now `routeReady`, and `test/vocabulary.test.cjs` refuses the bare field if it returns.
 
 ---
 
