@@ -39,6 +39,8 @@ function check(db) {
   for (const it of db.items) {
     const age = (Date.now() - Date.parse(it.opened)) / 3600e3;
     if (it.state === 'open' && !it.next) bad.push(`${it.id}: open with no next action — it cannot be resumed`);
+    if (it.state === 'open' && it.blocking) bad.push(`${it.id}: open and marked blocking — shipReady is false until it is closed (VOCABULARY.md §26)`);
+    if (it.unresolved) bad.push(`${it.id}: marked unresolved — shipReady is false while it is unresolved`);
     if (it.state === 'done' && !it.proof) bad.push(`${it.id}: closed without proof — closing is not finishing`);
     if (it.state === 'open' && age > STALE_HOURS && !(it.progress || []).length) bad.push(`${it.id}: open ${age.toFixed(1)}h with no progress note — stale`);
   }
