@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check lib/*.js && echo STRICT_OK",
+    "check": "set -e; for f in lib/*.mjs lib/*.js; do [ -e \"$f\" ] || continue; node --check \"$f\"; done; echo STRICT_OK",
     "audit": "npm audit --omit=dev"
   },
   "dependencies": {
