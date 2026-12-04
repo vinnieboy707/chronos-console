@@ -92,7 +92,7 @@ function assess(x) {
     notes: [stale && 'scans are stale', x.scanError && `last scan failed: ${x.scanError}`].filter(Boolean) };
   const reverts = x.today ? x.today.reverted : 0;
   R.risk = { status: (x.policyFails || []).length || x.safe ? 'red' : reverts ? 'amber' : 'green',
-    kpis: { mode: x.mode || null, heldWhy: x.heldWhy || null, policyFails: (x.policyFails || []).map((p) => p.id), sentToday: x.today ? x.today.sent : 0, revertsToday: reverts, gasUsdToday: x.today ? x.today.gasUsd : 0, safeMode: !!x.safe, killSwitch: !!x.killed },
+    kpis: { mode: x.mode || null, heldWhy: x.heldWhy || null, policyFails: (x.policyFails || []).map((p) => p.id), sentToday: x.today ? x.today.sent : 0, revertsToday: reverts, gasUsdToday: x.today ? x.today.gasUsd : 0, shadowHeld: !!x.safe, killSwitch: !!x.killed },
     notes: (x.policyFails || []).map((p) => `policy ${p.id}: ${p.detail}`) };
   // a confirmed trade's time is when this engine first saw its receipt (x.seenAt: txHash → ms)
   const ex = (x.realized && x.realized.executions) || [];
@@ -454,7 +454,7 @@ class Company {
       '',
       `CASH FLOW: last 24 h net ${usd(F.netUsdLast24h)} over ${F.tradesLast24h} trade(s) · all time ${usd(F.realizedNetUsdAllTime)} net, gas ${usd(F.realizedGasUsdAllTime)} · tax reserve (30%) ${usd(F.taxReserveUsd)} · executor gas ${F.executorGasEth ?? '—'} ETH${F.executorReady ? '' : ' (not ready)'}`,
       `TRADING: ${T.cyclesChecked ?? '—'} cycles checked last scan · ${T.rawGaps ?? '—'} raw gaps · ${T.approved ?? '—'} approved · best ${usd(T.bestNetUsd)} · top blocker ${T.topBlocker || 'none'}${T.topBlockerBestUsd ? ` (best blocked ${usd(T.topBlockerBestUsd)})` : ''}`,
-      `RISK: mode ${K.mode || '—'}${K.heldWhy ? ` (${K.heldWhy})` : ''} · sends today ${K.sentToday} · reverts ${K.revertsToday} · gas today ${usd(K.gasUsdToday)}${K.safeMode ? ' · SHADOW HELD' : ''}${K.policyFails.length ? ' · failing: ' + K.policyFails.join(', ') : ''}`,
+      `RISK: mode ${K.mode || '—'}${K.heldWhy ? ` (${K.heldWhy})` : ''} · sends today ${K.sentToday} · reverts ${K.revertsToday} · gas today ${usd(K.gasUsdToday)}${K.shadowHeld ? ' · SHADOW HELD' : ''}${K.policyFails.length ? ' · failing: ' + K.policyFails.join(', ') : ''}`,
       `RELIABILITY: ${R.sre.kpis.openIncidents} open incident(s), ${R.sre.kpis.resolvedRecently} resolved recently · feeds ${R.sre.kpis.feedsUp ?? '—'}/${R.sre.kpis.feeds ?? '—'} · database ${R.data.kpis.databaseDown ? 'DOWN' : 'ok'} (${R.data.kpis.pending ?? 0} queued)`,
       `REAL CHECKS: ${R.sre.kpis.realChecks.ageHours === null ? 'not run yet' : `${R.sre.kpis.realChecks.pass} pass · ${R.sre.kpis.realChecks.fail} fail · ${R.sre.kpis.realChecks.notRun} not run · ${R.sre.kpis.realChecks.ageHours} h old`}${R.sre.kpis.realChecks.failed.length ? ' · failed: ' + R.sre.kpis.realChecks.failed.join(', ') : ''}`,
       `RESEARCH: ${R.research.kpis.ageHours === null ? 'not run yet' : `${R.research.kpis.ageHours} h old`} · ${R.research.kpis.profitableAfterGas ?? '—'} profitable competitor tx · ${R.research.kpis.venuesYouLack ?? '—'} venues we lack`,

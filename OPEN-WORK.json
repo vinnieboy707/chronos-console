@@ -103,12 +103,17 @@
     },
     {
       "id": "residuals-after-2-9-80-crash-hold-safemode-and-v",
-      "title": "Residuals after 2.9.80: crash-hold safeMode and V3 deployment",
+      "title": "Residuals after 2.9.80: V3 leg encoding and deployment",
       "state": "open",
       "opened": "2026-12-04T02:05:23.731Z",
-      "next": "rename the crash-hold fact safeMode to shadowHeld across remedy/daemon/company/emailreport/assist and pin it (§11); deploy V3 only on owner YES, after lib/engine.cjs encodes its Leg (tickSpacing/hook), then verify source on Arbiscan and re-run the contract gate against the live address",
-      "progress": [],
-      "estimateMin": 240,
+      "next": "encode V4 tickSpacing/hook in the V3 Leg built by lib/engine.cjs; deploy V3 only on owner YES, then verify source on Arbiscan and re-run the contract gate against the live address",
+      "progress": [
+        {
+          "at": "2026-12-04T03:32:09.000Z",
+          "note": "renamed the crash-hold fact safeMode to shadowHeld across remedy/daemon/company/emailreport/assist and its test (25 focused tests pass); V3 leg encoding and the owner-gated deploy remain"
+        }
+      ],
+      "estimateMin": 180,
       "dependsOn": []
     },
     {

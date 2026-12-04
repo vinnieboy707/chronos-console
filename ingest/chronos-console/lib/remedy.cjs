@@ -40,7 +40,7 @@ function saveStarts(dir, s) { fs.mkdirSync(path.join(dir, 'live'), { recursive: 
 
 /**
  * Called once at engine start. An earlier start that never recorded a clean exit counts as a crash. Returns
- * { safeMode, crashes, cause } where cause is the last recorded crash message (redacted).
+ * { shadowHeld, crashes, cause } where cause is the last recorded crash message (redacted).
  */
 function onStart(dir, now = Date.now()) {
   const s = readStarts(dir);
@@ -48,7 +48,7 @@ function onStart(dir, now = Date.now()) {
   if (crashes >= CRASH.starts) s.safeUntil = now + CRASH.holdMs;
   s.starts = [...s.starts.slice(-19), { at: now, clean: false }];
   saveStarts(dir, s);
-  return { safeMode: now < (s.safeUntil || 0), crashes, cause: s.lastCrash || null, until: s.safeUntil || 0 };
+  return { shadowHeld: now < (s.safeUntil || 0), crashes, cause: s.lastCrash || null, until: s.safeUntil || 0 };
 }
 /** a clean stop (signal, restart request, setup exit): not a crash */
 function onCleanExit(dir) { const s = readStarts(dir); if (s.starts.length) s.starts[s.starts.length - 1].clean = true; saveStarts(dir, s); }

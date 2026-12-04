@@ -46,13 +46,13 @@ test('each kind of problem is found, explained, and says whether it is automatic
 test('crash loop: repeated unclean starts → safe mode; clean runs do not count; safe mode ends after the hold', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rm-'));
   const t0 = 1_700_000_000_000;
-  for (let i = 0; i < 4; i++) { const r = RM.onStart(dir, t0 + i * 1000); RM.onCleanExit(dir); assert.strictEqual(r.safeMode, false, 'clean exits are not crashes'); }
+  for (let i = 0; i < 4; i++) { const r = RM.onStart(dir, t0 + i * 1000); RM.onCleanExit(dir); assert.strictEqual(r.shadowHeld, false, 'clean exits are not crashes'); }
   RM.onCrash(dir, new Error('TypeError: x is undefined at scan'), t0 + 5000);
   let r;
   for (let i = 0; i < RM.CRASH.starts + 1; i++) r = RM.onStart(dir, t0 + 10000 + i * 1000); // crashes: no clean exit between starts
-  assert.strictEqual(r.safeMode, true);
+  assert.strictEqual(r.shadowHeld, true);
   assert.match(r.cause.msg, /TypeError/);
-  assert.strictEqual(RM.onStart(dir, t0 + 10000 + RM.CRASH.holdMs + RM.CRASH.windowMs + 60000).safeMode, false, 'leaves safe mode after running long enough');
+  assert.strictEqual(RM.onStart(dir, t0 + 10000 + RM.CRASH.holdMs + RM.CRASH.windowMs + 60000).shadowHeld, false, 'leaves the shadow hold after running long enough');
   const sc = RM.safeConfig({ DISCOVER_TOKENS: 40, HOT_SCAN_MS: 3000 });
   assert.deepStrictEqual([sc.DISCOVER_TOKENS, sc.HOT_SCAN_MS, sc.SAFE_MODE], [0, 0, true]);
 });

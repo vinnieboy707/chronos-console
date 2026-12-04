@@ -91,7 +91,7 @@ function portalDetail(S, dataDir) {
       sequencer: { frames: S.feedStatus.sequencer.frames, txs: S.feedStatus.sequencer.txs, kicks: S.feedStatus.sequencer.kicks, silentSec: S.feedStatus.sequencer.silentSec, openMs: S.feedStatus.sequencer.openMs, why: S.feedStatus.sequencer.why },
       latency: S.feedStatus.sequencer.latency } : {}) } : null;
   out.incidents = S.resolver ? { open: S.resolver.open.slice(0, 5), resolved: S.resolver.resolved.slice(-5) } : null;
-  out.safeMode = S.safe ? { until: S.safe.until, crashes: S.safe.crashes } : null;
+  out.shadowHeld = S.safe ? { until: S.safe.until, crashes: S.safe.crashes } : null;
   out.company = S.company || null;
   try {
     const R = JSON.parse(require('fs').readFileSync(require('path').join(dataDir, 'research.json'), 'utf8'));
@@ -216,7 +216,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   try { S.cfg.pacer = new (require('./apipace.cjs').ApiPacer)({ get: envGet }); } catch (_) { S.cfg.pacer = null; }
   // crash-loop breaker: several unclean starts in a row → SHADOW held (sends off, fewer moving parts) until stable
   const crash = RM.onStart(DATA);
-  if (crash.safeMode) {
+  if (crash.shadowHeld) {
     S.safe = { since: Date.now(), until: crash.until, crashes: crash.crashes, cause: crash.cause ? crash.cause.msg : null };
     S.cfg = RM.safeConfig(S.cfg);
     log(`SHADOW HELD: ${crash.crashes} crashes in 10 min${crash.cause ? ' · last: ' + crash.cause.msg : ''} · sends off until ${new Date(crash.until).toISOString()}`);

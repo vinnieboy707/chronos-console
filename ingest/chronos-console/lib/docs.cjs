@@ -158,7 +158,9 @@ const blocks = {
   seal: () => `**${require('./integrity.cjs').codeFiles().length} code files plus ${require('./integrity.cjs').depPackages().length} libraries are sealed.**`,
 };
 
-const DOCS = ['README.md', 'CHANGELOG.md', 'docs/README.md', 'docs/COMPANY.md', 'docs/ARCHITECTURE.md', 'docs/CONFIGURATION.md', 'docs/COMMANDS.md', 'docs/OPERATIONS.md', 'docs/SECURITY.md', 'docs/TESTING.md', 'docs/RELEASING.md', 'docs/API.md'];
+// one list of pages: their labels are the navigation, their paths are the files this module writes
+const PAGES = [['README.md', 'Project home'], ['docs/README.md', 'Docs home'], ['docs/COMPANY.md', 'Company'], ['docs/ARCHITECTURE.md', 'Architecture'], ['docs/CONFIGURATION.md', 'Configuration'], ['docs/COMMANDS.md', 'Commands'], ['docs/OPERATIONS.md', 'Operations'], ['docs/SECURITY.md', 'Security'], ['docs/TESTING.md', 'Testing'], ['docs/RELEASING.md', 'Releasing'], ['docs/API.md', 'Server API'], ['CHANGELOG.md', 'Changelog']];
+const DOCS = PAGES.map(([f]) => f);
 const RX = /<!-- GENERATED:(\w+) -->[\s\S]*?<!-- \/GENERATED:\1 -->/g;
 
 // The repository's own README and TOOLING.md sit above the console folder, and an installed copy has neither. They
@@ -167,8 +169,6 @@ const RX = /<!-- GENERATED:(\w+) -->[\s\S]*?<!-- \/GENERATED:\1 -->/g;
 // repository, not only the console.
 const ROOT_DOCS = ['../../README.md', '../../TOOLING.md'];
 
-// navigation shown at the top and bottom of every document: home first, then every other page
-const PAGES = [['README.md', 'Project home'], ['docs/README.md', 'Docs home'], ['docs/COMPANY.md', 'Company'], ['docs/ARCHITECTURE.md', 'Architecture'], ['docs/CONFIGURATION.md', 'Configuration'], ['docs/COMMANDS.md', 'Commands'], ['docs/OPERATIONS.md', 'Operations'], ['docs/SECURITY.md', 'Security'], ['docs/TESTING.md', 'Testing'], ['docs/RELEASING.md', 'Releasing'], ['docs/API.md', 'Server API'], ['CHANGELOG.md', 'Changelog']];
 function nav(file) {
   const from = path.posix.dirname(file);
   return PAGES.map(([f, t]) => (f === file ? `**${t}**` : `[${t}](${path.posix.relative(from, f) || path.posix.basename(f)})`)).join(' · ');
