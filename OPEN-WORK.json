@@ -267,7 +267,7 @@
       "progress": [],
       "estimateMin": 10,
       "closed": "2026-12-04T23:40:27.903Z",
-      "proof": "tooling/package.json check is now 'set -e; for f in lib/*.mjs lib/*.js; do [ -e \"\" ] || continue; node --check \"\"; done; echo STRICT_OK'. npm run check in tooling printed STRICT_OK, exit 0, across all 15 lib/*.mjs files (0 .js). release-check --fresh after the edit: 15/15 passed, 635 tests, tree stable. seal trigger passed, push gate-fresh passed, commit 94cf05b3 on upstream main and the chat branch."
+      "proof": "tooling/package.json check is now: set -e; for f in lib/*.mjs lib/*.js; do [ -e \"$f\" ] || continue; node --check \"$f\"; done; echo STRICT_OK. npm run check in tooling printed STRICT_OK, exit 0, across all 15 lib/*.mjs files (0 .js). release-check --fresh after the edit: 15/15 passed, 635 tests, tree stable. seal trigger passed, push gate-fresh passed, commit 94cf05b3 on upstream main and the chat branch."
     },
     {
       "id": "credential-rotation",
