@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-04T03:55:46.012Z",
+  "sealedAt": "2026-12-04T05:07:24.563Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "b994ff59be1e2ff160ed1d04c975f157961ddb58722fca8d7bea0c9dfa04772c",
@@ -10,7 +10,7 @@
     "contract/ChronosFlashArb.sol": "45154a4163592a02c6d182ff557f46a8440eca3c21677c770a2bca4c867d7889",
     "contract/ChronosFlashArbV2.json": "998084d0fc9ac65f5b3f456c0970fd9723a554c648bbb8b9ca0c83d7efe5ec93",
     "contract/ChronosFlashArbV2.sol": "0014456d739da9b5918c5c7db44f01aaad5537091ce0d20338cccc9388ca06af",
-    "contract/V3-COMPARISON.md": "df8f2b0c90c4bc275592e0052cbf454da0d99c4f065438c2ce9cab1cac7836da",
+    "contract/V3-COMPARISON.md": "c7de2d0ae3312afe67ab161cb1e4768b288a600cc8984e21372b480523b6488a",
     "contract_abi.json": "e0d1a018e1cd262c67c982325f07bdd8bf019e9da98299d560115aa9bd974bef",
     "contracts/v2/ChronosFlashArbV2.json": "998084d0fc9ac65f5b3f456c0970fd9723a554c648bbb8b9ca0c83d7efe5ec93",
     "contracts/v2/ForkProbe.json": "809157c0c659648aa0eca795113f24214511a46828d996450107ac791f6f8392",
@@ -432,6 +432,7 @@
     "test/cubudget.test.cjs",
     "test/cycles.test.cjs",
     "test/dataapis.test.cjs",
+    "test/definitions.test.cjs",
     "test/deploy.test.cjs",
     "test/devchain.cjs",
     "test/device.test.cjs",

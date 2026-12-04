@@ -3,6 +3,9 @@
 Verified 2026-12-03 against chain id `42161` and the sealed `ingest/chronos-console` 2.9.79 tree. Every value below came
 from a chain read or an Etherscan response during this audit, not from a document. Nothing here is an estimate.
 
+Re-checked 2026-12-04 against the sealed 2.9.80 tree after the owner authorised the deployment; the new measurements are
+in the last section.
+
 **This file replaces every earlier statement in this repository that the contract has not been deployed. Those
 statements were wrong.** `README.md` said "never deployed" and `MAINNET-DEPLOY-PROMPTS.md` built its ordering on that
 assumption; both are corrected to point here.
@@ -130,3 +133,38 @@ The one thing that is genuinely live and verified today:
 
 That URL serves the product's description. It does not make the product active: "mainnet active" means a receipt of the
 contract's own `Arbitrage` event with a real transaction hash, net of gas actually paid.
+
+## Re-check 2026-12-04 — the authorised deploy attempt sent nothing
+
+The owner authorised the contract deployment on 2026-12-04. **No transaction was sent.** Four separate things block it,
+and unsetting the raw keys clears only the first — that step alone does not make the console able to send.
+
+| # | Block | Evidence, measured in this worktree on 2026-12-04 |
+|---|---|---|
+| 1 | Raw signing keys in the shell | `chronos deploy --v2 --plan` → `refusing to run: raw signing key in Settings → Secrets / shell: GAS_WALLET_PRIVATE_KEY, TAX_RESERVE_WALLET_PRIVATE_KEY, PAYOUT_WALLET_PRIVATE_KEY`, **exit 78**, nothing sent. Even `--plan` stops here, because the guard runs before the command switch. |
+| 2 | No signer exists on this machine | `data/keystore/` does not exist, so there is no owner key to open. `chronos owner save` and `chronos keys` need the owner's own terminal and passphrase; an agent cannot create one. Removing the three raw names therefore moves the failure to "no key", it does not enable a send. |
+| 3 | `deploy` cannot deploy V3 at all | `bin/chronos.cjs:610` passes only `v2: rest.includes('--v2')`; `lib/deploy.cjs` defines `ARTIFACT` and `ARTIFACT_V2` and no third artifact. The V3 build exists (`contracts/v3/ChronosFlashArbV3.json`, creation bytecode 19,139 B, `bytecodeSha256 49cb41cb…`) but **no command loads it and no `--v3` flag is accepted**. The engine's V3 leg encoder is done; the deploy path for V3 is not. |
+| 4 | Owner-only YES inside a TTY | `runDeploy` returns 2 without `process.stdin.isTTY`; the YES is typed by the owner in the shared terminal, never by an agent and never piped. |
+
+Gas is **not** the blocker, which is the one thing this re-check changes from the earlier reading:
+
+| Measurement | Value |
+|---|---|
+| Creation transaction of the live V2 (`0x393f3a92…ef67`), gas used | 3,017,767 |
+| Its effective gas price | 0.020022 gwei |
+| What it cost | **0.000060422 ETH** |
+| Gas price at block 530,0xx on 2026-12-04 | 0.020014 gwei |
+| The same creation at today's price | 0.000060398 ETH |
+| Owner balance `0xbdf5cc…407a` | 0.000110573 ETH |
+| Covering the creation alone | **yes** — 0.000050175 ETH left over |
+| Covering creation + the setup steps + `EXEC_GAS_TOPUP_ETH` | **not established** — the funded top-up alone exceeds that remainder |
+
+So the owner wallet can pay to *create* V3 today, and cannot be shown to pay for the setup that makes it tradeable.
+
+Also true in this release, so the record is not understated: version **2.9.80**, `chronos verify` matches **192 code
+files + 7 libraries**, and the V3 contract tests (`test/contractv3.test.cjs`) are registered in `test/manifest.cjs`, so
+the gate runs them.
+
+The deployable order, once the owner is at a terminal: remove the three raw key names → `chronos owner save` (passphrase,
+never in a chat) → decide V3 vs the live V2 address → add a `--v3` deploy path that loads `contracts/v3/` → `chronos deploy
+--plan` → owner types YES. Steps 1, 2 and 6 are the owner's; step 5 is agent work that does not exist yet.

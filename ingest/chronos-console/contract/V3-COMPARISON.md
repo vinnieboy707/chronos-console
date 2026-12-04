@@ -81,7 +81,7 @@ already exceeded that: four lenders, five legs, six routers, factory-confirmed p
   settings as V2, so the two artifacts are comparable.
 - `contracts/v3/ChronosFlashArbV3.json`: creation bytecode 19,139 B, **deployed 18,721 B** (under the 24,576-byte
   EIP-170 limit), `bytecodeSha256 49cb41cbf76044eb4e63e050b2f0ca28e8cf888dd6936f8b193cac6dc7edf724`.
-- `test/contractv3.test.cjs` (not registered in `test/manifest.cjs` — the main agent owns that list) proves on a local
+- `test/contractv3.test.cjs` (registered in `test/manifest.cjs`, so the gate runs it) proves on a local
   ganache chain (chain id 42161, shanghai):
   artifact bytecode equals a fresh compile of the shipped source; owner-only configuration; operator-only execution;
   pause by operator and guardian, unpause by owner only; a 2-leg Aave execution with a measured 5 USDC profit; the

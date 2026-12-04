@@ -106,7 +106,7 @@
       "title": "Residuals after 2.9.80: V3 leg encoding and deployment",
       "state": "open",
       "opened": "2026-12-04T02:05:23.731Z",
-      "next": "deploy V3 only on owner YES and funds, then verify its source on Arbiscan and re-run the contract gate against the live address",
+      "next": "build the --v3 deploy path (load the contracts/v3 artifact plus its setup steps) as agent work; owner removes the three raw key names and saves a keystore in their own terminal; then deploy --plan and the owner types YES",
       "progress": [
         {
           "at": "2026-12-04T03:32:09.000Z",
@@ -119,6 +119,10 @@
         {
           "at": "2026-12-04T04:13:10.000Z",
           "note": "deployed the Genie front end to preview and production; contract deploy not attempted because raw signing keys are present (the console refuses with exit 78) and the keystore passphrase needs the owner's terminal"
+        },
+        {
+          "at": "2026-12-04T05:07:42.685Z",
+          "note": "owner authorised the deploy on 2026-12-04; nothing was sent: chronos deploy --v2 --plan exits 78 on the three raw keys, data/keystore does not exist so there is no signer to open, and there is no --v3 path (lib/deploy.cjs loads ARTIFACT and ARTIFACT_V2 only); measured gas: the live V2 creation used 3,017,767 gas = 0.000060422 ETH and the owner holds 0.000110573 ETH, so creation is covered and setup plus the executor top-up is not; all four blocks recorded in MAINNET-STATE.md"
         }
       ],
       "estimateMin": 45,
