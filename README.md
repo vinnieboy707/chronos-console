@@ -102,3 +102,54 @@ A release follows [docs/RELEASING.md](ingest/chronos-console/docs/RELEASING.md) 
 The site is static: edit `site/index.html`, then deploy `sites.json` (entrypoint `worker.js`, `assetsDirectory ./site`,
 `spa: true`) through the Sites tooling. Preview and production are separate environments; publishing production is the
 owner's call.
+
+## Credits and acknowledgments
+
+Chronos is a thin layer of policy and verification over protocols, data services and infrastructure built by other
+people. Credit for those belongs to their authors and maintainers; nothing here implies affiliation with or endorsement
+by any of them, and every name and mark remains its owner's. Services this device holds no key for are marked **not yet
+enabled** — the code path exists, the switch does not.
+
+### Chains and execution
+
+- **Arbitrum One and Offchain Labs** — the chain the engine trades on, and the free sequencer feed that triggers its scans.
+- **OP Mainnet and the Optimism collective**, and **Base and Coinbase** — known to `chronos chains`; view-only until a
+  chain registry replaces the hardcoded chain id.
+- **Ethereum and the EVM client teams**, and **Multicall3** for batched reads.
+
+### Lending and liquidity protocols
+
+- **Aave V3** — flash loans, reserves and the price oracle.
+- **Balancer V2** — zero-fee flash loans and the Vault.
+- **Morpho Blue**, **Uniswap V2, V3 and V4** (PoolManager, QuoterV2), **Sushi**, **PancakeSwap**, **Camelot and
+  Algebra**, **Ramses**, **Dromos** and **Curve StableSwap-NG**.
+
+### On-chain data and APIs
+
+- **Alchemy** — primary RPC (enabled).
+- **Etherscan V2** — receipts, competitor trades and liquidation reads (enabled for Arbitrum One; its Free tier does
+  not serve Base).
+- **Blockscout** — independent witness and fallback (enabled).
+- **dYdX v4 public indexer** — perpetuals, basis and funding (enabled, no key).
+- **1inch** — routing and prices (**not yet enabled**: `ONEINCH_API_KEY` is unset).
+- **bykaranteli** — liquidation feed (**not yet enabled**: its free account key is not set).
+- **Infura**, **Chainstack**, **GetBlock**, **dRPC**, **Ankr** and **SwiftNodes** — alternate nodes the console can fail
+  over to (**not yet enabled**: no key for any of them).
+
+### Services and cloud
+
+- **Supabase** — Postgres, Edge Functions, Realtime and Vault for releases, the portal, alerts and the price-move relay
+  (enabled).
+- **Resend** — alert email through the reports trigger, server-side in the Supabase project.
+- **GitHub and GitHub Actions** — source, CI and the release gate (enabled).
+- **Google Cloud KMS** — HSM executor signing (**not yet enabled**: `CHRONOS_EXECUTOR_KMS_KEY` is unset).
+- **Google Drive and rclone** — the key pull on update (**not yet enabled**: Drive is not linked).
+- **Google Gemini** (**not yet enabled**: `GEMINI_API_KEY` is unset), and **OpenRouter** and **Anthropic** — the VP and
+  the analyst (**not yet enabled**: no key on this device, so that leg is off).
+
+### Programming software
+
+- **Node.js** and its standard library; **ethers v6**, the only runtime dependency; **OpenZeppelin Contracts**;
+  **solc**; the **Ethereum Development Runtime** test chain; **Playwright** and **ws** in development and tests.
+- **Termux:API** for Android notifications and speech (**not yet enabled** on this device: `termux-api` is not
+  installed), and the `tar`, `sha256` and shell tooling that carry installs and releases.
