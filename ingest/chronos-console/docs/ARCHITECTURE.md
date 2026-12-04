@@ -149,6 +149,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/drivepull.cjs` | Pulls ONLY env-style files from your Google Drive onto this phone, using the rclone "gdrive:" remote your own |
 | `lib/dydx.cjs` | dYdX v4 market data, read-only, from the public indexer at indexer.dydx.trade. |
 | `lib/emailreport.cjs` | The daily report as an email (2.9.12): a professional HTML page that reads well in Gmail, Outlook and phone mail |
+| `lib/encode.cjs` | The leg encoder: a route and a lender become the one call ChronosFlashArbV3.execute(...) takes. |
 | `lib/engine.cjs` | Pure math + decision logic. No network, no clock, no randomness: everything here is unit-tested. |
 | `lib/envfile.cjs` | Safe .env editing. Keeps every line, comment and order you already have; changes only the keys you set. |
 | `lib/envkeys.cjs` | Every environment variable the code reads that is NOT one of your settings (those are in lib/catalog.cjs, the |

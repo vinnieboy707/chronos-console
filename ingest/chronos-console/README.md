@@ -334,7 +334,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**626 tests in 112 files; 315 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**631 tests in 113 files; 315 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -449,7 +449,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/center.test.cjs` | 5 | The command center: four views over one snapshot, a server that can only read, and a payload that never carries a |
 | `test/oldblocks.test.cjs` | 6 | Old-block lessons: the aggregation must equal the rows, an anomaly must name its count and its fix, a contract's |
 | `test/networks.test.cjs` | 5 | Chains are only added when the console can say something true about them: a registry entry is not a working venue, |
-| `test/capability.test.cjs` | 6 | Three checks that keep claims honest: the contract audit must read the shipping Solidity and admit what the console |
+| `test/capability.test.cjs` | 7 | Three checks that keep claims honest: the contract audit must read the shipping Solidity and admit what the console |
+| `test/v3call.test.cjs` | 4 | The V3 leg encoder, proved against the shipped artifact — and one simulated call end to end. |
 <!-- /GENERATED:tests -->
 
 ---

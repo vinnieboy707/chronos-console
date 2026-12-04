@@ -21,6 +21,7 @@ const HELP = `
   chronos archive       the VP's documentation archive: search <words> · sync (copies your Drive documents, never secrets)
   chronos nodes         every node and websocket: provider, plan limits (from their docs), its turn in the scans (alias: providers)
   chronos caps          what the V3 contract supports against what this console can do with it (sources, DEX kinds, legs, encoder, gaps)
+  chronos encode        build the V3 execute(...) call for a route and a lender: --route <file> (or -), then --simulate (eth_call, nothing sent) or --send (owner key, typed YES)
   chronos markets       dYdX v4 perpetuals from the public indexer (read-only, no key) — --limit N, --symbol BTC-USD
   chronos chains        the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live
   chronos history       what old blocks teach: study | anomalies | contracts (measured lessons, live bytecode comparison of the winners)
@@ -219,6 +220,93 @@ try {
       fs2.mkdirSync(DATA, { recursive: true });
       fs2.writeFileSync(path.join(DATA, 'lessons.json'), JSON.stringify({ ...OB.digest(res), study: { trades: st.trades, wins: st.wins, winPct: st.winPct, gasSharePct: st.gasSharePct, byShape: st.byShape.slice(0, 8), byVenue: st.byVenue.slice(0, 8) }, windows: reports.map((r) => r.window) }, null, 2), { mode: 0o600 });
       console.log(`\n  written to ${path.join(DATA, 'lessons.json')}`);
+      return;
+    }
+    case 'encode': {
+      // The execution call itself, built from the shipped artifact (lib/encode.cjs): a route and a lender become the
+      // contract's (Source, Leg[]) and then the exact execute(...) calldata. Building is pure — no chain, no key.
+      // --simulate is an eth_call (nothing sent). --send is the only path here that signs: it needs a terminal, the
+      // sealed code and your typed YES, and it refuses rather than continuing on any error.
+      const ENC = require('../lib/encode.cjs'); const fs2 = require('fs');
+      const { parseEnvFile } = require('../lib/config.cjs'); const liveM = require('../lib/live.cjs');
+      const envF = liveM.findEnvFile(); const fileEnv = envF ? parseEnvFile(envF) : {};
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : fileEnv[k]);
+      const flag = (name) => { const i = rest.indexOf(name); return i >= 0 ? (rest[i + 1] !== undefined ? rest[i + 1] : '') : null; };
+      const routeArg = flag('--route');
+      if (!routeArg) {
+        console.log('✗ no route to encode. Pass one with --route <file> (or --route - to read stdin). A route is:');
+        for (const l of [
+          '{ "asset": "0x…", "amount": 1000000000, "minProfit": 100000, "lender": "aave_v3",',
+          '  "path": ["0x…the borrowed asset", "0x…token", "0x…the borrowed asset"],',
+          '  "markets": [ { "id": "uniswap_v3", "kind": "v3", "router": "0x…", "fee": 500 },',
+          '               { "id": "sushi_v2", "kind": "v2", "router": "0x…" } ],',
+          '  "contract": { "kind": 3, "v4": null, "factories": {}, "curvePools": {} } }',
+          'one market per hop; path one token longer than markets; it must start and end at the borrowed asset.',
+        ]) console.log('  ' + l);
+        process.exit(2);
+      }
+      let route;
+      try { route = JSON.parse(fs2.readFileSync(routeArg === '-' ? 0 : routeArg, 'utf8')); }
+      catch (e) { console.log(`✗ ${routeArg === '-' ? 'stdin' : routeArg}: ${e.code === 'ENOENT' ? 'no such file' : 'not readable JSON (' + String(e.message).split('\n')[0] + ')'}`); process.exit(1); }
+      const nowSec = Math.floor(Date.now() / 1000);
+      const ds = flag('--deadline-secs');
+      let params;
+      try {
+        params = ENC.build({
+          route, contract: route.contract || null,
+          lender: flag('--lender') || route.lender || 'aave_v3',
+          asset: flag('--asset') || route.asset,
+          amount: flag('--amount') || route.amount,
+          minProfit: flag('--min-profit') || route.minProfit,
+          deadline: ds !== null ? nowSec + Number(ds) : (route.deadline || nowSec + 120),
+          nowSec,
+        });
+      } catch (e) { console.log('✗ ' + e.message + '\n  nothing was built or sent.'); process.exit(1); }
+      const art = ENC.artifact();
+      console.log(`◆ ${art.contract} · bytecode sha256 ${art.bytecodeSha256.slice(0, 16)}… · ${art.deployedSizeBytes} bytes deployed · the call below is encoded with this artifact's own ABI`);
+      if (rest.includes('--json')) { console.log(JSON.stringify(params, (k, v) => (typeof v === 'bigint' ? v.toString() : v), 2)); return; }
+      for (const l of ENC.describe(params)) console.log('  ' + l);
+      const needsChain = rest.includes('--simulate') || rest.includes('--send');
+      if (!needsChain) { console.log('\n  built only: nothing was called or sent. --simulate runs it as an eth_call; --send signs it (owner key, typed YES).'); return; }
+      const { ethers: E } = require('ethers');
+      const url = get('ARB_RPC_URL') || get('ARBITRUM_RPC_URL') || 'https://arb1.arbitrum.io/rpc';
+      const provider = new E.JsonRpcProvider(url, 42161, { staticNetwork: true, cacheTimeout: -1 });
+      const cid = Number(BigInt(await provider.send('eth_chainId', [])));
+      if (cid !== 42161) { console.log(`✗ the RPC reports chain ${cid}, not Arbitrum One (42161): nothing was called or sent`); process.exit(1); }
+      const address = flag('--contract') || get('CHRONOS_FLASH_ARB_ADDRESS');
+      if (!address) { console.log('✗ no contract to call: pass --contract 0x… or set CHRONOS_FLASH_ARB_ADDRESS (chronos deploy --v3 writes it). Nothing was sent.'); process.exit(2); }
+      if (rest.includes('--simulate')) {
+        const sim = await ENC.simulate({ provider, contract: address, params, from: flag('--from') || get('CHRONOS_EXECUTOR_ADDRESS') || undefined });
+        if (!sim.ok) {
+          console.log(`\n✗ the contract refuses this call: ${sim.error}`);
+          if (/no data present|execution reverted/i.test(sim.error)) console.log('  it answered without one of ChronosFlashArbV3\'s own errors (NotOperator, BadLegs, ZeroMinProfit, Unprofitable…): is this address the V3 build?');
+          console.log(`  eth_call against ${address} · nothing was sent`);
+          process.exit(1);
+        }
+        console.log(`\n  simulated (eth_call against ${address}, nothing sent): the contract's own profit ${sim.profit} · gas ${sim.gas}`);
+        return;
+      }
+      if (!process.stdin.isTTY) { console.log('\n✗ --send asks for your typed YES, so it needs a terminal: run it in Termux. Nothing was sent.'); process.exit(2); }
+      const iv = require('../lib/integrity.cjs').verify();
+      if (!iv.ok) { console.log(`✗ code integrity: ${iv.sealed ? 'the code differs from its seal' : 'not sealed'}; reinstall or seal before sending. Nothing was sent.`); process.exit(2); }
+      const P = require('../tui/prompt.cjs'); const log = (s) => console.log(s);
+      const { SIGNING_KEYS } = require('../lib/catalog.cjs');
+      const ow = await require('../tui/owner.cjs').ownerWallet({ P, get, provider, log, dataDir: liveM.DATA, signingKeys: ['DEPLOYER_PRIVATE_KEY', ...SIGNING_KEYS.filter((x) => x !== 'DEPLOYER_PRIVATE_KEY')], hint: 'the wallet that owns the contract and sends this call' });
+      if (!ow) { console.log('Nothing was sent.'); process.exit(1); }
+      try {
+        const owner = await ow.wallet.getAddress();
+        const gas = await provider.estimateGas({ from: owner, to: address, data: params.data });
+        const fee = await provider.getFeeData(); const maxFee = fee.maxFeePerGas || fee.gasPrice;
+        const limit = (gas * 120n) / 100n;
+        console.log(`\n  to ${address} from ${owner}`);
+        console.log(`  gas ${gas} (limit ${limit}) · max fee ${E.formatUnits(maxFee, 'gwei')} gwei · at most ${E.formatEther(limit * maxFee)} ETH`);
+        if ((await P.input('Type YES to send this call', { check: () => null })) !== 'YES') { console.log('Not sent.'); process.exit(1); }
+        const r = await ENC.send({ wallet: ow.wallet, contract: address, params });
+        console.log(`  ✓ ${r.hash} · block ${r.block} · gas ${r.gasUsed} · profit ${r.profit === null ? '—' : r.profit}`);
+        console.log(`  routeHash ${r.routeHash || '—'}${r.matchesRoute === true ? ' (matches the call that was built)' : r.matchesRoute === false ? ' (DOES NOT MATCH the call that was built)' : ''}`);
+        if (ow.bridge) { ow.bridge.finish('Done: the call is confirmed on chain.'); setTimeout(() => ow.bridge.close(), 3000).unref(); }
+        if (r.matchesRoute === false) process.exit(1);
+      } catch (e) { console.log('✗ ' + e.message + '\n  nothing further was sent.'); process.exit(1); }
       return;
     }
     case 'scan': return run('scan.cjs', rest);

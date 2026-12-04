@@ -19,6 +19,19 @@ test('the audit reads the real contract and reports its scope', () => {
   assert.strictEqual(a.contract.maxLegs, 5, 'MAX_LEGS comes from the source, not from a comment');
   assert.strictEqual(a.console.venues, 11, 'eleven venues in venues.json');
   assert.ok(a.console.notExecutable.length > 0, 'quote-only venues are named, not hidden');
+  assert.strictEqual(a.console.encoder, 'encode.cjs', 'the leg encoder is found by the audit, not assumed');
+  assert.strictEqual(a.gaps.find((g) => g.id === 'no-encoder'), undefined, 'now that lib/encode.cjs builds execute(...), the gap must be gone');
+  assert.ok(a.console.sources.every((s) => s.usedByConsole), 'every Source is reached by a console lender id');
+});
+
+test('the encoder gap still appears when the encoder is not there (the detector is not vacuously false)', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caps-'));
+  fs.mkdirSync(path.join(tmp, 'contracts', 'v3'), { recursive: true });
+  fs.mkdirSync(path.join(tmp, 'lib'), { recursive: true });
+  fs.copyFileSync(path.join(__dirname, '..', 'contracts', 'v3', 'ChronosFlashArbV3.sol'), path.join(tmp, 'contracts', 'v3', 'ChronosFlashArbV3.sol'));
+  const a = CAP.audit({ root: tmp });
+  assert.strictEqual(a.ok, true);
+  assert.strictEqual(a.console.encoder, null);
   const noEncoder = a.gaps.find((g) => g.id === 'no-encoder');
   assert.ok(noEncoder, 'with no execute(...) encoder the audit says so and why');
   assert.match(noEncoder.why, /cannot send a flash-loan call/);

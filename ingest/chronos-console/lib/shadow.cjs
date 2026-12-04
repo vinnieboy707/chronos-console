@@ -1,8 +1,9 @@
 'use strict';
 // Shadow test: your contract's exact call against real chain state, with nothing sent.
 //  preflight() checks every requirement ChronosFlashArb and the flash-loan provider impose for this exact call.
-//  simulate()  runs execute(asset, amount, minProfit, deadline, legs) as an eth_call from your executor and returns
-//              the profit the contract itself computes (its return value) or the contract's own error, decoded.
+//  simulate()  runs execute(...) as an eth_call from your executor and returns the profit the contract itself computes
+//              (its return value) or the contract's own error, decoded. v1: execute(asset, amount, minProfit, deadline,
+//              5-field legs) · v2: + source and a direct-swap leg · v3: source + the shipped artifact's 7-field leg.
 // A "shadow win" is a simulation that succeeds with net profit (after the flash fee, which the contract pays, and
 // gas at the live price) at or above your floor. Shadow wins are what can switch live execution on.
 const fs = require('fs');
@@ -12,7 +13,13 @@ const { ethers } = require('ethers');
 const IFACE = new ethers.Interface(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'contract_abi.json'), 'utf8')));
 // contract v2 (ChronosFlashArbV2): execute(source, asset, amount, minProfit, deadline, legs[dex, target, tokenOut, fee, minOut])
 const IFACE2 = new ethers.Interface(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'contracts', 'v2', 'ChronosFlashArbV2.json'), 'utf8')).abi);
-const ifaceFor = (p) => (p && p.v === 2 ? IFACE2 : IFACE);
+// contract v3 (ChronosFlashArbV3): its interface is the shipped artifact, read by lib/encode.cjs. It is loaded on first use,
+// not at require time, so a missing or unreadable artifact fails the call that needs it instead of every import of this file.
+const iface3 = () => require('./encode.cjs').load().iface;
+// v3 must NOT fall through to IFACE: the v1 ABI has five fields with no `source` and a five-field leg, so a v3 params
+// object encoded with it would build a different function's calldata and revert (or worse, match nothing) on the contract
+// that ships in contracts/v3.
+const ifaceFor = (p) => (p && p.v === 3 ? iface3() : p && p.v === 2 ? IFACE2 : IFACE);
 const CURVE_COINS = ['function coins(uint256) view returns (address)'];
 
 function revertData(e) {
@@ -25,12 +32,28 @@ function revertData(e) {
 /** The contract's own error (Unprofitable, Slippage, NotOperator, …) with its arguments, or the node's message. */
 function decodeError(e) {
   const d = revertData(e);
-  if (d && d.length >= 10) for (const I of [IFACE2, IFACE]) { try { const x = I.parseError(d); if (x) return `${x.name}(${x.args.map(String).join(', ')})`; } catch (_) { /* not this contract's */ } }
+  const ifaces = [IFACE2, IFACE];
+  try { ifaces.unshift(iface3()); } catch (_) { /* no artifact on this install: the v1/v2 errors still decode */ }
+  if (d && d.length >= 10) for (const I of ifaces) { try { const x = I.parseError(d); if (x) return `${x.name}(${x.args.map(String).join(', ')})`; } catch (_) { /* not this contract's */ } }
   return String((e && (e.shortMessage || e.message)) || e).split('\n')[0].slice(0, 160);
 }
-const encodeExecute = (p) => (p.v === 2
-  ? IFACE2.encodeFunctionData('execute', [p.source || 0, p.asset, p.amount, p.minProfit, p.deadline, p.legs.map((l) => [l.v2dex, l.target, l.tokenOut, l.fee, l.minOut])])
-  : IFACE.encodeFunctionData('execute', [p.asset, p.amount, p.minProfit, p.deadline, p.legs.map((l) => [l.dex, l.router, l.tokenOut, l.fee, l.minOut])]));
+/**
+ * The exact calldata. v3 legs are the artifact's 7-field tuple, in the artifact's own field order (read from its ABI, never
+ * typed here): (dex, target, tokenOut, fee, tickSpacing, hook, minOut). v1 and v2 stay byte-for-byte what they were.
+ */
+const encodeExecute = (p) => (p.v === 3
+  ? (() => {
+    const { names, iface } = require('./encode.cjs').load();
+    const legs = p.legs.map((l) => {
+      const missing = names.filter((n) => l[n] === undefined);
+      if (missing.length) throw new Error(`v3 leg is missing ${missing.join(', ')}: refusing to encode a partial struct`);
+      return names.map((n) => l[n]);
+    });
+    return iface.encodeFunctionData('execute', [Number(p.source) || 0, p.asset, p.amount, p.minProfit, p.deadline, legs]);
+  })()
+  : p.v === 2
+    ? IFACE2.encodeFunctionData('execute', [p.source || 0, p.asset, p.amount, p.minProfit, p.deadline, p.legs.map((l) => [l.v2dex, l.target, l.tokenOut, l.fee, l.minOut])])
+    : IFACE.encodeFunctionData('execute', [p.asset, p.amount, p.minProfit, p.deadline, p.legs.map((l) => [l.dex, l.router, l.tokenOut, l.fee, l.minOut])]));
 
 /**
  * Every requirement for this exact call, read at one block.
@@ -38,18 +61,26 @@ const encodeExecute = (p) => (p.v === 2
  */
 async function preflight({ provider, contract, executor, params, aave, flash = null, blockTag = 'latest' }) {
   const v2 = params.v === 2;
+  const v3 = params.v === 3;
   const c = new ethers.Contract(contract, ifaceFor(params), provider);
   const o = { blockTag };
-  const routerLegs = params.legs.filter((l) => !v2 || l.v2dex === 0 || l.v2dex === 1);
-  const routers = [...new Set(routerLegs.map((l) => ethers.getAddress(v2 ? l.target : l.router)))];
-  // direct legs: a Curve leg (v2dex 4) has a pool but no factory; the others name the factory their pool/pair belongs to
+  // v3 router legs are dex 0 (UniV3Router) and 1 (UniV2Router) and name the router in `target`; a v3 leg has no `router`
+  // field at all. Every other v3 leg is pool-, pair-, Curve- or V4-direct and needs no router allowlist.
+  const routerLegs = params.legs.filter((l) => (v3 ? l.dex === 0 || l.dex === 1 : !v2 || l.v2dex === 0 || l.v2dex === 1));
+  const routers = [...new Set(routerLegs.map((l) => ethers.getAddress(v3 || v2 ? l.target : l.router)))];
+  // direct legs: a Curve leg (v2dex 4) has a pool but no factory; the others name the factory their pool/pair belongs to.
+  // v3 legs carry no factory field (the contract resolves the pool from its own allowlist), so there is nothing to check here.
   const direct = v2 ? params.legs.filter((l) => l.v2dex === 2 || l.v2dex === 3) : [];
   const curvePools = v2 ? [...new Set(params.legs.filter((l) => l.v2dex === 4).map((l) => ethers.getAddress(l.target)))] : [];
   const factories = [...new Set(direct.map((l) => ethers.getAddress(l.factory)))];
-  const balancer = v2 && Number(params.source) === 1;
-  const morpho = v2 && Number(params.source) === 2;
+  // v3's Source enum: 0 Aave, 1 Balancer, 2 Morpho Blue, 3 Uniswap V4. A v3 leg set must be checked against the lender the
+  // call actually names, not against Aave by default.
+  const source = Number(params.source) || 0;
+  const balancer = (v2 || v3) && source === 1;
+  const morpho = (v2 || v3) && source === 2;
+  const v4loan = v3 && source === 3;
   const [code, block, paused, isOp, cap, pool, maxLegs, vault, ...rest] = await Promise.all([
-    provider.getCode(contract, blockTag), provider.getBlock(blockTag), c.paused(o), c.operators(executor, o), c.maxLoan(params.asset, o), c.POOL(o), c.MAX_LEGS(o), v2 ? c.VAULT(o) : null,
+    provider.getCode(contract, blockTag), provider.getBlock(blockTag), c.paused(o), c.operators(executor, o), c.maxLoan(params.asset, o), c.POOL(o), c.MAX_LEGS(o), v2 || v3 ? c.VAULT(o) : null,
     ...routers.map((r) => c.allowedRouters(r, o)),
     ...factories.flatMap((f) => [c.allowedFactories(f, o), c.v2FeeBps(f, o), c.v3Lookup(f, o).catch(() => 0)]),
     ...curvePools.map((p) => c.allowedCurvePools(p, o).catch(() => false)),
@@ -62,9 +93,15 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
   const factoryLookup = factories.map((_, i) => Number(fstate[i * 3 + 2]));
   const amount = BigInt(params.amount);
   const morphoOf = morpho ? await c.MORPHO(o).catch(() => null) : null;
+  const v4Of = v4loan ? await c.V4(o).catch(() => null) : null;
+  // A V4 loan holds the PoolManager's unlock, which is not reentrant, so a V4 swap leg under it is refused with NestedV4.
+  const nestedV4 = v4loan && params.legs.some((l) => l.dex === 5);
   const lender = morpho
     ? [{ name: 'contract borrows from this Morpho Blue', ok: !!morphoOf && !!flash && String(morphoOf).toLowerCase() === String(flash.vault).toLowerCase() },
       { name: 'Morpho Blue holds enough to lend', ok: !!flash && (flash.available === null || flash.available === undefined || amount <= BigInt(flash.available)) }]
+    : v4loan
+    ? [{ name: 'contract has the Uniswap V4 PoolManager this loan uses', ok: !!v4Of && v4Of !== ethers.ZeroAddress && (!flash || !flash.vault || String(v4Of).toLowerCase() === String(flash.vault).toLowerCase()) },
+      { name: 'no Uniswap V4 swap leg under a V4 loan (unlock is not reentrant: NestedV4)', ok: !nestedV4 }]
     : balancer
     ? [{ name: 'contract borrows from this Balancer vault', ok: !!vault && !!flash && String(vault).toLowerCase() === String(flash.vault).toLowerCase() },
       { name: 'Balancer has the liquidity to lend', ok: !!flash && (flash.available === null || flash.available === undefined || amount <= BigInt(flash.available)) }]

@@ -26,6 +26,7 @@ first and wait for you to type YES.
 | `chronos archive` | the VP's documentation archive: search <words> · sync (copies your Drive documents, never secrets) |
 | `chronos nodes` | every node and websocket: provider, plan limits (from their docs), its turn in the scans (alias: providers) |
 | `chronos caps` | what the V3 contract supports against what this console can do with it (sources, DEX kinds, legs, encoder, gaps) |
+| `chronos encode` | build the V3 execute(...) call for a route and a lender: --route <file> (or -), then --simulate (eth_call, nothing sent) or --send (owner key, typed YES) |
 | `chronos markets` | dYdX v4 perpetuals from the public indexer (read-only, no key) — --limit N, --symbol BTC-USD |
 | `chronos chains` | the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live |
 | `chronos history` | what old blocks teach: study \| anomalies \| contracts (measured lessons, live bytecode comparison of the winners) |
