@@ -195,6 +195,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/narrate.cjs` | Live commentary (2.9.17): the engine explains what it is doing, in plain words, as it happens, and `chronos narrate` |
 | `lib/nodepool.cjs` | Every Arbitrum node you set works, staggered. Each scan goes to the node with the most room that is free right now: |
 | `lib/notify.cjs` | Alerts that reach you without the dashboard open: an Android notification (Termux:API) and/or your webhook |
+| `lib/oldblocks.cjs` | What old blocks teach, stated as things that can be implemented and checked. |
 | `lib/payout.cjs` | chronos payout: moves the profit your contract holds to your wallets, Policy T1 applied. |
 | `lib/phone.cjs` | `chronos phone`: keeps the engine running on an Android phone, checked and fixed in one go. |
 | `lib/policies.cjs` | Your policy baseline (POLICIES_AND_PROCEDURES_FLASHLOAN_ARB.md, POLICY_P0.md) as live checks. |

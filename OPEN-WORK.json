@@ -278,6 +278,15 @@
       "next": "build market (3), route detail (4), money (7), operations (8), research (9) and audit log (10) as views over the same /api/telemetry contract; pages 1-2 and 5-6 ship in 29a5f8aa",
       "progress": [],
       "estimateMin": 180
+    },
+    {
+      "id": "feed-the-old-block-lessons-into-route-quoting",
+      "title": "Feed the old-block lessons into route quoting",
+      "state": "open",
+      "opened": "2026-12-04T11:19:32.886Z",
+      "next": "merge data/lessons.json into the research rows the engine loads at start so the measured shapes order the quote table; verify a shape-first route is quoted before the rest",
+      "progress": [],
+      "estimateMin": 45
     }
   ]
 }

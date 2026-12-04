@@ -20,6 +20,7 @@ const HELP = `
   chronos ask "…"       ask the VP's analyst (docs, logs, mind-state, Blockscout, allowlisted web; read-only)
   chronos archive       the VP's documentation archive: search <words> · sync (copies your Drive documents, never secrets)
   chronos nodes         every node and websocket: provider, plan limits (from their docs), its turn in the scans (alias: providers)
+  chronos history       what old blocks teach: study | anomalies | contracts (measured lessons, live bytecode comparison of the winners)
   chronos center        the read-only command center on http://127.0.0.1:8787 (readiness, heartbeat, deploy plan, receipt; --json prints the snapshot, --port changes the port)
   chronos deploy        deploy your ChronosFlashArb and set it up (asks YES before each send; --plan shows costs only; --v2 deploys contract v2: Balancer loans and direct pool swaps; --v3 deploys contract v3: V3 and V4 legs, Morpho and the Uniswap V4 PoolManager)
   chronos payout        move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS
@@ -112,6 +113,49 @@ try {
       const info = await CS.listen(server, { port });
       console.log(`◆ command center: ${info.url}`);
       console.log('  read-only: GET only, no key, no wallet, no send. The deploy is a prepare-and-authorise handoff — page 5 gives you the command to run where the owner key lives.');
+      return;
+    }
+    case 'history': {
+      // What old blocks teach: measured lessons from studied arbitrage rows (tooling/chain-history/audit.cjs), and a
+      // live bytecode comparison of the winners' own contracts. Read-only: reads report files, calls eth_getCode only.
+      const OB = require('../lib/oldblocks.cjs'); const fs2 = require('fs'); const { ethers: E } = require('ethers');
+      const sub = rest[0] && !rest[0].startsWith('--') ? rest[0] : 'study';
+      const given = rest.slice(1).filter((a) => !a.startsWith('--'));
+      const defaults = ['report-A.json', 'report-B.json'].map((f) => path.join(ROOT, '..', '..', 'tooling', 'chain-history', f)).filter((f) => fs2.existsSync(f));
+      const files = given.length ? given : defaults;
+      if (!files.length) { console.log('✗ no old-block report found. Mine one first:\n  node tooling/chain-history/audit.cjs collect <fromBlock> <toBlock> events.json\n  node tooling/chain-history/audit.cjs analyze events.json report.json'); process.exit(1); }
+      const reports = files.map((f) => JSON.parse(fs2.readFileSync(f, 'utf8')));
+      const rows = reports.flatMap((r) => r.rows || []);
+      const paper = [...new Set(reports.flatMap((r) => (r.venuesYouLack || []).map((v) => v.factory)))];
+      if (sub === 'contracts') {
+        // compare the winners' runtime code: size, capabilities, bot family, bottleneck — from eth_getCode only
+        const top = OB.study(rows).byContract.slice(0, Number((rest.find((a) => a.startsWith('--top=')) || '--top=10').split('=')[1]) || 10);
+        const url = process.env.ARB_RPC_URL || process.env.ARBITRUM_RPC_URL || 'https://arb1.arbitrum.io/rpc';
+        const p = new E.JsonRpcProvider(url, 42161, { staticNetwork: E.Network.from(42161) });
+        const cid = BigInt(await p.send('eth_chainId', []));
+        if (cid !== 42161n) { console.log(`✗ RPC reports chain ${cid}, not Arbitrum One`); process.exit(1); }
+        const codes = {};
+        await Promise.all(top.map(async (c) => { try { codes[c.contract] = await p.getCode(c.contract); } catch (_) { codes[c.contract] = '0x'; } }));
+        const cmp = OB.compareContracts(rows, codes);
+        console.log(`◆ winners' contracts · ${top.length} addresses · built ${new Date().toISOString().slice(0, 10)}`);
+        for (const c of cmp.table) console.log(`\n  ${c.contract}\n    ${c.size} bytes · family ${c.family || 'unique'} · ${c.txs} txs · ${c.wins} won · kept $${c.keptUsd} · gas $${c.medianGasUsd}/tx\n    has: ${c.capabilities.join(', ') || 'none of the known capabilities'}\n    bottleneck: ${c.bottleneck || 'none detected'}`);
+        if (cmp.families.length) console.log(`\n  bot families: ${cmp.families.map((f) => `${f.family} ×${f.count}`).join(' · ')}`);
+        return;
+      }
+      if (sub === 'anomalies') {
+        for (const a of OB.anomalies(rows, { paperVenues: paper })) console.log(`  ${a.kind}: ${a.count}${a.of ? '/' + a.of : ''} — ${a.detail}\n    → ${a.action}`);
+        return;
+      }
+      const res = OB.lessons({ rows, paperVenues: paper });
+      const st = OB.study(rows);
+      console.log(`◆ old blocks · ${st.trades} studied trades · ${st.wins} won (${st.winPct}%) · ${reports.length} window(s)`);
+      console.log(`  median winner kept $${st.medianKeptUsd} against $${st.medianGasUsd} gas · gas is ${st.gasSharePct}% of the take`);
+      for (const l of res.lessons) console.log(`\n  ${l.id}\n    ${l.claim}\n    → ${l.action}\n    check: ${l.check}`);
+      for (const s of res.skipped) console.log(`  (no lesson on ${s.what}: ${s.samples} samples, needs ${s.need})`);
+      const DATA = require('../lib/live.cjs').DATA;
+      fs2.mkdirSync(DATA, { recursive: true });
+      fs2.writeFileSync(path.join(DATA, 'lessons.json'), JSON.stringify({ ...OB.digest(res), study: { trades: st.trades, wins: st.wins, winPct: st.winPct, gasSharePct: st.gasSharePct, byShape: st.byShape.slice(0, 8), byVenue: st.byVenue.slice(0, 8) }, windows: reports.map((r) => r.window) }, null, 2), { mode: 0o600 });
+      console.log(`\n  written to ${path.join(DATA, 'lessons.json')}`);
       return;
     }
     case 'scan': return run('scan.cjs', rest);
