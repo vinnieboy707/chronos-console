@@ -226,6 +226,17 @@
       "proof": "chronos verify ✓ 205 code files + 7 libraries match the seal; node tooling/triggers.mjs run deploy ✓ gate-fresh (release gate) + contract (artifact sha256 == compiled); chronos verify-real 19 pass · 1 fail · 7 not run — alert webhook HTTP 200, notify webhook HTTP 200, release service approved, portal 21 tables + grants 28 relations + Realtime ✓; the one fail is Base liquidations (Etherscan Free does not serve Base); KMS, executor, OpenRouter, Termux and Drive are not run because this device holds no key for them; 4/4 new webhook verifier tests pass (accept, tamper, stale, malformed, missing secret); seal trigger full suite ✓; gate-fresh on push ✓; f13662f7 pushed to upstream main and freebuff/eecd6abad102a9b3bac8e85d"
     },
     {
+      "id": "readme-had-no-permanent-credits-footer-for-the-s",
+      "title": "README had no permanent credits footer for the services it runs on",
+      "state": "done",
+      "opened": "2026-12-04T20:52:56.389Z",
+      "next": "append the acknowledgment list to README.md, mark every service without a key as not yet enabled, then seal, gate and push",
+      "progress": [],
+      "estimateMin": 10,
+      "closed": "2026-12-04T20:57:12.748Z",
+      "proof": "README.md now carries a 'Credits and acknowledgments' footer: chains and execution, lending and liquidity protocols, on-chain data and APIs, services and cloud, programming software. Services with no key on this device are marked not yet enabled: 1inch, bykaranteli, Infura/Chainstack/GetBlock/dRPC/Ankr/SwiftNodes, Google Cloud KMS, Google Drive, Gemini, OpenRouter, Anthropic and Termux:API; Etherscan's Free tier is noted as Arbitrum-only. Triggers last-edit, seal (full suite) and commit passed; push gate-fresh passed; commit 02d50a8a pushed to upstream main and freebuff/eecd6abad102a9b3bac8e85d"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -344,15 +355,6 @@
       "next": "deploy ChronosFlashArb on Base (8453) and OP Mainnet (10), then replace the 20 hardcoded 42161 sites with the chain registry so scan, deploy and the money paths take a chain; verification today is read-only and both chains are view-only until this lands",
       "progress": [],
       "estimateMin": 240
-    },
-    {
-      "id": "readme-had-no-permanent-credits-footer-for-the-s",
-      "title": "README had no permanent credits footer for the services it runs on",
-      "state": "open",
-      "opened": "2026-12-04T20:52:56.389Z",
-      "next": "append the acknowledgment list to README.md, mark every service without a key as not yet enabled, then seal, gate and push",
-      "progress": [],
-      "estimateMin": 10
     }
   ]
 }
