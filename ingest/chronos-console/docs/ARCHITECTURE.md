@@ -225,6 +225,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/strict.cjs` | Strict-mode safety net: every silent failure class gets one fail-closed helper. |
 | `lib/success.cjs` | Building on success, with the same care as handling failure. Every cycle the VP spends one pass on problems |
 | `lib/sync.cjs` | Engine -> Supabase sync. One-way, signed, and never in the way of trading: a failure here is logged and |
+| `lib/syntax.cjs` | SYNTAX — one implementation of "every shipped file parses". The release gate, the trigger script and the shipReady |
 | `lib/system.cjs` | Real system inventory: RPC nodes from your .env (names only, never URLs), PM2 services, capabilities. |
 | `lib/team.cjs` | The VP's standing team: eight stationary specialists, one per angle, designed by the VP's charter. Every VP cycle |
 | `lib/tempo.cjs` | Tempo: the engine works harder exactly when there is something to win, and eases off when there is not. |

@@ -43,6 +43,7 @@ gap; **owner** — an action only the owner can take.
 | E25 | This checklist is itself checked; a missing evidence file fails the suite | `test/enterprise.test.cjs` | met |
 | E26 | Exposed credentials are rotated | `OPEN-WORK.json` | owner |
 | E27 | Releases are claimed shipReady only when four proofs were re-run | `lib/shipready.cjs` | met |
+| E28 | The install survives a reboot: shell hook, PM2 and Termux:Boot | `install.sh` | owner |
 
 ### What each partial or owner row is missing
 
@@ -52,6 +53,8 @@ gap; **owner** — an action only the owner can take.
   must stay non-financial until that lands.
 - **E20** — V3 is compiled and tested but not deployed, and `lib/engine.cjs` cannot yet encode its `tickSpacing`/`hook`.
 - **E26** — rotation is deferred by the owner until the tool is profitable; the exposed archives and Drive files remain.
+- **E28** — the installer writes the shell hook and the service, but it must run on the owner's device: `sh install.sh
+  --autostart` then `chronos service install`, and Termux:Boot opened once.
 
 ## Gate coverage
 

@@ -110,6 +110,15 @@
       "progress": [],
       "estimateMin": 240,
       "dependsOn": []
+    },
+    {
+      "id": "device-permanence",
+      "state": "open",
+      "opened": "2026-12-04T03:05:09.491Z",
+      "estimateMin": 10,
+      "dependsOn": [],
+      "next": "on the device run: sh install.sh --autostart, then chronos service install, then chronos doctor; confirm the shell hook and boot start are both on",
+      "notes": []
     }
   ]
 }

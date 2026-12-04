@@ -26,16 +26,7 @@ function codeFiles(root) {
 }
 
 /** files that do not parse. Solidity is compiled by the contract step, not by the JS parser. */
-function parse(root) {
-  const bad = [];
-  for (const f of codeFiles(root)) {
-    if (f.endsWith('.sol')) continue;
-    try {
-      new vm.Script(fs.readFileSync(path.join(root, f), 'utf8').replace(/^#![^\n]*\n/, ''), { filename: f });
-    } catch (_) { bad.push(f); }
-  }
-  return bad;
-}
+function parse(root) { return require('./syntax.cjs').js(root); }
 
 /** unresolved markers, as `file:line`. A marker is a promise to a reader that something is not finished. */
 function unresolved(root) {

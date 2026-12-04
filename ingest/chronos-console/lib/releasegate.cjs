@@ -44,17 +44,10 @@ const STEPS = [
   }],
   ['default-branch', 'the default branch is not left behind by this release', () => require('./releasebranch.cjs').check({ root: ROOT, version: require('./strict.cjs').mustParseJson(read('package.json'), 'package.json').version })],
   ['syntax', 'every code file and script parses', () => {
-    // Compiling in this process is the same parser node --check uses, without ~180 child processes: the gate used to
-    // spend five seconds spawning a node per file to learn the same thing.
-    const vm = require('vm');
-    const bad = [];
-    for (const d of ['bin', 'lib', 'tui', 'test']) for (const f of fs.readdirSync(path.join(ROOT, d)).filter((x) => x.endsWith('.cjs'))) {
-      try {
-        const src = read(`${d}/${f}`).replace(/^#![^\n]*\n/, ''); // a shebang is not JavaScript
-        new vm.Script(src, { filename: `${d}/${f}` });
-      } catch (_) { bad.push(`${d}/${f}`); }
-    }
-    for (const f of ['install.sh', 'go.sh', 'sync/workspace-sync.sh', 'sync/laptop-setup.sh', 'cloud/gcp-setup.sh', 'cloud/mainnet-cloud.sh']) if (fs.existsSync(path.join(ROOT, f)) && run('sh', ['-n', f]).status !== 0) bad.push(f);
+    // One implementation (lib/syntax.cjs), shared with the trigger script and shipReady: three copies of this loop is
+    // how one of them quietly stops checking shell scripts.
+    const S = require('./syntax.cjs');
+    const bad = [...S.js(), ...S.shell()];
     return bad.length ? { ok: false, detail: bad.join(', '), fix: 'fix the syntax error in each file' } : { ok: true, detail: 'all parse' };
   }],
   ['docs', 'documentation matches the code', () => { const r = run(process.execPath, ['bin/chronos.cjs', 'docs', '--check']); return r.status === 0 ? { ok: true, detail: 'current' } : { ok: false, detail: (r.stdout + r.stderr).trim().split('\n').slice(-3).join(' · '), fix: 'chronos docs' }; }],
