@@ -8,7 +8,14 @@
 // Cloudflare Workers runtime: fetch + Web APIs only, module-level cache per isolate (30 s, matching Cache-Control).
 
 const CHAIN_ID = 42161n;
-const RPC_URL = 'https://arb1.arbitrum.io/rpc';
+// Ordered public endpoints. The first is Arbitrum's own; the rest are fallbacks for its rate limit. All three answer the
+// same fixed, already-allowlisted calls — an endpoint is a transport, never a way to widen what may be asked.
+const RPC_URLS = [
+  'https://arb1.arbitrum.io/rpc',
+  'https://arbitrum-one-rpc.publicnode.com',
+  'https://arbitrum-one.public.blastapi.io',
+  'https://arbitrum.drpc.org',
+];
 const CONTRACT = '0x31837899Aa8e17a5EF802A17e86149216545D076';
 const OPERATOR = '0xf98C2648D480DfBe80F79c97Ac2ce476C20B6362';
 const TTL_MS = 30_000;
@@ -48,29 +55,34 @@ function assertBalance(address) {
 async function rpc(calls) {
   // calls: [{ method, params }] — every entry was checked by the assert* helpers above.
   const body = calls.map((c, i) => ({ jsonrpc: '2.0', id: i + 1, method: assertMethod(c.method), params: c.params }));
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), RPC_TIMEOUT_MS);
-  let response;
-  try {
-    response = await fetch(RPC_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-  } finally {
-    clearTimeout(timer);
+  let last = null;
+  for (const url of RPC_URLS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), RPC_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      if (!response.ok) { last = new Error(`RPC answered HTTP ${response.status}`); continue; }
+      const json = await response.json();
+      const rows = Array.isArray(json) ? json : [json];
+      const byId = new Map(rows.map((row) => [row && row.id, row]));
+      return calls.map((c, i) => {
+        const row = byId.get(i + 1);
+        if (!row) throw new Error(`RPC gave no answer for call ${i + 1} (${c.method})`);
+        if (row.error) throw new Error(`${c.method}: ${row.error.message || 'RPC error'}`);
+        return row.result;
+      });
+    } catch (e) {
+      last = e;
+    } finally {
+      clearTimeout(timer);
+    }
   }
-  if (!response.ok) throw new Error(`RPC answered HTTP ${response.status}`);
-  const json = await response.json();
-  const rows = Array.isArray(json) ? json : [json];
-  const byId = new Map(rows.map((row) => [row && row.id, row]));
-  return calls.map((c, i) => {
-    const row = byId.get(i + 1);
-    if (!row) throw new Error(`RPC gave no answer for call ${i + 1} (${c.method})`);
-    if (row.error) throw new Error(`${c.method}: ${row.error.message || 'RPC error'}`);
-    return row.result;
-  });
+  throw new Error(`${RPC_URLS.length} RPC endpoints failed; last: ${last ? last.message : 'no answer'}`);
 }
 
 const toBig = (hex) => {

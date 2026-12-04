@@ -90,6 +90,8 @@ subject, and the canonical form always names the subject:
 
 **Scope.** Per subject, at a moment. Never global.
 
+**Anchor.** The predicate's own proof: `operators(addr)` and a balance for `executorReady`, a quote at the current block for `routeReady`, and the gate at the pushed commit for `releaseReady`; `test/vocabulary.test.cjs` refuses the bare field.
+
 **Banned.** Bare `ready`, `READY` as a status pill, and `ready for <service>` unless the sentence also says the service is
 not run by this console.
 
@@ -106,6 +108,8 @@ profit.
 **Scope.** Per market, per deployed contract. It is a capability bit, set once per contract version.
 
 **Anchor.** The adapter is present in the deployed bytecode (`legMode(contract, market) !== 'none'`, `lib/scan.cjs:49`).
+
+**Banned.** `live`, `ready` or `can send` for executable — those are `sendable` or §2 predicates, and executable says nothing about price or timing.
 
 **Not this word.** "Can be sent right now" is **`sendable`**: executable *and* within the leg limit *and* approved *and*
 gas present. `NOT_EXECUTABLE` and the blocker "venue not executable" refer to this venue bit only.
@@ -258,6 +262,8 @@ as "a weak opportunity".
 
 **Anchor.** Whether a transaction was broadcast. SHADOW's anchor is the absence of sends with simulation present.
 
+**Banned.** "safe mode" as a mode or a status (say **held**, with its `heldWhy`); `paused` for held — paused is the contract's own switch; `off`.
+
 ---
 
 ## 12. blocker
@@ -288,6 +294,8 @@ aggregates on these seven strings.
   (`lib/resolver.cjs`). **"Needs you"** is the subset of incidents whose remedy is an owner action.
 
 **Scope.** problem = per check; alert = per emission; incident = per unresolved escalation.
+
+**Anchor.** `lib/health.cjs` for a failing check and its stable id, the alert record for one emission, `lib/resolver.cjs` for an escalated incident.
 
 **Banned.** `issue`, `warning`, `error` for any of the three, and `incident` for a condition that resolved itself.
 
@@ -358,6 +366,8 @@ noun `release` means a version that has been built, sealed and published).
 
 **Scope.** probe = per contract build; counterpart = per stand-in; real check = per service, per run.
 
+**Anchor.** `chronos contract --probe` and `test/contractv3.test.cjs` for a probe, `counterparts.json` and the `counterparts` gate step for a stand-in, `chronos verify-real` with its not-run state for a real check.
+
 **Banned.** `mock` (say stand-in), `test` for a real check, and **"passed" for a check that was not run** — not-run is
 reported as not run.
 
@@ -408,6 +418,10 @@ key custody), and `wallet` when the role is what matters.
   `✗ Step N no longer holds` (`lib/milestones.cjs:116`).
 
 **Scope.** stage = readiness of the console; step = progress of the launch. They advance independently.
+
+**Anchor.** `lib/profit.cjs` for the 7 stages, `lib/milestones.cjs` for the 8 steps, and the `of 7` / `of 8` strings that `test/vocabulary.test.cjs` refuses to let drop.
+
+**Banned.** Bare `stage` or `step` without `of 7` / `of 8`; `phase` or `milestone` for a stage; `stage` for a deployment step.
 
 **Rules.**
 1. The word carries the number: `of 7` for stage, `of 8` for step. A bare "step 2" or "stage" in an alert is a defect.

@@ -115,6 +115,10 @@
         {
           "at": "2026-12-04T03:55:45.312Z",
           "note": "engine now builds the V3 Leg tuple: hookless V4 legs carry tickSpacing/hook=0 and the contract PoolManager; contractinfo.read recognises 3.x by version() and reports v4; 6 new unit tests plus the V3 chain test pass (35 focused)"
+        },
+        {
+          "at": "2026-12-04T04:13:10.000Z",
+          "note": "deployed the Genie front end to preview and production; contract deploy not attempted because raw signing keys are present (the console refuses with exit 78) and the keystore passphrase needs the owner's terminal"
         }
       ],
       "estimateMin": 45,

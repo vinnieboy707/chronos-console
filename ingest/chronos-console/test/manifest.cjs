@@ -101,6 +101,7 @@ module.exports = { files: [
   'test/shipready.test.cjs',
   'test/enterprise.test.cjs',
   'test/v3legs.test.cjs',
+  'test/definitions.test.cjs',
   'test/plan.test.cjs',
   'test/contractv3.test.cjs',
   'test/triggers.test.cjs',

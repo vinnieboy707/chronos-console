@@ -139,6 +139,13 @@
     dl.spec{grid-template-columns:1fr;gap:4px 0}
     dl.spec dd{margin-bottom:12px}
   }
+  .genie{border:1px solid var(--line);background:var(--panel);padding:20px;margin-top:22px}
+  .genie-btns{display:flex;flex-wrap:wrap;gap:8px}
+  .genie-ask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+  .genie-ask input{flex:1 1 260px;min-width:0;background:var(--bg);border:1px solid var(--line);color:var(--ink);
+                   font:14px/1.4 var(--sans);padding:9px 11px;border-radius:2px}
+  .genie-ask input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .genie-out{margin:16px 0 6px;min-height:4.6em;font-size:15.5px;color:var(--ink);border-left:2px solid var(--accent);padding-left:14px}
 </style>
 </head>
 <body>
@@ -332,6 +339,30 @@
   <p class="hint" id="copystat" aria-live="polite" style="margin-top:14px"></p>
 </section>
 
+<section class="wrap" id="genie">
+  <span class="label">Genie</span>
+  <h2>Ask Genie — read-only briefing</h2>
+  <p class="note">Genie is the console's assistant. In your terminal it scans, sizes, decides and reports on a schedule.
+  On this page it answers from the same fixed <span class="mono">/api/state</span> read and the policy facts, and it cannot
+  sign, send, deploy or connect a wallet. A page cannot hold your key, so execution stays in the terminal.</p>
+  <div class="genie">
+    <div class="genie-btns" role="group" aria-label="Ask Genie">
+      <button type="button" class="ghost" data-genie="state">What is happening now?</button>
+      <button type="button" class="ghost" data-genie="stops">What stops a bad trade?</button>
+      <button type="button" class="ghost" data-genie="autonomy">How autonomous is it?</button>
+      <button type="button" class="ghost" data-genie="steps">What is left?</button>
+      <button type="button" class="ghost" data-genie="page">Can this page trade?</button>
+    </div>
+    <form id="genie-ask" class="genie-ask">
+      <label for="genie-q" class="label">Or type a question</label>
+      <input id="genie-q" name="q" type="text" autocomplete="off" placeholder="e.g. what stops a bad trade?">
+      <button type="submit" class="ghost">Ask</button>
+    </form>
+    <p class="genie-out" id="genie-out" role="status" aria-live="polite">Genie is reading the chain…</p>
+    <p class="note" id="genie-status"></p>
+  </div>
+</section>
+
 <section class="wrap" id="live">
   <span class="label">Live mainnet</span>
   <h2>Read from Arbitrum One, right now</h2>
@@ -418,5 +449,6 @@
 
 </main>
 <script src="/app.js" defer></script>
+<script src="/genie.js" defer></script>
 </body>
 </html>
