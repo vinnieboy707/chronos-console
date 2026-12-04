@@ -94,6 +94,6 @@ header comments. Assistant-only OAuth connections (GitHub, Gmail, Google Drive a
 
 ## 1inch / Firecrawl / Firebase
 - 1inch Business key: `Authorization: Bearer` on `api.1inch.com`; 402 = pay-per-call refusal (already handled in `testHttpKey`); key server-side.
-- Firecrawl (`@mendable/firecrawl-js` in `tooling/`): key server-side, respect crawled sites' ToS/robots.
+- Firecrawl (`tooling/lib/firecrawl.mjs`, direct HTTP to `api.firecrawl.dev`): key server-side, respect crawled sites' ToS/robots.
 - Firebase (portal hosting/auth): console itself holds no Firebase keys; portal package owns them.
 - Status: COMPLIANT; no console changes.

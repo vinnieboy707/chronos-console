@@ -355,6 +355,15 @@
       "next": "deploy ChronosFlashArb on Base (8453) and OP Mainnet (10), then replace the 20 hardcoded 42161 sites with the chain registry so scan, deploy and the money paths take a chain; verification today is read-only and both chains are view-only until this lands",
       "progress": [],
       "estimateMin": 240
+    },
+    {
+      "id": "dependabot-flagged-unused-firebase-and-firecrawl",
+      "title": "Dependabot flagged unused Firebase and Firecrawl SDKs as runtime highs",
+      "state": "open",
+      "opened": "2026-12-04T23:01:33.036Z",
+      "next": "drop the two unreferenced tooling dependencies, regenerate the lockfile, confirm npm audit is clean and run the release gate",
+      "progress": [],
+      "estimateMin": 20
     }
   ]
 }
