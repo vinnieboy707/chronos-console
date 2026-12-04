@@ -138,6 +138,17 @@
       "proof": "Read live at block 530,070,706: allowlisted factories and their stored fees (uniswap_v2 0xf1D7… 31 bps, sushi_v2 0xc35D… 31, pancake_v2 0x02a8… 26, camelot_v2 0x6EcC… not allowlisted, fee 0), each USDC/WETH pair's reserves, and each pair's real fee inverted from its own router's getAmountsOut: 30.00 / 30.00 / 25.00 bps. The deployed 2.9.30 leg pays the pair the full amountIn and asks for the output its constant computes (contract/ChronosFlashArbV2.sol at 2.9.30, safeTransfer then swap), so the stored fee being 1 bps high is a 1.003 bps donation of the leg's notional on every V2 leg, both directions: $0.10 per $1,000, $0.50 per $5,000, $2.51 per $25,000. A leg whose profit is under that reverts at the final startBal+fee+minProfit check instead, costing ~350k gas = $0.011 at 0.02 gwei and ETH $1,546. V3 does not fix the three allowlisted venues: they have no getAmountOut (staticcall fails), so the 2.9.36 branch falls back to the same constant. Recommendation recorded: do not pause V2 legs for this; make the engine simulate the stored fee instead"
     },
     {
+      "id": "size-the-v2-leak-at-the-sizes-the-ladder-actuall",
+      "title": "Size the V2 leak at the sizes the ladder actually picks",
+      "state": "done",
+      "opened": "2026-12-04T10:24:33.313Z",
+      "next": "read live reserves on uniswap_v2 and sushi_v2 and price the 1 bps leak against the 35 bps per-leg impact cap and the ladder rungs",
+      "progress": [],
+      "estimateMin": 15,
+      "closed": "2026-12-04T10:24:33.382Z",
+      "proof": "block 530,074,730, ETH $1567.17. Largest leg inside MAX_SLIPPAGE_BPS 35: uniswap_v2 $84 (leak $0.0084), sushi_v2 $27 (leak $0.0026), both directions. Every ladder rung from $200 up is refused by the 35 bps cap on both pairs ($200 costs 89 bps USDC->WETH and 90 WETH->USDC on uniswap_v2, 382 and 383 on sushi_v2), so the rungs the ladder would otherwise pick are unreachable through these pairs today. Leak at the rung sizes for reference: $0.0196 at $200 and $0.0910 at $1,000 on uniswap_v2, $0.0184 and $0.0683 on sushi_v2; even an impossible $25,000 leg leaks $0.53 because the pool saturates. The leak crosses the $0.05 floor at ~$500 of leg notional, a size neither pool can serve under the cap. Recorded in MAINNET-STATE.md with the table"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

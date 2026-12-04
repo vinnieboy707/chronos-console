@@ -284,3 +284,31 @@ cents at the sizes these pools can absorb — and the reverted-marginal-trade pa
 to make the engine simulate the fee the contract actually stores (`measured + 1`), so `minOut` and `minProfit` stop
 being 1 bps optimistic, and/or to set the stored fee to the exact measured value where the quote round-trips. Pause the
 legs only if neither is done and zero leak is the requirement.
+
+### What the leak costs at the sizes the ladder can actually pick
+
+Block 530,074,730, ETH $1,567.17, `MAX_SLIPPAGE_BPS` 35 per leg, `MIN_NET_PROFIT_USD` $0.05, reserves 21,124 USDC /
+13.45 WETH on `uniswap_v2` (`0xF64Dfe17…`) and 4,765 USDC / 3.03 WETH on `sushi_v2` (`0x57b85FEf…`). Impact is the
+engine's own measure — the leg's achieved out/in against a $10 probe, both quoted with the stored 31 bps.
+
+| pair | direction | largest size inside 35 bps | leak there | ladder $200 | ladder $1,000 | ladder $25,000 |
+|---|---|---|---|---|---|---|
+| `uniswap_v2` | USDC→WETH | **$84** | $0.0084 | 89 bps — refused, $0.0196 | 447 bps — refused, $0.0910 | 5,411 bps — refused, $0.5250 |
+| `uniswap_v2` | WETH→USDC | **$84** | $0.0084 | 90 bps — refused, $0.0197 | 448 bps — refused, $0.0914 | 5,416 bps — refused, $0.5260 |
+| `sushi_v2` | USDC→WETH | **$27** | $0.0026 | 382 bps — refused, $0.0184 | 1,713 bps — refused, $0.0683 | 8,392 bps — refused, $0.0643 |
+| `sushi_v2` | WETH→USDC | **$27** | $0.0027 | 383 bps — refused, $0.0185 | 1,716 bps — refused, $0.0685 | 8,395 bps — refused, $0.0643 |
+
+**The ladder's rungs are not reachable on these pairs at all.** The smallest rung, $200, already costs 89 bps of impact
+on `uniswap_v2` and 382 bps on `sushi_v2`; `decide()` refuses any leg over 35 bps, so no rung from $200 up can be
+approved through either pair today. The largest trade the guardrails allow is ~$84 and ~$27, and there each V2 leg
+leaks **$0.0084** and **$0.0026** — under a cent, against a $0.05 profit floor, with the taker's own impact 4–20× larger
+than the fee gap.
+
+Two more things the same numbers say. The leak does not grow with the ladder: past the point where the pool is
+saturated the fee gap matters less than the price impact, so even an impossible $25,000 leg leaks only $0.53. And the
+leak crosses the $0.05 floor at a leg notional of roughly $500, which is a size neither pool can serve — the two limits
+cross in a region the guardrails never enter.
+
+So the 1 bps was worth fixing for honesty — `minOut` and `minProfit` are now the contract's own numbers, and a route
+cannot be approved on an edge that only exists in the simulation — but as a running cost on the pairs configured today
+it is under a cent per leg at every size the engine will actually pick.
