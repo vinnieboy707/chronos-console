@@ -236,3 +236,51 @@ fix, and no later V2 build was ever sent. It cannot be patched in place — the 
 
 Evidence and tooling: `chronos provenance --onchain` prints the three-way comparison (artifact, fresh compile,
 `eth_getCode`); `test/provenance.test.cjs` keeps the artifact and its source from drifting apart again.
+
+## 2026-12-04 — what the V2 pair-fee under-ask costs on today's factories
+
+The deployed 2.9.30 build computes a V2 leg's output from a per-factory constant, then **pays the pair the whole
+`amountIn` and asks only for that output**:
+
+```
+inWithFee = amountIn * (10_000 - feeBps);          // feeBps = v2FeeBps[factory]
+amountOut = inWithFee * rOut / (rIn*10_000 + inWithFee);
+safeTransfer(pair, amountIn);                       // full input leaves the contract
+pair.swap(0 or amountOut, amountOut or 0, this, ""); // pair keeps whatever it did not need
+```
+
+So when `feeBps` is above the pair's real fee the difference stays in the pool. That is the direction this repo
+configures: `cycles.v2FeeFromQuote` already floors (`fee = 10_000 − gBps − 1`, "never overstate"), then
+`deploy.v2Factories` adds it back (`fee: v2Fees[v.id] + 1`), and the pair's own floor arithmetic puts the back-solved
+`gBps` a hair under the true `g`, so the two do not cancel: **the stored fee lands 1 bps above the real one**.
+
+On-chain reading, block 530,070,706 (contract `0x31837899…5D076`, pairs are USDC/WETH):
+
+| venue | factory allowlisted | stored `v2FeeBps` | real fee (router quote inverted) | pair depth | `getAmountOut` |
+|---|---|---|---|---|---|
+| `uniswap_v2` | yes | 31 | 30.00 bps | 20,958 USDC / 13.56 WETH | no |
+| `sushi_v2` | yes | 31 | 30.00 bps | 4,722 USDC / 3.06 WETH | no |
+| `pancake_v2` | yes | 26 | 25.00 bps | 53.6 USDC / 0.0345 WETH | no |
+| `camelot_v2` | **no** (`v2FeeBps` 0, every leg reverts `PoolNotAllowed`) | — | 30.00 bps | 265.7 USDC / 0.171 WETH | yes |
+
+Cost per V2 leg, measured both directions on the three allowlisted factories: **1.003 bps of that leg's notional**,
+independent of depth — $0.10 on a $1,000 leg, $0.50 on $5,000, $2.51 on $25,000. A cycle with *k* V2 legs leaks
+*k* × 1 bps. The pancake WETH→USDC figures in the same run (solved fees of 29–130 bps) are an artefact of a $53 pool
+being asked for a $1,000+ swap; quotes there are not usable and the engine's `saneMarkets` rejects that size anyway.
+
+What stops it from being worse: each leg's `minOut` is the simulated output less `MAX_SLIPPAGE_BPS` (35), so a 1 bps
+shortfall passes the leg check; but the final check requires `startBal + fee + minProfit`, so a trade whose simulated
+profit is smaller than the donation reverts instead of paying it — about 350k gas ≈ **$0.011** at 0.02 gwei and
+ETH $1,546. Thin trades cost a cent in gas; fat ones pay the donation.
+
+**V3 does not remove this on these venues.** The 2.9.36 fix asks the pair's own `getAmountOut` and only falls back to
+the constant when the pair lacks it — and all three allowlisted pairs lack it (`getAmountOut` staticcall fails), so the
+fallback reproduces exactly today's maths. Only the Camelot pair exposes `getAmountOut`, and that factory is not
+allowlisted. The 1 bps leak is a property of the `+1` policy, not of the pre-fix build.
+
+**So: do not pause the V2 legs for this.** Pausing until V3 would surrender the only two V2 venues with real depth
+(uniswap_v2, sushi_v2) and would not stop the leak on them once V3 is live. The exposure is bounded at 1 bps per leg —
+cents at the sizes these pools can absorb — and the reverted-marginal-trade path costs about a cent. The honest fix is
+to make the engine simulate the fee the contract actually stores (`measured + 1`), so `minOut` and `minProfit` stop
+being 1 bps optimistic, and/or to set the stored fee to the exact measured value where the quote round-trips. Pause the
+legs only if neither is done and zero leak is the requirement.

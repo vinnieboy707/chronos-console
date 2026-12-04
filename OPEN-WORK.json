@@ -116,6 +116,17 @@
       "proof": "test/server.test.cjs asserts the four statements that keep anon out of the schema default privileges (catch-all revoke on all tables and all sequences, plus the two alter default privileges revokes) and forbids any alter default privileges that grants to anon: 8/8 pass. The deletion is proven caught, not assumed: the new planted bug in test/mutate.cjs removes 'alter default privileges in schema public revoke all on tables from anon;' and the run printed 'KILLED a table created later starts readable by signed-out visitors', 1/1 caught, with server/schema.sql restored byte for byte (git status clean). Full suite green in 91.8s"
     },
     {
+      "id": "measure-the-v2-pair-fee-under-ask-against-today-",
+      "title": "Measure the V2 pair-fee under-ask against today's factories",
+      "state": "done",
+      "opened": "2026-12-04T10:08:24.750Z",
+      "next": "quantify what the deployed 2.9.30 V2 output maths costs per leg on the allowlisted factories, and say whether the legs should be paused until V3",
+      "progress": [],
+      "estimateMin": 25,
+      "closed": "2026-12-04T10:08:24.823Z",
+      "proof": "Read live at block 530,070,706: allowlisted factories and their stored fees (uniswap_v2 0xf1D7… 31 bps, sushi_v2 0xc35D… 31, pancake_v2 0x02a8… 26, camelot_v2 0x6EcC… not allowlisted, fee 0), each USDC/WETH pair's reserves, and each pair's real fee inverted from its own router's getAmountsOut: 30.00 / 30.00 / 25.00 bps. The deployed 2.9.30 leg pays the pair the full amountIn and asks for the output its constant computes (contract/ChronosFlashArbV2.sol at 2.9.30, safeTransfer then swap), so the stored fee being 1 bps high is a 1.003 bps donation of the leg's notional on every V2 leg, both directions: $0.10 per $1,000, $0.50 per $5,000, $2.51 per $25,000. A leg whose profit is under that reverts at the final startBal+fee+minProfit check instead, costing ~350k gas = $0.011 at 0.02 gwei and ETH $1,546. V3 does not fix the three allowlisted venues: they have no getAmountOut (staticcall fails), so the 2.9.36 branch falls back to the same constant. Recommendation recorded: do not pause V2 legs for this; make the engine simulate the stored fee instead"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -203,6 +214,15 @@
       "dependsOn": [],
       "next": "on the device run: sh install.sh --autostart, then chronos service install, then chronos doctor; confirm the shell hook and boot start are both on",
       "notes": []
+    },
+    {
+      "id": "price-the-v2-under-ask-in-the-engine-not-just-on",
+      "title": "Price the V2 under-ask in the engine, not just on chain",
+      "state": "open",
+      "opened": "2026-12-04T10:08:17.474Z",
+      "next": "make lib/engine.cjs simulate V2 legs at the fee the contract stores (measured + 1) so minOut and minProfit stop being 1 bps optimistic; re-run the fee tests",
+      "progress": [],
+      "estimateMin": 30
     }
   ]
 }
