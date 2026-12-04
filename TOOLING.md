@@ -42,7 +42,7 @@ the way the hand-typed ones did — two of them had already gone stale before an
 <!-- GENERATED:counts -->
 | Count | Value | Where it comes from |
 | --- | --- | --- |
-| Tests | 602 in 107 files | `test/manifest.cjs` |
+| Tests | 604 in 108 files | `test/manifest.cjs` |
 | Planted bugs | 315 | `test/mutate.cjs` |
 | Verify-real checks | 27 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |

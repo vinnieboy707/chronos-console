@@ -102,7 +102,21 @@ async function runDeploy({ planOnly = false, v2 = false, v3 = false, ask = null,
     log(`\n1 transaction: deploy ${art.contract}(${['Aave pool', 'Balancer vault', 'Morpho Blue', 'Uniswap V4 PoolManager'].slice(0, ctor.length).map((n, i) => `${n} ${ctor[i]}`).join(', ')})`);
     log(`  gas limit ${c.each[0]} · max fee ${ethers.formatUnits(c.maxFee, 'gwei')} gwei · at most ${eth(c.worstWei)}${usd(c.worstUsd)}`);
     if (c.worstWei > ownerBal) { log(`Owner balance ${eth(ownerBal)} is below that. Add ETH on Arbitrum One to ${owner}, then run chronos deploy again.`); return 1; }
-    if (planOnly) { log('\n--plan: nothing sent.'); return 0; }
+    if (planOnly) {
+      // A fresh deploy's setup calls go to an address that does not exist yet, so the node cannot estimate them: the
+      // plan shows them from SETUP_GAS (the shipped artifact's own setters, measured on the local EVM and pinned by
+      // test/setupcost.test.cjs) and gives the deploy + setup total before anything is sent. After the deploy the
+      // exact per-call estimate is used instead.
+      if (pl.steps.length) {
+        const s = await D.priceFreshSetup(provider, pl.steps, ethPrice8);
+        log(`\n${pl.steps.length} setup transaction(s) after the deploy, priced from the shipped artifact (no contract to estimate against yet):`);
+        s.rows.forEach((r, i) => log(`  ${i + 1}. ${r.step.title}   ${r.step.why}   gas ≤ ${r.gas}`));
+        log(`  at most ${eth(s.worstWei + s.value)}${usd(s.worstUsd)}${s.value ? ` including ${eth(s.value)} sent to the executor` : ''}`);
+        log(`\n  deploy + setup, at most ${eth(c.worstWei + s.worstWei + s.value)}${usd(ethPrice8 ? Number(((c.worstWei + s.worstWei + s.value) * BigInt(ethPrice8)) / 10n ** 18n) / 1e8 : null)}`);
+        if (c.worstWei + s.worstWei + s.value > ownerBal) { log(`Owner balance ${eth(ownerBal)} is below that. Add ETH on Arbitrum One to ${owner}, then run chronos deploy again.`); return 1; }
+      }
+      log('\n--plan: nothing sent.'); return 0;
+    }
     if (!(await yes('the deployment'))) { log('Not sent.'); return 1; }
     const d = await D.deployContract(wallet, art, live.AAVE, c.each[0], record, lenders.vault || null, lenders.morpho || null, lenders.v4 || null);
     address = d.address;

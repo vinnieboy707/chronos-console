@@ -110,4 +110,5 @@ module.exports = { files: [
   'test/waits.test.cjs',
   'test/logs.test.cjs',
   'test/provenance.test.cjs',
+  'test/setupcost.test.cjs',
 ] };

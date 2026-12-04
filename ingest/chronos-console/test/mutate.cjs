@@ -63,7 +63,7 @@ const M=[
  ['lib/deploy.cjs',"if (sha !== a.bytecodeSha256) throw","if (false) throw",'tampered contract bytecode deployed',['test/deploy.test.cjs']],
  ['lib/deploy.cjs',"if (bal < target) out.steps.push","if (true) out.steps.push",'executor sent gas it does not need',['test/deploy.test.cjs']],
  ['tui/deploy.cjs',"(await P.input(`Type YES to send ${what}`, { check: () => null })) === 'YES'","true",'sends without your typed YES',['test/deploy.test.cjs']],
- ['tui/deploy.cjs',"if (planOnly) { log('\\n--plan: nothing sent.'); return 0; }\n    if (!(await yes('the deployment')))","if (!(await yes('the deployment')))",'--plan sends the deployment',['test/deploy.test.cjs']],
+ ['tui/deploy.cjs',"if (planOnly) {\n      // A fresh deploy's setup calls","if (false) {\n      // A fresh deploy's setup calls",'--plan sends the deployment',['test/deploy.test.cjs']],
  ['lib/payout.cjs',"const tax8 = (net8 * BigInt(taxBps) + 9999n) / 10000n;","const tax8 = (net8 * BigInt(taxBps)) / 10000n / 2n;",'T1 reserve under-funded',['test/payout.test.cjs']],
  ['lib/payout.cjs',"const pay = rows.filter((r) => r.verified && r.amount > 0n && r.price8 > 0n);","const pay = rows.filter((r) => r.amount > 0n && r.price8 > 0n);",'unconfirmed balances paid out',['test/payout.test.cjs']],
  ['lib/payout.cjs',"const net8 = total8 > gas8 ? total8 - gas8 : 0n;","const net8 = total8;",'gas not deducted before T1',['test/payout.test.cjs']],

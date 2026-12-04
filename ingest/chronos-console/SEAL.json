@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-04T10:17:23.346Z",
+  "sealedAt": "2026-12-04T10:59:43.331Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "66a4f449cbc6f2a4b202c4c3181f8a168fed6ed559cf26dab6759497c9727b72",
@@ -49,7 +49,7 @@
     "lib/cubudget.cjs": "2cdb095aff2010072af242791542508d324af861d4bbb80d1fdd83f0482db406",
     "lib/cycles.cjs": "e0a133377dfaccfc511ac8c46369c87521a9ab65bdb90a50e41f3d924efede7c",
     "lib/daemon.cjs": "5340023e2b38c5962ab06519e688203f15dda58daa8d083a0346b10119d1f6f7",
-    "lib/deploy.cjs": "2830188368636bfb0cfdb9b14ab78991516431d2613f2b4f98e10aa9b6ee1cf7",
+    "lib/deploy.cjs": "25f567549e97881de6b920864d9ff135473f8a6264d170b9c0839ae18cdfb748",
     "lib/device.cjs": "66f815b6930a2f5e5692b26aa6e28194a9594fdc87fde699f6d2a7a38ecce508",
     "lib/direction.cjs": "bab3a8aa15b8d7906fd9e804c3257ff18b412bf631ba5864226304818f6563ed",
     "lib/docs.cjs": "84f8005b3dc38f827bdbec1739eec353b771feadf09b0efdb54039f3514c86ed",
@@ -177,7 +177,7 @@
     "tui/ansi.cjs": "a71499efea9f2cf30b6dd8e6c87acae060ff20371cea050f14f1eff5f3003dc0",
     "tui/app.cjs": "b941f01c880a01158bcd6b189f28978c5db8fd3469c6955f50cfc7fdde499d07",
     "tui/assist.cjs": "6927b0fac24aa9110653f366ef6b0ef1e96c2e244648f57822e9bed701e8bb59",
-    "tui/deploy.cjs": "1cd19b35a3c514ac4b3362b74b12a2c9e2c9569ca628ef61a0e86db34e541ff6",
+    "tui/deploy.cjs": "33c80756d12027d90a290895b520619f892921c318de079ea80320355ada8f7d",
     "tui/executorkey.cjs": "d0c4012a17726b498bacc1188011fe7311b0d1bd2bc45e73be824ae566faff18",
     "tui/hd.cjs": "fabba1cd65e1ae9032a2af43b258cb30913dd53308335bdc886438dc2bcb6164",
     "tui/keys.cjs": "1ce01ceba1779b3d79ef124c80b03a166c05f76060487aa52b4bbfc58ec1b5b2",
@@ -523,6 +523,7 @@
     "test/setnames.test.cjs",
     "test/settingswatch.test.cjs",
     "test/setup.test.cjs",
+    "test/setupcost.test.cjs",
     "test/shipready.test.cjs",
     "test/spend.test.cjs",
     "test/strict.test.cjs",

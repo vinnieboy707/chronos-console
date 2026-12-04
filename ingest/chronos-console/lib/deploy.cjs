@@ -149,6 +149,36 @@ function txFor(step, contract) {
   return { to: contract, data: IFACE.encodeFunctionData(step.fn, step.args) };
 }
 
+/**
+ * Gas one setup call of a FRESH deploy takes, in gas units, measured by running the shipped artifact's own setters on the
+ * local EVM (test/setupcost.test.cjs re-measures all six and fails if any number here has drifted). `--plan` needs a
+ * table because a fresh deploy has no contract address yet: every one of these calls goes to an address that does not
+ * exist, so eth_estimateGas would price an empty account at 21,000 and understate the bill by an order of magnitude.
+ * setFactory is the expensive one: it writes three slots (allowed, fee, and the code check), the others two.
+ */
+const SETUP_GAS = { setOperator: 48014n, setRouter: 48366n, setFactory: 71212n, setV3Lookup: 48510n, setCurvePool: 47700n, setMaxLoan: 47832n };
+
+/**
+ * Cost of the setup steps for a fresh deploy: SETUP_GAS × 1.2 (the same 20 % the live price adds over the node's
+ * estimate) at the chain's maxFeePerGas right now, plus any real ETH a step sends (the executor top-up). Nothing is
+ * sent, and once the contract exists the exact per-call estimate replaces this table.
+ */
+async function priceFreshSetup(provider, steps, ethPrice8) {
+  const fee = await provider.getFeeData();
+  const maxFee = fee.maxFeePerGas || fee.gasPrice;
+  if (!maxFee) throw new Error('the node returned no fee data; not sending');
+  const usd = (wei) => (ethPrice8 ? Number((wei * BigInt(ethPrice8)) / 10n ** 18n) / 1e8 : null);
+  let gasTotal = 0n, value = 0n; const each = [], rows = [];
+  for (const s of steps) {
+    if (s.to) { const g = 21000n; each.push(g); gasTotal += g; value += s.value || 0n; rows.push({ step: s, gas: g }); continue; }
+    if (!SETUP_GAS[s.fn]) throw new Error(`no measured gas for ${s.fn}: refusing to show a total that cannot be stood behind`);
+    const limit = (SETUP_GAS[s.fn] * 120n) / 100n;
+    each.push(limit); gasTotal += limit; rows.push({ step: s, gas: limit });
+  }
+  const worstWei = gasTotal * maxFee;
+  return { each, rows, gasTotal, maxFee, value, worstWei, worstUsd: usd(worstWei + value) };
+}
+
 /** Gas and cost for a list of tx requests, from the chain right now. ethUsd from the Aave oracle (USD × 1e8). */
 async function price(provider, from, txs, ethPrice8) {
   const fee = await provider.getFeeData();
@@ -241,4 +271,4 @@ function v2Lookups(venues, okIds) {
   return out;
 }
 
-module.exports = { plan, txFor, price, sendAll, deployContract, ctorArgs, loadArtifact, artifactFor, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2, ARTIFACT_V3 };
+module.exports = { plan, txFor, price, priceFreshSetup, SETUP_GAS, sendAll, deployContract, ctorArgs, loadArtifact, artifactFor, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2, ARTIFACT_V3 };

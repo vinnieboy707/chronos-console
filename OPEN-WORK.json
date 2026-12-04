@@ -171,6 +171,17 @@
       "proof": "Block 530,079,787, maxFeePerGas 0.04 gwei, ETH $1,573.41. Deploy: 5,286,451 gas limit (eth_estimateGas x1.2, the CLI's own price() call) = 0.0002131 ETH = $0.3353. Setup: 37 calls priced with the same formula against the V3 artifact on the repo's local EVM - 6 setRouter (58,039 each), 8 setFactory (62,506-85,454), 1 setV3Lookup (58,212), 2 setCurvePool (57,240), 20 setMaxLoan (~57,400) = 2,261,433 gas = 0.0000905 ETH = $0.1423. Total 7,547,884 gas = 0.0003036 ETH = $0.4776, about $0.24 at 0.02 gwei. No setOperator and no executor top-up: CHRONOS_EXECUTOR_ADDRESS is unset, so the planner emitted a note instead. Also established: --plan on a fresh deploy returns before the setup block, so the setup calls are never priced before the contract exists"
     },
     {
+      "id": "price-the-fresh-deploy-setup-calls-in-plan",
+      "title": "Price the fresh-deploy setup calls in --plan",
+      "state": "done",
+      "opened": "2026-12-04T10:59:43.368Z",
+      "next": "a fresh deploy returns from --plan before the setup block, so setRouter/setFactory/setMaxLoan are never priced; price them from the artifact's measured gas and print deploy + setup as one total",
+      "progress": [],
+      "estimateMin": 40,
+      "closed": "2026-12-04T10:59:43.445Z",
+      "proof": "lib/deploy.cjs now carries SETUP_GAS (setOperator 48,014; setRouter 48,366; setFactory 71,212; setV3Lookup 48,510; setCurvePool 47,700; setMaxLoan 47,832 gas, each measured by running the shipped V3 artifact's own setters on the local EVM) and priceFreshSetup(), which prices a fresh deploy's steps at SETUP_GAS x 1.2 (the same 20% the live price adds) x the chain's maxFeePerGas right now, counts a real ETH top-up apart from gas, and refuses any setter it has not measured. tui/deploy.cjs prints that block in --plan before returning, including the deploy + setup total and the balance check. test/setupcost.test.cjs (new, in test/manifest.cjs) re-measures all six setters and fails on any drift, and proves the pricing path never calls estimateGas against a not-yet-existing address; 2/2 pass, suite green in 106.9s. Not proven: the printed screen itself — tui/deploy.cjs needs the owner wallet, which this session does not have, so the block was exercised through its function and its numbers cross-checked against the same measured setters"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
