@@ -237,6 +237,17 @@
       "proof": "README.md now carries a 'Credits and acknowledgments' footer: chains and execution, lending and liquidity protocols, on-chain data and APIs, services and cloud, programming software. Services with no key on this device are marked not yet enabled: 1inch, bykaranteli, Infura/Chainstack/GetBlock/dRPC/Ankr/SwiftNodes, Google Cloud KMS, Google Drive, Gemini, OpenRouter, Anthropic and Termux:API; Etherscan's Free tier is noted as Arbitrum-only. Triggers last-edit, seal (full suite) and commit passed; push gate-fresh passed; commit 02d50a8a pushed to upstream main and freebuff/eecd6abad102a9b3bac8e85d"
     },
     {
+      "id": "dependabot-flagged-unused-firebase-and-firecrawl",
+      "title": "Dependabot flagged unused Firebase and Firecrawl SDKs as runtime highs",
+      "state": "done",
+      "opened": "2026-12-04T23:01:33.036Z",
+      "next": "drop the two unreferenced tooling dependencies, regenerate the lockfile, confirm npm audit is clean and run the release gate",
+      "progress": [],
+      "estimateMin": 20,
+      "closed": "2026-12-04T23:07:24.921Z",
+      "proof": "Of the six alerts, three highs and one low were runtime scope, all from tooling/package-lock.json and all traceable to two packages nothing imports: firebase (via @firebase/firestore -> @grpc/grpc-js 1.9.16 and @firebase/database -> faye-websocket -> websocket-driver 0.8.1) and @mendable/firecrawl-js (-> zod 3.25.76). Both removed from tooling/package.json; only @supabase/supabase-js remains, which tooling/lib/supabase.mjs actually imports; Firecrawl is called over HTTP in tooling/lib/firecrawl.mjs. Lockfile regenerated with npm install --package-lock-only, validated by npm ci (9 packages added, lock consistent), npm audit --omit=dev reports 0 vulnerabilities, every tooling .mjs passes node --check, release-check --fresh passed 15/15 with the tree stable, push gate-fresh passed; commit e8a223b9 on upstream main and the chat branch. The two remaining alerts are dev-scope tmp in the console lockfile, untouched."
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -355,15 +366,6 @@
       "next": "deploy ChronosFlashArb on Base (8453) and OP Mainnet (10), then replace the 20 hardcoded 42161 sites with the chain registry so scan, deploy and the money paths take a chain; verification today is read-only and both chains are view-only until this lands",
       "progress": [],
       "estimateMin": 240
-    },
-    {
-      "id": "dependabot-flagged-unused-firebase-and-firecrawl",
-      "title": "Dependabot flagged unused Firebase and Firecrawl SDKs as runtime highs",
-      "state": "open",
-      "opened": "2026-12-04T23:01:33.036Z",
-      "next": "drop the two unreferenced tooling dependencies, regenerate the lockfile, confirm npm audit is clean and run the release gate",
-      "progress": [],
-      "estimateMin": 20
     }
   ]
 }
