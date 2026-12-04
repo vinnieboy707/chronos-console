@@ -1,4 +1,4 @@
--- Chronos database schema (Supabase project qpjbikkfkpzywyzanrgv), read from the live database on 2026-11-24.
+-- Chronos database schema (Supabase project cgahfflzotplqsanetbb, the live project), read from the live database on 2026-11-24.
 -- Recreates an empty project exactly: functions, tables with their checks, indexes, row-level security, policies,
 -- grants, the owner trigger and the private releases bucket. The server functions that use it are in
 -- server/functions; test/server.test.cjs checks that every table and column the engine, the functions and the portal
@@ -340,6 +340,18 @@ grant delete, insert, select on public.revenue_entries to authenticated;
 grant select on public.shadow_runs to authenticated;
 grant select on public.route_stats to authenticated;
 grant select on public.watchdog_state to authenticated;
+
+-- ── signed-out visitors on tables this file did not create, and on every table created later ─────────────────────
+-- The live project's tables were created by the server functions, not by this file, so they carried the project's
+-- default grant to anon (select, insert, update, delete) while the revokes above only name the tables this file
+-- creates. On 2026-12-03 the grants check found a signed-out visitor could still select 26 of the 28 relations here.
+-- Revoke the role itself on what already exists, then take anon out of the default grant, so a table created next
+-- month is closed without anyone remembering this file. Run by the owner role (postgres); a revoke cannot undo a
+-- grant made by another role.
+revoke all on all tables in schema public from anon;
+revoke all on all sequences in schema public from anon;
+alter default privileges in schema public revoke all on tables from anon;
+alter default privileges in schema public revoke all on sequences from anon;
 
 -- ── views: the path to profit, last 24 hours (row-level security of route_stats applies: security_invoker) ──────
 create or replace view public.route_insights with (security_invoker = true) as

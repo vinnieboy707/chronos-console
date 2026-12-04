@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-04T07:34:02.230Z",
+  "sealedAt": "2026-12-04T09:36:39.887Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "cb05c327084f43d97edd3b89421fd7312ea2e2166493d092bab3cd0bc5902554",
@@ -157,7 +157,7 @@
     "registry_audit.cjs": "1f587cec07a5f7d0ff06d69866b8c430b4a08b054e7b23121223a0c74f831fbf",
     "registry_fix.cjs": "07e292174a0bedeecb180d23c08bb6567c6e8a9dbd0760b2f8d6159ff216264c",
     "scan.cjs": "d90530847ae76ca74382dc63c8f7d6d13969260a1256db9bd1193da2318273ee",
-    "server/DEPLOYED.json": "7db726aab508f04c3f1b169488cc343761749fdf73d8ebac522d9116cd86b65c",
+    "server/DEPLOYED.json": "99b6691c29aeafee6b701ed06025a08f44fd6e75c33948068a6a9af66b9cd7a1",
     "server/functions/alerts/auth.ts": "355824be35cdb998e7d91d14abc12538ed441676a3fecb4d3f502e17b8f43f85",
     "server/functions/alerts/index.ts": "8f3f641723f4d22f2557014880b0289c010efba9ebe0318da285b6afcb8ec8fe",
     "server/functions/decisions/auth.ts": "355824be35cdb998e7d91d14abc12538ed441676a3fecb4d3f502e17b8f43f85",
@@ -170,7 +170,7 @@
     "server/functions/vault/auth.ts": "355824be35cdb998e7d91d14abc12538ed441676a3fecb4d3f502e17b8f43f85",
     "server/functions/vault/index.ts": "e4a2a09e77c9918582e301e7750fec898d3beda03b0d6fdac63019eedc29e015",
     "server/portal-etherscan-footer.html": "950b8e83baed8620aded0a9fe6aa4d09b73e28675d2e3420fcb6e1af8e8f09c2",
-    "server/schema.sql": "34d6fb00d996b37f0d470db0fd1f75611fa859015fe3b017589c01e58fd5becd",
+    "server/schema.sql": "ebda0101607a1265d2b15ad29292c3cd538a93153436c0059ec63475190bf761",
     "sync/laptop-setup.sh": "323fcd34de8768d87e9a8e03e943dd0281b6353c3adfd8c7941215a697ebf2e2",
     "sync/workspace-sync.sh": "87018dcc2764f983d4c49e398c8ea548a50525d292fe309015d33c16f9746dd4",
     "tui/ansi.cjs": "a71499efea9f2cf30b6dd8e6c87acae060ff20371cea050f14f1eff5f3003dc0",

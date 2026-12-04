@@ -75,6 +75,18 @@
       "proof": "broke test/version_cmd.test.cjs (expected 'chronos v-BROKEN-ON-PURPOSE-2.9.80'): the command bin/chronos.cjs 'test' spawns (node --test ... --test-force-exit) reported '✖ chronos version prints the version in package.json', 'ℹ tests 597 / ℹ pass 593 / ℹ fail 1', EXIT_BROKEN=1; restored the assertion byte-for-byte (git diff empty, seal says 'already sealed and unchanged') and the same command reported 'ℹ tests 597 / ℹ pass 594 / ℹ fail 0 / ℹ cancelled 0', EXIT_RESTORED=0; 3 skips in both runs"
     },
     {
+      "id": "revoke-anonymous-reads-on-the-portal-tables",
+      "title": "Revoke anonymous reads on the portal tables",
+      "state": "done",
+      "opened": "2026-12-04T09:29:49.903Z",
+      "next": "revoke anon grants on every public relation of cgahfflzotplqsanetbb, revoke anon from the schema default privileges, and teach server/schema.sql the same",
+      "progress": [],
+      "estimateMin": 25,
+      "dependsOn": [],
+      "closed": "2026-12-04T09:36:39.926Z",
+      "proof": "live project cgahfflzotplqsanetbb: before, data/live/grants.json (2026-12-03T01:35) recorded status fail, 'a signed-out visitor may still select 26 of the 28 relations'; after revoking anon on all tables and sequences and taking anon out of the schema default privileges, has_table_privilege('anon', ...) is false for select/insert/update/delete on all 28 public tables and views while authenticated keeps its reads; chronos verify-real: '✓ every table and view server/schema.sql revokes from anon is closed to a signed-out visitor in the deployed database'; data/live/grants.json now status pass, '28 tables and views from server/schema.sql: each revokes anon, and a signed-out visitor may select none of them', and data/live/grants.sql was deleted because there is nothing left to paste"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
