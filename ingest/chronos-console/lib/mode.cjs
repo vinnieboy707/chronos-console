@@ -40,7 +40,7 @@ function evaluate({ policy, goMinUsdPerDay, maxDailyDrawdownUsd, exec, shadow, l
     { name: 'executor gas balance', bad: gasEth !== null && gasEth < P.EXEC_MIN_GAS_ETH, have: gasEth, need: `≥ ${P.EXEC_MIN_GAS_ETH} ETH`, hold: 'until topped up' },
   ];
   const promote = [
-    { name: 'executor ready', met: !!(exec && exec.ready), have: exec && exec.ready ? 'yes' : (exec && exec.why) || 'no', need: 'yes' },
+    { name: 'executor ready', met: !!(exec && exec.executorReady), have: exec && exec.executorReady ? 'yes' : (exec && exec.why) || 'no', need: 'yes' },
     { name: 'shadow wins (24 h)', met: shadow.wins >= P.PROMOTE_MIN_WINS, have: shadow.wins, need: P.PROMOTE_MIN_WINS, frac: Math.min(1, shadow.wins / P.PROMOTE_MIN_WINS) },
     { name: 'shadow win rate', met: shadow.sims > 0 && shadow.winRate * 10000 >= P.PROMOTE_MIN_WIN_RATE_BPS, have: shadow.winRate, need: P.PROMOTE_MIN_WIN_RATE_BPS / 10000, frac: Math.min(1, (shadow.winRate * 10000) / P.PROMOTE_MIN_WIN_RATE_BPS) },
     { name: 'simulated $/day', met: shadow.perDayUsd !== null && shadow.perDayUsd >= (goMinUsdPerDay || 0), have: shadow.perDayUsd, need: goMinUsdPerDay || 0, frac: shadow.perDayUsd === null ? 0 : Math.min(1, shadow.perDayUsd / Math.max(1e-9, goMinUsdPerDay || 1e-9)) },

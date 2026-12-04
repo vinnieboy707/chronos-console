@@ -216,7 +216,7 @@ async function answer(q, { brief, findings = [], docs = [], brain = null, now = 
   // the photographic memory is quoted, never paraphrased: a hit carries the file and hash it came from
   const quoted = recall && recall.found && recall.hits && recall.hits.length
     ? `From memory, verbatim — ${recall.hits[0].ref}: “${clip(recall.hits[0].text, 320)}”` : null;
-  if (brain && brain.ready) {
+  if (brain && brain.brainReady) {
     try {
       const attrs = [];
       if (hive && hive.cells) for (const c of hive.cells) attrs.push(`${c.id} ${c.name}: ${c.state} — ${c.detail}`);

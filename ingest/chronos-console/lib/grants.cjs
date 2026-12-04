@@ -122,10 +122,10 @@ function last(dataDir) {
 
 /** the grants check on the engine's own timer: the release gate cannot ask a live project, and the daily real checks
  *  wait for the VP, so a grant that outlives server/schema.sql is caught by the engine, not by whoever runs them */
-function watch({ runCheck, send, log = () => {}, everyMs = 60 * 60 * 1000, ready = () => true, now = () => Date.now() }) {
+function watch({ runCheck, send, log = () => {}, everyMs = 60 * 60 * 1000, connected = () => true, now = () => Date.now() }) {
   let last = null;
   return async function tick() {
-    if (!ready()) return null; // a warm backup or an unpaired engine does not ask
+    if (!connected()) return null; // a warm backup or an unpaired engine does not ask
     const t = now();
     if (last !== null && t - last < everyMs) return null;
     last = t;

@@ -49,7 +49,7 @@ const SUCCESS = [
   ['S20', 'profit from receipts, all time ($)', (x, D, R) => n(R.treasury.kpis.realizedNetUsdAllTime), (v) => v > 0],
   ['S21', 'profit from receipts, 24 h ($)', (x, D, R) => n(R.treasury.kpis.netUsdLast24h), (v) => v > 0],
   ['S22', 'trades in 24 h', (x, D, R) => n(R.treasury.kpis.tradesLast24h), (v) => v > 0],
-  ['S24', 'executor ready (1/0)', (x) => (x.execInfo ? (x.execInfo.ready ? 1 : 0) : null), (v) => v === 1],
+  ['S24', 'executor ready (1/0)', (x) => (x.execInfo ? (x.execInfo.executorReady ? 1 : 0) : null), (v) => v === 1],
   ['S25', 'executor gas (ETH)', (x) => n(x.execInfo && x.execInfo.gasEth), (v) => v >= 0.002],
   ['S26', 'contract v2 deployed (1/0)', (x) => (x.contractInfo ? (x.contractInfo.kind === 2 ? 1 : 0) : null), (v) => v === 1],
   ['S27', 'venue factories your contract allows', (x) => n(x.contractInfo && x.contractInfo.factoriesAllowed), (v) => v >= 3],

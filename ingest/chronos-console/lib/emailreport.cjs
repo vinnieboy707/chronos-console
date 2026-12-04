@@ -57,7 +57,7 @@ function build(r) {
 <div style="margin-top:10px">${pill(mode === 'LIVE' ? 'LIVE: trading' : `${mode}: rehearsing, nothing sent`, tone)} ${K.safeMode ? pill('SHADOW HELD', 'bad') : ''} <span style="font-size:12px;color:#cbd5e1;margin-left:6px">v${esc(r.version || '')}</span></div></td></tr>`;
 
   const kpis = section('Money (verified from receipts)', `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>
-${kpi('Last 24 h', usd(F.netUsdLast24h), `${F.tradesLast24h || 0} trade(s)`)}${kpi('All time', usd(F.realizedNetUsdAllTime), `gas ${usd(F.realizedGasUsdAllTime)}`)}${kpi('Tax reserve', usd(F.taxReserveUsd), '30% of profit')}${kpi('Executor gas', F.executorGasEth == null ? '—' : `${Number(F.executorGasEth).toFixed(4)} ETH`, F.executorReady ? 'ready' : 'not ready')}
+${kpi('Last 24 h', usd(F.netUsdLast24h), `${F.tradesLast24h || 0} trade(s)`)}${kpi('All time', usd(F.realizedNetUsdAllTime), `gas ${usd(F.realizedGasUsdAllTime)}`)}${kpi('Tax reserve', usd(F.taxReserveUsd), '30% of profit')}${kpi('Executor gas', F.executorGasEth == null ? '—' : `${Number(F.executorGasEth).toFixed(4)} ETH`, F.executorReady ? 'executorReady' : 'executor not ready')}
 </tr></table>`);
 
   const pctDone = steps.total ? (steps.done / steps.total) * 100 : 0;
@@ -87,7 +87,7 @@ ${portal ? `<div style="margin-top:12px">${button('Open the road to cash', porta
 <div style="font-size:11px;color:${C.faint};margin-top:8px">Counted only from on-chain receipts, after gas. "You keep" is after the 30% tax reserve.</div>`);
 
   const needs = (r.needsYou || []);
-  const needsSec = section(`Needs you · ${needs.length}`, needs.length ? needs.map((s) => `<div style="font-size:13px;color:${C.ink};padding:8px 10px;margin-bottom:6px;background:${C.warnBg};border-radius:8px">${withCode(s)}</div>`).join('') : `<div style="font-size:13px;color:${C.ok}">Nothing needs you today.</div>`);
+  const needsSec = section(`Needs you · ${needs.length}`, `${needs.length ? needs.map((s) => `<div style="font-size:13px;color:${C.ink};padding:8px 10px;margin-bottom:6px;background:${C.warnBg};border-radius:8px">${withCode(s)}</div>`).join('') : `<div style="font-size:13px;color:${C.ok}">Nothing needs you today.</div>`}<div style="font-size:11px;color:${C.faint};margin-top:8px">A <b>problem</b> is one health check failing; an <b>alert</b> is one notification about a problem; an <b>incident</b> is a problem still unresolved after its retries. This list is the incidents whose remedy only you can carry out (POLICIES.md §13).</div>`);
 
   const tradeSec = section('Trading and risk', `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;color:${C.ink}">
 <tr><td style="padding:4px 0;color:${C.sub}">Last scan</td><td align="right">${esc(T.cyclesChecked ?? '—')} cycles · ${esc(T.rawGaps ?? '—')} raw gaps · ${esc(T.approved ?? '—')} approved</td></tr>

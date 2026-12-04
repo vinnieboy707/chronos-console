@@ -44,7 +44,7 @@ class Commentary {
     const p = this.prev; const t = this.now();
     const cur = {
       mode: S.mode && S.mode.mode, paused: !!S.paused, safe: !!S.safe, error: S.error || null, scanAt: S.lastScanAt || null,
-      execReady: S.execInfo ? !!S.execInfo.ready : null, execWhy: S.execInfo && S.execInfo.why ? String(S.execInfo.why) : null,
+      execReady: S.execInfo ? !!S.execInfo.executorReady : null, execWhy: S.execInfo && S.execInfo.why ? String(S.execInfo.why) : null,
       researchAt: S.research && S.research.at, realizedN: S.realized && Array.isArray(S.realized.trades) ? S.realized.trades.length : (S.realized && S.realized.count) || 0,
       hotAt: S.hotRes && S.hotRes.at, acting: S.acting || null,
     };

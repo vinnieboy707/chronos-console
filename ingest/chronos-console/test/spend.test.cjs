@@ -44,7 +44,7 @@ test('AI calls: counted against the cap, refused before any request once it is r
   const fetchImpl = async () => { posts++; return { ok: true, json: async () => ({ choices: [{ message: { content: '{"a":1}' } }] }) }; };
   const spend = new Spend({ dataDir: tmp(), cap: 0.05 });
   const b = new Brain({ get: (k) => (k === 'OPENROUTER_API_KEY' ? 'sk-or-v1-' + 'a'.repeat(64) : undefined), orModel: 'x/y', fetchImpl, spend, callUsd: 0.02 });
-  assert.ok(b.ready, 'the stand-in key loads as an OpenRouter key');
+  assert.ok(b.brainReady, 'the stand-in key loads as an OpenRouter key');
   await b.chat({ system: 's', user: 'u' }); await b.chat({ system: 's', user: 'u' });
   await assert.rejects(b.chat({ system: 's', user: 'u' }), /CHRONOS_DAILY_SPEND_CAP_USD/);
   assert.strictEqual(posts, 2, 'the third call was never sent');

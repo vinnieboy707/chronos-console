@@ -220,7 +220,7 @@ test('grants watch: the engine asks on its own timer and alerts while a grant ou
   const broken = G.watch({ runCheck: async () => { throw new Error('no network'); }, send: async () => sent.push('a failure to ask is not a leak'), now: () => 0 });
   assert.strictEqual((await broken()).status, 'not run', 'a check that could not run is not run, not a leak');
   assert.strictEqual(sent.length, 2, 'nothing is alerted for a check that could not run');
-  let ran = false; const backup = G.watch({ ready: () => false, runCheck: async () => { ran = true; return { status: 'pass' }; }, send: async () => {} });
+  let ran = false; const backup = G.watch({ connected: () => false, runCheck: async () => { ran = true; return { status: 'pass' }; }, send: async () => {} });
   assert.strictEqual(await backup(), null); assert.strictEqual(ran, false, 'a standby or unpaired engine does not ask');
 });
 

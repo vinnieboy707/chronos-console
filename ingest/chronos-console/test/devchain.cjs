@@ -1,5 +1,5 @@
 'use strict';
-// TEST TOOL: starts a local chain (chain id 42161) with mock Aave/Uniswap contracts so the console can be exercised
+// TEST TOOL: starts a local chain (chain id 42161) with stand-in Aave/Uniswap contracts so the console can be exercised
 // end to end without mainnet. Writes a throwaway .env + venues file. Everything it produces is synthetic test data.
 const fs = require('fs');
 const os = require('os');

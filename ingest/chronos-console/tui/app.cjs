@@ -293,7 +293,7 @@ function modeBox(S, w, { full = false } = {}) {
   wrapAfter(A.padEnd(label('simulated'), 12) + (sh && sh.perDayUsd !== null ? W.money(sh.perDayUsd) : ''), `${sh && sh.perDayUsd !== null ? '/day' : '$/day after 10 min'} · ${sh ? sh.wins : 0} win(s) in ${sh ? sh.sims : 0} simulation(s), 24 h`);
   wrapAfter(A.padEnd(label('realized'), 12) + W.money(t.netUsd || 0) + ' ', `today · ${t.sent || 0} sent · ${t.reverted || 0} reverted · gas ${$(t.gasUsd || 0)}`);
   const x = S.execInfo;
-  if (x) A.wrap(`executor ${x.address ? x.address.slice(0, 8) + '…' + x.address.slice(-4) : '—'} · ${x.ready ? `ready · ${(+x.gasEth).toFixed(4)} ETH for gas` : x.why || 'not ready'}`, iw).forEach((y) => L.push(label(y)));
+  if (x) A.wrap(`executor ${x.address ? x.address.slice(0, 8) + '…' + x.address.slice(-4) : '—'} · ${x.executorReady ? `ready · ${(+x.gasEth).toFixed(4)} ETH for gas` : x.why || 'not ready'}`, iw).forEach((y) => L.push(label(y)));
   if (full && S.shadowRuns && S.shadowRuns.length) {
     L.push(''); L.push(label('last shadow runs'));
     for (const r of S.shadowRuns.slice(-6).reverse()) L.push(label(`  ${new Date(r.at).toLocaleTimeString('en-US', { hour12: false })} `) + (r.win ? paint(`✓ ${$(r.netUsd)} netExpected`, { fg: T.green }) : paint(A.truncate(r.stage === 'preflight' ? `✗ needs: ${(r.failed || []).map((f) => f.name).join(', ') || r.error}` : `✗ ${r.error || 'below floor ' + $(r.netUsd)}`, iw - 12), { fg: T.amber })));

@@ -140,6 +140,14 @@ const STEPS = [
       ? { ok: true, detail: out.split('\n').pop() }
       : { ok: false, detail: out.split('\n').slice(0, 3).join(' · '), fix: 'node tooling/openwork.mjs list, then finish each item and close it with --proof' };
   }],
+  // VOCABULARY.md §26. Never cached: a release is shipReady only if every proof is re-run at this commit, so an
+  // inherited pass is not a proof. The step refuses on the first failing proof and names it.
+  ['ship-ready', 'ready means no errors, no pending and no unresolved item', () => {
+    const r = require('./shipready.cjs').check();
+    return r.shipReady
+      ? { ok: true, detail: `${r.evidence.files} files parse, 0 unresolved, 0 blocking` }
+      : { ok: false, detail: r.reasons.join(' · '), fix: 'finish the unresolved item, remove the marker, or clear the blocking ledger item: a release is not ready while one exists' };
+  }],
   ['tests', 'the full suite passes', () => {
     // the suite's own output is kept when it fails: a bare "failed" here used to be undiagnosable after the fact
     const r = run(process.execPath, ['bin/chronos.cjs', 'test']);

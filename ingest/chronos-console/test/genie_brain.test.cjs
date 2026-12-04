@@ -84,7 +84,7 @@ test('hive: every cell reads the console state it already has, so a healthy inst
   LS.write(dir, {
     phase: 'running', heartbeat: Date.now(), interval: 20, lastScanAt: Date.now() - 5000,
     nodes: [{ key: 'ARB_RPC_URL', ok: true }], markets: 423, lastQuotes: { n: 400, fail: 0 },
-    exec: { ready: false, why: 'no executor key yet' },
+    exec: { executorReady: false, why: 'no executor key yet' },
   });
   const get = (k) => ({ SUPABASE_URL: 'https://example.supabase.co', CHRONOS_PORTAL_PUBLISHABLE_KEY: 'sb_publishable_test', CHRONOS_PORTAL_URL: 'https://portal.example', OPENAI_API_KEY: 'sk-test' })[k];
   const brief = {

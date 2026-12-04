@@ -14,8 +14,8 @@ const RB = require('../lib/releasebranch.cjs');
 
 const GIT = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
 
-test('release gate: all fourteen checks, in order; the shipped server is what was deployed', () => {
-  assert.deepStrictEqual(G.STEPS.map((s) => s[0]), ['version', 'default-branch', 'syntax', 'docs', 'settings', 'contract', 'server', 'counterparts', 'planted-bugs', 'install', 'vocabulary', 'openwork', 'tests', 'stable']);
+test('release gate: all fifteen checks, in order; the shipped server is what was deployed', () => {
+  assert.deepStrictEqual(G.STEPS.map((s) => s[0]), ['version', 'default-branch', 'syntax', 'docs', 'settings', 'contract', 'server', 'counterparts', 'planted-bugs', 'install', 'vocabulary', 'openwork', 'ship-ready', 'tests', 'stable']);
   const rec = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'server', 'DEPLOYED.json'), 'utf8'));
   assert.deepStrictEqual({ schema: rec.schema, functions: rec.functions }, G.serverFingerprint(), 'server/DEPLOYED.json is current');
   const r = G.check({ only: ['version', 'contract', 'server'] });

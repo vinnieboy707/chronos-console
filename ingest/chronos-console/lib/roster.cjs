@@ -66,20 +66,20 @@ const SPECIALTY = [
   { id: 'HEX-17-CODE-AUDIT', name: 'Assay (code audit)', purpose: 'audit the code against its own gate and the planted bugs, and report drift before a release does',
     can: ['run the planted-bug and mutation checks', 'audit the tree, module headers and docs', 'report drift against the seal'], keys: ['audit', 'code', 'mutation', 'planted', 'review'], idle: 'report', built: 'wired', source: 'releasegate.cjs, test/mutate.cjs, vpaudit.cjs; Drive CELL MU / CELL LAMBDA', serves: 'HEX-11-RELEASE' },
   { id: 'HEX-18-CAPITAL', name: 'Ledger (capital & credit)', purpose: 'capital acquisition, credit engineering and bank underwriting: what a lender asks for, what is missing, and what to file next',
-    can: ['draft the underwriting pack from the owner’s documents', 'list what each lender requires', 'track an application and its gaps'], keys: ['capital', 'credit', 'loan', 'underwriting', 'funding'], idle: 'ready', built: 'planned', source: 'Drive CELL NU; no module here reads an application yet', serves: 'HEX-07-TREASURY', needs: 'the underwriting documents and the lender criteria; nothing in this console reads them yet' },
+    can: ['draft the underwriting pack from the owner’s documents', 'list what each lender requires', 'track an application and its gaps'], keys: ['capital', 'credit', 'loan', 'underwriting', 'funding'], idle: 'available', built: 'planned', source: 'Drive CELL NU; no module here reads an application yet', serves: 'HEX-07-TREASURY', needs: 'the underwriting documents and the lender criteria; nothing in this console reads them yet' },
   { id: 'HEX-19-GOVERNANCE', name: 'Charter (governance)', purpose: 'the engineering governance framework applied to this repository: policies enforced, audits recorded, the charter immutable',
     can: ['enforce the F1–F7 policies', 'record every audit and decision', 'refuse a change that breaks the charter'], keys: ['governance', 'compliance', 'charter', 'audit'], idle: 'report', built: 'wired', source: 'policies.cjs, POLICIES.md, company.cjs; Drive CELL XV', serves: 'HEX-06-RISK' },
   { id: 'HEX-20-DEEDS', name: 'Title (property deeds)', purpose: 'property deed and title-defect scan: find a defect — a break in the chain of title, a lien, a judgment, a mismatch — before it costs money',
-    can: ['look up a deed through HeritageDeed once its key is set', 'check the chain of title, liens and judgments against a county source', 'match a property against the CA distressed-properties dossier in Drive'], keys: ['deed', 'title', 'property', 'lien', 'probate', 'parcel', 'real estate'], idle: 'ready', built: 'planned', source: 'Drive ULTIMATE_CA_DISTRESSED_PROPERTIES_DOSSIER.pdf, HeritageDeed capability; no scanner exists here yet', serves: 'HEX-15-MESH', needs: 'HERITAGEDEED_API_KEY and the county recorder source; the dossier is in Drive but not indexed into the archive yet' },
+    can: ['look up a deed through HeritageDeed once its key is set', 'check the chain of title, liens and judgments against a county source', 'match a property against the CA distressed-properties dossier in Drive'], keys: ['deed', 'title', 'property', 'lien', 'probate', 'parcel', 'real estate'], idle: 'available', built: 'planned', source: 'Drive ULTIMATE_CA_DISTRESSED_PROPERTIES_DOSSIER.pdf, HeritageDeed capability; no scanner exists here yet', serves: 'HEX-15-MESH', needs: 'HERITAGEDEED_API_KEY and the county recorder source; the dossier is in Drive but not indexed into the archive yet' },
 ];
 
 // ── every standing agent, grouped by the roster that owns it ────────────────────────────────────────────────────────
 const ENGINE_AGENTS = [
-  { id: 'engine:watchdog', title: 'Watchdog', purpose: 'record every problem and its resolution; restart a stalled engine at most three times an hour', can: ['detect a stall', 'restart and verify', 'escalate after three'], idle: 'ready', serves: 'HEX-01-ENGINE' },
-  { id: 'engine:profit', title: 'Profit guard', purpose: 'report every mode switch and the rule behind it; it only ever switches live trading off', can: ['watch the promotion rules', 'demote to shadow', 'report the reason'], idle: 'ready', serves: 'HEX-05-EXECUTION' },
-  { id: 'engine:tuner', title: 'Tuner', purpose: 'propose a priority-fee change when live sends keep losing races; never applies it alone', can: ['read the revert rate', 'propose a bounded change', 'wait for the owner’s approval'], idle: 'ready', serves: 'HEX-05-EXECUTION' },
-  { id: 'engine:requirements', title: 'Requirements', purpose: 'report every failing contract or flash-loan requirement with the owner call that fixes it', can: ['read the preflight', 'report one item per day', 'name the fix'], idle: 'ready', serves: 'HEX-11-RELEASE' },
-  { id: 'engine:diagnosis', title: 'Diagnosis', purpose: 'explain a new error in plain words; it never runs anything', can: ['read the log and mind-state', 'search the docs', 'give a cause and a next step'], idle: 'ready', serves: 'HEX-16-ERRORS' },
+  { id: 'engine:watchdog', title: 'Watchdog', purpose: 'record every problem and its resolution; restart a stalled engine at most three times an hour', can: ['detect a stall', 'restart and verify', 'escalate after three'], idle: 'available', serves: 'HEX-01-ENGINE' },
+  { id: 'engine:profit', title: 'Profit guard', purpose: 'report every mode switch and the rule behind it; it only ever switches live trading off', can: ['watch the promotion rules', 'demote to shadow', 'report the reason'], idle: 'available', serves: 'HEX-05-EXECUTION' },
+  { id: 'engine:tuner', title: 'Tuner', purpose: 'propose a priority-fee change when live sends keep losing races; never applies it alone', can: ['read the revert rate', 'propose a bounded change', 'wait for the owner’s approval'], idle: 'available', serves: 'HEX-05-EXECUTION' },
+  { id: 'engine:requirements', title: 'Requirements', purpose: 'report every failing contract or flash-loan requirement with the owner call that fixes it', can: ['read the preflight', 'report one item per day', 'name the fix'], idle: 'available', serves: 'HEX-11-RELEASE' },
+  { id: 'engine:diagnosis', title: 'Diagnosis', purpose: 'explain a new error in plain words; it never runs anything', can: ['read the log and mind-state', 'search the docs', 'give a cause and a next step'], idle: 'available', serves: 'HEX-16-ERRORS' },
 ];
 
 // ── the eight standing team agents, derived from team.cjs: its mandate, its triggers and its skills, never a copy ───
@@ -90,13 +90,13 @@ const skillLine = (skill) => (skill === 'escalate' ? 'tell the owner (it cannot 
 const TEAM_AGENTS = TM.AGENTS.map((a) => ({
   id: 'team:' + a.id, title: a.title, purpose: a.mandate,
   can: [...new Set(a.triggers.map((t) => skillLine(t.skill)))],
-  idle: 'ready', serves: TEAM_CELL[a.id] || null, source: 'lib/team.cjs',
+  idle: 'available', serves: TEAM_CELL[a.id] || null, source: 'lib/team.cjs',
 }));
 
 const SPECIALIST_AGENTS = FO.SPECIALISTS.map((s) => ({
   id: 'specialist:' + s.id, title: s.id, purpose: 'take the large asks this roster cannot settle alone: ' + s.kinds.join(', '),
   can: s.resources.map((r) => (r === 'terminal' ? 'run the commands read-only' : r === 'chain' ? 'read the chain' : r === 'etherscan' ? 'read Etherscan' : 'read the allowlisted web')),
-  idle: 'ready', serves: { scout: 'HEX-03-MARKET', router: 'HEX-04-QUOTES', risk: 'HEX-06-RISK', hunter: 'HEX-14-MONEY-MODELS', auditor: 'HEX-17-CODE-AUDIT', ops: 'HEX-01-ENGINE', stealth: 'HEX-10-PORTAL' }[s.id] || null,
+  idle: 'available', serves: { scout: 'HEX-03-MARKET', router: 'HEX-04-QUOTES', risk: 'HEX-06-RISK', hunter: 'HEX-14-MONEY-MODELS', auditor: 'HEX-17-CODE-AUDIT', ops: 'HEX-01-ENGINE', stealth: 'HEX-10-PORTAL' }[s.id] || null,
 }));
 
 // ── the seven departments, derived from company.cjs (its title, its mandate, the logs each reads) ─────────────────
@@ -104,11 +104,11 @@ const DEPARTMENT_CELL = { trading: 'HEX-04-QUOTES', risk: 'HEX-06-RISK', treasur
 const DEPARTMENT_AGENTS = Object.entries(CO.DEPARTMENTS).map(([id, d]) => ({
   id: 'dept:' + id, title: d.title, purpose: d.mandate,
   can: d.logs.map((l) => 'read ' + l),
-  idle: 'ready', serves: DEPARTMENT_CELL[id] || null, source: 'lib/company.cjs',
+  idle: 'available', serves: DEPARTMENT_CELL[id] || null, source: 'lib/company.cjs',
 }));
 
 // the one delegator and the only acceptor of a report — the VP overseer, by another name
-const OVERSEER = { id: 'genie', title: 'Genie (VP overseer)', purpose: 'the only one who chooses which cell wakes, what it works on, and whether its report is accepted', can: ['assign an objective to one cell', 'accept or reject a report', 'wake or park any cell', 'speak for every cell to the owner'], idle: 'ready' };
+const OVERSEER = { id: 'genie', title: 'Genie (VP overseer)', purpose: 'the only one who chooses which cell wakes, what it works on, and whether its report is accepted', can: ['assign an objective to one cell', 'accept or reject a report', 'wake or park any cell', 'speak for every cell to the owner'], idle: 'available' };
 
 /** every cell, engine and specialty, with its metadata merged into one record */
 function cells() {
@@ -124,7 +124,7 @@ function agents() {
   return [OVERSEER, ...ENGINE_AGENTS, ...TEAM_AGENTS, ...SPECIALIST_AGENTS, ...DEPARTMENT_AGENTS];
 }
 
-const IDLE_LABEL = { ready: 'ready for a task', report: 'report ready to submit' };
+const IDLE_LABEL = { available: 'available for a task', report: 'reportReady to submit' };
 /** an agent's own label: its standard idle until Genie gives it work, dormant once its report is accepted */
 const agentLabel = (a, s) => (s.state === 'active' ? `active — ${s.objective}`
   : s.state === 'submitted' ? 'report submitted, waiting for Genie'
@@ -169,12 +169,12 @@ class Roster {
   /** a cell's persisted state, defaulted to its standard idle */
   state(id) {
     const c = cells().find((x) => x.id === id); if (!c) return null;
-    return this.st.cells[id] || { state: c.idle === 'report' ? 'report-ready' : 'ready', objective: null, report: null, attempts: 0 };
+    return this.st.cells[id] || { state: c.idle === 'report' ? 'reportReady' : 'available', objective: null, report: null, attempts: 0 };
   }
   /** an agent's persisted state, defaulted to its standard idle: an agent is idle, working, waiting or dormant too */
   agentState(id) {
     const a = agents().find((x) => x.id === id); if (!a) return null;
-    return this.st.agents[id] || { state: a.idle === 'report' ? 'report-ready' : 'ready', objective: null, report: null, attempts: 0 };
+    return this.st.agents[id] || { state: a.idle === 'report' ? 'reportReady' : 'available', objective: null, report: null, attempts: 0 };
   }
   kindOf(id) { return cells().some((c) => c.id === id) ? 'cell' : agents().some((a) => a.id === id) ? 'agent' : null; }
   /** the stored record for either kind */
@@ -250,14 +250,14 @@ class Roster {
     if (c.state !== 'submitted') return { ok: false, why: `${id} is ${c.state}: there is no submitted report to reject` };
     const attempts = (c.attempts || 0) + 1;
     const parked = attempts >= 3;
-    this.put(id, { state: parked ? 'ready' : 'active', attempts, rejectedWhy: String(why).slice(0, 300), report: null, escalated: parked || !!c.escalated });
+    this.put(id, { state: parked ? 'available' : 'active', attempts, rejectedWhy: String(why).slice(0, 300), report: null, escalated: parked || !!c.escalated });
     this.save(); return { ok: true, id, state: this.raw(id).state, attempts, escalated: !!this.raw(id).escalated };
   }
   /** Genie wakes a dormant cell (or parks one) without an objective yet */
   wake(id, { by = 'genie' } = {}) {
     this.onlyGenie(by, 'waking a cell or an agent');
     const c = this.entry(id); if (!c) return { ok: false, why: `no such cell or agent: ${id}` };
-    const state = c.idle === 'report' ? 'report-ready' : 'ready';
+    const state = c.idle === 'report' ? 'reportReady' : 'available';
     this.put(id, { state, objective: null, report: null });
     this.save(); return { ok: true, id, state };
   }
@@ -268,7 +268,7 @@ class Roster {
     for (const c of cells()) {
       const s = this.state(c.id);
       if (s.state === 'active' || s.state === 'submitted') { done.push({ id: c.id, state: s.state, kept: true }); continue; }
-      const state = c.idle === 'report' ? 'report-ready' : 'ready';
+      const state = c.idle === 'report' ? 'reportReady' : 'available';
       this.st.cells[c.id] = { ...s, state };
       done.push({ id: c.id, state });
     }
@@ -276,7 +276,7 @@ class Roster {
     for (const a of agents()) {
       const s = this.agentState(a.id);
       if (s.state === 'active' || s.state === 'submitted') { crew.push({ id: a.id, state: s.state, kept: true }); continue; }
-      const state = a.idle === 'report' ? 'report-ready' : 'ready';
+      const state = a.idle === 'report' ? 'reportReady' : 'available';
       this.st.agents[a.id] = { ...s, state };
       crew.push({ id: a.id, state });
     }
@@ -292,7 +292,7 @@ class Roster {
       const report = live
         ? { at: this.now(), line: `${live.state}: ${live.detail}`, state: live.state, evidence: c.store }
         : { at: this.now(), line: this.plannedLine(c, get), state: c.built === 'wired' ? 'ok' : 'planned', evidence: c.source };
-      this.st.cells[c.id] = { ...this.state(c.id), state: c.idle === 'report' ? 'report-ready' : 'ready', report: { ...report, sha256: sha256(JSON.stringify(report)) } };
+      this.st.cells[c.id] = { ...this.state(c.id), state: c.idle === 'report' ? 'reportReady' : 'available', report: { ...report, sha256: sha256(JSON.stringify(report)) } };
     }
     this.st.at = this.now(); this.save();
     return { prepared: this.list().length, at: this.st.at };
@@ -352,7 +352,7 @@ class Roster {
   summary() {
     const list = this.list(); const count = (s) => list.filter((c) => c.state === s).length;
     const crew = this.roster(); const crewCount = (s) => crew.filter((a) => a.state === s).length;
-    return { cells: list.length, engine: list.filter((c) => c.class === 'engine').length, specialty: list.filter((c) => c.class === 'specialty').length, agents: crew.length, ready: count('ready'), reportReady: count('report-ready'), active: count('active'), submitted: count('submitted'), dormant: count('dormant'), agentReady: crewCount('ready') + crewCount('report-ready'), agentActive: crewCount('active'), agentSubmitted: crewCount('submitted'), agentDormant: crewCount('dormant'), learned: this.learned().length, overseer: OVERSEER.id };
+    return { cells: list.length, engine: list.filter((c) => c.class === 'engine').length, specialty: list.filter((c) => c.class === 'specialty').length, agents: crew.length, available: count('available'), reportReady: count('reportReady'), active: count('active'), submitted: count('submitted'), dormant: count('dormant'), agentsAvailable: crewCount('available') + crewCount('reportReady'), agentActive: crewCount('active'), agentSubmitted: crewCount('submitted'), agentDormant: crewCount('dormant'), learned: this.learned().length, overseer: OVERSEER.id };
   }
 
   /** the whole roster as terminal lines: cells by class, then agents by roster, then the shared store */

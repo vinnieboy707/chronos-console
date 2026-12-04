@@ -29,7 +29,7 @@ if (cmd === 'doctor') {
   console.log('\\n◆ CHRONOS doctor\\n');
   console.log('  .env           ' + (fs.existsSync(path.join(__dirname, '..', '.env')) ? '.env' : 'NOT FOUND'));
   console.log('  ✓ integrity: 3 code files + 1 libraries match the seal from 2026-12-01T00:00:00.000Z');
-  console.log('\\n  ✓ ready: run  chronos\\n');
+  console.log('\\n  ✓ all settings valid: run  chronos\\n');
   process.exit(0);
 }
 if (cmd === 'release-check') {

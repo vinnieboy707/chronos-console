@@ -2,7 +2,7 @@
 // Foresight: every prompt is handled 10 steps ahead, truthfully, easily, fast, with
 // bottlenecks pre-resolved. Enforced via lib/policies.cjs F1-F5 (doctor + daemon).
 // - 10 steps ahead: plan10() expands any request into 10 ordered steps.
-// - Never lie: truth() refuses mock numbers, says unknown, cites chain/docs.
+// - Never lie: truth() refuses fabricated numbers, says unknown, cites chain/docs.
 // - Easiest path: ease() always returns one copy-paste command + what only you do.
 // - Pre-resolve: preflight() checks integrity/env/nodes/gas/rate-limits before work.
 // - Fastest safe: parallel read-only checks with bounded timeouts, fail-closed.
@@ -280,7 +280,7 @@ function sweep(get = () => undefined, { probe = null } = {}) {
   });
   const engine = conns.filter((c) => c.kind === 'engine-env');
   return {
-    connections: conns, ready: conns.filter((c) => c.state !== 'missing').map((c) => c.id),
+    connections: conns, connectionsReady: conns.filter((c) => c.state !== 'missing').map((c) => c.id),
     engineEnv: engine.map((c) => c.id), toolOnly: conns.filter((c) => c.kind === 'tool').map((c) => c.id),
     probedAt: probe ? probe.at : null,
     skills: SKILLS, specialists: SPECIALISTS, rules: SAME_RULES,

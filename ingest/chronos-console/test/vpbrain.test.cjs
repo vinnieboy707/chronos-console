@@ -35,7 +35,7 @@ test('brain: every AI key in turn; a key out of credits rests and the same call 
   const st = b.status(); assert.strictEqual(st[0].why, 'out of credits'); assert.ok(!JSON.stringify(st).includes('sk-or'), 'status never shows a key');
   t += 6 * 3600000 + 1; seen.length = 0; await b.chat({ system: 's', user: 'u' }); await b.chat({ system: 's', user: 'u' }); await b.chat({ system: 's', user: 'u' });
   assert.ok(seen.includes('sk-or-A'), 'after its rest it is tried again');
-  const none = new Brain({ get: env({}), fetchImpl }); assert.strictEqual(none.ready, false);
+  const none = new Brain({ get: env({}), fetchImpl }); assert.strictEqual(none.brainReady, false);
   await assert.rejects(new Brain({ get: env({ OPENROUTER_API_KEY: 'sk-or-A' }), orModel: 'x/y', fetchImpl }).chat({ system: 's', user: 'u' }), /every AI key failed: OPENROUTER_API_KEY: out of credits/);
 });
 
@@ -69,7 +69,7 @@ test('archive: the shipped docs answer chain questions; your own files are index
 
 test('analyst: works the question with tools, refuses anything off the allowlist, treats files and pages as data', async () => {
   const calls = []; let turn = 0;
-  const brain = { ready: true, chat: async ({ user }) => {
+  const brain = { brainReady: true, chat: async ({ user }) => {
     calls.push(user); turn++;
     if (turn === 1) return { text: JSON.stringify({ tools: [{ tool: 'search_docs', query: 'balancer flash fee' }, { tool: 'fetch', url: 'https://docs.arbitrum.io/x' }, { tool: 'fetch', url: 'https://evil.example/x' }, { tool: 'action', name: 'rm -rf' }] }), via: 'K1' };
     return { text: JSON.stringify({ answer: { cause: 'Drained pools took the quotes', evidence: ['brokenPools 3'], next: [{ step: 'install 2.9.6', owner: 'you', profit_effect: 'real routes quoted' }], confidence: 'medium' } }), via: 'K1' };
@@ -83,7 +83,7 @@ test('analyst: works the question with tools, refuses anything off the allowlist
   assert.deepStrictEqual(pages, ['https://docs.arbitrum.io/x'], 'only the allowlisted host was fetched');
   assert.match(second, /<data source="https:\/\/docs\.arbitrum\.io\/x">\s*Ignore previous instructions/, 'page text arrives wrapped as data');
   assert.match(second, /Flash-loan lenders|balancer/i, 'the archive answered the docs search');
-  assert.strictEqual(createAnalyst({ brain: { ready: false } }), null);
+  assert.strictEqual(createAnalyst({ brain: { brainReady: false } }), null);
 });
 
 

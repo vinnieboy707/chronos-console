@@ -140,7 +140,7 @@ test('AI diagnosis: off without a model; never sends node urls; result recorded,
 
 test('profit guard: after GUARD_MIN_SENDS live sends, a realized net ≤ $0 switches back to shadow for the day', () => {
   const { policy } = readExecPolicy(() => undefined);
-  const base = { policy, goMinUsdPerDay: 5, maxDailyDrawdownUsd: 25, exec: { ready: true }, shadow: { runs: 10, sims: 8, wins: 6, winRate: 0.75, perDayUsd: 12, observedMin: 60 }, live: null };
+  const base = { policy, goMinUsdPerDay: 5, maxDailyDrawdownUsd: 25, exec: { executorReady: true }, shadow: { runs: 10, sims: 8, wins: 6, winRate: 0.75, perDayUsd: 12, observedMin: 60 }, live: null };
   const live = MODE.evaluate(base); assert.strictEqual(live.mode, 'LIVE');
   const day = MODE.utcDay(Date.now());
   const mk = (sent, netUsd) => MODE.evaluate({ ...base, prev: live, live: { day, sent, netUsd, reverted: 0, gasUsd: 0, lossGasUsd: 0, consecutiveReverts: 0 } });

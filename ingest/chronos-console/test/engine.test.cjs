@@ -129,8 +129,8 @@ test('after the owner allows them, Camelot and Dromos legs are pool/pair-direct 
   const camF = '0x' + 'a1'.repeat(20), camPair = '0x' + 'a2'.repeat(20), camR = '0x' + 'a3'.repeat(20);
   const droF = '0x' + 'b1'.repeat(20), droPool = '0x' + 'b2'.repeat(20), droR = '0x' + 'b3'.repeat(20);
   const contract = { kind: 2, maxLegs: 5, factories: { [camF]: { allowed: true, v2FeeBps: 31 }, [droF]: { allowed: true, v2FeeBps: 0, lookup: 1 } }, curvePools: {} };
-  const cam = { id: 'camelot_v2:x', venueId: 'camelot_v2', kind: 'v2', pair: [USDC, WETH].sort(), address: camPair, router: camR, routerUsable: false, factory: camF, executable: true, ready: true };
-  const dro = { id: 'dromos_v3:x', venueId: 'dromos_v3', kind: 'dromos', tickSpacing: 100, pair: [USDC, WETH].sort(), address: droPool, router: droR, routerUsable: false, factory: droF, executable: true, ready: true };
+  const cam = { id: 'camelot_v2:x', venueId: 'camelot_v2', kind: 'v2', pair: [USDC, WETH].sort(), address: camPair, router: camR, routerUsable: false, factory: camF, executable: true, routeReady: true };
+  const dro = { id: 'dromos_v3:x', venueId: 'dromos_v3', kind: 'dromos', tickSpacing: 100, pair: [USDC, WETH].sort(), address: droPool, router: droR, routerUsable: false, factory: droF, executable: true, routeReady: true };
   const amount = 1_000_000n;
   const cand = { gasUsd: 0.01, premium: 0n, contractProfit: 3_000n, outs: [2_000n * 10n ** 15n, 1_003_000n], out1: 2_000n * 10n ** 15n, out2: 1_003_000n };
   const route = { markets: [cam, dro], path: [USDC, WETH, USDC], buy: cam, sell: dro };

@@ -53,10 +53,10 @@ class Executor {
       const c = new ethers.Contract(this.contract, SH.IFACE, this.provider);
       const [isOp, bal] = await Promise.all([c.operators(address), this.provider.getBalance(address)]);
       const gasEth = Number(ethers.formatEther(bal));
-      if (!isOp) return { ready: false, why: `executor ${address} is not an operator: owner must call setOperator`, address, gasEth };
-      if (gasEth < this.policy.EXEC_MIN_GAS_ETH) return { ready: false, why: `executor has ${gasEth.toFixed(5)} ETH; needs ≥ ${this.policy.EXEC_MIN_GAS_ETH}`, address, gasEth };
-      return { ready: true, why: null, address, gasEth };
-    } catch (e) { return { ready: false, why: 'executor key not reachable: ' + SH.decodeError(e) }; }
+      if (!isOp) return { executorReady: false, why: `executor ${address} is not an operator: owner must call setOperator`, address, gasEth };
+      if (gasEth < this.policy.EXEC_MIN_GAS_ETH) return { executorReady: false, why: `executor has ${gasEth.toFixed(5)} ETH; needs ≥ ${this.policy.EXEC_MIN_GAS_ETH}`, address, gasEth };
+      return { executorReady: true, why: null, address, gasEth };
+    } catch (e) { return { executorReady: false, why: 'executor key not reachable: ' + SH.decodeError(e) }; }
   }
 
   /**

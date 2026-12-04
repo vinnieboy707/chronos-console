@@ -14,7 +14,7 @@ const NOW = Date.parse('2026-11-30T16:00:00.000Z');
 const engine = (over = {}) => ({
   alive: true, phase: 'running', paused: false, interval: 20, lastScanAt: NOW - 12000, block: 528859243,
   approved: 0, bestNetUsd: 0.31, blocker: 'profit floor', mode: 'SHADOW', safe: false,
-  exec: { ready: true, address: '0x31837899Aa8e17a5EF802A17e86149216545D076', gasEth: 0.005, why: null },
+  exec: { executorReady: true, address: '0x31837899Aa8e17a5EF802A17e86149216545D076', gasEth: 0.005, why: null },
   realized: { totalNetUsd: 0, totalGasUsd: 0, executions: [] }, update: null, ...over,
 });
 const facts = (over = {}) => ({ now: NOW, version: '2.9.52', engine: engine(), cadence: { n: 40, medianMs: 20000, perHour: 180, long: 0, unexplained: 0 }, company: { authority: 'full', pending: null, decisions: [{ at: NOW - 60000, what: 'MIN_NET_PROFIT_USD 0.05 → 0.35', outcome: 'kept' }] }, settings: {}, ...over });
@@ -63,10 +63,10 @@ test('only an https portal is ever handed to the opener', () => {
 });
 
 test('an executor that cannot sign is named, and LIVE without it is red', () => {
-  const shadow = G.brief(facts({ engine: engine({ exec: { ready: false, why: 'the executor keystore is not set up', address: null } }) }));
+  const shadow = G.brief(facts({ engine: engine({ exec: { executorReady: false, why: 'the executor keystore is not set up', address: null } }) }));
   assert.ok(shadow.next.some((a) => a.run === 'chronos mainnet' && /keystore/.test(a.why)));
   assert.strictEqual(shadow.sections.find((s) => s.id === 'risk').state, 'warn');
-  const live = G.brief(facts({ engine: engine({ mode: 'LIVE', exec: { ready: false, why: 'key agent is locked' } }) }));
+  const live = G.brief(facts({ engine: engine({ mode: 'LIVE', exec: { executorReady: false, why: 'key agent is locked' } }) }));
   assert.strictEqual(live.sections.find((s) => s.id === 'risk').state, 'bad');
   assert.match(live.headline, /no verified profit yet/, 'mode alone is not profit');
 });
@@ -83,7 +83,7 @@ test('collect reads the signed state and the company state, and ignores a tamper
   try {
     fs.mkdirSync(path.join(dir, 'company'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'company', 'state.json'), JSON.stringify({ authority: 'limits', pending: { key: 'MIN_NET_PROFIT_USD', from: 0.05, value: 0.35 }, decisions: [{ what: 'x', outcome: 'kept' }] }));
-    LS.write(dir, { pid: process.pid, phase: 'running', heartbeat: Date.now(), interval: 20, lastScanAt: NOW - 5000, paused: false, mode: { mode: 'SHADOW' }, res: { blockNumber: 1, approved: 2, candidates: [{ netUsd: 0.4 }], indicators: { blockedBy: [{ filter: 'gas gate' }] } }, exec: { ready: true, gasEth: 0.01 }, realized: { totalNetUsd: 0, executions: [] } });
+    LS.write(dir, { pid: process.pid, phase: 'running', heartbeat: Date.now(), interval: 20, lastScanAt: NOW - 5000, paused: false, mode: { mode: 'SHADOW' }, res: { blockNumber: 1, approved: 2, candidates: [{ netUsd: 0.4 }], indicators: { blockedBy: [{ filter: 'gas gate' }] } }, exec: { executorReady: true, gasEth: 0.01 }, realized: { totalNetUsd: 0, executions: [] } });
     const x = G.collect({ dataDir: dir, now: NOW, version: '2.9.52' });
     assert.strictEqual(x.state, 'signed');
     assert.strictEqual(x.engine.alive, true);

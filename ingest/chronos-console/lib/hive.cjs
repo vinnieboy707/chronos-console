@@ -58,7 +58,7 @@ const CELLS = [
       if (r && r.state === 'bad') return { state: 'bad', detail: r.line, fix: 'unlock the key agent or fund the executor', need: 'the executor key, imported or unlocked (chronos executor import or unlock)' };
       if (ex) {
         const addr = ex.address ? ` (${String(ex.address).slice(0, 10)}…)` : '';
-        return ex.ready
+        return ex.executorReady
           ? { state: 'ok', detail: `executor ready${addr}`, fix: null, need: null }
           : { state: 'warn', detail: `executor not ready: ${ex.why || 'not configured'}`, fix: 'import or unlock the executor key', need: 'the executor key: chronos executor import (your key, on this phone) or chronos executor unlock' };
       }

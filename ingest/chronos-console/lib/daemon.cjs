@@ -188,10 +188,10 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const watchdog = envGet('CHRONOS_WATCHDOG_STALL_SEC') === 'off' ? null : new WD.Watchdog({ dataDir: DATA, stall: envGet('CHRONOS_WATCHDOG_STALL_SEC') ?? WD.DEFAULT_STALL_SEC }); // started just before the main loop (start-up discovery can be slow)
   const INIT_GRACE_SEC = 1800; // a rediscovery may take up to 30 min before the stall limit counts; a hung one is still caught
   const brain = new LLM.Brain({ get: envGet, orModel: agentModel && agentModel.model, spend, callUsd: Number(envGet('CHRONOS_AI_CALL_USD') ?? 0.02) || 0.02 }); S.brain = brain;
-  if (brain.ready) log(`AI brain: ${brain.slots.length} key(s) in rotation (${brain.slots.map((x) => x.name).join(', ')})`);
+  if (brain.brainReady) log(`AI brain: ${brain.slots.length} key(s) in rotation (${brain.slots.map((x) => x.name).join(', ')})`);
   if (anyOR) log(agentModel ? `AI agent: ${agentModel.model}${agentModel.chosen ? ' (newest Claude Sonnet on OpenRouter)' : ''}` : 'AI agent: OpenRouter model list not reachable; off until the next start');
   const agents = new Agents({ dataDir: DATA, envFile, sync, log, notify: (x) => notifier.send(x).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e)),
-    diagnose: brain.ready ? createDiagnoser({ chat: (q) => brain.chat(q), logTail: () => ring }) : null });
+    diagnose: brain.brainReady ? createDiagnoser({ chat: (q) => brain.chat(q), logTail: () => ring }) : null });
   // live commentary (lib/narrate.cjs): what the engine does, in words, for chronos narrate (written even when nobody listens)
   const commentary = new (require('./narrate.cjs').Commentary)(DATA, { scanEverySec: Number(envGet('CHRONOS_NARRATE_SCAN_SEC') || 60) });
   const publish = () => { try { LS.write(DATA, buildState(S, notifier)); } catch (e) { log('state write failed ' + redact(e.message)); } try { commentary.observe(S, { version: require('../package.json').version, floorUsd: S.cfg ? S.cfg.MIN_NET_PROFIT_USD : null }); } catch (_) { /* commentary never stops the engine */ } };
@@ -287,12 +287,12 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     try {
       const signer = new KmsSigner(kmsKey, S.st.provider);
       executor = new Executor({ provider: S.st.provider, broadcast: broadcastProviders, signer, contract: contract.address, policy: EP.policy, cfg: S.cfg, dataDir: DATA, log, spend });
-    } catch (e) { S.execInfo = { ready: false, why: redact(e.message) }; }
+    } catch (e) { S.execInfo = { executorReady: false, why: redact(e.message) }; }
   } else if (contract && require('./keystore.cjs').executorAddress(DATA)) {
     // no cloud key: your executor key on this phone signs through the key agent (lib/keyagent.cjs). The engine never
     // holds the key; when the agent is locked (phone restarted), readiness says so and nothing is sent.
     const ksAddr = require('./keystore.cjs').executorAddress(DATA); const want = envGet('CHRONOS_EXECUTOR_ADDRESS');
-    if (isAddress(want || '') && want.toLowerCase() !== ksAddr.toLowerCase()) S.execInfo = { ready: false, why: `the executor keystore here is ${ksAddr} but CHRONOS_EXECUTOR_ADDRESS is ${want}: run chronos executor import with the right key, or chronos set CHRONOS_EXECUTOR_ADDRESS ${ksAddr}`, address: want };
+    if (isAddress(want || '') && want.toLowerCase() !== ksAddr.toLowerCase()) S.execInfo = { executorReady: false, why: `the executor keystore here is ${ksAddr} but CHRONOS_EXECUTOR_ADDRESS is ${want}: run chronos executor import with the right key, or chronos set CHRONOS_EXECUTOR_ADDRESS ${ksAddr}`, address: want };
     else {
       const { AgentSigner } = require('./keyagent.cjs');
       executor = new Executor({ provider: S.st.provider, broadcast: broadcastProviders, signer: new AgentSigner(DATA, S.st.provider), contract: contract.address, policy: EP.policy, cfg: S.cfg, dataDir: DATA, log, spend });
@@ -333,7 +333,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const grantsWatch = require('./grants.cjs').watch({
     runCheck: () => require('./realcheck.cjs').CHECKS['portal-grants'].run({ get: envGet, dataDir: DATA }),
     send: (a) => notifier.send({ id: 'grants', title: 'Chronos: the deployed database still lets a signed-out visitor read', text: `${String(a.detail).split('\n')[0]}\n\nchronos verify-real prints the exact SQL to paste; the console shows the last answer.`, level: 'error', minIntervalMs: 6 * 3600000 }),
-    log, ready: () => sync.enabled && S.acting !== 'standby',
+    log, connected: () => sync.enabled && S.acting !== 'standby',
   });
   const grantsTick = () => grantsWatch().catch((e) => require('./strict.cjs').noteSuppressed('daemon:grants', e));
   grantsTick(); setInterval(grantsTick, 900000).unref();
@@ -509,7 +509,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       default: throw new Error('not an allowlisted action: ' + a);
     }
   };
-  const llm = brain.ready ? require('./agentllm.cjs').createActionAgent({ chat: (q) => brain.chat(q) }) : null;
+  const llm = brain.brainReady ? require('./agentllm.cjs').createActionAgent({ chat: (q) => brain.chat(q) }) : null;
   resolver = new Resolver({ dataDir: DATA, act: doAction, agent: llm, report: (kind, p) => {
     const line = `resolver ${kind}: ${p.problem}${p.action ? ' · ' + p.action : ''}${p.outcome ? ' · ' + p.outcome : ''}${p.evidence ? ' · ' + p.evidence : ''}${p.why ? ' · ' + p.why : ''}`;
     baseLog(line);
@@ -763,7 +763,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       // the phone's key agent is locked (a restart): trading is held; you are told at once and every 3 h until unlocked
       if (S.execInfo && /key agent is not running/.test(S.execInfo.why || '')) notifier.send({ id: 'executor-locked', title: 'Chronos: executor key is locked', text: 'Trading is held (nothing is sent) until you unlock it: open Termux and run chronos executor unlock.', level: 'error', minIntervalMs: 3 * 3600000 }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
     }
-    if (!executor && !S.execInfo) S.execInfo = { ready: false, why: kmsKey ? 'set CHRONOS_FLASH_ARB_ADDRESS (your contract) too' : contract ? 'no executor key yet: chronos executor import (your key, on this phone) or cloud/gcp-setup.sh (Cloud KMS)' : 'no contract address set', address: executorAddress };
+    if (!executor && !S.execInfo) S.execInfo = { executorReady: false, why: kmsKey ? 'set CHRONOS_FLASH_ARB_ADDRESS (your contract) too' : contract ? 'no executor key yet: chronos executor import (your key, on this phone) or cloud/gcp-setup.sh (Cloud KMS)' : 'no contract address set', address: executorAddress };
     S.shadowStats = MODE.shadowStats(S.shadowRuns.filter((x) => x.at > freshAfter));
     {
       const before = S.mode.mode;

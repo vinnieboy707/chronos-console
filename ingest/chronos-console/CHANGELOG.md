@@ -1,3 +1,29 @@
+## 2.9.80 — 2026-12-04T01:20Z
+The vocabulary now reaches money handling and the release claim itself. Six words were added as §21–§26 of
+`VOCABULARY.md`: `settled` (a receipt with a successful status, never a broadcast), `reconciled` (profit from the receipt
+event and gas from the receipt, or it is not realized), `drawdown` (realized loss per UTC day), `failLoud` (a money path
+refuses and names the fix instead of substituting a value), `unresolved` (an incident, an open ledger item, or a check
+that did not run) and `shipReady` (four proofs, re-run: files parse, the audit is fresh, nothing unresolved or blocking,
+the seal names the shipped version).
+
+The gate gained its fifteenth step, `ship-ready`, and `lib/shipready.cjs` decides it; the step is never cached, so an
+inherited pass cannot carry. `test/shipready.test.cjs` fails for each way a tree can look finished and not be. The ledger
+understands `blocking` and `unresolved` flags: an open blocking item makes `shipReady` false and fails `openwork` too.
+
+The remaining bare `ready` fields were named for their subjects rather than the docs being loosened: executor readiness is
+`executorReady` at every call site (executor, mode, genie, hive, milestones, money, indicators, the TUI, daemon and their
+tests), the key agent waits on `keyReady`, an idle roster cell is `available` (with `reportReady`), foresight publishes
+`connectionsReady`, and the grants watch asks `connected`. `mock` became `stand-in` in shipped prose (§17), the daily
+report separates problem, alert and incident (§13), and one wrong deploy label was corrected (§15).
+
+Prepared, not deployed: `contracts/v3/ChronosFlashArbV3.sol` (V2's four lenders and six routers plus Uniswap V4 as a
+swap venue, a guardian that can pause but not unpause, owner multicall, rescue, custom errors) with a deterministic
+solc 0.8.24 artifact, `contract/V3-COMPARISON.md`, and `test/contractv3.test.cjs` proving it on the local chain. The live
+address is still V2; V3 is consolidated, tested and **not** deployed, and `lib/engine.cjs` cannot encode its new leg yet.
+The site gained a read-only `/api/state` route on a public Arbitrum RPC, a seven-step guided walkthrough whose only
+chain-verifiable step is the executor/operator one, and `deploy/pack.sh` builds a checksummed offline deploy kit that
+refuses `.env` files, raw signing-key names and archives.
+
 ## 2.9.79 — 2026-12-02T10:05Z
 The operations runbook's first-time setup table said step 7 was done when `chronos doctor` shows the executor. It never
 was: doctor prints the device, the seal, the policies, the parameters it knows (scan and measurement settings), the

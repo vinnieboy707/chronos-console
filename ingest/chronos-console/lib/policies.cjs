@@ -13,7 +13,7 @@ function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: 
   const P = [];
   const add = (id, name, rule, vars, status, detail) => P.push({ id, name, rule, vars, status, detail });
 
-  add('P0', 'Zero mock data', 'every figure comes from the chain; a failed quote is dropped, never guessed',
+  add('P0', 'Zero stand-in data', 'every figure comes from the chain; a failed quote is dropped, never guessed',
     ['POLICY_P0_NO_MOCK'], 'ENFORCED', 'built into the scanner and covered by tests');
   add('G1', 'Fail-closed', 'missing or invalid settings stop the system',
     ['POLICY_G1_FAIL_CLOSED'], cfg.problems.length ? 'BLOCKING' : 'ENFORCED',
@@ -73,12 +73,12 @@ function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: 
     const snap = F.readProbeCache();
     const fresh = snap && (Date.now() - Date.parse(snap.at) < 24 * 3600 * 1000);
     const sw = F.sweep(get, { probe: fresh ? snap : null });
-    const ready = sw.connections.filter((c) => c.state !== 'missing').length;
+    const present = sw.connections.filter((c) => c.state !== 'missing').length;
     const probed = sw.connections.filter((c) => c.probe && c.probe !== 'not-run' && c.probe !== 'not-probeable');
     const tally = (s) => probed.filter((c) => c.probe === s).length;
     add('F6', 'Connection sweep', 'every prompt probes connections, integrations and skills live (names only, never a value)', [],
       fresh ? 'ENFORCED' : 'CHECK',
-      `${ready}/${sw.connections.length} env keys set · engine-env ${sw.engineEnv.length} · tool-only ${sw.toolOnly.length}` +
+      `/${sw.connections.length} env keys set · engine-env ${sw.engineEnv.length} · tool-only ${sw.toolOnly.length}` +
       (fresh
         ? ` · probed ${probed.length}: ${tally('ok')} ok, ${tally('unverified')} format-only, ${tally('invalid')} malformed, ${tally('refused')} refused, ${tally('no-key')} no key, ${tally('unreachable') + tally('timeout')} unreachable (${new Date(snap.at).toISOString().slice(0, 16)}Z)`
         : ' · no fresh probe: run  chronos connections'));

@@ -58,6 +58,34 @@ test('a stage alert carries its own ladder count (of 7) and never the word step'
   assert.ok(!/step \$\{pr\.current\.n\}/i.test(src), 'a profit stage is never called a step');
 });
 
+test('the six pinnacle money words are defined and the gate carries shipReady', (t) => {
+  const v = path.join(ROOT, '..', '..', 'VOCABULARY.md');
+  if (!fs.existsSync(v)) return t.skip('installed copy: VOCABULARY.md is not shipped');
+  const words = fs.readFileSync(v, 'utf8');
+  for (const n of ['## 21. settled', '## 22. reconciled', '## 23. drawdown', '## 24. failLoud', '## 25. unresolved', '## 26. shipReady']) {
+    assert.ok(words.includes(n), `${n} is missing from VOCABULARY.md`);
+  }
+  assert.ok(/module\.exports = \{ check, codeFiles, parse, unresolved \}/.test(read('lib/shipready.cjs')), 'shipReady lives in lib/shipready.cjs');
+  const gate = read('lib/releasegate.cjs');
+  assert.ok(/\['ship-ready',/.test(gate), 'the gate has a ship-ready step');
+  assert.ok(/require\('\.\/shipready\.cjs'\)\.check\(\)/.test(gate), 'the step asks the module, not a copy of it');
+  assert.ok(!/^\s*'?ship-ready'?:/m.test(gate), 'the ship-ready step must never be cached');
+});
+
+test('no shipped module publishes a bare ready field', () => {
+  for (const f of ['lib/scan.cjs', 'lib/roster.cjs', 'lib/foresight.cjs', 'lib/policies.cjs']) {
+    assert.ok(!/\bready:\s/.test(read(f)), `${f} publishes a bare ready field`);
+  }
+  assert.ok(/idle: 'available'/.test(read('lib/roster.cjs')), 'an idle cell is available, not ready');
+});
+
+test('executor readiness is executorReady at every call site', () => {
+  assert.ok(/return \{ executorReady: false, why: `executor/.test(read('lib/executor.cjs')), 'readiness publishes executorReady');
+  for (const f of ['lib/mode.cjs', 'lib/genie.cjs', 'lib/hive.cjs', 'lib/milestones.cjs', 'lib/money.cjs', 'lib/indicators.cjs', 'tui/app.cjs']) {
+    assert.ok(!/\bexec\.ready\b|\bex\.ready\b|execInfo\.ready\b/.test(read(f)), `${f} still reads a bare executor ready`);
+  }
+});
+
 test('no banned synonym is used as a status word in code, UI or CLI', () => {
   const banned = [
     [/\bsafe mode\b/i, 'say SHADOW with a held reason (VOCABULARY.md §11)'],

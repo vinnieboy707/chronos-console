@@ -5,13 +5,13 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.79**.
+Version **2.9.80**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
 
 Chronos borrows a token with a flash loan, swaps it through a loop of pools, and repays the loan in the same
-transaction, keeping any surplus. It runs on **Arbitrum One only (chain 42161)**. It never uses mock data in
+transaction, keeping any surplus. It runs on **Arbitrum One only (chain 42161)**. It never uses stand-in data in
 production: every price, amount, fee and balance it acts on is read from the chain or from your settings. The only
 simulations are the ones that decide which route and direction pay, and the shadow test of your contract's exact call.
 
@@ -220,6 +220,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/sessioncmd.cjs` | `chronos session`: the every-session hygiene pass. Fully read-only: nothing is sent, signed, spent or |
 | `lib/settingswatch.cjs` | One workspace on every device (sync/workspace-sync.sh): when your .env changes because you edited it on another |
 | `lib/shadow.cjs` | Shadow test: your contract's exact call against real chain state, with nothing sent. |
+| `lib/shipready.cjs` | SHIP READY — VOCABULARY.md §26. `ready` is a claim about a release, not a feeling about the tree: every shipped file |
 | `lib/spend.cjs` | The daily spending cap you approved: one ledger for every cost that a profit does not pay back, per UTC day. |
 | `lib/strict.cjs` | Strict-mode safety net: every silent failure class gets one fail-closed helper. |
 | `lib/success.cjs` | Building on success, with the same care as handling failure. Every cycle the VP spends one pass on problems |

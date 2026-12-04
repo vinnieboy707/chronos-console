@@ -20,7 +20,7 @@ test('each milestone is verified from its real source, never from a flag', () =>
   assert.strictEqual(l[1].done, false, 'a v1 contract is not v2');
   l = M.evaluate(base({ env: { CONTRACT_ADDRESS: A }, contractInfo: { kind: 2, vault: 'x', factoriesAllowed: 6 } }), R0());
   assert.strictEqual(l[1].done, false, 'only your own CHRONOS_FLASH_ARB_ADDRESS counts');
-  l = M.evaluate(base({ env: { CHRONOS_FLASH_ARB_ADDRESS: A }, contractInfo: { kind: 2, vault: 'x', factoriesAllowed: 6 }, realcheck: { at: 't', results: [{ id: 'contract-deployed', status: 'pass' }, { id: 'kms-signer', status: 'not run' }] }, execInfo: { ready: true, address: A, gasEth: 0.0123 } }), R0());
+  l = M.evaluate(base({ env: { CHRONOS_FLASH_ARB_ADDRESS: A }, contractInfo: { kind: 2, vault: 'x', factoriesAllowed: 6 }, realcheck: { at: 't', results: [{ id: 'contract-deployed', status: 'pass' }, { id: 'kms-signer', status: 'not run' }] }, execInfo: { executorReady: true, address: A, gasEth: 0.0123 } }), R0());
   assert.deepStrictEqual(l.slice(1, 4).map((m) => m.done), [true, true, true]);
   assert.match(l[3].evidence, /operator with 0\.0123 ETH/);
   l = M.evaluate(base({ realcheck: { results: [{ id: 'contract-deployed', status: 'fail' }] } }), R0());
@@ -69,7 +69,7 @@ test('Chronos pushes its own steps (real checks failing → verify-real is rerun
   await M.drive({}, x, R0(), { notify: (l, t) => got.push(t), delegate: async (k) => tasks.push(k), localHour: 12 });
   assert.deepStrictEqual(tasks, ['verify-real']);
   assert.ok(!got.some((t) => /needs you/.test(t)), 'a step that is Chronos\'s own is not put on you');
-  const lv = []; const all = base({ env: { CHRONOS_FLASH_ARB_ADDRESS: A }, contractInfo: { kind: 2, factoriesAllowed: 6 }, realcheck: { at: 't', results: [{ id: 'contract-deployed', status: 'pass' }] }, execInfo: { ready: true, gasEth: 0.01 }, shadowWins: 2 });
+  const lv = []; const all = base({ env: { CHRONOS_FLASH_ARB_ADDRESS: A }, contractInfo: { kind: 2, factoriesAllowed: 6 }, realcheck: { at: 't', results: [{ id: 'contract-deployed', status: 'pass' }] }, execInfo: { executorReady: true, gasEth: 0.01 }, shadowWins: 2 });
   await M.drive({}, all, R0({ trading: { kpis: { approved: 1, bestNetUsd: 2 } }, risk: { kpis: { mode: 'LIVE' } }, treasury: { kpis: { realizedNetUsdAllTime: 4 } } }), { notify: (l, t) => lv.push([l, t]), localHour: 12 });
   assert.deepStrictEqual(lv.find(([, t]) => /Step 8/.test(t))[0], 'money');
 });

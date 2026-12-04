@@ -51,3 +51,6 @@ that does not name a real command.
 - A commit that leaves an open ledger item unmentioned.
 - A definition changed on one side only.
 - Closing an item without `--proof`.
+- A `ready` or `shipReady` claim without its four proofs (VOCABULARY.md §26). `ship-ready` is a gate step and is never
+  cached: no error, no pending item and no unresolved item, every time.
+- A money path that catches an error and continues (VOCABULARY.md §24): it refuses, names the fix and exits non-zero.

@@ -98,9 +98,9 @@ contract MockMetaQuoter {
     }
 }
 // Ramses V3: the factory key is an int24 TICK SPACING (not a Uniswap fee) — the ABI must say int24 or the
-// selector is wrong and every call reverts. The real factory maps both token orders; the mock stores the exact
+// selector is wrong and every call reverts. The real factory maps both token orders; the stand-in stores the exact
 // order only (stricter than real) so the test proves the engine tries both. The official QuoterV2 is NON-view
-// (it simulates the swap): the mock mirrors that, proving the batcher path handles non-view quoters.
+// (it simulates the swap): the stand-in mirrors that, proving the batcher path handles non-view quoters.
 contract MockRamsesFactory {
     mapping(bytes32 => address) pools;
     function setPool(address a, address b, int24 ts, address p) external { pools[keccak256(abi.encode(a, b, ts))] = p; }

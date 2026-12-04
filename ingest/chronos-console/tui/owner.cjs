@@ -19,7 +19,7 @@ async function ownerWallet(d) {
       log(`\nOpen this link in the browser where MetaMask is installed, on THIS computer (it works only here and only this run):\n  ${bridge.url}\nConnect, and approve each transaction in MetaMask. Waiting for MetaMask…`);
       B.openBrowser(bridge.url);
     }
-    let account; try { ({ account } = await bridge.ready); } catch (e) { log(e.message); bridge.close(); return null; }
+    let account; try { ({ account } = await bridge.bridgeReady); } catch (e) { log(e.message); bridge.close(); return null; }
     return { wallet: new B.MetaMaskSigner(bridge, provider, account), from: 'metamask', bridge };
   }
   const addr = KS.ownerAddress(dataDir);

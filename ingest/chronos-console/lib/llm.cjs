@@ -29,7 +29,7 @@ class Brain {
       { name: 'ANTHROPIC_API_KEY', kind: 'anthropic', key: get('ANTHROPIC_API_KEY'), model: String(get('CHRONOS_ANTHROPIC_MODEL') || ANTHROPIC_MODEL) },
     ].filter((s) => s.key && s.model && !seen.has(s.key) && seen.add(s.key)).map((s) => ({ ...s, restUntil: 0, calls: 0, fails: 0, why: null }));
   }
-  get ready() { return this.slots.length > 0; }
+  get brainReady() { return this.slots.length > 0; }
 
   /** one completion → { text, via } ; tries every key (in turn) before giving up */
   async chat({ system, user, maxTokens = 800, json = true }) {

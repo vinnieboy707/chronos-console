@@ -76,8 +76,8 @@ function brief(x = {}) {
 
   if (!e.alive) R.risk = { state: 'unknown', line: 'engine stopped: nothing is being sent', evidence: null };
   else if (e.safe) R.risk = { state: 'bad', line: 'SHADOW held after repeated crashes · sends off', evidence: 'chronos assist' };
-  else if (e.mode === 'LIVE' && !ex.ready) R.risk = { state: 'bad', line: `LIVE but the executor is not ready: ${ex.why || 'unknown reason'}`, evidence: 'nothing can be sent until this is fixed' };
-  else if (!ex.ready) R.risk = { state: 'warn', line: `SHADOW · executor not ready: ${ex.why || 'not configured'}`, evidence: ex.address ? `executor ${short(ex.address)}` : null };
+  else if (e.mode === 'LIVE' && !ex.executorReady) R.risk = { state: 'bad', line: `LIVE but the executor is not ready: ${ex.why || 'unknown reason'}`, evidence: 'nothing can be sent until this is fixed' };
+  else if (!ex.executorReady) R.risk = { state: 'warn', line: `SHADOW · executor not ready: ${ex.why || 'not configured'}`, evidence: ex.address ? `executor ${short(ex.address)}` : null };
   else R.risk = { state: 'ok', line: `${e.mode || 'SHADOW'} · executor ready${Number.isFinite(Number(ex.gasEth)) ? ` · ${Number(ex.gasEth).toFixed(4)} ETH gas` : ''}`, evidence: ex.address ? `executor ${short(ex.address)}` : null };
 
   R.build = update
@@ -110,7 +110,7 @@ function brief(x = {}) {
   else if (stale) add('Find out why scans stopped', 'chronos cadence', `no scan for ${ago(ageMs)} (interval ${interval} s): cadence names the wait or error between the last two scans`);
   if (cad.long > 0 && cad.unexplained > 0) add('Read the unexplained gaps', 'chronos cadence', `${cad.unexplained} long gap(s) have nothing logged in them: the engine was stopped, or the log rotated`);
   if (update) add(`Update to v${update}`, 'chronos update', `you are on v${version}; the engine and dashboard pick up the new release`);
-  if (e.alive && !ex.ready) add('Make the executor ready', 'chronos mainnet', ex.why || 'no executor is configured yet; this walks every step in order, sending only on YES');
+  if (e.alive && !ex.executorReady) add('Make the executor ready', 'chronos mainnet', ex.why || 'no executor is configured yet; this walks every step in order, sending only on YES');
   if (e.alive && approved === 0 && best !== null && best > 0) add('See what blocks the closest route', 'chronos progress', `best route nets ${usd(best)} but nothing is approved: the road to cash names the rule that blocks it`);
   if (!open) add('Set your portal URL', 'chronos set CHRONOS_PORTAL_URL <https://…>', 'the portal holds the graphs, the decisions and the payout page; without it nothing can open');
   if (net > 0) add('Plan the payout', 'chronos payout --plan', `${usd(net)} is verified; the plan shows the split (30% tax reserve) before anything is sent`, open);

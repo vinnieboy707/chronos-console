@@ -132,7 +132,7 @@ function explain(stage, S, sm, ed) {
       const m = S.mode; const sh = S.shadowStats;
       if (!m || !sh) return { why: ['the shadow test runs in the 24/7 engine'], fix: ['start it: chronos service install'], eta: 'seconds once the engine runs' };
       const why = [], fix = [];
-      if (!sh.runs) why.push(S.execInfo && !S.execInfo.address && !S.execInfo.ready ? `no executor to simulate from: ${S.execInfo.why}` : 'no approved opportunity simulated yet');
+      if (!sh.runs) why.push(S.execInfo && !S.execInfo.address && !S.execInfo.executorReady ? `no executor to simulate from: ${S.execInfo.why}` : 'no approved opportunity simulated yet');
       else why.push(`${sh.wins} win(s) in ${sh.sims} simulation(s) (24 h) · win rate ${Math.round(sh.winRate * 100)}%`);
       const lb = sh.lastBlocked;
       if (lb && lb.failed) { why.push('last simulation blocked by: ' + lb.failed.map((f) => f.name).join(', ')); lb.failed.filter((f) => f.fix).forEach((f) => fix.push(f.fix)); }
@@ -146,7 +146,7 @@ function explain(stage, S, sm, ed) {
       if (!m) return { why: ['live execution runs in the 24/7 engine'], fix: ['start it: chronos service install'], eta: 'seconds once the engine runs' };
       if (m.starting) return { why: ['the engine is starting: its first scan of Arbitrum One is in progress'], fix: ['nothing to do: wait for the first scan'], eta: 'usually under a minute' };
       const open = (m.mode === 'LIVE' ? [] : (m.promote || []).filter((c) => !c.met)).map((c) => `${c.name}: ${typeof c.have === 'number' ? +c.have.toFixed(2) : c.have} / ${c.need}`);
-      return { why: m.heldUntil ? [`held after ${m.heldWhy}`, ...open] : open.length ? open : ['switching'], fix: [S.execInfo && S.execInfo.ready ? 'nothing to do: it switches to LIVE by itself when every condition is met' : `executor: ${S.execInfo ? S.execInfo.why : 'not set up'}`], eta: m.heldUntil ? `held until ${new Date(m.heldUntil).toISOString().slice(11, 16)} UTC` : 'automatic, as soon as the conditions are met' };
+      return { why: m.heldUntil ? [`held after ${m.heldWhy}`, ...open] : open.length ? open : ['switching'], fix: [S.execInfo && S.execInfo.executorReady ? 'nothing to do: it switches to LIVE by itself when every condition is met' : `executor: ${S.execInfo ? S.execInfo.why : 'not set up'}`], eta: m.heldUntil ? `held until ${new Date(m.heldUntil).toISOString().slice(11, 16)} UTC` : 'automatic, as soon as the conditions are met' };
     }
     default: {
       const rz = S.realized;

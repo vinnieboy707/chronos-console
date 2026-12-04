@@ -1,5 +1,5 @@
 'use strict';
-// Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against mock contracts on a local chain,
+// Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against stand-in contracts on a local chain,
 // then feeds those REAL ethers quotes through runScan end to end. Proves the wiring; says nothing about mainnet prices.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -41,7 +41,7 @@ test('chain.cjs against local mocks: Aave reads, venue validation, pool discover
   const dro = await dep('MockDromosPool', 10n ** 18n, 2n ** 96n, await addr(drof));
   const droEmpty = await dep('MockDromosPool', 0n, 2n ** 96n, await addr(drof));
   const pool500 = await dep('MockV3Pool', 10n ** 18n), pair = await dep('MockV3Pool', 1n);
-  // Algebra V1 mock: USDC/WETH at ~2000 USDC per WETH (raw token1/token0 = 5e8; price = sqrt(5e8) * 2^96)
+  // Algebra V1 stand-in: USDC/WETH at ~2000 USDC per WETH (raw token1/token0 = 5e8; price = sqrt(5e8) * 2^96)
   const ALG_P = BigInt(Math.floor(Math.sqrt(5e8) * 2 ** 96));
   const algf = await dep('MockAlgebraFactory');
   const alg = await dep('MockAlgebraPool', 10n ** 18n, ALG_P);
@@ -58,7 +58,7 @@ test('chain.cjs against local mocks: Aave reads, venue validation, pool discover
   // stored order only (U,W): the engine must find it asking (W,U) first, then the reverse
   await drof.setPool(U, W, 100, await addr(dro));
   await droq.setRate(await addr(dro), U, 5n * 10n ** 26n); // USDC->WETH on Dromos at the V3 rate
-  // Ramses V3: int24 tickSpacing key (not a fee), non-view quoter, mock stricter than real (exact order only)
+  // Ramses V3: int24 tickSpacing key (not a fee), non-view quoter, stand-in stricter than real (exact order only)
   const ramf = await dep('MockRamsesFactory'), ramq = await dep('MockRamsesQuoter');
   const ram = await dep('MockRamsesPool', 10n ** 18n, 2n ** 96n, await addr(ramf));
   const ramEmpty = await dep('MockRamsesPool', 0n, 2n ** 96n, await addr(ramf));

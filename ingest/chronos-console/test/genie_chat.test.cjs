@@ -12,7 +12,7 @@ const NOW = Date.parse('2026-11-30T17:00:00.000Z');
 const engine = (over = {}) => ({
   alive: true, phase: 'running', paused: false, interval: 20, lastScanAt: NOW - 12000, block: 528859243,
   approved: 0, bestNetUsd: 0.31, blocker: 'profit floor', mode: 'SHADOW', safe: false,
-  exec: { ready: true, address: '0x31837899Aa8e17a5EF802A17e86149216545D076', gasEth: 0.005, why: null },
+  exec: { executorReady: true, address: '0x31837899Aa8e17a5EF802A17e86149216545D076', gasEth: 0.005, why: null },
   realized: { totalNetUsd: 0, totalGasUsd: 0, executions: [] }, update: null, ...over,
 });
 const brief = (over = {}) => G.brief({ now: NOW, version: '2.9.53', engine: engine(), cadence: { n: 40, medianMs: 20000, perHour: 180, long: 0, unexplained: 0 }, company: { authority: 'full', pending: null, decisions: [] }, settings: {}, ...over });
@@ -62,10 +62,10 @@ test('the wording varies from turn to turn over the same facts', () => {
 });
 
 test('the brain answers when it can, and the facts answer when it cannot', async () => {
-  const used = await CH.answer('status', { brief: brief(), brain: { ready: true, chat: async () => ({ text: 'From the model.', via: 'TEST_KEY (model-x)' }) } });
+  const used = await CH.answer('status', { brief: brief(), brain: { brainReady: true, chat: async () => ({ text: 'From the model.', via: 'TEST_KEY (model-x)' }) } });
   assert.strictEqual(used.text, 'From the model.');
   assert.match(used.via, /TEST_KEY/);
-  const fell = await CH.answer('status', { brief: brief(), brain: { ready: true, chat: async () => { throw new Error('every AI key failed: OPENROUTER_API_KEY: out of credits'); } } });
+  const fell = await CH.answer('status', { brief: brief(), brain: { brainReady: true, chat: async () => { throw new Error('every AI key failed: OPENROUTER_API_KEY: out of credits'); } } });
   assert.match(fell.via, /engine facts/);
   assert.match(fell.note, /AI key/);
   assert.match(fell.text, /no verified profit yet/);
@@ -115,7 +115,7 @@ test('the shared learning reaches Genie’s answer, with the cell that learned i
   assert.doesNotMatch(CH.deterministic('status', { brief: brief(), shared, now: NOW }).text, /From the shared store/);
   // the brain is given the same entries, so it can cite them
   let seen = '';
-  await CH.answer('why is the node rate limited?', { brief: brief(), shared, brain: { ready: true, chat: async (o) => { seen = o.user; return { text: 'From the model.', via: 'TEST_KEY' }; } } });
+  await CH.answer('why is the node rate limited?', { brief: brief(), shared, brain: { brainReady: true, chat: async (o) => { seen = o.user; return { text: 'From the model.', via: 'TEST_KEY' }; } } });
   assert.match(seen, /shared learning/);
   assert.match(seen, /HEX-16-ERRORS/);
   // and a roster question is answered from the roster it was handed

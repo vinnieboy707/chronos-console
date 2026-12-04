@@ -87,9 +87,9 @@ function serve({ dataDir, wallet, contract, maxGas, maxTxWei, log = () => {} }) 
     });
   });
   const old = process.umask(0o177); // the socket is created 600
-  const ready = new Promise((res, rej) => { server.once('error', rej); server.listen(sock, () => { process.umask(old); try { fs.chmodSync(sock, 0o600); } catch (_) {} res(); }); });
+  const keyReady = new Promise((res, rej) => { server.once('error', rej); server.listen(sock, () => { process.umask(old); try { fs.chmodSync(sock, 0o600); } catch (_) {} res(); }); });
   function close() { try { server.close(); } catch (_) {} try { fs.unlinkSync(sock); } catch (_) {} }
-  return { ready, close, address: wallet.address, sock };
+  return { keyReady, close, address: wallet.address, sock };
 }
 
 /** one request to the agent; throws LOCKED when it is not running */
@@ -159,7 +159,7 @@ async function main(dataDir, contract, maxTxEth) {
     pass = null;
     const cap = /^(0?\.\d+|\d+(\.\d+)?)$/.test(maxTxEth || '') ? ethers.parseEther(maxTxEth) : DEFAULT_MAX_TX_WEI;
     const a = serve({ dataDir, wallet, contract, maxTxWei: cap, log: () => {} });
-    await a.ready;
+    await a.keyReady;
     say('READY ' + wallet.address);
     process.stdout.end();
     const bye = () => { a.close(); process.exit(0); };

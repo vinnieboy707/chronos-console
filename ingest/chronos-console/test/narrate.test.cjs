@@ -12,7 +12,7 @@ const NR = require('../tui/narrate.cjs');
 const { bounded } = require('./bounded.cjs'); // the narrator settles on a keypress: bound it so a stuck UI fails fast
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'nar-'));
-const scanS = (o = {}) => ({ mode: { mode: 'SHADOW' }, lastScanAt: o.at || 1, acting: 'primary', execInfo: { ready: false, why: 'executor key is locked' },
+const scanS = (o = {}) => ({ mode: { mode: 'SHADOW' }, lastScanAt: o.at || 1, acting: 'primary', execInfo: { executorReady: false, why: 'executor key is locked' },
   res: { blockNumber: 527825082, tookMs: 4100, marketsFound: 416, marketsUsable: 380, approved: o.approved || 0, indicators: { cycles: { checked: 1240, pricesAllow: 12 }, deadRoutes: 3, topBlocker: o.blocker || 'profit floor' }, candidates: [{ borrowSymbol: 'USDC', otherSymbol: 'WETH', amountUsd: 200, netUsd: o.net ?? -0.24, reasons: [] }] }, ...o.S });
 
 test('the commentary: plain words for each change, routine scans at most once a minute, numbering kept across restarts', () => {
@@ -23,7 +23,7 @@ test('the commentary: plain words for each change, routine scans at most once a 
   assert.match(all[1].text, /Scan at block 527,825,082, 4 seconds: 380 pools, 1,240 routes checked, 12 with a price gap\. Closest: USDC through WETH on 200\.00 dollars, which would net minus 24 cents, 59 cents short of your 35 cents floor\. 3 routes through dead pools set aside\./);
   t += 5000; c.observe(scanS({ at: 2 }), { floorUsd: 0.35 }); assert.strictEqual(N.readAll(dir).length, 2, 'a routine scan 5 s later is not repeated');
   t += 5000; c.observe(scanS({ at: 3, net: -0.1 }), { floorUsd: 0.35 }); assert.strictEqual(N.readAll(dir).length, 3, 'a better route (+14 cents) is said at once');
-  t += 5000; c.observe(scanS({ at: 4, net: -0.1, S: { mode: { mode: 'LIVE' }, execInfo: { ready: true }, paused: true, error: 'node https://x.io/KEY timed out' } }), { floorUsd: 0.35 });
+  t += 5000; c.observe(scanS({ at: 4, net: -0.1, S: { mode: { mode: 'LIVE' }, execInfo: { executorReady: true }, paused: true, error: 'node https://x.io/KEY timed out' } }), { floorUsd: 0.35 });
   all = N.readAll(dir).map((l) => l.text).join(' | ');
   assert.match(all, /Switched to live mode/); assert.match(all, /Scanning is paused/); assert.match(all, /Your executor is ready/); assert.match(all, /A problem: node a link timed out/, 'no url (or key) is ever spoken');
   const c2 = new N.Commentary(dir, { now: () => t }); const n = c2.say('again'); assert.strictEqual(n, N.readAll(dir).length, 'numbering continues after a restart');

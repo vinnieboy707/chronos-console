@@ -32,12 +32,27 @@
       "proof": "suite 560 tests · 557 pass · 0 fail · 3 skipped; verify 187+7 at seal 2026-12-03T02:55:20Z; release-check --fresh 12/12 at 66e5285"
     },
     {
+      "id": "vocabulary-drift-remaining",
+      "title": "Vocabulary drift the definitions still name after §2 routeReady",
+      "state": "done",
+      "opened": "2026-12-04T00:35:31.593Z",
+      "next": "rename mock to stand-in across test/, lib/policies.cjs, lib/foresight.cjs, docs (§17); split problem/alert/incident in the daily report (§13); audit deploy-vs-publish labels (§15); qualify bridge.ready, brain.ready and the setup ready-for line (§2); pin each with a vocabulary test",
+      "progress": [],
+      "closed": "2026-12-04T02:05:23.693Z",
+      "proof": "mock→stand-in (lib/policies.cjs, lib/foresight.cjs, docs/ARCHITECTURE.md, test comments); every bare ready field named for its subject (routeReady, executorReady, bridgeReady, brainReady, keyReady, connectionsReady, connected, roster available/reportReady); deploy-vs-publish label fixed; suite 577 tests · 574 pass · 3 skipped; fresh gate at seal 2026-12-04T02:00:17.585Z with ship-ready green (151 files, 0 unresolved, 0 blocking)"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
       "opened": "2026-12-03T02:00:00.000Z",
       "next": "owner rotates all three once trading is profitable; until then every archive published before the KEEP_OUT fix carries the old values",
-      "progress": []
+      "progress": [
+        {
+          "at": "2026-12-04T02:05:12.128Z",
+          "note": "owner deferred rotation until profitable (unchanged); named next action still stands"
+        }
+      ]
     },
     {
       "id": "drive-credential-files",
@@ -64,11 +79,11 @@
       "progress": []
     },
     {
-      "id": "vocabulary-drift-remaining",
-      "title": "Vocabulary drift the definitions still name after §2 routeReady",
+      "id": "residuals-after-2-9-80-crash-hold-safemode-and-v",
+      "title": "Residuals after 2.9.80: crash-hold safeMode and V3 deployment",
       "state": "open",
-      "opened": "2026-12-04T00:35:31.593Z",
-      "next": "rename mock to stand-in across test/, lib/policies.cjs, lib/foresight.cjs, docs (§17); split problem/alert/incident in the daily report (§13); audit deploy-vs-publish labels (§15); qualify bridge.ready, brain.ready and the setup ready-for line (§2); pin each with a vocabulary test",
+      "opened": "2026-12-04T02:05:23.731Z",
+      "next": "rename the crash-hold fact safeMode to shadowHeld across remedy/daemon/company/emailreport/assist and pin it (§11); deploy V3 only on owner YES, after lib/engine.cjs encodes its Leg (tickSpacing/hook), then verify source on Arbiscan and re-run the contract gate against the live address",
       "progress": []
     }
   ]

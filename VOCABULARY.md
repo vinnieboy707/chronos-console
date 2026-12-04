@@ -41,6 +41,12 @@ Every entry below states its anchor. An entry whose anchor cannot be produced is
 | 18 | strict / truth | per statement | `lib/foresight.cjs:16` | unknown stated, not guessed |
 | 19 | owner / operator / executor | per address | contract, `.env` | `owner()`, `operators()` |
 | 20 | stage vs step | per ladder | `lib/profit.cjs:4`, `lib/milestones.cjs:2` | none — progress only |
+| 21 | settled | per transaction | `lib/realized.cjs` | receipt status + block |
+| 22 | reconciled | per realized figure | `lib/realized.cjs`, `lib/vpaudit.cjs` | receipt event + gas |
+| 23 | drawdown | per UTC day, realized only | `lib/mode.cjs`, `lib/policies.cjs:49` | realized losses |
+| 24 | failLoud | per money path | `lib/config.cjs`, `bin/chronos.cjs:90` | refusal + exit code |
+| 25 | unresolved | per condition | `lib/resolver.cjs`, `OPEN-WORK.json` | none — a state |
+| 26 | shipReady | per release | `lib/shipready.cjs`, gate step `ship-ready` | four proofs, re-run |
 
 ---
 
@@ -412,6 +418,94 @@ key custody), and `wallet` when the role is what matters.
 **Drift to fix (blocking).** The UI renders both ladders (`PATH TO PROFIT`, `Road to cash`) and the alert stream mixes
 `✗ Step N no longer holds` with `NOT PROFITING · stage N of 7` (`lib/health.cjs:29`) with no ladder name on the milestone
 alert.
+
+---
+
+## 21. settled
+
+**Definition.** A transaction is **settled** only when all three hold: a receipt exists, `receipt.status` is `success`, and
+the receipt's block is known. Before the receipt it is **broadcast**; a receipt whose status is not `success` is
+**reverted**, and a reverted transaction is never settled — only gas was spent.
+
+**Scope.** Per transaction, permanent once the receipt exists.
+
+**Anchor.** The receipt (`lib/realized.cjs`): status, block, `gasUsed × effectiveGasPrice`.
+
+**Banned.** `confirmed` for on-chain settlement (confirmed is a person's YES, §4); `done`, `final`, or `complete` for a
+broadcast transaction; `settled` for a simulation or a quote.
+
+## 22. reconciled
+
+**Definition.** A realized figure is **reconciled** when it is recomputed from the receipt alone — the profit from the
+receipt's `Arbitrage` event, the gas from the receipt's own `gasUsed × effectiveGasPrice` — and both components are
+finite. A figure that needs a number the receipt does not carry is **not reconciled** and must not be printed as
+realized. When a chain balance and a reconciled figure disagree, the disagreement is an **audit mismatch**
+(`lib/vpaudit.cjs`), never a rounding note.
+
+**Scope.** Per realized figure, per transaction.
+
+**Anchor.** The receipt and its event, at the receipt's block.
+
+**Banned.** `verified` for reconciled (verified belongs to real checks, §17); `synced`; `estimated` for a reconciled
+figure.
+
+## 23. drawdown
+
+**Definition.** **Drawdown** is the realized loss inside one UTC day: the day's gas losses plus any realized negative
+net, and `0` when nothing was lost. It is measured from receipts, never from expected values. `MAX_DAILY_DRAWDOWN_USD`
+bounds it, and a breach returns LIVE to SHADOW (`lib/mode.cjs`).
+
+**Scope.** Per UTC day, per engine, realized only.
+
+**Anchor.** The day's receipts.
+
+**Banned.** drawdown for an expected or simulated loss; `stop loss` for it; drawdown for a single trade's loss.
+
+## 24. failLoud
+
+**Definition.** A money path **fails loudly** when it refuses the action, names the exact fix and exits non-zero instead
+of substituting a value. A money path is any code that prices, approves, signs, sends, settles or pays. `failLoud` is the
+only permitted failure mode there: a caught error that returns `0`, `null` or a default is a defect, not resilience.
+
+**Scope.** Per money path, per call.
+
+**Anchor.** The refusal and its exit code — `lib/config.cjs` (a missing or non-numeric money setting refuses to start),
+`bin/chronos.cjs:90` (a raw signing key exits **78** before any prompt), `lib/strict.cjs` (`mustParseJson` throws).
+
+**Banned.** `safe default`, `best effort`, `fall back to 0`, and `graceful` for a money path; a caught money error with
+no output.
+
+## 25. unresolved
+
+**Definition.** A condition is **unresolved** while it is open with no remedy applied: an incident before escalation
+resolves it, an open ledger item, or a check that could not run. **Not run** is unresolved, never passed (§17).
+`shipReady` requires zero.
+
+**Scope.** Per condition, until a remedy is recorded.
+
+**Anchor.** `lib/resolver.cjs` (incident state), `OPEN-WORK.json` (item state), `lib/realcheck.cjs` (`not run`).
+
+**Banned.** `pending` for unresolved work — pending is a transaction without a receipt (§21); `known issue`; `later`.
+
+## 26. shipReady
+
+**Definition.** **shipReady** is a claim about a release, true only when all four hold, each re-run at the commit being
+shipped:
+
+1. every shipped file parses;
+2. the audit is fresh — `vocabulary`, `openwork`, `install`, `counterparts` and the full suite ran in this gate, never an
+   inherited pass;
+3. zero unresolved items and zero open blocking ledger items;
+4. the seal names the version `package.json` ships.
+
+One failing condition makes the claim false. There is no "shipReady except": a release is shipReady or it is not, and
+the gate step `ship-ready` is what decides (`lib/shipready.cjs`).
+
+**Scope.** Per release, per commit.
+
+**Anchor.** The gate's own output at that commit.
+
+**Banned.** `ready to ship`, `ship-ready` and `good to go` as opinions; `ready` alone (§2).
 
 ---
 

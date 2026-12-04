@@ -100,8 +100,8 @@ function assess(x) {
   const netToday = today.reduce((a, e) => a + (Number(e.netUsd) || 0), 0) - (x.today ? x.today.lossGasUsd || 0 : 0);
   const lowGas = x.execInfo && x.execInfo.gasEth !== undefined && x.minGasEth !== undefined && x.execInfo.gasEth < x.minGasEth;
   R.treasury = { status: x.realized && x.realized.totalNetUsd > 0 ? 'green' : lowGas ? 'red' : 'amber',
-    kpis: { realizedNetUsdAllTime: x.realized ? x.realized.totalNetUsd : 0, realizedGasUsdAllTime: x.realized ? x.realized.totalGasUsd : 0, netUsdLast24h: netToday, tradesLast24h: today.length, taxReserveUsd: x.realized && x.realized.totalNetUsd > 0 ? Math.ceil(x.realized.totalNetUsd * 30) / 100 : 0, executorGasEth: x.execInfo ? x.execInfo.gasEth ?? null : null, executorReady: x.execInfo ? !!x.execInfo.ready : false },
-    notes: [lowGas && 'executor gas is below its minimum', x.execInfo && !x.execInfo.ready && x.execInfo.why && `executor not ready: ${x.execInfo.why}`].filter(Boolean) };
+    kpis: { realizedNetUsdAllTime: x.realized ? x.realized.totalNetUsd : 0, realizedGasUsdAllTime: x.realized ? x.realized.totalGasUsd : 0, netUsdLast24h: netToday, tradesLast24h: today.length, taxReserveUsd: x.realized && x.realized.totalNetUsd > 0 ? Math.ceil(x.realized.totalNetUsd * 30) / 100 : 0, executorGasEth: x.execInfo ? x.execInfo.gasEth ?? null : null, executorReady: x.execInfo ? !!x.execInfo.executorReady : false },
+    notes: [lowGas && 'executor gas is below its minimum', x.execInfo && !x.execInfo.executorReady && x.execInfo.why && `executor not ready: ${x.execInfo.why}`].filter(Boolean) };
   const open = (x.incidents && x.incidents.open) || [];
   // real checks: every test stand-in's real counterpart, run by SRE once a day (lib/realcheck.cjs)
   const rc = x.realcheck; const rcRes = (rc && rc.results) || [];

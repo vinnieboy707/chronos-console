@@ -223,7 +223,7 @@ write         →  node tooling/openwork.mjs check                       # no in
        →  node tooling/lib/test-validity.mjs ingest/chronos-console   # every test has a real assertion
        →  node --test test/waits.test.cjs      # every wait is bounded (bridge, exit, narrator)
        →  node bin/chronos.cjs docs --check    # docs match the code
-       →  node bin/chronos.cjs release-check   # 14-step gate (vocabulary + open-work included)
+       →  node bin/chronos.cjs release-check   # 15-step gate (vocabulary, open-work and ship-ready included)
        →  node bin/chronos.cjs seal --yes && node bin/chronos.cjs verify
 ```
 
@@ -572,7 +572,7 @@ names anything except a real command.
 | `last-edit` | after the final edit of a change-set | syntax · vocabulary · docs |
 | `seal` | before `chronos seal --yes` | syntax · vocabulary · docs · suite |
 | `commit` | before every commit | vocabulary · docs · open-work |
-| `push` | before every push | fresh gate (14 steps) |
+| `push` | before every push | fresh gate (15 steps) |
 | `publish` | before an archive a device can install | fresh gate · rehearse |
 | `deploy` | before any on-chain action | fresh gate · contract probe · owner YES |
 | `merge` | on every merge | syntax · vocabulary · docs · suite |
@@ -615,3 +615,36 @@ names anything except a real command.
 same file**, each cell returns a report, and the main agent reconciles, gates and pushes. At most six cells at once.
 A single-file change is never split. Splitting is by dependency, never by topic: two parts that must touch the same file
 are one part.
+
+## 20 — Pinnacle money words and shipReady (owner-set 2026-12-04)
+
+Six words were added to `VOCABULARY.md` (§21–§26) so that money handling has one meaning per word and no quiet default:
+`settled`, `reconciled`, `drawdown`, `failLoud`, `unresolved`, `shipReady`. Each names the code that produces it and the
+check that refuses a violation.
+
+| Word | Produced by | Enforced by |
+|---|---|---|
+| settled | `lib/realized.cjs` — receipt status and block | `test/vocabulary.test.cjs` |
+| reconciled | `lib/realized.cjs` — receipt event and gas; `lib/vpaudit.cjs` | `test/vocabulary.test.cjs` |
+| drawdown | `lib/mode.cjs`, the DD row in `lib/policies.cjs` | mode demotion and the suite |
+| failLoud | `lib/config.cjs`, `bin/chronos.cjs` exit 78, `lib/strict.cjs` | the `settings` gate step and the suite |
+| unresolved | `lib/resolver.cjs`, `OPEN-WORK.json` | `openwork` and `ship-ready` gate steps |
+| shipReady | `lib/shipready.cjs` | the `ship-ready` gate step |
+
+**Rules.**
+
+1. **A money path never substitutes a value.** It refuses, names the exact fix and exits non-zero (§24). A `catch` that
+   returns `0`, `null` or a default on a money path is a defect, not resilience.
+2. **A realized figure is printed only from a receipt** (§21–§22). A simulation is `netExpected`; it is never called
+   realized, settled or reconciled.
+3. **`ready` is a claim, not a mood.** `shipReady` is true only when the four proofs in §26 were re-run at this commit
+   and none failed. The gate step `ship-ready` decides, and it is never cached: an inherited pass is not a proof.
+4. **Known gaps stop the release.** An open ledger item marked `blocking`, or any item marked `unresolved`, makes
+   `shipReady` false and also fails the `openwork` step. Marking work blocking is how a known gap blocks a release
+   instead of riding along unmentioned.
+5. **The suite owns the proof.** `test/shipready.test.cjs` fails for each way a tree can look finished and not be;
+   `test/vocabulary.test.cjs` pins the words to their call sites. A reviewer's memory is not an input.
+
+The thresholds are deliberately constants, not settings: zero unresolved items, zero blocking items, and the markers
+`TODO`, `FIXME`, `XXX`, `HACK`. A configurable allowance would be a supported way to ship with unresolved work, which is
+the thing §26 exists to refuse.

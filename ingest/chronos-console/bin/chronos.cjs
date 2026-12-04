@@ -38,7 +38,7 @@ const HELP = `
   chronos narrate       the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start
   chronos executor import | unlock | lock | status   your own operator key signs trades on this phone (encrypted keystore + key agent)
   chronos bundle-functions  one deployable file per edge function, auth.ts inlined (--out DIR)
-  chronos update        get the newest private release for this device, install it, deploy, open the dashboard
+  chronos update        get the newest private release for this device, install it, then open the dashboard
   chronos build         pack the release archive from the sealed code (+ POLICIES.md) and prove it installs
   chronos rehearse [A [B]]  install and upgrade the shipped archives the way a device does: unpack, install.sh, doctor, verify; this release passes the whole gate on a fresh install and again after the upgrade, which must keep .env and data/ (no chain, no phone)
   chronos publish [F]   publish a release (newest chronos-console*.tgz in Downloads) to your approved devices; refuses an archive chronos rehearse has not signed off on
@@ -157,7 +157,7 @@ try {
         const RO = require('../lib/roster.cjs'); const roster = new RO.Roster({ dataDir: live.DATA });
         const rosterFor = () => { try {
           const s = roster.summary();
-          return [`${s.cells} cells (${s.engine} engine + ${s.specialty} specialty) · ${s.agents} agents · cells: ${s.reportReady} report-ready, ${s.active} active, ${s.submitted} waiting, ${s.dormant} dormant · agents: ${s.agentReady} ready, ${s.agentActive} active, ${s.agentSubmitted} waiting, ${s.agentDormant} dormant · ${s.learned} shared fact(s)`,
+          return [`${s.cells} cells (${s.engine} engine + ${s.specialty} specialty) · ${s.agents} agents · cells: ${s.reportReady} report-ready, ${s.active} active, ${s.submitted} waiting, ${s.dormant} dormant · agents: ${s.agentsAvailable} available, ${s.agentActive} active, ${s.agentSubmitted} waiting, ${s.agentDormant} dormant · ${s.learned} shared fact(s)`,
             ...roster.list().map((c) => `${c.id} ${c.name}: ${c.state}${c.objective ? ` — ${c.objective}` : ''}${c.built === 'planned' ? ' (planned: nothing built yet)' : ''}`),
             ...roster.roster().map((a) => `${a.id} ${a.title}: ${a.state}${a.objective ? ` — ${a.objective}` : ''}`)];
         } catch (_) { return null; } };
@@ -424,7 +424,7 @@ try {
       const live = require('../lib/live.cjs'); const f = live.findEnvFile(); const env = f ? require('../lib/config.cjs').parseEnvFile(f) : {};
       const get = (k) => (process.env[k] !== undefined ? process.env[k] : env[k]); const LLM = require('../lib/llm.cjs');
       const m = await require('../lib/agentmodel.cjs').resolve(get, live.DATA).catch(() => null);
-      const brain = new LLM.Brain({ get, orModel: m && m.model }); if (!brain.ready) { console.log('No AI key set: chronos set OPENROUTER_API_KEY (or _2…_5, or ANTHROPIC_API_KEY)'); process.exit(2); }
+      const brain = new LLM.Brain({ get, orModel: m && m.model }); if (!brain.brainReady) { console.log('No AI key set: chronos set OPENROUTER_API_KEY (or _2…_5, or ANTHROPIC_API_KEY)'); process.exit(2); }
       const BS = require('../lib/blockscout.cjs'); const base = BS.baseUrl(get);
       const fs = require('fs');
       const logs = require('../lib/logs.cjs').tail(live.DATA, { lines: 100 });
@@ -855,5 +855,5 @@ async function doctor() {
   console.log(`    PM2: ${s.source}`);
   for (const a of s.apps) console.log(`    · ${a.name.padEnd(26)} ${a.status}`);
   for (const a of sys.ecosystemApps(live.workspaceDir(envFile))) console.log(`    ${ok(a.exists)} ${a.name.padEnd(26)} ${a.exists ? 'script present' : 'script missing: ' + a.script}`);
-  console.log(`\n  ${cfg.problems.length ? '✗ ' + cfg.problems.length + ' setting(s) to fix before the console can scan' : '✓ ready: run  chronos'}\n`);
+  console.log(`\n  ${cfg.problems.length ? '✗ ' + cfg.problems.length + ' setting(s) to fix before the console can scan' : '✓ all settings valid: run  chronos'}\n`);
 }

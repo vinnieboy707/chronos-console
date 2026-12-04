@@ -98,6 +98,8 @@ module.exports = { files: [
   'test/strict.test.cjs',
   'test/pack-exclusions.test.cjs',
   'test/vocabulary.test.cjs',
+  'test/shipready.test.cjs',
+  'test/contractv3.test.cjs',
   'test/triggers.test.cjs',
   'test/openwork.test.cjs',
   'test/venues.test.cjs',

@@ -22,14 +22,14 @@ test('roster: every cell and agent, with a purpose, capabilities and a standard 
   for (const c of r.list()) {
     assert.ok(c.purpose && c.purpose.length > 20, `${c.id} says what it is for`);
     assert.ok(Array.isArray(c.can) && c.can.length, `${c.id} names what it can do`);
-    assert.ok(['ready', 'report'].includes(c.idle), `${c.id} has a standard idle state`);
-    assert.match(c.idleLabel, /ready for a task|report ready to submit/);
+    assert.ok(['available', 'report'].includes(c.idle), `${c.id} has a standard idle state`);
+    assert.match(c.idleLabel, /available for a task|reportReady to submit/);
   }
   // the two the owner named: error resolution and the property-deed scan, the latter honest about being unbuilt
   const errors = r.cell('HEX-16-ERRORS'); assert.match(errors.purpose, /error/);
   const deeds = r.cell('HEX-20-DEEDS'); assert.strictEqual(deeds.built, 'planned'); assert.match(deeds.needs, /HERITAGEDEED_API_KEY/);
   // every agent names what it serves, and all of them start idle
-  for (const a of r.roster()) { assert.ok(a.purpose); assert.match(a.idleLabel, /ready for a task|report ready to submit/); }
+  for (const a of r.roster()) { assert.ok(a.purpose); assert.match(a.idleLabel, /available for a task|reportReady to submit/); }
 });
 
 test('only Genie delegates, wakes, accepts or rejects', () => {
@@ -74,7 +74,7 @@ test('a rejected report goes back to work, and three rejections escalate to the 
     r.submit(id, rep, { selfCheck: r.selfCheck(id, rep) });
     const rej = r.reject(id, 'the evidence does not show the gate output', { by: 'genie' });
     assert.strictEqual(rej.attempts, i + 1);
-    assert.strictEqual(rej.state, i < 2 ? 'active' : 'ready');
+    assert.strictEqual(rej.state, i < 2 ? 'active' : 'available');
   }
   assert.strictEqual(r.cell(id).escalated, true, 'the owner sees it after three');
 });
@@ -124,8 +124,8 @@ test('assign names a target the same way kindOf does: a cell or an agent, never 
 test('every agent has its own idle → active → submitted → dormant life', () => {
   const r = mk(); const id = 'team:sre';
   assert.strictEqual(r.kindOf(id), 'agent');
-  assert.strictEqual(r.entry(id).state, 'ready');
-  assert.match(r.entry(id).idleLabel, /ready for a task/);
+  assert.strictEqual(r.entry(id).state, 'available');
+  assert.match(r.entry(id).idleLabel, /available for a task/);
   assert.throws(() => r.assign(id, 'settle the stale scans', { by: 'team:data' }), /Genie alone/);
   assert.strictEqual(r.assign(id, 'settle the stale scans', { by: 'genie' }).state, 'active');
   assert.match(r.entry(id).idleLabel, /active — settle the stale scans/);
@@ -136,14 +136,14 @@ test('every agent has its own idle → active → submitted → dormant life', (
   assert.match(r.entry(id).idleLabel, /dormant — report accepted/);
   assert.strictEqual(r.summary().agentDormant, 1);
   // waking one agent returns it to its own idle and moves no cell
-  assert.strictEqual(r.wake(id, { by: 'genie' }).state, 'ready');
+  assert.strictEqual(r.wake(id, { by: 'genie' }).state, 'available');
   assert.strictEqual(r.summary().agentActive, 0);
-  assert.strictEqual(r.cell('HEX-01-ENGINE').state, 'report-ready');
+  assert.strictEqual(r.cell('HEX-01-ENGINE').state, 'reportReady');
   // locking parks all 28 agents at their idle too, not just the cells
   const locked = r.lockAll();
   assert.strictEqual(locked.agentsLocked, 28);
   assert.strictEqual(locked.locked, 20);
-  assert.strictEqual(r.roster().every((a) => a.state === 'ready'), true);
+  assert.strictEqual(r.roster().every((a) => a.state === 'available'), true);
   // an agent that Genie has working is kept, like a cell
   r.assign('specialist:auditor', 'audit the seal', { by: 'genie' });
   assert.strictEqual(r.lockAll().agentsKept, 1);

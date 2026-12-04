@@ -152,14 +152,14 @@ test('live executor signing through the key agent: not ready until operator + ga
   const { policy } = readExecPolicy((k) => ({ MAX_DAILY_GAS_USD: '50' })[k]);
   const mk = () => new Executor({ provider: w.bp, signer: new KA.AgentSigner(dir, w.bp), contract: w.A, policy, cfg: { MIN_NET_PROFIT_USD: 0.35, GAS_CEILING_GWEI: 100, DEADLINE_SECONDS: 120 }, dataDir: dir });
   let ex = mk();
-  const locked = await ex.readiness(); assert.strictEqual(locked.ready, false); assert.match(locked.why, /key agent is not running/, 'locked: never ready');
+  const locked = await ex.readiness(); assert.strictEqual(locked.executorReady, false); assert.match(locked.why, /key agent is not running/, 'locked: never ready');
   const ok = await KA.start({ dataDir: dir, contract: w.A, passphrase: PASS });
   try {
     assert.ok(ok.ok, JSON.stringify(ok));
     assert.match((await ex.readiness()).why, /not an operator/);
     await (await w.arb.setOperator(ADDR, true)).wait();
     await (await w.owner.sendTransaction({ to: ADDR, value: 10n ** 18n })).wait();
-    assert.strictEqual((await ex.readiness()).ready, true);
+    assert.strictEqual((await ex.readiness()).executorReady, true);
     const r = await ex.execute({ cand: { runParams: w.runParams, routeKey: 'USDC>WETH|a|b' }, aave: w.aave, px: w.px });
     assert.strictEqual(r.sent, true, JSON.stringify(r)); assert.strictEqual(r.status, 'success');
     assert.strictEqual((await w.bp.getTransaction(r.txHash)).from, ADDR, 'signed by your executor key, through the agent');
@@ -168,7 +168,7 @@ test('live executor signing through the key agent: not ready until operator + ga
   } finally { await KA.call(dir, { op: 'stop' }).catch(() => null); }
   await new Promise((res) => setTimeout(res, 200));
   ex = mk();
-  const held = await ex.readiness(); assert.strictEqual(held.ready, false); assert.match(held.why, /chronos executor unlock/);
+  const held = await ex.readiness(); assert.strictEqual(held.executorReady, false); assert.match(held.why, /chronos executor unlock/);
   const n0 = await w.bp.getTransactionCount(ADDR);
   const r2 = await ex.execute({ cand: { runParams: { ...w.runParams }, routeKey: 'other' }, aave: w.aave, px: w.px });
   assert.strictEqual(r2.sent, false); assert.match(r2.reason, /locked/); assert.strictEqual(await w.bp.getTransactionCount(ADDR), n0, 'nothing sent while locked');

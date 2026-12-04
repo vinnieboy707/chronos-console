@@ -82,6 +82,49 @@
         padding:4px 9px;border-radius:2px;background:var(--panel)}
   .chip.q{color:var(--dim);border-style:dashed}
 
+  /* walkthrough and live panel */
+  .note{color:var(--muted);font-size:14.5px;max-width:78ch}
+  .wbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:22px 0 26px}
+  .track{flex:1 1 220px;min-width:160px;height:4px;background:var(--line-soft);border-radius:2px;overflow:hidden}
+  .track span{display:block;height:100%;width:0;background:var(--ok);transition:width .25s ease}
+  #wcount{font-family:var(--mono);font-size:12px;color:var(--dim);margin:0}
+  .wbtns{display:flex;gap:6px}
+  .ghost{font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+         background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:7px 11px;cursor:pointer}
+  .ghost:hover{border-color:var(--accent);color:var(--ink)}
+  .ghost:focus-visible,.copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  ol.walk{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-soft)}
+  .wstep{border-bottom:1px solid var(--line-soft)}
+  .wstep summary{display:flex;align-items:baseline;gap:14px;cursor:pointer;padding:16px 2px;list-style:none}
+  .wstep summary::-webkit-details-marker{display:none}
+  .wstep summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .wstep .n{font-family:var(--mono);font-size:12px;color:var(--accent)}
+  .wstep .t{flex:1 1 auto;font-size:15.5px;color:var(--ink)}
+  .wstep .who{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);
+              border:1px solid var(--line);border-radius:2px;padding:3px 7px;white-space:nowrap}
+  .badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;border-radius:2px;
+         border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+  .badge[data-state="local"]{color:var(--accent);border-color:#3a3320}
+  .badge[data-state="verified"]{color:var(--ok);border-color:#24322a}
+  .wstep .body{padding:0 2px 18px 40px}
+  .wstep .body p{font-size:14.5px;color:var(--muted);max-width:76ch}
+  .cmd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);
+       border-radius:3px;padding:10px 12px;margin:0 0 12px;white-space:pre-wrap;word-break:break-word}
+  .cmd code{font-family:var(--mono);font-size:12.5px;color:var(--ink);background:none;padding:0;flex:1 1 320px}
+  .copy{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+        background:transparent;border:1px solid var(--line);border-radius:2px;padding:5px 9px;cursor:pointer}
+  .copy:hover{border-color:var(--accent);color:var(--ink)}
+  .localnote{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
+  .localnote input{accent-color:var(--accent)}
+  .hint{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .livebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);display:inline-block}
+  .dot[data-state="ok"]{background:var(--ok)} .dot[data-state="warn"]{background:var(--accent)} .dot[data-state="error"]{background:var(--warn)}
+  table.live td[data-state="unknown"]{color:var(--dim);font-style:italic}
+  table.live td[data-state="known"]{color:var(--ink);font-family:var(--mono);font-size:12.5px;word-break:break-all}
+  .err{color:var(--warn);font-size:13.5px}
+  @media (max-width:720px){ .wstep summary{flex-wrap:wrap;gap:8px} .wstep .body{padding-left:2px} }
+
   footer{padding-top:38px;padding-bottom:56px;color:var(--dim);font-size:13.5px}
   footer .row{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:14px}
   footer strong{color:var(--ink);font-weight:500}
@@ -104,7 +147,7 @@
   <div class="wrap brand">
     <span class="mark">◆</span>
     <span class="name">Chronos</span>
-    <span class="ver">v2.9.78 · Arbitrum One · chain 42161</span>
+    <span class="ver">v2.9.80 · Arbitrum One · chain 42161</span>
   </div>
 </header>
 
@@ -190,6 +233,136 @@
   </ol>
 </section>
 
+<section class="wrap" id="walkthrough">
+  <span class="label">Guided walkthrough</span>
+  <h2>Seven steps left, in order</h2>
+  <p class="note">Each step names who can do it and the exact command. Only a live chain check marks a step
+  <b>verified on chain</b>; the checkbox is your own local note and never displays as done. Progress stays in this
+  browser and is not sent anywhere.</p>
+  <div class="wbar">
+    <div class="track" aria-hidden="true"><span id="wfill"></span></div>
+    <p id="wcount" aria-live="polite">0 of 7 verified on chain · 0 recorded locally</p>
+    <div class="wbtns">
+      <button type="button" class="ghost" id="wprev">Previous</button>
+      <button type="button" class="ghost" id="wnext">Next</button>
+    </div>
+  </div>
+  <ol class="walk" id="walk">
+    <li>
+      <details class="wstep" data-step="grants" open>
+        <summary><span class="n">01</span><span class="t">Revoke anonymous reads on the portal tables</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
+        <div class="body">
+          <p>A signed-out visitor can read <span class="mono">chain_policies</span> and <span class="mono">mainnet_progress</span>.
+          <span class="mono">chronos verify-real</span> prints the exact SQL block that revokes it; run that block in the SQL editor,
+          then run the check again. This page cannot read your database, so it cannot verify this step.</p>
+          <pre class="cmd"><code>chronos verify-real</code><button type="button" class="copy" data-copy="chronos verify-real">copy</button></pre>
+          <label class="localnote"><input type="checkbox" data-local="grants"> I ran this on my device <span class="hint">local note only</span></label>
+        </div>
+      </details>
+    </li>
+    <li>
+      <details class="wstep" data-step="cloud">
+        <summary><span class="n">02</span><span class="t">Create the HSM key and start the engine</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
+        <div class="body">
+          <p>In Cloud Shell, <span class="mono">mainnet-cloud.sh</span> creates the non-exportable KMS key, starts the engine and
+          prints the executor address and the KMS key version — the two public values steps 06 and 07 need.</p>
+          <pre class="cmd"><code>bash cloud/mainnet-cloud.sh</code><button type="button" class="copy" data-copy="bash cloud/mainnet-cloud.sh">copy</button></pre>
+          <label class="localnote"><input type="checkbox" data-local="cloud"> I ran this on my device <span class="hint">local note only</span></label>
+        </div>
+      </details>
+    </li>
+    <li>
+      <details class="wstep" data-step="keys">
+        <summary><span class="n">03</span><span class="t">Enter the missing credentials</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
+        <div class="body">
+          <p><span class="mono">chronos keys</span> prompts with hidden input and a live check per credential. It needs a real
+          terminal, so it cannot run from this page.</p>
+          <pre class="cmd"><code>chronos keys</code><button type="button" class="copy" data-copy="chronos keys">copy</button></pre>
+          <label class="localnote"><input type="checkbox" data-local="keys"> I ran this on my device <span class="hint">local note only</span></label>
+        </div>
+      </details>
+    </li>
+    <li>
+      <details class="wstep" data-step="service">
+        <summary><span class="n">04</span><span class="t">Install the engine as a service</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
+        <div class="body">
+          <p>systemd supervises the engine so a reboot restores it without a terminal. The command prints the unit it wrote
+          and whether it is online.</p>
+          <pre class="cmd"><code>chronos service install</code><button type="button" class="copy" data-copy="chronos service install">copy</button></pre>
+          <label class="localnote"><input type="checkbox" data-local="service"> I ran this on my device <span class="hint">local note only</span></label>
+        </div>
+      </details>
+    </li>
+    <li>
+      <details class="wstep" data-step="pack">
+        <summary><span class="n">05</span><span class="t">Build and verify the device archive</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
+        <div class="body">
+          <p><span class="mono">chronos cloud-pack</span> builds the archive a device installs and checks it against its seal.
+          An archive that does not match its seal is refused, not installed.</p>
+          <pre class="cmd"><code>chronos cloud-pack</code><button type="button" class="copy" data-copy="chronos cloud-pack">copy</button></pre>
+          <label class="localnote"><input type="checkbox" data-local="pack"> I ran this on my device <span class="hint">local note only</span></label>
+        </div>
+      </details>
+    </li>
+    <li>
+      <details class="wstep" data-step="executor">
+        <summary><span class="n">06</span><span class="t">Register the executor address</span><span class="who">agent, once known</span><span class="badge" data-badge data-state="idle">not started</span></summary>
+        <div class="body">
+          <p>Register the public executor address from step 02. The on-chain half is readable here: the live panel below shows
+          <span class="mono">operators(0xf98C…6362)</span> and that operator's ETH. The badge turns <b>verified on chain</b> when
+          the address is an operator holding at least 0.002 ETH; the console half is still verified only by
+          <span class="mono">chronos mainnet</span>.</p>
+          <pre class="cmd"><code>chronos set CHRONOS_EXECUTOR_ADDRESS 0x…</code><button type="button" class="copy" data-copy="chronos set CHRONOS_EXECUTOR_ADDRESS 0x…">copy</button></pre>
+          <label class="localnote"><input type="checkbox" data-local="executor"> I ran this on my device <span class="hint">local note only</span></label>
+        </div>
+      </details>
+    </li>
+    <li>
+      <details class="wstep" data-step="kms">
+        <summary><span class="n">07</span><span class="t">Register the KMS key version</span><span class="who">agent, once known</span><span class="badge" data-badge data-state="idle">not started</span></summary>
+        <div class="body">
+          <p>The engine signs with the HSM key's resource name and never holds a raw key. This is the last step; after it
+          <span class="mono">chronos mainnet</span> should list nothing left.</p>
+          <pre class="cmd"><code>chronos set CHRONOS_EXECUTOR_KMS_KEY projects/…/cryptoKeyVersions/N</code><button type="button" class="copy" data-copy="chronos set CHRONOS_EXECUTOR_KMS_KEY projects/…/cryptoKeyVersions/N">copy</button></pre>
+          <label class="localnote"><input type="checkbox" data-local="kms"> I ran this on my device <span class="hint">local note only</span></label>
+        </div>
+      </details>
+    </li>
+  </ol>
+  <p class="hint" id="copystat" aria-live="polite" style="margin-top:14px"></p>
+</section>
+
+<section class="wrap" id="live">
+  <span class="label">Live mainnet</span>
+  <h2>Read from Arbitrum One, right now</h2>
+  <p class="note">Read-only. This page cannot sign, send, deploy or connect a wallet, and there is no key anywhere in it.
+  Every value carries the block it was read at; a failed read shows <b>unknown</b>, never zero and never the last value.</p>
+  <div class="livebar">
+    <span class="dot" id="dot" data-state="unknown" aria-hidden="true"></span>
+    <span id="readat">not read yet</span>
+    <button type="button" class="ghost" id="refresh">Refresh</button>
+  </div>
+  <table class="live">
+    <thead><tr><th scope="col">Field</th><th scope="col">Value</th><th scope="col">How it is read</th></tr></thead>
+    <tbody>
+      <tr><td>chain id</td><td data-field="chainId" data-state="unknown">unknown</td><td><span class="mono">eth_chainId</span></td></tr>
+      <tr><td>block</td><td data-field="blockNumber" data-state="unknown">unknown</td><td><span class="mono">eth_blockNumber</span></td></tr>
+      <tr><td>contract</td><td data-state="known"><span class="mono">0x31837899Aa8e17a5EF802A17e86149216545D076</span></td><td>fixed address in the worker</td></tr>
+      <tr><td>owner()</td><td data-field="owner" data-state="unknown">unknown</td><td><span class="mono">eth_call 0x8da5cb5b</span></td></tr>
+      <tr><td>paused()</td><td data-field="paused" data-state="unknown">unknown</td><td><span class="mono">eth_call 0x5c975abb</span></td></tr>
+      <tr><td>MAX_LEGS()</td><td data-field="maxLegs" data-state="unknown">unknown</td><td><span class="mono">eth_call 0xe22b1552</span></td></tr>
+      <tr><td>operators(0xf98C…6362)</td><td data-field="isOperator" data-state="unknown">unknown</td><td><span class="mono">eth_call 0x13e7c9d8</span></td></tr>
+      <tr><td>contract ETH</td><td data-field="contractEth" data-state="unknown">unknown</td><td><span class="mono">eth_getBalance</span></td></tr>
+      <tr><td>operator ETH</td><td data-field="operatorEth" data-state="unknown">unknown</td><td><span class="mono">eth_getBalance</span></td></tr>
+    </tbody>
+  </table>
+  <p class="note" style="margin-top:20px">Allowlist gaps recorded 2026-12-03 by <span class="mono">chronos watch-allow</span> —
+  <span class="mono">factory:camelot_v2</span>, <span class="mono">factory:dromos_v3</span>, <span class="mono">lookup:dromos_v3</span> —
+  are a recorded fact, not re-read by this page.</p>
+  <p class="err" id="liveerr" role="status" hidden></p>
+  <noscript><p class="err">JavaScript is off, so the live values stay unknown. The walkthrough above still lists every step and command.</p></noscript>
+</section>
+
 <section class="wrap">
   <span class="label">State of the work</span>
   <h2>Numbers, including the unflattering one</h2>
@@ -239,10 +412,11 @@
   </div>
   <div class="row">
     <div>Source is private; review access is available to auditors and grant reviewers on request.</div>
-    <div class="mono">Chronos v2.9.78</div>
+    <div class="mono">Chronos v2.9.80</div>
   </div>
 </footer>
 
 </main>
+<script src="/app.js" defer></script>
 </body>
 </html>

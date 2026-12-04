@@ -31,7 +31,7 @@ At most 3 tool turns, then answer.`;
  *      fetchImpl }
  */
 function createAnalyst(d) {
-  if (!d.brain || !d.brain.ready) return null;
+  if (!d.brain || !d.brain.brainReady) return null;
   const fetchImpl = d.fetchImpl || globalThis.fetch;
   const wrap = (label, text) => `<data source="${label}">\n${String(text).slice(0, 6000)}\n</data>`;
   const tools = {

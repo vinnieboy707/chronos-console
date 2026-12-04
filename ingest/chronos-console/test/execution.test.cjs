@@ -173,7 +173,7 @@ test('live executor: KMS-signed, re-simulated, tip from surplus, recorded, verif
     await (await w.arb.setOperator(from, true)).wait();
     assert.match((await ex.readiness()).why, /ETH; needs/, 'no gas money, not ready');
     await (await w.owner.sendTransaction({ to: from, value: 10n ** 18n })).wait();
-    assert.strictEqual((await ex.readiness()).ready, true);
+    assert.strictEqual((await ex.readiness()).executorReady, true);
     // a floor the trade cannot clear: nothing is signed or sent
     const before = kms.seen.signs;
     let r = await mk({ MIN_NET_PROFIT_USD: 50 }).execute({ cand: { runParams: w.runParams, routeKey: 'USDC>WETH|a|b' }, aave: w.aave, px: w.px });
@@ -213,11 +213,11 @@ test('live executor: KMS-signed, re-simulated, tip from surplus, recorded, verif
 
 test('mode switch: live only when every condition is met; back to shadow on any limit, with a hold', () => {
   const { policy } = readExecPolicy(() => undefined);
-  const exec = { ready: true };
+  const exec = { executorReady: true };
   const good = { runs: 10, sims: 8, wins: 6, winRate: 0.75, perDayUsd: 12, observedMin: 60 };
   const base = { policy, goMinUsdPerDay: 5, maxDailyDrawdownUsd: 25, exec, shadow: good, live: null };
   assert.strictEqual(MODE.evaluate(base).mode, 'LIVE');
-  for (const [k, v] of [['exec', { ready: false, why: 'no key' }], ['shadow', { ...good, wins: 4 }], ['shadow', { ...good, winRate: 0.5 }], ['shadow', { ...good, perDayUsd: 4 }], ['shadow', { ...good, perDayUsd: null }]]) {
+  for (const [k, v] of [['exec', { executorReady: false, why: 'no key' }], ['shadow', { ...good, wins: 4 }], ['shadow', { ...good, winRate: 0.5 }], ['shadow', { ...good, perDayUsd: 4 }], ['shadow', { ...good, perDayUsd: null }]]) {
     const m = MODE.evaluate({ ...base, [k]: v });
     assert.strictEqual(m.mode, 'SHADOW', `${k} ${JSON.stringify(v)} keeps it in shadow`);
     assert.ok(m.next.some((c) => !c.met), 'the screen can show what is missing');

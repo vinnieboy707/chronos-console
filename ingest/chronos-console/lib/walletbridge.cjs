@@ -51,13 +51,13 @@ $('send').onclick=async()=>{const r=cur; $('send').disabled=true; $('ss').textCo
 </script></body></html>`;
 
 /**
- * Start the bridge. → { url, ready (Promise → { account }), request(step) → Promise<hash>, close(), status() }
+ * Start the bridge. → { url, bridgeReady (Promise → { account }), request(step) → Promise<hash>, close(), status() }
  * step = { title, why, tx: { to?, data?, value?, gasLimit? } }. Rejected in MetaMask → Error('rejected in MetaMask').
  */
 function startBridge({ host = '127.0.0.1', port = 0, log = () => {}, timeoutMs = 15 * 60000 } = {}) {
   const token = crypto.randomBytes(18).toString('hex'); const nonce = crypto.randomBytes(12).toString('base64');
-  let account = null, chainId = null, origin = null, readyRes, readyRej, current = null, finished = null, closed = false;
-  const ready = new Promise((res, rej) => { readyRes = res; readyRej = rej; });
+  let account = null, chainId = null, origin = null, connectRes, connectRej, current = null, finished = null, closed = false;
+  const bridgeReady = new Promise((res, rej) => { connectRes = res; connectRej = rej; });
   const pending = new Map(); let seq = 0;
   const body = (req) => new Promise((res) => { let s = ''; req.on('data', (d) => { s += d; if (s.length > 16384) req.destroy(); }); req.on('end', () => { try { res(JSON.parse(s || '{}')); } catch (_) { res(null); } }); });
   const send = (res, code, type, data) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }); res.end(data); };
@@ -72,7 +72,7 @@ function startBridge({ host = '127.0.0.1', port = 0, log = () => {}, timeoutMs =
       if (p === 'hello') {
         if (account) return send(res, 409, 'text/plain', 'already connected');
         if (!ethers.isAddress(b.account) || Number(b.chainId) !== ARBITRUM.chainId) return send(res, 400, 'text/plain', 'not Arbitrum One');
-        account = ethers.getAddress(b.account); chainId = Number(b.chainId); log(`  ✓ MetaMask connected: ${account} on Arbitrum One`); readyRes({ account });
+        account = ethers.getAddress(b.account); chainId = Number(b.chainId); log(`  ✓ MetaMask connected: ${account} on Arbitrum One`); connectRes({ account });
         return send(res, 200, 'application/json', '{}');
       }
       if (p === 'result') {
@@ -98,11 +98,11 @@ function startBridge({ host = '127.0.0.1', port = 0, log = () => {}, timeoutMs =
   });
   const listening = new Promise((res) => server.listen(port, host, () => { const a = server.address(); origin = `http://${host}:${a.port}`; res(); }));
   server.unref();
-  const timer = setTimeout(() => { if (!account) readyRej(new Error('MetaMask did not connect within 15 minutes: nothing was sent')); }, timeoutMs); timer.unref();
+  const timer = setTimeout(() => { if (!account) connectRej(new Error('MetaMask did not connect within 15 minutes: nothing was sent')); }, timeoutMs); timer.unref();
   return {
     listening,
     get url() { return `${origin}/${token}/`; },
-    ready,
+    bridgeReady,
     /** hand one transaction to the page; resolves with its hash once you approve it in MetaMask */
     request(step) {
       if (closed || finished) return Promise.reject(new Error(finished || 'the MetaMask page is closed: nothing was sent'));

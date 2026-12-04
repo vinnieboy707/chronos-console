@@ -39,7 +39,7 @@ const MILESTONES = Object.freeze([
   {
     id: 'executor', version: '4.0', title: 'Executor ready: operator of your contract, with gas, its key able to sign (Cloud HSM or your phone key)', owner: 'you',
     verify: (x) => {
-      const e = x.execInfo; const ok = !!(e && e.ready);
+      const e = x.execInfo; const ok = !!(e && e.executorReady);
       const todo = !ADDR.test(x.env('CHRONOS_EXECUTOR_ADDRESS') || '')
         ? 'Fix the Google Cloud payment method (console.cloud.google.com/billing), run the Cloud Shell command from chronos mainnet, approve "chronos-engine" in your portal → Devices; your phone picks up the executor'
         : e && /key agent is not running/.test(e.why || '') ? 'your phone key is locked: chronos executor unlock'

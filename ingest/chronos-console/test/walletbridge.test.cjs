@@ -56,7 +56,7 @@ test('MetaMask signing: the real page deploys contract v2.3 and sends a setup st
     const bridge = B.startBridge({ log: () => {} }); await bounded(bridge.listening, 5000, 'the bridge to start listening');
     await page.goto(bridge.url);
     await page.click('#go');
-    const { account: got } = await bounded(bridge.ready, 5000, 'the wallet to connect');
+    const { account: got } = await bounded(bridge.bridgeReady, 5000, 'the wallet to connect');
     assert.strictEqual(got, account, 'the account MetaMask connected');
     const signer = new B.MetaMaskSigner(bridge, provider, got);
     // the deploy, exactly as chronos deploy does it (same constructor arguments, a label shown on the page)
@@ -83,7 +83,7 @@ test('MetaMask signing: a rejection in MetaMask sends nothing and stops the run'
   const b = await PW.ready(); if (b.why) return t.skip(b.why);
   await withPage(b, async ({ page, provider, account, sent, setReject }) => {
     const bridge = B.startBridge({ log: () => {} }); await bounded(bridge.listening, 5000, 'the bridge to start listening');
-    await page.goto(bridge.url); await page.click('#go'); await bounded(bridge.ready, 5000, 'the wallet to connect');
+    await page.goto(bridge.url); await page.click('#go'); await bounded(bridge.bridgeReady, 5000, 'the wallet to connect');
     setReject(true);
     const signer = new B.MetaMaskSigner(bridge, provider, account);
     const p = signer.sendTransaction({ to: account, value: 1n }).then(() => null, (e) => e); // caught at once: the rejection is the expected answer
@@ -108,7 +108,7 @@ test('the bridge refuses every request without its secret link, and every post t
   assert.strictEqual(wrongChain.status, 400, 'a wallet on another chain is refused');
   // the protocol, as the page speaks it: connect, receive a step, answer with a hash
   assert.strictEqual((await hello(root)).status, 200);
-  assert.strictEqual((await bounded(bridge.ready, 5000, 'the wallet to connect')).account, ethers.getAddress('0x' + '11'.repeat(20)));
+  assert.strictEqual((await bounded(bridge.bridgeReady, 5000, 'the wallet to connect')).account, ethers.getAddress('0x' + '11'.repeat(20)));
   const p = bridge.request({ title: 'Test step', why: 'why', tx: { to: '0x' + '22'.repeat(20), data: '0x1234', value: 0n, gasLimit: 50000n } });
   const next = await (await fetch(bridge.url + 'next')).json();
   assert.strictEqual(next.title, 'Test step'); assert.strictEqual(next.tx.gas, '0xc350'); assert.strictEqual(next.tx.data, '0x1234');
