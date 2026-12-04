@@ -215,6 +215,17 @@
       "proof": "chronos deploy --v3 --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan with no key in the environment, exit 0: 'Owner account (--owner) 0xB2B3…' printed, 0x31837899Aa8e17a5EF802A17e86149216545D076 noted as owned by 0xbdf5cC5F73e81E5BE2d495f04BAc1A864372407a and left alone, new ChronosFlashArbV3 priced at 0.000217 ETH plus 37 setup calls for 0.000094 ETH = 0.000311 ETH at 0.040152 gwei against a 0.003098 ETH balance. test/deploy.test.cjs 10/10: a key that is not the pinned owner is refused before pricing, --plan needs no key, and the pinned owner deploys a new v3 (owner() read back) while the other account keeps its own contract. Release gate 15/15 (planted bugs 316 anchors, both new/repointed mutants killed; suite 635 passed), push gate 118.5 s; commit e76b17ac pushed to upstream main."
     },
     {
+      "id": "mainnet-onboarding-the-webhook-verifier-and-the-",
+      "title": "Mainnet onboarding: the webhook verifier and the key checklist were unverified",
+      "state": "done",
+      "opened": "2026-12-04T20:46:05.644Z",
+      "next": "verify alert and notify webhooks against the real service; refuse a malformed signature instead of throwing; record the verified state in the key checklist",
+      "progress": [],
+      "estimateMin": 15,
+      "closed": "2026-12-04T20:48:30.582Z",
+      "proof": "chronos verify ✓ 205 code files + 7 libraries match the seal; node tooling/triggers.mjs run deploy ✓ gate-fresh (release gate) + contract (artifact sha256 == compiled); chronos verify-real 19 pass · 1 fail · 7 not run — alert webhook HTTP 200, notify webhook HTTP 200, release service approved, portal 21 tables + grants 28 relations + Realtime ✓; the one fail is Base liquidations (Etherscan Free does not serve Base); KMS, executor, OpenRouter, Termux and Drive are not run because this device holds no key for them; 4/4 new webhook verifier tests pass (accept, tamper, stale, malformed, missing secret); seal trigger full suite ✓; gate-fresh on push ✓; f13662f7 pushed to upstream main and freebuff/eecd6abad102a9b3bac8e85d"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -333,15 +344,6 @@
       "next": "deploy ChronosFlashArb on Base (8453) and OP Mainnet (10), then replace the 20 hardcoded 42161 sites with the chain registry so scan, deploy and the money paths take a chain; verification today is read-only and both chains are view-only until this lands",
       "progress": [],
       "estimateMin": 240
-    },
-    {
-      "id": "mainnet-onboarding-the-webhook-verifier-and-the-",
-      "title": "Mainnet onboarding: the webhook verifier and the key checklist were unverified",
-      "state": "open",
-      "opened": "2026-12-04T20:46:05.644Z",
-      "next": "verify alert and notify webhooks against the real service; refuse a malformed signature instead of throwing; record the verified state in the key checklist",
-      "progress": [],
-      "estimateMin": 15
     }
   ]
 }
