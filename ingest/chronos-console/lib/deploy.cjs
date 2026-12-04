@@ -21,6 +21,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { ethers } = require('ethers');
+const CY = require('./cycles.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const ARTIFACT = path.join(ROOT, 'contract', 'ChronosFlashArb.json');
@@ -215,7 +216,9 @@ async function deployContract(wallet, art, aavePool, gasLimit, record, vault = n
 
 /**
  * contract v2 factory settings from the venues that passed their on-chain check: V3 factories fee 0; V2 factories their
- * swap fee measured from a real quote (cycles.v2FeeFromQuote never overstates, so +1 never understates). A V2 venue
+ * swap fee measured from a real quote, stored as cycles.contractFee (the measurement floors, so the stored fee is one
+ * bps high: the contract then asks slightly less than the pair owes rather than more, which would revert). The engine
+ * simulates pair-direct legs at that same stored fee, so its output and the contract's are one number. A V2 venue
  * whose fee could not be measured is left out (its pairs still trade through its router).
  */
 function v2Factories(venues, okIds, v2Fees) {
@@ -224,7 +227,7 @@ function v2Factories(venues, okIds, v2Fees) {
     if (v.kind === 'v3') out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: 0 });
     // CL venues (dromos/ramses) trade pool-direct: fee 0 like V3, plus a v3Lookup mode 1 step (see v2Lookups)
     else if (v.kind === 'dromos' || v.kind === 'ramses') out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: 0 });
-    else if (Number.isFinite(v2Fees[v.id])) out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: Math.min(9999, v2Fees[v.id] + 1) });
+    else if (Number.isFinite(v2Fees[v.id])) out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: CY.contractFee(v2Fees[v.id]) });
     else skipped.push(v.id);
   }
   return { factories: out, skipped };

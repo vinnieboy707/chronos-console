@@ -48,6 +48,24 @@ async function runScan(cfg, deps) {
   // adapter flag and Curve has no path (it has no router).
   const routeReadyNow = (m) => (deps.contract ? legMode(deps.contract, m) !== 'none' : !!m.executable && m.kind !== 'curve');
   const whyPending = (m) => (routeReadyNow(m) ? null : blocked(deps.contract, m, deps.v2Fees));
+  // A pair-direct V2 leg is paid what the deployed contract's own formula asks for at v2FeeBps[factory] — the measured
+  // fee plus one (cycles.contractFee) — not what the pair would pay at its real fee: the contract pays the pair the
+  // whole amountIn and asks for that output, so the pair keeps the difference. Quoting the pair's own best output here
+  // made every simulated V2 leg 1 bps optimistic, and the minOut and minProfit built from it 1 bps optimistic too.
+  // This is the contract's arithmetic on the reserves this scan read, so the simulation equals the receipt.
+  const quoteLeg = (m, tin, tout, amt) => {
+    if (deps.contract && deps.contract.kind === 2 && legMode(deps.contract, m) === 'pair') {
+      const measured = deps.v2Fees ? deps.v2Fees[m.venueId] : undefined;
+      const st = deps.states ? deps.states.get(m.id) : null;
+      if (Number.isFinite(measured) && st && st.r0 > 0n && st.r1 > 0n) {
+        const t0 = m.pair[0] < m.pair[1] ? m.pair[0] : m.pair[1]; // the pair orders tokens by address, like the pool
+        const [rIn, rOut] = tin === t0 ? [st.r0, st.r1] : [st.r1, st.r0];
+        const out = CY.v2Out({ amountIn: amt, reserveIn: rIn, reserveOut: rOut, feeBps: CY.contractFee(measured) });
+        return Promise.resolve(out > 0n ? out : null);
+      }
+    }
+    return deps.quote(m, tin, tout, amt);
+  };
 
   // 1. every cycle the pools' marginal prices allow (no quotes spent; see cycles.cjs for why this never hides a profit)
   // 0. pools with an impossible price (drained, abandoned) are left out of routing, spreads and indicators: they only
@@ -91,7 +109,7 @@ async function runScan(cfg, deps) {
 
   const mkEval = (r, premiumBps, lender = 'aave_v3') => {
     const gasAsset = E.usdToAsset(gasUsdFor(r.n, r.markets.map((m) => m.kind), lender), r.asset.price8, r.asset.decimals);
-    return (amount) => E.evaluateCycle({ amount, premiumBps, gasCostAsset: gasAsset, legs: r.edges.map((e) => (a) => deps.quote(e.m, e.tin, e.tout, a)) });
+    return (amount) => E.evaluateCycle({ amount, premiumBps, gasCostAsset: gasAsset, legs: r.edges.map((e) => (a) => quoteLeg(e.m, e.tin, e.tout, a)) });
   };
 
   // 3. real quotes at one size for every route (concurrent; the batcher packs them at the scan's block)
@@ -159,7 +177,7 @@ async function runScan(cfg, deps) {
       const probeCost = []; // per-leg pool fee in bps, measured: a tiny probe against the pool's own marginal price
       let pin = probe;
       for (let i = 0; i < r.n; i++) {
-        const pout = pin ? await deps.quote(r.edges[i].m, r.edges[i].tin, r.edges[i].tout, pin) : null;
+        const pout = pin ? await quoteLeg(r.edges[i].m, r.edges[i].tin, r.edges[i].tout, pin) : null;
         // depth check: a tiny probe should get about the pool's own price. Under half of it means the pool has a
         // price but almost nothing behind it (drained, abandoned): benched for DEPTH_BENCH_HOURS (default 6) so it
         // stops taking the scan's quotes. Unknown price (rate not finite) is never benched.

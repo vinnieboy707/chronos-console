@@ -51,6 +51,28 @@ test('V2 fee read from one real quote against reserves: never overstated', () =>
   assert.strictEqual(CY.v2FeeFromQuote({ amountIn: 0n, amountOut: 1n, reserveIn: 1n, reserveOut: 2n }), null);
 });
 
+test('a V2 pair leg simulated at the fee the contract stores is the output the pair will pay', () => {
+  for (const measured of [25, 30]) {
+    const stored = CY.contractFee(measured);
+    assert.strictEqual(stored, measured + 1, 'deploy.v2Factories stores the measured fee plus one');
+    const rIn = 20000n * 10n ** 6n, rOut = 10n * 10n ** 18n, x = 1000n * 10n ** 6n;
+    // what the contract asks for, and what the pair pays for the same input at its real fee
+    const asked = CY.v2Out({ amountIn: x, reserveIn: rIn, reserveOut: rOut, feeBps: stored });
+    const best = cp(x, rIn, rOut, measured);
+    assert.ok(asked > 0n && asked < best, `asks ${asked}, the pair's own best is ${best}: never more, or the swap reverts`);
+    // the pair's requirement for that output at its real fee, rounded up as the pair does, fits the amountIn the
+    // contract transfers: so the pair accepts the swap and pays exactly `asked` — the number the engine now simulates
+    const den = BigInt(10000 - measured) * (rOut - asked);
+    const required = (asked * rIn * 10000n + den - 1n) / den;
+    assert.ok(required <= x, `the pair needs ${required} of the ${x} transferred`);
+    // and the gap it keeps is the donation this simulation now prices in: one bps of the leg
+    const donationBps = (Number(x - required) / Number(x)) * 1e4;
+    assert.ok(donationBps > 0.9 && donationBps < 1.2, `donation ${donationBps.toFixed(3)} bps of the leg`);
+  }
+  assert.strictEqual(CY.contractFee(9999), 9999, 'never past 9999, whatever the measurement');
+  assert.strictEqual(CY.v2Out({ amountIn: 1n, reserveIn: 0n, reserveOut: 1n, feeBps: 30 }), 0n, 'no reserve, no output');
+});
+
 test('the free screen never drops a cycle that is profitable at any size (exact pool math, random pools, 2-5 legs)', () => {
   let profitable = 0;
   for (let trial = 0; trial < 25; trial++) {
@@ -231,6 +253,39 @@ test('contract v2 legs: direct pool / pair swaps where the contract allows the f
     'V3 pool of an allowed V3 factory, V2 pair of an allowed V2 factory; unallowed factory → router; a V2 market under a factory marked V3 → router');
   assert.strictEqual(p.source, 1); assert.strictEqual(p.v, 2);
   assert.ok(BigInt(p.legs[3].minOut) >= 1000n * 10n ** 6n + BigInt(p.minProfit), 'last leg repays the loan plus minProfit');
+});
+
+test('a pair-direct V2 leg is quoted at the stored fee, so the simulation is what the pair pays', async () => {
+  const F = '0x' + 'f2'.repeat(20);
+  const mk = (id, venueId, a, b, ra, rb) => { const [t0, t1] = [a, b].sort(); return { m: { id, venueId, kind: 'v2', fee: 0, pair: [t0, t1], address: id, executable: true, factory: F, router: '0x' + 'ab'.repeat(20) }, s: a === t0 ? { r0: ra, r1: rb } : { r0: rb, r1: ra } }; };
+  // USDC/WETH on two pools of one allowlisted factory, 1 % apart: USDC → WETH → USDC
+  // deep enough that the 1 % gap survives the screen size: the point of the test is the fee, not the depth
+  const P = [mk('p1', 'ua', USDC, WETH, 2000000n * 10n ** 6n, 1000n * 10n ** 18n), mk('p2', 'ub', USDC, WETH, 2000000n * 10n ** 6n, (1000n * 10n ** 18n * 101n) / 100n)];
+  const states = new Map(P.map((p) => [p.m.id, p.s]));
+  const asset = (address, symbol, decimals, price8) => ({ address, symbol, decimals, flashEnabled: true, price8, available: null, notes: [] });
+  const deps = {
+    assets: [asset(USDC, 'USDC', 6, 100000000n), asset(WETH, 'WETH', 18, 200000000000n)], ethUsd: 2000, gasPriceWei: 10000000n, premiumBps: 5,
+    markets: P.map((p) => p.m), states, v2Fees: { ua: 30, ub: 30 },
+    // the venue's own quote is the pair's maths at its REAL fee (30 bps); the contract stores 31
+    quote: async (m, tin, tout, amt) => { const s = states.get(m.id); const [rIn, rOut] = tin === m.pair[0] ? [s.r0, s.r1] : [s.r1, s.r0]; const o = cp(amt, rIn, rOut, 30); return o > 0n ? o : null; },
+    contract: { kind: 2, maxLegs: 4, factories: { [F]: { allowed: true, v2FeeBps: 31 } }, vault: null },
+    blockNumber: 7, nowSec: 1700000000,
+  };
+  const res = await runScan(CFG, deps);
+  const c = res.candidates.find((x) => x.legsCount === 2 && x.approved);
+  assert.ok(c, 'the mispriced pair was found and approved: ' + JSON.stringify(res.candidates.map((x) => [x.path.join('→'), x.approved])));
+  let amt = BigInt(c.quote.amount);
+  for (let i = 0; i < c.legsCount; i++) {
+    const m = deps.markets.find((x) => x.id === c.legs[i].market);
+    const s = states.get(m.id); const tin = c.pathAddr[i];
+    const [rIn, rOut] = tin === m.pair[0] ? [s.r0, s.r1] : [s.r1, s.r0];
+    const paid = CY.v2Out({ amountIn: amt, reserveIn: rIn, reserveOut: rOut, feeBps: 31 });
+    assert.strictEqual(String(c.quote.outs[i]), paid.toString(), `leg ${i + 1} simulates exactly what the pair pays`);
+    assert.notStrictEqual(String(c.quote.outs[i]), cp(amt, rIn, rOut, 30).toString(), `leg ${i + 1} is not the pair's own best output`);
+    amt = paid;
+  }
+  // minProfit and every minOut are built from these outputs, so they carry the contract's fee, not the venue's
+  assert.ok(BigInt(c.runParams.minProfit) > 0n && c.runParams.legs.every((l) => BigInt(l.minOut) > 0n));
 });
 
 test('fast re-check: only the cycles asked for are quoted', async () => {

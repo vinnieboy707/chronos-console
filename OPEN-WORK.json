@@ -116,6 +116,17 @@
       "proof": "test/server.test.cjs asserts the four statements that keep anon out of the schema default privileges (catch-all revoke on all tables and all sequences, plus the two alter default privileges revokes) and forbids any alter default privileges that grants to anon: 8/8 pass. The deletion is proven caught, not assumed: the new planted bug in test/mutate.cjs removes 'alter default privileges in schema public revoke all on tables from anon;' and the run printed 'KILLED a table created later starts readable by signed-out visitors', 1/1 caught, with server/schema.sql restored byte for byte (git status clean). Full suite green in 91.8s"
     },
     {
+      "id": "price-the-v2-under-ask-in-the-engine-not-just-on",
+      "title": "Price the V2 under-ask in the engine, not just on chain",
+      "state": "done",
+      "opened": "2026-12-04T10:08:17.474Z",
+      "next": "make lib/engine.cjs simulate V2 legs at the fee the contract stores (measured + 1) so minOut and minProfit stop being 1 bps optimistic; re-run the fee tests",
+      "progress": [],
+      "estimateMin": 30,
+      "closed": "2026-12-04T10:17:29.413Z",
+      "proof": "lib/cycles.cjs now owns the stored fee: contractFee(measured) = measured + 1 (the exact number deploy.v2Factories sends, which now calls it) and v2Out() is the contract's own Dex.V2Pair formula. lib/scan.cjs quotes every leg the contract swaps pair-direct through v2Out at the stored fee, on the reserves the scan read, instead of the venue quote at the real fee, so the simulated output, minOut and minProfit are the contract's numbers. Proven by test: 'a V2 pair leg simulated at the fee the contract stores' asserts stored = measured + 1, asked < the pair's best, the pair's own ceil-rounded requirement for that output fits inside the transferred amountIn (so it pays exactly that), and the donation is 0.9-1.2 bps; 'a pair-direct V2 leg is quoted at the stored fee' runs runScan on two pools of one allowlisted factory with 30 bps measured / 31 stored and asserts each leg's simulated output equals v2Out at 31 and differs from the pair's 30 bps output. cycles suite 27/27, deploy suite 10/10, full suite green in 91.4s, seal verified over 193 files. The regression is proven caught: the planted bug in test/mutate.cjs drops the +1 and the run printed 'KILLED a V2 leg simulated at the pair payout instead of what the contract receives', 1/1 caught, cycles.cjs restored"
+    },
+    {
       "id": "measure-the-v2-pair-fee-under-ask-against-today-",
       "title": "Measure the V2 pair-fee under-ask against today's factories",
       "state": "done",
@@ -214,15 +225,6 @@
       "dependsOn": [],
       "next": "on the device run: sh install.sh --autostart, then chronos service install, then chronos doctor; confirm the shell hook and boot start are both on",
       "notes": []
-    },
-    {
-      "id": "price-the-v2-under-ask-in-the-engine-not-just-on",
-      "title": "Price the V2 under-ask in the engine, not just on chain",
-      "state": "open",
-      "opened": "2026-12-04T10:08:17.474Z",
-      "next": "make lib/engine.cjs simulate V2 legs at the fee the contract stores (measured + 1) so minOut and minProfit stop being 1 bps optimistic; re-run the fee tests",
-      "progress": [],
-      "estimateMin": 30
     }
   ]
 }

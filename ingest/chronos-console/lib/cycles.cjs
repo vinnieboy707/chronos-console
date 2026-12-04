@@ -219,6 +219,27 @@ function v2FeeFromQuote({ amountIn, amountOut, reserveIn, reserveOut }) {
   return fee < 0n ? 0 : Number(fee);
 }
 
+/**
+ * The fee the deployed contract stores for a V2 factory, and therefore the one every pair-direct simulation must use.
+ * deploy.v2Factories sends `setFactory(factory, true, measured + 1)`: the quote measurement floors, so +1 makes the
+ * contract ask a hair less than the pair owes (the pair then keeps the rounding) instead of a hair more, which the
+ * pair's own input check would revert. One definition, used by the deploy path and by the engine's quotes.
+ */
+function contractFee(measuredBps) { return Math.min(9999, Math.max(0, measuredBps) + 1); }
+
+/**
+ * What the deployed contract asks a V2 pair for, computed exactly as ChronosFlashArbV2 does for a Dex.V2Pair leg:
+ *   amountIn · (10_000 − feeBps) · reserveOut / (reserveIn · 10_000 + amountIn · (10_000 − feeBps))
+ * The contract transfers the pair the whole amountIn and asks for this output, so this IS what the leg receives.
+ * Simulating the pair's own best output instead (its real fee) overstates every V2 leg by the fee gap.
+ */
+function v2Out({ amountIn, reserveIn, reserveOut, feeBps }) {
+  if (amountIn <= 0n || reserveIn <= 0n || reserveOut <= 0n) return 0n;
+  const fee = Math.min(9999, Math.max(0, Number(feeBps) || 0));
+  const inWithFee = amountIn * BigInt(10_000 - fee);
+  return (inWithFee * reserveOut) / (reserveIn * 10_000n + inWithFee);
+}
+
 /** spread between the best and worst marginal price of the same pair across pools, before fees, in bps */
 function spreads(markets, states) {
   const by = new Map();
@@ -270,4 +291,4 @@ function moves(markets, states, prev) {
   return out.sort((x, y) => y.bps - x.bps);
 }
 
-module.exports = { rate, saneMarkets, buildGraph, findCycles, keyOf, reverse, rotations, loopKey, v2FeeFromQuote, spreads, moves, pairPrices };
+module.exports = { rate, saneMarkets, buildGraph, findCycles, keyOf, reverse, rotations, loopKey, v2FeeFromQuote, contractFee, v2Out, spreads, moves, pairPrices };
