@@ -95,6 +95,28 @@ async function verify(provider, net) {
   return { key: Object.keys(A).find((k) => A[k] === net), checks, ok: checks.length > 0 && checks.every((c) => c.ok) };
 }
 
+// The commands that only read. Everything else sends, signs or spends, and those stay on the chain this install
+// deployed to — a registry entry is not permission to move money on another chain.
+const READ_ONLY = ['chains', 'markets', 'caps', 'center', 'history', 'provenance'];
+
+/**
+ * `--chain` is allowed on the read-only paths and refused everywhere else. Returns the resolved network, or the reason
+ * and the fix — never a silent fallback to Arbitrum, which would quote one chain and send on another.
+ */
+function guard({ command, chain, env = {} } = {}) {
+  const net = resolve(chain);
+  if (!net) return { ok: false, why: `unknown chain "${chain}"`, fix: 'chronos chains lists the ones this install knows' };
+  if (net.id === A.arbitrum.id) return { ok: true, net, readOnly: false };
+  if (!READ_ONLY.includes(command)) {
+    return {
+      ok: false, net,
+      why: `${command} sends or signs, and ${net.name} (${net.id}) has no ChronosFlashArb deployed by this install`,
+      fix: `only read-only commands take --chain: ${READ_ONLY.join(', ')}. Trading stays on Arbitrum One until the deploy there lands`,
+    };
+  }
+  return { ok: true, net, readOnly: !tradeable(net, env).ok };
+}
+
 /** A chain can only be traded on when this install has a contract there. */
 function tradeable(net, env = {}) {
   if (!net || !net.deployed) return { ok: false, why: `${net ? net.name : 'this chain'} has no ChronosFlashArb deployed by this install: deploy it there first`, fix: 'chronos deploy --plan' };
@@ -103,4 +125,4 @@ function tradeable(net, env = {}) {
   return { ok: true, address: addr };
 }
 
-module.exports = { NETWORKS: A, ALIASES, CONTRACTS, resolve, list, verify, tradeable };
+module.exports = { NETWORKS: A, ALIASES, CONTRACTS, READ_ONLY, resolve, list, verify, guard, tradeable };

@@ -127,6 +127,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/build.cjs` | chronos build: the archive a device installs, made from the sealed sources. |
 | `lib/cadence.cjs` | The real gap between scans and, when a gap is long, what the engine was waiting on or failing at in between — read-only from the log it wrote, never a send and never a guess. |
 | `lib/capabilities.cjs` | What each key unlocks. "built here" = the console uses it now. Otherwise the key makes your own services |
+| `lib/capability.cjs` | Can this codebase use the contract it deploys? |
 | `lib/catalog.cjs` | Every key and setting the setup screen knows about: what it is for, whether it is secret, how it is checked. |
 | `lib/center.cjs` | Command center telemetry: ONE snapshot for four views — readiness (page 1), heartbeat (page 2), deploy plan (page 5) |
 | `lib/centerlive.cjs` | Where the command center gets its numbers: the same files the CLI already writes, read-only. |
@@ -146,6 +147,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/direction.cjs` | Which way prices are moving, measured. For every pair the scanner prices (the median across its pools, each block it |
 | `lib/docs.cjs` | Documentation that cannot drift from the code. Reference sections of the docs are GENERATED from the code itself |
 | `lib/drivepull.cjs` | Pulls ONLY env-style files from your Google Drive onto this phone, using the rclone "gdrive:" remote your own |
+| `lib/dydx.cjs` | dYdX v4 market data, read-only, from the public indexer at indexer.dydx.trade. |
 | `lib/emailreport.cjs` | The daily report as an email (2.9.12): a professional HTML page that reads well in Gmail, Outlook and phone mail |
 | `lib/engine.cjs` | Pure math + decision logic. No network, no clock, no randomness: everything here is unit-tested. |
 | `lib/envfile.cjs` | Safe .env editing. Keeps every line, comment and order you already have; changes only the keys you set. |

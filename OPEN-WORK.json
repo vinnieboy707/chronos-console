@@ -296,6 +296,15 @@
       "next": "deploy ChronosFlashArb on Base (8453) and OP Mainnet (10), then replace the 20 hardcoded 42161 sites with the chain registry so scan, deploy and the money paths take a chain; verification today is read-only and both chains are view-only until this lands",
       "progress": [],
       "estimateMin": 240
+    },
+    {
+      "id": "build-the-v3-leg-encoder-so-the-console-can-call",
+      "title": "Build the V3 leg encoder so the console can call execute()",
+      "state": "open",
+      "opened": "2026-12-04T11:44:54.816Z",
+      "next": "map a route (source, legs) to the contract's (Source, Leg[]) and send it: the contract supports 4 sources x 6 DEX kinds x 5 legs, and chronos caps shows no library can build the call today, so deploy and configure are proven while execution is not",
+      "progress": [],
+      "estimateMin": 180
     }
   ]
 }

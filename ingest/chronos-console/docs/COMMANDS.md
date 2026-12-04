@@ -25,6 +25,8 @@ first and wait for you to type YES.
 | `chronos ask "…"` | ask the VP's analyst (docs, logs, mind-state, Blockscout, allowlisted web; read-only) |
 | `chronos archive` | the VP's documentation archive: search <words> · sync (copies your Drive documents, never secrets) |
 | `chronos nodes` | every node and websocket: provider, plan limits (from their docs), its turn in the scans (alias: providers) |
+| `chronos caps` | what the V3 contract supports against what this console can do with it (sources, DEX kinds, legs, encoder, gaps) |
+| `chronos markets` | dYdX v4 perpetuals from the public indexer (read-only, no key) — --limit N, --symbol BTC-USD |
 | `chronos chains` | the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live |
 | `chronos history` | what old blocks teach: study \| anomalies \| contracts (measured lessons, live bytecode comparison of the winners) |
 | `chronos center` | the read-only command center on http://127.0.0.1:8787 (readiness, heartbeat, deploy plan, receipt; --json prints the snapshot, --port changes the port) |

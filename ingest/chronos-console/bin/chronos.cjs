@@ -20,6 +20,8 @@ const HELP = `
   chronos ask "…"       ask the VP's analyst (docs, logs, mind-state, Blockscout, allowlisted web; read-only)
   chronos archive       the VP's documentation archive: search <words> · sync (copies your Drive documents, never secrets)
   chronos nodes         every node and websocket: provider, plan limits (from their docs), its turn in the scans (alias: providers)
+  chronos caps          what the V3 contract supports against what this console can do with it (sources, DEX kinds, legs, encoder, gaps)
+  chronos markets       dYdX v4 perpetuals from the public indexer (read-only, no key) — --limit N, --symbol BTC-USD
   chronos chains        the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live
   chronos history       what old blocks teach: study | anomalies | contracts (measured lessons, live bytecode comparison of the winners)
   chronos center        the read-only command center on http://127.0.0.1:8787 (readiness, heartbeat, deploy plan, receipt; --json prints the snapshot, --port changes the port)
@@ -95,6 +97,17 @@ try {
 } catch (e) { if (['deploy', 'payout', 'executor', 'owner'].includes(cmd)) { console.log('✗ ' + String(e.message).slice(0, 220) + ' (nothing was sent)'); process.exit(78); } }
 
 (async () => {
+  // --chain selects which network the read-only commands look at, and is refused on anything that could send, sign or
+  // spend: a registry entry is not permission to move money on a chain with no contract (lib/networks.guard).
+  const ci = rest.indexOf('--chain');
+  const chainArg = ci >= 0 ? (rest[ci + 1] || '') : null;
+  if (chainArg !== null) {
+    const { parseEnvFile } = require('../lib/config.cjs'); const liveM = require('../lib/live.cjs');
+    const envF = liveM.findEnvFile(); const env = { ...(envF ? parseEnvFile(envF) : {}), ...process.env };
+    const g = require('../lib/networks.cjs').guard({ command: cmd, chain: chainArg, env });
+    if (!g.ok) { console.log(`✗ ${g.why}\n  ${g.fix}`); process.exit(2); }
+    if (g.readOnly) console.log(`◆ ${g.net.name} (${g.net.id}): read-only — this install has no contract deployed there.`);
+  }
   switch (cmd) {
     case 'console': case 'ui': case 'dash': return require(path.join(ROOT, 'tui', 'app.cjs')).main();
     case 'setup': { const ctx = await require('../tui/setup.cjs').runSetup(); if (ctx.summary.length) { console.log('◆ Came online during this setup:'); for (const n of ctx.summary) console.log('  ✓ ' + n); } console.log('Next: chronos'); process.exit(0); }
@@ -116,6 +129,26 @@ try {
       console.log('  read-only: GET only, no key, no wallet, no send. The deploy is a prepare-and-authorise handoff — page 5 gives you the command to run where the owner key lives.');
       return;
     }
+    case 'caps': {
+      // what the shipped contract supports versus what this console can actually do with it: measured, with the gaps named.
+      const CAP = require('../lib/capability.cjs');
+      for (const l of CAP.lines(CAP.audit())) console.log('  ' + l);
+      return;
+    }
+    case 'markets': {
+      // dYdX v4 perpetuals from the public indexer: market context only, no key, no signature, never executable liquidity.
+      const DYDX = require('../lib/dydx.cjs');
+      const li = rest.indexOf('--limit'); const limit = li >= 0 && rest[li + 1] ? Number(rest[li + 1]) : 15;
+      const si = rest.indexOf('--symbol'); const sym = si >= 0 ? rest[si + 1] : null;
+      const rows = sym ? [await DYDX.market(sym)] : await DYDX.markets({ limit: Number.isInteger(limit) && limit > 0 ? limit : 15 });
+      console.log('  dYdX v4 perpetuals · public indexer · read-only');
+      console.log('  ' + 'market'.padEnd(12) + 'price'.padStart(12) + '24h volume'.padStart(14) + 'open interest'.padStart(14) + 'next funding'.padStart(14));
+      for (const m of rows) {
+        const f = (n, d = 2) => (Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: d }) : '—');
+        console.log('  ' + m.ticker.padEnd(12) + f(m.price).padStart(12) + f(m.volume24hUsd, 0).padStart(14) + f(m.openInterestUsd, 0).padStart(14) + (Number.isFinite(m.nextFundingRate) ? (m.nextFundingRate * 100).toFixed(4) + '%' : '—').padStart(14));
+      }
+      return;
+    }
     case 'chains': {
       // What this install can honestly say about each chain. Arbitrum One is tradeable (contract deployed, venues wired);
       // Base and OP Mainnet are registered and probed, but view-only until a contract is deployed there. --verify asks
@@ -123,7 +156,8 @@ try {
       const N = require('../lib/networks.cjs');
       const { parseEnvFile } = require('../lib/config.cjs'); const liveM = require('../lib/live.cjs');
       const envF = liveM.findEnvFile(); const env = { ...(envF ? parseEnvFile(envF) : {}), ...process.env };
-      const rows = N.list(env);
+      const only = rest.includes('--chain') ? N.resolve(rest[rest.indexOf('--chain') + 1]) : null;
+      const rows = N.list(env).filter((r) => !only || r.chainId === only.id);
       for (const r of rows) console.log(`  ${r.key.padEnd(9)} ${String(r.chainId).padStart(6)}  ${r.name.padEnd(13)} ${r.deployed ? 'tradeable' : 'view only '}  ${r.rpcFromEnv ? 'rpc: your own' : 'rpc: public'}`);
       if (!rest.includes('--verify')) { console.log('\n  chains --verify asks each chain for its id and for code at Aave, Balancer, Uniswap V3, Morpho and WETH.'); return; }
       // raw JSON-RPC: a pinned ethers network would hide the very mistake --verify exists to catch (an RPC serving another chain)

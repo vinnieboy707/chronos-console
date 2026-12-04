@@ -49,6 +49,10 @@ test('resolve accepts names, aliases and ids, and refuses what it does not know'
   assert.strictEqual(N.resolve('8453').name, 'Base');
   assert.strictEqual(N.resolve(undefined).id, 42161, 'the default is the chain this install trades on');
   assert.strictEqual(N.resolve('solana'), null, 'an unknown chain is null, never a guess');
+  // a resolved network is matched to its table row by chain id: the row carries `key`, the network does not
+  const rows = N.list({});
+  for (const r of rows) assert.strictEqual(N.resolve(r.key).id, r.chainId, `${r.key} resolves to its own row`);
+  assert.strictEqual(rows.filter((r) => r.chainId === N.resolve('base').id).length, 1, '--chain base selects exactly one row');
 });
 
 test('verification asks the chain and reports each check, including a wrong RPC', async () => {
