@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**604 tests in 108 files; 315 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**609 tests in 109 files; 315 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -174,6 +174,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/logs.test.cjs` | 2 | Every log the console writes is read by lib/logs.cjs (and `chronos logs` exits 1 when one holds an error). Before |
 | `test/provenance.test.cjs` | 2 | The V2 artifact that ships and that `chronos deploy --v2` sends must be a clean build of the source in the same |
 | `test/setupcost.test.cjs` | 2 | `chronos deploy --plan` on a fresh deploy prices the setup calls from lib/deploy.cjs SETUP_GAS, because the calls go |
+| `test/center.test.cjs` | 5 | The command center: four views over one snapshot, a server that can only read, and a payload that never carries a |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

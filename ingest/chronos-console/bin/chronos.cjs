@@ -20,6 +20,7 @@ const HELP = `
   chronos ask "…"       ask the VP's analyst (docs, logs, mind-state, Blockscout, allowlisted web; read-only)
   chronos archive       the VP's documentation archive: search <words> · sync (copies your Drive documents, never secrets)
   chronos nodes         every node and websocket: provider, plan limits (from their docs), its turn in the scans (alias: providers)
+  chronos center        the read-only command center on http://127.0.0.1:8787 (readiness, heartbeat, deploy plan, receipt; --json prints the snapshot, --port changes the port)
   chronos deploy        deploy your ChronosFlashArb and set it up (asks YES before each send; --plan shows costs only; --v2 deploys contract v2: Balancer loans and direct pool swaps; --v3 deploys contract v3: V3 and V4 legs, Morpho and the Uniswap V4 PoolManager)
   chronos payout        move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS
   chronos research [h]  what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept
@@ -95,6 +96,24 @@ try {
   switch (cmd) {
     case 'console': case 'ui': case 'dash': return require(path.join(ROOT, 'tui', 'app.cjs')).main();
     case 'setup': { const ctx = await require('../tui/setup.cjs').runSetup(); if (ctx.summary.length) { console.log('◆ Came online during this setup:'); for (const n of ctx.summary) console.log('  ✓ ' + n); } console.log('Next: chronos'); process.exit(0); }
+    case 'center': {
+      // Read-only command center: one telemetry endpoint, four views (readiness, heartbeat, deploy plan, receipt) over
+      // files the CLI already wrote. It binds loopback only and answers GET only, so the deploy stays a
+      // prepare-and-authorise handoff: page 5 hands the owner the command to run where the key lives.
+      const C = require('../lib/centerlive.cjs'); const CS = require('../lib/centerserver.cjs');
+      const { parseEnvFile } = require('../lib/config.cjs'); const liveM = require('../lib/live.cjs');
+      const envF = liveM.findEnvFile(); const env = envF ? parseEnvFile(envF) : {};
+      const pkg = require(path.join(ROOT, 'package.json'));
+      const snap = () => C.snapshot({ root: ROOT, env, version: pkg.version, nowSec: Math.floor(Date.now() / 1000) });
+      if (rest.includes('--json')) { console.log(JSON.stringify(snap(), null, 2)); process.exit(0); }
+      const pi = rest.indexOf('--port'); const port = pi >= 0 && rest[pi + 1] ? Number(rest[pi + 1]) : 8787;
+      if (!Number.isInteger(port) || port < 1024 || port > 65535) { console.log('✗ --port must be an integer between 1024 and 65535'); process.exit(1); }
+      const server = CS.createCenterServer({ dir: path.join(ROOT, 'web', 'center'), snapshot: snap });
+      const info = await CS.listen(server, { port });
+      console.log(`◆ command center: ${info.url}`);
+      console.log('  read-only: GET only, no key, no wallet, no send. The deploy is a prepare-and-authorise handoff — page 5 gives you the command to run where the owner key lives.');
+      return;
+    }
     case 'scan': return run('scan.cjs', rest);
     case 'cadence': case 'gaps': {
       // read-only: the timestamps the engine itself wrote, one per successful scan, and the log lines between a long gap

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chronos command center</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot" id="health-dot"></span> Chronos <span class="sub">command center</span></div>
+  <nav id="nav">
+    <a href="#/readiness" data-view="readiness">1 · Readiness</a>
+    <a href="#/center" data-view="center">2 · Center</a>
+    <a href="#/plan" data-view="plan">5 · Deploy plan</a>
+    <a href="#/receipt" data-view="receipt">6 · Receipt</a>
+  </nav>
+  <div class="meta" id="meta">connecting…</div>
+</header>
+
+<main>
+  <!-- 1 · READINESS -->
+  <section id="view-readiness" class="view">
+    <h1>Can this device trade?</h1>
+    <p class="lede">Every check the console can make, with the one command that fixes the first thing that is not green.
+      A check that did not run says <em>not run</em> — it is never a tick.</p>
+    <div class="summary" id="ready-summary"></div>
+    <div class="next" id="ready-next"></div>
+    <ul class="checks" id="ready-checks"></ul>
+  </section>
+
+  <!-- 2 · CENTER -->
+  <section id="view-center" class="view">
+    <h1>Command center</h1>
+    <p class="lede">The heartbeat: what the engine is doing, what the last scan saw, and the best route with its net
+      after fees and gas.</p>
+    <div class="grid">
+      <div class="card"><h2>Engine</h2><div class="big" id="hb-mode">—</div><div class="small" id="hb-engine"></div></div>
+      <div class="card"><h2>Gas</h2><div class="big" id="hb-gas">—</div><div class="small" id="hb-gas-note"></div></div>
+      <div class="card"><h2>Last scan</h2><div class="big" id="hb-scan">—</div><div class="small" id="hb-scan-note"></div></div>
+      <div class="card"><h2>Plan</h2><div class="big" id="hb-plan">—</div><div class="small" id="hb-plan-note"></div></div>
+    </div>
+    <div class="card wide" id="best-card"><h2>Best route right now</h2><div id="hb-best" class="small">no scan yet</div></div>
+  </section>
+
+  <!-- 5 · DEPLOY PLAN -->
+  <section id="view-plan" class="view">
+    <h1>Deploy plan</h1>
+    <p class="lede">The CLI's own last priced plan: the creation transaction and every setup call, with the total and
+      the wallet balance beside it. Nothing on this page can sign.</p>
+    <div class="handoff" id="plan-handoff"></div>
+    <div class="grid">
+      <div class="card"><h2>Creation</h2><div class="big" id="plan-deploy">—</div><div class="small" id="plan-deploy-note"></div></div>
+      <div class="card"><h2>Setup</h2><div class="big" id="plan-setup">—</div><div class="small" id="plan-setup-note"></div></div>
+      <div class="card"><h2>Total</h2><div class="big" id="plan-total">—</div><div class="small" id="plan-total-note"></div></div>
+      <div class="card"><h2>Wallet</h2><div class="big" id="plan-wallet">—</div><div class="small" id="plan-wallet-note"></div></div>
+    </div>
+    <div class="card wide"><h2>Command to copy</h2>
+      <pre id="plan-command"></pre>
+      <button id="copy-command" type="button">Copy command</button>
+      <p class="small">Paste it into the terminal where the owner key lives. The CLI asks for YES there and signs with the
+        keystore; this page never sees a key and cannot type YES.</p>
+    </div>
+    <div class="card wide"><h2>Setup calls</h2><table id="plan-steps"><thead><tr><th>#</th><th>Call</th><th>Why</th><th>Gas ≤</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- 6 · RECEIPT -->
+  <section id="view-receipt" class="view">
+    <h1>Deploy and verify</h1>
+    <p class="lede">What the CLI actually sent, step by step, with the on-chain hash. A step is done only when its
+      receipt is confirmed in a block.</p>
+    <div class="summary" id="rcpt-summary"></div>
+    <table id="rcpt-steps"><thead><tr><th>Step</th><th>State</th><th>Block</th><th>Gas used</th><th>Transaction</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+
+<footer>
+  <span>Read-only: this server answers GET and nothing else. No key, no wallet, no send.</span>
+  <span id="stamp"></span>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>

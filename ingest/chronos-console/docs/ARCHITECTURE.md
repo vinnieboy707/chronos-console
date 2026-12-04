@@ -128,6 +128,9 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/cadence.cjs` | The real gap between scans and, when a gap is long, what the engine was waiting on or failing at in between — read-only from the log it wrote, never a send and never a guess. |
 | `lib/capabilities.cjs` | What each key unlocks. "built here" = the console uses it now. Otherwise the key makes your own services |
 | `lib/catalog.cjs` | Every key and setting the setup screen knows about: what it is for, whether it is secret, how it is checked. |
+| `lib/center.cjs` | Command center telemetry: ONE snapshot for four views — readiness (page 1), heartbeat (page 2), deploy plan (page 5) |
+| `lib/centerlive.cjs` | Where the command center gets its numbers: the same files the CLI already writes, read-only. |
+| `lib/centerserver.cjs` | The command center's only network surface: read-only HTTP on the loopback interface. |
 | `lib/chain.cjs` | Read-only chain access. Nothing in this file can sign or send a transaction. |
 | `lib/chainsignals.cjs` | Chain signals: what successful flash-loan arbitrage on Arbitrum One has in common, measured from real transactions |
 | `lib/cloudpack.cjs` | chronos cloud-pack: the settings file for the Google Cloud engine. It carries your scanner settings, limits and |

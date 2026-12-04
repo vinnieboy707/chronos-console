@@ -25,6 +25,7 @@ first and wait for you to type YES.
 | `chronos ask "…"` | ask the VP's analyst (docs, logs, mind-state, Blockscout, allowlisted web; read-only) |
 | `chronos archive` | the VP's documentation archive: search <words> · sync (copies your Drive documents, never secrets) |
 | `chronos nodes` | every node and websocket: provider, plan limits (from their docs), its turn in the scans (alias: providers) |
+| `chronos center` | the read-only command center on http://127.0.0.1:8787 (readiness, heartbeat, deploy plan, receipt; --json prints the snapshot, --port changes the port) |
 | `chronos deploy` | deploy your ChronosFlashArb and set it up (asks YES before each send; --plan shows costs only; --v2 deploys contract v2: Balancer loans and direct pool swaps; --v3 deploys contract v3: V3 and V4 legs, Morpho and the Uniswap V4 PoolManager) |
 | `chronos payout` | move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS |
 | `chronos research [h]` | what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept |
