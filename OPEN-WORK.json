@@ -63,6 +63,18 @@
       "proof": "mock→stand-in (lib/policies.cjs, lib/foresight.cjs, docs/ARCHITECTURE.md, test comments); every bare ready field named for its subject (routeReady, executorReady, bridgeReady, brainReady, keyReady, connectionsReady, connected, roster available/reportReady); deploy-vs-publish label fixed; suite 577 tests · 574 pass · 3 skipped; fresh gate at seal 2026-12-04T02:00:17.585Z with ship-ready green (151 files, 0 unresolved, 0 blocking)"
     },
     {
+      "id": "prove-a-failing-test-still-exits-non-zero-under-",
+      "title": "Prove a failing test still exits non-zero under --test-force-exit",
+      "state": "done",
+      "opened": "2026-12-04T09:20:10.141Z",
+      "next": "break an assertion in test/version_cmd.test.cjs, run chronos test, confirm non-zero exit, restore the assertion and confirm green",
+      "progress": [],
+      "estimateMin": 15,
+      "dependsOn": [],
+      "closed": "2026-12-04T09:25:46.251Z",
+      "proof": "broke test/version_cmd.test.cjs (expected 'chronos v-BROKEN-ON-PURPOSE-2.9.80'): the command bin/chronos.cjs 'test' spawns (node --test ... --test-force-exit) reported '✖ chronos version prints the version in package.json', 'ℹ tests 597 / ℹ pass 593 / ℹ fail 1', EXIT_BROKEN=1; restored the assertion byte-for-byte (git diff empty, seal says 'already sealed and unchanged') and the same command reported 'ℹ tests 597 / ℹ pass 594 / ℹ fail 0 / ℹ cancelled 0', EXIT_RESTORED=0; 3 skips in both runs"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
