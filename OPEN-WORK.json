@@ -204,6 +204,17 @@
       "proof": "lib/basis.cjs + chronos basis + test/basis.test.cjs 7/7: live run '◆ dYdX v4 perp against Arbitrum spot · 3 mapped market(s) · spot: Aave oracle 0xb56c2F0B653B2e0b10C9b928C8580Ac5Df02C7C7' · LINK-USD 8.56 vs 8.57 = -17.26 bps perp discount · ETH-USD 1582.91 vs 1583.59 = -4.24 bps · ARB-USD 0.09 bps flat; carry = funding x3 periods/day, dislocation = |basis|+|carry|, sorted largest first. Module exports no send/sign/size/approve (asserted by test). Suite 638 tests via seal gate (105s) and push gate (108s) both pass; seal 205 files; commit a22cf8f9 pushed to upstream main. NOT yet consumed by the scan: it ranks only, wiring it into quoting is the next step."
     },
     {
+      "id": "pin-the-owner-account-for-a-v3-deploy-owner",
+      "title": "Pin the owner account for a V3 deploy (--owner)",
+      "state": "done",
+      "opened": "2026-12-04T16:54:24.429Z",
+      "next": "owner: chronos deploy --v3 --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan, then the same command without --plan and YES twice",
+      "progress": [],
+      "estimateMin": 40,
+      "closed": "2026-12-04T16:54:30.073Z",
+      "proof": "chronos deploy --v3 --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan with no key in the environment, exit 0: 'Owner account (--owner) 0xB2B3…' printed, 0x31837899Aa8e17a5EF802A17e86149216545D076 noted as owned by 0xbdf5cC5F73e81E5BE2d495f04BAc1A864372407a and left alone, new ChronosFlashArbV3 priced at 0.000217 ETH plus 37 setup calls for 0.000094 ETH = 0.000311 ETH at 0.040152 gwei against a 0.003098 ETH balance. test/deploy.test.cjs 10/10: a key that is not the pinned owner is refused before pricing, --plan needs no key, and the pinned owner deploys a new v3 (owner() read back) while the other account keeps its own contract. Release gate 15/15 (planted bugs 316 anchors, both new/repointed mutants killed; suite 635 passed), push gate 118.5 s; commit e76b17ac pushed to upstream main."
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
