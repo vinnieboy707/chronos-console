@@ -60,6 +60,7 @@ creating the first operator.
 | Contract | `0x31837899aa8e17a5ef802a17e86149216545d076`, v2, deployed | `eth_getCode` on chain 42161 |
 | Deploy transaction | `0x393f3a92b97cfeeea8ae3f94897dda361eb91de6bf5d295ea4769ef42fe5ef67`, block `527701563`, 2026-11-26T10:30:11Z | Etherscan `getcontractcreation` |
 | Owner / creator | `0xbdf5cC5F73e81E5BE2d495f04BAc1A864372407a` | `owner()` on the contract |
+| Owner account for contract v3 | `0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0` | the deploy path: `chronos deploy --v3 --owner 0xB2B3…` makes it `owner()` of the new contract |
 | Contract state | `paused()=false`, `MAX_LEGS()=5`, `VAULT()`=Balancer V2, `POOL()`=Aave V3, ETH balance `0` | direct `eth_call` |
 | **Operator (executor) on chain** | **`0xf98C2648D480DfBe80F79c97Ac2ce476C20B6362` — `operators()=true`, `0.005` ETH** | `operators()` + `eth_getBalance`, 2026-12-03 |
 | Executor registered in the console | **no** — `CHRONOS_EXECUTOR_ADDRESS` and `CHRONOS_EXECUTOR_KMS_KEY` are unset in `.env` and in the shell, and there is no `data/keystore/` | file + env check |

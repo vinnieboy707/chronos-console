@@ -193,6 +193,17 @@
       "proof": "lib/encode.cjs: route+lender -> (Source, Leg[]) encoded through contracts/v3/ChronosFlashArbV3.json, enum order read from the .sol, every call decoded back before return; lib/shadow.cjs v3 no longer falls through to the V1 ABI. test/v3call.test.cjs 4/4: artifact signature execute(uint8,address,uint256,uint256,uint256,(uint8,address,address,uint24,int24,address,uint256)[]), 4 lenders -> source 0/1/2/3, and end-to-end on the local chain: '◆ V3 call end to end · selector 0x5bd1cb5a · 676 bytes · 2 legs · simulated profit 5000000 (5 USDC) · gas 319080 · tx 0xf84c2e35... · routeHash 0xeebd5c87...'. capability.test.cjs 7/7, chronos caps now 'encoder: encode.cjs' + all 4 sources wired. Suite via push gate: 630 tests, 626 pass 3 skipped; gate-fresh passed 108.6s. commit ba0d87e6 pushed to upstream main."
     },
     {
+      "id": "use-dydx-funding-and-open-interest-as-a-read-onl",
+      "title": "Use dYdX funding and open interest as a read-only basis prior",
+      "state": "done",
+      "opened": "2026-12-04T12:33:18.171Z",
+      "next": "wire lib/basis.cjs: dYdX v4 oracle/funding vs Arbitrum Aave-oracle spot, basis bps and a crowding score that only re-orders quoting, never sizes or approves; chronos basis prints it, tests use fixtures, no key and no order path",
+      "progress": [],
+      "estimateMin": 50,
+      "closed": "2026-12-04T12:43:12.834Z",
+      "proof": "lib/basis.cjs + chronos basis + test/basis.test.cjs 7/7: live run '◆ dYdX v4 perp against Arbitrum spot · 3 mapped market(s) · spot: Aave oracle 0xb56c2F0B653B2e0b10C9b928C8580Ac5Df02C7C7' · LINK-USD 8.56 vs 8.57 = -17.26 bps perp discount · ETH-USD 1582.91 vs 1583.59 = -4.24 bps · ARB-USD 0.09 bps flat; carry = funding x3 periods/day, dislocation = |basis|+|carry|, sorted largest first. Module exports no send/sign/size/approve (asserted by test). Suite 638 tests via seal gate (105s) and push gate (108s) both pass; seal 205 files; commit a22cf8f9 pushed to upstream main. NOT yet consumed by the scan: it ranks only, wiring it into quoting is the next step."
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -242,7 +253,7 @@
       "title": "Residuals after 2.9.80: V3 leg encoding and deployment",
       "state": "open",
       "opened": "2026-12-04T02:05:23.731Z",
-      "next": "owner: run chronos deploy --v3 --plan at a terminal, read the cost, then type YES to put V3 on Arbitrum One; nothing is sent without that",
+      "next": "owner: chronos deploy --v3 --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan, read the cost, then the same command without --plan and type YES twice; nothing is sent without that",
       "progress": [
         {
           "at": "2026-12-04T03:32:09.000Z",
@@ -267,6 +278,10 @@
         {
           "at": "2026-12-04T07:34:02.298Z",
           "note": "the --v3 deploy path exists and is proven: chronos deploy --v3 loads contracts/v3/ChronosFlashArbV3.json through lib/deploy.cjs artifactFor (hash and source checked), the CLI threads the flag, tui/deploy runs v2's setup steps against the v3 runtime, and on the local chain it deployed with MAX_LEGS 5, owner and pool read back, operator set, caps set, and a second run sent nothing; shipped as 82b566f9"
+        },
+        {
+          "at": "2026-12-04T16:42:34.018Z",
+          "note": "0xB2B3… is the owner account: chronos deploy gained --owner, which refuses a key that is not that address, asks for no key at all with --plan, and (when CHRONOS_FLASH_ARB_ADDRESS belongs to another account) deploys a fresh V3 from the pinned owner instead of pointing the old build at a key that cannot configure it; live --plan at 0.04 gwei: deploy 0.000217 ETH plus 0.000094 ETH for 37 setup calls, 0.000311 ETH total against a 0.003098 ETH balance"
         }
       ],
       "estimateMin": 45,
@@ -307,15 +322,6 @@
       "next": "deploy ChronosFlashArb on Base (8453) and OP Mainnet (10), then replace the 20 hardcoded 42161 sites with the chain registry so scan, deploy and the money paths take a chain; verification today is read-only and both chains are view-only until this lands",
       "progress": [],
       "estimateMin": 240
-    },
-    {
-      "id": "use-dydx-funding-and-open-interest-as-a-read-onl",
-      "title": "Use dYdX funding and open interest as a read-only basis prior",
-      "state": "open",
-      "opened": "2026-12-04T12:33:18.171Z",
-      "next": "wire lib/basis.cjs: dYdX v4 oracle/funding vs Arbitrum Aave-oracle spot, basis bps and a crowding score that only re-orders quoting, never sizes or approves; chronos basis prints it, tests use fixtures, no key and no order path",
-      "progress": [],
-      "estimateMin": 50
     }
   ]
 }

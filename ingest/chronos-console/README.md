@@ -219,8 +219,14 @@ executable venue that passed its on-chain check, `setMaxLoan` per flash-loanable
 `SIZE_LADDER_USD` × (1 + `MAX_LOAN_HEADROOM_PCT`, default 20%) at the Aave oracle price; caps you already set are kept),
 and the ETH the executor lacks to reach `EXEC_GAS_TOPUP_ETH` (default 0.005). Every transaction is listed with the
 node's gas estimate and the worst-case cost before you type YES; `--plan` shows that and sends nothing. It refuses a
-contract address that holds no contract, one owned by another wallet, or one that borrows from another pool. Each
+contract address that holds no contract, one owned by another wallet (unless `--owner` names your account: then a new
+contract is deployed from it), or one that borrows from another pool. Each
 transaction is logged to `data/deployments.jsonl`.
+
+A contract belongs to whoever sends its deployment transaction, and every setup call must come from that key. `--owner
+0x…` pins that account for the run: the key you unlock must be that address or nothing is sent, and with `--plan` no
+key is asked at all. Given an owner, a contract in `.env` that belongs to another wallet is left alone and a new one is
+deployed from the pinned owner instead.
 
 ## Finding opportunities
 * **Every cycle, 2 to 4 legs.** Each scan reads every pool's price at one block and walks every loop that starts and
@@ -334,7 +340,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**638 tests in 114 files; 315 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**638 tests in 114 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |

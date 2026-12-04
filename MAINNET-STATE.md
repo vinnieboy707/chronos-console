@@ -335,7 +335,10 @@ What the owner has to do, in order, at a terminal they control:
 1. Delete `GAS_WALLET_PRIVATE_KEY`, `TAX_RESERVE_WALLET_PRIVATE_KEY` and `PAYOUT_WALLET_PRIVATE_KEY` from the shell and
    from Settings → Secrets; the owner key belongs in the encrypted keystore (`chronos owner save`), never in the
    environment.
-2. `chronos deploy --v3 --plan`, read the cost, then type YES.
+2. `chronos deploy --v3 --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan`, read the cost, then run the same
+   command without `--plan` and type YES. The supported route is a fresh v3 owned by `0xB2B3…`: the older build at
+   `0x3183…5076` is owned by `0xbdf5…407a` and cannot be configured from the owner account, so it stays untouched.
+   See [Deploying contract v3 from your owner account](ingest/chronos-console/docs/OPERATIONS.md#deploying-contract-v3-from-your-owner-account).
 3. `node tooling/openwork.mjs done residuals-after-2-9-80-crash-hold-safemode-and-v --proof "<the deploy tx>"`.
 
 Scale, not a quote: the V3 artifact in `contracts/v3/` is 19,139 bytes of creation code (18,721 runtime, inside the

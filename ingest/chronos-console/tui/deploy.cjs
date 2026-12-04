@@ -19,18 +19,25 @@ const eth = (wei) => `${Number(ethers.formatEther(wei)).toFixed(6)} ETH`;
 const usd = (n) => (n === null ? '' : ` (≈ $${n.toFixed(2)})`);
 
 /** ask: { secret(label,hint), input(label,{check}) } — the terminal prompts by default; tests pass their own. */
-async function runDeploy({ planOnly = false, v2 = false, v3 = false, ask = null, log = say, svc = null } = {}) {
+async function runDeploy({ planOnly = false, v2 = false, v3 = false, owner = null, ask = null, log = say, svc = null } = {}) {
   const P = ask || require('./prompt.cjs');
   if (!ask && !planOnly && !process.stdin.isTTY) { log('chronos deploy asks for your YES before sending, so it needs a terminal: run it in Termux.'); return 2; }
   const S = svc || require('../lib/service.cjs');
   const envFile = live.findEnvFile();
   if (!envFile) { log('No .env found. Run: chronos setup'); return 2; }
   const get = (k) => (process.env[k] !== undefined ? process.env[k] : parseEnvFile(envFile)[k]);
+  // --owner pins the account that must own the contract: the key you unlock has to be it, and with --plan no key is
+  // asked at all (the plan is priced from that address; nothing is signed).
+  if (owner !== null && owner !== undefined && String(owner).trim() !== '' && !isAddress(String(owner).trim())) {
+    log(`--owner ${owner} is not an address. Nothing was sent.`); return 2;
+  }
+  const pinned = owner && String(owner).trim() !== '' ? ethers.getAddress(String(owner).trim().toLowerCase()) : null;
   const v = integrity.verify();
   if (!v.ok) { log(`Code integrity check failed (${v.sealed ? 'code differs from its seal' : 'not sealed'}). Reinstall before deploying.`); return 2; }
   const art = D.artifactFor({ v2, v3 });
   log(`◆ chronos deploy · ${art.contract} · ${art.compiler.split('+')[0]} · OpenZeppelin ${art.openzeppelinContracts} · bytecode sha256 ${art.bytecodeSha256.slice(0, 16)}…`);
   log(`  source: ${art.origin}. Not externally audited.`);
+  if (pinned) log(`  Owner account (--owner) ${pinned}: the key you unlock must be this account${planOnly ? '; --plan asks for no key' : ''}`);
   const cfg = loadConfig(envFile);
   if (cfg.problems.length) { log(`${cfg.problems.length} setting(s) missing: run chronos setup first.`); return 2; }
   const { policy, problems } = D.readDeployPolicy(get);
@@ -49,6 +56,9 @@ async function runDeploy({ planOnly = false, v2 = false, v3 = false, ask = null,
   const routers = execVenues.filter((x) => x.router).map((x) => ({ id: x.id, address: ethers.getAddress(x.router) }));
   const traded = new Set(st.markets.filter((m) => m.executable).flatMap((m) => m.pair.map((x) => x.toLowerCase())));
   const assets = st.usable.filter((a) => a.flashEnabled && traded.has(a.address)).map((a) => ({ address: ethers.getAddress(a.address), symbol: a.symbol, decimals: a.decimals, price8: a.price8 }));
+  // two tokens can share a symbol (Arbitrum has two USDC): the plan must show which address each cap belongs to
+  const symCount = assets.reduce((m, a) => m.set(a.symbol, (m.get(a.symbol) || 0) + 1), new Map());
+  for (const a of assets) if (symCount.get(a.symbol) > 1) a.symbol = `${a.symbol} ${a.address.slice(0, 6)}…${a.address.slice(-4)}`;
   const maxLadderUsd = Math.max(...cfg.SIZE_LADDER_USD);
   // contract v2: Balancer vault (read on-chain at init) and the factories it may swap through directly
   let v2cfg = null;
@@ -78,15 +88,21 @@ async function runDeploy({ planOnly = false, v2 = false, v3 = false, ask = null,
     else log(`  · CONTRACT_ADDRESS ${other} is not a ChronosFlashArb (another tool's contract?). Left as it is; your ChronosFlashArb is deployed and saved as CHRONOS_FLASH_ARB_ADDRESS, which Chronos uses.`);
   }
 
-  // owner key: your encrypted keystore (passphrase), else .env, else typed hidden (lib/keystore.cjs, tui/owner.cjs)
-  const ow = await require('./owner.cjs').ownerWallet({ P, get, provider, log, dataDir: require('../lib/live.cjs').DATA, signingKeys: ['DEPLOYER_PRIVATE_KEY', ...SIGNING_KEYS.filter((x) => x !== 'DEPLOYER_PRIVATE_KEY')], hint: 'the wallet that will own the contract and pay for these transactions' });
-  if (!ow) return 1;
-  const wallet = ow.wallet; const from = ow.from === 'typed' || ow.from === 'keystore' ? null : ow.from;
-  const owner = await wallet.getAddress();
-  const ownerBal = await provider.getBalance(owner);
-  log(`\nOwner wallet ${owner}${from ? ` (key from ${from} in your .env)` : ''} · balance ${eth(ownerBal)}${usd(ethPrice8 ? Number((ownerBal * ethPrice8) / 10n ** 18n) / 1e8 : null)}`);
+  // owner key: your encrypted keystore (passphrase), else .env, else typed hidden (lib/keystore.cjs, tui/owner.cjs).
+  // With --owner and --plan no key is resolved at all: the plan is priced from that address and nothing is signed.
+  let ow = null, wallet = null, from = null;
+  if (!(pinned && planOnly)) {
+    ow = await require('./owner.cjs').ownerWallet({ P, get, provider, log, dataDir: require('../lib/live.cjs').DATA, signingKeys: ['DEPLOYER_PRIVATE_KEY', ...SIGNING_KEYS.filter((x) => x !== 'DEPLOYER_PRIVATE_KEY')], hint: 'the wallet that will own the contract and pay for these transactions' });
+    if (!ow) return 1;
+    wallet = ow.wallet; from = ow.from === 'typed' || ow.from === 'keystore' ? null : ow.from;
+    const unlocked = await wallet.getAddress();
+    if (pinned && unlocked.toLowerCase() !== pinned.toLowerCase()) { log(`The key you unlocked is ${unlocked}, not your pinned owner ${pinned} (--owner). Nothing was sent.`); return 1; }
+  }
+  const ownerAddr = pinned || await wallet.getAddress();
+  const ownerBal = await provider.getBalance(ownerAddr);
+  log(`\nOwner wallet ${ownerAddr}${from ? ` (key from ${from} in your .env)` : ''} · balance ${eth(ownerBal)}${usd(ethPrice8 ? Number((ownerBal * ethPrice8) / 10n ** 18n) / 1e8 : null)}`);
 
-  const pl = await D.plan({ provider, owner, aavePool: live.AAVE, contract, executor, routers, assets, maxLadderUsd, headroomPct: policy.MAX_LOAN_HEADROOM_PCT, topUpEth: policy.EXEC_GAS_TOPUP_ETH, v2: v2cfg });
+  const pl = await D.plan({ provider, owner: ownerAddr, ownerPinned: Boolean(pinned), label: art.contract, aavePool: live.AAVE, contract, executor, routers, assets, maxLadderUsd, headroomPct: policy.MAX_LOAN_HEADROOM_PCT, topUpEth: policy.EXEC_GAS_TOPUP_ETH, v2: v2cfg });
   for (const k of pl.kept) log('  ✓ ' + k);
   for (const n of pl.notes) log('  ! ' + n);
   const record = (r) => { try { fs.mkdirSync(live.DATA, { recursive: true }); fs.appendFileSync(path.join(live.DATA, 'deployments.jsonl'), JSON.stringify(r) + '\n', { mode: 0o600 }); } catch (_) { /* the receipt is on-chain either way */ } };
@@ -98,10 +114,10 @@ async function runDeploy({ planOnly = false, v2 = false, v3 = false, ask = null,
     const lenders = setupLikeV2 ? { vault: v2cfg ? v2cfg.vault : null, morpho: live.MORPHO, v4: live.UNI_V4 } : {};
     const ctor = D.ctorArgs(art, live.AAVE, lenders);
     const tx = await new ethers.ContractFactory(art.abi, art.bytecode).getDeployTransaction(...ctor);
-    const c = await D.price(provider, owner, [tx], ethPrice8);
+    const c = await D.price(provider, ownerAddr, [tx], ethPrice8);
     log(`\n1 transaction: deploy ${art.contract}(${['Aave pool', 'Balancer vault', 'Morpho Blue', 'Uniswap V4 PoolManager'].slice(0, ctor.length).map((n, i) => `${n} ${ctor[i]}`).join(', ')})`);
     log(`  gas limit ${c.each[0]} · max fee ${ethers.formatUnits(c.maxFee, 'gwei')} gwei · at most ${eth(c.worstWei)}${usd(c.worstUsd)}`);
-    if (c.worstWei > ownerBal) { log(`Owner balance ${eth(ownerBal)} is below that. Add ETH on Arbitrum One to ${owner}, then run chronos deploy again.`); return 1; }
+    if (c.worstWei > ownerBal) { log(`Owner balance ${eth(ownerBal)} is below that. Add ETH on Arbitrum One to ${ownerAddr}, then run chronos deploy again.`); return 1; }
     if (planOnly) {
       // A fresh deploy's setup calls go to an address that does not exist yet, so the node cannot estimate them: the
       // plan shows them from SETUP_GAS (the shipped artifact's own setters, measured on the local EVM and pinned by
@@ -145,16 +161,18 @@ async function runDeploy({ planOnly = false, v2 = false, v3 = false, ask = null,
     log(`\n${todo.length} setup transaction(s):`);
     todo.forEach((t, i) => log(`  ${i + 1}. ${t.title}   ${t.why}   gas ≤ ${c.each[i]}`));
     log(`  at most ${eth(c.worstWei + value)}${usd(ethPrice8 ? Number(((c.worstWei + value) * ethPrice8) / 10n ** 18n) / 1e8 : null)} including ${eth(value)} sent to the executor`);
-    const bal = await provider.getBalance(owner);
-    if (c.worstWei + value > bal) { log(`Owner balance ${eth(bal)} is below that. Add ETH on Arbitrum One to ${owner}, then run chronos deploy again (finished steps are skipped).`); return 1; }
+    const bal = await provider.getBalance(ownerAddr);
+    if (c.worstWei + value > bal) { log(`Owner balance ${eth(bal)} is below that. Add ETH on Arbitrum One to ${ownerAddr}, then run chronos deploy again (finished steps are skipped).`); return 1; }
     if (planOnly) { log('\n--plan: nothing sent.'); return 0; }
     if (!(await yes(`these ${todo.length} transaction(s)`))) { log('Not sent. Run chronos deploy again when ready; finished steps are skipped.'); return 1; }
     const done = await D.sendAll(wallet, todo, c.each, record);
     for (const d of done) log(`  ✓ ${d.title} · block ${d.block} · tx ${d.hash}`);
   } else if (!pl.deploy) log('\nNothing left to send: the contract is deployed and set up.');
 
+  if (planOnly) { log('\n--plan: nothing sent.'); return 0; }
+
   const restarted = S.restartIfRunning();
-  if (ow.bridge) { ow.bridge.finish('Done: every step is confirmed on chain. You can close this page.'); setTimeout(() => ow.bridge.close(), 3000).unref(); }
+  if (ow && ow.bridge) { ow.bridge.finish('Done: every step is confirmed on chain. You can close this page.'); setTimeout(() => ow.bridge.close(), 3000).unref(); }
   log(`\n${restarted ? '✓ engine restarted with your contract' : 'Engine not running as a service; start it: chronos service install'}`);
   if (!executor) log('Next: run cloud/gcp-setup.sh in Google Cloud Shell, put CHRONOS_EXECUTOR_ADDRESS and CHRONOS_EXECUTOR_KMS_KEY in .env (chronos set …), then chronos deploy again to make it an operator and fund its gas.');
   else log('The engine now shadow-tests your contract every scan and switches to live only when your rules are met.');

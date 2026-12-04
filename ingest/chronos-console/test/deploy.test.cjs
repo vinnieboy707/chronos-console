@@ -62,12 +62,14 @@ async function devchain() {
   return { proc: p, env: JSON.parse(line), port };
 }
 // runs the real `chronos deploy` code in its own process with scripted answers
-function runDeploy(copy, env, { answer = 'YES', planOnly = false, v2 = false, v3 = false, key = TEST_OWNER_KEY } = {}) {
+function runDeploy(copy, env, { answer = 'YES', planOnly = false, v2 = false, v3 = false, key = TEST_OWNER_KEY, owner = null } = {}) {
   const runner = path.join(copy, 'deploy-runner.cjs');
   fs.writeFileSync(runner, `const { runDeploy } = require('./tui/deploy.cjs');
-runDeploy({ planOnly: ${planOnly}, v2: ${v2}, v3: ${v3}, ask: { secret: async () => { throw new Error('no prompt expected'); }, input: async () => ${JSON.stringify(answer)} }, svc: { restartIfRunning: () => false } })
+runDeploy({ planOnly: ${planOnly}, v2: ${v2}, v3: ${v3}, owner: ${JSON.stringify(owner)}, ask: { secret: async () => { throw new Error('no prompt expected'); }, input: async () => ${JSON.stringify(answer)} }, svc: { restartIfRunning: () => false } })
   .then((c) => process.exit(c)).catch((e) => { console.log('ERROR ' + e.message); process.exit(9); });`);
-  const r = spawnSync(NODE, [runner], { cwd: copy, encoding: 'utf8', timeout: 180000, env: { ...process.env, ...env, DEPLOYER_PRIVATE_KEY: key } });
+  const spawnEnv = { ...process.env, ...env };
+  if (key) spawnEnv.DEPLOYER_PRIVATE_KEY = key; else delete spawnEnv.DEPLOYER_PRIVATE_KEY; // key: null = no key at all
+  const r = spawnSync(NODE, [runner], { cwd: copy, encoding: 'utf8', timeout: 180000, env: spawnEnv });
   fs.unlinkSync(runner);
   return { code: r.status, out: r.stdout + r.stderr };
 }
@@ -197,6 +199,37 @@ test('deploy --v3: deployed and set up on a local chain, then a second run sends
     assert.strictEqual(r.code, 0, r.out);
     assert.match(r.out, /Nothing left to send/);
     assert.strictEqual(fs.readFileSync(path.join(data, 'deployments.jsonl'), 'utf8').trim().split('\n').length, n, 'no new transaction');
+    // 6. --owner pins the account that may own the contract (0xB2B3… in the live install): a different key is refused
+    //    before anything is priced, --plan needs no key, and a contract owned by another account is replaced by one
+    //    deployed from the pinned owner (the other account keeps its own contract, untouched).
+    const other = new ethers.Wallet(TEST_OTHER_KEY).address;
+    const envBefore = fs.readFileSync(dc.env.ENV_FILE, 'utf8');
+    r = runDeploy(copy, env, { v3: true, owner: other, key: TEST_OWNER_KEY });
+    assert.strictEqual(r.code, 1, r.out);
+    assert.match(r.out, /not your pinned owner/);
+    assert.strictEqual(fs.readFileSync(dc.env.ENV_FILE, 'utf8'), envBefore, 'a pinned owner that does not match the key sends and writes nothing');
+    // --plan with a pinned owner and no key at all: priced from that address, nothing signed
+    r = runDeploy(copy, { ...env, CHRONOS_DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-owner-plan-')) }, { v3: true, planOnly: true, owner: other, key: null });
+    assert.strictEqual(r.code, 0, r.out);
+    assert.ok(r.out.includes(`Owner account (--owner) ${other}`), r.out);
+    assert.match(r.out, /is owned by 0x[0-9a-fA-F]{40}, not by your owner/);
+    assert.match(r.out, /--plan: nothing sent/);
+    // the flag reaches the screen through the real command too, with no key in the environment
+    const binEnv = { ...process.env, ...env }; delete binEnv.DEPLOYER_PRIVATE_KEY;
+    const rb2 = spawnSync(NODE, [path.join(copy, 'bin', 'chronos.cjs'), 'deploy', '--v3', '--plan', '--owner', other], { cwd: copy, encoding: 'utf8', timeout: 180000, env: binEnv });
+    assert.strictEqual(rb2.status, 0, rb2.stdout + rb2.stderr);
+    assert.ok(rb2.stdout.includes(`Owner account (--owner) ${other}`), rb2.stdout);
+    // the pinned owner deploys a new v3; the address owned by the other account is left exactly as it is
+    const mine = (envBefore.match(/^CHRONOS_FLASH_ARB_ADDRESS=(0x[0-9a-fA-F]{40})$/m) || [])[1];
+    r = runDeploy(copy, { ...env, CHRONOS_DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-owner-deploy-')) }, { v3: true, owner: other, key: TEST_OTHER_KEY });
+    assert.strictEqual(r.code, 0, r.out);
+    const fresh = (fs.readFileSync(dc.env.ENV_FILE, 'utf8').match(/^CHRONOS_FLASH_ARB_ADDRESS=(0x[0-9a-fA-F]{40})$/m) || [])[1];
+    assert.ok(fresh && fresh.toLowerCase() !== mine.toLowerCase(), 'a new contract address is written\n' + r.out);
+    assert.match(r.out, new RegExp(`${mine} is owned by`, 'i'));
+    const c3 = new ethers.Contract(fresh, art.abi, provider);
+    assert.strictEqual((await c3.owner()).toLowerCase(), other.toLowerCase());
+    assert.strictEqual(await c3.MAX_LEGS(), 5n);
+    assert.strictEqual((await new ethers.Contract(mine, art.abi, provider).owner()).toLowerCase(), new ethers.Wallet(TEST_OWNER_KEY).address.toLowerCase(), 'the other account keeps its own contract');
   } finally { dc.proc.kill(); provider.destroy(); }
 });
 

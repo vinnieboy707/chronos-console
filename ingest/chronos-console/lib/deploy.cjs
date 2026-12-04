@@ -79,8 +79,9 @@ function capFor({ maxUsd, headroomPct, decimals, price8 }) {
 
 /**
  * What is already in place on-chain, and what still has to be sent. Pure reads.
- * a: { provider, owner, aavePool, contract (or null), executor (or null), routers[], assets[{address,symbol,decimals,price8}],
- *      maxLadderUsd, headroomPct, topUpEth }
+ * a: { provider, owner, ownerPinned (--owner was passed), label (the artifact's name, for the note), aavePool,
+ *      contract (or null), executor (or null), routers[], assets[{address,symbol,decimals,price8}], maxLadderUsd,
+ *      headroomPct, topUpEth }
  */
 async function plan(a) {
   const { provider, owner, aavePool } = a;
@@ -92,12 +93,19 @@ async function plan(a) {
     try { [o, p, legs] = await Promise.all([call(provider, out.contract, 'owner'), call(provider, out.contract, 'POOL'), call(provider, out.contract, 'MAX_LEGS')]); }
     catch (_) { throw new Error(`${out.contract} is not a ChronosFlashArb (owner/POOL/MAX_LEGS unreadable). Remove CHRONOS_FLASH_ARB_ADDRESS from .env to deploy yours (nothing was sent).`); }
     if (![4, 5].includes(Number(legs))) throw new Error(`${out.contract} is not this ChronosFlashArb build (MAX_LEGS ${legs})`); // v1/v2: 4 · v2.2: 5
-    if (o.toLowerCase() !== owner.toLowerCase()) throw new Error(`${out.contract} is owned by ${o}, not by the wallet you unlocked (${owner}). Use that wallet's key.`);
-    if (p.toLowerCase() !== aavePool.toLowerCase()) throw new Error(`${out.contract} borrows from ${p}, not the Aave V3 pool ${aavePool}.`);
-    if (a.v2) {
-      let vault = null; try { vault = await call(provider, out.contract, 'VAULT'); } catch (_) { /* v1 */ }
-      if (vault === null) { out.notes.push(`${out.contract} is contract v1; a new v2 is deployed and v1 stays yours at CHRONOS_FLASH_ARB_V1_ADDRESS`); out.replaces = out.contract; out.contract = null; out.deploy = true; }
-      else if (vault.toLowerCase() !== a.v2.vault.toLowerCase()) throw new Error(`${out.contract} borrows from Balancer vault ${vault}, not ${a.v2.vault}.`);
+    if (o.toLowerCase() !== owner.toLowerCase()) {
+      // the address in .env belongs to another account: it is never configured. Without --owner that is an error (the
+      // key does not match); with --owner the pinned owner deploys a new contract and the other one is left as it is.
+      if (!a.ownerPinned) throw new Error(`${out.contract} is owned by ${o}, not by the wallet you unlocked (${owner}). Use that wallet's key (or pass --owner ${owner} to deploy a new one from it).`);
+      out.notes.push(`${out.contract} is owned by ${o}, not by your owner ${owner} (--owner): it is left exactly as it is, and a new ${a.label || 'contract'} is deployed from ${owner}`);
+      out.contract = null; out.deploy = true;
+    } else {
+      if (p.toLowerCase() !== aavePool.toLowerCase()) throw new Error(`${out.contract} borrows from ${p}, not the Aave V3 pool ${aavePool}.`);
+      if (a.v2) {
+        let vault = null; try { vault = await call(provider, out.contract, 'VAULT'); } catch (_) { /* v1 */ }
+        if (vault === null) { out.notes.push(`${out.contract} is contract v1; a new v2 is deployed and v1 stays yours at CHRONOS_FLASH_ARB_V1_ADDRESS`); out.replaces = out.contract; out.contract = null; out.deploy = true; }
+        else if (vault.toLowerCase() !== a.v2.vault.toLowerCase()) throw new Error(`${out.contract} borrows from Balancer vault ${vault}, not ${a.v2.vault}.`);
+      }
     }
   } else out.deploy = true;
 

@@ -98,6 +98,57 @@ externally audited. In order:
    holds enough of the asset (otherwise Aave), swaps directly on pools and pairs of allowed factories (routers
    elsewhere), and shadow-tests each exact call against your contract before anything is sent, as before.
 
+## Deploying contract v3 from your owner account
+
+`0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0` is your owner account. A contract is owned by whoever sends its
+deployment transaction, so deploying v3 from that account is the supported route: the new address answers `owner()`
+with it, and every setup call below can be sent by the same key.
+
+The v2.3 build at `0x31837899Aa8e17a5EF802A17e86149216545D076` is owned by another wallet
+(`0xbdf5cC5F73e81E5BE2d495f04BAc1A864372407a`). The owner account cannot send `setOperator`, `setRouter`,
+`setFactory`, `setV3Lookup`, `setCurvePool` or `setMaxLoan` to it, so it stays as it is, with the allowlist it
+already has.
+
+In a terminal on the device that holds the owner key:
+
+```sh
+cd ~/chronos-console
+chronos deploy --v3 --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan
+chronos deploy --v3 --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0
+# type YES for the deployment, then YES for the setup transactions
+chronos deploy --v3 --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan   # every step in place, nothing left to send
+chronos watch-allow                                                            # exit 0 only when every executable venue is allowed
+```
+
+The first command prints the deploy transaction, and the setup transactions that follow it, each with the address it
+calls and its gas; nothing is sent. The second command resolves the owner key (MetaMask, your encrypted keystore, a
+key in `.env`, or typed hidden for the run) and sends, in this order:
+
+1. the deployment: your owner account becomes `owner()` of the new contract, whose address is written to
+   `CHRONOS_FLASH_ARB_ADDRESS`.
+2. `setOperator(<executor>, true)` when `CHRONOS_EXECUTOR_ADDRESS` is set: the executor may then call `execute()`.
+3. `setRouter(<router>, true)` for every executable venue whose router passed its on-chain check.
+4. `setFactory(<factory>, true, 0)` for the V3 and CL venues traded pool-direct, plus `setV3Lookup(<factory>, 1)` for
+   the CL venues (Dromos, Ramses), whose pools are found by tick spacing; `setFactory(<factory>, true, <fee>)` for V2
+   pairs, with the fee measured from a real quote and rounded up.
+5. `setCurvePool(<pool>, true)` for each Curve pool that passed its check.
+6. `setMaxLoan(<asset>, <cap>)` for each traded flash-loanable asset: your largest `SIZE_LADDER_USD` × (1 +
+   `MAX_LOAN_HEADROOM_PCT`) at the Aave oracle price.
+7. the ETH the executor lacks to reach `EXEC_GAS_TOPUP_ETH`.
+
+Every step is listed with what it does before you type YES, and a step already in place is skipped when you run the
+command again.
+
+Without an executor the deploy still runs: steps 2 and 7 are skipped and the screen says so. Run
+`chronos set CHRONOS_EXECUTOR_ADDRESS 0x…`, then the same `chronos deploy --v3 --owner …` command again: that run
+sends `setOperator(0x…, true)` and the top-up, and skips everything already set.
+
+`--owner` pins the account for the run. The key you unlock must be that address, or the command refuses before
+anything is sent; with `--plan` no key is asked at all and the costs are priced from the address. When
+`CHRONOS_FLASH_ARB_ADDRESS` holds a contract owned by another account, `--owner` deploys a new one from the pinned
+owner and leaves the old address untouched; without `--owner` the command refuses that address, as before. The key is
+never printed, written to a file or sent anywhere but the chain.
+
 ## What turns a deployment into profit
 
 A deployed contract earns nothing by itself. These are the levers that decide whether the engine keeps money on Arbitrum
