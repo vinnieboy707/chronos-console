@@ -37,7 +37,10 @@ const CHECKS = {
   syntax: sh(node, ['-e', "const S=require('./lib/syntax.cjs');const b=[...S.js(),...S.shell()];for(const f of b)console.log(f);process.exit(b.length?1:0)"], CONSOLE),
   test: sh(node, ['bin/chronos.cjs', 'test'], CONSOLE),
   'gate-fresh': sh(node, ['bin/chronos.cjs', 'release-check', '--fresh'], CONSOLE),
-  contract: sh(node, ['bin/chronos.cjs', 'contract', '--probe'], CONSOLE),
+  // There is no `chronos contract --probe`: the probe is the local-EVM test (test/contractv3.test.cjs) and the
+  // artifact-versus-source comparison is `chronos provenance`. Naming a command that does not exist made this step
+  // exit 2 for every deploy, so the moment had a gate that could never pass (found 2026-12-04 before the V3 deploy).
+  contract: sh(node, ['bin/chronos.cjs', 'provenance'], CONSOLE),
   rehearse: sh(node, ['bin/chronos.cjs', 'rehearse'], CONSOLE),
 };
 
@@ -81,7 +84,7 @@ const TRIGGERS = {
   deploy: {
     when: 'before any on-chain action (contract, allowlist, payout)',
     blocking: ['gate-fresh', 'contract'],
-    note: 'chain actions are irreversible; the probe must agree with the deployed bytecode and the owner types YES',
+    note: 'chain actions are irreversible; the shipped artifact must be a clean build of its own source and the owner types YES',
   },
   merge: {
     when: 'on every merge',

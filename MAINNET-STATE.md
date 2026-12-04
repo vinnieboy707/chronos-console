@@ -312,3 +312,33 @@ cross in a region the guardrails never enter.
 So the 1 bps was worth fixing for honesty — `minOut` and `minProfit` are now the contract's own numbers, and a route
 cannot be approved on an edge that only exists in the simulation — but as a running cost on the pairs configured today
 it is under a cent per leg at every size the engine will actually pick.
+
+## 2026-12-04 — the V3 deploy attempt: nothing was sent, and why
+
+The owner said YES. Two independent stops, both before any signing:
+
+1. **The raw-key guard refused the command.** `chronos deploy --v3 --plan` exited **78**:
+   "refusing to run: raw signing key in Settings → Secrets / shell: GAS_WALLET_PRIVATE_KEY,
+   TAX_RESERVE_WALLET_PRIVATE_KEY, PAYOUT_WALLET_PRIVATE_KEY — delete it, use the encrypted keystore
+   (`chronos owner save` / `chronos exec`)". The plan itself never ran, so the cost line was never printed, and
+   **no transaction was built, signed or sent**. The guard is doing its job: those three variables are in this shell's
+   environment.
+2. **The deploy moment had a gate that could never pass.** `tooling/triggers.mjs` called
+   `chronos contract --probe`, a command `bin/chronos.cjs` does not have — it printed the usage and exited 2, so
+   `run deploy` could never succeed even with the keys fixed. Fixed today: the step now runs `chronos provenance`
+   (the artifact must be a clean build of its own source), and the deploy note says so. `VOCABULARY.md` §17 named the
+   same non-existent command as the probe's anchor; its anchor is now `test/contractv3.test.cjs` for the local-EVM probe
+   and `chronos provenance` for the artifact-versus-source comparison.
+
+What the owner has to do, in order, at a terminal they control:
+
+1. Delete `GAS_WALLET_PRIVATE_KEY`, `TAX_RESERVE_WALLET_PRIVATE_KEY` and `PAYOUT_WALLET_PRIVATE_KEY` from the shell and
+   from Settings → Secrets; the owner key belongs in the encrypted keystore (`chronos owner save`), never in the
+   environment.
+2. `chronos deploy --v3 --plan`, read the cost, then type YES.
+3. `node tooling/openwork.mjs done residuals-after-2-9-80-crash-hold-safemode-and-v --proof "<the deploy tx>"`.
+
+Scale, not a quote: the V3 artifact in `contracts/v3/` is 19,139 bytes of creation code (18,721 runtime, inside the
+24,576 limit), which is about 3.86 M gas by the standard 32,000 + 200/byte rule — roughly **$0.12** at 0.02 gwei and
+ETH $1,580, before Arbitrum's L1 data surcharge, which only the CLI's own plan prices. The authoritative number comes
+from step 2, not from this paragraph.

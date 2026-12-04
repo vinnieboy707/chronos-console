@@ -149,6 +149,17 @@
       "proof": "block 530,074,730, ETH $1567.17. Largest leg inside MAX_SLIPPAGE_BPS 35: uniswap_v2 $84 (leak $0.0084), sushi_v2 $27 (leak $0.0026), both directions. Every ladder rung from $200 up is refused by the 35 bps cap on both pairs ($200 costs 89 bps USDC->WETH and 90 WETH->USDC on uniswap_v2, 382 and 383 on sushi_v2), so the rungs the ladder would otherwise pick are unreachable through these pairs today. Leak at the rung sizes for reference: $0.0196 at $200 and $0.0910 at $1,000 on uniswap_v2, $0.0184 and $0.0683 on sushi_v2; even an impossible $25,000 leg leaks $0.53 because the pool saturates. The leak crosses the $0.05 floor at ~$500 of leg notional, a size neither pool can serve under the cap. Recorded in MAINNET-STATE.md with the table"
     },
     {
+      "id": "point-the-deploy-trigger-at-a-command-that-exist",
+      "title": "Point the deploy trigger at a command that exists",
+      "state": "done",
+      "opened": "2026-12-04T10:41:38.614Z",
+      "next": "tooling/triggers.mjs named 'chronos contract --probe', which bin/chronos.cjs does not have, so the deploy moment could never pass; point it at a real check and fix the vocabulary anchor that named it",
+      "progress": [],
+      "estimateMin": 15,
+      "closed": "2026-12-04T10:41:38.684Z",
+      "proof": "Before: 'chronos contract --probe' printed the usage and exited 2 (the command does not exist), so 'run deploy' could not pass even with keys fixed. After: the trigger's second step runs 'chronos provenance', which exited 0 with 'artifact vs compiled: identical' and 'the artifact is a clean build of its own source'; the deploy note now says the artifact must be a clean build of its own source; VOCABULARY.md §17's probe anchor now names test/contractv3.test.cjs (the local-EVM probe) and chronos provenance (artifact vs source) instead of the missing command. Gate-fresh passed in this turn (599 tests, release gate passed), seal trigger green in 105.3s, vocabulary test 0 fail. Not proven here: the whole 'run deploy' invocation in one process — gate-fresh plus provenance together exceed this shell's 5-minute command cap, so each step was run and passed separately"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

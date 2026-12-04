@@ -358,7 +358,7 @@ noun `release` means a version that has been built, sealed and published).
 **Definition.** Three independent verifications:
 
 - **probe** — run the contract source against a local EVM and compare the resulting behaviour and bytecode with the
-  recorded build (`contract/`, `chronos contract --probe`).
+  recorded build (`contract/`, `contracts/v3/`, `test/contractv3.test.cjs`).
 - **counterpart** — a test stand-in that must correspond to something real; the gate fails if a stand-in has no real
   counterpart.
 - **real check** — a `verify-real` call to the live service (RPC, Aave, Blockscout, KMS, portal, webhooks), producing pass,
@@ -366,7 +366,7 @@ noun `release` means a version that has been built, sealed and published).
 
 **Scope.** probe = per contract build; counterpart = per stand-in; real check = per service, per run.
 
-**Anchor.** `chronos contract --probe` and `test/contractv3.test.cjs` for a probe, `counterparts.json` and the `counterparts` gate step for a stand-in, `chronos verify-real` with its not-run state for a real check.
+**Anchor.** `test/contractv3.test.cjs` for a probe, `chronos provenance` for the artifact-versus-source comparison, `counterparts.json` and the `counterparts` gate step for a stand-in, `chronos verify-real` with its not-run state for a real check.
 
 **Banned.** `mock` (say stand-in), `test` for a real check, and **"passed" for a check that was not run** — not-run is
 reported as not run.
