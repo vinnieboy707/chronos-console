@@ -366,6 +366,15 @@
       "next": "deploy ChronosFlashArb on Base (8453) and OP Mainnet (10), then replace the 20 hardcoded 42161 sites with the chain registry so scan, deploy and the money paths take a chain; verification today is read-only and both chains are view-only until this lands",
       "progress": [],
       "estimateMin": 240
+    },
+    {
+      "id": "the-check-battery-had-no-one-shot-runner-with-li",
+      "title": "The check battery had no one-shot runner with live telemetry",
+      "state": "open",
+      "opened": "2026-12-04T23:15:39.216Z",
+      "next": "keep tooling/run-all.mjs: 8 stages, live bar, per-stage exit codes and a loud failure block; log every run under reports/",
+      "progress": [],
+      "estimateMin": 25
     }
   ]
 }
