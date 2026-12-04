@@ -4,14 +4,14 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const ganache = require('ganache');
+const evm = require('./evm.cjs');
 const { ethers } = require('ethers');
 const { verifyRealized, contractFrom, candidateHashes } = require('../lib/realized.cjs');
 
 const fx = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', n + '.json'), 'utf8'));
 
 test('only confirmed Arbitrage events from your own contract count, net of the gas actually paid', async () => {
-  const eth = ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, miner: { defaultGasPrice: 20000000 }, wallet: { deterministic: true, totalAccounts: 3 } });
+  const eth = evm.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, miner: { defaultGasPrice: 20000000 }, wallet: { deterministic: true, totalAccounts: 3 } });
   const bp = new ethers.BrowserProvider(eth);
   const [owner, op] = [await bp.getSigner(0), await bp.getSigner(1)];
   const dep = async (n, ...a) => { const j = fx(n); const c = await new ethers.ContractFactory(j.abi, j.bytecode, owner).deploy(...a); await c.waitForDeployment(); return c; };

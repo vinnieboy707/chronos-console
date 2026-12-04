@@ -485,6 +485,13 @@
       "checks": [
         "portal-backend"
       ]
+    },
+    "server:evm.cjs": {
+      "real": "Arbitrum One through your RPC: the same JSON-RPC calls (chain id, blocks, receipts, logs, traces) against a node",
+      "checks": [
+        "rpc-is-arbitrum",
+        "backup-nodes"
+      ]
     }
   }
 }

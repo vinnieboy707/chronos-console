@@ -8,7 +8,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { ethers } = require('ethers');
-const ganache = require('ganache');
+const evm = require('./evm.cjs');
 const E = require('../lib/engine.cjs');
 const CI = require('../lib/contractinfo.cjs');
 const SH = require('../lib/shadow.cjs');
@@ -31,7 +31,7 @@ const CFG = { MIN_NET_PROFIT_USD: 0.01, MAX_SLIPPAGE_BPS: 50, MIN_PROFIT_CAPTURE
 const M = (n) => BigInt(n) * 10n ** 6n, W = (n) => BigInt(n) * 10n ** 18n;
 
 async function world() {
-  const provider = new ethers.BrowserProvider(ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 3 } }));
+  const provider = new ethers.BrowserProvider(evm.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 3 } }));
   const [owner, executor] = await Promise.all([provider.getSigner(0), provider.getSigner(1)]);
   const A = (c) => c.getAddress();
   const deploy = async (n, ...a) => { const j = art(['fixtures', 'v2'], n); const c = await new ethers.ContractFactory(j.abi, j.bytecode, owner).deploy(...a); await c.waitForDeployment(); return c; };

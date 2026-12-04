@@ -3,7 +3,7 @@
 // known, and the live reader run against a local chain (no flash loans there: it must report none, not invent any).
 const test = require('node:test');
 const assert = require('node:assert');
-const ganache = require('ganache');
+const evm = require('./evm.cjs');
 const { ethers } = require('ethers');
 const R = require('../lib/research.cjs');
 
@@ -48,7 +48,7 @@ test('research: legs, venues (incl. ones you lack), gas and what was kept are re
 });
 
 test('research live reader: a chain with no flash loans reports none', async () => {
-  const provider = new ethers.BrowserProvider(ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161 } }));
+  const provider = new ethers.BrowserProvider(evm.provider({ logging: { quiet: true }, chain: { chainId: 42161 } }));
   const r = await R.run({ provider, aavePool: A('f'), balancerVault: A('b'), venues: [], assets: [], ethPrice8: 200000000000n, hours: 0.01 });
   assert.deepStrictEqual(r.flashLoans, {}); assert.strictEqual(r.transactions, 0); assert.strictEqual(r.profitableAfterGas, 0);
 });
@@ -70,7 +70,7 @@ test('own-capital arbitrage (2.9.16): a cycle that ended with more and nothing l
 });
 
 test('research no longer stops on a venue without a factory (Curve): the cause of the empty chain_trades table since 2.9.8', async () => {
-  const provider = new ethers.BrowserProvider(ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161 } }));
+  const provider = new ethers.BrowserProvider(evm.provider({ logging: { quiet: true }, chain: { chainId: 42161 } }));
   const venues = [{ id: 'uniswap_v3', factory: A('9') }, { id: 'curve_stable', kind: 'curve', pools: [{ address: A('6') }] }];
   const r = await R.run({ provider, aavePool: A('f'), balancerVault: A('b'), venues, assets: [], ethPrice8: 200000000000n, hours: 0.01, swapBlocks: 5 });
   assert.strictEqual(r.transactions, 0, 'it finishes (it threw before)');

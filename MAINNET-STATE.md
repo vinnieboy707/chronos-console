@@ -199,3 +199,21 @@ What this settles and what it does not:
   engine's V3 leg encoder has no V3 contract to send to.
 - **Not settled:** "mainnet active" in the sense this file defines it — a receipt of the contract's own `Arbitrage` event
   with a real transaction hash, net of gas actually paid. The last scans found no approved route; nothing has been traded.
+
+## 2026-12-04 — the deployed V2 is not the sealed build
+
+Measured while replacing the end-of-life test EVM. **No transaction was sent**; this is a comparison of code, not a send.
+
+| Read | Bytes |
+|---|---|
+| sealed `contract/ChronosFlashArbV2.json` → `deployedBytecode` | 13,633 |
+| `eth_getCode 0x31837899Aa8e17a5EF802A17e86149216545D076` | 13,436 |
+| first difference | byte offset 36 |
+| CBOR metadata hash | different on each side |
+
+So the runtime the engine points at was produced by a different build than the artifact that ships and that the test
+suite exercises. Both are real, owner-held, configured contracts — but "what the tests prove" is not "what is on chain".
+
+Recompiling the sealed source here to close the gap was not possible: `contract/ChronosFlashArbV2.sol` imports
+`@openzeppelin/contracts`, which is not in `node_modules` this release. The check therefore stops at the finding. The
+artifact was not edited to make the numbers agree.

@@ -9,7 +9,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const ganache = require('ganache');
+const evm = require('./evm.cjs');
 const { ethers } = require('ethers');
 const KS = require('../lib/keystore.cjs');
 const KA = require('../lib/keyagent.cjs');
@@ -124,7 +124,7 @@ test('the engine checks every signature the agent returns: another transaction o
 
 // ---------------------------------------------------------------- your contract on a local chain (Arbitrum's chain id)
 async function fakeChain() {
-  const eth = ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 2 } });
+  const eth = evm.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 2 } });
   const bp = new ethers.BrowserProvider(eth, undefined, { cacheTimeout: -1 });
   const owner = await bp.getSigner(0);
   const dep = async (n, ...a) => { const j = fx(n); const c = await new ethers.ContractFactory(j.abi, j.bytecode, owner).deploy(...a); await c.waitForDeployment(); return c; };

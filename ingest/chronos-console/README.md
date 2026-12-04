@@ -438,7 +438,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/v3legs.test.cjs` | 6 | The V3 contract takes a fixed Leg tuple (dex, target, tokenOut, fee, tickSpacing, hook, minOut). These tests pin the |
 | `test/definitions.test.cjs` | 3 | A definition is enforced only if it says what it covers, what proves it, what not to say, and which check refuses a |
 | `test/plan.test.cjs` | 5 | POLICIES.md §21: a plan is dependency-ordered, longest task first, with a whole-minute estimate on every open item. |
-| `test/contractv3.test.cjs` | 2 | ChronosFlashArbV3 — local proof on a ganache chain (chain id 42161, shanghai). Test-only stand-ins: a token, an |
+| `test/contractv3.test.cjs` | 2 | ChronosFlashArbV3 — local proof on the local test EVM chain (chain id 42161, shanghai). Test-only stand-ins: a token, an |
 | `test/triggers.test.cjs` | 4 | POLICIES.md §19: every check has a moment. These tests pin the two mechanical facts that make "100% of the time" |
 | `test/openwork.test.cjs` | 1 | POLICIES.md §18. `chronos test` is the one command nothing skips, so the ledger check lives here as well as in the |
 | `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |

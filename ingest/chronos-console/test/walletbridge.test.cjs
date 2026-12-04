@@ -8,7 +8,7 @@ const assert = require('node:assert');
 const path = require('path');
 const fs = require('fs');
 const { ethers } = require('ethers');
-const ganache = require('ganache');
+const evm = require('./evm.cjs');
 const B = require('../lib/walletbridge.cjs');
 const D = require('../lib/deploy.cjs');
 
@@ -17,7 +17,7 @@ const PW = require('./browser.cjs'); // Playwright is optional: skips with the e
 const { bounded } = require('./bounded.cjs'); // a bridge step waits 15 minutes: every await here is bounded
 
 async function chain() {
-  const g = ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, miner: { blockGasLimit: '0x3B9ACA00' }, wallet: { deterministic: true, totalAccounts: 3, defaultBalance: 1000 } });
+  const g = evm.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, miner: { blockGasLimit: '0x3B9ACA00' }, wallet: { deterministic: true, totalAccounts: 3, defaultBalance: 1000 } });
   const provider = new ethers.BrowserProvider(g, { chainId: 42161, name: 'arbitrum' });
   const accounts = await provider.send('eth_accounts', []);
   return { g, provider, account: ethers.getAddress(accounts[0]) };

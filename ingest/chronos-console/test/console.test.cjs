@@ -170,9 +170,9 @@ test('security: integrity seal detects an edited, deleted or added code file', (
   // runtime libraries (ethers and its dependencies, per the lockfile) are sealed; test-only packages are not
   const put = (f, t) => { fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true }); fs.writeFileSync(path.join(tmp, f), t); };
   put('node_modules/ethers/package.json', '{"name":"ethers"}'); put('node_modules/ethers/lib.commonjs/index.js', 'module.exports={}');
-  put('node_modules/@noble/hashes/sha3.js', 'exports.k=1'); put('node_modules/ganache/index.js', 'dev only');
+  put('node_modules/@noble/hashes/sha3.js', 'exports.k=1'); put('node_modules/playwright/index.js', 'dev only');
   J.seal(); v = J.verify(); assert.ok(v.ok && v.depsSealed && v.depsCount === 2, JSON.stringify(v));
-  put('node_modules/ganache/index.js', 'changed dev tool'); assert.ok(J.verify().ok, 'dev-only packages are not part of the runtime seal');
+  put('node_modules/playwright/index.js', 'changed dev tool'); assert.ok(J.verify().ok, 'dev-only packages are not part of the runtime seal');
   put('node_modules/@noble/hashes/sha3.js', 'exports.k=2'); v = J.verify();
   assert.ok(!v.ok && /node_modules/.test(v.deps), 'a changed dependency of ethers is caught');
   put('node_modules/@noble/hashes/sha3.js', 'exports.k=1'); assert.ok(J.verify().ok);
@@ -413,7 +413,7 @@ test('security: a fresh archive passes its install-time seal check before the li
   put('node_modules/ws/package.json', '{"name":"ws"}');
   J.unlock(); J.seal(); assert.ok(J.verify().ok);
   // the seal covers the packages it recorded: dev tools installed afterwards are not part of it
-  put('node_modules/ganache/package.json', '{"name":"ganache"}');
+  put('node_modules/playwright/package.json', '{"name":"playwright"}');
   assert.ok(J.verify().ok, 'a package installed after the seal does not make the seal disagree with itself');
   fs.rmSync(path.join(tmp, 'node_modules'), { recursive: true, force: true });
   // step 1 of install.sh runs `verify --install` BEFORE vendor/deps.tgz is unpacked: absent is not different

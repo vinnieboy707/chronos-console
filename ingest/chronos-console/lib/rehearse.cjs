@@ -26,7 +26,7 @@ const ARCHIVE = /^chronos-console-(\d+\.\d+\.\d+)\.tgz$/;
 const NEVER = /(^|\/)\.env$|(^|\/)data\/|(^|\/)node_modules\/|\.log$/;
 // The suite's tools. The archive ships the runtime closure only (vendor/deps.tgz), so a device installs these with
 // npm ci; here they are linked from the release tree and the run says so.
-const TOOLS = ['ganache', 'solc', 'playwright', 'playwright-core'];
+const TOOLS = ['@nomicfoundation', 'solc', 'playwright', 'playwright-core'];
 const ENV_KEPT = '# what the settings were before the upgrade\nCHRONOS_REHEARSE_KEPT=yes\n';
 const DATA_KEPT = '{"kept":"through an upgrade"}\n';
 // Where a green rehearsal signs: this machine's record, never the release tree's (a release cannot ship its own approval).

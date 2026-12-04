@@ -357,8 +357,8 @@ try {
     case 'audit': return run('registry_audit.cjs', rest);
     case 'gas': return run('calibrate_gas.cjs', rest);
     case 'test': {
-      try { require.resolve('ganache', { paths: [ROOT] }); require.resolve('solc', { paths: [ROOT] }); } catch (_) {
-        console.log('The tests need the test tools (ganache, solc: about 100 MB, not installed on purpose).\nRun:  chronos unlock && npm ci && chronos test && chronos seal --yes');
+      try { require.resolve('@nomicfoundation/edr', { paths: [ROOT] }); require.resolve('solc', { paths: [ROOT] }); } catch (_) {
+        console.log('The tests need the test tools (@nomicfoundation/edr, solc: downloaded by npm ci, not installed on purpose).\nRun:  chronos unlock && npm ci && chronos test && chronos seal --yes');
         process.exit(2);
       }
       // Files are isolated per process, so running several at once is safe and roughly halves the suite on a
@@ -367,7 +367,7 @@ try {
       const conc = Math.min(4, Math.max(2, cores));
       // 180 s per test: long enough for the payout rehearsal (17 s) and a solc compile, short enough that a hang is a
       // failure in this run instead of ten minutes of silence. Slow is not the same as stuck; stuck is bounded.
-      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', `--test-concurrency=${conc}`, '--test-timeout=180000', ...require('../test/manifest.cjs').files], { cwd: ROOT, stdio: 'inherit' });
+      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', `--test-concurrency=${conc}`, '--test-timeout=180000', '--test-force-exit', ...require('../test/manifest.cjs').files], { cwd: ROOT, stdio: 'inherit' });
       process.exit(r.status);
     }
     case 'sync-key': { console.log('Not needed any more: the engine signs portal data with this device\'s approved key. Nothing to copy. Status: chronos device'); return; }

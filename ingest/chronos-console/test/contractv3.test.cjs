@@ -1,5 +1,5 @@
 'use strict';
-// ChronosFlashArbV3 — local proof on a ganache chain (chain id 42161, shanghai). Test-only stand-ins: a token, an
+// ChronosFlashArbV3 — local proof on the local test EVM chain (chain id 42161, shanghai). Test-only stand-ins: a token, an
 // Aave-V3-shaped pool, two fixed-rate routers, and a Uniswap-V4-shaped PoolManager that packs BalanceDelta exactly as
 // v4-core does (amount0 << 128 | amount1). Nothing here touches a real chain.
 //
@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const solc = require('solc');
-const ganache = require('ganache');
+const evm = require('./evm.cjs');
 const { ethers } = require('ethers');
 
 const ROOT = path.join(__dirname, '..');
@@ -127,7 +127,7 @@ test('the artifact is exactly what the shipped source compiles to', () => {
 });
 
 test('V3 on a local chain: config, pause, profit, V4 venue, and every guard', async () => {
-  const server = ganache.server({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 3 } });
+  const server = evm.server({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 3 } });
   await new Promise((r) => server.listen(0, r));
   const port = server.address().port;
   let p = null;
@@ -259,8 +259,8 @@ test('V3 on a local chain: config, pause, profit, V4 venue, and every guard', as
     await tx(v3.withdraw(U, profitNow));
     assert.strictEqual(await usdc.balanceOf(V), 0n);
   } finally {
-    // closing the provider first stops the polling sockets ganache would otherwise wait on; the server close is not
-    // awaited because ganache's fallback websocket server can leave the callback pending after the chain is stopped.
+    // closing the provider first stops the polling sockets the JSON-RPC client would otherwise wait on; the server close is not
+    // awaited because the bridge can leave its callback pending after the chain is stopped.
     try { p.removeAllListeners(); p.destroy(); } catch (_) { /* not created */ }
     server.close();
   }

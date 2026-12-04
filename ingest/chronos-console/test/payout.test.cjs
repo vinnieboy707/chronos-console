@@ -1,7 +1,7 @@
 'use strict';
 // chronos payout end to end on a local test chain (synthetic chain, test only): your real contract artifact, deployed
 // by the real `chronos deploy`, holding test tokens; the real `chronos payout` code moves them with Policy T1 applied.
-// The keys are ganache's public deterministic test keys; they hold nothing on any real network.
+// The keys are the local test EVM's deterministic keys (EDR on ganache's mnemonic); they hold nothing on any real network.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -14,8 +14,8 @@ const I = require('../lib/integrity.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const NODE = process.execPath;
-const OWNER_KEY = '0x4f3edf983ac636a65a842ce7c78d9aa706d3b113bce9c46f30d7d21715b23b1d'; // ganache account 0 (TEST-ONLY)
-const OTHER_KEY = '0x6cbed15c793ce57650b9877cf6fa156fbef513c4e6134f022a85b1ffdd59b2a1'; // ganache account 1 (TEST-ONLY)
+const OWNER_KEY = '0x4f3edf983ac636a65a842ce7c78d9aa706d3b113bce9c46f30d7d21715b23b1d'; // local test EVM account 0 (TEST-ONLY)
+const OTHER_KEY = '0x6cbed15c793ce57650b9877cf6fa156fbef513c4e6134f022a85b1ffdd59b2a1'; // local test EVM account 1 (TEST-ONLY)
 
 test('T1 split: reserve is bps of (value − gas), rounded up per token, never short; payout is the rest', () => {
   const rows = [

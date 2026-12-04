@@ -38,7 +38,7 @@ function content(p) { const st = fs.lstatSync(p); return st.isSymbolicLink() ? B
 
 // Runtime libraries = the production closure: this package's own dependencies, then each installed package's
 // dependencies resolved the way npm does (nested first, then each ancestor, then the top level). "Not marked dev" is
-// not the closure: ganache is a devDependency whose 364 nested entries are mostly not marked dev, so the seal recorded
+// not the closure: the test EVM is a devDependency whose nested entries are mostly not marked dev, so the seal recorded
 // 326 packages while vendor/deps.tgz ships 7 and no clean install could ever match its own seal. Type definitions are
 // trimmed out of the bundle (vendor/trim-deps.sh) and never loaded at run time, so they are not in the set either.
 const TYPE_ONLY = /\/@types\/|\/undici-types$/;

@@ -8,7 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { ethers } = require('ethers');
-const ganache = require('ganache');
+const evm = require('./evm.cjs');
 const RC = require('../lib/realcheck.cjs');
 const { runProbe } = require('../lib/v2probe.cjs');
 
@@ -73,7 +73,7 @@ test('a check that could not run is reported as not run, never as a pass', async
 });
 
 test('the contract v2 probe passes every check on the stand-ins and fails on a lying router, a low fee, a foreign pool', async () => {
-  const provider = new ethers.BrowserProvider(ganache.provider({ logging: { quiet: true }, chain: { hardfork: 'shanghai' }, miner: { blockGasLimit: '0x3B9ACA00', callGasLimit: '0x3B9ACA00' }, wallet: { deterministic: true, totalAccounts: 2, defaultBalance: 100000 } }));
+  const provider = new ethers.BrowserProvider(evm.provider({ logging: { quiet: true }, chain: { hardfork: 'shanghai' }, miner: { blockGasLimit: '0x3B9ACA00', callGasLimit: '0x3B9ACA00' }, wallet: { deterministic: true, totalAccounts: 2, defaultBalance: 100000 } }));
   const owner = await provider.getSigner(0); const A = (c) => c.getAddress();
   const art = (n) => JSON.parse(fs.readFileSync(path.join(T, 'fixtures', 'v2', n + '.json'), 'utf8'));
   const deploy = async (n, ...a) => { const c = await new ethers.ContractFactory(art(n).abi, art(n).bytecode, owner).deploy(...a); await c.waitForDeployment(); return c; };

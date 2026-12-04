@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const solc = require('solc');
-const ganache = require('ganache');
+const evm = require('./evm.cjs');
 const { ethers } = require('ethers');
 const C = require('../lib/chain.cjs');
 const { runScan } = require('../lib/scan.cjs');
@@ -19,7 +19,7 @@ function compile() {
 }
 
 test('chain.cjs against local mocks: Aave reads, venue validation, pool discovery, quotes, full scan', async () => {
-  const eth = ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 4 } });
+  const eth = evm.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 4 } });
   const bp = new ethers.BrowserProvider(eth); const signer = await bp.getSigner(0);
   const art = compile();
   const dep = async (n, ...a) => { const f = new ethers.ContractFactory(art[n].abi, '0x' + art[n].evm.bytecode.object, signer); const c = await f.deploy(...a); await c.waitForDeployment(); return c; };

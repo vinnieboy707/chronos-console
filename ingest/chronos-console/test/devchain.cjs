@@ -5,12 +5,12 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const solc = require('solc');
-const ganache = require('ganache');
+const evm = require('./evm.cjs');
 const { ethers } = require('ethers');
 
 (async () => {
   const port = Number(process.env.DEVCHAIN_PORT || 8545);
-  const server = ganache.server({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, miner: { defaultGasPrice: 10000000 }, wallet: { deterministic: true, totalAccounts: 2 } });
+  const server = evm.server({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, miner: { defaultGasPrice: 10000000 }, wallet: { deterministic: true, totalAccounts: 2 } });
   await new Promise((r) => server.listen(port, r));
   const bp = new ethers.JsonRpcProvider(`http://127.0.0.1:${port}`, 42161, { staticNetwork: true });
   const signer = await bp.getSigner(0);

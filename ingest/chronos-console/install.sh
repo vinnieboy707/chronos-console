@@ -30,7 +30,7 @@ step 2 "unpacking the runtime library (offline)"
 if [ -f vendor/deps.tgz ]; then
   rm -rf node_modules.new && mkdir node_modules.new && tar xzf vendor/deps.tgz -C node_modules.new
   if [ -d node_modules ]; then
-    # Keep the dev tools a test run installed (ganache, solc) and replace only the runtime packages the bundle ships,
+    # Keep the dev tools a test run installed (@nomicfoundation/edr, solc) and replace only the runtime packages the bundle ships,
     # so one folder is both sealed-identical and able to run the suite.
     for p in node_modules.new/*; do [ -e "$p" ] || continue; n=$(basename "$p"); rm -rf "node_modules/$n"; mv "$p" "node_modules/$n"; done
     rm -rf node_modules.new

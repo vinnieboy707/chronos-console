@@ -17,6 +17,27 @@
       "proof": "legs[].ready renamed routeReady in lib/scan.cjs + lib/engine.cjs; 566 tests, 563 pass, 0 fail, 3 skipped; fresh release gate 14/14 at seal 2026-12-04T00:32:46.872Z; test/vocabulary.test.cjs now 7 tests and refuses the bare field"
     },
     {
+      "id": "dependabot-dev-toolchain",
+      "title": "36 dev-only advisories: ganache 7.9.2 is end-of-life and solc is pinned to the deployed bytecode",
+      "state": "done",
+      "opened": "2026-12-03T02:30:00.000Z",
+      "next": "owner decision on the live-vs-shipped contract divergence: redeploy from the sealed artifact so the bytecode matches what is audited, or record the deployed build's provenance; local recompilation from source is not possible here because the OpenZeppelin sources the artifact imports are not in node_modules",
+      "progress": [
+        {
+          "at": "2026-12-04T02:40:51.165Z",
+          "note": "still 36 dev-only advisories; ganache 7.9.2 is EOL and solc stays pinned to reproduce the deployed bytecode, so no bump was made"
+        },
+        {
+          "at": "2026-12-04T07:31:27.593Z",
+          "note": "replaced ganache 7.9.2 with EDR (@nomicfoundation/edr 0.27, npm-installed, Hardhat's supported Rust EVM) behind a new test/evm.cjs adapter that keeps ganache's deterministic mnemonic and accounts 0..n, chain id 42161, hardfork shanghai, automining, the provider() and server() shapes (HTTP and WebSocket JSON-RPC, newHeads and logs subscriptions), and the miner blockGasLimit/callGasLimit/defaultGasPrice settings; migrated 13 test files plus devchain; solc stays pinned at 0.8.24 and the version was not bumped; full suite 597 tests, 594 pass, 0 fail via chronos test; bytecode re-verified against the deployed 0x31837899...D076: the sealed ChronosFlashArbV2 runtime is 13,633 bytes and the live code is 13,436 bytes, first difference at byte offset 36 and different metadata hashes, so the deployed contract is a different build from the shipped artifact (the divergence already recorded in MAINNET-STATE.md), not a regression from this change"
+        }
+      ],
+      "estimateMin": 180,
+      "dependsOn": [],
+      "closed": "2026-12-04T07:34:02.269Z",
+      "proof": "ganache 7.9.2 removed from the lockfile (365 packages gone); the supported local EVM is @nomicfoundation/edr 0.27.0 behind the new test/evm.cjs, which provides the EIP-1193 provider and the HTTP/WebSocket server the tests used and keeps ganache's mnemonic so the hardcoded test keys still resolve to the same accounts; solc stays pinned at 0.8.24 and package.json stays at 2.9.80 (no bump before re-verification); 13 test files plus test/devchain.cjs migrated with devchain's stdout contract unchanged; suite 597 tests / 594 pass / 0 fail; fresh release gate green (test step 99.4 s) at seal:       changed  package.json\nsealed 192 files and locked them read-only; bytecode re-verification against 0x31837899Aa8e17a5EF802A17e86149216545D076 found the deployed build differs from the sealed artifact (13,436 vs 13,633 bytes, first difference at offset 36, metadata hashes differ) and that is recorded as deployed-contract-provenance instead of being papered over"
+    },
+    {
       "id": "vocabulary-test-and-stage-step-fix",
       "title": "Build the vocabulary test and fix the step/stage numbering that contradicts itself in UI and alerts",
       "state": "done",
@@ -87,26 +108,11 @@
       "dependsOn": []
     },
     {
-      "id": "dependabot-dev-toolchain",
-      "title": "36 dev-only advisories: ganache 7.9.2 is end-of-life and solc is pinned to the deployed bytecode",
-      "state": "open",
-      "opened": "2026-12-03T02:30:00.000Z",
-      "next": "replace the local test EVM (ganache) with anvil/hardhat, then re-verify the contract bytecode against the deployed one before any version bump",
-      "progress": [
-        {
-          "at": "2026-12-04T02:40:51.165Z",
-          "note": "still 36 dev-only advisories; ganache 7.9.2 is EOL and solc stays pinned to reproduce the deployed bytecode, so no bump was made"
-        }
-      ],
-      "estimateMin": 180,
-      "dependsOn": []
-    },
-    {
       "id": "residuals-after-2-9-80-crash-hold-safemode-and-v",
       "title": "Residuals after 2.9.80: V3 leg encoding and deployment",
       "state": "open",
       "opened": "2026-12-04T02:05:23.731Z",
-      "next": "build the --v3 deploy path (load the contracts/v3 artifact plus its setup steps) so the V3 runtime can be deployed; until then the engine's V3 leg encoder has no V3 contract to send to",
+      "next": "owner: run chronos deploy --v3 --plan at a terminal, read the cost, then type YES to put V3 on Arbitrum One; nothing is sent without that",
       "progress": [
         {
           "at": "2026-12-04T03:32:09.000Z",
@@ -127,6 +133,10 @@
         {
           "at": "2026-12-04T06:14:08.978Z",
           "note": "owner opened the keystore in their terminal and ran the deploy flow; every setup step reported already satisfied and the console printed 'Nothing left to send: the contract is deployed and set up', then restarted the engine on it; verified from this worktree at block 530015655: 0x31837899Aa8e17a5EF802A17e86149216545D076 has 13436 bytes of code, owner() 0xbdf5cc5f73e81e5be2d495f04bac1a864372407a, paused() 0; no new creation tx was sent and the runtime is V2, so the --v3 deploy path is still the open part"
+        },
+        {
+          "at": "2026-12-04T07:34:02.298Z",
+          "note": "the --v3 deploy path exists and is proven: chronos deploy --v3 loads contracts/v3/ChronosFlashArbV3.json through lib/deploy.cjs artifactFor (hash and source checked), the CLI threads the flag, tui/deploy runs v2's setup steps against the v3 runtime, and on the local chain it deployed with MAX_LEGS 5, owner and pool read back, operator set, caps set, and a second run sent nothing; shipped as 82b566f9"
         }
       ],
       "estimateMin": 45,
@@ -140,6 +150,21 @@
       "dependsOn": [],
       "next": "on the device run: sh install.sh --autostart, then chronos service install, then chronos doctor; confirm the shell hook and boot start are both on",
       "notes": []
+    },
+    {
+      "id": "deployed-contract-provenance",
+      "title": "The deployed ChronosFlashArbV2 is a different build from the sealed artifact (13,436 vs 13,633 bytes, first difference at offset 36, metadata hashes differ)",
+      "state": "open",
+      "opened": "2026-12-04T07:32:08.838Z",
+      "next": "install @openzeppelin/contracts, recompile contract/ChronosFlashArbV2.sol with the pinned solc and the artifact settings, and either reproduce the deployed runtime or record where the deployed build came from; do not edit the artifact to fit",
+      "estimateMin": 60,
+      "dependsOn": [],
+      "progress": [
+        {
+          "at": "2026-12-04T07:32:08.838Z",
+          "note": "found while replacing the test EVM: eth_getCode and the artifact disagree; recompilation blocked because @openzeppelin/contracts is not installed"
+        }
+      ]
     }
   ]
 }

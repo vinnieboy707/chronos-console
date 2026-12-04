@@ -79,7 +79,7 @@ test('the sealed library set is what vendor/deps.tgz ships: the production closu
   assert.ok(inBundle.length >= 7, 'the bundle ships the runtime packages: ' + inBundle.join(', '));
   assert.deepStrictEqual(sealed, inBundle, 'the seal records exactly the packages the bundle unpacks');
   assert.ok(sealed.includes('ethers'), 'ethers is the runtime the console loads');
-  assert.ok(!sealed.some((n) => /ganache/.test(n)), 'a dev-only tree is not part of the production closure');
+  assert.ok(!sealed.some((n) => /playwright/.test(n)), 'a dev-only tree is not part of the production closure');
 });
 
 test('the seal lists POLICIES.md because chronos build ships it, so an install never calls it foreign', () => {

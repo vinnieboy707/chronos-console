@@ -21,8 +21,9 @@
     "ws": "8.23.0"
   },
   "devDependencies": {
-    "ganache": "7.9.2",
+    "@nomicfoundation/edr": "^0.27.0",
     "playwright": "1.65.1",
-    "solc": "0.8.24"
+    "solc": "0.8.24",
+    "ws": "8.23.0"
   }
 }

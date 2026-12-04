@@ -8,7 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
-const ganache = require('ganache');
+const evm = require('./evm.cjs');
 const { ethers } = require('ethers');
 const { KmsSigner, parseDer, N } = require('../lib/kms.cjs');
 const SH = require('../lib/shadow.cjs');
@@ -83,7 +83,7 @@ test('KMS signer: address from the HSM public key, low-s signatures that recover
 
 // ---------------------------------------------------------------- your contract on a local chain
 async function world() {
-  const eth = ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 3 } });
+  const eth = evm.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 3 } });
   const bp = new ethers.BrowserProvider(eth, undefined, { cacheTimeout: -1 });
   const owner = await bp.getSigner(0);
   const dep = async (n, ...a) => { const j = fx(n); const c = await new ethers.ContractFactory(j.abi, j.bytecode, owner).deploy(...a); await c.waitForDeployment(); return c; };

@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const solc = require('solc');
-const ganache = require('ganache');
+const evm = require('./evm.cjs');
 const { ethers } = require('ethers');
 const { Batcher } = require('../lib/batch.cjs');
 const C = require('../lib/chain.cjs');
@@ -19,7 +19,7 @@ function compile() {
 }
 
 test('batched quotes: one block per scan, identical to single calls, reverts are failures, safe fallback', async () => {
-  const eth = ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 2 } });
+  const eth = evm.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 2 } });
   const bp = new ethers.BrowserProvider(eth); const signer = await bp.getSigner(0);
   const art = compile();
   const dep = async (n, ...a) => { const c = await new ethers.ContractFactory(art[n].abi, '0x' + art[n].evm.bytecode.object, signer).deploy(...a); await c.waitForDeployment(); return c; };
@@ -80,7 +80,7 @@ test('batched quotes: one block per scan, identical to single calls, reverts are
 });
 
 test('batched pool discovery finds the same pools as before and skips empty ones', async () => {
-  const eth = ganache.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 2 } });
+  const eth = evm.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 2 } });
   const bp = new ethers.BrowserProvider(eth); const signer = await bp.getSigner(0);
   const art = compile();
   const dep = async (n, ...a) => { const c = await new ethers.ContractFactory(art[n].abi, '0x' + art[n].evm.bytecode.object, signer).deploy(...a); await c.waitForDeployment(); return c; };

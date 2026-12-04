@@ -107,15 +107,15 @@ test('webhook: https only, signed over timestamp.body, redacted, no duplicates w
 });
 
 test('websocket swap events of watched pools reach the engine', async () => {
-  const ganache = require('ganache'); const { ethers } = require('ethers');
+  const evm = require('./evm.cjs'); const { ethers } = require('ethers');
   const { BlockFeed, SWAP_TOPICS } = require('../lib/blockfeed.cjs');
-  const s = ganache.server({ logging: { quiet: true }, chain: { chainId: 42161 }, wallet: { deterministic: true, totalAccounts: 1 } });
+  const s = evm.server({ logging: { quiet: true }, chain: { chainId: 42161 }, wallet: { deterministic: true, totalAccounts: 1 } });
   await new Promise((r) => s.listen(18581, r));
   // a tiny contract whose fallback emits a V2-style Swap event (test only)
   const topic = SWAP_TOPICS[2].slice(2);
   const runtime = '7f' + topic + '60006000a1' + '00';
   const init = '60' + (runtime.length / 2).toString(16).padStart(2, '0') + '80600b6000396000f3' + runtime;
-  const w = new ethers.Wallet('0x4f3edf983ac636a65a842ce7c78d9aa706d3b113bce9c46f30d7d21715b23b1d', new ethers.JsonRpcProvider('http://127.0.0.1:18581', 42161, { staticNetwork: true }));
+  const w = new ethers.Wallet('0x4f3edf983ac636a65a842ce7c78d9aa706d3b113bce9c46f30d7d21715b23b1d', new ethers.JsonRpcProvider('http://127.0.0.1:18581', 42161, { staticNetwork: true, cacheTimeout: -1 }));
   const pool = (await (await w.sendTransaction({ data: '0x' + init })).wait()).contractAddress.toLowerCase();
   const swaps = [];
   const f = new BlockFeed({ urls: ['ws://127.0.0.1:18581'], onBlock: () => {}, onSwap: (a) => swaps.push(a), pools: [pool] }).start();
@@ -128,7 +128,7 @@ test('websocket swap events of watched pools reach the engine', async () => {
     assert.match(f.restart(), /1 feed\(s\) reconnecting/);
     for (let i = 0; i < 50 && !f.status().up; i++) await new Promise((r) => setTimeout(r, 100));
     assert.strictEqual(f.status().up, 1, 'reconnected once, cleanly');
-  } finally { f.stop(); await new Promise((r) => setTimeout(r, 200)); await Promise.race([s.close(), new Promise((r) => setTimeout(r, 2000))]); }
+  } finally { f.stop(); try { w.provider.destroy(); } catch (_) { /* already gone */ } await new Promise((r) => setTimeout(r, 200)); await Promise.race([s.close(), new Promise((r) => setTimeout(r, 2000))]); }
 });
 
 test('assist --fix: allowlisted terminal steps, in order, each verified, stopping at the first that works', async () => {
