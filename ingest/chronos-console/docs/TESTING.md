@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**595 tests in 106 files; 313 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**597 tests in 106 files; 313 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/execution.test.cjs` | 8 | Shadow test → automatic live execution, end to end, with your real ChronosFlashArb bytecode on a local chain and a |
 | `test/sync.test.cjs` | 8 | Engine to portal sync: device-signed requests, offline queue, retries, and only allowlisted fields leave the device. |
 | `test/agents.test.cjs` | 8 | Agents inside the engine: watchdog restarts, tuner proposals through approvals, and changes applied only within policy. |
-| `test/deploy.test.cjs` | 8 | chronos deploy, end to end on a local test chain (synthetic chain, test only): the real `chronos deploy` code path |
+| `test/deploy.test.cjs` | 10 | chronos deploy, end to end on a local test chain (synthetic chain, test only): the real `chronos deploy` code path |
 | `test/payout.test.cjs` | 2 | chronos payout end to end on a local test chain (synthetic chain, test only): your real contract artifact, deployed |
 | `test/device.test.cjs` | 2 | This device's key and private-release downloads (a local stand-in plays the release function; test only). |
 | `test/device_base.test.cjs` | 3 | The release address must not depend on which database a device syncs to. It used to derive from SUPABASE_URL, so a |

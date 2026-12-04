@@ -20,7 +20,7 @@ const HELP = `
   chronos ask "…"       ask the VP's analyst (docs, logs, mind-state, Blockscout, allowlisted web; read-only)
   chronos archive       the VP's documentation archive: search <words> · sync (copies your Drive documents, never secrets)
   chronos nodes         every node and websocket: provider, plan limits (from their docs), its turn in the scans (alias: providers)
-  chronos deploy        deploy your ChronosFlashArb and set it up (asks YES before each send; --plan shows costs only; --v2 deploys contract v2: Balancer loans and direct pool swaps)
+  chronos deploy        deploy your ChronosFlashArb and set it up (asks YES before each send; --plan shows costs only; --v2 deploys contract v2: Balancer loans and direct pool swaps; --v3 deploys contract v3: V3 and V4 legs, Morpho and the Uniswap V4 PoolManager)
   chronos payout        move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS
   chronos research [h]  what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept
   chronos service …     background engine: install | status | start | stop | restart | logs | uninstall
@@ -607,7 +607,7 @@ try {
     }
     case 'docs': { const D = require('../lib/docs.cjs'); if (rest.includes('--check')) { const p = D.check(); for (const x of p) console.log('✗ ' + x); console.log(p.length ? `${p.length} documentation problem(s)` : '✓ documentation matches the code'); process.exit(p.length ? 1 : 0); } const ch = D.write(); console.log(ch.length ? '✓ updated ' + ch.join(', ') : '✓ already up to date'); const p = D.check(); for (const x of p) console.log('✗ ' + x); process.exit(p.length ? 1 : 0); }
     case 'research': { const h = Number(rest.find((x) => /^\d+(\.\d+)?$/.test(x)) || 2); let code; try { code = await require('../tui/research.cjs').runResearch({ hours: Math.min(Math.max(h, 0.1), 48) }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.shortMessage || e.message) + ' (read-only: nothing was sent)'); code = 1; } process.exit(code); }
-    case 'deploy': { if (rest.includes('--metamask')) process.env.CHRONOS_OWNER_SIGNER = 'metamask'; let code; try { code = await require('../tui/deploy.cjs').runDeploy({ planOnly: rest.includes('--plan'), v2: rest.includes('--v2') }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message || String(e)) + '\nNothing was sent.'); code = 1; } process.exit(code); }
+    case 'deploy': { if (rest.includes('--metamask')) process.env.CHRONOS_OWNER_SIGNER = 'metamask'; let code; try { code = await require('../tui/deploy.cjs').runDeploy({ planOnly: rest.includes('--plan'), v2: rest.includes('--v2'), v3: rest.includes('--v3') }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message || String(e)) + '\nNothing was sent.'); code = 1; } process.exit(code); }
     case 'cloud-pack': { const live = require('../lib/live.cjs'); const f = live.findEnvFile(); if (!f) { console.log('No .env found. Run: chronos setup'); process.exit(2); } const r = require('../lib/cloudpack.cjs').writePack(f); for (const l of r.lines) console.log('  ' + l); if (r.missing.length) console.log(`  ! not set (the cloud engine will use the suggested starting values): ${r.missing.join(', ')}`); console.log(`\nwrote ${r.file}\nIt holds no secrets. Upload it to Google Cloud Shell next to chronos-console.tgz, then run gcp-setup.sh.`); return; }
     case 'update': {
       const DV = require('../lib/device.cjs');

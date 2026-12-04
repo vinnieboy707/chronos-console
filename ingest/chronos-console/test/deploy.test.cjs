@@ -17,6 +17,9 @@ const ROOT = path.join(__dirname, '..');
 const NODE = process.execPath;
 const TEST_OWNER_KEY = '0x4f3edf983ac636a65a842ce7c78d9aa706d3b113bce9c46f30d7d21715b23b1d'; // ganache account 0 (TEST-ONLY)
 const TEST_OTHER_KEY = '0x6cbed15c793ce57650b9877cf6fa156fbef513c4e6134f022a85b1ffdd59b2a1'; // ganache account 1 (TEST-ONLY)
+// These tests supply their own key (DEPLOYER_PRIVATE_KEY). Raw operator keys inherited from the shell make the console
+// refuse before it reaches the command — even for --plan — so they are removed here rather than exercised by accident.
+for (const k of ['GAS_WALLET_PRIVATE_KEY', 'TAX_RESERVE_WALLET_PRIVATE_KEY', 'PAYOUT_WALLET_PRIVATE_KEY']) delete process.env[k];
 
 test('artifact: identical to the bytecode the execution tests run, source hash matches, tampering is refused', () => {
   const art = D.loadArtifact();
@@ -59,10 +62,10 @@ async function devchain() {
   return { proc: p, env: JSON.parse(line), port };
 }
 // runs the real `chronos deploy` code in its own process with scripted answers
-function runDeploy(copy, env, { answer = 'YES', planOnly = false, v2 = false, key = TEST_OWNER_KEY } = {}) {
+function runDeploy(copy, env, { answer = 'YES', planOnly = false, v2 = false, v3 = false, key = TEST_OWNER_KEY } = {}) {
   const runner = path.join(copy, 'deploy-runner.cjs');
   fs.writeFileSync(runner, `const { runDeploy } = require('./tui/deploy.cjs');
-runDeploy({ planOnly: ${planOnly}, v2: ${v2}, ask: { secret: async () => { throw new Error('no prompt expected'); }, input: async () => ${JSON.stringify(answer)} }, svc: { restartIfRunning: () => false } })
+runDeploy({ planOnly: ${planOnly}, v2: ${v2}, v3: ${v3}, ask: { secret: async () => { throw new Error('no prompt expected'); }, input: async () => ${JSON.stringify(answer)} }, svc: { restartIfRunning: () => false } })
   .then((c) => process.exit(c)).catch((e) => { console.log('ERROR ' + e.message); process.exit(9); });`);
   const r = spawnSync(NODE, [runner], { cwd: copy, encoding: 'utf8', timeout: 180000, env: { ...process.env, ...env, DEPLOYER_PRIVATE_KEY: key } });
   fs.unlinkSync(runner);
@@ -138,6 +141,62 @@ test('chronos deploy: plan only → refused → deployed and set up → second r
     const empty = ethers.Wallet.createRandom().address;
     r = runDeploy(copy, { ...env, CHRONOS_FLASH_ARB_ADDRESS: empty });
     assert.strictEqual(r.code, 9); assert.match(r.out, /has no contract on Arbitrum One/);
+  } finally { dc.proc.kill(); provider.destroy(); }
+});
+
+test('deploy --v3: the artifact that ships is the v3 one, with v3 bytecode, source hash and a four-argument constructor', () => {
+  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'contracts', 'v3', 'ChronosFlashArbV3.json'), 'utf8'));
+  const art = D.artifactFor({ v3: true });
+  assert.strictEqual(art.contract, 'ChronosFlashArbV3');
+  assert.strictEqual(art.bytecode, raw.bytecode, 'what --v3 sends is the shipped v3 build');
+  assert.strictEqual(crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'contracts', 'v3', 'ChronosFlashArbV3.sol'), 'utf8')).digest('hex'), art.sourceSha256);
+  assert.strictEqual((art.abi.find((x) => x.type === 'constructor') || { inputs: [] }).inputs.length, 4, 'aave pool, vault, morpho, v4 pool manager');
+  for (const fn of ['setOperator', 'setRouter', 'setMaxLoan', 'setFactory', 'setV3Lookup', 'setCurvePool', 'MAX_LEGS', 'POOL', 'VAULT']) assert.ok(art.abi.some((x) => x.type === 'function' && x.name === fn), `v3 carries ${fn}`);
+  const pool = '0x' + 'aa'.repeat(20);
+  const v = ['0x' + 'bb'.repeat(20), '0x' + 'cc'.repeat(20), '0x' + 'dd'.repeat(20)];
+  assert.deepStrictEqual(D.ctorArgs(art, pool, {}), [pool, ethers.ZeroAddress, ethers.ZeroAddress, ethers.ZeroAddress], 'an unset lender is the zero address, which the contract treats as unused');
+  assert.deepStrictEqual(D.ctorArgs(art, pool, { vault: v[0], morpho: v[1], v4: v[2] }).map((x) => x.toLowerCase()), [pool, ...v]);
+  assert.strictEqual(D.artifactFor({}).contract, 'ChronosFlashArb');
+  assert.strictEqual(D.artifactFor({ v2: true }).contract, 'ChronosFlashArbV2');
+  assert.throws(() => D.artifactFor({ v2: true, v3: true }), /pass one of them/);
+});
+
+test('deploy --v3: deployed and set up on a local chain, then a second run sends nothing', { timeout: 600000 }, async () => {
+  const dc = await devchain();
+  const copy = sealedCopy();
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-deploy-v3-'));
+  const executor = ethers.Wallet.createRandom().address;
+  const env = { ...dc.env, CHRONOS_DATA_DIR: data, CHRONOS_EXECUTOR_ADDRESS: executor, EXEC_GAS_TOPUP_ETH: '0.005' };
+  const provider = new ethers.JsonRpcProvider(`http://127.0.0.1:${dc.port}`, 42161, { staticNetwork: true, cacheTimeout: -1 });
+  try {
+    const before = fs.readFileSync(dc.env.ENV_FILE, 'utf8');
+    let r = runDeploy(copy, env, { v3: true });
+    assert.strictEqual(r.code, 0, r.out);
+    assert.match(r.out, /ChronosFlashArbV3/);
+    assert.match(r.out, /Balancer V2 was not found on this chain read: the v3 contract is deployed with its vault unset/);
+    assert.ok(!r.out.includes(TEST_OWNER_KEY.slice(2, 20)), 'the key is never printed');
+    const addr = (fs.readFileSync(dc.env.ENV_FILE, 'utf8').match(/^CHRONOS_FLASH_ARB_ADDRESS=(0x[0-9a-fA-F]{40})$/m) || [])[1];
+    assert.ok(addr, 'v3 address written to .env\n' + r.out);
+    const art = D.artifactFor({ v3: true });
+    const c = new ethers.Contract(addr, art.abi, provider);
+    assert.strictEqual((await c.owner()).toLowerCase(), new ethers.Wallet(TEST_OWNER_KEY).address.toLowerCase());
+    assert.strictEqual((await c.POOL()).toLowerCase(), dc.env.CHRONOS_AAVE_POOL.toLowerCase());
+    assert.strictEqual(await c.MAX_LEGS(), 5n, 'v3 accepts five legs');
+    assert.strictEqual(await c.VAULT(), ethers.ZeroAddress, 'no Balancer on this chain, so the vault stays unset');
+    assert.strictEqual(await c.operators(executor), true);
+    assert.strictEqual(await provider.getBalance(executor), ethers.parseEther('0.005'), 'executor topped up to exactly the target');
+    assert.notStrictEqual(fs.readFileSync(dc.env.ENV_FILE, 'utf8'), before);
+    // the flag survives the real command: `chronos deploy --v3 --plan` names the v3 contract and sends nothing
+    const ran = spawnSync(NODE, [path.join(copy, 'bin', 'chronos.cjs'), 'deploy', '--v3', '--plan'], { cwd: copy, encoding: 'utf8', timeout: 180000, env: { ...process.env, ...env, DEPLOYER_PRIVATE_KEY: TEST_OWNER_KEY } });
+    assert.strictEqual(ran.status, 0, ran.stdout + ran.stderr);
+    assert.match(ran.stdout, /ChronosFlashArbV3/, '--v3 reached the artifact choice');
+    assert.match(ran.stdout, /--plan: nothing sent|Nothing left to send/);
+    // second run: everything already in place, nothing sent
+    const n = fs.readFileSync(path.join(data, 'deployments.jsonl'), 'utf8').trim().split('\n').length;
+    r = runDeploy(copy, env, { v3: true });
+    assert.strictEqual(r.code, 0, r.out);
+    assert.match(r.out, /Nothing left to send/);
+    assert.strictEqual(fs.readFileSync(path.join(data, 'deployments.jsonl'), 'utf8').trim().split('\n').length, n, 'no new transaction');
   } finally { dc.proc.kill(); provider.destroy(); }
 });
 

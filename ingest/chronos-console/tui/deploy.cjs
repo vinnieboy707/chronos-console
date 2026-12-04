@@ -19,7 +19,7 @@ const eth = (wei) => `${Number(ethers.formatEther(wei)).toFixed(6)} ETH`;
 const usd = (n) => (n === null ? '' : ` (≈ $${n.toFixed(2)})`);
 
 /** ask: { secret(label,hint), input(label,{check}) } — the terminal prompts by default; tests pass their own. */
-async function runDeploy({ planOnly = false, v2 = false, ask = null, log = say, svc = null } = {}) {
+async function runDeploy({ planOnly = false, v2 = false, v3 = false, ask = null, log = say, svc = null } = {}) {
   const P = ask || require('./prompt.cjs');
   if (!ask && !planOnly && !process.stdin.isTTY) { log('chronos deploy asks for your YES before sending, so it needs a terminal: run it in Termux.'); return 2; }
   const S = svc || require('../lib/service.cjs');
@@ -28,7 +28,7 @@ async function runDeploy({ planOnly = false, v2 = false, ask = null, log = say, 
   const get = (k) => (process.env[k] !== undefined ? process.env[k] : parseEnvFile(envFile)[k]);
   const v = integrity.verify();
   if (!v.ok) { log(`Code integrity check failed (${v.sealed ? 'code differs from its seal' : 'not sealed'}). Reinstall before deploying.`); return 2; }
-  const art = D.loadArtifact(v2 ? D.ARTIFACT_V2 : D.ARTIFACT);
+  const art = D.artifactFor({ v2, v3 });
   log(`◆ chronos deploy · ${art.contract} · ${art.compiler.split('+')[0]} · OpenZeppelin ${art.openzeppelinContracts} · bytecode sha256 ${art.bytecodeSha256.slice(0, 16)}…`);
   log(`  source: ${art.origin}. Not externally audited.`);
   const cfg = loadConfig(envFile);
@@ -52,8 +52,11 @@ async function runDeploy({ planOnly = false, v2 = false, ask = null, log = say, 
   const maxLadderUsd = Math.max(...cfg.SIZE_LADDER_USD);
   // contract v2: Balancer vault (read on-chain at init) and the factories it may swap through directly
   let v2cfg = null;
-  if (v2) {
-    if (!st.balancer || !st.balancer.vault) { log('Balancer V2 was not found on this chain read; contract v2 needs its vault. Nothing was sent.'); return 1; }
+  const setupLikeV2 = v2 || v3; // v3 is v2's setup steps against the v3 runtime
+  if (setupLikeV2 && (!st.balancer || !st.balancer.vault)) {
+    if (v2) { log('Balancer V2 was not found on this chain read; contract v2 needs its vault. Nothing was sent.'); return 1; }
+    log('  · Balancer V2 was not found on this chain read: the v3 contract is deployed with its vault unset (Aave loans only) and no factory or pool allowlist is sent');
+  } else if (setupLikeV2) {
     const snap = await live.snapshot(cfg, st); // measures each V2 venue's swap fee from a real quote
     const okIds = new Set(st.venueReport.filter((r) => r.ok).map((r) => r.id));
     const fx = D.v2Factories(venues, okIds, snap.v2Fees || {});
@@ -92,7 +95,7 @@ async function runDeploy({ planOnly = false, v2 = false, ask = null, log = say, 
   let address = pl.contract;
   if (pl.deploy) {
     // the same constructor arguments the deployment will use (lib/deploy.cjs ctorArgs): priced exactly as it is sent
-    const lenders = v2 ? { vault: v2cfg.vault, morpho: live.MORPHO, v4: live.UNI_V4 } : {};
+    const lenders = setupLikeV2 ? { vault: v2cfg ? v2cfg.vault : null, morpho: live.MORPHO, v4: live.UNI_V4 } : {};
     const ctor = D.ctorArgs(art, live.AAVE, lenders);
     const tx = await new ethers.ContractFactory(art.abi, art.bytecode).getDeployTransaction(...ctor);
     const c = await D.price(provider, owner, [tx], ethPrice8);

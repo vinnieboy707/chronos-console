@@ -13,6 +13,9 @@
 //   3b. setFactory(factory, true, fee) for every executable venue's factory: V3 factories with fee 0, V2 factories with
 //       their swap fee measured on-chain and rounded UP (a fee set too low makes every pair swap revert; too high only
 //       keeps a little less). A v1 address in .env is kept as CHRONOS_FLASH_ARB_V1_ADDRESS (withdraw from it any time).
+// chronos deploy --v3 deploys contract v3 (ChronosFlashArbV3): v2's setup steps against the v3 runtime, whose legs also
+//   cover Uniswap V4 (hookless pools, the PoolManager) and pools resolved by tick spacing. Its constructor takes the Aave
+//   pool, the Balancer vault, Morpho Blue and the Uniswap V4 PoolManager; a lender passed as zero stays unused.
 // Your owner key is read from .env (if you keep one there) or typed hidden; it is never written or shown.
 const fs = require('fs');
 const path = require('path');
@@ -22,6 +25,7 @@ const { ethers } = require('ethers');
 const ROOT = path.join(__dirname, '..');
 const ARTIFACT = path.join(ROOT, 'contract', 'ChronosFlashArb.json');
 const ARTIFACT_V2 = path.join(ROOT, 'contract', 'ChronosFlashArbV2.json');
+const ARTIFACT_V3 = path.join(ROOT, 'contracts', 'v3', 'ChronosFlashArbV3.json');
 const IFACE = new ethers.Interface([
   'function owner() view returns (address)', 'function POOL() view returns (address)', 'function MAX_LEGS() view returns (uint8)',
   'function operators(address) view returns (bool)', 'function allowedRouters(address) view returns (bool)', 'function maxLoan(address) view returns (uint256)',
@@ -55,6 +59,12 @@ function loadArtifact(file = ARTIFACT) {
   const src = path.join(path.dirname(file), path.basename(a.source || ''));
   if (fs.existsSync(src) && crypto.createHash('sha256').update(fs.readFileSync(src, 'utf8')).digest('hex') !== a.sourceSha256) throw new Error('contract source does not match the artifact; reinstall');
   return a;
+}
+
+/** The artifact this run sends: v1 by default, v2 with --v2, v3 with --v3. One at a time; each is hash-checked above. */
+function artifactFor({ v2 = false, v3 = false } = {}) {
+  if (v2 && v3) throw new Error('--v2 and --v3 ask for two different contracts; pass one of them');
+  return loadArtifact(v3 ? ARTIFACT_V3 : v2 ? ARTIFACT_V2 : ARTIFACT);
 }
 
 const call = async (provider, to, fn, args = []) => IFACE.decodeFunctionResult(fn, await provider.call({ to, data: IFACE.encodeFunctionData(fn, args) }))[0];
@@ -228,4 +238,4 @@ function v2Lookups(venues, okIds) {
   return out;
 }
 
-module.exports = { plan, txFor, price, sendAll, deployContract, ctorArgs, loadArtifact, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2 };
+module.exports = { plan, txFor, price, sendAll, deployContract, ctorArgs, loadArtifact, artifactFor, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2, ARTIFACT_V3 };
