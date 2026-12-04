@@ -168,3 +168,34 @@ the gate runs them.
 The deployable order, once the owner is at a terminal: remove the three raw key names → `chronos owner save` (passphrase,
 never in a chat) → decide V3 vs the live V2 address → add a `--v3` deploy path that loads `contracts/v3/` → `chronos deploy
 --plan` → owner types YES. Steps 1, 2 and 6 are the owner's; step 5 is agent work that does not exist yet.
+
+## Re-check 2026-12-04, second reading — the contract is on chain and set up
+
+The owner then opened the keystore in their own terminal (passphrase typed there, never recorded here) and ran the deploy
+flow. The console reported every setup step as already satisfied — the executor is an operator, all six venue factories
+are allowed, all 26 token caps are set, the executor holds 0.005 ETH — then printed **"Nothing left to send: the contract
+is deployed and set up"** and restarted the engine on that contract.
+
+That claim was checked from this worktree, against the address the console is configured with
+(`CHRONOS_FLASH_ARB_ADDRESS` in `data/chronos-settings.env`), at block **530,015,655**:
+
+| Read | Result |
+|---|---|
+| `eth_getCode 0x31837899Aa8e17a5EF802A17e86149216545D076` | **13,436 bytes** — code is there |
+| `owner()` | `0xbdf5cc5f73e81e5be2d495f04bac1a864372407a` — the owner keystore's address |
+| `paused()` | `0` — not held |
+| contract balance | `0 ETH` — the gas lives in the executor, as designed |
+| v3-only selector probe | reverted — this is the **V2** runtime, not V3 |
+
+What this settles and what it does not:
+
+- **Settled:** the deployed contract is real, owned by the owner key, unpaused, and fully configured; the engine runs
+  against it. Blocks 1 and 2 of the earlier re-check no longer apply — the raw keys are gone and a keystore exists on the
+  owner's device (it is deliberately not in this worktree, so `data/keystore/` is still absent *here* and that is correct).
+- **Settled:** no new creation transaction was sent this time. The setup found everything already in place, so the
+  on-chain state is the deployment recorded earlier, now confirmed rather than assumed.
+- **Not settled:** block 3 stands unchanged. `deploy` still cannot deploy V3 (`lib/deploy.cjs` loads `ARTIFACT` and
+  `ARTIFACT_V2` only; `bin/chronos.cjs` passes `--v2` and nothing else), so the V3 runtime is not on chain and the
+  engine's V3 leg encoder has no V3 contract to send to.
+- **Not settled:** "mainnet active" in the sense this file defines it — a receipt of the contract's own `Arbitrage` event
+  with a real transaction hash, net of gas actually paid. The last scans found no approved route; nothing has been traded.

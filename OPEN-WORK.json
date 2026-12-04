@@ -106,7 +106,7 @@
       "title": "Residuals after 2.9.80: V3 leg encoding and deployment",
       "state": "open",
       "opened": "2026-12-04T02:05:23.731Z",
-      "next": "build the --v3 deploy path (load the contracts/v3 artifact plus its setup steps) as agent work; owner removes the three raw key names and saves a keystore in their own terminal; then deploy --plan and the owner types YES",
+      "next": "build the --v3 deploy path (load the contracts/v3 artifact plus its setup steps) so the V3 runtime can be deployed; until then the engine's V3 leg encoder has no V3 contract to send to",
       "progress": [
         {
           "at": "2026-12-04T03:32:09.000Z",
@@ -123,6 +123,10 @@
         {
           "at": "2026-12-04T05:07:42.685Z",
           "note": "owner authorised the deploy on 2026-12-04; nothing was sent: chronos deploy --v2 --plan exits 78 on the three raw keys, data/keystore does not exist so there is no signer to open, and there is no --v3 path (lib/deploy.cjs loads ARTIFACT and ARTIFACT_V2 only); measured gas: the live V2 creation used 3,017,767 gas = 0.000060422 ETH and the owner holds 0.000110573 ETH, so creation is covered and setup plus the executor top-up is not; all four blocks recorded in MAINNET-STATE.md"
+        },
+        {
+          "at": "2026-12-04T06:14:08.978Z",
+          "note": "owner opened the keystore in their terminal and ran the deploy flow; every setup step reported already satisfied and the console printed 'Nothing left to send: the contract is deployed and set up', then restarted the engine on it; verified from this worktree at block 530015655: 0x31837899Aa8e17a5EF802A17e86149216545D076 has 13436 bytes of code, owner() 0xbdf5cc5f73e81e5be2d495f04bac1a864372407a, paused() 0; no new creation tx was sent and the runtime is V2, so the --v3 deploy path is still the open part"
         }
       ],
       "estimateMin": 45,
