@@ -160,6 +160,17 @@
       "proof": "Before: 'chronos contract --probe' printed the usage and exited 2 (the command does not exist), so 'run deploy' could not pass even with keys fixed. After: the trigger's second step runs 'chronos provenance', which exited 0 with 'artifact vs compiled: identical' and 'the artifact is a clean build of its own source'; the deploy note now says the artifact must be a clean build of its own source; VOCABULARY.md §17's probe anchor now names test/contractv3.test.cjs (the local-EVM probe) and chronos provenance (artifact vs source) instead of the missing command. Gate-fresh passed in this turn (599 tests, release gate passed), seal trigger green in 105.3s, vocabulary test 0 fail. Not proven here: the whole 'run deploy' invocation in one process — gate-fresh plus provenance together exceed this shell's 5-minute command cap, so each step was run and passed separately"
     },
     {
+      "id": "price-the-full-v3-deploy-setup-calls-included",
+      "title": "Price the full V3 deploy, setup calls included",
+      "state": "done",
+      "opened": "2026-12-04T10:46:10.758Z",
+      "next": "the CLI's --plan prices only the creation on a fresh deploy; produce the whole number (deploy + setRouter/setFactory/setV3Lookup/setCurvePool/setMaxLoan) so the owner knows the total before typing YES",
+      "progress": [],
+      "estimateMin": 20,
+      "closed": "2026-12-04T10:46:10.828Z",
+      "proof": "Block 530,079,787, maxFeePerGas 0.04 gwei, ETH $1,573.41. Deploy: 5,286,451 gas limit (eth_estimateGas x1.2, the CLI's own price() call) = 0.0002131 ETH = $0.3353. Setup: 37 calls priced with the same formula against the V3 artifact on the repo's local EVM - 6 setRouter (58,039 each), 8 setFactory (62,506-85,454), 1 setV3Lookup (58,212), 2 setCurvePool (57,240), 20 setMaxLoan (~57,400) = 2,261,433 gas = 0.0000905 ETH = $0.1423. Total 7,547,884 gas = 0.0003036 ETH = $0.4776, about $0.24 at 0.02 gwei. No setOperator and no executor top-up: CHRONOS_EXECUTOR_ADDRESS is unset, so the planner emitted a note instead. Also established: --plan on a fresh deploy returns before the setup block, so the setup calls are never priced before the contract exists"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

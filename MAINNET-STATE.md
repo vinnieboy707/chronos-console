@@ -342,3 +342,39 @@ Scale, not a quote: the V3 artifact in `contracts/v3/` is 19,139 bytes of creati
 24,576 limit), which is about 3.86 M gas by the standard 32,000 + 200/byte rule — roughly **$0.12** at 0.02 gwei and
 ETH $1,580, before Arbitrum's L1 data surcharge, which only the CLI's own plan prices. The authoritative number comes
 from step 2, not from this paragraph.
+
+## 2026-12-04 — what the whole V3 deploy costs, not just the creation
+
+The CLI prices a fresh deploy with `lib/deploy.cjs price()`: `eth_estimateGas` **× 1.2** for the limit, times the live
+`maxFeePerGas`, converted with the Aave ETH/USD oracle. Two facts about that:
+
+- **`--plan` on a fresh deploy prices only the creation.** `tui/deploy.cjs` prints the deploy transaction and returns at
+  `--plan: nothing sent.` *before* reaching the setup block, so `setFactory`/`setMaxLoan` are never priced before the
+  contract exists (their `to` address is the new contract). The full total cannot be read off `--plan` today.
+- **The setup calls are priced here the same way the CLI prices them**: the real step list from `D.plan(...)` on live
+  state, each call's gas measured by deploying the V3 artifact to the repo's local EVM (`test/evm.cjs`, chain 42161,
+  shanghai) and estimating the exact calldata from the planner, then × 1.2 and the live max fee.
+
+Run at block 530,079,787, `maxFeePerGas` 0.04 gwei, ETH $1,573.41, priced from the deployer `0xbdf5cC5F…407a`:
+
+| | gas limit | ETH | USD |
+|---|---|---|---|
+| deploy `ChronosFlashArbV3` (19,139 B creation, 4 ctor args) | 5,286,451 | 0.0002131 | **$0.3353** |
+| 37 setup calls | 2,261,433 | 0.0000905 | **$0.1423** |
+| **total** | 7,547,884 | **0.0003036** | **$0.4776** |
+
+The 37 setup calls: **6 × `setRouter`** (uniswap_v3, pancake_v3, sushi_v3, sushi_v2, uniswap_v2, pancake_v2 routers —
+Camelot and dromos send none, their routers are not callable by the contract), **8 × `setFactory`** (three V3 factories
+at fee 0, the dromos CL factory at fee 0, and the four V2 factories at their stored fees: sushi_v2 31, camelot_v2 31,
+uniswap_v2 31, pancake_v2 26), **1 × `setV3Lookup`** (dromos, mode 1), **2 × `setCurvePool`**, and **20 × `setMaxLoan`**
+(every flash-enabled asset the executable markets touch; USDC appears twice because two USDC contracts are in the
+universe). Per-call gas: 58,039 router, 62,506–85,454 factory, 58,212 lookup, 57,240 Curve, ~57,400 per cap.
+
+**No `setOperator` yet**, and no ETH sent to the executor: `CHRONOS_EXECUTOR_ADDRESS` is not set, so the planner emitted
+its note instead of the step. When the executor exists, that deploy run gains `setOperator(executor, true)` (≈58k gas,
+≈$0.004) and possibly the `EXEC_GAS_TOPUP_ETH` transfer, whose value is real ETH sent to the executor, not gas.
+
+Read the total as ≈**$0.48 at 0.04 gwei**, ≈$0.24 at 0.02 gwei: the gas units are stable, the fee is whatever
+`maxFeePerGas` is when the owner types YES. The deploy line is the CLI's own number for this block; the setup line is
+the same formula applied to the calls it would send, measured on a local EVM with the real artifact, so it is an
+estimate of the CLI's next screen rather than a screenshot of it.
