@@ -259,6 +259,17 @@
       "proof": "tooling/run-all.mjs runs the eight stages in trigger order with a live bar (percent, stage n/8, elapsed vs estimate, ETA, last output line), reprints every command, exit code, duration and output-line count, and paints a red block plus exit 1 on any failure; each run logs to reports/. First real run 2026-12-04T23:10:59Z: 8/8 stages, 3:54 total, seal exit 0 (635 tests), gate exit 0 (15 checks, tree stable), prompt/verify/doctor/last-edit exit 0. Two loud failures: connections exit 1 (4 ok · 1 refused bykaranteli · 5 no key · 2 not probeable) and verify-real exit 1 (19 pass · 1 fail · 7 not run; the fail is Etherscan's Free tier refusing Base liquidations). Full log reports/run-all-2026-12-04T23-10-59-588Z.log. Commit 799482d0 pushed to upstream main and the chat branch."
     },
     {
+      "id": "tooling-npm-run-check-pointed-at-lib-js-and-alwa",
+      "title": "tooling npm run check pointed at lib/*.js and always failed",
+      "state": "done",
+      "opened": "2026-12-04T23:34:49.522Z",
+      "next": "run node --check over the real .mjs files, prove the script passes, rerun the release gate",
+      "progress": [],
+      "estimateMin": 10,
+      "closed": "2026-12-04T23:40:27.903Z",
+      "proof": "tooling/package.json check is now 'set -e; for f in lib/*.mjs lib/*.js; do [ -e \"\" ] || continue; node --check \"\"; done; echo STRICT_OK'. npm run check in tooling printed STRICT_OK, exit 0, across all 15 lib/*.mjs files (0 .js). release-check --fresh after the edit: 15/15 passed, 635 tests, tree stable. seal trigger passed, push gate-fresh passed, commit 94cf05b3 on upstream main and the chat branch."
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -377,15 +388,6 @@
       "next": "deploy ChronosFlashArb on Base (8453) and OP Mainnet (10), then replace the 20 hardcoded 42161 sites with the chain registry so scan, deploy and the money paths take a chain; verification today is read-only and both chains are view-only until this lands",
       "progress": [],
       "estimateMin": 240
-    },
-    {
-      "id": "tooling-npm-run-check-pointed-at-lib-js-and-alwa",
-      "title": "tooling npm run check pointed at lib/*.js and always failed",
-      "state": "open",
-      "opened": "2026-12-04T23:34:49.522Z",
-      "next": "run node --check over the real .mjs files, prove the script passes, rerun the release gate",
-      "progress": [],
-      "estimateMin": 10
     }
   ]
 }
