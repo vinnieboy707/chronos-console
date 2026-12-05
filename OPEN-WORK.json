@@ -270,6 +270,17 @@
       "proof": "tooling/package.json check is now: set -e; for f in lib/*.mjs lib/*.js; do [ -e \"$f\" ] || continue; node --check \"$f\"; done; echo STRICT_OK. npm run check in tooling printed STRICT_OK, exit 0, across all 15 lib/*.mjs files (0 .js). release-check --fresh after the edit: 15/15 passed, 635 tests, tree stable. seal trigger passed, push gate-fresh passed, commit 94cf05b3 on upstream main and the chat branch."
     },
     {
+      "id": "provider-docs-covered-arbitrum-but-not-base-op-r",
+      "title": "provider docs covered Arbitrum but not Base/OP RPC, SwapRouter, or the key inventory",
+      "state": "done",
+      "opened": "2026-12-05T00:20:53.317Z",
+      "next": "extend docs/providers/INGESTED.md and prove the gate still passes",
+      "progress": [],
+      "estimateMin": 45,
+      "closed": "2026-12-05T00:23:10.585Z",
+      "proof": "docs/providers/INGESTED.md now carries Base and OP Mainnet RPC (public endpoints, Base debug/trace/txpool removal on 2026-10-08, CDP Node 10M BU a month free and 7500 BU per 5 s), Uniswap V3 SwapRouter02 addresses per chain with the non-view QuoterV2 quoting rule, Aave per-chain pool addresses, a key inventory for every provider key the console reads, and a note that honeycomb-export writes local cell JSON with no API and no key. last-edit trigger passed, chronos seal --yes found the tree already sealed (docs are in shipped, not hashed), release-check --fresh passed 15/15 with 635 tests and a stable tree, push gate-fresh passed."
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

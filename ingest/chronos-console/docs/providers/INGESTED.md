@@ -5,6 +5,9 @@ provider's hard requirements, and where Chronos enforces them. Full URLs in `SOU
 header comments. Assistant-only OAuth connections (GitHub, Gmail, Google Drive and the Uniswap API) are catalogued in
 `lib/foresight.cjs`, not here.
 
+Extended 2026-12-05: Base/OP Mainnet RPC, Uniswap SwapRouter02 + QuoterV2, the key inventory, and what
+`honeycomb-export` is (and is not).
+
 ## RPC providers
 
 ### Infura (docs.infura.io)
@@ -32,6 +35,24 @@ header comments. Assistant-only OAuth connections (GitHub, Gmail, Google Drive a
 - dRPC free 25 RPS, batch ≤ 3, 2 s timeout; Ankr public/freemium ~30/s, premium WS only; GetBlock free 50k CU/day 20/s (Arbitrum 20 CU/call).
 - Status: COMPLIANT — deliberately no pacing invented (credit-to-call mapping varies by method): `planOf` stays null so burst mode excludes QuickNode as billing-unknown unless `CHRONOS_BURST_NODES=all`; published numbers documented in code comments.
 
+### Base and OP Mainnet RPC (docs.base.org, docs.optimism.io)
+- Registered in `lib/networks.cjs` beside Arbitrum: `BASE_RPC_URL` (fallback `https://mainnet.base.org`),
+  `OP_RPC_URL` / `OPTIMISM_RPC_URL` (fallback `https://mainnet.optimism.io`). Arbitrum keeps `ARB_RPC_URL` /
+  `ARBITRUM_RPC_URL` and the provider keys above. Neither Base nor OP variable is in the catalog's tested list yet:
+  they are read per command, not verified at startup.
+- Base public RPC: free, rate-limited and best effort — the docs say outright it is not for production. Since
+  2026-10-08 it serves no `debug`, `trace` or `txpool` namespaces and its read rate limit was lowered;
+  `mainnet-sequencer.base.org` exists only to submit transactions, never for reads.
+- Base via Coinbase CDP Node: 10M Billing Units a month free, 7,500 BU per 5 s (≈50 requests/s), then $0.50 per
+  million BU; a payment method is required from January 2026. The Client API Key sits in the endpoint URL and is
+  safe only for browsers; the Secret API Key is server-side only — this console holds neither.
+- OP Mainnet public RPC: documented as a free, rate-limited public endpoint; a dedicated provider URL in
+  `OP_RPC_URL` is what production would use.
+- Enforcement: `verify()` asks the chain for its id and for code at every registered address, so a wrong RPC or a
+  dead pool is a named failed check, not a working venue. `guard()` refuses every command that sends or signs on
+  Base/OP until a `ChronosFlashArb` is deployed there (`deployed: false`), so these chains are read-only today.
+- Status: COMPLIANT — read-only, no key held, public endpoints used only as fallbacks.
+
 ## Witnesses / data
 
 ### Blockscout (docs.blockscout.com)
@@ -57,8 +78,21 @@ header comments. Assistant-only OAuth connections (GitHub, Gmail, Google Drive a
 ### Aave V3 (aave.com/docs, address book)
 - Fee from `FLASHLOAN_PREMIUM_TOTAL()` live (never assumed 5 bps); `getReserveData`/`getConfiguration` for flags; oracle `BASE_CURRENCY_UNIT` asserted 1e8 (market-specific).
 - Pool resolved via `PoolAddressesProvider.getPool()` with hardcoded `0x794a…4814aD` fallback; provider `0xa976…BaB3CD` (new `CHRONOS_AAVE_PROVIDER` override). Added `resolveAavePool()`.
+- Per-chain pools in `lib/networks.cjs`: Arbitrum One `0x794a…4814aD`, Base `0xA238Dd80C259a72e81d7e4664a9801593F98d1c5`, OP Mainnet `0x794a…4814aD`. Only Arbitrum has a deployed contract; Base/OP are code-checked reads.
 - ToS: Developer Tools terms — comply with law, sanctions/prohibited-party restrictions; never leave funds on receiver (griefing). Read-only use here.
 - Status: COMPLIANT after change.
+
+### Uniswap V3 SwapRouter02 and QuoterV2 (swap router)
+- Router per chain in `lib/networks.cjs`: Arbitrum One and OP Mainnet `0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45`,
+  Base `0x2626664c2603336E57B271c5C0b26F421741e481`; the factory beside it is what `validateVenues()` checks.
+- `QuoterV2.quoteExactInputSingle` is **not** a view function: it simulates the swap. Chronos quotes it through
+  `eth_call`/Multicall3 only (`makeQuoter` in `lib/chain.cjs`) and never sends it; a quote that reverts is counted
+  as no quote, never as zero output.
+- The router is a target, not an API: `lib/encode.cjs` sets `Dex.UniV3Router` with the router as the leg target, and
+  the deployed ChronosFlashArb makes the call. Nothing here calls the router from the console, and no key is used.
+- Licence: V3 core BUSL-1.1 (converts to GPL after its change date), periphery GPL-2.0. Call-only; no Uniswap file is
+  vendored, so no notice needs shipping beyond the lockfile-free integration.
+- Status: COMPLIANT.
 
 ### Balancer V2 / Morpho Blue / Uniswap V4 (reference lenders)
 - Fees/liquidity read live each scan (Balancer `getFlashLoanFeePercentage`, Morpho/UniV4 `balanceOf`). No key, no ToS acceptance beyond on-chain use.
@@ -69,6 +103,30 @@ header comments. Assistant-only OAuth connections (GitHub, Gmail, Google Drive a
 - Curve `get_dy(i,j,dx)` with int128 indexes; dynamic fees; **stableswap-ng repo grants no fork licence — do not copy its code**, only call it.
 - Uniswap V3 BUSL→GPL, periphery GPL-2.0; Pancake GPL-2.0-or-later — retain notices on any copied file (none currently vendored).
 - Status: COMPLIANT (call-only; no forked code in `vendor/`).
+
+## Keys held, and what each one authorises
+- RPC (Arbitrum): `ARB_RPC_URL`, `ARBITRUM_RPC_URL`, `RPC_URL`, `ALCHEMY_RPC_URL`, `ARB_RPC_URL_2`…`_5` (URLs that
+  carry the key), plus bare keys `ALCHEMY_API_KEY`, `INFURA_API_KEY` (+`INFURA_PLAN`), `SWIFTNODES_API_KEY`
+  (+`SWIFTNODES_PLAN`), `DRPC_ARB_URL` (+`DRPC_PLAN`), `ANKR_ARB_URL` (+`ANKR_PLAN`), `CHAINSTACK_ARB_URL`
+  (+`CHAINSTACK_PLAN`), `GETBLOCK_API_KEY` (+`GETBLOCK_REGION`, `GETBLOCK_PLAN`). All server-side, all paced by
+  `lib/providers.cjs` inside the plan you declare.
+- Read-only data: `ETHERSCAN_API_KEY` (V2, `chainid=42161`, 350 ms pacing, attribution where displayed),
+  `ONEINCH_API_KEY` (Business, `api.1inch.com`, read-only gas/quote calls).
+- AI: `OPENROUTER_API_KEY` and `_2`…`_5`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` /
+  `GOOGLE_API_KEY`, each tested with a read-only call by `lib/catalog.cjs` and rotated; spend is bounded by
+  `CHRONOS_AI_CALL_USD` and `CHRONOS_DAILY_SPEND_CAP_USD`, not by provider quota numbers.
+- Derivatives context: `BYKARANTELI_API_KEY` (Bybit market data: funding, open interest, liquidations).
+- Storage/sync: `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` (service role = RLS bypass, server only), and
+  `CHRONOS_ALERT_WEBHOOK_SECRET` for the HMAC over `timestamp.body`.
+- Scraping: `FIRECRAWL_API_KEY` (`tooling/lib/firecrawl.mjs`, 1 req/s, robots.txt honoured, cached).
+- Cloud: `GOOGLE_APPLICATION_CREDENTIALS` (path only) and the KMS key version in `CHRONOS_EXECUTOR_KMS_KEY`.
+- No key held: Blockscout and all DEX quoters/routers above, Base/OP public RPC, and the local honeycomb export.
+
+## The honeycomb mind (not a provider)
+- `tooling/lib/honeycomb-export.mjs` writes `tooling/schema/honeycomb-cells.json`: a local map of the engine's cells
+  (alpha/beta/gamma/delta/epsilon) built from sealed repo metadata (version, seal, deployed functions, tables).
+- It makes no network call, has no API key and is not the Honeycomb observability SaaS. Nothing to ingest, nothing
+  to rate-limit; `CHRONOS_MIND_MAX_CELLS` bounds the cell count.
 
 ## Supabase (supabase.com/docs)
 - Edge Functions: 256 MB, 2 s CPU, 150 s timeout (Free) / 400 s paid; function-to-function 30 calls/60 s; `verify_jwt=true` default, `auth:'secret'` for service calls, `auth:'none'` only with in-handler signature verify.
