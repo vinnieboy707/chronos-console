@@ -76,14 +76,20 @@ const CHECKS = {
     async run(x) {
       const PR = require('./providers.cjs');
       const nodes = PR.nodeEntries(x.get); if (!nodes.length) return { status: SKIP, detail: 'no https node set' };
-      const out = [], bad = [];
+      const out = [], bad = [], spent = [];
       for (const n of nodes) {
         const f = PR.profile(n.url, x.get);
         try {
           // one JSON-RPC batch of 2 (inside every plan's cap) proves the provider accepts batches the way Chronos sends them
           const r = await fetch(n.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify([{ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }, { jsonrpc: '2.0', id: 2, method: 'eth_blockNumber', params: [] }]), signal: AbortSignal.timeout(10000) });
           const txt = await r.text();
-          if (r.status === 429 || PR.isLimitError(txt)) { bad.push(`${n.key} (${f.name}${f.plan ? ' ' + f.plan : ''}): at its plan limit now (${r.status})`); continue; }
+          if (r.status === 429 || PR.isLimitError(txt)) {
+            // a spent month is a fact about the plan, not a fault in the console: the node leaves the set and is named,
+            // while a burst limit stays a failure (pacing or a bigger plan fixes it within the same hour)
+            const why = `${n.key} (${f.name}${f.plan ? ' ' + f.plan : ''}): ${PR.isMonthlyExhausted(txt) ? 'its monthly capacity is spent (it stays out until the plan resets)' : 'at its plan limit now'} (${r.status})`;
+            if (PR.isMonthlyExhausted(txt)) spent.push(why); else bad.push(why);
+            continue;
+          }
           const j = JSON.parse(txt); const id = Array.isArray(j) ? j.find((y) => y.id === 1) : null;
           if (!id || BigInt(id.result) !== 42161n) { bad.push(`${n.key}: batch not answered as Arbitrum One`); continue; }
           out.push(`${n.key} ${f.name}${f.plan ? ' ' + f.plan : ''}`);
@@ -92,7 +98,9 @@ const CHECKS = {
       const prim = PR.rankForScanning(nodes, x.get)[0];
       const iv = PR.minScanInterval(prim.url, x.get, 236);
       const pace = iv ? ` · scanning node ${prim.key} is paced to one scan per ${iv} s or more (its plan)` : ` · scanning node ${prim.key} has no published limit`;
-      return bad.length ? { status: FAIL, detail: bad.join('; ') + pace } : { status: PASS, detail: out.join(', ') + pace };
+      const skip = spent.length ? ` · left out: ${spent.join('; ')}` : '';
+      if (!out.length) return { status: FAIL, detail: `no node answers: ${bad.concat(spent).join('; ') || 'the node set is empty'}` };
+      return bad.length ? { status: FAIL, detail: bad.join('; ') + pace + skip } : { status: PASS, detail: out.join(', ') + pace + skip };
     },
   },
   'blockscout-witness': {
@@ -289,15 +297,21 @@ const CHECKS = {
     },
   },
   'aave-liquidation-sources': {
-    title: 'chronos liquidations can read Aave V3 on Arbitrum One and Base through Etherscan (each pool answers with its addresses provider)',
+    // The claim is what chronos liquidations can really do: Arbitrum through Etherscan (its free plan covers the chain),
+    // Base through Base's own node (the free plan refuses Base outright). Each pool answers with its addresses provider.
+    title: 'chronos liquidations reads Aave V3 on Arbitrum One through Etherscan and on Base through its own node (each pool answers with its addresses provider)',
     async run(x) {
-      const key = x.get('ETHERSCAN_API_KEY'); if (!key) return { status: SKIP, detail: 'no ETHERSCAN_API_KEY (chronos set ETHERSCAN_API_KEY)' };
+      const key = x.get('ETHERSCAN_API_KEY');
       const L = require('./liquidations.cjs'); const { ethers } = require('ethers'); const I = new ethers.Interface(['function ADDRESSES_PROVIDER() view returns (address)']);
-      const out = []; let bad = false;
+      const out = []; let bad = false; let tried = 0;
       for (const c of Object.values(L.CHAINS)) {
-        try { const es = new L.EtherscanV2(key, c.id, { fetchImpl: x.fetchImpl || fetch }); const p = I.decodeFunctionResult('ADDRESSES_PROVIDER', await es.call(c.pool, I.encodeFunctionData('ADDRESSES_PROVIDER')))[0]; if (p === ethers.ZeroAddress) throw new Error('no provider'); out.push(`${c.name} pool answers (provider ${p.slice(0, 8)}…)`); }
+        const viaEtherscan = c.etherscanFree !== false;
+        if (viaEtherscan && !key) { out.push(`${c.name}: no ETHERSCAN_API_KEY (chronos set ETHERSCAN_API_KEY)`); continue; }
+        tried++;
+        try { const t = L.transportFor(c, { key, fetchImpl: x.fetchImpl || fetch, gapMs: 120, get: x.get }); const p = I.decodeFunctionResult('ADDRESSES_PROVIDER', await t.call(c.pool, I.encodeFunctionData('ADDRESSES_PROVIDER')))[0]; if (p === ethers.ZeroAddress) throw new Error('no provider'); out.push(`${c.name} pool answers through ${viaEtherscan ? 'Etherscan' : 'its own node'} (provider ${p.slice(0, 8)}…)`); }
         catch (e) { bad = true; out.push(`${c.name}: ${redact(e.message).slice(0, 80)}`); }
       }
+      if (!tried) return { status: SKIP, detail: out.join(' · ') + ' · Base is free either way: chronos liquidations --base' };
       return { status: bad ? FAIL : PASS, detail: out.join(' · ') };
     },
   },

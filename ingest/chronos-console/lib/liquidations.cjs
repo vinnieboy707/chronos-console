@@ -12,9 +12,12 @@ const { ethers } = require('ethers');
 
 const TOPIC = ethers.id('LiquidationCall(address,address,address,uint256,uint256,address,bool)');
 const ATLAS = '0x8ad1aE9D97C79aA68A0a151E83ff3942f68F86C1'; // Chainlink SVR / Atlas (Chainlink searcher docs)
+// etherscanFree says whether the Etherscan free plan covers the chain with your key. It does not cover Base ("Free API
+// access is not supported for this chain", refused 2026-12-05), so Base is read through its own node: BASE_RPC_URL when
+// set, else the public endpoint. Nothing is guessed: the transport is named in the report.
 const CHAINS = {
-  arbitrum: { id: 42161, name: 'Arbitrum One', pool: '0x794a61358D6845594F94dc1DB02A252b5b4814aD', weth: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1', blocksPerDay: 345600 },
-  base: { id: 8453, name: 'Base', pool: '0xA238Dd80C259a72e81d7e4664a9801593F98d1c5', weth: '0x4200000000000000000000000000000000000006', blocksPerDay: 43200 },
+  arbitrum: { id: 42161, name: 'Arbitrum One', pool: '0x794a61358D6845594F94dc1DB02A252b5b4814aD', weth: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1', blocksPerDay: 345600, etherscanFree: true },
+  base: { id: 8453, name: 'Base', pool: '0xA238Dd80C259a72e81d7e4664a9801593F98d1c5', weth: '0x4200000000000000000000000000000000000006', blocksPerDay: 43200, etherscanFree: false, rpc: 'BASE_RPC_URL', publicRpc: 'https://mainnet.base.org' },
 };
 const GATES = { medianKeptUsd: 1, winners: 10, eventsPerDay: 5 };
 const IF = new ethers.Interface([
@@ -45,6 +48,47 @@ class EtherscanV2 {
     const mid = Math.floor((from + to) / 2);
     return [...(await this.logs(address, topic0, from, mid, depth + 1)), ...(await this.logs(address, topic0, mid + 1, to, depth + 1))];
   }
+}
+
+/**
+ * The same reads over a chain's own JSON-RPC node. It answers head, eth_call and eth_getLogs, and fills the fields
+ * Etherscan's log objects carry (timeStamp, gasUsed, gasPrice) from the block and the receipt, so measureChain reads a
+ * node exactly as it reads Etherscan. eth_getLogs is asked in ranges a public node accepts, never above logsBlocks.
+ */
+class JsonRpc {
+  constructor(url, chainId, { fetchImpl = fetch, gapMs = 120, logsBlocks = 10000 } = {}) { this.url = url; this.chainId = chainId; this.fetch = fetchImpl; this.gapMs = gapMs; this.logsBlocks = logsBlocks; this.calls = 0; }
+  async rpc(method, params) {
+    if (this.calls++ && this.gapMs) await sleep(this.gapMs);
+    const r = await this.fetch(this.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: this.calls, method, params }) });
+    if (!r.ok) throw new Error(`node HTTP ${r.status}`);
+    const j = await r.json();
+    if (j && j.error) throw new Error('node: ' + String(j.error.message || j.error.code).slice(0, 100));
+    return j && j.result;
+  }
+  async head() { return Number(BigInt(await this.rpc('eth_blockNumber', []))); }
+  call(to, data) { return this.rpc('eth_call', [{ to, data }, 'latest']); }
+  async logs(address, topic0, from, to) {
+    const out = [];
+    for (let a = from; a <= to; a += this.logsBlocks) {
+      const b = Math.min(a + this.logsBlocks - 1, to);
+      const page = await this.rpc('eth_getLogs', [{ address, ...(topic0 ? { topics: [topic0] } : {}), fromBlock: '0x' + a.toString(16), toBlock: '0x' + b.toString(16) }]);
+      out.push(...page);
+    }
+    const blocks = new Map(), receipts = new Map();
+    for (const l of out) {
+      if (!blocks.has(l.blockNumber)) { const blk = await this.rpc('eth_getBlockByNumber', [l.blockNumber, false]); blocks.set(l.blockNumber, String(Number(BigInt(blk.timestamp)))); }
+      if (!receipts.has(l.transactionHash)) { const rc = await this.rpc('eth_getTransactionReceipt', [l.transactionHash]); receipts.set(l.transactionHash, { gasUsed: String(Number(BigInt(rc.gasUsed))), gasPrice: String(Number(BigInt(rc.effectiveGasPrice || rc.gasPrice))) }); }
+      l.timeStamp = blocks.get(l.blockNumber); l.gasUsed = receipts.get(l.transactionHash).gasUsed; l.gasPrice = receipts.get(l.transactionHash).gasPrice;
+    }
+    return out;
+  }
+}
+
+/** the transport a chain is read through: Etherscan where its free plan covers the chain, else the chain's own node */
+function transportFor(chain, { key, fetchImpl = fetch, gapMs = 350, get = () => undefined } = {}) {
+  if (chain.etherscanFree !== false) return new EtherscanV2(key, chain.id, { fetchImpl, gapMs });
+  const url = String((get && get(chain.rpc)) || '').trim() || chain.publicRpc;
+  return new JsonRpc(url, chain.id, { fetchImpl, gapMs: Math.min(gapMs, 200) });
 }
 
 const hexN = (h) => Number(BigInt(h || '0x0'));
@@ -115,11 +159,13 @@ function verdict(sums) {
   return { all: S, gates, build: gates.every((g) => g.pass) };
 }
 
-async function run({ key, days = 14, chains = ['arbitrum', 'base'], fetchImpl = fetch, log = () => {}, gapMs = 350 }) {
-  if (!key) throw new Error('no ETHERSCAN_API_KEY: chronos set ETHERSCAN_API_KEY');
+async function run({ key, days = 14, chains = ['arbitrum', 'base'], fetchImpl = fetch, log = () => {}, gapMs = 350, get = () => undefined }) {
+  const wanted = chains.map((c) => CHAINS[c]).filter(Boolean);
+  // Base no longer needs a key (its own node is free): only the chains the Etherscan plan covers need one.
+  if (!key && wanted.some((ch) => ch.etherscanFree !== false)) throw new Error('no ETHERSCAN_API_KEY: chronos set ETHERSCAN_API_KEY (Arbitrum reads through Etherscan; Base reads through its own node)');
   const out = [];
-  for (const c of chains) { const ch = CHAINS[c]; if (!ch) continue; try { out.push(await measureChain(new EtherscanV2(key, ch.id, { fetchImpl, gapMs }), ch, days, log)); } catch (e) { log(`${ch.name}: ${e.message}`); out.push({ chain: ch.name, error: e.message, days, events: [], summary: summarize([], days) }); } }
+  for (const ch of wanted) { try { out.push(await measureChain(transportFor(ch, { key, fetchImpl, gapMs, get }), ch, days, log)); } catch (e) { log(`${ch.name}: ${e.message}`); out.push({ chain: ch.name, error: e.message, days, events: [], summary: summarize([], days) }); } }
   return { at: new Date().toISOString(), days, chains: out, verdict: verdict(out.filter((x) => !x.error)) };
 }
 
-module.exports = { run, measureChain, summarize, verdict, EtherscanV2, TOPIC, ATLAS, CHAINS, GATES };
+module.exports = { run, measureChain, summarize, verdict, EtherscanV2, JsonRpc, transportFor, TOPIC, ATLAS, CHAINS, GATES };

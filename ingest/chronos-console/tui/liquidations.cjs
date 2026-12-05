@@ -11,7 +11,7 @@ async function main({ args = [], get, dataDir, out = (s) => console.log(s) }) {
   const days = Math.min(90, Math.max(1, Number(args.find((a) => /^\d+$/.test(a))) || 14));
   const chains = args.includes('--arbitrum') ? ['arbitrum'] : args.includes('--base') ? ['base'] : ['arbitrum', 'base'];
   out(`◆ chronos liquidations · Aave V3 · last ${days} days · ${chains.join(' + ')} · read-only (Etherscan API V2; nothing is sent)`);
-  const r = await L.run({ key: get('ETHERSCAN_API_KEY'), days, chains, log: (s) => out('  · ' + s) });
+  const r = await L.run({ key: get('ETHERSCAN_API_KEY'), days, chains, get, log: (s) => out('  · ' + s) });
   for (const c of r.chains) {
     if (c.error) { out(`\n${c.chain}: could not be measured: ${c.error}`); continue; }
     const s = c.summary;

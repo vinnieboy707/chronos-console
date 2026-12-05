@@ -281,3 +281,13 @@ test('registry audit (2.9.18): the right pool is looked up from the venue factor
   const c = corrected(src, rs); assert.strictEqual(c.changed, 1); assert.ok(c.text.includes(ethers.getAddress(REAL_USDCE_POOL)) && !c.text.includes(A('5')));
   assert.strictEqual(fs.readFileSync(f, 'utf8'), src, 'your file is never changed');
 });
+
+// A spent month is not a burst: Alchemy answers 429 "Monthly capacity limit exceeded" for weeks, and no pacing fixes it.
+// verify-real's node-plans leaves such a node out of the set and names it; a seconds-long limit stays a failure.
+test('a spent month is told apart from a burst limit, so an exhausted free plan leaves the node set instead of failing every run', () => {
+  assert.ok(PR.isMonthlyExhausted('{"error":{"code":429,"message":"Monthly capacity limit exceeded. Visit https://dashboard.alchemy.com/settings/billing to upgrade your scaling policy"}}'));
+  assert.ok(PR.isMonthlyExhausted('monthly capacity exceeded'), 'the short form matches too');
+  assert.ok(!PR.isMonthlyExhausted('Too many requests: rate limit exceeded'), 'a per-second limit is not a spent month');
+  assert.ok(!PR.isMonthlyExhausted('429'), 'a bare status is not enough to call a month spent');
+  assert.ok(PR.isLimitError('Monthly capacity limit exceeded'), 'it is still a limit, just a longer one');
+});

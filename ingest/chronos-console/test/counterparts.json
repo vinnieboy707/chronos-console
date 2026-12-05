@@ -457,7 +457,13 @@
       ]
     },
     "fetch:liquidations.test.cjs": {
-      "real": "api.etherscan.io (V2) answering chronos liquidations on Arbitrum One and Base",
+      "real": "api.etherscan.io (V2) on Arbitrum One, and Base's own node (BASE_RPC_URL else mainnet.base.org) on the chain Etherscan's free plan refuses",
+      "checks": [
+        "aave-liquidation-sources"
+      ]
+    },
+    "fakeRpc": {
+      "real": "Base's own JSON-RPC node (BASE_RPC_URL, else https://mainnet.base.org): head, eth_call, eth_getLogs in the ranges it accepts, and the block and receipt that fill time and gas",
       "checks": [
         "aave-liquidation-sources"
       ]

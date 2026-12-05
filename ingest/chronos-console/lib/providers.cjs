@@ -224,6 +224,13 @@ function rankForScanning(entries, get) {
 /** recognise a provider's "limit reached" answer (so it is paced, not treated as a dead node) */
 function isLimitError(msg) { return /\b429\b|\b402\b|payment required|rate.?limit|too many requests|-32005|request rate exceeded|daily request count exceeded|monthly.*(exceeded|cap)|credits? (limit|exceeded)|compute units.*(exceeded|limit)|throughput/i.test(String(msg || '')); }
 
+/**
+ * A limit that lasts the billing cycle, not seconds: Alchemy's "Monthly capacity limit exceeded" answers 429 for days.
+ * It is a different fact from a burst limit — the plan is spent until it resets, so no retry and no pacing helps, and
+ * the honest response is to leave that node out and say so, not to fail the whole console every run for a month.
+ */
+function isMonthlyExhausted(msg) { return /monthly.*(capacity|limit|quota|cu)|(capacity|quota).*(monthly|per month)|monthly capacity/i.test(String(msg || '')); }
+
 const SCAN_NODE_KEYS = ['ARB_RPC_URL', 'ARBITRUM_RPC_URL', 'RPC_URL', 'ALCHEMY_RPC_URL', 'ARB_RPC_URL_2', 'ARB_RPC_URL_3', 'ARB_RPC_URL_4', 'ARB_RPC_URL_5', 'DRPC_ARB_URL', 'ANKR_ARB_URL', 'CHAINSTACK_ARB_URL', 'GETBLOCK_ARB_URL'];
 // a bare provider API key is a node too: its documented Arbitrum One endpoint
 const KEY_URLS = {
@@ -277,4 +284,4 @@ function lines(entries, get, requestsPerScan = null) {
   return out;
 }
 
-module.exports = { SCAN_NODE_KEYS, KEY_URLS, GETBLOCK_REGIONS, getblockRegion, PUBLIC_NODES, nodeEntries, wssFromRpc, P, SOURCES, BLOCKS_PER_DAY, HEADROOM, identify, planOf, profile, minScanInterval, batchMax, logsMaxBlocks, feedPolicy, rankForScanning, isLimitError, lines };
+module.exports = { SCAN_NODE_KEYS, KEY_URLS, GETBLOCK_REGIONS, getblockRegion, PUBLIC_NODES, nodeEntries, wssFromRpc, P, SOURCES, BLOCKS_PER_DAY, HEADROOM, identify, planOf, profile, minScanInterval, batchMax, logsMaxBlocks, feedPolicy, rankForScanning, isLimitError, isMonthlyExhausted, lines };

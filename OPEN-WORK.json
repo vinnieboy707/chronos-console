@@ -481,11 +481,15 @@
       "title": "Strict-mode program: tier every file, then close the T0 and T1 gaps in order",
       "state": "open",
       "opened": "2026-12-05T08:05:40.304Z",
-      "next": "T0 sweep: the 32 T0 files one by one, each with a test that fails without it or a named gap in the ledger; destination confirmed by the owner as both tracks in parallel (Arbitrum milestones and Base/OP wiring), ordered by dependency then length",
+      "next": "T0 sweep: the 32 T0 files one by one, each with a test that fails without it or a named gap; the 7 not-run checks need the phone (Termux:API), not the owner's judgment",
       "progress": [
         {
           "at": "2026-12-05T08:18:44.349Z",
           "note": "step 1 of 3 done: tooling/lib/tiers.mjs classifies all 576 tracked files (32 T0 / 195 T1 / 195 T2 / 154 T3), fails on an unclassified file, a dead rule or an empty tier, runs at the commit moment, and POLICIES §22 now names the map instead of a hand list"
+        },
+        {
+          "at": "2026-12-05T08:34:06.940Z",
+          "note": "milestone 3 closed by routing, not by weakening: Base liquidations read over BASE_RPC_URL/mainnet.base.org (Etherscan free plan refuses the chain; measured live, pool 0xA238Dd80 answers provider 0xe20fcbdb…), Alchemy's 429 classified as a spent month (monthly capacity, not a burst) and named in the check instead of failing it — verify-real went 18 pass/2 fail to 20 pass/0 fail"
         }
       ],
       "estimateMin": 180,
