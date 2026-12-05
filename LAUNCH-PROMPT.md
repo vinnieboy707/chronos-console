@@ -170,7 +170,8 @@ Step 6 — make the deployed code legible (owner approves the verification).
 
 Step 7 — the environment gaps that are the owner's to close (report, do not invent keys).
   From ENV-LEDGER.md:
-  - ONEINCH_API_KEY: the project secret is named ONE_INCH_KEY, which the code never reads. Rename it.
+  - ONEINCH_API_KEY: resolved 2026-12-05 — `chronos keys inject` tested the key held as `ONE_INCH_KEY` and
+    saved it under the name the code reads. The old secret can be deleted.
   - BYKARANTELI_API_KEY: the service refuses a free-account key; needs the account's own key or nothing.
   - ANTHROPIC_API_KEY / OPENROUTER_API_KEY / GEMINI_API_KEY: VP narration only; optional.
   - ARBITRUM_WSS_URL: unset; the sequencer feed already triggers scans, so this is an upgrade, not a blocker.

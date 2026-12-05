@@ -68,7 +68,7 @@ one RPC. `loadConfig()` would otherwise push them into `problems` and the scanne
 |---|---|---|---|---|
 | 1 | `GAS_WALLET_PRIVATE_KEY`, `PAYOUT_WALLET_PRIVATE_KEY`, `TAX_RESERVE_WALLET_PRIVATE_KEY` (**set in shell, not in `.env`**) | `deploy`, `payout`, `executor`, `owner` refuse with **exit 78**. Proven: `chronos deploy --v2 --plan` → exit 78. The console will not sign while raw keys exist in the environment, by design. | Delete all three from Settings → Project settings → Secrets. Keep the three *addresses* only. | owner |
 | 2 | `CHRONOS_EXECUTOR_ADDRESS`, `CHRONOS_EXECUTOR_KMS_KEY` | An operator **is** on chain (`0xf98C…6362`, `operators()=true`, 0.005 ETH), but neither name is registered and there is no keystore, so the engine has no key that can sign as it ⇒ it cannot trade yet. Both values are public. | P3: `cloud/gcp-setup.sh` creates the HSM key and prints both, then `chronos set` registers them. | owner + agent |
-| 3 | `ONEINCH_API_KEY` | The project secret is named `ONE_INCH_KEY`; the code reads only `ONEINCH_API_KEY` (`lib/capabilities.cjs`, `lib/realcheck.cjs`, `lib/foresight.cjs`). The key exists and is wasted under the wrong name. | Rename the secret to `ONEINCH_API_KEY`. Routing breadth only — not a launch blocker. | owner |
+| 3 | `ONEINCH_API_KEY` | **Resolved 2026-12-05.** The project secret was named `ONE_INCH_KEY`, which the code never reads (`lib/capabilities.cjs`, `lib/realcheck.cjs`, `lib/foresight.cjs`), so the key was held and unused. `chronos keys inject` tested it live and saved it under the name the code reads, into the `.env` (0600). | Nothing left to set. The old `ONE_INCH_KEY` secret may be deleted from project settings; nothing reads it. | owner (delete the old name) |
 | 4 | `BYKARANTELI_API_KEY` | `connections` reports **refused**: the service needs a paid/own account key. | Leave unset, or add the account's key. Optional data source. | owner |
 | 5 | `POLICY_T1_TAX_BPS`, `MAX_DAILY_DRAWDOWN_USD` | Unset ⇒ defaults 3000 bps and $25 silently apply. `doctor` shows `T1 MISSING`, `DD MISSING`. A money policy on a default nobody chose is the kind of thing that is only noticed after a payout. | Decide both explicitly before the first live send. | owner |
 | 6 | `CHRONOS_DAILY_SPEND_CAP_USD` | Unset ⇒ default $5/day. P9 requires a deliberate first-week number cross-checked against the capital ceiling. | Set it with the P0 ceiling. | owner |
@@ -140,13 +140,14 @@ rate-limit headroom, nothing else.
 
 ## Integration probe (live, values never printed)
 
-`chronos connections` → **4 ok · 5 no key · 1 refused · 2 not probeable**, exit 1.
+`chronos connections` on 2026-12-05: **4 ok · 4 no key · 1 unreachable · 1 refused · 2 not probeable**.
 
 | Result | Services |
 |---|---|
-| ok, verified live | alchemy, etherscan, supabase, github |
+| ok, verified live | etherscan, supabase, github, oneinch |
+| unreachable this run (the key is set; the probe timed out at 8007 ms and `verify-real` reported the node past its retry limit — the other nodes carry the scan) | alchemy |
 | not probeable (OAuth only, never reaches the engine) | gmail, uniswap |
-| no key | googledrive, anthropic, openrouter, gemini, oneinch (`ONEINCH_API_KEY`) |
+| no key | googledrive, anthropic, openrouter, gemini |
 | refused | bykaranteli (needs its own account key) |
 
 ## The one thing this ledger cannot fix

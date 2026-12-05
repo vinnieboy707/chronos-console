@@ -1,7 +1,7 @@
 // Chronos site — the interactive layer. Vanilla, no dependencies, no third-party requests.
 //
 // Two jobs:
-//   1. the guided walkthrough of the seven remaining mainnet steps, with progress kept in this browser;
+//   1. the guided walkthrough of the six remaining mainnet steps, with progress kept in this browser;
 //   2. the live read-only mainnet panel, filled from GET /api/state (fixed calls in the worker, never from here).
 //
 // Honesty rules this file follows:
@@ -12,7 +12,7 @@
   'use strict';
 
   var KEY = 'chronos.walk.v1';
-  var STEPS = ['grants', 'cloud', 'keys', 'service', 'pack', 'executor', 'kms'];
+  var STEPS = ['cloud', 'keys', 'service', 'pack', 'executor', 'kms'];
   var MIN_OPERATOR_ETH = 0.002; // EXEC_MIN_GAS_ETH default (POLICIES.md §3.2)
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };

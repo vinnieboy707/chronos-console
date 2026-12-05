@@ -242,13 +242,13 @@
 
 <section class="wrap" id="walkthrough">
   <span class="label">Guided walkthrough</span>
-  <h2>Seven steps left, in order</h2>
+  <h2>Six steps left, in order</h2>
   <p class="note">Each step names who can do it and the exact command. Only a live chain check marks a step
   <b>verified on chain</b>; the checkbox is your own local note and never displays as done. Progress stays in this
   browser and is not sent anywhere.</p>
   <div class="wbar">
     <div class="track" aria-hidden="true"><span id="wfill"></span></div>
-    <p id="wcount" aria-live="polite">0 of 7 verified on chain · 0 recorded locally</p>
+    <p id="wcount" aria-live="polite">0 of 6 verified on chain · 0 recorded locally</p>
     <div class="wbtns">
       <button type="button" class="ghost" id="wprev">Previous</button>
       <button type="button" class="ghost" id="wnext">Next</button>
@@ -256,23 +256,11 @@
   </div>
   <ol class="walk" id="walk">
     <li>
-      <details class="wstep" data-step="grants" open>
-        <summary><span class="n">01</span><span class="t">Revoke anonymous reads on the portal tables</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
-        <div class="body">
-          <p>A signed-out visitor can read <span class="mono">chain_policies</span> and <span class="mono">mainnet_progress</span>.
-          <span class="mono">chronos verify-real</span> prints the exact SQL block that revokes it; run that block in the SQL editor,
-          then run the check again. This page cannot read your database, so it cannot verify this step.</p>
-          <pre class="cmd"><code>chronos verify-real</code><button type="button" class="copy" data-copy="chronos verify-real">copy</button></pre>
-          <label class="localnote"><input type="checkbox" data-local="grants"> I ran this on my device <span class="hint">local note only</span></label>
-        </div>
-      </details>
-    </li>
-    <li>
-      <details class="wstep" data-step="cloud">
-        <summary><span class="n">02</span><span class="t">Create the HSM key and start the engine</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
+      <details class="wstep" data-step="cloud" open>
+        <summary><span class="n">01</span><span class="t">Create the HSM key and start the engine</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
         <div class="body">
           <p>In Cloud Shell, <span class="mono">mainnet-cloud.sh</span> creates the non-exportable KMS key, starts the engine and
-          prints the executor address and the KMS key version — the two public values steps 06 and 07 need.</p>
+          prints the executor address and the KMS key version — the two public values steps 05 and 06 need.</p>
           <pre class="cmd"><code>bash cloud/mainnet-cloud.sh</code><button type="button" class="copy" data-copy="bash cloud/mainnet-cloud.sh">copy</button></pre>
           <label class="localnote"><input type="checkbox" data-local="cloud"> I ran this on my device <span class="hint">local note only</span></label>
         </div>
@@ -280,7 +268,7 @@
     </li>
     <li>
       <details class="wstep" data-step="keys">
-        <summary><span class="n">03</span><span class="t">Enter the missing credentials</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
+        <summary><span class="n">02</span><span class="t">Enter the missing credentials</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
         <div class="body">
           <p><span class="mono">chronos keys</span> prompts with hidden input and a live check per credential. It needs a real
           terminal, so it cannot run from this page.</p>
@@ -291,7 +279,7 @@
     </li>
     <li>
       <details class="wstep" data-step="service">
-        <summary><span class="n">04</span><span class="t">Install the engine as a service</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
+        <summary><span class="n">03</span><span class="t">Install the engine as a service</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
         <div class="body">
           <p>systemd supervises the engine so a reboot restores it without a terminal. The command prints the unit it wrote
           and whether it is online.</p>
@@ -302,7 +290,7 @@
     </li>
     <li>
       <details class="wstep" data-step="pack">
-        <summary><span class="n">05</span><span class="t">Build and verify the device archive</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
+        <summary><span class="n">04</span><span class="t">Build and verify the device archive</span><span class="who">owner</span><span class="badge" data-badge data-state="idle">not started</span></summary>
         <div class="body">
           <p><span class="mono">chronos cloud-pack</span> builds the archive a device installs and checks it against its seal.
           An archive that does not match its seal is refused, not installed.</p>
@@ -313,9 +301,9 @@
     </li>
     <li>
       <details class="wstep" data-step="executor">
-        <summary><span class="n">06</span><span class="t">Register the executor address</span><span class="who">agent, once known</span><span class="badge" data-badge data-state="idle">not started</span></summary>
+        <summary><span class="n">05</span><span class="t">Register the executor address</span><span class="who">agent, once known</span><span class="badge" data-badge data-state="idle">not started</span></summary>
         <div class="body">
-          <p>Register the public executor address from step 02. The on-chain half is readable here: the live panel below shows
+          <p>Register the public executor address from step 01. The on-chain half is readable here: the live panel below shows
           <span class="mono">operators(0xf98C…6362)</span> and that operator's ETH. The badge turns <b>verified on chain</b> when
           the address is an operator holding at least 0.002 ETH; the console half is still verified only by
           <span class="mono">chronos mainnet</span>.</p>
@@ -326,7 +314,7 @@
     </li>
     <li>
       <details class="wstep" data-step="kms">
-        <summary><span class="n">07</span><span class="t">Register the KMS key version</span><span class="who">agent, once known</span><span class="badge" data-badge data-state="idle">not started</span></summary>
+        <summary><span class="n">06</span><span class="t">Register the KMS key version</span><span class="who">agent, once known</span><span class="badge" data-badge data-state="idle">not started</span></summary>
         <div class="body">
           <p>The engine signs with the HSM key's resource name and never holds a raw key. This is the last step; after it
           <span class="mono">chronos mainnet</span> should list nothing left.</p>

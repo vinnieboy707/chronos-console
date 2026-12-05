@@ -131,7 +131,7 @@ enabled** — the code path exists, the switch does not.
   not serve Base).
 - **Blockscout** — independent witness and fallback (enabled).
 - **dYdX v4 public indexer** — perpetuals, basis and funding (enabled, no key).
-- **1inch** — routing and prices (**not yet enabled**: `ONEINCH_API_KEY` is unset).
+- **1inch** — routing, prices and liquidity sources (enabled: `ONEINCH_API_KEY` in `.env`, set by `chronos keys inject` and accepted live on Arbitrum One by `verify-real`).
 - **bykaranteli** — liquidation feed (**not yet enabled**: its free account key is not set).
 - **Infura**, **Chainstack**, **GetBlock**, **dRPC**, **Ankr** and **SwiftNodes** — alternate nodes the console can fail
   over to (**not yet enabled**: no key for any of them).

@@ -431,6 +431,15 @@
           "note": "2026-12-05: title restored (the stored item had lost it) and the step list re-stated; this cannot run off the device, so it waits there"
         }
       ]
+    },
+    {
+      "id": "1inch-key-saved-under-the-name-the-code-reads-an",
+      "title": "1inch key saved under the name the code reads, and the site walkthrough drops the stale grants step",
+      "state": "open",
+      "opened": "2026-12-05T07:29:00.296Z",
+      "next": "owner deletes the stale ONE_INCH_KEY project secret; nothing else is left",
+      "progress": [],
+      "estimateMin": 20
     }
   ]
 }

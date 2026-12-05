@@ -7,7 +7,7 @@
   'use strict';
 
   var FACTS = {
-    steps: 'Seven steps remain: grants, cloud, keys, service, pack, executor, KMS. The walkthrough above lists each one, in order, with its command.',
+    steps: 'Six steps remain: cloud, keys, service, pack, executor, KMS. The walkthrough above lists each one, in order, with its command.',
     stops: 'A trade is refused before it is sent when: it is below the net-profit floor, the size exceeds available liquidity, a leg\'s price impact is over the slippage cap, the daily drawdown is spent, a factory or pool is not allowlisted, the contract is paused, or no simulation passes. The engine re-simulates every send and the contract itself reverts below minProfit.',
     page: 'No. This page is read-only by construction: it fetches one fixed JSON route, cannot sign, send, deploy or connect a wallet, and holds no key. Execution happens only in your terminal, under your owner and operator keys.',
     autonomy: 'Genie in your terminal scans, sizes, decides and reports on its own schedule, but a send still passes the same floor, drawdown, allowlist and simulation checks. Autonomy is not a bypass; SHADOW mode sends nothing at all.'
