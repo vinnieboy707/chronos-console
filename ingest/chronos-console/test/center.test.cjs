@@ -105,3 +105,105 @@ test('the server answers GET only, serves the page, and 404s everything else', a
     assert.strictEqual(info.host, '127.0.0.1', 'loopback only');
   } finally { await new Promise((r) => server.close(r)); }
 });
+
+test('the market view reads the scan and the frontier, and says no data when neither exists', () => {
+  const m = C.market({
+    scan: { nowSec: 1, marketsFound: 423, marketsUsable: 197, brokenPools: 43, routesEnumerated: 460, routesScreened: 175, routesDead: 253, routesQuoted: 460, routesUnquoted: 0, gasGwei: 0.02, premiumBps: 5, quotes: { unique: 2148, failed: 9, reused: 1216 } },
+    frontier: { at: 't', minReserveUsd: 250000, summary: { outside: 15, priced: 6, reserveUsd: 39360876, widestBps: -29 }, rows: [{ name: 'sUSDai / USDC', address: '0xaa', reserveUsd: 7130011, priceUsd: 1.126, navUsd: 1.129, dislocationBps: -29, priceable: true }] },
+  });
+  assert.strictEqual(m.state, 'measured');
+  assert.strictEqual(m.discovery.usable, 197);
+  assert.strictEqual(m.discovery.quotes.failed, 9);
+  assert.strictEqual(m.frontier.rows[0].dislocationBps, -29);
+  const empty = C.market();
+  assert.strictEqual(empty.state, 'no data');
+  assert.strictEqual(empty.discovery, null, 'no scan, no discovery numbers');
+  assert.deepStrictEqual(empty.frontier, null);
+});
+
+test('route detail keeps every leg and the allowlist call that is still pending', () => {
+  const r = C.routeDetail({
+    scan: { nowSec: 5, blockNumber: 528862023, approved: 0, optimised: 12, candidates: [{
+      approved: false, path: ['USD₮0', 'USDC', 'USD₮0'], legsCount: 2, buyOn: 'curve_stable:0x7f9012', sellOn: 'camelot_v2:0x1C31fB',
+      reasons: ['AWAITING_ALLOWLIST: camelot_v2'], costs: { amountUsd: 200, netUsd: -0.177, netBps: -8.85, feeBps: 34.99, gasBps: 1.479, loanBps: 0 },
+      legs: [
+        { market: 'curve_stable:0x7f9012', venue: 'curve_stable', kind: 'curve', from: 'USD₮0', to: 'USDC', fee: 0, impactBps: 1, executable: true, ready: true, pending: null },
+        { venue: 'camelot_v2', from: 'USDC', to: 'USD₮0', fee: 0, impactBps: 7, executable: true, ready: false, pending: { call: 'setFactory(0x6ec…, true, 30 bps)', why: 'pair factory not allowlisted' } },
+      ],
+    }] },
+  });
+  assert.strictEqual(r.state, 'measured');
+  assert.strictEqual(r.total, 1);
+  assert.strictEqual(r.candidates[0].legs.length, 2);
+  assert.strictEqual(r.candidates[0].legs[1].pending.call, 'setFactory(0x6ec…, true, 30 bps)');
+  assert.strictEqual(r.candidates[0].netUsd, -0.177);
+  assert.strictEqual(C.routeDetail().state, 'no data');
+  assert.deepStrictEqual(C.routeDetail().candidates, []);
+});
+
+test('the money view is lib/moneypolicy, not a number invented for the page', () => {
+  const MP = require('../lib/moneypolicy.cjs');
+  const m = C.money();
+  assert.strictEqual(m.total, MP.MODELS.length);
+  assert.strictEqual(m.live, MP.MODELS.filter((x) => x.live).length);
+  assert.strictEqual(m.policies.length, MP.POLICIES.length);
+  assert.ok(m.leads.some((l) => l.id === 'cex-basis' && l.measured === false), 'an unmeasured lead stays unmeasured');
+  assert.match(m.policies[0].enforced, /safety\.cjs/);
+});
+
+test('operations explains long gaps and never renders an unclassified reason', () => {
+  const o = C.operations({
+    cadence: { file: '/x/data/logs/engine.out', at: [1, 2, 3], stats: { n: 2, medianMs: 3000, maxMs: 90000, perHour: 1200 }, long: { minMs: 60000, unexplained: 0, long: [{ kinds: { 'rate-limit': 2, 'scan-error': 1 } }] } },
+    audit: { at: 't', pass: 0, fail: 1, next: { title: 'fix real-checks' }, checks: [{ id: 'real-checks', status: 'fail', detail: '2 fail' }] },
+    connections: { at: 't2', results: { github: { status: 'ok', detail: 'reachable' }, gemini: { status: 'no-key', detail: 'GEMINI_API_KEY not set' } } },
+    engine: { mode: { mode: 'SHADOW' }, paused: false, phase: 'scanning', uptimeSec: 600, balanceEth: 0.01 },
+  });
+  assert.strictEqual(o.cadence.file, 'engine.out', 'the file is a basename, never a full path');
+  assert.deepStrictEqual(o.cadence.long.reasons.map((x) => x.kind), ['plan-pace', 'rate-limit', 'scan-error', 'restart']);
+  assert.strictEqual(o.cadence.long.reasons.find((x) => x.kind === 'rate-limit').count, 2);
+  assert.strictEqual(o.audit.checks[0].status, 'fail');
+  assert.strictEqual(o.connections.rows.length, 2);
+  assert.strictEqual(o.engine.mode, 'SHADOW', 'the state file records mode as an object; the page shows its name');
+  const empty = C.operations();
+  assert.strictEqual(empty.cadence, null);
+  assert.strictEqual(empty.audit, null);
+  assert.deepStrictEqual(empty.connections, null);
+});
+
+test('research reads the measured window and the lessons in force', () => {
+  const r = C.research({
+    report: { at: 't', from: 528667137, to: 528753537, transactions: 52, succeeded: 52, profitableAfterGas: 14, medianProfitUsd: 0.0226, medianGas: 1255731, flashLoans: { aave_v3: 97 }, legs: { 2: 36, 1: 8 }, venues: [{ venue: 'v3', swaps: 117 }], venuesYouLack: ['curve_crypto'] },
+    lessons: { lessons: [{ id: 'shape-first', claim: 'quote the 2 legs shape first', action: 'order by it', check: 'within ±10 points' }] },
+  });
+  assert.strictEqual(r.state, 'measured');
+  assert.strictEqual(r.totals.profitable, 14);
+  assert.deepStrictEqual(r.legs.map((x) => x.legs), [1, 2], 'legs are ordered, not object order');
+  assert.deepStrictEqual(r.missing, ['curve_crypto']);
+  assert.strictEqual(r.lessons[0].id, 'shape-first');
+  assert.strictEqual(C.research().state, 'no data');
+  assert.deepStrictEqual(C.research().legs, []);
+});
+
+test('audit log orders every entry newest first', () => {
+  const a = C.auditLog({
+    audit: { at: '2026-12-01T00:00:00.000Z', pass: 0, fail: 1, next: { title: 'fix real-checks' }, checks: [{ id: 'real-checks', status: 'fail', detail: '2 fail' }] },
+    deployments: [{ step: 'deploy', state: 'confirmed', txHash: '0xaa', at: '2026-12-02T00:00:00.000Z' }],
+    history: [{ t: Date.parse('2026-12-03T00:00:00.000Z'), block: 528862023, best: 0.1, quotes: 10, mac: 'abcdef0123456789' }],
+  });
+  assert.strictEqual(a.count, 4);
+  assert.strictEqual(a.entries[0].kind, 'scan');
+  assert.strictEqual(a.entries[0].at, '2026-12-03T00:00:00.000Z');
+  assert.strictEqual(a.entries[1].kind, 'deploy');
+  assert.strictEqual(a.entries[2].kind, 'audit');
+  assert.match(a.entries[0].detail, /mac abcdef012345/);
+  assert.strictEqual(C.auditLog().state, 'no data');
+});
+
+test('the live snapshot carries the six new views without a secret and without inventing data', () => {
+  const root = tmpRoot({});
+  const doc = L.snapshot({ root, env: { GAS_WALLET_PRIVATE_KEY: '0x' + 'ab'.repeat(32) }, version: '9.9.9', nowSec: 1700000100 });
+  for (const k of ['market', 'route', 'operations', 'research', 'audit']) assert.strictEqual(doc[k].state, 'no data', `${k} says no data with no files`);
+  assert.strictEqual(doc.route.candidates.length, 0);
+  assert.strictEqual(doc.money.state, 'policy');
+  assert.ok(!JSON.stringify(doc).includes('ab'.repeat(32)));
+});

@@ -18,7 +18,15 @@
 // plus single numbers: the lowest net a winner kept (a floor that is achievable), winners' gas units p50/p90 (gas
 // budget) and gas price p50/p90 (what it takes to land), and the revert rate overall.
 // Nothing here moves money or changes a rule: it only re-orders which routes are quoted first, and it is shown to you.
+//
+// The old-block study (data/lessons.json, written by the history audit) adds two shape rules on top of the same prior:
+// the shape it measured as winning is quoted before the rest and the one it measured as losing goes last. The file is
+// read when the prior is built, so the engine loads it at start; an absent or malformed file contributes nothing.
+const fs = require('fs');
+const path = require('path');
+
 const MIN_SAMPLES = 3;
+const SHAPES_FILE = () => path.join(process.env.CHRONOS_DATA_DIR || path.join(__dirname, '..', 'data'), 'lessons.json');
 
 const med = (xs) => { const s = xs.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
 const pct = (xs, p) => { const s = xs.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : null; };
@@ -78,21 +86,52 @@ function compute(rows) {
   return { at: new Date().toISOString(), trades: trades.length, wins: wins.length, indicators, numbers };
 }
 
+/** the shape label the study records: leg count · the venues, deduplicated and sorted ("2 legs · uniswap_v3") */
+function shapeKey(r) {
+  const venues = [...new Set(((r && r.venues) || []).map((v) => String(v).toLowerCase()).filter(Boolean))].sort();
+  return `${Number((r && r.legs) || 0)} legs · ${venues.join('+') || 'no venue'}`;
+}
+
+/** a lessons document → a score per route shape: + the shape it measured as winning, − the one it measured as losing */
+function lessonsPrior(doc) {
+  const table = new Map();
+  for (const l of doc && Array.isArray(doc.lessons) ? doc.lessons : []) {
+    if (!l || typeof l.claim !== 'string') continue;
+    const m = /^quote the "([^"]+)" shape/.exec(l.claim);
+    if (!m) continue;
+    const dir = l.id === 'shape-first' ? 1 : l.id === 'shape-last' ? -1 : 0;
+    if (!dir) continue;
+    const pct = Number(l.evidence && l.evidence.winPct);
+    const weight = 1 + (Number.isFinite(pct) ? Math.min(100, Math.max(0, pct)) / 100 : 0);
+    table.set(m[1].toLowerCase(), (table.get(m[1].toLowerCase()) || 0) + dir * weight);
+  }
+  if (!table.size) return () => 0;
+  return (r) => table.get(shapeKey(r)) || 0;
+}
+
+/** the study's file, or null when it is absent or unreadable: a missing study never breaks a scan */
+function readLessons(file = SHAPES_FILE()) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return null; }
+}
+
 /**
- * A scoring function for routes from the signals: + for each exploit match, − for each avoid match.
+ * A scoring function for routes from the signals: + for each exploit match, − for each avoid match, plus the shapes the
+ * old-block study measured. Both order the same quote table; neither drops a route.
  * route: { lender, legs, venues: [venueId], asset: tokenAddress } → score (0 = no evidence either way).
+ * `lessons` overrides the file (a document, or {} for none); left out, the engine's own data/lessons.json is read.
  */
-function prior(sig) {
-  if (!sig || !sig.indicators) return () => 0;
+function prior(sig, { lessons } = {}) {
+  const shape = lessonsPrior(lessons === undefined ? readLessons() : lessons);
+  if (!sig || !sig.indicators) return shape;
   const table = {};
   for (const id of ['lender', 'legs', 'venue', 'venue-pair', 'asset']) {
     table[id] = new Map((sig.indicators[id] || []).filter((g) => g.verdict !== 'watch').map((g) => [String(g.key).toLowerCase(), g.verdict === 'exploit' ? 1 + Math.min(2, g.winPct / 50) : -1]));
   }
   const at = (id, k) => (k === null || k === undefined ? 0 : table[id].get(String(k).toLowerCase()) || 0);
   return (r) => {
-    let s = at('lender', r.lender) + at('legs', r.legs) + at('asset', r.asset);
-    const vs = [...new Set(r.venues || [])]; for (const v of vs) s += at('venue', v); for (const p of pairs(vs)) s += at('venue-pair', p);
-    return Math.round(s * 100) / 100;
+    let score = at('lender', r.lender) + at('legs', r.legs) + at('asset', r.asset);
+    const vs = [...new Set(r.venues || [])]; for (const v of vs) score += at('venue', v); for (const p of pairs(vs)) score += at('venue-pair', p);
+    return Math.round((score + shape(r)) * 100) / 100;
   };
 }
 
@@ -114,4 +153,4 @@ function lines(sig) {
   ];
 }
 
-module.exports = { compute, prior, pick, lines, norm, group, INDICATORS, MIN_SAMPLES };
+module.exports = { compute, prior, pick, lines, norm, group, INDICATORS, MIN_SAMPLES, shapeKey, lessonsPrior, readLessons, SHAPES_FILE };

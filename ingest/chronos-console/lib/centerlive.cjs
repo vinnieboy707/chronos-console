@@ -31,6 +31,16 @@ function snapshot({ root, env = {}, nowSec = Math.floor(Date.now() / 1000), vers
   const lastPlan = readJson(path.join(data, 'last_plan.json'));
   const records = readLines(path.join(data, 'deployments.jsonl'));
   const work = readJson(path.join(path.dirname(root), 'OPEN-WORK.json')) || readJson(path.join(root, 'OPEN-WORK.json'));
+  const history = readLines(path.join(data, 'console_history.jsonl')).slice(-60);
+  const researchFile = readJson(path.join(data, 'research.json'));
+  const lessonsFile = readJson(path.join(data, 'lessons.json'));
+  const auditFile = readJson(path.join(data, 'audit.json'));
+  const frontierFile = readJson(path.join(data, 'frontier.json'));
+  const marketsCache = readJson(path.join(data, 'markets_cache.json'));
+  const connectionsFile = readJson(path.join(data, 'connections.json'));
+  // the engine log the daemon already writes; cadence only parses timestamps, it opens no socket
+  let cadence = null;
+  try { cadence = require('./cadence.cjs').read(data, { lines: 5000 }); } catch (_) { cadence = null; }
 
   const integ = integrity ? integrity.verify() : { ok: false, note: 'integrity module missing' };
   const checks = [
@@ -48,12 +58,18 @@ function snapshot({ root, env = {}, nowSec = Math.floor(Date.now() / 1000), vers
     version, nowSec, chainId: 42161,
     readiness: { checks },
     heartbeat: {
-      engine: { mode: state && state.mode, paused: !!(state && state.paused), phase: state && state.phase, uptimeSec: state && state.uptimeSec, ceilingGwei: state && state.gasCeilingGwei, balanceEth: state && state.balanceEth },
+      engine: { mode: state && state.mode, paused: !!(state && state.paused), phase: state && state.phase, uptimeSec: state && Number(state.startedAt) && Number(state.heartbeat) ? Math.max(0, Math.round((Number(state.heartbeat) - Number(state.startedAt)) / 1000)) : null, ceilingGwei: state && state.gasCeilingGwei, balanceEth: state && state.balanceEth },
       scan,
       plan: work ? { open: open.length, closed: work.items.length - open.length, minutes, next: open.length ? open[0].next || open[0].title : null } : null,
     },
     plan: lastPlan ? { contract: lastPlan.contract, deploy: !!lastPlan.deploy, deployCost: lastPlan.deployCost, setup: lastPlan.setup || [], setupTotal: lastPlan.setupTotal, walletBalanceEth: lastPlan.walletBalanceEth } : { contract, deploy: !contract },
     receipt: { records },
+    market: { scan, frontier: frontierFile, cache: marketsCache },
+    route: { scan },
+    money: { env },
+    operations: { cadence, audit: auditFile, connections: connectionsFile, engine: state },
+    research: { report: researchFile, lessons: lessonsFile },
+    auditLog: { audit: auditFile, deployments: records, history },
   });
 }
 

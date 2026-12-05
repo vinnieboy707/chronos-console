@@ -25,6 +25,8 @@ const fmt = (n, d = 2) => (n === null || n === undefined ? 'n/a' : Number(n).toF
   console.log(`pools with liquidity found: ${st.markets.length}`);
 
   const deps = await snapshot(cfg, st);
+  // the one-off scan takes the same order the daemon uses: the measured shape lessons (data/lessons.json) first
+  deps.routePrior = require('./lib/chainsignals.cjs').prior(null);
   const res = await runScan(cfg, deps);
   // the loan fee that will actually be charged (a fee-free lender is chosen first), never the Aave fallback alone
   const loanFees = res.indicators && res.indicators.breakEven && res.indicators.breakEven.flashFeeBps ? res.indicators.breakEven.flashFeeBps : {};

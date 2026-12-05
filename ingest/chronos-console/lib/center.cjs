@@ -10,6 +10,8 @@ const { redact } = require('./safety.cjs');
 
 const STATES = ['pass', 'fail', 'not run'];
 const str = (v, d = '') => (v === null || v === undefined ? d : String(v));
+// data/live/state.json records mode as { mode: 'SHADOW', … }; the page shows the name, never "[object Object]"
+const modeOf = (v) => (v && typeof v === 'object' ? (v.mode || v.name || '') : v);
 const red = (v, d = '') => redact(str(v, d));
 
 /** Readiness: every check the console can make, and the one command that fixes the first failure. */
@@ -37,7 +39,7 @@ function heartbeat({ engine = {}, scan = null, plan = null } = {}) {
   const best = Array.isArray(s.candidates) && s.candidates.length ? s.candidates[0] : null;
   const age = Number.isFinite(s.nowSec) && Number.isFinite(engine.nowSec) ? Math.max(0, engine.nowSec - Number(s.nowSec)) : null;
   return {
-    engine: { mode: red(engine.mode, 'unknown'), paused: !!engine.paused, phase: red(engine.phase, 'unknown'), uptimeSec: Number.isFinite(engine.uptimeSec) ? engine.uptimeSec : null },
+    engine: { mode: red(modeOf(engine.mode), 'unknown'), paused: !!engine.paused, phase: red(engine.phase, 'unknown'), uptimeSec: Number.isFinite(engine.uptimeSec) ? engine.uptimeSec : null },
     gas: { gwei: Number.isFinite(s.gasGwei) ? s.gasGwei : null, ceiling: Number.isFinite(engine.ceilingGwei) ? engine.ceilingGwei : null, waiting: !!(Number.isFinite(s.gasGwei) && Number.isFinite(engine.ceilingGwei) && s.gasGwei > engine.ceilingGwei) },
     scan: {
       at: Number.isFinite(s.nowSec) ? s.nowSec : null, ageSec: age, block: Number.isFinite(s.blockNumber) ? s.blockNumber : null,
@@ -96,6 +98,135 @@ function receipt({ records = [] } = {}) {
   };
 }
 
+const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+
+/** Market (page 3): what the last scan discovered and priced, plus the pools outside Aave's universe. */
+function market({ scan = null, frontier = null, cache = null } = {}) {
+  const s = scan || {};
+  const f = frontier || null;
+  const rows = f && Array.isArray(f.rows) ? f.rows.slice(0, 12).map((r) => ({
+    name: red(r.name), pool: red(r.address), reserveUsd: num(r.reserveUsd), priceUsd: num(r.priceUsd),
+    navUsd: num(r.navUsd), dislocationBps: num(r.dislocationBps), priceable: !!r.priceable,
+  })) : [];
+  const cached = cache && cache.markets ? (Array.isArray(cache.markets) ? cache.markets.length : Object.keys(cache.markets).length) : null;
+  return {
+    state: scan ? 'measured' : 'no data',
+    at: num(s.nowSec),
+    discovery: scan ? {
+      found: num(s.marketsFound), usable: num(s.marketsUsable), broken: num(s.brokenPools),
+      routes: num(s.routesEnumerated), quoted: num(s.routesQuoted), unquoted: num(s.routesUnquoted),
+      screened: num(s.routesScreened), dead: num(s.routesDead), gasGwei: num(s.gasGwei), premiumBps: num(s.premiumBps),
+      quotes: s.quotes ? { unique: num(s.quotes.unique), failed: num(s.quotes.failed), reused: num(s.quotes.reused) } : null,
+    } : null,
+    frontier: f ? {
+      at: red(f.at), minReserveUsd: num(f.minReserveUsd),
+      summary: f.summary ? { outside: num(f.summary.outside), priced: num(f.summary.priced), reserveUsd: num(f.summary.reserveUsd), widestBps: num(f.summary.widestBps) } : null,
+      rows,
+    } : null,
+    cache: cache ? { at: red(cache.at), markets: cached } : null,
+  };
+}
+
+/** Route detail (page 4): every candidate the last scan kept, and each leg's venue, fee and pending allowlist call. */
+function routeDetail({ scan = null } = {}) {
+  const s = scan || {};
+  const all = Array.isArray(s.candidates) ? s.candidates : [];
+  const candidates = all.slice(0, 20).map((c, i) => {
+    const costs = c.costs || {};
+    return {
+      rank: i + 1, approved: !!c.approved, path: (c.path || []).map(red), legsCount: num(c.legsCount),
+      buyOn: red(c.buyOn), sellOn: red(c.sellOn), amountUsd: num(costs.amountUsd), netUsd: num(costs.netUsd),
+      netBps: num(costs.netBps), feeBps: num(costs.feeBps), gasBps: num(costs.gasBps), loanBps: num(costs.loanBps),
+      breakEvenBps: num(costs.breakEvenBps !== undefined ? costs.breakEvenBps : c.breakEvenBps),
+      reasons: (c.reasons || []).map(red),
+      legs: (c.legs || []).map((l) => ({
+        market: red(l.market), venue: red(l.venue), kind: red(l.kind), from: red(l.from), to: red(l.to),
+        fee: num(l.fee), impactBps: num(l.impactBps), probeCostBps: num(l.probeCostBps),
+        executable: !!l.executable, ready: !!l.ready,
+        pending: l.pending ? { call: red(l.pending.call), why: red(l.pending.why) } : null,
+      })),
+    };
+  });
+  return { state: scan ? 'measured' : 'no data', at: num(s.nowSec), block: num(s.blockNumber), total: all.length, approved: num(s.approved), optimised: num(s.optimised), candidates };
+}
+
+/** Money (page 7): the policies, the profitability models and the untapped leads, from lib/moneypolicy.cjs. */
+function money({ env = {}, policy = null } = {}) {
+  const MP = require('./moneypolicy.cjs');
+  const aiKeys = ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY'].filter((k) => env && env[k]).length;
+  const a = policy || MP.audit({ facts: { aiKeys } });
+  return {
+    state: 'policy',
+    live: num(a.live), total: num(a.total),
+    policies: (a.policies || []).map((p) => ({ id: red(p.id), rule: red(p.rule), enforced: red(p.enforced), state: red(p.state, 'held') })),
+    models: (a.models || []).map((m) => ({ id: red(m.id), name: red(m.name), live: !!m.live, edge: red(m.edge), need: red(m.need), do: red(m.do) })),
+    leads: (a.leads || []).map((l) => ({ id: red(l.id), measured: !!l.measured, valueUsd: num(l.valueUsd), title: red(l.title), why: red(l.why), do: red(l.do), need: red(l.need) })),
+    measured: num(a.measured),
+  };
+}
+
+/** Operations (page 8): engine state, real scan cadence with its explained long gaps, the last audit and the connections. */
+function operations({ cadence = null, audit = null, connections = null, engine = null } = {}) {
+  const c = cadence || null;
+  const conns = connections && connections.results
+    ? Object.entries(connections.results).map(([id, r]) => ({ id: red(id), status: red(r && r.status, 'unknown'), detail: red(r && r.detail) }))
+    : [];
+  const checks = audit && Array.isArray(audit.checks) ? audit.checks.map((x) => ({ id: red(x.id), status: red(x.status, 'not run'), detail: red(x.detail) })) : [];
+  const long = c && c.long ? c.long : null;
+  return {
+    state: audit || connections || engine || (cadence && Array.isArray(cadence.at) && cadence.at.length) ? 'measured' : 'no data',
+    engine: engine ? { mode: red(modeOf(engine.mode), 'unknown'), paused: !!engine.paused, phase: red(engine.phase, 'unknown'), uptimeSec: num(engine.uptimeSec), balanceEth: num(engine.balanceEth) } : null,
+    cadence: c ? {
+      file: red(String(c.file || '').split(/[\\/]/).pop()), scans: Array.isArray(c.at) ? c.at.length : 0,
+      stats: c.stats ? { n: num(c.stats.n), medianMs: num(c.stats.medianMs), maxMs: num(c.stats.maxMs), perHour: num(c.stats.perHour) } : null,
+      long: long ? {
+        thresholdMs: num(long.minMs), count: Array.isArray(long.long) ? long.long.length : 0, unexplained: num(long.unexplained),
+        reasons: ['plan-pace', 'rate-limit', 'scan-error', 'restart'].map((k) => ({ kind: k, count: (long.long || []).reduce((n, g) => n + Number((g.kinds && g.kinds[k]) || 0), 0) })),
+      } : null,
+    } : null,
+    audit: audit ? { at: red(audit.at), pass: num(audit.pass), fail: num(audit.fail), next: audit.next ? red(audit.next.title) : null, checks } : null,
+    connections: connections ? { at: red(connections.at), rows: conns } : null,
+  };
+}
+
+/** Research (page 9): what landed on chain in the last window, and the measured lessons now in force. */
+function research({ report = null, lessons = null } = {}) {
+  const r = report || {};
+  const legs = r.legs && typeof r.legs === 'object'
+    ? Object.entries(r.legs).map(([k, count]) => ({ legs: num(k), count: num(count) })).filter((x) => x.legs !== null).sort((a, b) => a.legs - b.legs)
+    : [];
+  return {
+    state: report ? 'measured' : 'no data',
+    at: red(r.at), from: num(r.from), to: num(r.to),
+    totals: report ? { transactions: num(r.transactions), succeeded: num(r.succeeded), profitable: num(r.profitableAfterGas), medianProfitUsd: num(r.medianProfitUsd), medianGas: num(r.medianGas) } : null,
+    flashLoans: r.flashLoans ? Object.entries(r.flashLoans).map(([id, count]) => ({ id: red(id), count: num(count) })) : [],
+    legs,
+    venues: (r.venues || []).slice(0, 10).map((v) => ({ venue: red(v.venue), swaps: num(v.swaps) })),
+    missing: (r.venuesYouLack || []).map(red),
+    lessons: lessons && Array.isArray(lessons.lessons) ? lessons.lessons.map((l) => ({ id: red(l.id), claim: red(l.claim), action: red(l.action), check: red(l.check) })) : [],
+  };
+}
+
+/** Audit log (page 10): the last audit's checks, the deploy receipts and the hash-chained scan history, newest first. */
+function auditLog({ audit = null, deployments = [], history = [] } = {}) {
+  const entries = [];
+  if (audit) {
+    entries.push({ at: red(audit.at), kind: 'audit', state: num(audit.fail) ? 'fail' : 'pass', title: `audit: ${num(audit.pass) || 0} pass · ${num(audit.fail) || 0} fail`, detail: audit.next ? red(audit.next.title) : '' });
+    for (const c of audit.checks || []) entries.push({ at: red(audit.at), kind: 'check', state: red(c.status, 'not run'), title: red(c.id), detail: red(c.detail) });
+  }
+  for (const d of deployments || []) entries.push({ at: red(d.at), kind: 'deploy', state: red(d.state, 'sent'), title: red(d.step), detail: red(d.txHash) });
+  for (const h of history || []) {
+    const t = Number(h && h.t);
+    entries.push({
+      at: Number.isFinite(t) ? new Date(t).toISOString() : '', kind: 'scan', state: 'measured',
+      title: `block ${num(h && h.block) === null ? '?' : num(h && h.block)}`,
+      detail: `best ${num(h && h.best) === null ? '—' : num(h && h.best)} · ${num(h && h.quotes) === null ? '?' : num(h && h.quotes)} quotes · mac ${red(String((h && h.mac) || '').slice(0, 12))}`,
+    });
+  }
+  entries.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  return { state: entries.length ? 'measured' : 'no data', count: entries.length, entries: entries.slice(0, 50) };
+}
+
 /** The whole telemetry document the page polls. */
 function snapshot(deps = {}) {
   return {
@@ -107,7 +238,13 @@ function snapshot(deps = {}) {
     heartbeat: heartbeat(deps.heartbeat),
     plan: planView(deps.plan),
     receipt: receipt(deps.receipt),
+    market: market(deps.market),
+    route: routeDetail(deps.route),
+    money: money(deps.money),
+    operations: operations(deps.operations),
+    research: research(deps.research),
+    audit: auditLog(deps.auditLog),
   };
 }
 
-module.exports = { STATES, readiness, heartbeat, planView, receipt, snapshot };
+module.exports = { STATES, readiness, heartbeat, planView, receipt, market, routeDetail, money, operations, research, auditLog, snapshot };

@@ -340,7 +340,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**642 tests in 115 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**650 tests in 115 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -390,7 +390,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/team.test.cjs` | 3 | The VP's standing team: seven agents, triggers on real state, allowlisted skills, a report each cycle, the VP's |
 | `test/tempo.test.cjs` | 1 | Tempo: up when a scan measures something to win, down after quiet scans, inside every limit. Real counterpart: the |
 | `test/gas.test.cjs` | 3 | The gas specialist: per route type (lender + pool kinds) from measured shadow gas, the executor's sends left and |
-| `test/chainsignals.test.cjs` | 1 | Chain signals: groups, verdicts and the route prior, checked on two real Arbitrum One transactions of one competitor |
+| `test/chainsignals.test.cjs` | 2 | Chain signals: groups, verdicts and the route prior, checked on two real Arbitrum One transactions of one competitor |
 | `test/relay.test.cjs` | 2 | The price-move relay: the publisher batches moved pools into pool_moves rows (at most every 2 s, 500 pools a row), |
 | `test/settingswatch.test.cjs` | 2 | The synced workspace: a .env changed on another device is applied once, after it settles; identical rewrites and |
 | `test/setnames.test.cjs` | 2 | Every command the console prints must name something the console accepts: a "chronos set <KEY>" in a message or a fix |
@@ -452,7 +452,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/logs.test.cjs` | 2 | Every log the console writes is read by lib/logs.cjs (and `chronos logs` exits 1 when one holds an error). Before |
 | `test/provenance.test.cjs` | 2 | The V2 artifact that ships and that `chronos deploy --v2` sends must be a clean build of the source in the same |
 | `test/setupcost.test.cjs` | 2 | `chronos deploy --plan` on a fresh deploy prices the setup calls from lib/deploy.cjs SETUP_GAS, because the calls go |
-| `test/center.test.cjs` | 5 | The command center: four views over one snapshot, a server that can only read, and a payload that never carries a |
+| `test/center.test.cjs` | 12 | The command center: four views over one snapshot, a server that can only read, and a payload that never carries a |
 | `test/oldblocks.test.cjs` | 6 | Old-block lessons: the aggregation must equal the rows, an anomaly must name its count and its fix, a contract's |
 | `test/networks.test.cjs` | 5 | Chains are only added when the console can say something true about them: a registry entry is not a working venue, |
 | `test/providers-doc.test.cjs` | 4 | The provider ingestion cannot drift: every address and every API host INGESTED.md names must exist in the code it |

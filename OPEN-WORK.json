@@ -182,6 +182,28 @@
       "proof": "lib/deploy.cjs now carries SETUP_GAS (setOperator 48,014; setRouter 48,366; setFactory 71,212; setV3Lookup 48,510; setCurvePool 47,700; setMaxLoan 47,832 gas, each measured by running the shipped V3 artifact's own setters on the local EVM) and priceFreshSetup(), which prices a fresh deploy's steps at SETUP_GAS x 1.2 (the same 20% the live price adds) x the chain's maxFeePerGas right now, counts a real ETH top-up apart from gas, and refuses any setter it has not measured. tui/deploy.cjs prints that block in --plan before returning, including the deploy + setup total and the balance check. test/setupcost.test.cjs (new, in test/manifest.cjs) re-measures all six setters and fails on any drift, and proves the pricing path never calls estimateGas against a not-yet-existing address; 2/2 pass, suite green in 106.9s. Not proven: the printed screen itself — tui/deploy.cjs needs the owner wallet, which this session does not have, so the block was exercised through its function and its numbers cross-checked against the same measured setters"
     },
     {
+      "id": "command-center-pages-3-4-and-7-10",
+      "title": "Command center pages 3-4 and 7-10",
+      "state": "done",
+      "opened": "2026-12-04T11:11:52.115Z",
+      "next": "build market (3), route detail (4), money (7), operations (8), research (9) and audit log (10) as views over the same /api/telemetry contract; pages 1-2 and 5-6 ship in 29a5f8aa",
+      "progress": [],
+      "estimateMin": 180,
+      "closed": "2026-12-05T03:38:46.894Z",
+      "proof": "node --test test/center.test.cjs -> 12/12 pass (7 new view tests); node bin/chronos.cjs center --json carries market/route/money/operations/research/audit over the same snapshot; pages 3,4,7-10 render from that document"
+    },
+    {
+      "id": "feed-the-old-block-lessons-into-route-quoting",
+      "title": "Feed the old-block lessons into route quoting",
+      "state": "done",
+      "opened": "2026-12-04T11:19:32.886Z",
+      "next": "merge data/lessons.json into the research rows the engine loads at start so the measured shapes order the quote table; verify a shape-first route is quoted before the rest",
+      "progress": [],
+      "estimateMin": 45,
+      "closed": "2026-12-05T03:38:46.951Z",
+      "proof": "lib/chainsignals.cjs loads data/lessons.json and adds shape-first +1.485 / shape-last -1.227 to the route prior; test/chainsignals.test.cjs 'the old-block shape lessons order the quote table, and an absent study leaves the order alone' passes 2/2; scan.cjs wires the same prior into the one-off scan"
+    },
+    {
       "id": "build-the-v3-leg-encoder-so-the-console-can-call",
       "title": "Build the V3 leg encoder so the console can call execute()",
       "state": "done",
@@ -290,6 +312,10 @@
         {
           "at": "2026-12-04T02:05:12.128Z",
           "note": "owner deferred rotation until profitable (unchanged); named next action still stands"
+        },
+        {
+          "at": "2026-12-05T03:38:58.194Z",
+          "note": "2026-12-05: no key was read or rotated; rotation stays the owner's decision (after first profit) as recorded"
         }
       ],
       "estimateMin": 20,
@@ -305,6 +331,10 @@
         {
           "at": "2026-12-04T02:40:51.083Z",
           "note": "still an owner action: the Drive folder is untouched; no credential file was opened or copied"
+        },
+        {
+          "at": "2026-12-05T03:38:58.132Z",
+          "note": "2026-12-05: the connected Drive account still answers 403 insufficient scopes, so the folder cannot even be listed from here; no Drive delete tool is exposed, so removal stays an owner action in Drive"
         }
       ],
       "estimateMin": 5,
@@ -320,6 +350,10 @@
         {
           "at": "2026-12-04T02:40:51.120Z",
           "note": "still needs re-consent with Drive read scope; the blocked account was not retried"
+        },
+        {
+          "at": "2026-12-05T03:38:47.066Z",
+          "note": "2026-12-05: probed googledrive_hearse-clot live: GOOGLEDRIVE_GET_ABOUT and GOOGLEDRIVE_FIND_FILE both answer 403 ACCESS_TOKEN_SCOPE_INSUFFICIENT, so the scope is still missing; re-consent in Settings > Integrations is the only fix"
         }
       ],
       "estimateMin": 10,
@@ -359,46 +393,44 @@
         {
           "at": "2026-12-04T16:42:34.018Z",
           "note": "0xB2B3… is the owner account: chronos deploy gained --owner, which refuses a key that is not that address, asks for no key at all with --plan, and (when CHRONOS_FLASH_ARB_ADDRESS belongs to another account) deploys a fresh V3 from the pinned owner instead of pointing the old build at a key that cannot configure it; live --plan at 0.04 gwei: deploy 0.000217 ETH plus 0.000094 ETH for 37 setup calls, 0.000311 ETH total against a 0.003098 ETH balance"
+        },
+        {
+          "at": "2026-12-05T03:38:47.034Z",
+          "note": "2026-12-05: deploy --v3 is still blocked on the owner key at a TTY (tui/deploy.cjs refuses a non-TTY); --plan pricing is the next read-only step the owner can run"
         }
       ],
       "estimateMin": 45,
       "dependsOn": []
     },
     {
-      "id": "device-permanence",
-      "state": "open",
-      "opened": "2026-12-04T03:05:09.491Z",
-      "estimateMin": 10,
-      "dependsOn": [],
-      "next": "on the device run: sh install.sh --autostart, then chronos service install, then chronos doctor; confirm the shell hook and boot start are both on",
-      "notes": []
-    },
-    {
-      "id": "command-center-pages-3-4-and-7-10",
-      "title": "Command center pages 3-4 and 7-10",
-      "state": "open",
-      "opened": "2026-12-04T11:11:52.115Z",
-      "next": "build market (3), route detail (4), money (7), operations (8), research (9) and audit log (10) as views over the same /api/telemetry contract; pages 1-2 and 5-6 ship in 29a5f8aa",
-      "progress": [],
-      "estimateMin": 180
-    },
-    {
-      "id": "feed-the-old-block-lessons-into-route-quoting",
-      "title": "Feed the old-block lessons into route quoting",
-      "state": "open",
-      "opened": "2026-12-04T11:19:32.886Z",
-      "next": "merge data/lessons.json into the research rows the engine loads at start so the measured shapes order the quote table; verify a shape-first route is quoted before the rest",
-      "progress": [],
-      "estimateMin": 45
-    },
-    {
       "id": "deploy-and-wire-base-and-op-mainnet-for-trading",
       "title": "Deploy and wire Base and OP Mainnet for trading",
       "state": "open",
       "opened": "2026-12-04T11:33:20.134Z",
-      "next": "deploy ChronosFlashArb on Base (8453) and OP Mainnet (10), then replace the 20 hardcoded 42161 sites with the chain registry so scan, deploy and the money paths take a chain; verification today is read-only and both chains are view-only until this lands",
-      "progress": [],
+      "next": "owner deploys: chronos deploy --v3 --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan, then without --plan; then wire per-chain venues and the contract address",
+      "progress": [
+        {
+          "at": "2026-12-05T03:38:46.989Z",
+          "note": "2026-12-05: 45 provider/registry addresses verified on-chain (45/45 hold code); 45 hardcoded 42161 sites inventoried: most are Arbitrum assertions (chain id checks, explorer URLs, Arbitrum-only addresses) that must stay until a chain has its own contract and venues; deploy needs the owner key at a TTY, so this stays open"
+        }
+      ],
       "estimateMin": 240
+    },
+    {
+      "id": "device-permanence",
+      "state": "open",
+      "opened": "2026-12-05T03:38:58.090Z",
+      "estimateMin": 10,
+      "dependsOn": [],
+      "next": "on the device run: sh install.sh --autostart, then chronos service install, then chronos doctor; confirm the shell hook and boot start are both on",
+      "notes": [],
+      "title": "Device permanence: autostart, service install, doctor",
+      "progress": [
+        {
+          "at": "2026-12-05T03:38:58.090Z",
+          "note": "2026-12-05: title restored (the stored item had lost it) and the step list re-stated; this cannot run off the device, so it waits there"
+        }
+      ]
     }
   ]
 }

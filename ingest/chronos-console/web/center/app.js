@@ -2,7 +2,7 @@
 // The command center's whole client. One poll of GET /api/telemetry renders whichever view the hash names.
 // It only ever reads: there is no fetch with a method, no form, and no code path that could send a transaction.
 const $ = (id) => document.getElementById(id);
-const VIEWS = ['readiness', 'center', 'plan', 'receipt'];
+const VIEWS = ['readiness', 'center', 'market', 'route', 'plan', 'receipt', 'money', 'operations', 'research', 'audit'];
 const POLL_MS = 3000;
 let last = null;
 
@@ -105,12 +105,143 @@ function renderReceipt(r) {
   if (!r.steps.length) tb.appendChild(row([{ text: 'nothing sent yet', cls: 'muted' }, '', '', '', '']));
 }
 
+const int = (n) => (Number.isFinite(n) ? n.toLocaleString('en-US') : '—');
+const bps = (n) => (Number.isFinite(n) ? `${n > 0 ? '+' : ''}${n} bps` : '—');
+const pillClass = (s) => ({ pass: 'pass', ok: 'pass', fail: 'fail', warn: 'warn' }[String(s || '').toLowerCase()] || 'not-run');
+
+function renderMarket(m) {
+  const d = m.discovery;
+  text($('mk-found'), d ? `${int(d.usable)} / ${int(d.found)}` : '—');
+  text($('mk-found-note'), d ? `${int(d.broken)} broken · ${int(d.dead)} dead routes · ${int(d.quoted)} quoted` : 'no scan yet: run chronos scan');
+  text($('mk-broken'), d ? int(d.broken) : '—');
+  text($('mk-broken-note'), d ? `of ${int(d.found)} discovered pools` : 'no scan yet');
+  text($('mk-gas'), d && Number.isFinite(d.gasGwei) ? `${d.gasGwei} gwei` : '—');
+  text($('mk-gas-note'), d && Number.isFinite(d.premiumBps) ? `flash premium ${d.premiumBps} bps` : 'no gas read');
+  text($('mk-quotes'), d && d.quotes ? int(d.quotes.unique) : '—');
+  text($('mk-quotes-note'), d && d.quotes ? `${int(d.quotes.failed)} failed · ${int(d.quotes.reused)} reused` : 'no quote read');
+  const f = m.frontier;
+  text($('mk-frontier-note'), f ? `${int(f.summary && f.summary.outside)} outside · ${int(f.summary && f.summary.priced)} priced · ${usd(f.summary && f.summary.reserveUsd)} reserve${f.summary && Number.isFinite(f.summary.widestBps) ? ` · widest ${bps(f.summary.widestBps)}` : ''}${f.at ? ` · ${f.at}` : ''}` : (m.cache ? `no frontier read · ${int(m.cache.markets)} markets cached` : 'no frontier read'));
+  const tb = $('mk-frontier').querySelector('tbody'); tb.innerHTML = '';
+  for (const r of (f ? f.rows : [])) tb.appendChild(row([r.name, usd(r.reserveUsd), Number.isFinite(r.priceUsd) ? r.priceUsd.toFixed(4) : '—', bps(r.dislocationBps)]));
+  if (!(f && f.rows.length)) tb.appendChild(row([{ text: 'no priced pool yet', cls: 'muted' }, '', '', '']));
+}
+
+function renderRoute(r) {
+  text($('route-summary'), r.state === 'no data' ? 'no scan yet: run chronos scan' : `${int(r.total)} candidates · ${int(r.approved)} approved · ${int(r.optimised)} optimised · block ${int(r.block)}${r.at ? ` · ${ago(Math.max(0, last.at - r.at))}` : ''}`);
+  $('route-summary').className = 'summary ' + (r.approved ? 'ok' : 'bad');
+  const tb = $('route-table').querySelector('tbody'); tb.innerHTML = '';
+  for (const c of r.candidates) {
+    tb.appendChild(row([c.rank, (c.path || []).join(' → '), c.legsCount, usd(c.amountUsd), usd(c.netUsd), { text: c.approved ? 'approved' : 'refused', cls: 'pill ' + (c.approved ? 'pass' : 'fail') }]));
+  }
+  if (!r.candidates.length) tb.appendChild(row([{ text: 'no candidate in the last scan', cls: 'muted' }, '', '', '', '', '']));
+  const legs = $('route-legs').querySelector('tbody'); legs.innerHTML = '';
+  const first = r.candidates[0];
+  for (const l of (first ? first.legs : [])) {
+    legs.appendChild(row([l.venue, `${l.from} → ${l.to}`, Number.isFinite(l.fee) ? l.fee : '—', Number.isFinite(l.impactBps) ? l.impactBps : '—', l.ready ? 'ready' : (l.pending ? l.pending.call : 'not ready')]));
+  }
+  if (!(first && first.legs.length)) legs.appendChild(row([{ text: 'no legs recorded', cls: 'muted' }, '', '', '', '']));
+}
+
+function renderMoney(m) {
+  text($('mn-live'), `${int(m.live)} / ${int(m.total)}`);
+  text($('mn-live-note'), 'models measured live; the rest name what they need');
+  text($('mn-policies'), int(m.policies.length));
+  text($('mn-policies-note'), 'rules, each with the code that enforces it');
+  text($('mn-leads'), `${int(m.measured)} / ${int(m.leads.length)}`);
+  text($('mn-leads-note'), 'leads measured; an unmeasured one names the read that would measure it');
+  const mt = $('mn-models').querySelector('tbody'); mt.innerHTML = '';
+  for (const x of m.models) mt.appendChild(row([x.name, { text: x.live ? 'live' : 'not live', cls: 'pill ' + (x.live ? 'pass' : 'not-run') }, x.edge, x.need || '—']));
+  const ul = $('mn-untapped'); ul.innerHTML = '';
+  for (const l of m.leads) {
+    const li = document.createElement('li');
+    const tagEl = document.createElement('span'); tagEl.className = 'pill ' + (l.measured ? 'pass' : 'not-run'); tagEl.textContent = l.measured ? 'measured' : 'unmeasured';
+    const strong = document.createElement('strong'); strong.textContent = l.title + (Number.isFinite(l.valueUsd) ? ` · ${usd(l.valueUsd)}` : '');
+    const small = document.createElement('span'); small.className = 'small'; small.textContent = `${l.why} · ${l.do} · need: ${l.need}`;
+    li.append(tagEl, strong, small); ul.appendChild(li);
+  }
+  const pl = $('mn-policy-list'); pl.innerHTML = '';
+  for (const p of m.policies) {
+    const li = document.createElement('li');
+    const strong = document.createElement('strong'); strong.textContent = p.id;
+    const small = document.createElement('span'); small.className = 'small'; small.textContent = p.rule;
+    const code = document.createElement('code'); code.textContent = p.enforced;
+    li.append(strong, small, code); pl.appendChild(li);
+  }
+}
+
+function renderOperations(o) {
+  const e = o.engine || {};
+  text($('op-mode'), e.mode ? String(e.mode).toUpperCase() : '—');
+  text($('op-mode-note'), e.mode ? `${e.paused ? 'paused · ' : ''}${e.phase || 'unknown'}${Number.isFinite(e.uptimeSec) ? ` · up ${Math.round(e.uptimeSec / 60)} min` : ''}${Number.isFinite(e.balanceEth) ? ` · ${e.balanceEth} ETH` : ''}` : 'no engine state file');
+  const c = o.cadence;
+  text($('op-cadence'), c && c.stats && Number.isFinite(c.stats.medianMs) ? `${Math.round(c.stats.medianMs / 1000)} s` : '—');
+  text($('op-cadence-note'), c ? `${int(c.scans)} scans · ${int(c.stats && c.stats.perHour)}/h · worst ${c.stats && Number.isFinite(c.stats.maxMs) ? Math.round(c.stats.maxMs / 1000) : '—'} s` : 'no engine log read');
+  const a = o.audit;
+  text($('op-audit'), a ? `${int(a.pass)} pass · ${int(a.fail)} fail` : '—');
+  text($('op-audit-note'), a ? `${a.at || ''}${a.next ? ` · next: ${a.next}` : ''}` : 'no audit recorded');
+  const rows = o.connections ? o.connections.rows : [];
+  const ok = rows.filter((x) => x.status === 'ok').length;
+  text($('op-conn'), rows.length ? `${ok} / ${rows.length}` : '—');
+  text($('op-conn-note'), o.connections && o.connections.at ? `probed ${o.connections.at}` : 'no connection probe');
+  const rt = $('op-reasons').querySelector('tbody'); rt.innerHTML = '';
+  for (const x of (c && c.long ? c.long.reasons : [])) rt.appendChild(row([x.kind, int(x.count)]));
+  if (!(c && c.long)) rt.appendChild(row([{ text: 'no cadence read', cls: 'muted' }, '']));
+  const ct = $('op-checks').querySelector('tbody'); ct.innerHTML = '';
+  for (const x of (a ? a.checks : [])) ct.appendChild(row([x.id, { text: x.status, cls: 'pill ' + pillClass(x.status) }, x.detail]));
+  if (!(a && a.checks.length)) ct.appendChild(row([{ text: 'nothing audited yet', cls: 'muted' }, '', '']));
+  const nt = $('op-conns').querySelector('tbody'); nt.innerHTML = '';
+  for (const x of rows) nt.appendChild(row([x.id, { text: x.status, cls: 'pill ' + pillClass(x.status) }, x.detail]));
+  if (!rows.length) nt.appendChild(row([{ text: 'nothing probed yet', cls: 'muted' }, '', '']));
+}
+
+function renderResearch(r) {
+  text($('rs-window'), r.from !== null && r.to !== null ? `${int(r.from)} → ${int(r.to)}` : (r.state === 'measured' ? 'measured' : '—'));
+  text($('rs-window-note'), r.at ? `blocks · ${r.at}` : 'no research recorded: run chronos research');
+  const t = r.totals;
+  text($('rs-txs'), t ? `${int(t.succeeded)} / ${int(t.transactions)}` : '—');
+  text($('rs-txs-note'), t ? 'succeeded' : 'no window measured');
+  text($('rs-profit'), t ? int(t.profitable) : '—');
+  text($('rs-profit-note'), t ? `of ${int(t.transactions)} kept profit after gas` : 'no window measured');
+  text($('rs-median'), t ? usd(t.medianProfitUsd) : '—');
+  text($('rs-median-note'), t && Number.isFinite(t.medianGas) ? `median gas ${int(t.medianGas)}` : '');
+  const lt = $('rs-legs').querySelector('tbody'); lt.innerHTML = '';
+  for (const x of r.legs) lt.appendChild(row([x.legs, int(x.count)]));
+  if (!r.legs.length) lt.appendChild(row([{ text: 'no legs measured', cls: 'muted' }, '']));
+  const vt = $('rs-venues').querySelector('tbody'); vt.innerHTML = '';
+  for (const v of r.venues) vt.appendChild(row([v.venue, int(v.swaps)]));
+  if (!r.venues.length) vt.appendChild(row([{ text: 'no venue measured', cls: 'muted' }, '']));
+  const ul = $('rs-lessons'); ul.innerHTML = '';
+  for (const l of r.lessons) {
+    const li = document.createElement('li');
+    const strong = document.createElement('strong'); strong.textContent = l.claim;
+    const small = document.createElement('span'); small.className = 'small'; small.textContent = `${l.action} · check: ${l.check}`;
+    li.append(strong, small); ul.appendChild(li);
+  }
+  if (!r.lessons.length) { const li = document.createElement('li'); li.className = 'muted'; li.textContent = 'no lesson recorded: run chronos history study'; ul.appendChild(li); }
+}
+
+function renderAudit(a) {
+  text($('au-summary'), a.count ? `${int(a.count)} entries, newest first` : 'no audit data yet');
+  $('au-summary').className = 'summary ' + (a.count ? '' : 'bad');
+  const tb = $('au-entries').querySelector('tbody'); tb.innerHTML = '';
+  for (const x of a.entries) {
+    tb.appendChild(row([x.at ? new Date(x.at).toLocaleString() : '—', x.kind, { text: x.state, cls: 'pill ' + pillClass(x.state) }, x.title, x.detail || '—']));
+  }
+  if (!a.entries.length) tb.appendChild(row([{ text: 'nothing recorded yet', cls: 'muted' }, '', '', '', '']));
+}
+
 function render(doc) {
   last = doc;
   renderReadiness(doc.readiness);
   renderHeartbeat(doc.heartbeat);
+  renderMarket(doc.market);
+  renderRoute(doc.route);
   renderPlan(doc.plan);
   renderReceipt(doc.receipt);
+  renderMoney(doc.money);
+  renderOperations(doc.operations);
+  renderResearch(doc.research);
+  renderAudit(doc.audit);
   const bad = !doc.readiness.ok;
   $('health-dot').className = 'dot ' + (bad ? 'bad' : 'ok');
   text($('meta'), `v${doc.version || '?'} · chain ${doc.chainId || '?'} · ${new Date((doc.at || 0) * 1000).toLocaleTimeString()}`);

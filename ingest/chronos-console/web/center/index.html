@@ -12,8 +12,14 @@
   <nav id="nav">
     <a href="#/readiness" data-view="readiness">1 · Readiness</a>
     <a href="#/center" data-view="center">2 · Center</a>
+    <a href="#/market" data-view="market">3 · Market</a>
+    <a href="#/route" data-view="route">4 · Route detail</a>
     <a href="#/plan" data-view="plan">5 · Deploy plan</a>
     <a href="#/receipt" data-view="receipt">6 · Receipt</a>
+    <a href="#/money" data-view="money">7 · Money</a>
+    <a href="#/operations" data-view="operations">8 · Operations</a>
+    <a href="#/research" data-view="research">9 · Research</a>
+    <a href="#/audit" data-view="audit">10 · Audit log</a>
   </nav>
   <div class="meta" id="meta">connecting…</div>
 </header>
@@ -41,6 +47,31 @@
       <div class="card"><h2>Plan</h2><div class="big" id="hb-plan">—</div><div class="small" id="hb-plan-note"></div></div>
     </div>
     <div class="card wide" id="best-card"><h2>Best route right now</h2><div id="hb-best" class="small">no scan yet</div></div>
+  </section>
+
+  <!-- 3 · MARKET -->
+  <section id="view-market" class="view">
+    <h1>Market</h1>
+    <p class="lede">What the last scan found and priced, and the pools priced outside Aave's universe from their own
+      contracts. A number that was never measured reads as — and says so.</p>
+    <div class="grid">
+      <div class="card"><h2>Markets</h2><div class="big" id="mk-found">—</div><div class="small" id="mk-found-note"></div></div>
+      <div class="card"><h2>Broken pools</h2><div class="big" id="mk-broken">—</div><div class="small" id="mk-broken-note"></div></div>
+      <div class="card"><h2>Gas · premium</h2><div class="big" id="mk-gas">—</div><div class="small" id="mk-gas-note"></div></div>
+      <div class="card"><h2>Quotes</h2><div class="big" id="mk-quotes">—</div><div class="small" id="mk-quotes-note"></div></div>
+    </div>
+    <div class="card wide"><h2>Outside Aave's universe</h2><div class="small" id="mk-frontier-note">no frontier read</div>
+      <table id="mk-frontier"><thead><tr><th>Pool</th><th>Reserve</th><th>Price</th><th>Dislocation</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- 4 · ROUTE DETAIL -->
+  <section id="view-route" class="view">
+    <h1>Route detail</h1>
+    <p class="lede">Every candidate the last scan kept: its legs, what each leg really costs, and the allowlist call
+      that still stands between it and the contract.</p>
+    <div class="summary" id="route-summary"></div>
+    <div class="card wide"><h2>Candidates</h2><table id="route-table"><thead><tr><th>#</th><th>Path</th><th>Legs</th><th>Size</th><th>Net</th><th>State</th></tr></thead><tbody></tbody></table></div>
+    <div class="card wide"><h2>Legs of the first candidate</h2><table id="route-legs"><thead><tr><th>Venue</th><th>Leg</th><th>Fee bps</th><th>Impact bps</th><th>State</th></tr></thead><tbody></tbody></table></div>
   </section>
 
   <!-- 5 · DEPLOY PLAN -->
@@ -71,6 +102,61 @@
       receipt is confirmed in a block.</p>
     <div class="summary" id="rcpt-summary"></div>
     <table id="rcpt-steps"><thead><tr><th>Step</th><th>State</th><th>Block</th><th>Gas used</th><th>Transaction</th></tr></thead><tbody></tbody></table>
+  </section>
+  <!-- 7 · MONEY -->
+  <section id="view-money" class="view">
+    <h1>Money</h1>
+    <p class="lede">The rules this stack enforces, every way it can earn, and what is untapped right now. Nothing here
+      is a promise of profit: a dollar counts only when a receipt proves it.</p>
+    <div class="grid">
+      <div class="card"><h2>Models live</h2><div class="big" id="mn-live">—</div><div class="small" id="mn-live-note"></div></div>
+      <div class="card"><h2>Policies</h2><div class="big" id="mn-policies">—</div><div class="small" id="mn-policies-note"></div></div>
+      <div class="card"><h2>Leads measured</h2><div class="big" id="mn-leads">—</div><div class="small" id="mn-leads-note"></div></div>
+    </div>
+    <div class="card wide"><h2>Profitability models</h2><table id="mn-models"><thead><tr><th>Model</th><th>State</th><th>Edge</th><th>Needs</th></tr></thead><tbody></tbody></table></div>
+    <div class="card wide"><h2>Untapped right now</h2><ul class="checks" id="mn-untapped"></ul></div>
+    <div class="card wide"><h2>Policies</h2><ul class="checks" id="mn-policy-list"></ul></div>
+  </section>
+
+  <!-- 8 · OPERATIONS -->
+  <section id="view-operations" class="view">
+    <h1>Operations</h1>
+    <p class="lede">The engine's own state, the real gap between scans with each long one explained, the last audit and
+      the connections as they were probed.</p>
+    <div class="grid">
+      <div class="card"><h2>Engine</h2><div class="big" id="op-mode">—</div><div class="small" id="op-mode-note"></div></div>
+      <div class="card"><h2>Scan cadence</h2><div class="big" id="op-cadence">—</div><div class="small" id="op-cadence-note"></div></div>
+      <div class="card"><h2>Last audit</h2><div class="big" id="op-audit">—</div><div class="small" id="op-audit-note"></div></div>
+      <div class="card"><h2>Connections</h2><div class="big" id="op-conn">—</div><div class="small" id="op-conn-note"></div></div>
+    </div>
+    <div class="card wide"><h2>Long gaps, by reason</h2><table id="op-reasons"><thead><tr><th>Reason</th><th>Lines</th></tr></thead><tbody></tbody></table></div>
+    <div class="card wide"><h2>Audit checks</h2><table id="op-checks"><thead><tr><th>Check</th><th>State</th><th>Detail</th></tr></thead><tbody></tbody></table></div>
+    <div class="card wide"><h2>Connections</h2><table id="op-conns"><thead><tr><th>Service</th><th>State</th><th>Detail</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- 9 · RESEARCH -->
+  <section id="view-research" class="view">
+    <h1>Research</h1>
+    <p class="lede">What flash-loan arbitrage actually landed on Arbitrum in the window measured, and the lessons from
+      old blocks that now order the quote table.</p>
+    <div class="grid">
+      <div class="card"><h2>Window</h2><div class="big" id="rs-window">—</div><div class="small" id="rs-window-note"></div></div>
+      <div class="card"><h2>Transactions</h2><div class="big" id="rs-txs">—</div><div class="small" id="rs-txs-note"></div></div>
+      <div class="card"><h2>Profitable after gas</h2><div class="big" id="rs-profit">—</div><div class="small" id="rs-profit-note"></div></div>
+      <div class="card"><h2>Median kept</h2><div class="big" id="rs-median">—</div><div class="small" id="rs-median-note"></div></div>
+    </div>
+    <div class="card wide"><h2>Legs per transaction</h2><table id="rs-legs"><thead><tr><th>Legs</th><th>Transactions</th></tr></thead><tbody></tbody></table></div>
+    <div class="card wide"><h2>Venues</h2><table id="rs-venues"><thead><tr><th>Venue</th><th>Swaps</th></tr></thead><tbody></tbody></table></div>
+    <div class="card wide"><h2>Lessons in force</h2><ul class="checks" id="rs-lessons"></ul></div>
+  </section>
+
+  <!-- 10 · AUDIT LOG -->
+  <section id="view-audit" class="view">
+    <h1>Audit log</h1>
+    <p class="lede">The last audit's checks, the deploy receipts and the hash-chained scan history, newest first. It is
+      read from the files the CLI wrote; this page cannot append to it.</p>
+    <div class="summary" id="au-summary"></div>
+    <div class="card wide"><table id="au-entries"><thead><tr><th>At</th><th>Kind</th><th>State</th><th>Entry</th><th>Detail</th></tr></thead><tbody></tbody></table></div>
   </section>
 </main>
 
