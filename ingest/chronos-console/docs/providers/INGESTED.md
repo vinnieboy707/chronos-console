@@ -6,7 +6,34 @@ header comments. Assistant-only OAuth connections (GitHub, Gmail, Google Drive a
 `lib/foresight.cjs`, not here.
 
 Extended 2026-12-05: Base/OP Mainnet RPC, Uniswap SwapRouter02 + QuoterV2, the key inventory, and what
-`honeycomb-export` is (and is not).
+`honeycomb-export` is (and is not). Completed 2026-12-05: the three chains with every registered contract, all four
+flash-loan lenders, and every venue in `venues.json`. The addresses here are checked against the code by
+`test/providers-doc.test.cjs`, in both directions.
+
+## Chains
+
+Three chains are registered in `lib/networks.cjs`. Arbitrum One is the one this install trades on, because it is where
+`ChronosFlashArb` is deployed; Base and OP Mainnet carry the same shared contracts so the console can read them, and
+every command that sends or signs refuses them until a contract exists there (`deployed: false`, `guard()`).
+
+| Chain | id | Explorer | RPC env → fallback | Contract env | Trading |
+| --- | --- | --- | --- | --- | --- |
+| Arbitrum One | 42161 | arbiscan.io | `ARB_RPC_URL`, `ARBITRUM_RPC_URL` → `https://arb1.arbitrum.io/rpc` | `CHRONOS_FLASH_ARB_ADDRESS` | yes |
+| Base | 8453 | basescan.org | `BASE_RPC_URL` → `https://mainnet.base.org` | `CHRONOS_FLASH_BASE_ADDRESS` | read-only |
+| OP Mainnet | 10 | optimistic.etherscan.io | `OP_RPC_URL`, `OPTIMISM_RPC_URL` → `https://mainnet.optimism.io` | `CHRONOS_FLASH_OP_ADDRESS` | read-only |
+
+Every contract the registry carries, per chain (`lib/networks.cjs`; the ingestion test fails if this table and the
+registry disagree):
+
+| Chain | Aave V3 pool | Balancer V2 vault | Uniswap V3 factory | SwapRouter02 | Morpho Blue | WETH |
+| --- | --- | --- | --- | --- | --- | --- |
+| Arbitrum One | `0x794a…4814aD` | `0xBA12…BF2C8` | `0x1F98…1F984` | `0x68b3…65Fc45` | `0x6c24…8F5e` | `0x82aF…3fBab1` |
+| Base | `0xA238…98d1c5` | `0xBA12…BF2C8` | `0x3312…f6FDfD` | `0x2626…41e481` | `0xBBBB…EEFFCb` | `0x4200…000006` |
+| OP Mainnet | `0x794a…4814aD` | `0xBA12…BF2C8` | `0x1F98…1F984` | `0x68b3…65Fc45` | absent | `0x4200…000006` |
+
+Morpho Blue has no code at the superchain address on OP Mainnet (verified live 2026-12-04), so the registry records it
+as absent rather than guessing one. `verify()` asks each chain for its id and for code at every address before anything
+is quoted, so a wrong or dead entry is a named failed check, not a working venue.
 
 ## RPC providers
 
@@ -79,11 +106,6 @@ Extended 2026-12-05: Base/OP Mainnet RPC, Uniswap SwapRouter02 + QuoterV2, the k
 - Fee from `FLASHLOAN_PREMIUM_TOTAL()` live (never assumed 5 bps); `getReserveData`/`getConfiguration` for flags; oracle `BASE_CURRENCY_UNIT` asserted 1e8 (market-specific).
 - Pool resolved via `PoolAddressesProvider.getPool()` with hardcoded `0x794a…4814aD` fallback; provider `0xa976…B3CDb` (new `CHRONOS_AAVE_PROVIDER` override). Added `resolveAavePool()`.
 - Per-chain pools in `lib/networks.cjs`: Arbitrum One `0x794a…4814aD`, Base `0xA238Dd80C259a72e81d7e4664a9801593F98d1c5`, OP Mainnet `0x794a…4814aD`. Only Arbitrum has a deployed contract; Base/OP are code-checked reads.
-- Other registry contracts in `lib/networks.cjs`: Balancer V2 vault `0xBA12…BF2C8` on all three chains; Uniswap V3
-  factory Arbitrum One and OP Mainnet `0x1F98…1F984`, Base `0x3312…f6FDfD`; WETH Arbitrum One `0x82aF…3fBab1`,
-  Base and OP Mainnet `0x4200…0006`.
-- Morpho Blue (`lib/networks.cjs`): Arbitrum One `0x6c24…8F5e`, Base `0xBBBB…EEFFCb`, OP Mainnet absent — no code
-  at the superchain address (verified live 2026-12-04).
 - ToS: Developer Tools terms — comply with law, sanctions/prohibited-party restrictions; never leave funds on receiver (griefing). Read-only use here.
 - Status: COMPLIANT after change.
 
@@ -99,15 +121,53 @@ Extended 2026-12-05: Base/OP Mainnet RPC, Uniswap SwapRouter02 + QuoterV2, the k
   vendored, so no notice needs shipping beyond the lockfile-free integration.
 - Status: COMPLIANT.
 
-### Balancer V2 / Morpho Blue / Uniswap V4 (reference lenders)
-- Fees/liquidity read live each scan (Balancer `getFlashLoanFeePercentage`, Morpho/UniV4 `balanceOf`). No key, no ToS acceptance beyond on-chain use.
+### Flash-loan lenders
+
+A route is borrowed for and repaid inside one transaction. Four lenders fund that borrow; the fee is never assumed —
+it is read on-chain when the engine starts and again each scan (`lib/live.cjs`), and a lender whose fee or balance
+cannot be read is left out rather than guessed.
+
+| Lender | Fee | Where | How it is borrowed | What stops it |
+| --- | --- | --- | --- | --- |
+| Aave V3 | `FLASHLOAN_PREMIUM_TOTAL()` live (5 bps today) | pool per chain (see Chains); resolved through `PoolAddressesProvider.getPool()`, pool as fallback | pool `flashLoan`, principal plus premium repaid before the call returns | reserve inactive, paused, or `flashLoanEnabled` unset |
+| Balancer V2 | `getProtocolFeesCollector().getFlashLoanFeePercentage()` live (0 today) | vault `0xBA12…BF2C8` on all three chains | vault `flashLoan` to the contract as receiver | vault balance for that token |
+| Morpho Blue | 0 | Arbitrum One `0x6c24…8F5e` (`CHRONOS_MORPHO`); Base registers `0xBBBB…EEFFCb`; OP has none | the token balance the Morpho contract holds is the liquidity | that balance |
+| Uniswap V4 | 0 | Arbitrum One `0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32` (`CHRONOS_UNI_V4`) | `PoolManager.unlock`, tagged as a flash loan; hookless pools only, and a V4 loan cannot contain a V4 leg (`NestedV4()`) | PoolManager balance; a contract older than v2.3 has no `V4()` getter |
+
+Own capital is the fifth source: a route that does not repay inside the transaction is not sent. Aave enforces the
+premium itself, and the console never leaves funds at the receiver (`contracts/v3/ChronosFlashArbV3.sol`, `Source`).
+No key and no ToS acceptance beyond on-chain use.
 - Status: COMPLIANT.
 
-### DEX venues (Uniswap/Pancake/Sushi/Camelot-Algebra/Curve)
-- Use chain-specific deployment addresses (docs.uniswap.org, developer.pancakeswap.finance); verify `factory()`/`feeAmountTickSpacing()` at startup; Pancake 0.25% tier differs from Uni 0.30% — never assume tiers.
-- Curve `get_dy(i,j,dx)` with int128 indexes; dynamic fees; **stableswap-ng repo grants no fork licence — do not copy its code**, only call it.
-- Uniswap V3 BUSL→GPL, periphery GPL-2.0; Pancake GPL-2.0-or-later — retain notices on any copied file (none currently vendored).
-- Status: COMPLIANT (call-only; no forked code in `vendor/`).
+### Exchanges and venues (`venues.json`)
+
+Every venue the engine can use is one entry in `venues.json`. `validateVenues()` checks each one on-chain at startup
+(`factory()`, `feeAmountTickSpacing()`, the Curve pool's coins) and drops an entry that disagrees. "Can trade" means
+the deployed `ChronosFlashArb` can call it; "quote only" means its prices feed the indicators and are never routed.
+
+| Venue | Kind | Factory | Router | Quoter | Fees | Can trade |
+| --- | --- | --- | --- | --- | --- | --- |
+| `uniswap_v3` | v3 | `0x1F98…1F984` | `0xE592…61564` | `0x61fF…0B21e` | 100 / 500 / 3000 / 10000 | yes |
+| `uniswap_v2` | v2 | `0xf1D7…Fbcf9` | `0x4752…2aD24` | — | read from reserves | yes |
+| `pancake_v3` | v3 | `0x0BFb…091865` | `0x1b81…13eB14` | `0xB048…25997` | 100 / 500 / 2500 / 10000 | yes, after `setRouter` |
+| `pancake_v2` | v2 | `0x02a8…5749E` | `0x8cFe…3a2Eb` | — | read from reserves | yes |
+| `sushi_v3` | v3 | `0x1af4…2231e` | `0x8A21…E820c` | `0x0524…64Ce1` | 100 / 500 / 3000 / 10000 | yes, after `setRouter` |
+| `sushi_v2` | v2 | `0xc35D…74C4` | `0x1b02…97506` | — | read from reserves | yes |
+| `camelot_v2` | v2 | `0x6EcC…3A652` | `0xc873…2448d` (not callable: referrer argument) | — | 30 bps measured 2026-11-29 | yes, pool-direct |
+| `algebra_v1` | algebra | `0x1a3c…FD35B` | — | — | dynamic | quote only |
+| `dromos_v3` | dromos (CL) | `0x88a6…EC03a` | `0x9Ee3…D418` (not callable) | `0x1dDf…27868` | tick spacing 1 / 100 | yes, pool-direct with `setV3Lookup` |
+| `ramses_v3` | ramses | `0xd001…5d28b` | `0x4730…770a6` | `0x00d4…7E124` | tick spacing 10 / 50 / 100 | quote only, no usable liquidity today |
+| `curve_stable` | curve | — | — | — | dynamic (`get_dy`) | yes, contract v2.3+ with each pool allowlisted |
+
+`curve_stable` lists four pools (USDC/USDT0, USDC.e/USDT0, crvUSD/USDC, crvUSD/USDT0), `dromos_v3` six,
+`ramses_v3` three and `algebra_v1` one. Their addresses and coins live in `venues.json`, and a pool whose coins do
+not match what the file says is dropped at startup. `algebra_v1` has no verified quoter, which is why it is priced
+for the indicators only.
+
+Licences: Uniswap V3 BUSL-1.1 until its change date, then GPL; periphery GPL-2.0; Pancake GPL-2.0-or-later; Curve
+**stableswap-ng grants no licence to fork — call it, never copy it**. Nothing is vendored here, so no notice ships
+beyond the lockfile's closure.
+- Status: COMPLIANT (call-only; no copied venue code).
 
 ## Keys held, and what each one authorises
 - RPC (Arbitrum): `ARB_RPC_URL`, `ARBITRUM_RPC_URL`, `RPC_URL`, `ALCHEMY_RPC_URL`, `ARB_RPC_URL_2`…`_5` (URLs that
@@ -132,6 +192,9 @@ Extended 2026-12-05: Base/OP Mainnet RPC, Uniswap SwapRouter02 + QuoterV2, the k
   (alpha/beta/gamma/delta/epsilon) built from sealed repo metadata (version, seal, deployed functions, tables).
 - It makes no network call, has no API key and is not the Honeycomb observability SaaS. Nothing to ingest, nothing
   to rate-limit; `CHRONOS_MIND_MAX_CELLS` bounds the cell count.
+- Deploy (refresh) the cell map with `node tooling/lib/honeycomb-export.mjs`: it writes
+  `tooling/schema/honeycomb-cells.json` from the sealed package (version, seal time, cells, tables and deployed
+  functions). The file is committed, so a consumer reads the deployed map from the repository, not from a service.
 
 ## Supabase (supabase.com/docs)
 - Edge Functions: 256 MB, 2 s CPU, 150 s timeout (Free) / 400 s paid; function-to-function 30 calls/60 s; `verify_jwt=true` default, `auth:'secret'` for service calls, `auth:'none'` only with in-handler signature verify.

@@ -15,7 +15,8 @@ const N = require('../lib/networks.cjs');
 const ROOTS = ['lib', '../../tooling/lib'].map((d) => path.join(ROOT, d)).filter((d) => fs.existsSync(d));
 const codeText = ROOTS.flatMap((d) => fs.readdirSync(d)
   .filter((f) => /\.(?:c|m)?js$/.test(f) && fs.statSync(path.join(d, f)).isFile())
-  .map((f) => fs.readFileSync(path.join(d, f), 'utf8'))).join('\n');
+  .map((f) => fs.readFileSync(path.join(d, f), 'utf8')))
+  .concat([fs.readFileSync(path.join(ROOT, 'venues.json'), 'utf8')]).join('\n');
 const codeAddresses = [...new Set((codeText.match(/0x[0-9a-fA-F]{40}/g) || []).map((a) => a.toLowerCase()))];
 const doc = fs.readFileSync(path.join(ROOT, DOC), 'utf8').replace(/\r\n/g, '\n');
 
@@ -51,6 +52,18 @@ test('every host in the provider doc is one the code calls', () => {
   for (const h of hosts) {
     if (NOT_USED[h]) continue;
     assert.ok(codeText.toLowerCase().includes(h), `${DOC} names ${h}, which no code file calls`);
+  }
+});
+
+test('every venue in venues.json is documented with its addresses', () => {
+  const venues = require('../venues.json').venues;
+  assert.ok(venues.length >= 10, 'venues.json still lists the exchanges the engine can use');
+  for (const v of venues) {
+    assert.ok(doc.includes('`' + v.id + '`'), `${DOC} does not document the ${v.id} venue`);
+    for (const k of ['factory', 'router', 'quoter']) {
+      if (!v[k]) continue;
+      assert.ok(names(v[k]), `${DOC} does not document ${v.id} ${k} ${v[k]}`);
+    }
   }
 });
 

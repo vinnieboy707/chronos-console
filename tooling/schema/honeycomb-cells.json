@@ -1,8 +1,8 @@
 {
-  "at": "2026-11-27T08:34:32.607Z",
-  "version": "2.9.19",
-  "sealedAt": "2026-11-27T08:34:25.833Z",
-  "sealedFiles": 151,
+  "at": "2026-12-05T02:35:56.816Z",
+  "version": "2.9.80",
+  "sealedAt": "2026-12-05T02:25:54.625Z",
+  "sealedFiles": 205,
   "deployed": {
     "schema": true,
     "functions": [
@@ -32,7 +32,9 @@
     "watchdog_state",
     "email_log",
     "chain_trades",
-    "pool_moves"
+    "pool_moves",
+    "genie_threads",
+    "genie_messages"
   ],
   "functions": [
     "alerts",
@@ -103,7 +105,9 @@
         "watchdog_state",
         "email_log",
         "chain_trades",
-        "pool_moves"
+        "pool_moves",
+        "genie_threads",
+        "genie_messages"
       ],
       "functions": [
         "alerts",
