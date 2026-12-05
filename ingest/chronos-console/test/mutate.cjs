@@ -225,7 +225,7 @@ const M=[
  ['lib/nodepool.cjs',"    const ready = this.nodes.filter((n) => n.coolUntil <= t && n.nextAt <= t)","    const ready = this.nodes.filter((n) => true)",'a resting or spent node scans anyway',['test/providers.test.cjs']],
  ['lib/nodepool.cjs',"    n.paceS = s; n.nextAt = s ? t + s * 1000 : t;","    n.paceS = s; n.nextAt = t;",'a metered node is not paced',['test/providers.test.cjs']],
  ['lib/batch.cjs',"      await Promise.all([this._multi(items.slice(0, h)), this._multi(items.slice(h))]);","      await Promise.all(items.map(async (it) => it.resolve(await this._one(it.target, it.data))));",'a refused batch is sent call by call (hundreds of billed calls)',['test/providers.test.cjs']],
- ['lib/catalog.cjs',"  const p = new ethers.JsonRpcProvider(url, 42161, { staticNetwork: ethers.Network.from(42161) });","  const p = new ethers.JsonRpcProvider(url, undefined, { staticNetwork: true });",'a dead node url hangs chronos keys forever',['test/keystore.test.cjs']],
+   ['lib/catalog.cjs',"  const p = new ethers.JsonRpcProvider(url, chainId, { staticNetwork: ethers.Network.from(chainId) });","  const p = new ethers.JsonRpcProvider(url, undefined, { staticNetwork: true });",'a dead node url hangs chronos keys forever',['test/keystore.test.cjs']],
  ['lib/audit.cjs',"    const addr = claim.address.toLowerCase();","    const addr = claim.address;",'wrong checksum casing reported as a mismatched pool',['test/providers.test.cjs']],
  ['server/functions/alerts/index.ts',"kind: 'alert',","kind: 'notice',",'alerts written with a kind the database rejects',['test/server.test.cjs']],
  ['tui/mainnet.cjs',"else if (!v2ok) {","else if (false) {",'contract v2 offered although its real-protocol checks failed',['test/mainnet.test.cjs']],
