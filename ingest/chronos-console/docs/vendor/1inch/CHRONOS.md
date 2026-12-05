@@ -60,7 +60,9 @@ Facts:
 - [FACT] `stateOverrides` is non-empty for "propAMM routes" whose maker state is off-chain. It must be passed to `eth_call` / `eth_estimateGas` to reproduce the quote (§6).
 - [FACT] Router address:
   - The docs show `0x111111125421ca6dc452d289314280a0f8842a65` as `AGGREGATION_ROUTER_V6` (Base example). The same address appears as the EIP-712 `verifyingContract` ("1inch Aggregation Router" v6).
-  - The **Arbitrum router address is not stated explicitly**. Confirm it with `GET /swap/v6.1/42161/approve/spender` and on-chain before use.
+  - The **Arbitrum router address is not stated explicitly** in the docs. Asked live (2026-12-05),
+    `GET /swap/v6.1/42161/approve/spender` returns `0x111111125421ca6dc452d289314280a0f8842a65` — the same v6 router the
+    Base example names (FACTS.md §18). Confirm it on chain before use.
 - [FACT] Approvals:
   - The router must have an allowance on the source token (`/approve/allowance`, `/approve/transaction`. Infinite if `amount` is omitted).
   - Permit2 (`usePermit2`) and EIP-2612 `permit` are supported (§6).

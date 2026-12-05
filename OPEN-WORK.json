@@ -314,6 +314,17 @@
       "proof": "chronos keys inject: 1 saved (ONEINCH_API_KEY); chronos connections: oneinch engine set ok 'verified live against the service' (233 ms); chronos verify-real data/live/realcheck.json 2026-12-05T07:28:12Z: data-apis pass 'ONEINCH_API_KEY: accepted by the service (HTTP 200)' beside ETHERSCAN_API_KEY; portal-grants pass with 28 relations closed. site/index.html walkthrough now reads 'Six steps left, in order', 0 of 6, steps 01-06 with no grants step; site/app.js STEPS has six ids; site/genie.js answers 'Six steps remain'. Triggers last-edit, seal (test 102.5 s) and commit passed; push gate-fresh stable; commit 30763a0d pushed to upstream main and freebuff/eecd6abad102a9b3bac8e85d"
     },
     {
+      "id": "1inch-product-surface-probed-live-on-arbitrum-wi",
+      "title": "1inch product surface probed live on Arbitrum with the saved key and recorded in the vendor facts",
+      "state": "done",
+      "opened": "2026-12-05T07:37:44.261Z",
+      "next": "owner deletes the stale ONE_INCH_KEY project secret; the engine routing-breadth wiring is the remaining 1inch work",
+      "progress": [],
+      "estimateMin": 15,
+      "closed": "2026-12-05T07:39:59.198Z",
+      "proof": "probe /tmp/probe-1inch.cjs (one read-only call per product, 0.7 s apart, Bearer key from .env): 11 of 11 documented products HTTP 200 on 42161 — gas-price, price(v1.1), swap quote (dstAmount 1407173), liquidity-sources (82 sources), swap tokens (4850), approve/spender (0x111111125421ca6dc452d289314280a0f8842a65 = v6 router), token list, token pairs, orderbook count 22039, traces synced-interval, web3 eth_chainId 0xa4b1. Recorded in docs/vendor/1inch/FACTS.md section 18, CHRONOS.md router bullet now cites the live spender, docs/providers/INGESTED.md names the coverage. Triggers prompt, last-edit, seal (test 102.7 s) passed; chronos seal says already sealed and unchanged (docs are not in the sealed set)"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

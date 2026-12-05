@@ -411,3 +411,30 @@ Paths on `/orderbook/v4.1/{chain}`:
 - Per-call latency for any API: **not stated** anywhere in the ingested docs.
 - SLA: only "Enterprise is negotiated (custom limits, SLAs, and support)". [SUBS]
 - Uptime and status page: "For uptime or incident updates, contact 1inch Support". [PRICING] FAQ
+
+## 18. What the saved key answers on Arbitrum (live probe, 2026-12-05)
+One read-only call per product, 0.7 s apart, `Authorization: Bearer` with the key saved in `.env`; status and public
+shape only, never a value. **All eleven documented products answered HTTP 200.** Re-run the same calls to re-check;
+this is the plan talking, not the vendor pages.
+
+| Product | Call | Status | Shape seen |
+|---|---|---|---|
+| Gas Price | `GET /gas-price/v1.6/42161` | 200 | `baseFee, low, medium, high` |
+| Spot Price | `POST /price/v1.1/42161` `{tokens:[WETH]}` | 200 | one price per token asked |
+| Swap quote | `GET /swap/v6.1/42161/quote?src=WETH&dst=USDC&amount=1e15` | 200 | `dstAmount` present |
+| Swap liquidity sources | `GET /swap/v6.1/42161/liquidity-sources` | 200 | **82** routable sources |
+| Swap tokens | `GET /swap/v6.1/42161/tokens` | 200 | **4,850** tokens |
+| Swap approve spender | `GET /swap/v6.1/42161/approve/spender` | 200 | `0x111111125421ca6dc452d289314280a0f8842a65` |
+| Token list | `GET /token/v1.7/42161` | 200 | whitelisted addresses |
+| Token pairs | `GET /token/v1.7/42161/pairs?query=WETH` | 200 | paged pairs |
+| Orderbook | `GET /orderbook/v4.1/42161/count` | 200 | **22,039** orders |
+| Traces | `GET /traces/v1.0/chain/42161/synced-interval` | 200 | `from`/`to` present |
+| Web3 RPC | `POST /web3/42161` `eth_chainId` | 200 | `0xa4b1` (42161) |
+
+- The router question in `CHRONOS.md` §(3) is answered live: the Arbitrum spender is `0x1111…2a65`, the same v6
+  Aggregation Router the Base example names. Confirm it on chain before approving anything.
+- The 82 sources and 4,850 tokens are the real lists behind `CHRONOS.md` §(1): the venue diff and the `isFoT`
+  blacklist can be built against them instead of a hand-written guess.
+- Not probed: Balance, History, Portfolio, Charts, NFT, Token Details, Fusion, Aqua (enabled per plan, `/aqua` 404s
+  without it), Tx Gateway broadcast (needs a signed transaction), Domains (no Arbitrum support, §6).
+- Per-call latency is still **not stated** (§17), and the probe did not measure it.

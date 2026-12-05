@@ -176,7 +176,8 @@ beyond the lockfile's closure.
   (+`CHAINSTACK_PLAN`), `GETBLOCK_API_KEY` (+`GETBLOCK_REGION`, `GETBLOCK_PLAN`). All server-side, all paced by
   `lib/providers.cjs` inside the plan you declare.
 - Read-only data: `ETHERSCAN_API_KEY` (V2, `chainid=42161`, 350 ms pacing, attribution where displayed),
-  `ONEINCH_API_KEY` (Business, `api.1inch.com`, read-only gas/quote calls).
+  `ONEINCH_API_KEY` (Business, `api.1inch.com`, read-only gas/quote calls; all eleven documented products answered
+  HTTP 200 on Arbitrum One on 2026-12-05 — `docs/vendor/1inch/FACTS.md` §18).
 - AI: `OPENROUTER_API_KEY` and `_2`…`_5`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` /
   `GOOGLE_API_KEY`, each tested with a read-only call by `lib/catalog.cjs` and rotated; spend is bounded by
   `CHRONOS_AI_CALL_USD` and `CHRONOS_DAILY_SPEND_CAP_USD`, not by provider quota numbers.
