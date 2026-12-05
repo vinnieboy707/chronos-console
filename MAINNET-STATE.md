@@ -10,21 +10,28 @@ in the last section.
 statements were wrong.** `README.md` said "never deployed" and `MAINNET-DEPLOY-PROMPTS.md` built its ordering on that
 assumption; both are corrected to point here.
 
-## What is left: the seven steps the console lists
+## What is left: the six steps the console lists
 
 The contract is already deployed, so the remaining work is not a deployment. `chronos mainnet --yes` prints
-exactly seven steps ("headless plan: 7 step(s) left, listed above. Nothing was sent."), reproduced here as the
-shortest true description of the endgame:
+exactly six steps on 2026-12-05 ("headless plan: 6 step(s) left, listed above. Nothing was sent."), reproduced here as
+the shortest true description of the endgame. It also prints what is done: device approved, `ARB_RPC_URL`,
+`TAX_RESERVE_VAULT`, `PAYOUT_WALLET_ADDRESS`, engine running, contract v2 deployed at
+`0x31837899Aa8e17a5EF802A17e86149216545D076`.
 
 | # | Step | Who |
 |---|---|---|
-| 1 | Revoke anon reads on `chain_policies` and `mainnet_progress` (the SQL block `chronos verify-real` prints) | owner — production grants |
-| 2 | Cloud Shell `mainnet-cloud.sh`: HSM key + engine; prints executor address and KMS version | owner |
-| 3 | `chronos keys` | owner — hidden prompts, needs a TTY |
-| 4 | `chronos service install` | owner |
-| 5 | `chronos cloud-pack` | owner |
-| 6 | `chronos set CHRONOS_EXECUTOR_ADDRESS 0x…` | agent, once the public value is known |
-| 7 | `chronos set CHRONOS_EXECUTOR_KMS_KEY projects/…/cryptoKeyVersions/N` | agent, once the public value is known |
+| 1 | Cloud Shell `mainnet-cloud.sh`: HSM key + engine; prints executor address and KMS version | owner |
+| 2 | `chronos keys` | owner — hidden prompts, needs a TTY |
+| 3 | `chronos service install` | owner |
+| 4 | `chronos cloud-pack` | owner |
+| 5 | `chronos set CHRONOS_EXECUTOR_ADDRESS 0x…` | agent, once the public value is known |
+| 6 | `chronos set CHRONOS_EXECUTOR_KMS_KEY projects/…/cryptoKeyVersions/N` | agent, once the public value is known |
+
+**The database step that used to be #1 is closed by measurement.** On 2026-12-05 `chronos verify-real` reported
+`portal-grants` **pass** — 28 tables and views from `server/schema.sql`, each revoking `anon`, none selectable by a
+signed-out visitor — and a signed-out request with the portal publishable key returned `HTTP 401 · 42501 permission
+denied` for `chain_policies` and `mainnet_progress` alike. The earlier claim in this file that those two views were
+readable was true of the deployed database before the schema ran, and is no longer true of it.
 
 **A typed `YES` cannot reach the prompt while the three raw signing keys are set.** `deploy`, `payout`, `executor`
 and `owner` test for raw signing keys at startup, before the command switch, and exit **78**; the YES prompt is never

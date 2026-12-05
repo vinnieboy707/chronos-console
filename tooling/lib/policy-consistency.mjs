@@ -102,6 +102,10 @@ if (!/net of gas/.test(pol)) fail('POLICIES.md: T1 base does not say "net of gas
 const codeFiles = [];
 const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (!['node_modules', 'data', 'vendor'].includes(e.name)) walk(p); } else if (/\.(cjs|mjs)$/.test(e.name)) codeFiles.push(p); } };
 walk(path.join(PKG, 'lib')); walk(path.join(PKG, 'bin')); walk(path.join(PKG, 'tui'));
+// Four knobs this file documents are read by the root tooling, not by the console: the prompt trigger's
+// CHRONOS_VOCAB_STRICT and the honeycomb minimums, and the ledger's OPENWORK_STALE_HOURS. Without these three files
+// the reverse check reported four conflicts on a correct policy file (found 2026-12-05, before this line existed).
+for (const f of ['triggers.mjs', 'openwork.mjs', 'plan.mjs']) { const p = path.join(PKG, '..', '..', 'tooling', f); if (fs.existsSync(p)) codeFiles.push(p); }
 const codeText = codeFiles.map((f) => read(f)).join('\n');
 // reverse direction: a documented knob the code does not read is just as inconsistent as an undocumented one
 for (const key of polRows.keys()) if (!codeText.includes(key)) fail(`POLICIES.md: documents ${key} but no code reads it`);

@@ -677,3 +677,50 @@ each refusal; the `prompt` trigger names it. No second script may re-order the l
 **Enterprise requirements.** `ENTERPRISE.md` is the checklist of what this tool must be able to prove, with the evidence
 for each row and the gaps stated. `test/enterprise.test.cjs` fails if an evidence path disappears or a release-gate step
 is unclaimed, so the checklist cannot drift into aspiration.
+
+---
+
+## 22 — Tiers: every file has a blast radius, and work starts at the top (owner-set 2026-12-05)
+
+A file's tier is decided by what a defect in it can do, not by how often it is edited.
+
+| Tier | What belongs here | The rule |
+|---|---|---|
+| **T0 — money and chain** | `contract/`, `lib/executor.cjs`, `lib/kms.cjs`, `lib/keystore.cjs`, `lib/deploy.cjs`, `lib/realized.cjs`, `lib/policies.cjs`, `lib/spend.cjs`, the signing paths of `bin/chronos.cjs`, `server/schema.sql` | A defect can move money, sign something or change what the chain does. Never waived. A change needs a test that fails without it, and a live or local-chain proof. |
+| **T1 — truth and gates** | `lib/milestones.cjs`, `lib/realcheck.cjs`, `lib/grants.cjs`, `lib/capabilities.cjs`, `tooling/openwork.mjs`, `tooling/plan.mjs`, `lib/docs.cjs`, `SEAL.json`, this file | A defect makes the console state a false fact (a pass, a done, a location). Never waived while a claim depends on it. |
+| **T2 — data and integrations** | `lib/oneinch.cjs`, `lib/providers.cjs`, `lib/research.cjs`, `lib/sync.cjs`, `lib/catalog.cjs`, `web/`, `site/` | A defect loses data or a feature; the console keeps running truthfully. |
+| **T3 — presentation** | documentation prose, styling, copy | A defect makes the truth harder to read. |
+
+- **Order.** Work the highest tier that carries an open defect. A T0 or T1 defect outranks every T2 or T3 task even when
+the prompt asked for the T2 or T3 one: the prompt is input, not an override (§18).
+- **Naming.** Every ledger item and every wave record names the tier and the files it touches. A file that fits no tier
+is a gap to record, not a default.
+- **The tier cannot be argued down.** A change to a T3 file that could alter a T0 or T1 fact (a generated doc, a copied
+figure, an example command) is a T1 change for review purposes.
+
+## 23 — Evidence before words (owner-set 2026-12-05)
+
+Never guess about this system. A guess that would change a file is researched first, and the research lands in the
+change-set.
+
+- **Destination first.** Every prompt names the road step it serves, from `lib/milestones.cjs` (eight milestones), and the
+tier of each area it touches (§22). A prompt that serves no step and no ledger item is asked about, not invented into.
+- **No memory as evidence.** A claim about the system's state comes from a command output, a chain read or a file read in
+this turn; otherwise it is written as unknown. The stale "seven steps" in `LAUNCH-PROMPT.md` and `MAINNET-STATE.md` is the
+worked example: the console prints six, and only re-reading the output showed it.
+- **Vendor and API claims carry a source line** (`docs/vendor/…` with the URL and date) or a live probe result with its
+timestamp, never an impression.
+- **A plan names its falsifier:** the observation that would prove the plan wrong, stated before the work starts.
+- **Unknown is a word.** "not run", "unmeasured" and "unknown" are reported as themselves (§7, VOCABULARY §25). They are
+never smoothed into an estimate.
+
+## 24 — Nothing is swallowed (owner-set 2026-12-05)
+
+- **No empty catch, no silent continuation.** An error is either refused outward (`failLoud`, VOCABULARY §24) or recorded
+with a reason (`noteSuppressed`). A money path never catches and continues (§7.3).
+- **No blocker is removed by redefining it.** Every blocker carries an owner, an `estimateMin` and a `next` in
+`OPEN-WORK.json`, and `tooling/plan.mjs` prints it on every prompt (§18, §21). "No blockers" is not a state this console
+can report; "no unnamed blocker" is, and that is what the gate checks.
+- **A check that could not run is "not run"**, never a pass, and it is printed beside the passes with its reason (§7).
+- **Every failing check is resolved in the turn it appears**, with its exact output attached (§7.3) — or it becomes a
+ledger item in the same turn, with its estimate. There is no third outcome.

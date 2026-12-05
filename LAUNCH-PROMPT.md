@@ -1,8 +1,8 @@
-# The launch prompt — seven steps left, contract already on Arbitrum One
+# The launch prompt — six steps left, contract already on Arbitrum One
 
 **The contract is already deployed.** `0x31837899aa8e17a5ef802a17e86149216545d076`, v2, since 2026-11-26T10:30:11Z. This
 prompt therefore does **not** begin with a deployment, and nothing here should be read as a fresh-launch checklist. It
-leads with the seven steps the console itself lists as remaining (`chronos mainnet --yes`), in that order, and hands the
+leads with the six steps the console itself lists as remaining (`chronos mainnet --yes`), in that order, and hands the
 owner-only ones to the owner with the exact command.
 
 **A typed `YES` cannot reach the prompt while the three raw signing keys are set.** `chronos deploy`, `payout`,
@@ -27,21 +27,29 @@ code and chain reads, not memory.
 
 ---
 
-## The seven remaining steps
+## The six remaining steps
 
-These are the steps `chronos mainnet --yes` prints as left ("headless plan: 7 step(s) left"), each with who can do it.
+These are the steps `chronos mainnet --yes` prints as left on 2026-12-05 ("headless plan: 6 step(s) left, listed above.
+Nothing was sent."), each with who can do it. It also prints what is already done: device approved, `ARB_RPC_URL`,
+`TAX_RESERVE_VAULT`, `PAYOUT_WALLET_ADDRESS`, engine running, and contract v2 deployed at
+`0x31837899Aa8e17a5EF802A17e86149216545D076`.
 
 | # | Step | Command | Who |
 |---|---|---|---|
-| 1 | Close the portal-database exposure that fails a real check (`chain_policies`, `mainnet_progress` readable by a signed-out visitor) | paste the revoke block `chronos verify-real` prints into Supabase → SQL editor | **owner** — production grants; the portal client may rely on them |
-| 2 | Create the Cloud KMS HSM key + cloud engine; prints the executor address and key version | Cloud Shell: `CHRONOS_TGZ=~/chronos-console-2.9.79.tgz bash chronos-console/cloud/mainnet-cloud.sh` | **owner** — their Google Cloud project |
-| 3 | Store the secrets the console asks for at hidden prompts | `chronos keys` | **owner** — hidden prompts, needs a TTY |
-| 4 | Install and start the engine service | `chronos service install` | **owner**, in a terminal |
-| 5 | Write the settings bundle for the cloud engine | `chronos cloud-pack` | **owner**, in a terminal |
-| 6 | Register the executor address | `chronos set CHRONOS_EXECUTOR_ADDRESS 0x…` | agent can run it once the value is pasted (it is public) |
-| 7 | Register the KMS key version | `chronos set CHRONOS_EXECUTOR_KMS_KEY projects/…/cryptoKeyVersions/N` | agent can run it once the value is pasted (it is public) |
+| 1 | Create the Cloud KMS HSM key + cloud engine; prints the executor address and key version | Cloud Shell: `CHRONOS_TGZ=~/chronos-console-2.9.80.tgz bash chronos-console/cloud/mainnet-cloud.sh` | **owner** — their Google Cloud project |
+| 2 | Store the secrets the console asks for at hidden prompts | `chronos keys` | **owner** — hidden prompts, needs a TTY |
+| 3 | Install and start the engine service | `chronos service install` | **owner**, in a terminal |
+| 4 | Write the settings bundle for the cloud engine | `chronos cloud-pack` | **owner**, in a terminal |
+| 5 | Register the executor address | `chronos set CHRONOS_EXECUTOR_ADDRESS 0x…` | agent can run it once the value is pasted (it is public) |
+| 6 | Register the KMS key version | `chronos set CHRONOS_EXECUTOR_KMS_KEY projects/…/cryptoKeyVersions/N` | agent can run it once the value is pasted (it is public) |
 
-Steps 6 and 7 are the only two in this list that are not owner-typing work, and they are the two that are currently
+**The database step is no longer on this list, and that is a measurement, not a decision.** The 2026-12-03 text here told
+the owner to run a revoke block for `chain_policies` and `mainnet_progress`. On 2026-12-05 `chronos verify-real` reported
+`portal-grants` **pass** (28 tables and views from `server/schema.sql`, each revoking `anon`, none selectable by a
+signed-out visitor), and a request with the portal publishable key returned `HTTP 401 · 42501 permission denied`. There was
+no block to paste; the step is closed with that output.
+
+Steps 5 and 6 are the only two in this list that are not owner-typing work, and they are the two that are currently
 **missing from `.env` entirely** — which is why the KMS key the owner has created is not yet doing anything. There is
 also no `data/keystore/` directory on this machine, so no owner keystore and no executor keystore exist yet.
 

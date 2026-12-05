@@ -31,6 +31,9 @@ const CHECKS = {
   ledger: sh(node, [path.join(REPO, 'tooling', 'openwork.mjs'), 'list']),
   plan: sh(node, [path.join(REPO, 'tooling', 'plan.mjs'), 'check']),
   audit: sh(node, [path.join(REPO, 'tooling', 'audit.mjs'), '--strict']),
+  // The policy file and the code have to agree; until 2026-12-05 this checker existed and nothing ran it, so four
+  // false conflicts sat in it unread. It is a claim made by every commit, so it belongs to the commit moment.
+  policy: sh(node, [path.join(REPO, 'tooling', 'lib', 'policy-consistency.mjs')]),
   verify: sh(node, ['bin/chronos.cjs', 'verify'], CONSOLE),
   docs: sh(node, ['bin/chronos.cjs', 'docs', '--check'], CONSOLE),
   vocab: sh(node, ['--test', 'test/vocabulary.test.cjs'], CONSOLE),
@@ -68,8 +71,8 @@ const TRIGGERS = {
   },
   commit: {
     when: 'before every commit',
-    blocking: ['vocab', 'docs', 'openwork', 'audit'],
-    note: 'a commit is a claim; these four are the claim being true: the words, the docs, the ledger, and no orphaned test or trigger',
+    blocking: ['vocab', 'docs', 'openwork', 'audit', 'policy'],
+    note: 'a commit is a claim; these five are the claim being true: the words, the docs, the ledger, no orphaned test or trigger, and the policy file agreeing with the code',
   },
   push: {
     when: 'before every push',

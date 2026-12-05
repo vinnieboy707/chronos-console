@@ -475,6 +475,16 @@
           "note": "2026-12-05: title restored (the stored item had lost it) and the step list re-stated; this cannot run off the device, so it waits there"
         }
       ]
+    },
+    {
+      "id": "strict-mode-program-tier-every-file-then-close-t",
+      "title": "Strict-mode program: tier every file, then close the T0 and T1 gaps in order",
+      "state": "open",
+      "opened": "2026-12-05T08:05:40.304Z",
+      "next": "start at T0: list the money-path files, prove each has a test that fails without it or records a named gap; then make the road readable without a running engine (chronos progress refuses today)",
+      "progress": [],
+      "estimateMin": 180,
+      "tier": "T0"
     }
   ]
 }
