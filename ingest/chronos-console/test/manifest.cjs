@@ -129,4 +129,5 @@ module.exports = { files: [
   'test/reporttiers.test.cjs',
   'test/activate.test.cjs',
   'test/pages.test.cjs',
+  'test/telemetry.test.cjs',
 ] };

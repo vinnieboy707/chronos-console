@@ -15,6 +15,7 @@
 // pacer uses and the number COMPONENTS.md prints are one value. test/components.test.cjs asserts the two are equal, so
 // a gap cannot be tuned in one place and documented in the other.
 const { GAPS: DEFAULT_GAPS } = require('./components.cjs');
+const T = require('./telemetry.cjs');
 
 function hostOf(url) {
   try { return new URL(String(url)).hostname.toLowerCase(); }
@@ -40,6 +41,7 @@ class ApiPacer {
     this.nextAt = new Map();   // host -> ms when it may fire again
     this.coolUntil = new Map(); // host -> ms of rate-limit cooldown
     this.inflight = new Map(); // dedupe key -> promise
+    this.recordError = null;   // why the last record could not be written, if it could not
     const j = Number(get('CHRONOS_API_JITTER_MS'));
     this.jitterMs = Number.isFinite(j) ? Math.max(0, Math.min(2000, j)) : 75;
     const m = Number(get('CHRONOS_API_GAP_MULT'));
@@ -68,17 +70,32 @@ class ApiPacer {
   // Run fn() for url no sooner than the per-host gap; records the next slot.
   // Identical in-flight keys share one promise (compress); 429/limit errors put
   // the host into cooldown so parallel callers back off together (offset).
-  async run(url, fn, { key = null, cacheMs = 0 } = {}) {
+  // One record per outbound call: the host, how long it took and whether it answered. This is the only place every
+  // provider call passes through, so the meter in `chronos telemetry` cannot disagree with the pacing.
+  record(host, t0, ok, error, meter = true) {
+    if (!meter) return;
+    try {
+      T.note({ kind: 'api', host, ms: Math.max(0, this.now() - t0), ok, status: ok ? undefined : String((error && (error.message || error)) || '').slice(0, 120) });
+    } catch (e) {
+      // a record that cannot be written must not fail the call it describes, and must not vanish: it is kept on the
+      // pacer and reported by status(), so the first place that looks sees why the meter is blank
+      if (!this.recordError) this.recordError = e.message;
+    }
+  }
+  async run(url, fn, { key = null, cacheMs = 0, meter = true } = {}) {
     const h = hostOf(url);
     const dk = key ? `${h}|${key}` : null;
     if (dk && this.inflight.has(dk)) return this.inflight.get(dk);
     const p = (async () => {
       await this.pace(url, dk || url);
+      const t0 = this.now();
       try {
         const out = await fn();
         this.nextAt.set(h, this.now() + this.gapForUrl(url));
+        this.record(h, t0, true, null, meter);
         return out;
       } catch (e) {
+        this.record(h, t0, false, e, meter);
         const msg = String((e && (e.message || e.shortMessage)) || e);
         const retryAfter = /retry-after:\s*(\d+)/i.exec(msg);
         if (/\b429\b|rate.?limit|too many requests|request.*exceeded/i.test(msg)) {
@@ -108,6 +125,7 @@ class ApiPacer {
       host: h, gapMs: this.gapForUrl(`https://${h}`),
       readyInMs: Math.max(0, Math.max(this.nextAt.get(h) || 0, this.coolUntil.get(h) || 0) - t),
       cooling: (this.coolUntil.get(h) || 0) > t,
+      recordError: this.recordError || undefined,
     }));
   }
 }

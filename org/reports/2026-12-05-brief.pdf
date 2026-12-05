@@ -10,7 +10,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
-<< /Length 2954 >>
+<< /Length 2964 >>
 stream
 q 0.043 0.122 0.227 rg 0.00 519.89 595.28 322.00 re f Q
 q 0.145 0.388 0.922 rg 0.00 519.89 595.28 4.00 re f Q
@@ -18,14 +18,14 @@ BT /F2 9 Tf 0.576 0.773 0.992 rg 1 0 0 1 52.00 779.89 Tm (CHRONOS) Tj ET
 BT /F2 7.4 Tf 0.576 0.773 0.992 rg 1 0 0 1 452.83 779.89 Tm (DAILY OPERATOR BRIEF) Tj ET
 BT /F1 25 Tf 1.000 1.000 1.000 rg 1 0 0 1 52.00 723.89 Tm (Daily operator brief) Tj ET
 BT /F1 11 Tf 0.780 0.824 0.996 rg 1 0 0 1 52.00 688.89 Tm (What the engine did, what needs you, and the one move) Tj ET
-BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 661.89 Tm (Commit 2f679ae3 · branch freebuff/eecd6abad102a9b3bac8e85d · 2026-12-05) Tj ET
-BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 649.89 Tm (752 tests · 316 planted bugs · release gate 14 of 14 · ramp 73%) Tj ET
-BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 637.89 Tm (7 open items \(8.5 h\) · record idle · written for you, before the first scan) Tj ET
+BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 661.89 Tm (Commit cf729664 · branch freebuff/eecd6abad102a9b3bac8e85d · 2026-12-05) Tj ET
+BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 649.89 Tm (762 tests · 316 planted bugs · release gate 14 of 14 · ramp 73%) Tj ET
+BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 637.89 Tm (7 open items \(8.5 h\) · record recovered · written for you, before the first scan) Tj ET
 BT /F1 8.2 Tf 0.576 0.773 0.992 rg 1 0 0 1 52.00 553.89 Tm (Prepared for you, before the first scan.) Tj ET
 q 0.973 0.980 0.988 rg 52.00 435.89 117.57 58.00 re f Q
 q 0.082 0.502 0.239 rg 52.00 435.89 2.40 58.00 re f Q
 BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 61.00 481.89 Tm (RECORD) Tj ET
-BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 61.00 465.89 Tm (idle) Tj ET
+BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 61.00 465.89 Tm (recovered) Tj ET
 BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 61.00 453.89 Tm (from the telemetry log) Tj ET
 q 0.973 0.980 0.988 rg 176.57 435.89 117.57 58.00 re f Q
 q 0.145 0.388 0.922 rg 176.57 435.89 2.40 58.00 re f Q
@@ -54,74 +54,73 @@ endobj
 << /Type /Page /Parent 8 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 4 0 R >>
 endobj
 6 0 obj
-<< /Length 6209 >>
+<< /Length 6097 >>
 stream
 BT /F2 7 Tf 0.145 0.388 0.922 rg 1 0 0 1 52.00 754.89 Tm (DAILY BRIEF) Tj ET
 BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 735.89 Tm (1. Where the engine stands today) Tj ET
 q 0.886 0.910 0.941 RG 0.7 w 52.00 726.89 m 543.28 726.89 l S Q
 q 0.145 0.388 0.922 RG 2 w 52.00 726.89 m 94.00 726.89 l S Q
 BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 707.29 Tm (The record is ) Tj ET
-BT /F2 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 110.68 707.29 Tm (idle) Tj ET
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 127.23 707.29 Tm (: no credential has been used on this device; the last event was a report. No key has been used ) Tj ET
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 693.85 Tm (on this device in the last 24 hours.) Tj ET
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 673.91 Tm (The activation ramp stands at 73% \(8 of 11 dominoes\). Next: the executor that signs is on this device \(chronos ) Tj ET
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 660.47 Tm (executor import\).) Tj ET
-q 0.973 0.980 0.988 rg 52.00 602.13 117.57 52.00 re f Q
-q 0.082 0.502 0.239 rg 52.00 602.13 2.40 52.00 re f Q
-BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 61.00 642.13 Tm (RECORD) Tj ET
-BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 61.00 626.13 Tm (idle) Tj ET
-BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 61.00 614.13 Tm (from data/telemetry.jsonl) Tj ET
-q 0.973 0.980 0.988 rg 176.57 602.13 117.57 52.00 re f Q
-q 0.145 0.388 0.922 rg 176.57 602.13 2.40 52.00 re f Q
-BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 185.57 642.13 Tm (RAMP) Tj ET
-BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 185.57 626.13 Tm (73%) Tj ET
-BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 185.57 614.13 Tm (8 of 11) Tj ET
-q 0.973 0.980 0.988 rg 301.14 602.13 117.57 52.00 re f Q
-q 0.145 0.388 0.922 rg 301.14 602.13 2.40 52.00 re f Q
-BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 310.14 642.13 Tm (OPEN WORK) Tj ET
-BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 310.14 626.13 Tm (8.5 h) Tj ET
-BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 310.14 614.13 Tm (7 items) Tj ET
-q 0.973 0.980 0.988 rg 425.71 602.13 117.57 52.00 re f Q
-q 0.082 0.502 0.239 rg 425.71 602.13 2.40 52.00 re f Q
-BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 434.71 642.13 Tm (GATE) Tj ET
-BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 434.71 626.13 Tm (14 of 14) Tj ET
-BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 434.71 614.13 Tm (release checks) Tj ET
-BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 561.13 Tm (2. Needs you) Tj ET
-q 0.886 0.910 0.941 RG 0.7 w 52.00 552.13 m 543.28 552.13 l S Q
-q 0.145 0.388 0.922 RG 2 w 52.00 552.13 m 94.00 552.13 l S Q
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 532.53 Tm (These cannot be done by the engine: each one spends money, touches a credential, or writes to your project.) Tj ET
-BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 512.69 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 512.69 Tm (the executor that signs is on this device: chronos executor import) Tj ET
-BT /F1 7.8 Tf 0.278 0.333 0.412 rg 1 0 0 1 52.00 495.89 Tm (Run ) Tj ET
-BT /F3 6.8999999999999995 Tf 0.278 0.333 0.412 rg 1 0 0 1 68.47 495.89 Tm (chronos guide) Tj ET
-BT /F1 7.8 Tf 0.278 0.333 0.412 rg 1 0 0 1 122.29 495.89 Tm ( for the same steps with the link to the page each one happens on, and a drafted answer.) Tj ET
-BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 461.77 Tm (3. The one move) Tj ET
-q 0.886 0.910 0.941 RG 0.7 w 52.00 452.77 m 543.28 452.77 l S Q
-q 0.145 0.388 0.922 RG 2 w 52.00 452.77 m 94.00 452.77 l S Q
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 433.17 Tm (The plan puts ) Tj ET
-BT /F2 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 112.84 433.17 Tm (deploy-and-wire-base-and-op-mainnet-for-trading) Tj ET
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 338.44 433.17 Tm ( first \(4h\). Run ) Tj ET
-BT /F3 8.7 Tf 0.059 0.090 0.165 rg 1 0 0 1 401.93 433.17 Tm (chronos plan) Tj ET
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 464.57 433.17 Tm ( for the full ) Tj ET
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 419.73 Tm (order; it is dependency-first, then longest first, so this is the task that unblocks the most.) Tj ET
-q 0.933 0.949 1.000 rg 52.00 371.87 491.28 39.52 re f Q
-q 0.145 0.388 0.922 rg 52.00 371.87 2.60 39.52 re f Q
-BT /F1 8.8 Tf 0.059 0.090 0.165 rg 1 0 0 1 63.00 389.59 Tm (If you run one command today) Tj ET
-BT /F3 7.9 Tf 0.059 0.090 0.165 rg 1 0 0 1 63.00 376.83 Tm (chronos plan) Tj ET
-BT /F1 8.8 Tf 0.059 0.090 0.165 rg 1 0 0 1 119.88 376.83 Tm ( then start deploy-and-wire-base-and-op-mainnet-for-trading. Everything else on the list waits behind it.) Tj ET
-BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 334.87 Tm (4. Watch list) Tj ET
-q 0.886 0.910 0.941 RG 0.7 w 52.00 325.87 m 543.28 325.87 l S Q
-q 0.145 0.388 0.922 RG 2 w 52.00 325.87 m 94.00 325.87 l S Q
-BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 306.37 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 306.37 Tm (Contract: no address is set, so nothing can be sent.) Tj ET
-BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 290.87 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 290.87 Tm (20 failure signatures are on file; the ramp consults them before it declares anything on.) Tj ET
-BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 275.37 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 275.37 Tm (21 of 28 live checks have run in this environment; the other 7 need the phone.) Tj ET
-BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 259.87 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 259.87 Tm (This brief is generated, not written: ) Tj ET
-BT /F3 8.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 216.37 259.87 Tm (chronos report brief) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 319.57 259.87 Tm ( rebuilds it from the code.) Tj ET
+BT /F2 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 110.68 707.29 Tm (recovered) Tj ET
+BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 156.57 707.29 Tm (: a failure was followed by a success. 2 call\(s\) in the last 24 h, 1 failed.) Tj ET
+BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 687.35 Tm (The activation ramp stands at 73% \(8 of 11 dominoes\). Next: the executor that signs is on this device \(chronos ) Tj ET
+BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 673.91 Tm (executor import\).) Tj ET
+q 0.973 0.980 0.988 rg 52.00 615.57 117.57 52.00 re f Q
+q 0.082 0.502 0.239 rg 52.00 615.57 2.40 52.00 re f Q
+BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 61.00 655.57 Tm (RECORD) Tj ET
+BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 61.00 639.57 Tm (recovered) Tj ET
+BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 61.00 627.57 Tm (from data/telemetry.jsonl) Tj ET
+q 0.973 0.980 0.988 rg 176.57 615.57 117.57 52.00 re f Q
+q 0.145 0.388 0.922 rg 176.57 615.57 2.40 52.00 re f Q
+BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 185.57 655.57 Tm (RAMP) Tj ET
+BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 185.57 639.57 Tm (73%) Tj ET
+BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 185.57 627.57 Tm (8 of 11) Tj ET
+q 0.973 0.980 0.988 rg 301.14 615.57 117.57 52.00 re f Q
+q 0.145 0.388 0.922 rg 301.14 615.57 2.40 52.00 re f Q
+BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 310.14 655.57 Tm (OPEN WORK) Tj ET
+BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 310.14 639.57 Tm (8.5 h) Tj ET
+BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 310.14 627.57 Tm (7 items) Tj ET
+q 0.973 0.980 0.988 rg 425.71 615.57 117.57 52.00 re f Q
+q 0.082 0.502 0.239 rg 425.71 615.57 2.40 52.00 re f Q
+BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 434.71 655.57 Tm (GATE) Tj ET
+BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 434.71 639.57 Tm (14 of 14) Tj ET
+BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 434.71 627.57 Tm (release checks) Tj ET
+BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 574.57 Tm (2. Needs you) Tj ET
+q 0.886 0.910 0.941 RG 0.7 w 52.00 565.57 m 543.28 565.57 l S Q
+q 0.145 0.388 0.922 RG 2 w 52.00 565.57 m 94.00 565.57 l S Q
+BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 545.97 Tm (These cannot be done by the engine: each one spends money, touches a credential, or writes to your project.) Tj ET
+BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 526.13 Tm (•) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 526.13 Tm (the executor that signs is on this device: chronos executor import) Tj ET
+BT /F1 7.8 Tf 0.278 0.333 0.412 rg 1 0 0 1 52.00 509.33 Tm (Run ) Tj ET
+BT /F3 6.8999999999999995 Tf 0.278 0.333 0.412 rg 1 0 0 1 68.47 509.33 Tm (chronos guide) Tj ET
+BT /F1 7.8 Tf 0.278 0.333 0.412 rg 1 0 0 1 122.29 509.33 Tm ( for the same steps with the link to the page each one happens on, and a drafted answer.) Tj ET
+BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 475.21 Tm (3. The one move) Tj ET
+q 0.886 0.910 0.941 RG 0.7 w 52.00 466.21 m 543.28 466.21 l S Q
+q 0.145 0.388 0.922 RG 2 w 52.00 466.21 m 94.00 466.21 l S Q
+BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 446.61 Tm (The plan puts ) Tj ET
+BT /F2 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 112.84 446.61 Tm (deploy-and-wire-base-and-op-mainnet-for-trading) Tj ET
+BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 338.44 446.61 Tm ( first \(4h\). Run ) Tj ET
+BT /F3 8.7 Tf 0.059 0.090 0.165 rg 1 0 0 1 401.93 446.61 Tm (chronos plan) Tj ET
+BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 464.57 446.61 Tm ( for the full ) Tj ET
+BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 433.17 Tm (order; it is dependency-first, then longest first, so this is the task that unblocks the most.) Tj ET
+q 0.933 0.949 1.000 rg 52.00 385.31 491.28 39.52 re f Q
+q 0.145 0.388 0.922 rg 52.00 385.31 2.60 39.52 re f Q
+BT /F1 8.8 Tf 0.059 0.090 0.165 rg 1 0 0 1 63.00 403.03 Tm (If you run one command today) Tj ET
+BT /F3 7.9 Tf 0.059 0.090 0.165 rg 1 0 0 1 63.00 390.27 Tm (chronos plan) Tj ET
+BT /F1 8.8 Tf 0.059 0.090 0.165 rg 1 0 0 1 119.88 390.27 Tm ( then start deploy-and-wire-base-and-op-mainnet-for-trading. Everything else on the list waits behind it.) Tj ET
+BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 348.31 Tm (4. Watch list) Tj ET
+q 0.886 0.910 0.941 RG 0.7 w 52.00 339.31 m 543.28 339.31 l S Q
+q 0.145 0.388 0.922 RG 2 w 52.00 339.31 m 94.00 339.31 l S Q
+BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 319.81 Tm (•) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 319.81 Tm (Contract: no address is set, so nothing can be sent.) Tj ET
+BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 304.31 Tm (•) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 304.31 Tm (20 failure signatures are on file; the ramp consults them before it declares anything on.) Tj ET
+BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 288.81 Tm (•) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 288.81 Tm (21 of 28 live checks have run in this environment; the other 7 need the phone.) Tj ET
+BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 273.31 Tm (•) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 273.31 Tm (This brief is generated, not written: ) Tj ET
+BT /F3 8.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 216.37 273.31 Tm (chronos report brief) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 319.57 273.31 Tm ( rebuilds it from the code.) Tj ET
 BT /F2 7.2 Tf 0.580 0.639 0.722 rg 1 0 0 1 52.00 797.89 Tm (CHRONOS) Tj ET
 BT /F1 7.2 Tf 0.580 0.639 0.722 rg 1 0 0 1 439.64 797.89 Tm (Daily operator brief · 2026-12-05) Tj ET
 q 0.886 0.910 0.941 RG 0.6 w 52 787.89 m 543.28 787.89 l S Q
@@ -140,7 +139,7 @@ endobj
 << /Type /Catalog /Pages 8 0 R >>
 endobj
 10 0 obj
-<< /Title (Daily operator brief) /Author (CHRONOS) /Subject (Daily operator brief) /Creator (chronos report) /Producer (lib/pdfdoc.cjs) /CreationDate (D:20261205202235Z) >>
+<< /Title (Daily operator brief) /Author (CHRONOS) /Subject (Daily operator brief) /Creator (chronos report) /Producer (lib/pdfdoc.cjs) /CreationDate (D:20261205202935Z) >>
 endobj
 xref
 0 11
@@ -149,14 +148,14 @@ xref
 0000000112 00000 n 
 0000000214 00000 n 
 0000000309 00000 n 
-0000003315 00000 n 
-0000003467 00000 n 
-0000009728 00000 n 
-0000009880 00000 n 
-0000009943 00000 n 
-0000009992 00000 n 
+0000003325 00000 n 
+0000003477 00000 n 
+0000009626 00000 n 
+0000009778 00000 n 
+0000009841 00000 n 
+0000009890 00000 n 
 trailer
 << /Size 11 /Root 9 0 R /Info 10 0 R >>
 startxref
-10181
+10079
 %%EOF

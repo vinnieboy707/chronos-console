@@ -20,6 +20,20 @@ const SECRET_SHAPE = /(?:0x[0-9a-f]{64}|\bsk-[A-Za-z0-9_-]{12,}|eyJ[A-Za-z0-9_-]
 
 const file = (dataDir = DATA) => path.join(dataDir, 'telemetry.jsonl');
 
+// Which credential a host can only be using: a rule, not a guess, and only for hosts whose API takes exactly one key.
+// A host that is not listed records no key, so the table never attributes a call to a credential it cannot know.
+const KEY_HOSTS = [
+  ['etherscan.io', 'ETHERSCAN_API_KEY'], ['blockscout.com', 'ETHERSCAN_API_KEY'], ['openrouter.ai', 'OPENROUTER_API_KEY'],
+  ['alchemy.com', 'ALCHEMY_API_KEY'], ['supabase.co', 'SUPABASE_SERVICE_KEY'], ['resend.com', 'RESEND_API_KEY'],
+  ['dune.com', 'DUNE_API_KEY'], ['anthropic.com', 'ANTHROPIC_API_KEY'], ['openai.com', 'OPENAI_API_KEY'],
+  ['googleapis.com', 'GOOGLE_API_KEY'], ['firecrawl.dev', 'FIRECRAWL_API_KEY'], ['wallet.coinbase.com', 'COINBASE_CDP_KEY'],
+];
+const keyForHost = (host) => {
+  const h = String(host || '').toLowerCase();
+  const hit = KEY_HOSTS.find(([suffix]) => h === suffix || h.endsWith('.' + suffix));
+  return hit ? hit[1] : null;
+};
+
 /** keep only the allowlisted fields, with every string either short or replaced */
 function scrub(ev) {
   const out = {};
@@ -43,7 +57,9 @@ function scrub(ev) {
 /** one event. Returns the record it wrote, so a caller can print exactly what was stored. */
 function note(ev = {}, opts = {}) {
   if (!KINDS.includes(ev.kind)) throw new Error(`telemetry: kind must be one of ${KINDS.join(', ')}; got ${String(ev.kind)}`);
-  const rec = scrub({ ...ev, at: ev.at || new Date().toISOString() });
+  // an api event names the credential when the caller did not, but only where the host can use just one
+  const key = ev.key || (ev.kind === 'api' && ev.host ? keyForHost(ev.host) : undefined);
+  const rec = scrub({ ...ev, key, at: ev.at || new Date().toISOString() });
   const f = opts.file || file(opts.dataDir);
   try {
     fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -205,4 +221,4 @@ function reset(opts = {}) {
   return events.length;
 }
 
-module.exports = { note, read, summary, gauge, meter, wrap, reset, file, scrub, KINDS, FIELDS, REDACTED, DATA };
+module.exports = { note, read, summary, gauge, meter, wrap, reset, file, scrub, keyForHost, KINDS, FIELDS, REDACTED, DATA };

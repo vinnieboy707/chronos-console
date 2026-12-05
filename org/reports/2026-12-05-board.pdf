@@ -10,7 +10,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
-<< /Length 2973 >>
+<< /Length 2978 >>
 stream
 q 0.043 0.122 0.227 rg 0.00 519.89 595.28 322.00 re f Q
 q 0.145 0.388 0.922 rg 0.00 519.89 595.28 4.00 re f Q
@@ -18,9 +18,9 @@ BT /F2 9 Tf 0.576 0.773 0.992 rg 1 0 0 1 52.00 779.89 Tm (CHRONOS) Tj ET
 BT /F2 7.4 Tf 0.576 0.773 0.992 rg 1 0 0 1 437.22 779.89 Tm (BOARD REPORT \(CEO PACK\)) Tj ET
 BT /F1 25 Tf 1.000 1.000 1.000 rg 1 0 0 1 52.00 723.89 Tm (Board report) Tj ET
 BT /F1 11 Tf 0.780 0.824 0.996 rg 1 0 0 1 52.00 688.89 Tm (Goals, numbers, problems, decisions and the road to the first trade) Tj ET
-BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 661.89 Tm (Commit 2f679ae3 · branch freebuff/eecd6abad102a9b3bac8e85d · 2026-12-05) Tj ET
-BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 649.89 Tm (752 tests · 316 planted bugs · release gate 14 of 14 · ramp 73%) Tj ET
-BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 637.89 Tm (7 open items \(8.5 h\) · record idle · written for the owner as a director) Tj ET
+BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 661.89 Tm (Commit cf729664 · branch freebuff/eecd6abad102a9b3bac8e85d · 2026-12-05) Tj ET
+BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 649.89 Tm (762 tests · 316 planted bugs · release gate 14 of 14 · ramp 73%) Tj ET
+BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 637.89 Tm (7 open items \(8.5 h\) · record recovered · written for the owner as a director) Tj ET
 BT /F1 8.2 Tf 0.576 0.773 0.992 rg 1 0 0 1 52.00 553.89 Tm (Prepared for the owner as a director.) Tj ET
 q 0.973 0.980 0.988 rg 52.00 435.89 117.57 58.00 re f Q
 q 0.706 0.325 0.035 rg 52.00 435.89 2.40 58.00 re f Q
@@ -103,7 +103,7 @@ q 0.145 0.388 0.922 RG 2 w 52.00 726.89 m 94.00 726.89 l S Q
 BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 707.29 Tm (This is a single-owner trading engine, not a company with customers: the business is one operator, one contract ) Tj ET
 BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 693.85 Tm (and one chain, and the assets at risk are the owner's gas and the contract's balance. Read every number below as ) Tj ET
 BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 680.41 Tm (an operational fact, not a projection.) Tj ET
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 660.47 Tm (The engine is built and guarded: 752 tests, 316 planted bugs, a 14-step release gate, a sealed tree, and 20 named ) Tj ET
+BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 660.47 Tm (The engine is built and guarded: 762 tests, 316 planted bugs, a 14-step release gate, a sealed tree, and 20 named ) Tj ET
 BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 647.03 Tm (failure paths with remedies. What has not happened is the part that produces revenue: no trade has been sent, ) Tj ET
 BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 633.59 Tm (because the deployment and the owner credentials that a send needs are steps only the owner can take.) Tj ET
 q 0.973 0.980 0.988 rg 52.00 575.25 117.57 52.00 re f Q
@@ -115,7 +115,7 @@ q 0.973 0.980 0.988 rg 176.57 575.25 117.57 52.00 re f Q
 q 0.082 0.502 0.239 rg 176.57 575.25 2.40 52.00 re f Q
 BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 185.57 615.25 Tm (ENGINE ASSURANCE) Tj ET
 BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 185.57 599.25 Tm (High) Tj ET
-BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 185.57 587.25 Tm (752 tests, gate 14 of 14) Tj ET
+BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 185.57 587.25 Tm (762 tests, gate 14 of 14) Tj ET
 q 0.973 0.980 0.988 rg 301.14 575.25 117.57 52.00 re f Q
 q 0.145 0.388 0.922 rg 301.14 575.25 2.40 52.00 re f Q
 BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 310.14 615.25 Tm (OWNER ACTIONS OPEN) Tj ET
@@ -148,7 +148,7 @@ q 0.886 0.910 0.941 RG 0.5 w 52.00 420.03 m 543.28 420.03 l S Q
 q 0.973 0.980 0.988 rg 52.00 401.03 491.28 19.00 re f Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 402.03 Tm (An engine that can be trusted with money) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 240.95 401.03 m 240.95 420.03 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 245.95 402.03 Tm (752 tests, 316 planted bugs, gate 14 of 14) Tj ET
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 245.95 402.03 Tm (762 tests, 316 planted bugs, gate 14 of 14) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 429.91 401.03 m 429.91 420.03 l S Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 434.91 402.03 Tm (met) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 505.49 401.03 m 505.49 420.03 l S Q
@@ -221,7 +221,7 @@ endobj
 << /Type /Page /Parent 16 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 8 0 R >>
 endobj
 10 0 obj
-<< /Length 14708 >>
+<< /Length 14713 >>
 stream
 q 0.043 0.122 0.227 rg 52.00 750.89 491.28 19.00 re f Q
 q 0.886 0.910 0.941 RG 0.4 w 52.00 750.89 m 52.00 769.89 l S Q
@@ -234,21 +234,21 @@ q 0.886 0.910 0.941 RG 0.5 w 52.00 750.89 m 543.28 750.89 l S Q
 q 0.973 0.980 0.988 rg 52.00 731.89 491.28 19.00 re f Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 732.89 Tm (Commits) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 224.38 731.89 m 224.38 750.89 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 308.96 732.89 Tm (382) Tj ET
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 308.96 732.89 Tm (383) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 327.81 731.89 m 327.81 750.89 l S Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 332.81 732.89 Tm (git) Tj ET
 q 0.886 0.910 0.941 RG 0.5 w 52.00 731.89 m 543.28 731.89 l S Q
 q 0.973 0.980 0.988 rg 52.00 712.89 491.28 19.00 re f Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 713.89 Tm (Tracked files) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 224.38 712.89 m 224.38 731.89 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 308.96 713.89 Tm (592) Tj ET
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 308.96 713.89 Tm (606) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 327.81 712.89 m 327.81 731.89 l S Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 332.81 713.89 Tm (git) Tj ET
 q 0.886 0.910 0.941 RG 0.5 w 52.00 712.89 m 543.28 712.89 l S Q
 q 0.973 0.980 0.988 rg 52.00 693.89 491.28 19.00 re f Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 694.89 Tm (Tests) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 224.38 693.89 m 224.38 712.89 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 266.98 694.89 Tm (752 in 126 files) Tj ET
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 266.98 694.89 Tm (762 in 127 files) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 327.81 693.89 m 327.81 712.89 l S Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 332.81 694.89 Tm (test/manifest.cjs) Tj ET
 q 0.886 0.910 0.941 RG 0.5 w 52.00 693.89 m 543.28 693.89 l S Q
@@ -276,7 +276,7 @@ q 0.886 0.910 0.941 RG 0.5 w 52.00 636.89 m 543.28 636.89 l S Q
 q 0.973 0.980 0.988 rg 52.00 617.89 491.28 19.00 re f Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 618.89 Tm (Sealed files) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 224.38 617.89 m 224.38 636.89 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 308.96 618.89 Tm (394) Tj ET
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 308.96 618.89 Tm (403) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 327.81 617.89 m 327.81 636.89 l S Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 332.81 618.89 Tm (SEAL.json) Tj ET
 q 0.886 0.910 0.941 RG 0.5 w 52.00 617.89 m 543.28 617.89 l S Q
@@ -297,7 +297,7 @@ q 0.886 0.910 0.941 RG 0.5 w 52.00 579.89 m 543.28 579.89 l S Q
 q 0.973 0.980 0.988 rg 52.00 560.89 491.28 19.00 re f Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 561.89 Tm (Record) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 224.38 560.89 m 224.38 579.89 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 309.89 561.89 Tm (idle) Tj ET
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 285.90 561.89 Tm (recovered) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 327.81 560.89 m 327.81 579.89 l S Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 332.81 561.89 Tm (data/telemetry.jsonl) Tj ET
 q 0.886 0.910 0.941 RG 0.5 w 52.00 560.89 m 543.28 560.89 l S Q
@@ -725,7 +725,7 @@ endobj
 << /Type /Catalog /Pages 16 0 R >>
 endobj
 18 0 obj
-<< /Title (Board report) /Author (CHRONOS) /Subject (Board report \(CEO pack\)) /Creator (chronos report) /Producer (lib/pdfdoc.cjs) /CreationDate (D:20261205202236Z) >>
+<< /Title (Board report) /Author (CHRONOS) /Subject (Board report \(CEO pack\)) /Creator (chronos report) /Producer (lib/pdfdoc.cjs) /CreationDate (D:20261205202935Z) >>
 endobj
 xref
 0 19
@@ -734,22 +734,22 @@ xref
 0000000112 00000 n 
 0000000214 00000 n 
 0000000309 00000 n 
-0000003334 00000 n 
-0000003487 00000 n 
-0000006056 00000 n 
-0000006209 00000 n 
-0000015976 00000 n 
-0000016129 00000 n 
-0000030891 00000 n 
-0000031046 00000 n 
-0000046825 00000 n 
-0000046980 00000 n 
-0000052787 00000 n 
-0000052942 00000 n 
-0000053033 00000 n 
-0000053084 00000 n 
+0000003339 00000 n 
+0000003492 00000 n 
+0000006061 00000 n 
+0000006214 00000 n 
+0000015981 00000 n 
+0000016134 00000 n 
+0000030901 00000 n 
+0000031056 00000 n 
+0000046835 00000 n 
+0000046990 00000 n 
+0000052797 00000 n 
+0000052952 00000 n 
+0000053043 00000 n 
+0000053094 00000 n 
 trailer
 << /Size 19 /Root 17 0 R /Info 18 0 R >>
 startxref
-53270
+53280
 %%EOF

@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-05T20:25:10.413Z",
+  "sealedAt": "2026-12-05T20:31:39.383Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "b007875009aa7d241cec73a5f6fb59db6ca516df743edef8a127a5ba6ef11c41",
@@ -26,7 +26,7 @@
     "lib/agentmodel.cjs": "150356e8cdf4f2e39c3eec071a6feb2cb8d139136083e663c673e7301d9f288b",
     "lib/agents.cjs": "87a1fe8299fe66f2f3a251538b5aa69e3a5de6281b3f8bdda8c453a1a2109edf",
     "lib/allowwatch.cjs": "497c250e5b7084bd1fad72aa3a65eefc2ebc3ccf4c19f7eb2a09e3f873e1c503",
-    "lib/apipace.cjs": "cff32b6812add00f896ba73892b29848d71664d3fb1361c4404a78c78583ef0a",
+    "lib/apipace.cjs": "ce64ee90f3ee447cbc8ee5fcd264b6a34268a736ccb2dcd18102fd3b406c22c7",
     "lib/assist.cjs": "7e01e4b1e302154d94105bef695e18889598cc21309fe775877d504c363a3f1c",
     "lib/audit.cjs": "b41af2f394634dcac6f682df3dacba955bc3e56ad5ff483054437ba8e63bd2a8",
     "lib/autopilot.cjs": "751592321bd22661ddd29fb935e64e57465c067bb215d0e94a5e6920d8b8d039",
@@ -160,7 +160,7 @@
     "lib/syntax.cjs": "d6c3bb9a91147d132a245d99696d44a2a828abd447b0cec7ab10b3ac0bd446ac",
     "lib/system.cjs": "e1dd9b53cefdc82250e1cc753bb6096805d13b7d4bab7d20f7e97d0f514fe595",
     "lib/team.cjs": "73694676e620d68a98c040852fdf7e4f969a376698911711dee691490e8c3f4d",
-    "lib/telemetry.cjs": "db4880be1315002468b9b119d9480457bfd5543875cf0ca442a5d36d7b599fd5",
+    "lib/telemetry.cjs": "cc49a1cf9da14b3024b519863328feb6504db2be7f3ec80e48e05ade597b3666",
     "lib/tempo.cjs": "bcbd9a9b7fff39c568920456eeb4ebb93e4eb6ec933334e7839687e229103798",
     "lib/thresholds.cjs": "6bb8e7b12e87133f646b23f2530a9c7c0001a2336cfc37abb175ed68542b9a28",
     "lib/tokens.cjs": "24f534e2f5bc2a017914daddae51eb6d7dcbdc180997568a2587ac5f424d8107",
@@ -594,6 +594,7 @@
     "test/success.test.cjs",
     "test/sync.test.cjs",
     "test/team.test.cjs",
+    "test/telemetry.test.cjs",
     "test/tempo.test.cjs",
     "test/triggers.test.cjs",
     "test/tune.test.cjs",
