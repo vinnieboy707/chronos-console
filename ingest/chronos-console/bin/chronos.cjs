@@ -13,6 +13,12 @@ const HELP = `
   chronos               open the live dashboard
   chronos autopilot     do everything that does not need you, then list what does
   chronos setup         import keys from this phone, paste missing ones, settings, action checklist
+  chronos env           every variable grouped by what it buys, what is missing, and the order to set it
+                        (add --mainnet and it refuses to continue while a required name is unresolved)
+  chronos guide         the walkthrough: clickable links, one drafted answer per step, nothing sent for you
+  chronos migrate       apply the tracked AI-monitor migration, or print it when no access token is set
+  chronos status        write the status report PDF (commit, tests, percentages, remaining work, disclosure)
+  chronos monitor       read the engine's rows into findings; --apply runs only the rows you approved
   chronos set KEY       change one setting or key (checked; secrets are typed hidden)
   chronos release-check  run the release gate (default branch, docs, syntax, settings, contract, server deployed, counterparts, planted bugs, the archive installs, tests)
   chronos role R        this device's role: primary (your laptop: does the heavy work, the only sender) or standby
@@ -964,6 +970,96 @@ try {
       // exit 2 whenever any read was unreadable: a partial read must never be reported as a settled "missing"
       if (!loop) { const r = await once(); process.exit(r.ok ? 0 : r.unreadable.length ? 2 : 1); }
       for (;;) { const r = await once(); if (r.ok) process.exit(0); await new Promise((res) => setTimeout(res, Math.max(30, loop) * 1000)); }
+    }
+    case 'env': {
+      const EP = require('../lib/envprofile.cjs'); const LIVE = require('../lib/live.cjs');
+      const EF = require('../lib/envfile.cjs'); const FS = require('fs');
+      const f = LIVE.findEnvFile();
+      if (!f) { console.log('  ✗ no .env found, so there is nothing to profile yet. Run: chronos setup\n    Then: chronos env'); process.exit(2); }
+      const doc = EF.load(FS.readFileSync(f, 'utf8'));
+      const read = (k) => EF.get(doc, k);
+      const r = EP.check(read);
+      for (const g of EP.score(read)) console.log(`  ${String(g.pct).padStart(3)}%  ${g.title}  (${g.set}/${g.total})`);
+      console.log(`\n  set ${r.set} of ${r.total}. Missing at a level that matters:`);
+      if (!r.missing.length) console.log('    nothing: every required and reliability name is set');
+      for (const m of r.missing) console.log(`    ${m.level.padEnd(11)} ${m.key.padEnd(28)} ${m.what}`);
+      if (r.malformed.length) { console.log('  a value the writer would refuse:'); for (const m of r.malformed) console.log(`    ${m.key}: ${m.why}`); }
+      if (rest.includes('--mainnet')) { try { EP.assertMainnet(read); console.log('\n  ✓ mainnet profile complete: every required name is set and well-formed'); } catch (e) { console.log(`\n  ✗ ${e.message}`); process.exit(2); } }
+      else console.log('\n  the order to set them in: ' + EP.order().filter((e) => e.level !== 'edge').map((e) => e.key).join(' → '));
+      return;
+    }
+    case 'guide': {
+      const G = require('../lib/guide.cjs'); const LIVE = require('../lib/live.cjs');
+      const EF = require('../lib/envfile.cjs'); const FS = require('fs'); const RL = require('readline');
+      const f = LIVE.findEnvFile(); const doc = f ? EF.load(FS.readFileSync(f, 'utf8')) : null;
+      const read = (k) => (doc ? EF.get(doc, k) : '');
+      let LLM = null; try { LLM = require('../lib/agentllm.cjs').createDiagnoser({}); } catch (_) { LLM = null; }
+      const rl = RL.createInterface({ input: process.stdin, output: process.stdout });
+      const draft = async (s) => {
+        if (!LLM) return null;
+        try {
+          const t = await LLM(`${s.title}. ${s.why}. ${s.question || s.command || ''} Answer in one or two sentences with the exact value to use.`);
+          return t ? String(t).trim().slice(0, 500) : null;
+        } catch (e) { console.log(`  ! the model call failed, so this step has no draft: ${require('../lib/safety.cjs').redact(String(e.message || e)).slice(0, 120)}`); return null; }
+      };
+      try {
+        const r = await G.run({ tty: process.stdin.isTTY, links: process.stdout.isTTY, state: { value: read }, draft,
+          ask: (q) => new Promise((res) => rl.question(q, res)), out: (l) => console.log(l) });
+        rl.close();
+        console.log(`\n  ${r.remaining} step(s) still open. Every step is also a line in OPEN-WORK.json with its own route.`);
+        return;
+      } catch (e) { rl.close(); console.log(`  ✗ ${e.message}`); process.exit(2); }
+    }
+    case 'migrate': {
+      const FS = require('fs'); const P = require('path');
+      const file = P.join(__dirname, '..', 'server', 'migrations', '2026-12-05-ai-monitor.sql');
+      const sql = FS.readFileSync(file, 'utf8');
+      console.log(`  migration: ${P.relative(P.join(__dirname, '..'), file)} (${sql.split('\n').length} lines, idempotent)`);
+      if (rest.includes('--print')) { console.log(sql); return; }
+      console.log('  ✗ no database access token is set on this device, so this command will not pretend to apply it.');
+      console.log('    Do one of these, then run `chronos monitor`:');
+      console.log('      1. Supabase → SQL Editor → paste the file printed by `chronos migrate --print` → Run');
+      console.log('      2. set SUPABASE_ACCESS_TOKEN and re-run this command');
+      process.exit(2);
+    }
+    case 'status': {
+      const SR = require('../lib/statusreport.cjs'); const FS = require('fs'); const P = require('path');
+      const r = SR.build();
+      const repo = P.join(__dirname, '..', '..', '..');
+      const dir = P.join(repo, 'org', 'reports');
+      FS.mkdirSync(dir, { recursive: true });
+      const file = P.join(dir, `${r.stamp}-status.pdf`);
+      FS.writeFileSync(file, r.buffer);
+      console.log(`  ✓ ${P.relative(repo, file)} · ${(r.buffer.length / 1024).toFixed(1)} KB · ${r.facts.tests.count} tests · ${r.facts.ledger.open} open items`);
+      return;
+    }
+    case 'monitor': {
+      const M = require('../lib/monitor.cjs'); const FS = require('fs');
+      const arg = (flag) => { const i = rest.indexOf(flag); return i > -1 ? rest[i + 1] : null; };
+      const src = arg('--from') || arg('--apply');
+      if (!src) {
+        console.log('  usage: chronos monitor --from rows.json       findings from the rows the engine wrote');
+        console.log('         chronos monitor --apply findings.json  apply the rows you approved, inside their bounds');
+        console.log('  rows.json: {"trades":[],"routes":[],"reports":[],"moves":[],"existing":[]}');
+        console.log('  ✗ nothing to read: pass --from or --apply');
+        process.exit(2);
+      }
+      const rows = JSON.parse(FS.readFileSync(src, 'utf8'));
+      if (rest.includes('--apply')) {
+        const r = M.applyApproved(rows, { set: () => {} });
+        for (const a of r.applied) await setCmd(a.key, a.value);
+        for (const a of r.applied) console.log(`  ✓ applied ${a.key}=${a.value} for finding ${a.id}`);
+        for (const x of r.rejected) console.log(`  ✗ rejected ${x.id}: ${x.why}`);
+        if (!r.applied.length && !r.rejected.length) console.log('  no approved row in that file: nothing was written');
+        return;
+      }
+      const f = M.findings(rows);
+      for (const x of f) console.log(`  ${x.severity.padEnd(6)} ${x.table_name || x.table}  ${x.message}${x.proposal ? `  -> propose ${x.proposal.key}=${x.proposal.value}` : ''}`);
+      if (!f.length) console.log('  no finding: every rule is silent on these rows');
+      const out = src.replace(/\.json$/, '') + '.findings.json';
+      FS.writeFileSync(out, JSON.stringify(M.rows(f), null, 2) + '\n');
+      console.log(`  wrote ${out} (nothing was changed)`);
+      return;
     }
     case 'doctor': return doctor();
     case 'daemon': {

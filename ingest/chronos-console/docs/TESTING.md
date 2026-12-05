@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**681 tests in 118 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**698 tests in 121 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -184,6 +184,9 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/v3call.test.cjs` | 4 | The V3 leg encoder, proved against the shipped artifact — and one simulated call end to end. |
 | `test/basis.test.cjs` | 7 | The cross-system basis: dYdX v4 funding and open interest against Arbitrum spot. Everything here is measured or |
 | `test/components.test.cjs` | 6 | COMPONENTS (lib/components.cjs): one alphabetical index of everything the console talks to outside itself, and the |
+| `test/envprofile.test.cjs` | 5 |  |
+| `test/guide.test.cjs` | 6 |  |
+| `test/monitor.test.cjs` | 6 |  |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

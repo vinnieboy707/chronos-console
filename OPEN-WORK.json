@@ -358,6 +358,17 @@
       "proof": "chronos verify-real: 21 pass · 0 fail · 7 not run — public-fallbacks: 'dRPC Arbitrum One block 530524567 · logs ≤ 100 · Base (base.org) Base block 66518039 · head and eth_call only (logs refused) · PublicNode Base block 66518040 · logs ≤ 10000 · left out: LlamaRPC did not answer when measured; Ankr needs a key: ANKR_ARB_URL or ANKR_API_KEY'; blockscout-witness: 'Etherscan block 530524575 · Blockscout: Blockscout HTTP 403 (Cloudflare challenge)'. node --test networks/providers/liquidations/realcheck/witness: 48 pass, 0 fail. triggers run seal: test 109.8s passed; chronos seal --yes: sealed 207 files; triggers run commit: vocab/docs/openwork/audit/policy/tiers passed."
     },
     {
+      "id": "index-every-component-a-z-with-the-call-paramete",
+      "title": "Index every component A-Z with the call parameters the code runs, and prove the Supabase database and storage are complete",
+      "state": "done",
+      "opened": "2026-12-05T18:33:50.143Z",
+      "next": "read COMPONENTS.md before adding a service; run node --test test/components.test.cjs after any service, endpoint or credential change",
+      "route": "this chat (agent): closed with proof — tests, release gate and both branches pushed",
+      "progress": [],
+      "closed": "2026-12-05T18:33:55.254Z",
+      "proof": "COMPONENTS.md generated from lib/components.cjs and enforced by test/components.test.cjs (6 pass); full suite 678 passed in release-check; planted-bugs 316 with all anchors; release gate 14/14 green; commits 4c0454ca, 4242a806, 94b871a6 pushed to upstream main and freebuff/eecd6abad102a9b3bac8e85d; Supabase cgahfflzotplqsanetbb audited live (20 tables, 8 views, 10 functions, 28 policies, 3 cron jobs, bucket releases with 59 objects) and matches server/schema.sql"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

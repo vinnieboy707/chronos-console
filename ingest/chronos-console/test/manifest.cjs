@@ -121,4 +121,7 @@ module.exports = { files: [
   'test/v3call.test.cjs',
   'test/basis.test.cjs',
   'test/components.test.cjs',
+  'test/envprofile.test.cjs',
+  'test/guide.test.cjs',
+  'test/monitor.test.cjs',
 ] };

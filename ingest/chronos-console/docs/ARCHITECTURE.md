@@ -155,6 +155,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/engine.cjs` | Pure math + decision logic. No network, no clock, no randomness: everything here is unit-tested. |
 | `lib/envfile.cjs` | Safe .env editing. Keeps every line, comment and order you already have; changes only the keys you set. |
 | `lib/envkeys.cjs` | Every environment variable the code reads that is NOT one of your settings (those are in lib/catalog.cjs, the |
+| `lib/envprofile.cjs` | ENV PROFILE — every name `chronos set` accepts, sorted into what it buys for a mainnet run, in the order the money |
 | `lib/etherscan.cjs` | Etherscan API V2 on Arbitrum One (chainid 42161), with your ETHERSCAN_API_KEY: a second independent witness of the |
 | `lib/execpolicy.cjs` | Execution policy: every limit the live executor and the automatic shadow ↔ live switch obey. Values come from |
 | `lib/executor.cjs` | Live executor. Sends ChronosFlashArb.execute(...) only when, at that moment: |
@@ -171,6 +172,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/geniehistory.cjs` | Genie's memory: every exchange kept in a tamper-evident journal on this device (data/genie/memory.jsonl, one |
 | `lib/genievoice.cjs` | Genie's speaking voice: a sex and an accent you choose once, saved in your .env, applied to the speech engine that |
 | `lib/grants.cjs` | What server/schema.sql promises about privileges and what the deployed database actually does: every table and every |
+| `lib/guide.cjs` | GUIDE — the step-by-step walkthrough. Every step is derived from the same state the gates read (the env profile, the |
 | `lib/handoff.cjs` | The executor hand-off between your engines. The cloud engine holds the Cloud KMS HSM key; it derives its address |
 | `lib/handoffreport.cjs` | Files a handoff note in the Supabase reports table (kind 'handoff'). Read-only-safe: it reads one markdown file, |
 | `lib/health.cjs` | "Fail loudly until running smoothly": every problem the console can see, in one list. |
@@ -198,6 +200,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/mode.cjs` | Automatic shadow ↔ live switching. SHADOW simulates every approved opportunity with your contract's exact call. |
 | `lib/money.cjs` | The money view: are we making money, what is stopping it right now, how to fix that, and how long it should take. |
 | `lib/moneypolicy.cjs` | Real money, in writing: the handling rules this stack enforces, every way it can earn (with the maths and the |
+| `lib/monitor.cjs` | MONITOR — the AI watch over every table the engine writes. It reads rows, turns them into findings, and applies an |
 | `lib/narrate.cjs` | Live commentary (2.9.17): the engine explains what it is doing, in plain words, as it happens, and `chronos narrate` |
 | `lib/networks.cjs` | The chains this console knows, and what it can honestly say about each. |
 | `lib/nodepool.cjs` | Every Arbitrum node you set works, staggered. Each scan goes to the node with the most room that is free right now: |
@@ -205,6 +208,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/oldblocks.cjs` | What old blocks teach, stated as things that can be implemented and checked. |
 | `lib/oneinch.cjs` | 1inch as a slow-loop helper only: the routable-source diff against venues.json and the fee-on-transfer token list, |
 | `lib/payout.cjs` | chronos payout: moves the profit your contract holds to your wallets, Policy T1 applied. |
+| `lib/pdfdoc.cjs` | PDFDOC — a small, dependency-free PDF writer: A4 pages, two base-14 fonts, wrapped text, tables and page numbers. |
 | `lib/phone.cjs` | `chronos phone`: keeps the engine running on an Android phone, checked and fixed in one go. |
 | `lib/policies.cjs` | Your policy baseline (POLICIES_AND_PROCEDURES_FLASHLOAN_ARB.md, POLICY_P0.md) as live checks. |
 | `lib/profit.cjs` | "Running smoothly" means profiting. This is the path from where you are to verified on-chain profit. |
@@ -235,6 +239,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/shadow.cjs` | Shadow test: your contract's exact call against real chain state, with nothing sent. |
 | `lib/shipready.cjs` | SHIP READY — VOCABULARY.md §26. `ready` is a claim about a release, not a feeling about the tree: every shipped file |
 | `lib/spend.cjs` | The daily spending cap you approved: one ledger for every cost that a profit does not pay back, per UTC day. |
+| `lib/statusreport.cjs` | STATUS REPORT — the full-disclosure document: where the code is, what it achieved, how complete each part is, what it |
 | `lib/strict.cjs` | Strict-mode safety net: every silent failure class gets one fail-closed helper. |
 | `lib/success.cjs` | Building on success, with the same care as handling failure. Every cycle the VP spends one pass on problems |
 | `lib/sync.cjs` | Engine -> Supabase sync. One-way, signed, and never in the way of trading: a failure here is logged and |

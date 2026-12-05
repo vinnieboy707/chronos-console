@@ -45,6 +45,7 @@ const RULES = [
   ['T3', new RegExp(`^${C}docs/`), 'documentation'],
   ['T3', new RegExp(`^${C}(README|CHANGELOG)\\.md$`), 'documentation'],
   ['T3', /^tooling\/(org|chain-history|deadpool-backtest)\//, 'records, waves and research logs'],
+  ['T3', /^org\/reports\//, 'status reports'],
   ['T3', /\.md$/, 'documentation'],
   ['T3', /^HANDOFF-git\.txt$/, 'a handoff note'],
 ];

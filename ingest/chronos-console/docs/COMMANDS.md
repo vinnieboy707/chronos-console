@@ -18,6 +18,11 @@ first and wait for you to type YES.
 | `chronos` | open the live dashboard |
 | `chronos autopilot` | do everything that does not need you, then list what does |
 | `chronos setup` | import keys from this phone, paste missing ones, settings, action checklist |
+| `chronos env` | every variable grouped by what it buys, what is missing, and the order to set it |
+| `chronos guide` | the walkthrough: clickable links, one drafted answer per step, nothing sent for you |
+| `chronos migrate` | apply the tracked AI-monitor migration, or print it when no access token is set |
+| `chronos status` | write the status report PDF (commit, tests, percentages, remaining work, disclosure) |
+| `chronos monitor` | read the engine's rows into findings; --apply runs only the rows you approved |
 | `chronos set KEY` | change one setting or key (checked; secrets are typed hidden) |
 | `chronos release-check` | run the release gate (default branch, docs, syntax, settings, contract, server deployed, counterparts, planted bugs, the archive installs, tests) |
 | `chronos role R` | this device's role: primary (your laptop: does the heavy work, the only sender) or standby |
