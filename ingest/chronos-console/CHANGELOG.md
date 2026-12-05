@@ -44,6 +44,12 @@ with the reason the script runs in a sealed copy), each waiver is printed with t
 left to waive is itself a finding. Ten silent catches became counted ones, and the key agent now refuses to serve a
 socket it cannot narrow to 0600 rather than leaving a signer readable by another account.
 
+`VOCABULARY.md` §27 defines what the command measures. Strict mode is the standard a file, a module or the tree is
+scrutinised against and it is the strictest one this repository can state: no errors, no syntax errors, nothing
+unresolved, prepared to the most rigorous requirements it can name — the directive first, every file parses, every
+relative require an exact file inside the console, no failure swallowed. The audit now parses every file as CommonJS
+will before it claims anything about it, so a syntax error is the first finding rather than a crash discovered later.
+
 ## 2.9.79 — 2026-12-02T10:05Z
 The operations runbook's first-time setup table said step 7 was done when `chronos doctor` shows the executor. It never
 was: doctor prints the device, the seal, the policies, the parameters it knows (scan and measurement settings), the

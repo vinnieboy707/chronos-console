@@ -72,6 +72,25 @@ test('the six pinnacle money words are defined and the gate carries shipReady', 
   assert.ok(!/^\s*'?ship-ready'?:/m.test(gate), 'the ship-ready step must never be cached');
 });
 
+test('strict mode is a defined standard, and the audit at this commit is what decides it', (t) => {
+  const v = path.join(ROOT, '..', '..', 'VOCABULARY.md');
+  if (!fs.existsSync(v)) return t.skip('installed copy: VOCABULARY.md is not shipped');
+  const words = fs.readFileSync(v, 'utf8');
+  const at = words.indexOf('## 27. strict mode');
+  assert.ok(at > 0, '§27 defines strict mode (the strictest standard: no errors, no syntax errors)');
+  const end = words.indexOf('\n## ', at + 5);
+  const s = words.slice(at, end < 0 ? words.length : end);
+  for (const must of ['no errors', 'no syntax errors', 'most rigorous', '`chronos strict`', 'never waived']) {
+    assert.ok(s.includes(must), `§27 must state "${must}"`);
+  }
+  const S = require('../lib/strict.cjs');
+  assert.ok('syntax' in S.RULES, 'the audit parses every file: a syntax error is a finding');
+  const a = S.audit();
+  assert.strictEqual(a.ok, true, 'this tree is in strict mode: ' + a.findings.map((f) => `${f.file}:${f.line} ${f.rule}`).join(', '));
+  assert.ok(a.files >= 300, 'strict mode is measured over every file, not a sample');
+  assert.ok(S.lines(a).join('\n').includes('strict mode'), 'the report calls it by its defined name');
+});
+
 test('no shipped module publishes a bare ready field', () => {
   for (const f of ['lib/scan.cjs', 'lib/roster.cjs', 'lib/foresight.cjs', 'lib/policies.cjs']) {
     assert.ok(!/\bready:\s/.test(read(f)), `${f} publishes a bare ready field`);

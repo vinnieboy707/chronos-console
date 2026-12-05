@@ -47,6 +47,7 @@ Every entry below states its anchor. An entry whose anchor cannot be produced is
 | 24 | failLoud | per money path | `lib/config.cjs`, `bin/chronos.cjs:90` | refusal + exit code |
 | 25 | unresolved | per condition | `lib/resolver.cjs`, `OPEN-WORK.json` | none — a state |
 | 26 | shipReady | per release | `lib/shipready.cjs`, gate step `ship-ready` | four proofs, re-run |
+| 27 | strict mode | per file, per module, per tree, at one commit | `lib/strict.cjs`, `chronos strict` | the audit's own output at that commit |
 
 ---
 
@@ -520,6 +521,40 @@ the gate step `ship-ready` is what decides (`lib/shipready.cjs`).
 **Anchor.** The gate's own output at that commit.
 
 **Banned.** `ready to ship`, `ship-ready` and `good to go` as opinions; `ready` alone (§2).
+
+---
+
+## 27. strict mode
+
+**Definition.** **strict mode** is the standard a file, a module or the whole tree is scrutinised against, and it is the
+strictest standard this repository can state: no errors, no syntax errors, nothing unresolved, everything prepared to
+the most rigorous requirements it can name. A tree is in strict mode only when all four hold, each measured at the
+commit being judged:
+
+1. **the directive first** — every CommonJS file opens with `'use strict'` as its first statement, the directive the
+   language honours; a directive after code is a comment that does nothing.
+2. **no syntax errors** — every file parses, or it is not in strict mode; a file that cannot be loaded ships nothing.
+3. **exact resolution** — every relative require names exactly one existing file, with its extension, inside the
+   console: no probing, no guess, no path out of the tree.
+4. **no silent failure** — no empty catch, no empty `.catch`, no empty `'error'` listener, and no generated code
+   (`eval`, `new Function`) that no audit has read.
+
+`chronos strict` decides it (`lib/strict.cjs`): one finding per file and line, each printing how it is resolved, and a
+non-zero exit as soon as any finding exists. A stated reason (`catch (e) { /* gone */ }`), a counted failure
+(`noteSuppressed`) or a written waiver (`// strict-allow: <rule> — <why>`, printed with the report) is a decision; a
+blank comment is not, and a waiver whose rule no longer fires is itself a finding. A finding is **never waived** by
+silence and never downgraded to a warning. **Strict mode is a measurement, never a claim**: nobody declares it, the audit
+reports it, and `test/strict.test.cjs` proves the audit catches every rule it enforces. It is not §18's truth invariant
+(that is about anchored statements) and it is not the whole release gate — it is the gate's own first standard, and
+`shipReady` (§26) still requires the gate to run at that commit.
+
+**Scope.** Per file, per module, per tree, at one commit.
+
+**Anchor.** `lib/strict.cjs` (`audit`, `resolve`), `chronos strict`, the gate's `syntax` step, `test/strict.test.cjs`.
+
+**Banned.** `strict-ish`, `mostly strict`, `strict but`; `lint clean`, `no warnings` and `looks fine` as claims of
+strict mode; any unqualified `strict` as a status word (say **strict mode**, so it is never confused with §18's
+`CHRONOS_TRUTH_STRICT`).
 
 ---
 

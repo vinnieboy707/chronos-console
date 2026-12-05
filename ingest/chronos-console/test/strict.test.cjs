@@ -111,6 +111,20 @@ test('a waiver is written, printed, and never outlives its reason', () => {
   assert.ok(unused.findings.some((f) => f.rule === 'waiver'), 'a waiver with nothing to waive is drift and is reported');
 });
 
+test('a syntax error or a late directive means the tree is not in strict mode', () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'strict-tree-'));
+  fs.mkdirSync(path.join(root, 'lib'));
+  fs.writeFileSync(path.join(root, 'lib', 'broken.cjs'), "'use strict';\nconst x = {;\n");
+  fs.writeFileSync(path.join(root, 'lib', 'late.cjs'), "const a = 1;\n'use strict';\n");
+  const a = S.audit({ root });
+  const got = a.findings.map((f) => `${f.file}:${f.rule}`);
+  assert.strictEqual(a.ok, false);
+  assert.ok(got.includes('lib/broken.cjs:syntax'), 'a file that does not parse is a strict-mode finding');
+  assert.ok(got.includes('lib/late.cjs:header'), 'a directive after code is not a directive');
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
 test('module resolution is strict: one exact file inside the console, or refused', () => {
   const path = require('path');
   const lib = path.join(S.ROOT, 'lib');

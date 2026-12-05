@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-05T23:12:05.449Z",
+  "sealedAt": "2026-12-05T23:28:55.609Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "93cf7ded7963f0bc4e0aa260e27d58ff0d7a5c784977b2c228c72a5d4a3777f3",
@@ -160,7 +160,7 @@
     "lib/sources.cjs": "d1d03d4c9ccb8aa7e2f22bd16a5de7e2209d34d9fa4170b6addf202ee06eba44",
     "lib/spend.cjs": "790f6d57dcd8ed4c8504038250bef76383469bdfe5697d610412f545161df87c",
     "lib/statusreport.cjs": "21c69b2f581fbd443c66b2305f0d43aeb5595d0c332bfc84156992840e851881",
-    "lib/strict.cjs": "f1bc5418f98f782de47fb1869cdb82fb680b8cbc4d526f25e47a65a64b7c39b3",
+    "lib/strict.cjs": "e9c06c5d8c408cdf2717cf5d4569d03b3a021dd3911127683d05930548f1292a",
     "lib/success.cjs": "80132764eae7a0abb25cb99cb3b8f7587715d6ca5012447ade710c676288bc68",
     "lib/sync.cjs": "cbbdfbed64264fc8f970d6aabd824f748116a0bdcd89bc5a05e746d7a3866fb8",
     "lib/syntax.cjs": "d6c3bb9a91147d132a245d99696d44a2a828abd447b0cec7ab10b3ac0bd446ac",

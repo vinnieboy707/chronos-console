@@ -7,6 +7,7 @@
 // Every helper logs a redacted first-200-char preview, never a secret.
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const { redact } = require('./safety.cjs');
 
 const ROOT = path.join(__dirname, '..');
@@ -103,6 +104,7 @@ async function guarded(fn, where, log) {
 // way a file can decide nothing; `resolve()` is the same resolver the audit uses, so scrutiny and resolution cannot
 // disagree.
 const RULES = {
+  syntax: 'the file does not parse: a syntax error is a finding, not a warning',
   header: "no 'use strict' as the first statement: the file runs sloppy",
   resolution: 'a relative require relies on extension probing: name the exact file',
   unresolved: 'a relative require names a file that is not there',
@@ -114,6 +116,7 @@ const RULES = {
   waiver: 'a strict-allow names a reason, and a waiver with nothing left to waive is removed',
 };
 const FIX = {
+  syntax: 'fix the syntax: a file that cannot be loaded ships nothing',
   header: "make `'use strict';` the first statement",
   resolution: 'name the file with its extension (.cjs, .json or .node)',
   unresolved: 'fix the path, or delete the require',
@@ -237,7 +240,11 @@ function audit({ root = ROOT } = {}) {
   const findings = [], justified = [], waived = [];
   for (const abs of files) {
     const rel = path.relative(root, abs).split(path.sep).join('/');
-    const r = scrutinizeText(rel, fs.readFileSync(abs, 'utf8'), { root });
+    const text = fs.readFileSync(abs, 'utf8');
+    // strict mode has no syntax errors: parse the file the way CommonJS will, before anything about it is claimed
+    try { new vm.Script(`(function (exports, require, module, __filename, __dirname) {${text.replace(/^#!.*\n/, '\n')}\n})`, { filename: rel }); }
+    catch (e) { findings.push({ rule: 'syntax', file: rel, line: 1, detail: `${RULES.syntax}: ${e.message}`, fix: FIX.syntax }); }
+    const r = scrutinizeText(rel, text, { root });
     findings.push(...r.findings); justified.push(...r.justified); waived.push(...r.waived);
   }
   const byRule = {}; for (const k of Object.keys(RULES)) byRule[k] = 0; for (const f of findings) byRule[f.rule] += 1;
@@ -250,8 +257,8 @@ function lines(r) {
   for (const f of r.findings) out.push(`  ✗ ${f.file}:${f.line}  ${f.rule} — ${f.detail}\n      resolve: ${f.fix}`);
   for (const w of r.waived) out.push(`  · ${w.file}:${w.line}  ${w.rule} waived — ${w.reason}`);
   out.push(r.ok
-    ? 'resolves: every file runs strict, every relative require names one exact file inside the console, and no failure is swallowed without a count or a stated reason'
-    : 'refused: a strict-mode finding is never waived; resolve each one above');
+    ? 'strict mode: the directive is first, every file parses, every relative require names one exact file inside the console, and no failure is swallowed without a count or a stated reason'
+    : 'refused: strict mode tolerates no finding; a strict-mode finding is never waived, so resolve each one above');
   return out;
 }
 
