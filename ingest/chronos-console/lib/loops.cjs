@@ -46,6 +46,15 @@ const LOOPS = [
   { id: 'sources', title: 'source -> claims -> anchors -> audit', purpose: 'an ingested source is only as good as the file each claim is checked against, so a missing anchor is a problem',
     nodes: [{ file: C('lib/sources.cjs'), role: 'produce', what: 'the registry, the audit and the generated note' }, { file: 'org/research/2025-12-10-gate-flash-loans.md', role: 'consume', what: 'the note it renders' }, { file: C('lib/liquidations.cjs'), role: 'check', what: 'the file one claim about liquidations is anchored to' }],
     artifact: 'org/research/2025-12-10-gate-flash-loans.md', inputs: [C('lib/sources.cjs')], gate: 'commit' },
+  { id: 'sentinel', title: 'logs -> review -> finding -> approval', purpose: 'an idle review reads what happened since the last one and proposes; nothing is applied without the owner',
+    nodes: [{ file: C('lib/sentinel.cjs'), role: 'produce', what: 'the read-only reviews, the deduplicated findings and the refusal to apply unapproved work' }, { file: C('bin/chronos.cjs'), role: 'consume', what: 'chronos sentinel --idle / --apply' }, { file: C('test/sentinel.test.cjs'), role: 'check', what: 'dedupe, a corrupt state file and the money-verb refusal' }],
+    artifact: null, inputs: [C('lib/sentinel.cjs')], gate: 'prompt' },
+  { id: 'timeline', title: 'phases -> clock -> order audit', purpose: 'the order of a change-set and of a day is data, so a phase that requires a later one is a fault that fails the check',
+    nodes: [{ file: C('lib/timeline.cjs'), role: 'produce', what: 'the phases, the daily clock with computed next runs, and the ordering audit' }, { file: 'tooling/triggers.mjs', role: 'check', what: 'the moment each phase names' }, { file: C('test/timeline.test.cjs'), role: 'check', what: 'strictly increasing order and the real cadence values' }],
+    artifact: null, inputs: [C('lib/timeline.cjs'), 'tooling/triggers.mjs'], gate: 'commit' },
+  { id: 'inbox', title: 'email -> card -> steps -> clipboard', purpose: 'a notification becomes an ordered walkthrough with its answers saved, and a money email never yields a clickable link',
+    nodes: [{ file: C('lib/inbox.cjs'), role: 'produce', what: 'the recipes, the card and the clipboard payload' }, { file: C('bin/chronos.cjs'), role: 'consume', what: 'chronos inbox --from-json --copy' }, { file: C('test/inbox.test.cjs'), role: 'check', what: 'the untrusted money recipe and the redaction' }],
+    artifact: null, inputs: [C('lib/inbox.cjs')], gate: 'commit' },
 ];
 function audit({ root = ROOT, nowMs = Date.now() } = {}) {
   const moments = (() => { try { return fs.readFileSync(path.join(root, 'tooling', 'triggers.mjs'), 'utf8'); } catch (e) { return ''; } })();

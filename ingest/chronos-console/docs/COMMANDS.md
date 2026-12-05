@@ -30,6 +30,9 @@ first and wait for you to type YES.
 | `chronos loops` | every closed loop in this repository, what is stale, and which modules sit outside any loop (--check, --json) |
 | `chronos sources` | the sources ingested here, each claim's anchor and status, and the generated note (--write, --json) |
 | `chronos login` | the device-only sign-in policy: who may log in, from which device, and how to enrol it (--steps, --json) |
+| `chronos timeline` | the order of a change-set and of a day, each job's next run, and any phase that fires out of order (--check, --json) |
+| `chronos inbox` | one notification as an ordered walkthrough with its drafted answers, saved to the clipboard (--from-json, --copy, --json) |
+| `chronos sentinel` | the idle review: what happened since the last one, proposed for approval and never applied (--idle, --apply, --json) |
 | `chronos monitor` | read the engine's rows into findings; --apply runs only the rows you approved |
 | `chronos set KEY` | change one setting or key (checked; secrets are typed hidden) |
 | `chronos release-check` | run the release gate (default branch, docs, syntax, settings, contract, server deployed, counterparts, planted bugs, the archive installs, tests) |

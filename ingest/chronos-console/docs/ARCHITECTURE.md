@@ -181,6 +181,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/hive.cjs` | The Honeycomb: Chronos as a mesh of hexagonal cells instead of one monolith. Every cell has one duty, one health |
 | `lib/hookurl.cjs` | Where alerts go when you have not set a webhook of your own: your Supabase project's `alerts` function (the same |
 | `lib/importer.cjs` | Finds API keys already sitting in env-style files on this device (your workspace, Drive-synced folders, |
+| `lib/inbox.cjs` | INBOX — a notification email arrives; this turns it into one action card: what it is, why it matters, where each link |
 | `lib/indicators.cjs` | The VP's indicators: 40 success and 32 failure (from 50 + 50, with every duplicate removed: see DUPLICATES), every one |
 | `lib/insights.cjs` | Path to profit, measured: the routes that came closest in a scan, each with its whole cost breakdown and the one |
 | `lib/installcheck.cjs` | One question, asked by the release gate and by anyone testing the install path: does the archive a device downloads |
@@ -237,6 +238,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/safety.cjs` | Safety helpers used everywhere text from outside reaches the screen or a log. |
 | `lib/scan.cjs` | Orchestration: find every cycle the pools' own prices allow, flip the best ones (other direction, other borrow |
 | `lib/scancost.cjs` | What one scan really costs the scanning node (RPC requests = `posts`, logical calls, quotes), measured by the last |
+| `lib/sentinel.cjs` | SENTINEL — the review that runs when nothing else is happening. It is not a daemon and does not pretend to be one: |
 | `lib/seqfeed.cjs` | Arbitrum's own sequencer feed: a free websocket that broadcasts every transaction the sequencer orders, before the |
 | `lib/service.cjs` | Runs the engine as a background service with PM2 (which you already use), starts it again at phone boot with |
 | `lib/session.cjs` | Counts opportunity EPISODES across scans: a route that stays approved for several scans is one opportunity, not many. |
@@ -256,6 +258,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/telemetry.cjs` | TELEMETRY — one append-only record of every credential the console uses, every report it writes and every activation |
 | `lib/tempo.cjs` | Tempo: the engine works harder exactly when there is something to win, and eases off when there is not. |
 | `lib/thresholds.cjs` | GO thresholds and scan interval from .env (interval: TUI_REFRESH_SEC, else MEASURE_INTERVAL_SEC, else 20 s). |
+| `lib/timeline.cjs` | TIMELINE — the order of operations, written twice and proved once. |
 | `lib/tokens.cjs` | Token discovery: which tokens to look for pools between, beyond Aave's own reserves. |
 | `lib/v2probe.cjs` | Contract v2's real-protocol probe (source: the contract project's test/ForkProbe.sol). Sent as ONE eth_call with no |
 | `lib/venues.cjs` | One fail-closed loader for venues.json, the file the owner edits by hand. |

@@ -26,6 +26,9 @@ const HELP = `
   chronos loops         every closed loop in this repository, what is stale, and which modules sit outside any loop (--check, --json)
   chronos sources       the sources ingested here, each claim's anchor and status, and the generated note (--write, --json)
   chronos login         the device-only sign-in policy: who may log in, from which device, and how to enrol it (--steps, --json)
+  chronos timeline      the order of a change-set and of a day, each job's next run, and any phase that fires out of order (--check, --json)
+  chronos inbox         one notification as an ordered walkthrough with its drafted answers, saved to the clipboard (--from-json, --copy, --json)
+  chronos sentinel      the idle review: what happened since the last one, proposed for approval and never applied (--idle, --apply, --json)
   chronos monitor       read the engine's rows into findings; --apply runs only the rows you approved
   chronos set KEY       change one setting or key (checked; secrets are typed hidden)
   chronos release-check  run the release gate (default branch, docs, syntax, settings, contract, server deployed, counterparts, planted bugs, the archive installs, tests)
@@ -1092,6 +1095,41 @@ try {
       for (const l of L.lines(d)) console.log(l ? '  ' + l : '');
       return;
     }
+    case 'timeline': {
+      // the order of a change-set and the order of a day, both as data: a phase that requires a later phase is a
+      // fault, not a preference, so this can fail a build instead of being read and nodded at
+      const T = require('../lib/timeline.cjs');
+      const a = T.audit();
+      if (rest.includes('--json')) { console.log(JSON.stringify(a, null, 2)); process.exit(a.faults.length ? 1 : 0); }
+      for (const l of (Array.isArray(T.lines(a)) ? T.lines(a) : String(T.lines(a)).split('\n'))) console.log(l ? '  ' + l : '');
+      if (rest.includes('--check') && (a.faults.length || (rest.includes('--strict') && a.warnings.length))) process.exit(1);
+      return;
+    }
+    case 'inbox': {
+      // one message in, one card out: the links with their hosts, the steps in order, the drafted answers, and the
+      // whole thing on the clipboard. The message is read from a file so nothing here can fetch or send mail.
+      const I = require('../lib/inbox.cjs');
+      const i = rest.indexOf('--from-json');
+      if (i < 0 || !rest[i + 1]) { console.log('  usage: chronos inbox --from-json <message.json> [--copy] [--json]'); process.exit(2); }
+      const card = I.card(JSON.parse(require('fs').readFileSync(rest[i + 1], 'utf8')));
+      if (rest.includes('--json')) { console.log(JSON.stringify(card, null, 2)); return; }
+      for (const l of String(I.lines(card)).split('\n')) console.log(l ? '  ' + l : '');
+      if (rest.includes('--copy')) { const c = I.copy(card.clipboard); console.log(c.ok ? `  ✓ clipboard via ${c.via}` : `  ✗ clipboard: ${c.why}`); }
+      return;
+    }
+    case 'sentinel': {
+      // a review, not a daemon: it reads what happened since the last review and proposes; applying needs --approved
+      const S = require('../lib/sentinel.cjs');
+      const ai = rest.indexOf('--apply');
+      try {
+        if (ai >= 0) { const r = S.apply(rest[ai + 1], { approved: rest.includes('--approved') }); console.log('  ' + (r.ok ? '✓ ' + (r.what || r.id) : '✗ ' + r.why)); process.exit(r.ok ? 0 : 2); }
+        if (rest.includes('--idle')) { const d = S.idle({}); console.log(`  ${d.due ? 'the idle window has passed' : 'not yet'}: ${d.why}`); return; }
+      } catch (e) { console.log(`  ✗ ${e.message}`); process.exit(2); }
+      const r = S.review({});
+      if (rest.includes('--json')) { console.log(JSON.stringify(r, null, 2)); return; }
+      for (const l of String(S.lines(r)).split('\n')) console.log(l ? '  ' + l : '');
+      return;
+    }
     case 'status': {
       // the full-disclosure report is one tier of the library, so it is written by the same code as the others: one
       // builder, one state file, one place where a number can be wrong
@@ -1120,7 +1158,7 @@ try {
       }
       if (sub === 'schedule') {
         console.log('  Add these to the crontab of the device that runs the engine (`crontab -e`). The engine never edits your crontab:\n');
-        for (const l of R.schedule()) console.log(`  # ${l.when}\n  ${l.cron}\n`);
+        for (const l of R.schedule()) console.log(`  # ${l.when}\n  ${l.cron || '(no cron line: this tier is on demand)'}\n`);
         console.log('  Remove a line to stop that cadence. Every run also records itself, so `chronos report due` stays honest.');
         return;
       }

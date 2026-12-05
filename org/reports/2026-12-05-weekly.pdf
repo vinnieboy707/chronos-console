@@ -10,7 +10,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
-<< /Length 2970 >>
+<< /Length 2964 >>
 stream
 q 0.043 0.122 0.227 rg 0.00 519.89 595.28 322.00 re f Q
 q 0.145 0.388 0.922 rg 0.00 519.89 595.28 4.00 re f Q
@@ -18,14 +18,14 @@ BT /F2 9 Tf 0.576 0.773 0.992 rg 1 0 0 1 52.00 779.89 Tm (CHRONOS) Tj ET
 BT /F2 7.4 Tf 0.576 0.773 0.992 rg 1 0 0 1 426.51 779.89 Tm (WEEKLY ENGINEERING REVIEW) Tj ET
 BT /F1 25 Tf 1.000 1.000 1.000 rg 1 0 0 1 52.00 723.89 Tm (Weekly engineering review) Tj ET
 BT /F1 11 Tf 0.780 0.824 0.996 rg 1 0 0 1 52.00 688.89 Tm (What changed, what it proved, and what runs next) Tj ET
-BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 661.89 Tm (Commit cf729664 · branch freebuff/eecd6abad102a9b3bac8e85d · 2026-12-05) Tj ET
-BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 649.89 Tm (762 tests · 316 planted bugs · release gate 14 of 14 · ramp 73%) Tj ET
-BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 637.89 Tm (7 open items \(8.5 h\) · record recovered · written for the engineer and the owner) Tj ET
+BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 661.89 Tm (Commit ce2a54c2 · branch freebuff/eecd6abad102a9b3bac8e85d · 2026-12-05) Tj ET
+BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 649.89 Tm (856 tests · 316 planted bugs · release gate 14 of 14 · ramp 73%) Tj ET
+BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 637.89 Tm (7 open items \(8.5 h\) · record active · written for the engineer and the owner) Tj ET
 BT /F1 8.2 Tf 0.576 0.773 0.992 rg 1 0 0 1 52.00 553.89 Tm (Prepared for the engineer and the owner.) Tj ET
 q 0.973 0.980 0.988 rg 52.00 435.89 117.57 58.00 re f Q
 q 0.082 0.502 0.239 rg 52.00 435.89 2.40 58.00 re f Q
 BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 61.00 481.89 Tm (RECORD) Tj ET
-BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 61.00 465.89 Tm (recovered) Tj ET
+BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 61.00 465.89 Tm (active) Tj ET
 BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 61.00 453.89 Tm (from the telemetry log) Tj ET
 q 0.973 0.980 0.988 rg 176.57 435.89 117.57 58.00 re f Q
 q 0.145 0.388 0.922 rg 176.57 435.89 2.40 58.00 re f Q
@@ -54,23 +54,23 @@ endobj
 << /Type /Page /Parent 10 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 4 0 R >>
 endobj
 6 0 obj
-<< /Length 9878 >>
+<< /Length 9939 >>
 stream
 BT /F2 7 Tf 0.145 0.388 0.922 rg 1 0 0 1 52.00 754.89 Tm (WEEKLY REVIEW) Tj ET
 BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 735.89 Tm (1. The week in numbers) Tj ET
 q 0.886 0.910 0.941 RG 0.7 w 52.00 726.89 m 543.28 726.89 l S Q
 q 0.145 0.388 0.922 RG 2 w 52.00 726.89 m 94.00 726.89 l S Q
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 707.29 Tm (230 commit\(s\) in the last seven days; 762 tests in 127 files; 316 planted bugs. The release gate is 14 of 14.) Tj ET
+BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 707.29 Tm (232 commit\(s\) in the last seven days; 856 tests in 134 files; 316 planted bugs. The release gate is 14 of 14.) Tj ET
 q 0.973 0.980 0.988 rg 52.00 648.95 117.57 52.00 re f Q
 q 0.145 0.388 0.922 rg 52.00 648.95 2.40 52.00 re f Q
 BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 61.00 688.95 Tm (COMMITS \(7 D\)) Tj ET
-BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 61.00 672.95 Tm (230) Tj ET
-BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 61.00 660.95 Tm (head cf729664) Tj ET
+BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 61.00 672.95 Tm (232) Tj ET
+BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 61.00 660.95 Tm (head ce2a54c2) Tj ET
 q 0.973 0.980 0.988 rg 176.57 648.95 117.57 52.00 re f Q
 q 0.145 0.388 0.922 rg 176.57 648.95 2.40 52.00 re f Q
 BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 185.57 688.95 Tm (TESTS) Tj ET
-BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 185.57 672.95 Tm (762) Tj ET
-BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 185.57 660.95 Tm (127 files) Tj ET
+BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 185.57 672.95 Tm (856) Tj ET
+BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 185.57 660.95 Tm (134 files) Tj ET
 q 0.973 0.980 0.988 rg 301.14 648.95 117.57 52.00 re f Q
 q 0.145 0.388 0.922 rg 301.14 648.95 2.40 52.00 re f Q
 BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 310.14 688.95 Tm (PLANTED BUGS) Tj ET
@@ -86,34 +86,34 @@ q 0.886 0.910 0.941 RG 0.7 w 52.00 598.95 m 543.28 598.95 l S Q
 q 0.145 0.388 0.922 RG 2 w 52.00 598.95 m 94.00 598.95 l S Q
 BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 579.35 Tm (The commits in the window, newest first.) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 559.51 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 559.51 Tm (cf729664 Rebuild the report as a tiered library, and give the engine a record, a ramp and a page audit) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 559.51 Tm (ce2a54c2 Refuse the guarantee, bound the liquidation bid, and connect the repository into audited loops) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 544.01 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 544.01 Tm (2f679ae3 Give the new ledger item its estimate, and rebuild the report from it) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 544.01 Tm (07d01244 Record every provider call at the pacer, so the meter reads what the engine spends) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 528.51 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 528.51 Tm (dd325da9 Rebuild the status report at the commit it describes) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 528.51 Tm (cf729664 Rebuild the report as a tiered library, and give the engine a record, a ramp and a page audit) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 513.01 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 513.01 Tm (c28b213c Structure every variable, guide the setup, and monitor the tables) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 513.01 Tm (2f679ae3 Give the new ledger item its estimate, and rebuild the report from it) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 497.51 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 497.51 Tm (94b871a6 Restore the planted-bug entry's indentation after repointing its anchor) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 497.51 Tm (dd325da9 Rebuild the status report at the commit it describes) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 482.01 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 482.01 Tm (4242a806 Keep the dead-node planted bug anchored to the check it guards) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 482.01 Tm (c28b213c Structure every variable, guide the setup, and monitor the tables) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 466.51 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 466.51 Tm (4c0454ca Index every component A–Z, and make its call parameters the ones the code runs) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 466.51 Tm (94b871a6 Restore the planted-bug entry's indentation after repointing its anchor) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 451.01 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 451.01 Tm (cc8e4bf6 Read every measured endpoint instead of dying on the first refusal) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 451.01 Tm (4242a806 Keep the dead-node planted bug anchored to the check it guards) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 435.51 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 435.51 Tm (80289b4f Treat the phone keystore as the executor it already is, and route before reporting) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 435.51 Tm (4c0454ca Index every component A–Z, and make its call parameters the ones the code runs) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 420.01 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 420.01 Tm (422c6d71 Route around the two failing real checks instead of reporting them as blockers) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 420.01 Tm (cc8e4bf6 Read every measured endpoint instead of dying on the first refusal) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 404.51 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 404.51 Tm (ab4f4487 Give every tracked file a blast-radius tier and refuse an unclassified one) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 404.51 Tm (80289b4f Treat the phone keystore as the executor it already is, and route before reporting) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 389.01 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 389.01 Tm (1b4669dc Tier the work, require evidence, and run the policy checker that nothing ran) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 389.01 Tm (422c6d71 Route around the two failing real checks instead of reporting them as blockers) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 373.51 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 373.51 Tm (cac73e64 Add the 1inch slow loop and nothing faster) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 373.51 Tm (ab4f4487 Give every tracked file a blast-radius tier and refuse an unclassified one) Tj ET
 BT /F1 9.5 Tf 0.145 0.388 0.922 rg 1 0 0 1 54.00 358.01 Tm (•) Tj ET
-BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 358.01 Tm (404e713a Record the product menu and the entitlement rule behind the 1inch API key) Tj ET
-BT /F1 7.8 Tf 0.278 0.333 0.412 rg 1 0 0 1 52.00 341.21 Tm (… 216 more commit\(s\) in the window.) Tj ET
+BT /F1 9.5 Tf 0.059 0.090 0.165 rg 1 0 0 1 68.00 358.01 Tm (1b4669dc Tier the work, require evidence, and run the policy checker that nothing ran) Tj ET
+BT /F1 7.8 Tf 0.278 0.333 0.412 rg 1 0 0 1 52.00 341.21 Tm (… 218 more commit\(s\) in the window.) Tj ET
 BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 307.09 Tm (3. Quality and proof) Tj ET
 q 0.886 0.910 0.941 RG 0.7 w 52.00 298.09 m 543.28 298.09 l S Q
 q 0.145 0.388 0.922 RG 2 w 52.00 298.09 m 94.00 298.09 l S Q
@@ -129,7 +129,7 @@ q 0.886 0.910 0.941 RG 0.5 w 52.00 255.15 m 543.28 255.15 l S Q
 q 0.973 0.980 0.988 rg 52.00 236.15 491.28 19.00 re f Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 237.15 Tm (Tests) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 203.16 236.15 m 203.16 255.15 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 208.16 237.15 Tm (762 in 127 files) Tj ET
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 208.16 237.15 Tm (856 in 134 files) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 316.54 236.15 m 316.54 255.15 l S Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 321.54 237.15 Tm (the behaviour the code claims is exercised) Tj ET
 q 0.886 0.910 0.941 RG 0.5 w 52.00 236.15 m 543.28 236.15 l S Q
@@ -158,7 +158,7 @@ q 0.886 0.910 0.941 RG 0.5 w 52.00 168.15 m 543.28 168.15 l S Q
 q 0.973 0.980 0.988 rg 52.00 149.15 491.28 19.00 re f Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 150.15 Tm (Sealed files) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 203.16 149.15 m 203.16 168.15 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 208.16 150.15 Tm (403) Tj ET
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 208.16 150.15 Tm (419) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 316.54 149.15 m 316.54 168.15 l S Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 321.54 150.15 Tm (an edit to shipped code is visible in verify) Tj ET
 q 0.886 0.910 0.941 RG 0.5 w 52.00 149.15 m 543.28 149.15 l S Q
@@ -181,7 +181,7 @@ endobj
 << /Type /Page /Parent 10 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 6 0 R >>
 endobj
 8 0 obj
-<< /Length 9614 >>
+<< /Length 13457 >>
 stream
 BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 738.89 Tm (4. Open work, in the order the plan runs it) Tj ET
 q 0.886 0.910 0.941 RG 0.7 w 52.00 729.89 m 543.28 729.89 l S Q
@@ -248,8 +248,8 @@ BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 516.95 Tm (5. Incidents and the 
 q 0.886 0.910 0.941 RG 0.7 w 52.00 507.95 m 543.28 507.95 l S Q
 q 0.145 0.388 0.922 RG 2 w 52.00 507.95 m 94.00 507.95 l S Q
 BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 488.35 Tm (The record state is ) Tj ET
-BT /F2 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 134.17 488.35 Tm (recovered) Tj ET
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 180.05 488.35 Tm ( — a failure was followed by a success. 2 call\(s\), 1 failed, p95 0 ms.) Tj ET
+BT /F2 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 134.17 488.35 Tm (active) Tj ET
+BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 161.38 488.35 Tm ( — 0 call\(s\) in the last minute. 226 call\(s\), 15 failed, p95 14 ms.) Tj ET
 q 0.043 0.122 0.227 rg 52.00 465.01 491.28 19.00 re f Q
 q 0.886 0.910 0.941 RG 0.4 w 52.00 465.01 m 52.00 484.01 l S Q
 BT /F2 7.9 Tf 1.000 1.000 1.000 rg 1 0 0 1 57.00 466.01 Tm (Credential) Tj ET
@@ -265,49 +265,104 @@ q 0.886 0.910 0.941 RG 0.5 w 52.00 465.01 m 543.28 465.01 l S Q
 q 0.973 0.980 0.988 rg 52.00 446.01 491.28 19.00 re f Q
 BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 447.01 Tm (ETHERSCAN_API_KEY) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 224.38 446.01 m 224.38 465.01 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 275.10 447.01 Tm (2) Tj ET
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 270.48 447.01 Tm (44) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 284.71 446.01 m 284.71 465.01 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 335.43 447.01 Tm (1) Tj ET
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 330.81 447.01 Tm (15) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 345.04 446.01 m 345.04 465.01 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 404.38 447.01 Tm (0) Tj ET
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 404.38 447.01 Tm (4) Tj ET
 q 0.886 0.910 0.941 RG 0.4 w 414.00 446.01 m 414.00 465.01 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 419.00 447.01 Tm (2026-12-05T20:29:27.432Z) Tj ET
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 419.00 447.01 Tm (2026-12-05T22:27:32.558Z) Tj ET
 q 0.886 0.910 0.941 RG 0.5 w 52.00 446.01 m 543.28 446.01 l S Q
-BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 409.01 Tm (6. Next week) Tj ET
-q 0.886 0.910 0.941 RG 0.7 w 52.00 400.01 m 543.28 400.01 l S Q
-q 0.145 0.388 0.922 RG 2 w 52.00 400.01 m 94.00 400.01 l S Q
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 380.41 Tm (The top of the plan, and what each one ends with.) Tj ET
-q 0.043 0.122 0.227 rg 52.00 357.07 491.28 19.00 re f Q
-q 0.886 0.910 0.941 RG 0.4 w 52.00 357.07 m 52.00 376.07 l S Q
-BT /F2 7.9 Tf 1.000 1.000 1.000 rg 1 0 0 1 57.00 358.07 Tm (Item) Tj ET
-q 0.157 0.235 0.353 RG 0.4 w 402.91 357.07 m 402.91 376.07 l S Q
-BT /F2 7.9 Tf 1.000 1.000 1.000 rg 1 0 0 1 503.69 358.07 Tm (Estimate) Tj ET
-q 0.886 0.910 0.941 RG 0.5 w 52.00 357.07 m 543.28 357.07 l S Q
-q 0.973 0.980 0.988 rg 52.00 338.07 491.28 19.00 re f Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 339.07 Tm (deploy-and-wire-base-and-op-mainnet-for-trading) Tj ET
-q 0.886 0.910 0.941 RG 0.4 w 402.91 338.07 m 402.91 357.07 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 529.05 339.07 Tm (4h) Tj ET
-q 0.886 0.910 0.941 RG 0.5 w 52.00 338.07 m 543.28 338.07 l S Q
-q 0.973 0.980 0.988 rg 52.00 319.07 491.28 19.00 re f Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 320.07 Tm (strict-mode-program-tier-every-file-then-close-t) Tj ET
-q 0.886 0.910 0.941 RG 0.4 w 402.91 319.07 m 402.91 338.07 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 529.05 320.07 Tm (3h) Tj ET
-q 0.886 0.910 0.941 RG 0.5 w 52.00 319.07 m 543.28 319.07 l S Q
-q 0.973 0.980 0.988 rg 52.00 300.07 491.28 19.00 re f Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 301.07 Tm (residuals-after-2-9-80-crash-hold-safemode-and-v) Tj ET
-q 0.886 0.910 0.941 RG 0.4 w 402.91 300.07 m 402.91 319.07 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 522.14 301.07 Tm (45m) Tj ET
-q 0.886 0.910 0.941 RG 0.5 w 52.00 300.07 m 543.28 300.07 l S Q
-q 0.973 0.980 0.988 rg 52.00 281.07 491.28 19.00 re f Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 282.07 Tm (credential-rotation) Tj ET
-q 0.886 0.910 0.941 RG 0.4 w 402.91 281.07 m 402.91 300.07 l S Q
-BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 522.14 282.07 Tm (20m) Tj ET
-q 0.886 0.910 0.941 RG 0.5 w 52.00 281.07 m 543.28 281.07 l S Q
-q 0.941 0.992 0.957 rg 52.00 218.79 491.28 52.28 re f Q
-q 0.082 0.502 0.239 rg 52.00 218.79 2.60 52.28 re f Q
-BT /F1 8.8 Tf 0.059 0.090 0.165 rg 1 0 0 1 63.00 249.27 Tm (What will not change next week) Tj ET
-BT /F1 8.8 Tf 0.059 0.090 0.165 rg 1 0 0 1 63.00 236.51 Tm (The engine still will not send, sign or deploy without you. That is the one property every check in this report is built to ) Tj ET
-BT /F1 8.8 Tf 0.059 0.090 0.165 rg 1 0 0 1 63.00 223.75 Tm (keep.) Tj ET
+q 0.973 0.980 0.988 rg 52.00 427.01 491.28 19.00 re f Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 428.01 Tm (OPENROUTER_API_KEY) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 224.38 427.01 m 224.38 446.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 270.48 428.01 Tm (28) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 284.71 427.01 m 284.71 446.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 335.43 428.01 Tm (0) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 345.04 427.01 m 345.04 446.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 404.38 428.01 Tm (4) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 414.00 427.01 m 414.00 446.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 419.00 428.01 Tm (2026-12-05T22:27:32.716Z) Tj ET
+q 0.886 0.910 0.941 RG 0.5 w 52.00 427.01 m 543.28 427.01 l S Q
+q 0.973 0.980 0.988 rg 52.00 408.01 491.28 19.00 re f Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 409.01 Tm (ALCHEMY_API_KEY) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 224.38 408.01 m 224.38 427.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 270.48 409.01 Tm (28) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 284.71 408.01 m 284.71 427.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 335.43 409.01 Tm (0) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 345.04 408.01 m 345.04 427.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 399.77 409.01 Tm (23) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 414.00 408.01 m 414.00 427.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 419.00 409.01 Tm (2026-12-05T22:27:32.717Z) Tj ET
+q 0.886 0.910 0.941 RG 0.5 w 52.00 408.01 m 543.28 408.01 l S Q
+q 0.973 0.980 0.988 rg 52.00 389.01 491.28 19.00 re f Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 390.01 Tm (ANTHROPIC_API_KEY) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 224.38 389.01 m 224.38 408.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 270.48 390.01 Tm (14) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 284.71 389.01 m 284.71 408.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 335.43 390.01 Tm (0) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 345.04 389.01 m 345.04 408.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 404.38 390.01 Tm (4) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 414.00 389.01 m 414.00 408.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 419.00 390.01 Tm (2026-12-05T22:27:32.557Z) Tj ET
+q 0.886 0.910 0.941 RG 0.5 w 52.00 389.01 m 543.28 389.01 l S Q
+q 0.973 0.980 0.988 rg 52.00 370.01 491.28 19.00 re f Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 371.01 Tm (GOOGLE_API_KEY) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 224.38 370.01 m 224.38 389.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 270.48 371.01 Tm (14) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 284.71 370.01 m 284.71 389.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 335.43 371.01 Tm (0) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 345.04 370.01 m 345.04 389.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 404.38 371.01 Tm (3) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 414.00 370.01 m 414.00 389.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 419.00 371.01 Tm (2026-12-05T22:27:32.557Z) Tj ET
+q 0.886 0.910 0.941 RG 0.5 w 52.00 370.01 m 543.28 370.01 l S Q
+q 0.973 0.980 0.988 rg 52.00 351.01 491.28 19.00 re f Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 352.01 Tm (SUPABASE_SERVICE_KEY) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 224.38 351.01 m 224.38 370.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 270.48 352.01 Tm (14) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 284.71 351.01 m 284.71 370.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 335.43 352.01 Tm (0) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 345.04 351.01 m 345.04 370.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 404.38 352.01 Tm (8) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 414.00 351.01 m 414.00 370.01 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 419.00 352.01 Tm (2026-12-05T22:27:32.558Z) Tj ET
+q 0.886 0.910 0.941 RG 0.5 w 52.00 351.01 m 543.28 351.01 l S Q
+BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 314.01 Tm (6. Next week) Tj ET
+q 0.886 0.910 0.941 RG 0.7 w 52.00 305.01 m 543.28 305.01 l S Q
+q 0.145 0.388 0.922 RG 2 w 52.00 305.01 m 94.00 305.01 l S Q
+BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 285.41 Tm (The top of the plan, and what each one ends with.) Tj ET
+q 0.043 0.122 0.227 rg 52.00 262.07 491.28 19.00 re f Q
+q 0.886 0.910 0.941 RG 0.4 w 52.00 262.07 m 52.00 281.07 l S Q
+BT /F2 7.9 Tf 1.000 1.000 1.000 rg 1 0 0 1 57.00 263.07 Tm (Item) Tj ET
+q 0.157 0.235 0.353 RG 0.4 w 402.91 262.07 m 402.91 281.07 l S Q
+BT /F2 7.9 Tf 1.000 1.000 1.000 rg 1 0 0 1 503.69 263.07 Tm (Estimate) Tj ET
+q 0.886 0.910 0.941 RG 0.5 w 52.00 262.07 m 543.28 262.07 l S Q
+q 0.973 0.980 0.988 rg 52.00 243.07 491.28 19.00 re f Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 244.07 Tm (deploy-and-wire-base-and-op-mainnet-for-trading) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 402.91 243.07 m 402.91 262.07 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 529.05 244.07 Tm (4h) Tj ET
+q 0.886 0.910 0.941 RG 0.5 w 52.00 243.07 m 543.28 243.07 l S Q
+q 0.973 0.980 0.988 rg 52.00 224.07 491.28 19.00 re f Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 225.07 Tm (strict-mode-program-tier-every-file-then-close-t) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 402.91 224.07 m 402.91 243.07 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 529.05 225.07 Tm (3h) Tj ET
+q 0.886 0.910 0.941 RG 0.5 w 52.00 224.07 m 543.28 224.07 l S Q
+q 0.973 0.980 0.988 rg 52.00 205.07 491.28 19.00 re f Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 206.07 Tm (residuals-after-2-9-80-crash-hold-safemode-and-v) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 402.91 205.07 m 402.91 224.07 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 522.14 206.07 Tm (45m) Tj ET
+q 0.886 0.910 0.941 RG 0.5 w 52.00 205.07 m 543.28 205.07 l S Q
+q 0.973 0.980 0.988 rg 52.00 186.07 491.28 19.00 re f Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 57.00 187.07 Tm (credential-rotation) Tj ET
+q 0.886 0.910 0.941 RG 0.4 w 402.91 186.07 m 402.91 205.07 l S Q
+BT /F1 8.3 Tf 0.059 0.090 0.165 rg 1 0 0 1 522.14 187.07 Tm (20m) Tj ET
+q 0.886 0.910 0.941 RG 0.5 w 52.00 186.07 m 543.28 186.07 l S Q
+q 0.941 0.992 0.957 rg 52.00 123.79 491.28 52.28 re f Q
+q 0.082 0.502 0.239 rg 52.00 123.79 2.60 52.28 re f Q
+BT /F1 8.8 Tf 0.059 0.090 0.165 rg 1 0 0 1 63.00 154.27 Tm (What will not change next week) Tj ET
+BT /F1 8.8 Tf 0.059 0.090 0.165 rg 1 0 0 1 63.00 141.51 Tm (The engine still will not send, sign or deploy without you. That is the one property every check in this report is built to ) Tj ET
+BT /F1 8.8 Tf 0.059 0.090 0.165 rg 1 0 0 1 63.00 128.75 Tm (keep.) Tj ET
 BT /F2 7.2 Tf 0.580 0.639 0.722 rg 1 0 0 1 52.00 797.89 Tm (CHRONOS) Tj ET
 BT /F1 7.2 Tf 0.580 0.639 0.722 rg 1 0 0 1 414.43 797.89 Tm (Weekly engineering review · 2026-12-05) Tj ET
 q 0.886 0.910 0.941 RG 0.6 w 52 787.89 m 543.28 787.89 l S Q
@@ -326,7 +381,7 @@ endobj
 << /Type /Catalog /Pages 10 0 R >>
 endobj
 12 0 obj
-<< /Title (Weekly engineering review) /Author (CHRONOS) /Subject (Weekly engineering review) /Creator (chronos report) /Producer (lib/pdfdoc.cjs) /CreationDate (D:20261205202935Z) >>
+<< /Title (Weekly engineering review) /Author (CHRONOS) /Subject (Weekly engineering review) /Creator (chronos report) /Producer (lib/pdfdoc.cjs) /CreationDate (D:20261205222847Z) >>
 endobj
 xref
 0 13
@@ -335,16 +390,16 @@ xref
 0000000112 00000 n 
 0000000214 00000 n 
 0000000309 00000 n 
-0000003331 00000 n 
-0000003484 00000 n 
-0000013414 00000 n 
-0000013567 00000 n 
-0000023233 00000 n 
-0000023386 00000 n 
-0000023456 00000 n 
-0000023507 00000 n 
+0000003325 00000 n 
+0000003478 00000 n 
+0000013469 00000 n 
+0000013622 00000 n 
+0000027132 00000 n 
+0000027285 00000 n 
+0000027355 00000 n 
+0000027406 00000 n 
 trailer
 << /Size 13 /Root 11 0 R /Info 12 0 R >>
 startxref
-23706
+27605
 %%EOF

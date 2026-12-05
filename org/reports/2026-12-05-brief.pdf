@@ -10,7 +10,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
-<< /Length 2964 >>
+<< /Length 2958 >>
 stream
 q 0.043 0.122 0.227 rg 0.00 519.89 595.28 322.00 re f Q
 q 0.145 0.388 0.922 rg 0.00 519.89 595.28 4.00 re f Q
@@ -18,14 +18,14 @@ BT /F2 9 Tf 0.576 0.773 0.992 rg 1 0 0 1 52.00 779.89 Tm (CHRONOS) Tj ET
 BT /F2 7.4 Tf 0.576 0.773 0.992 rg 1 0 0 1 452.83 779.89 Tm (DAILY OPERATOR BRIEF) Tj ET
 BT /F1 25 Tf 1.000 1.000 1.000 rg 1 0 0 1 52.00 723.89 Tm (Daily operator brief) Tj ET
 BT /F1 11 Tf 0.780 0.824 0.996 rg 1 0 0 1 52.00 688.89 Tm (What the engine did, what needs you, and the one move) Tj ET
-BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 661.89 Tm (Commit cf729664 · branch freebuff/eecd6abad102a9b3bac8e85d · 2026-12-05) Tj ET
-BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 649.89 Tm (762 tests · 316 planted bugs · release gate 14 of 14 · ramp 73%) Tj ET
-BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 637.89 Tm (7 open items \(8.5 h\) · record recovered · written for you, before the first scan) Tj ET
+BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 661.89 Tm (Commit ce2a54c2 · branch freebuff/eecd6abad102a9b3bac8e85d · 2026-12-05) Tj ET
+BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 649.89 Tm (856 tests · 316 planted bugs · release gate 14 of 14 · ramp 73%) Tj ET
+BT /F1 8.4 Tf 0.651 0.698 0.800 rg 1 0 0 1 52.00 637.89 Tm (7 open items \(8.5 h\) · record active · written for you, before the first scan) Tj ET
 BT /F1 8.2 Tf 0.576 0.773 0.992 rg 1 0 0 1 52.00 553.89 Tm (Prepared for you, before the first scan.) Tj ET
 q 0.973 0.980 0.988 rg 52.00 435.89 117.57 58.00 re f Q
 q 0.082 0.502 0.239 rg 52.00 435.89 2.40 58.00 re f Q
 BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 61.00 481.89 Tm (RECORD) Tj ET
-BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 61.00 465.89 Tm (recovered) Tj ET
+BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 61.00 465.89 Tm (active) Tj ET
 BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 61.00 453.89 Tm (from the telemetry log) Tj ET
 q 0.973 0.980 0.988 rg 176.57 435.89 117.57 58.00 re f Q
 q 0.145 0.388 0.922 rg 176.57 435.89 2.40 58.00 re f Q
@@ -54,21 +54,21 @@ endobj
 << /Type /Page /Parent 8 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 4 0 R >>
 endobj
 6 0 obj
-<< /Length 6097 >>
+<< /Length 6089 >>
 stream
 BT /F2 7 Tf 0.145 0.388 0.922 rg 1 0 0 1 52.00 754.89 Tm (DAILY BRIEF) Tj ET
 BT /F1 15 Tf 0.043 0.122 0.227 rg 1 0 0 1 52.00 735.89 Tm (1. Where the engine stands today) Tj ET
 q 0.886 0.910 0.941 RG 0.7 w 52.00 726.89 m 543.28 726.89 l S Q
 q 0.145 0.388 0.922 RG 2 w 52.00 726.89 m 94.00 726.89 l S Q
 BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 707.29 Tm (The record is ) Tj ET
-BT /F2 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 110.68 707.29 Tm (recovered) Tj ET
-BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 156.57 707.29 Tm (: a failure was followed by a success. 2 call\(s\) in the last 24 h, 1 failed.) Tj ET
+BT /F2 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 110.68 707.29 Tm (active) Tj ET
+BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 137.90 707.29 Tm (: 0 call\(s\) in the last minute. 226 call\(s\) in the last 24 h, 15 failed.) Tj ET
 BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 687.35 Tm (The activation ramp stands at 73% \(8 of 11 dominoes\). Next: the executor that signs is on this device \(chronos ) Tj ET
 BT /F1 9.6 Tf 0.059 0.090 0.165 rg 1 0 0 1 52.00 673.91 Tm (executor import\).) Tj ET
 q 0.973 0.980 0.988 rg 52.00 615.57 117.57 52.00 re f Q
 q 0.082 0.502 0.239 rg 52.00 615.57 2.40 52.00 re f Q
 BT /F2 6.6 Tf 0.278 0.333 0.412 rg 1 0 0 1 61.00 655.57 Tm (RECORD) Tj ET
-BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 61.00 639.57 Tm (recovered) Tj ET
+BT /F1 14 Tf 0.059 0.090 0.165 rg 1 0 0 1 61.00 639.57 Tm (active) Tj ET
 BT /F1 6.8 Tf 0.580 0.639 0.722 rg 1 0 0 1 61.00 627.57 Tm (from data/telemetry.jsonl) Tj ET
 q 0.973 0.980 0.988 rg 176.57 615.57 117.57 52.00 re f Q
 q 0.145 0.388 0.922 rg 176.57 615.57 2.40 52.00 re f Q
@@ -139,7 +139,7 @@ endobj
 << /Type /Catalog /Pages 8 0 R >>
 endobj
 10 0 obj
-<< /Title (Daily operator brief) /Author (CHRONOS) /Subject (Daily operator brief) /Creator (chronos report) /Producer (lib/pdfdoc.cjs) /CreationDate (D:20261205202935Z) >>
+<< /Title (Daily operator brief) /Author (CHRONOS) /Subject (Daily operator brief) /Creator (chronos report) /Producer (lib/pdfdoc.cjs) /CreationDate (D:20261205222847Z) >>
 endobj
 xref
 0 11
@@ -148,14 +148,14 @@ xref
 0000000112 00000 n 
 0000000214 00000 n 
 0000000309 00000 n 
-0000003325 00000 n 
-0000003477 00000 n 
-0000009626 00000 n 
-0000009778 00000 n 
-0000009841 00000 n 
-0000009890 00000 n 
+0000003319 00000 n 
+0000003471 00000 n 
+0000009612 00000 n 
+0000009764 00000 n 
+0000009827 00000 n 
+0000009876 00000 n 
 trailer
 << /Size 11 /Root 9 0 R /Info 10 0 R >>
 startxref
-10079
+10065
 %%EOF

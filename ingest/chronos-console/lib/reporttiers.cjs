@@ -397,7 +397,9 @@ function schedule(opts = {}) {
     { id: 'brief', when: 'every day at 07:30', cron: line('30 7 * * *', 'brief') },
     { id: 'weekly', when: 'every Monday at 08:00', cron: line('0 8 * * 1', 'weekly') },
     { id: 'board', when: 'the first of the month at 08:00', cron: line('0 8 1 * *', 'board') },
-    { id: 'status', when: 'on demand, and after each seal', cron: line('15 9 * * 6', 'status') },
+    // on demand is the rule; this weekly line is the safety copy so the library is never silent for a week, and the
+    // wording says exactly that rather than claiming the tier is weekly
+    { id: 'status', when: 'on demand after each change, plus a Saturday safety copy at 09:15', cron: line('15 9 * * 6', 'status') },
   ];
 }
 
