@@ -769,8 +769,20 @@ try {
       process.exit(await require('../tui/narrate.cjs').run({ dataDir: live.DATA, get }));
     }
     case 'executor': {
-      if (!['import', 'unlock', 'lock', 'status'].includes(rest[0])) process.exit(await require('../lib/handoff.cjs').run({ envFile: require('../lib/live.cjs').findEnvFile(), executors: () => require('../lib/device.cjs').executors() }));
+      if (!['import', 'unlock', 'lock', 'status', 'address'].includes(rest[0])) process.exit(await require('../lib/handoff.cjs').run({ envFile: require('../lib/live.cjs').findEnvFile(), executors: () => require('../lib/device.cjs').executors() }));
       if (['import', 'unlock'].includes(rest[0]) && !process.stdin.isTTY) { console.log(`chronos executor ${rest[0]} asks at a hidden prompt: run it in a terminal.`); process.exit(2); }
+      if (rest[0] === 'address') {
+        // the address is public (read from the keystore without its passphrase), so it is safe to print and to save:
+        // it is not a key, and the console's own checks read it to know who signs
+        const live0 = require('../lib/live.cjs'); const envFile0 = live0.findEnvFile(); const E0 = require('../lib/envfile.cjs');
+        const d0 = envFile0 ? E0.load(envFile0) : {};
+        const get0 = (k) => (process.env[k] !== undefined ? process.env[k] : d0[k]);
+        const R = require('../lib/executoraddr.cjs'); const r0 = R.resolve(get0, live0.DATA);
+        if (!r0.address) { console.log('no executor address: chronos executor import (this device) or cloud/gcp-setup.sh (Cloud KMS)'); process.exit(1); }
+        console.log(`${r0.address} · from ${r0.source === 'env' ? '.env' : 'this device\'s executor keystore'}${r0.mismatch ? ` (the keystore here is ${r0.keystore})` : ''}${R.canSign(r0) ? '' : ' · no key behind it yet'}`);
+        if (rest.includes('--save') && envFile0 && r0.source === 'keystore') { E0.set(d0, 'CHRONOS_EXECUTOR_ADDRESS', r0.address); E0.save(d0); console.log('saved CHRONOS_EXECUTOR_ADDRESS to .env (an address, never a key)'); }
+        process.exit(0);
+      }
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile(); const E = require('../lib/envfile.cjs');
       const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
       const contractOwner = async () => { const { ethers } = require('ethers'); const a = get('CHRONOS_FLASH_ARB_ADDRESS'); if (!ethers.isAddress(a || '')) return null; const p = await require('../lib/chain.cjs').connect(require('../lib/config.cjs').loadConfig(envFile)); return new ethers.Contract(a, ['function owner() view returns (address)'], p).owner(); };

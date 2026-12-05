@@ -40,8 +40,11 @@ const MILESTONES = Object.freeze([
     id: 'executor', version: '4.0', title: 'Executor ready: operator of your contract, with gas, its key able to sign (Cloud HSM or your phone key)', owner: 'you',
     verify: (x) => {
       const e = x.execInfo; const ok = !!(e && e.executorReady);
+      // A keystore on this device is a signer already: the address is public, so it does not need typing (2026-12-05).
+      const ks = require('./keystore.cjs').executorAddress(require('./live.cjs').DATA);
       const todo = !ADDR.test(x.env('CHRONOS_EXECUTOR_ADDRESS') || '')
-        ? 'Fix the Google Cloud payment method (console.cloud.google.com/billing), run the Cloud Shell command from chronos mainnet, approve "chronos-engine" in your portal → Devices; your phone picks up the executor'
+        ? ks ? `this device holds an executor keystore (${ks}): run chronos executor address --save, then chronos mainnet makes it an operator and sends it gas (shown first, sent on YES)`
+          : 'Fix the Google Cloud payment method (console.cloud.google.com/billing), run the Cloud Shell command from chronos mainnet, approve "chronos-engine" in your portal → Devices; your phone picks up the executor'
         : e && /key agent is not running/.test(e.why || '') ? 'your phone key is locked: chronos executor unlock'
         : e && /no executor key yet/.test(e.why || '') ? `give ${x.env('CHRONOS_EXECUTOR_ADDRESS')} a key that can sign: chronos executor import (on this phone) or cloud/gcp-setup.sh (Cloud KMS)`
         : `run chronos mainnet: it makes ${x.env('CHRONOS_EXECUTOR_ADDRESS')} an operator and sends it gas (shown first, sent on YES)${e && e.why ? ` · now: ${e.why}` : ''}`;

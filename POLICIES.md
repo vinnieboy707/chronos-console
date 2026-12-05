@@ -729,3 +729,34 @@ can report; "no unnamed blocker" is, and that is what the gate checks.
 - **A check that could not run is "not run"**, never a pass, and it is printed beside the passes with its reason (§7).
 - **Every failing check is resolved in the turn it appears**, with its exact output attached (§7.3) — or it becomes a
 ledger item in the same turn, with its estimate. There is no third outcome.
+
+## 25 — Route before you report (owner-set 2026-12-05)
+
+A blocker is a claim about the world, and it is the last thing tried, never the first thing said. "It needs the owner" is
+a conclusion that has to be paid for, in this order:
+
+1. **Read the failing claim against its own source.** Quote the message, then check it against the vendor's words or the
+code path. Two real checks failed on 2026-12-05 saying things the products do not do: Etherscan's free plan does not cover
+Base, and Alchemy's 429 was a spent month, not a burst. Both were defects in the check, not in the owner.
+2. **Try the second route in the same turn.** Another transport, another provider, another node, a derived value instead
+of a typed one. Base is now measured over `BASE_RPC_URL`/`mainnet.base.org` with no key; the executor address is read
+from this device's keystore instead of being typed into `.env` (`chronos executor address --save`).
+3. **Record the route's output.** The commit, the ledger note and the reply carry the command and what it printed. A route
+without its output is a plan, not a fact.
+4. **Then, and only then, name what is left.** It must be the exact action no program on this machine can perform: a key
+that must not exist here, a billing state, a physical device, another account's data. The ledger `route` field says so,
+and `tooling/openwork.mjs check` refuses an open item that has none (§24).
+
+Head shots, not grazes: a failing check is fixed in the same turn with its output attached, or it becomes an item with an
+estimate **and** a route. There is no third outcome, and "blocked on you" is not a category until 1–3 are done.
+
+## 26 — A change-set ends finished (owner-set 2026-12-05)
+
+- **Nothing is left half.** Work is done when it is committed and pushed, or when the ledger item says what is missing
+with its estimate and its route. A file edited and a suite unrun is a claim waiting to be false.
+- **No weakening to pass.** A check is never made to pass by deleting an assertion, skipping a test or loosening a
+sentence. When the claim itself was wrong, the claim changes and the proof follows it (§25.1).
+- **Every turn answers "where are we now":** the milestone, the evidence, and the next action. A turn that cannot answer
+did not look.
+- **Speed is a parameter, not an excuse.** Order is dependency, then longest, then fastest to verify (§21). A gate is
+never skipped for speed; a slow gate runs once, on the final tree.

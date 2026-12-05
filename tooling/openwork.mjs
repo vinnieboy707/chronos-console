@@ -39,6 +39,10 @@ function check(db) {
   for (const it of db.items) {
     const age = (Date.now() - Date.parse(it.opened)) / 3600e3;
     if (it.state === 'open' && !it.next) bad.push(`${it.id}: open with no next action — it cannot be resumed`);
+    // A blocker is a claim, and POLICIES.md §25 makes it a claim that has to be paid for: the route that was tried, or
+    // the exact action only the owner can perform and why no program here can. "Blocked" with nothing behind it is how
+    // work gets quietly dropped.
+    if (it.state === 'open' && !String(it.route || '').trim()) bad.push(`${it.id}: open with no route — name the route taken, or the exact action only the owner can perform and why nothing here can (POLICIES.md §25)`);
     if (it.state === 'open' && it.blocking) bad.push(`${it.id}: open and marked blocking — shipReady is false until it is closed (VOCABULARY.md §26)`);
     if (it.unresolved) bad.push(`${it.id}: marked unresolved — shipReady is false while it is unresolved`);
     if (it.state === 'done' && !it.proof) bad.push(`${it.id}: closed without proof — closing is not finishing`);
@@ -55,11 +59,14 @@ if (cmd === 'add') {
   if (!title || title.startsWith('--')) { console.error('usage: add "<what was interrupted>" --next "<next action>"'); process.exit(2); }
   const next = arg('--next');
   if (!next) { console.error('refused: an interrupted item needs --next, or it is already lost'); process.exit(2); }
-  const it = { id: id(title), title, state: 'open', opened: now(), next, progress: [] };
+  const route = String(arg('--route') || '').trim();
+  if (!route) { console.error('refused: an interrupted item needs --route — what was tried, or the exact owner action and why nothing here can (POLICIES.md §25)'); process.exit(2); }
+  const it = { id: id(title), title, state: 'open', opened: now(), next, route, progress: [] };
   db.items = db.items.filter((x) => x.id !== it.id).concat(it);
   write(db);
   console.log(`open · ${it.id} · ${title}`);
   console.log(`  next: ${next}`);
+  console.log(`  route: ${route}`);
 } else if (cmd === 'done') {
   const key = process.argv[3];
   const it = db.items.find((x) => x.id === key);

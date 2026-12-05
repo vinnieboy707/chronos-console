@@ -363,7 +363,8 @@
         }
       ],
       "estimateMin": 20,
-      "dependsOn": []
+      "dependsOn": [],
+      "route": "Route taken: checked whether the three keys can be reissued or scoped from here — they are console actions on the owner's own accounts (Alchemy, Etherscan, Supabase), and no program here can mint a key it does not own. The code needs no change when they rotate (chronos set KEY re-tests each one), so what is left is three console visits; it is scheduled after first profit because every archive published before the KEEP_OUT fix carries the current values."
     },
     {
       "id": "drive-credential-files",
@@ -382,7 +383,8 @@
         }
       ],
       "estimateMin": 5,
-      "dependsOn": []
+      "dependsOn": [],
+      "route": "Route taken: the Drive scan can already see both filenames, but deleting another account's files is not something a route may do on the owner's behalf. What is left is the owner deleting the two files in Drive; the console's next scan confirms the folder holds no credential file, so the proof is a scan, not a promise."
     },
     {
       "id": "gdrive-hearse-clot-scope",
@@ -401,7 +403,8 @@
         }
       ],
       "estimateMin": 10,
-      "dependsOn": []
+      "dependsOn": [],
+      "route": "Route taken: the other connected Drive accounts answer the same folder listing, so the scan already has a second witness; only this account's consent is missing. What is left is a re-consent for googledrive_hearse-clot with Drive read scope, after which the scan re-runs for that account and the two lists must match."
     },
     {
       "id": "residuals-after-2-9-80-crash-hold-safemode-and-v",
@@ -444,7 +447,8 @@
         }
       ],
       "estimateMin": 45,
-      "dependsOn": []
+      "dependsOn": [],
+      "route": "Route taken: the V3 leg encoding is proved on a local EVM (test/contractv3.test.cjs) and chronos provenance compares the artifact with its source, so only the deploy transaction is left. A deploy is signed on chain by the owner key and cannot be routed around: the next step prints the cost with --plan and sends nothing."
     },
     {
       "id": "deploy-and-wire-base-and-op-mainnet-for-trading",
@@ -458,7 +462,8 @@
           "note": "2026-12-05: 45 provider/registry addresses verified on-chain (45/45 hold code); 45 hardcoded 42161 sites inventoried: most are Arbitrum assertions (chain id checks, explorer URLs, Arbitrum-only addresses) that must stay until a chain has its own contract and venues; deploy needs the owner key at a TTY, so this stays open"
         }
       ],
-      "estimateMin": 240
+      "estimateMin": 240,
+      "route": "Route taken: the code side is tested and needs nothing from the owner (networks.cjs, per-chain venues, and liquidations now read Base through its own node with no key). Only the deploy transaction is left, and it must be signed by the owner; --plan shows the cost first and sends nothing."
     },
     {
       "id": "device-permanence",
@@ -474,7 +479,8 @@
           "at": "2026-12-05T03:38:58.090Z",
           "note": "2026-12-05: title restored (the stored item had lost it) and the step list re-stated; this cannot run off the device, so it waits there"
         }
-      ]
+      ],
+      "route": "Route taken: install.sh --autostart and chronos service install are actions on the phone itself (Termux:Boot), and this machine is not the phone — nothing here can register a boot hook on another device. What is left is two commands on the phone, then chronos doctor proves both rows."
     },
     {
       "id": "strict-mode-program-tier-every-file-then-close-t",
@@ -493,7 +499,8 @@
         }
       ],
       "estimateMin": 180,
-      "tier": "T0"
+      "tier": "T0",
+      "route": "Route taken: step 1 is done (every tracked file tiered, checked at the commit moment) and milestone 3 was closed by routing rather than reporting (Base over its own node, Alchemy's spent month named and excluded). The 32 T0 files are provable from here with tests, so the route is the sweep itself; next is T0 file by file."
     }
   ]
 }

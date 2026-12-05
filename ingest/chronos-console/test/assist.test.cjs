@@ -80,3 +80,17 @@ test('questions are answered from the guide, and the agent screen shows the auto
   const ai = []; await require('../tui/assist.cjs').runAssist({ facts: { ...healthy, env: envOf({}) }, diagnoser: async () => ({ model: 'm/x', confidence: 'low', cause: 'c', fix: 'f' }), log: (m) => ai.push(m) });
   assert.match(ai.join('\n'), /AI diagnosis \(m\/x, low confidence; advice only/);
 });
+
+// Two signers exist: the Cloud KMS HSM key on a cloud engine, and the phone key agent over the executor keystore. The
+// finding is about "no key that can sign", so a keystore with no KMS key is ready, and an address with nothing behind it
+// is still named (found 2026-12-05: the owner already had the keystore and was told the executor was missing).
+test('a phone executor keystore satisfies the executor finding without any Cloud KMS key', () => {
+  const A2 = '0x' + '44'.repeat(20);
+  const env = envOf({ ...allSet, CHRONOS_EXECUTOR_ADDRESS: A2, CHRONOS_EXECUTOR_KMS_KEY: undefined });
+  const withKeystore = AS.diagnose({ ...healthy, env, executor: { address: A2, source: 'keystore', keystore: A2, kms: false, mismatch: false } }).map((x) => x.id);
+  assert.ok(!withKeystore.includes('no-executor'), 'the keystore can sign: the KMS key is not required');
+  const addressOnly = AS.diagnose({ ...healthy, env, executor: { address: A2, source: 'env', keystore: null, kms: false, mismatch: false } }).map((x) => x.id);
+  assert.ok(addressOnly.includes('no-executor'), 'an address with no key behind it is still named');
+  const mismatched = AS.diagnose({ ...healthy, env, executor: { address: A2, source: 'env', keystore: '0x' + '55'.repeat(20), kms: false, mismatch: true } }).map((x) => x.id);
+  assert.ok(mismatched.includes('no-executor'), 'a keystore that signs as someone else is a mismatch, not a pass');
+});

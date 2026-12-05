@@ -22,6 +22,7 @@ module.exports = { files: [
   'test/autoupdate.test.cjs',
   'test/phone.test.cjs',
   'test/envkeys.test.cjs',
+  'test/executoraddr.test.cjs',
   'test/server.test.cjs',
   'test/visuals.test.cjs',
   'test/alerts.test.cjs',

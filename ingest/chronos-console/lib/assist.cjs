@@ -79,7 +79,10 @@ function diagnose(facts) {
   }
   if (!['ARBITRUM_WSS_URL', 'ARB_WSS_URL', 'ALCHEMY_WSS_URL', 'ARBITRUM_WSS_URL_2'].some((k) => /^wss:\/\//.test(env(k) || ''))) add('no-wss', 'no wss:// url in .env');
   if (!isAddr(env('CHRONOS_FLASH_ARB_ADDRESS'))) add('no-contract', 'CHRONOS_FLASH_ARB_ADDRESS not set');
-  if (!isAddr(env('CHRONOS_EXECUTOR_ADDRESS')) || !env('CHRONOS_EXECUTOR_KMS_KEY')) add('no-executor', 'CHRONOS_EXECUTOR_ADDRESS / CHRONOS_EXECUTOR_KMS_KEY not set');
+  const ex = facts.executor || require('./executoraddr.cjs').resolve(env);
+  if (!ex.address) add('no-executor', 'CHRONOS_EXECUTOR_ADDRESS / CHRONOS_EXECUTOR_KMS_KEY not set and this device holds no executor keystore (chronos executor import)');
+  else if (ex.mismatch) add('no-executor', `CHRONOS_EXECUTOR_ADDRESS is ${ex.address} but this device's executor keystore is ${ex.keystore}: chronos executor address --save`);
+  else if (!require('./executoraddr.cjs').canSign(ex)) add('no-executor', `${ex.address} has no key that can sign: chronos executor import (this device) or cloud/gcp-setup.sh (Cloud KMS)`);
   if (!isAddr(env('TAX_RESERVE_VAULT')) || !isAddr(env('PAYOUT_WALLET_ADDRESS'))) add('no-wallets', [!isAddr(env('TAX_RESERVE_VAULT')) && 'TAX_RESERVE_VAULT', !isAddr(env('PAYOUT_WALLET_ADDRESS')) && 'PAYOUT_WALLET_ADDRESS'].filter(Boolean).join(', ') + ' not set');
   return f;
 }
@@ -122,7 +125,7 @@ async function gather() {
   const ls = require('./livestate.cjs');
   const r = ls.read(live.DATA);
   const engine = r.ok ? { state: r.state, alive: ls.alive(r.state, 90000) } : null;
-  return { settingsProblems: cfg.problems || [], nodes: nodes || [], device, integrity: require('./integrity.cjs').verify(), engine, env, crash: require('./remedy.cjs').readStarts(live.DATA) };
+  return { settingsProblems: cfg.problems || [], nodes: nodes || [], device, integrity: require('./integrity.cjs').verify(), engine, env, executor: require('./executoraddr.cjs').resolve(env, live.DATA), crash: require('./remedy.cjs').readStarts(live.DATA) };
 }
 
 module.exports = { guide, diagnose, explain, answer, gather, ROW, GUIDE };
