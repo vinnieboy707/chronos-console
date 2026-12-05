@@ -109,9 +109,10 @@ numbers) plus `SIZE_LADDER_USD` (one list). Missing or non-numeric ⇒ refuse to
 `SCAN_CONCURRENCY` 6 · `SCAN_PARALLEL` 64 · `QUOTE_BATCH` 100 · `QUOTE_BATCH_MAX` 500 · `MARKET_CACHE_MIN` 360.
 
 ### 3.5 Pacer (`lib/apipace.cjs`)
-`CHRONOS_API_JITTER_MS` 75 · `CHRONOS_API_GAP_MULT` 1 · per-host gaps: alchemy.com 250 ms · api.etherscan.io 350 ms ·
-api.blockscout.com 220 ms · arbitrum.blockscout.com 220 ms · openrouter.ai 1000 ms · api.firecrawl.dev 1000 ms ·
-supabase.co 120 ms · default 120 ms.
+`CHRONOS_API_JITTER_MS` 75 · `CHRONOS_API_GAP_MULT` 1 · per-host gaps live in `lib/components.cjs` (`GAPS`), which the
+pacer imports, so the number it waits and the number `COMPONENTS.md` prints are one value: alchemy.com 250 ms ·
+api.etherscan.io 350 ms · api.blockscout.com 220 ms · arbitrum.blockscout.com 220 ms · openrouter.ai 1000 ms ·
+api.firecrawl.dev 1000 ms · supabase.co 120 ms · default 120 ms.
 
 `lib/nodepool.cjs` staggers scans across every node you set and `lib/providers.cjs` `minScanInterval` paces each
 metered plan inside its own budget; a 429/402 cools that node and the same scan retries at once on the next one —

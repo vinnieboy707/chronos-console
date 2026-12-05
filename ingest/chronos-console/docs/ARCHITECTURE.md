@@ -137,6 +137,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/chainsignals.cjs` | Chain signals: what successful flash-loan arbitrage on Arbitrum One has in common, measured from real transactions |
 | `lib/cloudpack.cjs` | chronos cloud-pack: the settings file for the Google Cloud engine. It carries your scanner settings, limits and |
 | `lib/company.cjs` | The company: AI departments that report to a VP, who reports to you (the owner). |
+| `lib/components.cjs` | COMPONENTS — one alphabetical index of everything Chronos talks to outside itself: chain nodes and public endpoints, |
 | `lib/config.cjs` | Loads .env (read-only, never printed) and validates every number the scanner uses. |
 | `lib/contractinfo.cjs` | Which contract is deployed at your address, read from the chain: v1 (ChronosFlashArb: Aave + routers) or v2 |
 | `lib/costbreak.cjs` | Where a route's cost actually goes, in bps of the trade size. The scan used to print a flash-loan column that is |

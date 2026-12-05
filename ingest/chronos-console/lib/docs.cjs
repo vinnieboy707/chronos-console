@@ -156,6 +156,13 @@ const blocks = {
     return ['| Count | Value | Where it comes from |', '| --- | --- | --- |', ...rows.map(([a, b, c]) => `| ${a} | ${b} | ${c} |`)].join('\n');
   },
   seal: () => `**${require('./integrity.cjs').codeFiles().length} code files plus ${require('./integrity.cjs').depPackages().length} libraries are sealed.**`,
+  // COMPONENTS.md: one alphabetical index of everything the console talks to, generated from lib/components.cjs so it
+  // cannot list a service the code lacks, and coverage-tested so it cannot miss one the code has.
+  components: () => require('./components.cjs').markdown(),
+  calls: () => require('./components.cjs').callMarkdown(),
+  protocols: () => ['| Protocol | Kind | On-chain anchor | Where |', '| --- | --- | --- | --- |',
+    ...require('./components.cjs').protocols().map((p) => `| **${cell(p.name)}** | ${cell(p.kind)} | ${cell(p.what)} | \`${cell(p.where)}\` |`)].join('\n'),
+  database: () => require('./components.cjs').databaseMarkdown(),
 };
 
 // one list of pages: their labels are the navigation, their paths are the files this module writes
@@ -167,7 +174,7 @@ const RX = /<!-- GENERATED:(\w+) -->[\s\S]*?<!-- \/GENERATED:\1 -->/g;
 // quote the same totals, so `chronos docs` rewrites their GENERATED blocks too and `docs --check` fails when one of
 // them disagrees with the code. Their links and setting names are not checked here: those pages describe the whole
 // repository, not only the console.
-const ROOT_DOCS = ['../../README.md', '../../TOOLING.md'];
+const ROOT_DOCS = ['../../README.md', '../../TOOLING.md', '../../COMPONENTS.md'];
 
 function nav(file) {
   const from = path.posix.dirname(file);
@@ -246,7 +253,12 @@ function check() {
     problems.push(...links(f));
   }
   for (const f of ROOT_DOCS) {
-    if (!fs.existsSync(path.join(ROOT, f))) continue; // an installed copy has no repository above it
+    if (!fs.existsSync(path.join(ROOT, f))) {
+      // an installed copy has no repository above it; a checkout does, and there the index is required (a register that
+      // can be deleted without failing a gate is not a register)
+      if (fs.existsSync(path.join(ROOT, '../../POLICIES.md'))) problems.push(`${f} is missing: run  chronos docs`);
+      continue;
+    }
     if (stale(f, read(f))) problems.push(`${f} is out of date: run  chronos docs`);
   }
   if (!fs.existsSync(path.join(ROOT, ENV_EXAMPLE)) || read(ENV_EXAMPLE) !== envExample()) problems.push(`${ENV_EXAMPLE} is out of date: run  chronos docs`);

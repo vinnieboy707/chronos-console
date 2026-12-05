@@ -17,6 +17,11 @@ the map, so a name collision is a decision here rather than an accident in a dir
    went unrun.
 4. **Generated text is never hand-written.** Tables in `README.md`, `docs/TESTING.md`, `TOOLING.md` and `docs/COMMANDS.md`
    come from `chronos docs`; `chronos docs --check` fails on drift and the suite fails with it.
+5. **Three registers, three questions.** `MASTER-FILES.md` (this file) answers *which file is authoritative*;
+   `ENV-LEDGER.md` answers *which variable is set*; `COMPONENTS.md` answers *what every outside service, endpoint,
+   database object and venue is, where it is called, and with which call parameters*. `COMPONENTS.md` is generated from
+   the code by `chronos docs`, and `test/components.test.cjs` fails when a catalog key, a provider, a measured endpoint
+   or a venue has no entry — so the index cannot fall behind the code it describes.
 
 ## Definition of ready
 

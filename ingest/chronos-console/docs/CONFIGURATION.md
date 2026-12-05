@@ -117,6 +117,9 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `ARBITRUM_RPC_URL` | Connection | backup Arbitrum RPC url | tested (live where the service allows) |
 | `ALCHEMY_RPC_URL` | Connection | Alchemy Arbitrum url | tested (live where the service allows) |
 | `ARB_PRIVATE_RPC` | Connection | private / protected RPC url | tested (live where the service allows) |
+| `BASE_RPC_URL` | Connection | your Base node: Base reads (Aave liquidations, chain checks) use it before the keyless base.org endpoint. Tested against Base (chain 8453) | tested (live where the service allows) |
+| `OP_RPC_URL` | Connection | your OP Mainnet node: the registry checks read it. Tested against OP Mainnet (chain 10) | tested (live where the service allows) |
+| `OPTIMISM_RPC_URL` | Connection | a backup OP Mainnet node (read after OP_RPC_URL). Tested against OP Mainnet (chain 10) | tested (live where the service allows) |
 | `ALCHEMY_API_KEY` | Connection | Alchemy API key (tested against its Arbitrum endpoint) | tested (live where the service allows) |
 | `ARBITRUM_WSS_URL` | Connection | websocket url: the engine reacts to every new block | tested (live where the service allows) |
 | `ARB_WSS_URL` | Connection | second websocket url (another provider) for a redundant block feed | tested (live where the service allows) |

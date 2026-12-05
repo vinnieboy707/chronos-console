@@ -8,20 +8,25 @@ const { ethers } = require('ethers');
 
 const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timed out')), ms))]);
 
-async function testRpc(url) {
+// the chains a node url may be checked against: the console reads Arbitrum One for trading and Base/OP for the read-only
+// registry checks (lib/networks.cjs), so a node is verified against the chain it is FOR, never against Arbitrum by default.
+const CHAIN_NAME = { 42161: 'Arbitrum One', 8453: 'Base', 10: 'OP Mainnet' };
+async function testRpcOn(url, chainId = 42161) {
   if (!/^https?:\/\//.test(url)) return { ok: false, msg: 'must start with https://' };
   // a fixed network: ethers never starts its "detect network, retry in 1s" loop on a url that does not answer (that
-  // loop kept chronos keys waiting forever); eth_chainId below still checks it really is Arbitrum One
-  const p = new ethers.JsonRpcProvider(url, 42161, { staticNetwork: ethers.Network.from(42161) });
+  // loop kept chronos keys waiting forever); eth_chainId below still checks it really is the chain asked for
+  const p = new ethers.JsonRpcProvider(url, chainId, { staticNetwork: ethers.Network.from(chainId) });
   try {
     const t0 = Date.now();
     const [cid, blk] = await timeout(Promise.all([p.send('eth_chainId', []), p.send('eth_blockNumber', [])]), 8000);
     const chain = Number(BigInt(cid));
-    if (chain !== 42161) return { ok: false, msg: `answers as chain ${chain}, not Arbitrum One (42161)` };
-    return { ok: true, level: 'verified', msg: `Arbitrum One · block ${Number(BigInt(blk))} · ${Date.now() - t0} ms` };
+    const want = CHAIN_NAME[chainId] || `chain ${chainId}`;
+    if (chain !== chainId) return { ok: false, msg: `answers as chain ${chain}, not ${want} (${chainId})` };
+    return { ok: true, level: 'verified', msg: `${want} · block ${Number(BigInt(blk))} · ${Date.now() - t0} ms` };
   } catch (e) { return { ok: false, msg: 'node did not answer: ' + String(e.shortMessage || e.message).replace(/https?:\/\/\S+/g, '[url]').slice(0, 60) }; }
   finally { p.destroy(); }
 }
+const testRpc = (url) => testRpcOn(url, 42161);
 async function testAlchemyKey(key) {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(key)) return { ok: false, msg: 'does not look like an Alchemy key' };
   const r = await testRpc(`https://arb-mainnet.g.alchemy.com/v2/${key}`);
@@ -118,6 +123,9 @@ const SECRETS = [
   { group: 'Connection', key: 'ARBITRUM_RPC_URL', secret: true, what: 'backup Arbitrum RPC url', test: testRpc },
   { group: 'Connection', key: 'ALCHEMY_RPC_URL', secret: true, what: 'Alchemy Arbitrum url', test: testRpc },
   { group: 'Connection', key: 'ARB_PRIVATE_RPC', secret: true, what: 'private / protected RPC url', test: testRpc },
+  { group: 'Connection', key: 'BASE_RPC_URL', secret: true, what: 'your Base node: Base reads (Aave liquidations, chain checks) use it before the keyless base.org endpoint. Tested against Base (chain 8453)', test: (u) => testRpcOn(u, 8453) },
+  { group: 'Connection', key: 'OP_RPC_URL', secret: true, what: 'your OP Mainnet node: the registry checks read it. Tested against OP Mainnet (chain 10)', test: (u) => testRpcOn(u, 10) },
+  { group: 'Connection', key: 'OPTIMISM_RPC_URL', secret: true, what: 'a backup OP Mainnet node (read after OP_RPC_URL). Tested against OP Mainnet (chain 10)', test: (u) => testRpcOn(u, 10) },
   { group: 'Connection', key: 'ALCHEMY_API_KEY', secret: true, what: 'Alchemy API key (tested against its Arbitrum endpoint)', test: testAlchemyKey },
   { group: 'Connection', key: 'ARBITRUM_WSS_URL', secret: true, what: 'websocket url: the engine reacts to every new block', test: wssLive },
   { group: 'Connection', key: 'ARB_WSS_URL', secret: true, what: 'second websocket url (another provider) for a redundant block feed', test: wssLive },

@@ -19,15 +19,16 @@ chronos connections    # live probe of every integration, values never printed
 
 | Measure | Value |
 |---|---|
-| Names the code reads (registry union) | **209** |
+| Names the code reads (registry union) | **212** |
 | Set in `.env` or this shell | **29** |
-| Not set | **180** |
+| Not set | **183** |
 | Set in `.env` but in no registry (drift) | **0** |
 | Required scanner numbers missing | **0** — `doctor` reports `G1 ENFORCED · all required settings present` |
 | Secret-shaped names exported by this shell | **3** — the exit-78 blocker, see Gap 1 |
 
-The 209 break down as: 121 secrets/integration keys, 29 settings, 11 execution-policy values, 2 deploy-policy values,
-and 46 advanced/location/platform/test knobs. 180 unset is not 180 problems: most are optional provider routes and
+The 212 break down as: 124 secrets/integration keys (three added 2026-12-05: `BASE_RPC_URL`, `OP_RPC_URL`,
+`OPTIMISM_RPC_URL`, which the chain registry read but `chronos set` could not accept), 29 settings, 11 execution-policy
+values, 2 deploy-policy values, and 46 advanced/location/platform/test knobs. 183 unset is not 183 problems: most are optional provider routes and
 product keys. The gap register below is what actually matters.
 
 ## Set (29)

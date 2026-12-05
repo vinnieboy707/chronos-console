@@ -10,6 +10,7 @@
 // Nothing here is taken on trust: `verify()` asks the chain itself for its id and for code at each address, so a wrong
 // or dead address comes back as a failed check with the name of the contract, not as a working venue.
 const { ethers } = require('ethers');
+const PR = require('./providers.cjs');
 
 // Keyless public endpoints per chain, measured from this repository's host on 2026-12-05 (the probe is recorded in
 // POLICIES.md §27). Every entry says what it really answered, so a fallback is a known quantity and not a hope:
@@ -100,7 +101,13 @@ function fallbackRpcs(chain, get = () => undefined) {
     if (seen.has(key)) return; seen.add(key);
     out.push({ name: e.name, url, logsBlocks: Number.isFinite(e.logsBlocks) ? e.logsBlocks : 10000, ...(e.answers === false ? { answers: false } : {}), ...(e.note ? { note: e.note } : {}) });
   };
-  for (const envKey of net.rpcEnv) { const url = String(read(envKey) || '').trim(); if (url) add({ name: envKey, url, logsBlocks: 10000 }); }
+  // a node you set is asked at the width its own plan allows (SwiftNodes free and Chainstack's developer plan cap logs at
+  // 100 blocks; Alchemy publishes no block cap, so the reader's 10,000 default stands): asking for 10,000 and eating the
+  // refusal is the waste this number removes
+  for (const envKey of net.rpcEnv) {
+    const url = String(read(envKey) || '').trim();
+    if (url) add({ name: envKey, url, logsBlocks: PR.logsMaxBlocks(url, read) || 10000 });
+  }
   for (const p of net.publicRpcs || []) {
     if (!p.needsKey) { add(p); continue; }
     const set = (p.keyEnv || []).map((k) => String(read(k) || '').trim()).find(Boolean);

@@ -10,16 +10,11 @@
 //   the same cooldown instead of retrying hot.
 //
 // Nothing here prints or stores a secret: it only schedules timing.
-const DEFAULT_GAPS = {
-  'alchemy.com': 250,           // free tier 300 CU/s: 4/s keeps mixed eth_call/getLogs load under budget
-  'api.etherscan.io': 350,      // free tier 3 calls/s; Arbitrum reads prefer Alchemy (shared Free pool)
-  'api.blockscout.com': 220,    // free tier 5 req/s (+ margin)
-  'arbitrum.blockscout.com': 220,
-  'openrouter.ai': 1000,        // advisory only: keep LLM calls sparse
-  'api.firecrawl.dev': 1000,    // credit-metered scrape API: keep sparse; robots.txt + cache enforced in tooling/lib/firecrawl.mjs
-  'supabase.co': 120,           // ingest is batched anyway; gap stops bursts
-  DEFAULT: 120,
-};
+//
+// The per-host gaps are NOT defined here: they live in lib/components.cjs (the component index), so the number the
+// pacer uses and the number COMPONENTS.md prints are one value. test/components.test.cjs asserts the two are equal, so
+// a gap cannot be tuned in one place and documented in the other.
+const { GAPS: DEFAULT_GAPS } = require('./components.cjs');
 
 function hostOf(url) {
   try { return new URL(String(url)).hostname.toLowerCase(); }
