@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-05T05:16:17.519Z",
+  "sealedAt": "2026-12-05T06:23:49.160Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "2781d3bafcf53e631ce88409d7c4b833bfe0c533f5608aad69f939c87b3c6ccf",
@@ -204,9 +204,9 @@
     "vendor/deps.tgz": "5e68a77cee53f32866754d1ed89fe0716b6c9b09d2a2d7f09da8fabb89aaaa36",
     "vendor/trim-deps.sh": "5116c6327593becd3ba2a15c59ead05f400406285c4a136cdad2219f6a905bb7",
     "venues.json": "7212018990f8cae77f3b75cf86c9d7e758b4631934e13f8c373a8b52fa1f2e91",
-    "web/center/app.js": "15d47a19637b8c6ec838136236f08726abd8b2c868e03d0cef2a3975ac2f5fac",
+    "web/center/app.js": "6ade29ee3c535e6a7dba562b79f4b7ff57ae9fbf781ac8b1397a61a888e0018b",
     "web/center/index.html": "cb85c94d88f310bf22051945365a3ce63c3eb785bdc9a0a536f555b0a02b38c6",
-    "web/center/style.css": "04429db00acdb2edc2a7b2885645231161357dc2e84ffa7fb02763847c0fed90"
+    "web/center/style.css": "d3e0cd125e267be5481db3ccb363d9ca279247efe2e94d1d67b442f4d2591ad7"
   },
   "deps": {
     "digest": "120d3c628c793c5dbba46b1f3c50dd871d4874771106bcc7de0343b3f8ccad5d",

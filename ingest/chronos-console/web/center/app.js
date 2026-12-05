@@ -29,7 +29,20 @@ function row(cells, tag = 'td') {
   const tr = document.createElement('tr');
   for (const c of cells) {
     const td = document.createElement(tag);
-    if (c && typeof c === 'object') { td.textContent = c.text; if (c.cls) td.className = c.cls; } else td.textContent = c === null || c === undefined ? '—' : String(c);
+    if (c && typeof c === 'object') {
+      const classes = String(c.cls || '').split(/\s+/).filter(Boolean);
+      // a rounded pill needs its own box: a table cell ignores border-radius, so a state put straight on a cell
+      // renders as a square outline. Every state label is the same span view 1 uses.
+      if (classes.includes('pill')) {
+        const pill = document.createElement('span');
+        pill.className = classes.join(' ');
+        pill.textContent = c.text === null || c.text === undefined ? '—' : String(c.text);
+        td.appendChild(pill);
+      } else {
+        td.textContent = c.text === null || c.text === undefined ? '—' : String(c.text);
+        if (classes.length) td.className = classes.join(' ');
+      }
+    } else td.textContent = c === null || c === undefined ? '—' : String(c);
     tr.appendChild(td);
   }
   return tr;
