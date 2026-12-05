@@ -7,12 +7,12 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 3 0 obj
-<< /Length 7201 >>
+<< /Length 7200 >>
 stream
 BT /F2 21 Tf 1 0 0 1 48.00 793.89 Tm (CHRONOS - status, direction and what is left) Tj ET
 BT /F1 11 Tf 1 0 0 1 48.00 764.17 Tm (A full-disclosure status report: measured, not claimed) Tj ET
-BT /F1 8.5 Tf 1 0 0 1 48.00 743.65 Tm (Commit c28b213c * branch freebuff/eecd6abad102a9b3bac8e85d * 2026-12-05) Tj ET
-BT /F1 8.5 Tf 1 0 0 1 48.00 732.43 Tm (698 tests * 316 planted bugs * 8 open items \(8.5 h\) * release gate 14/14) Tj ET
+BT /F1 8.5 Tf 1 0 0 1 48.00 743.65 Tm (Commit dd325da9 * branch freebuff/eecd6abad102a9b3bac8e85d * 2026-12-05) Tj ET
+BT /F1 8.5 Tf 1 0 0 1 48.00 732.43 Tm (698 tests * 316 planted bugs * 8 open items \(10 h\) * release gate 14/14) Tj ET
 BT /F2 13 Tf 1 0 0 1 48.00 707.21 Tm (1. The short version) Tj ET
 BT /F1 9.5 Tf 1 0 0 1 48.00 687.05 Tm (This is a single-owner arbitrage engine for Arbitrum One, written as a console you run yourself, plus) Tj ET
 BT /F1 9.5 Tf 1 0 0 1 48.00 674.51 Tm (a Supabase project it writes to and a trading contract it calls. It is not a product with users: it) Tj ET
@@ -124,7 +124,7 @@ BT /F1 8.2 Tf 1 0 0 1 263.00 672.89 Tm (autostart and service install are writte
 BT /F1 8.2 Tf 1 0 0 1 263.00 662.69 Tm (device step you must do, and doctor is the only proof) Tj ET
 0.8 w 0.75 G 48.00 661.49 m 547.00 661.49 l S 0 G
 BT /F2 13 Tf 1 0 0 1 48.00 653.49 Tm (4. What has been achieved so far) Tj ET
-BT /F1 9.5 Tf 1 0 0 1 58.00 633.33 Tm (- 380 commits since 2026-11-27, 592 tracked files, one author, last change 2026-12-05.) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 58.00 633.33 Tm (- 381 commits since 2026-11-27, 592 tracked files, one author, last change 2026-12-05.) Tj ET
 BT /F1 9.5 Tf 1 0 0 1 58.00 620.79 Tm (- 698 tests in 121 files and 316 planted bugs: the suite is built so that deleting a guard makes a) Tj ET
 BT /F1 9.5 Tf 1 0 0 1 58.00 608.25 Tm (test fail, not so that green looks nice.) Tj ET
 BT /F1 9.5 Tf 1 0 0 1 58.00 595.71 Tm (- A seal over the shipped code: any edit to a sealed file is visible in verify, and an archive can) Tj ET
@@ -232,10 +232,10 @@ endobj
 << /Type /Page /Parent 9 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 7294 >>
+<< /Length 7293 >>
 stream
 BT /F2 13 Tf 1 0 0 1 48.00 787.89 Tm (6. Where this is heading, and how long it takes) Tj ET
-BT /F1 9.5 Tf 1 0 0 1 48.00 767.73 Tm (The ledger holds 8 open items totalling about 8.5 hours of work. That is engine work measured in the) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 48.00 767.73 Tm (The ledger holds 8 open items totalling about 10 hours of work. That is engine work measured in the) Tj ET
 BT /F1 9.5 Tf 1 0 0 1 48.00 755.19 Tm (ledger; owner steps \(a deployment you approve, a device install, two credential actions\) are minutes) Tj ET
 BT /F1 9.5 Tf 1 0 0 1 48.00 742.65 Tm (but wait on you, not on the code.) Tj ET
 BT /F1 9.5 Tf 1 0 0 1 48.00 728.11 Tm (Order matters: deployment of the v3 contract comes first, because Base and OP wiring, and the) Tj ET
@@ -318,7 +318,7 @@ BT /F1 9.5 Tf 1 0 0 1 48.00 231.59 Tm (\(test/manifest.cjs, test/mutate.cjs, lib
 BT /F1 9.5 Tf 1 0 0 1 48.00 219.05 Tm (server/schema.sql, which is the file the release gate proves is what is deployed. Ledger counts and) Tj ET
 BT /F1 9.5 Tf 1 0 0 1 48.00 206.51 Tm (hours were read from OPEN-WORK.json. Git counts were read from git.) Tj ET
 BT /F1 9.5 Tf 1 0 0 1 48.00 191.97 Tm (Every source this report reads was present when it was built.) Tj ET
-BT /F1 9.5 Tf 1 0 0 1 48.00 177.43 Tm (Built 2026-12-05T19:07:45.806Z from commit c28b213c. The document is generated, not typed: re-running) Tj ET
+BT /F1 9.5 Tf 1 0 0 1 48.00 177.43 Tm (Built 2026-12-05T19:11:31.738Z from commit dd325da9. The document is generated, not typed: re-running) Tj ET
 BT /F1 9.5 Tf 1 0 0 1 48.00 164.89 Tm (it after the code changes produces the new numbers.) Tj ET
 BT /F1 7.5 Tf 0.4 G 1 0 0 1 48 30 Tm (CHRONOS status report - 2026-12-05 - page 3 of 3) Tj ET
 endstream
@@ -338,15 +338,15 @@ xref
 0000000015 00000 n 
 0000000112 00000 n 
 0000000214 00000 n 
-0000007467 00000 n 
-0000007609 00000 n 
-0000017589 00000 n 
-0000017731 00000 n 
-0000025077 00000 n 
-0000025219 00000 n 
-0000025288 00000 n 
+0000007466 00000 n 
+0000007608 00000 n 
+0000017588 00000 n 
+0000017730 00000 n 
+0000025075 00000 n 
+0000025217 00000 n 
+0000025286 00000 n 
 trailer
 << /Size 11 /Root 10 0 R >>
 startxref
-25338
+25336
 %%EOF

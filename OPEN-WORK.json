@@ -523,6 +523,16 @@
       "estimateMin": 180,
       "tier": "T0",
       "route": "Route taken: step 1 is done (every tracked file tiered, checked at the commit moment) and milestone 3 was closed by routing rather than reporting (Base over its own node, Alchemy's spent month named and excluded). The 32 T0 files are provable from here with tests, so the route is the sweep itself; next is T0 file by file."
+    },
+    {
+      "id": "structure-env-by-value-ship-the-guided-walkthrou",
+      "title": "Structure env by value, ship the guided walkthrough and the AI monitor, and publish the status report",
+      "state": "open",
+      "opened": "2026-12-05T19:07:35.671Z",
+      "next": "apply the AI-monitor migration in the Supabase SQL editor (chronos migrate --print), then schedule chronos monitor; then deploy v3",
+      "route": "owner: migration apply + v3 deploy; engine: monitor scheduling and the T0 sweep",
+      "progress": [],
+      "estimateMin": 90
     }
   ]
 }
