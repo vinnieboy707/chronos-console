@@ -303,6 +303,17 @@
       "proof": "docs/providers/INGESTED.md now carries Base and OP Mainnet RPC (public endpoints, Base debug/trace/txpool removal on 2026-10-08, CDP Node 10M BU a month free and 7500 BU per 5 s), Uniswap V3 SwapRouter02 addresses per chain with the non-view QuoterV2 quoting rule, Aave per-chain pool addresses, a key inventory for every provider key the console reads, and a note that honeycomb-export writes local cell JSON with no API and no key. last-edit trigger passed, chronos seal --yes found the tree already sealed (docs are in shipped, not hashed), release-check --fresh passed 15/15 with 635 tests and a stable tree, push gate-fresh passed."
     },
     {
+      "id": "1inch-key-saved-under-the-name-the-code-reads-an",
+      "title": "1inch key saved under the name the code reads, and the site walkthrough drops the stale grants step",
+      "state": "done",
+      "opened": "2026-12-05T07:29:00.296Z",
+      "next": "owner deletes the stale ONE_INCH_KEY project secret; nothing else is left",
+      "progress": [],
+      "estimateMin": 20,
+      "closed": "2026-12-05T07:33:03.969Z",
+      "proof": "chronos keys inject: 1 saved (ONEINCH_API_KEY); chronos connections: oneinch engine set ok 'verified live against the service' (233 ms); chronos verify-real data/live/realcheck.json 2026-12-05T07:28:12Z: data-apis pass 'ONEINCH_API_KEY: accepted by the service (HTTP 200)' beside ETHERSCAN_API_KEY; portal-grants pass with 28 relations closed. site/index.html walkthrough now reads 'Six steps left, in order', 0 of 6, steps 01-06 with no grants step; site/app.js STEPS has six ids; site/genie.js answers 'Six steps remain'. Triggers last-edit, seal (test 102.5 s) and commit passed; push gate-fresh stable; commit 30763a0d pushed to upstream main and freebuff/eecd6abad102a9b3bac8e85d"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -431,15 +442,6 @@
           "note": "2026-12-05: title restored (the stored item had lost it) and the step list re-stated; this cannot run off the device, so it waits there"
         }
       ]
-    },
-    {
-      "id": "1inch-key-saved-under-the-name-the-code-reads-an",
-      "title": "1inch key saved under the name the code reads, and the site walkthrough drops the stale grants step",
-      "state": "open",
-      "opened": "2026-12-05T07:29:00.296Z",
-      "next": "owner deletes the stale ONE_INCH_KEY project secret; nothing else is left",
-      "progress": [],
-      "estimateMin": 20
     }
   ]
 }
