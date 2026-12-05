@@ -26,7 +26,7 @@ const HELP = `
   chronos basis         dYdX v4 perp against Arbitrum spot: basis in bps, funding per day, open interest, largest dislocation first (read-only, no key; it ranks where to look, it cannot size or send)
   chronos chains        the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live
   chronos history       what old blocks teach: study | anomalies | contracts (measured lessons, live bytecode comparison of the winners)
-  chronos center        the read-only command center on http://127.0.0.1:8787 (readiness, heartbeat, deploy plan, receipt; --json prints the snapshot, --port changes the port)
+  chronos center        the read-only command center on http://127.0.0.1:8787 (ten views; --json prints the snapshot, --port changes the port, --host 0.0.0.0 binds every interface for a cloud preview)
   chronos deploy        deploy your ChronosFlashArb and set it up (asks YES before each send; --plan shows costs only; --v2 deploys contract v2: Balancer loans and direct pool swaps; --v3 deploys contract v3: V3 and V4 legs, Morpho and the Uniswap V4 PoolManager; --owner 0x… pins the owner account: the key you unlock must be it, and --plan then asks for no key)
   chronos payout        move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS
   chronos research [h]  what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept
@@ -125,9 +125,14 @@ try {
       if (rest.includes('--json')) { console.log(JSON.stringify(snap(), null, 2)); process.exit(0); }
       const pi = rest.indexOf('--port'); const port = pi >= 0 && rest[pi + 1] ? Number(rest[pi + 1]) : 8787;
       if (!Number.isInteger(port) || port < 1024 || port > 65535) { console.log('✗ --port must be an integer between 1024 and 65535'); process.exit(1); }
+      const hi = rest.indexOf('--host'); const host = hi >= 0 && rest[hi + 1] ? String(rest[hi + 1]) : '127.0.0.1';
+      if (!['127.0.0.1', '0.0.0.0', 'localhost', '::1'].includes(host)) { console.log(`✗ --host ${host} is not one of 127.0.0.1, 0.0.0.0, localhost, ::1`); process.exit(1); }
       const server = CS.createCenterServer({ dir: path.join(ROOT, 'web', 'center'), snapshot: snap });
-      const info = await CS.listen(server, { port });
+      const info = await CS.listen(server, { port, host });
       console.log(`◆ command center: ${info.url}`);
+      // 0.0.0.0 is how a cloud preview reaches it. The page is read-only and carries no key, so the exposure is a read
+      // of numbers the CLI already wrote — never a signing surface.
+      if (host === '0.0.0.0') console.log('  bound to every interface: anyone who can reach this port can read the telemetry; it holds no key and cannot send.');
       console.log('  read-only: GET only, no key, no wallet, no send. The deploy is a prepare-and-authorise handoff — page 5 gives you the command to run where the owner key lives.');
       return;
     }

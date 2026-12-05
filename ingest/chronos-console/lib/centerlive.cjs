@@ -12,6 +12,19 @@ const C = require('./center.cjs');
 const { integrity } = (() => { try { return { integrity: require('./integrity.cjs') }; } catch (_) { return { integrity: null }; } })();
 
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (_) { return null; } };
+// The ledger sits above the console in a checkout (…/OPEN-WORK.json, …/ingest/chronos-console/): look upward, never
+// sideways into some other folder. An installed copy has none above it, and then the page says so.
+const findWork = (start) => {
+  let d = start;
+  for (let i = 0; i < 5; i++) {
+    const f = path.join(d, 'OPEN-WORK.json');
+    if (fs.existsSync(f)) return readJson(f);
+    const up = path.dirname(d);
+    if (up === d) break;
+    d = up;
+  }
+  return null;
+};
 const readLines = (f) => { try { return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (_) { return null; } }).filter(Boolean); } catch (_) { return []; } };
 
 /**
@@ -30,7 +43,7 @@ function snapshot({ root, env = {}, nowSec = Math.floor(Date.now() / 1000), vers
   const contract = String(env.CHRONOS_FLASH_ARB_ADDRESS || '').trim() || null;
   const lastPlan = readJson(path.join(data, 'last_plan.json'));
   const records = readLines(path.join(data, 'deployments.jsonl'));
-  const work = readJson(path.join(path.dirname(root), 'OPEN-WORK.json')) || readJson(path.join(root, 'OPEN-WORK.json'));
+  const work = findWork(root);
   const history = readLines(path.join(data, 'console_history.jsonl')).slice(-60);
   const researchFile = readJson(path.join(data, 'research.json'));
   const lessonsFile = readJson(path.join(data, 'lessons.json'));
@@ -41,10 +54,12 @@ function snapshot({ root, env = {}, nowSec = Math.floor(Date.now() / 1000), vers
   // the engine log the daemon already writes; cadence only parses timestamps, it opens no socket
   let cadence = null;
   try { cadence = require('./cadence.cjs').read(data, { lines: 5000 }); } catch (_) { cadence = null; }
+  // a missing log comes back as an empty list: that is not a measured cadence, it is a source that did not run
+  if (cadence && !(Array.isArray(cadence.at) && cadence.at.length)) cadence = null;
 
   const integ = integrity ? integrity.verify() : { ok: false, note: 'integrity module missing' };
   const checks = [
-    { id: 'integrity', label: 'code matches its seal', state: integ.ok ? 'pass' : 'fail', detail: integ.ok ? `${integ.files || ''} files` : 'code differs from its seal', fix: 'chronos verify' },
+    { id: 'integrity', label: 'code matches its seal', state: integ.ok ? 'pass' : 'fail', detail: integ.ok ? `${integ.count || 0} files` : 'code differs from its seal', fix: 'chronos verify' },
     { id: 'contract', label: 'contract address', state: contract ? 'pass' : 'not run', detail: contract ? 'set in .env' : 'CHRONOS_FLASH_ARB_ADDRESS is not set', fix: 'chronos deploy --plan' },
     { id: 'scan', label: 'last scan', state: scan ? 'pass' : 'not run', detail: scan ? `block ${scan.blockNumber}, ${scan.approved || 0} approved` : 'no completed scan yet', fix: 'chronos scan' },
     { id: 'engine', label: 'engine state', state: state ? 'pass' : 'not run', detail: state ? 'state file verified' : 'no engine state file', fix: 'chronos service install' },
@@ -58,7 +73,7 @@ function snapshot({ root, env = {}, nowSec = Math.floor(Date.now() / 1000), vers
     version, nowSec, chainId: 42161,
     readiness: { checks },
     heartbeat: {
-      engine: { mode: state && state.mode, paused: !!(state && state.paused), phase: state && state.phase, uptimeSec: state && Number(state.startedAt) && Number(state.heartbeat) ? Math.max(0, Math.round((Number(state.heartbeat) - Number(state.startedAt)) / 1000)) : null, ceilingGwei: state && state.gasCeilingGwei, balanceEth: state && state.balanceEth },
+      engine: { mode: state && state.mode, paused: !!(state && state.paused), phase: state && state.phase, uptimeSec: state && Number(state.startedAt) && Number(state.heartbeat) ? Math.max(0, Math.round((Number(state.heartbeat) - Number(state.startedAt)) / 1000)) : null, ceilingGwei: state && state.gasCeilingGwei, balanceEth: state && state.balanceEth, nowSec },
       scan,
       plan: work ? { open: open.length, closed: work.items.length - open.length, minutes, next: open.length ? open[0].next || open[0].title : null } : null,
     },

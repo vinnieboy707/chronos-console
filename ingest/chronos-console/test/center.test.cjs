@@ -207,3 +207,14 @@ test('the live snapshot carries the six new views without a secret and without i
   assert.strictEqual(doc.money.state, 'policy');
   assert.ok(!JSON.stringify(doc).includes('ab'.repeat(32)));
 });
+
+test('the ledger above the console is found, and a log with no scan is not a cadence', () => {
+  const repo = tmpRoot({
+    'OPEN-WORK.json': { items: [{ id: 'a', state: 'open', estimateMin: 45, next: 'deploy' }] },
+    'ingest/chronos-console/data/logs/engine.out.log': '',
+  });
+  const doc = L.snapshot({ root: path.join(repo, 'ingest', 'chronos-console'), env: {}, nowSec: 1700000000 });
+  assert.strictEqual(doc.heartbeat.plan.open, 1, 'the ledger two levels up is read, not skipped');
+  assert.strictEqual(doc.operations.cadence, null, 'an empty engine log is a source that did not run, not 0 scans');
+  assert.match(doc.readiness.checks.find((c) => c.id === 'integrity').detail, /^\d+ files$|^code differs from its seal$/, 'the seal detail names a file count, never a blank one');
+});

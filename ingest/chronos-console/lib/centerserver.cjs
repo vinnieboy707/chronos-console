@@ -1,5 +1,6 @@
 'use strict';
-// The command center's only network surface: read-only HTTP on the loopback interface.
+// The command center's only network surface: read-only HTTP, loopback by default and another address only when the
+// caller asks for one (0.0.0.0 is how a cloud preview reaches it).
 //   GET /              the page
 //   GET /app.js        its script
 //   GET /style.css     its style
@@ -53,7 +54,7 @@ function createCenterServer({ dir, snapshot, host = '127.0.0.1' }) {
   return server;
 }
 
-/** Start it on the loopback interface; resolves with the URL the owner should open. */
+/** Start it (loopback unless a host is given); resolves with the URL the owner should open. */
 function listen(server, { port = 8787, host = '127.0.0.1' } = {}) {
   return new Promise((resolve, reject) => {
     server.once('error', reject);

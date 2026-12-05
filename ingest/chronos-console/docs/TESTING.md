@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**650 tests in 115 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**651 tests in 115 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -174,7 +174,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/logs.test.cjs` | 2 | Every log the console writes is read by lib/logs.cjs (and `chronos logs` exits 1 when one holds an error). Before |
 | `test/provenance.test.cjs` | 2 | The V2 artifact that ships and that `chronos deploy --v2` sends must be a clean build of the source in the same |
 | `test/setupcost.test.cjs` | 2 | `chronos deploy --plan` on a fresh deploy prices the setup calls from lib/deploy.cjs SETUP_GAS, because the calls go |
-| `test/center.test.cjs` | 12 | The command center: four views over one snapshot, a server that can only read, and a payload that never carries a |
+| `test/center.test.cjs` | 13 | The command center: four views over one snapshot, a server that can only read, and a payload that never carries a |
 | `test/oldblocks.test.cjs` | 6 | Old-block lessons: the aggregation must equal the rows, an anomaly must name its count and its fix, a contract's |
 | `test/networks.test.cjs` | 5 | Chains are only added when the console can say something true about them: a registry entry is not a working venue, |
 | `test/providers-doc.test.cjs` | 4 | The provider ingestion cannot drift: every address and every API host INGESTED.md names must exist in the code it |

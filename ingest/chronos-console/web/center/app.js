@@ -7,9 +7,23 @@ const POLL_MS = 3000;
 let last = null;
 
 const text = (el, v, fallback = '—') => { if (el) el.textContent = v === null || v === undefined || v === '' ? fallback : String(v); };
-const usd = (n) => (Number.isFinite(n) ? `$${n.toFixed(4)}` : '—');
+// the sign goes before the dollar sign, never inside it: -$0.1770, not $-0.1770
+const usd = (n) => (Number.isFinite(n) ? `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(4)}` : '—');
+// reserves are millions: four decimals on a pool total is noise, not precision
+const usdBig = (n) => {
+  if (!Number.isFinite(n)) return '—';
+  const a = Math.abs(n);
+  const body = a >= 1e9 ? `${(a / 1e9).toFixed(1)}B` : a >= 1e6 ? `${(a / 1e6).toFixed(1)}M` : a >= 1e3 ? `${(a / 1e3).toFixed(0)}K` : a.toFixed(2);
+  return `${n < 0 ? '-' : ''}$${body}`;
+};
 const eth = (n) => (Number.isFinite(n) ? `${n.toFixed(6)} ETH` : '—');
-const ago = (s) => (Number.isFinite(s) ? (s < 90 ? `${Math.round(s)} s ago` : `${Math.round(s / 60)} min ago`) : '—');
+const ago = (s) => {
+  if (!Number.isFinite(s)) return '—';
+  if (s < 90) return `${Math.round(s)} s ago`;
+  if (s < 5400) return `${Math.round(s / 60)} min ago`;
+  if (s < 172800) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} days ago`;
+};
 
 function row(cells, tag = 'td') {
   const tr = document.createElement('tr');
@@ -120,9 +134,9 @@ function renderMarket(m) {
   text($('mk-quotes'), d && d.quotes ? int(d.quotes.unique) : '—');
   text($('mk-quotes-note'), d && d.quotes ? `${int(d.quotes.failed)} failed · ${int(d.quotes.reused)} reused` : 'no quote read');
   const f = m.frontier;
-  text($('mk-frontier-note'), f ? `${int(f.summary && f.summary.outside)} outside · ${int(f.summary && f.summary.priced)} priced · ${usd(f.summary && f.summary.reserveUsd)} reserve${f.summary && Number.isFinite(f.summary.widestBps) ? ` · widest ${bps(f.summary.widestBps)}` : ''}${f.at ? ` · ${f.at}` : ''}` : (m.cache ? `no frontier read · ${int(m.cache.markets)} markets cached` : 'no frontier read'));
+  text($('mk-frontier-note'), f ? `${int(f.summary && f.summary.outside)} outside · ${int(f.summary && f.summary.priced)} priced · ${usdBig(f.summary && f.summary.reserveUsd)} reserve${f.summary && Number.isFinite(f.summary.widestBps) ? ` · widest ${bps(f.summary.widestBps)}` : ''}${f.at ? ` · ${f.at}` : ''}` : (m.cache ? `no frontier read · ${int(m.cache.markets)} markets cached` : 'no frontier read'));
   const tb = $('mk-frontier').querySelector('tbody'); tb.innerHTML = '';
-  for (const r of (f ? f.rows : [])) tb.appendChild(row([r.name, usd(r.reserveUsd), Number.isFinite(r.priceUsd) ? r.priceUsd.toFixed(4) : '—', bps(r.dislocationBps)]));
+  for (const r of (f ? f.rows : [])) tb.appendChild(row([r.name, usdBig(r.reserveUsd), Number.isFinite(r.priceUsd) ? r.priceUsd.toFixed(4) : '—', bps(r.dislocationBps)]));
   if (!(f && f.rows.length)) tb.appendChild(row([{ text: 'no priced pool yet', cls: 'muted' }, '', '', '']));
 }
 
