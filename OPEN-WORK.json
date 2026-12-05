@@ -325,6 +325,17 @@
       "proof": "probe /tmp/probe-1inch.cjs (one read-only call per product, 0.7 s apart, Bearer key from .env): 11 of 11 documented products HTTP 200 on 42161 — gas-price, price(v1.1), swap quote (dstAmount 1407173), liquidity-sources (82 sources), swap tokens (4850), approve/spender (0x111111125421ca6dc452d289314280a0f8842a65 = v6 router), token list, token pairs, orderbook count 22039, traces synced-interval, web3 eth_chainId 0xa4b1. Recorded in docs/vendor/1inch/FACTS.md section 18, CHRONOS.md router bullet now cites the live spender, docs/providers/INGESTED.md names the coverage. Triggers prompt, last-edit, seal (test 102.7 s) passed; chronos seal says already sealed and unchanged (docs are not in the sealed set)"
     },
     {
+      "id": "ingest-the-1inch-product-groups-page-as-a-source",
+      "title": "Ingest the 1inch product-groups page as a sourced fact",
+      "state": "done",
+      "opened": "2026-12-05T07:42:43.175Z",
+      "next": "fetch a product's own spec page when its integration is actually built; the menu alone is now recorded",
+      "progress": [],
+      "estimateMin": 10,
+      "closed": "2026-12-05T07:42:43.242Z",
+      "proof": "read https://business.1inch.com/portal/documentation/overview/products on 2026-12-05: four groups (Trading & Liquidity, Wallet & Data, Market Data, Infrastructure) covering 15 entries; entitlement stated as 'One API key and one subscription cover every product below; Aqua is the exception and is enabled per plan'; Aqua's exception has a shape ('keys without it get 404 on /aqua'); 15 per-product doc paths listed. Recorded as FACTS.md section 19 with source key [PRODUCTS], section 15 now points at it. Page states no chain, quota or latency facts, which the section says."
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

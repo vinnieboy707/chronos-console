@@ -43,6 +43,7 @@ Short source keys used below:
 - [FQS] https://business.1inch.com/portal/documentation/apis/swap/intent-swap/quick-start/quick-start-ethereum
 - [XCINTRO] https://business.1inch.com/portal/documentation/apis/swap/cross-chain-swap/introduction
 - [RESOLVERS] https://business.1inch.com/portal/documentation/resolvers/introduction
+- [PRODUCTS] https://business.1inch.com/portal/documentation/overview/products
 - [UNICORN] https://business.1inch.com/portal/documentation/resolvers/limit-order/unicorn-power-setup
 - [BALSPEC] https://api.business.1inch.com/swagger-docs/balance/swagger/ethereum-json
 - [HISTSPEC] https://api.business.1inch.com/swagger-docs/history/v2.0/history/1/swagger-json
@@ -394,7 +395,7 @@ Paths on `/orderbook/v4.1/{chain}`:
   - `POST .../events`
   - `/search/events`
   - `/events/swaps` [HISTSPEC]
-- Portfolio, Charts, NFT, Token Details: Arbitrum supported (intro pages). Their specs were not ingested (see INDEX).
+- Portfolio, Charts, NFT, Token Details: Arbitrum supported (intro pages, linked in §19). Their specs were not ingested (see INDEX).
 
 ## 16. General error codes [ERRFAQ]
 | Code | Meaning |
@@ -438,3 +439,35 @@ this is the plan talking, not the vendor pages.
 - Not probed: Balance, History, Portfolio, Charts, NFT, Token Details, Fusion, Aqua (enabled per plan, `/aqua` 404s
   without it), Tx Gateway broadcast (needs a signed transaction), Domains (no Arbitrum support, §6).
 - Per-call latency is still **not stated** (§17), and the probe did not measure it.
+
+## 19. The product groups, and what one key covers [PRODUCTS]
+The vendor page fetched on 2026-12-05 groups the APIs into four areas "— the same grouping you see in the APIs menu",
+and states the entitlement rule in one sentence: **"One API key and one subscription cover every product below; Aqua is
+the exception and is enabled per plan."**
+
+| Group | Product | One line, as the page states it |
+|---|---|---|
+| Trading & Liquidity | Swap API | classic, intent-based, cross-chain swaps, real-world assets |
+| | Orderbook API | limit orders and orderbook-driven workflows |
+| | 1inch Aqua | programmable shared liquidity and SwapVM |
+| Wallet & Data | Portfolio API | positions and value across networks |
+| | Balance API | token balances and allowances anywhere |
+| | History API | decoded transaction history per address |
+| | Traces API | execution traces for any transaction |
+| | Token, Token Details, NFT APIs | metadata, details, NFT holdings |
+| Market Data | Spot Price API | real-time token prices per chain |
+| | Gas Price API | live gas estimation per network |
+| | Charts API | historical market chart data feeds |
+| Infrastructure | Web3 RPC API | managed JSON-RPC, WebSocket, gRPC on Solana |
+| | Transaction Gateway API | broadcasting with MEV protection |
+| | Domains API | on-chain domain resolution |
+| | Authentication | API keys and OAuth 2.1 for all of the above |
+
+- Aqua's exception has a shape: **"keys without it get 404 on `/aqua`"**. A 404 there is an entitlement answer, not an
+  outage, and the hosted analytics endpoints live under the Aqua docs, not the Swap one.
+- Per-product intro pages, for whoever needs the spec next: `/apis/portfolio`, `/apis/balance`, `/apis/history`,
+  `/apis/traces`, `/apis/tokens`, `/apis/token-details`, `/apis/nft`, `/apis/spot-price`, `/apis/gas-price`,
+  `/apis/charts`, `/apis/web3`, `/apis/transaction`, `/apis/domains`, `/apis/authentication`, `/aqua/overview`
+  (all under `https://business.1inch.com/portal/documentation/`).
+- What this page does **not** say: any chain support (§2 [CHAINS]), any rate limit or quota (§4 [PRICING]), any latency
+  (§17). It is the menu, not the contract.
