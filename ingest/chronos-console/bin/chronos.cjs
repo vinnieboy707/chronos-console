@@ -18,6 +18,10 @@ const HELP = `
   chronos guide         the walkthrough: clickable links, one drafted answer per step, nothing sent for you
   chronos migrate       apply the tracked AI-monitor migration, or print it when no access token is set
   chronos status        write the status report PDF (commit, tests, percentages, remaining work, disclosure)
+  chronos report        the report library: brief (daily), weekly, board (CEO pack) and status; due says what is owed, schedule prints the crontab lines
+  chronos telemetry     which credential is being spent, how much of its published allowance, and whether the engine is idle, working, failing or back (--follow, --json, --reset)
+  chronos activate      the domino ramp: each domino's preflight, its trigger, the remedy for every failure it can meet, and a progress gauge (--keep-going, --dry, --json)
+  chronos pages         every page and screen, the ten pages an enterprise owner needs, and the audit prompt that closes the gaps (--json, --prompt, --check)
   chronos monitor       read the engine's rows into findings; --apply runs only the rows you approved
   chronos set KEY       change one setting or key (checked; secrets are typed hidden)
   chronos release-check  run the release gate (default branch, docs, syntax, settings, contract, server deployed, counterparts, planted bugs, the archive installs, tests)
@@ -993,6 +997,13 @@ try {
       const EF = require('../lib/envfile.cjs'); const FS = require('fs'); const RL = require('readline');
       const f = LIVE.findEnvFile(); const doc = f ? EF.load(FS.readFileSync(f, 'utf8')) : null;
       const read = (k) => (doc ? EF.get(doc, k) : '');
+      if (rest[0] === 'status') {
+        // what this device has already confirmed, so a walkthrough is not restarted from the top every time
+        const s = G.status({ value: read });
+        for (const row of s.rows) console.log(`  ${row.done ? '✓' : '·'} ${String(row.n).padStart(2)} of ${row.of}  ${row.title}${row.confirmedAt ? `  · confirmed ${row.confirmedAt.slice(0, 10)}${row.proof ? ` · ${row.proof}` : ''}` : ''}`);
+        console.log(`\n  ${s.done} of ${s.steps} done (${s.percent}%). ${s.remaining} left; \`chronos guide\` walks the rest with a link and a drafted answer.`);
+        return;
+      }
       let LLM = null; try { LLM = require('../lib/agentllm.cjs').createDiagnoser({}); } catch (_) { LLM = null; }
       const rl = RL.createInterface({ input: process.stdin, output: process.stdout });
       const draft = async (s) => {
@@ -1002,11 +1013,19 @@ try {
           return t ? String(t).trim().slice(0, 500) : null;
         } catch (e) { console.log(`  ! the model call failed, so this step has no draft: ${require('../lib/safety.cjs').redact(String(e.message || e)).slice(0, 120)}`); return null; }
       };
+      // the confirmation: the guide records what you say worked, with the proof you paste, and never records a step
+      // it was told did not work. Without a terminal there is nothing to confirm, so the confirm hook is absent.
+      const confirm = process.stdin.isTTY ? async (s) => {
+        const a = String(await new Promise((res) => rl.question(`  did step ${s.n} of ${s.of} work? [Enter = yes, n = not yet, or paste the proof] > `, res))).trim();
+        if (/^n(o)?$/i.test(a)) return 'skip';
+        return { done: true, proof: a };
+      } : undefined;
       try {
-        const r = await G.run({ tty: process.stdin.isTTY, links: process.stdout.isTTY, state: { value: read }, draft,
+        const r = await G.run({ tty: process.stdin.isTTY, links: process.stdout.isTTY, state: { value: read }, draft, confirm,
           ask: (q) => new Promise((res) => rl.question(q, res)), out: (l) => console.log(l) });
         rl.close();
         console.log(`\n  ${r.remaining} step(s) still open. Every step is also a line in OPEN-WORK.json with its own route.`);
+        console.log('  `chronos guide status` shows what this device has confirmed so far.');
         return;
       } catch (e) { rl.close(); console.log(`  ✗ ${e.message}`); process.exit(2); }
     }
@@ -1023,14 +1042,108 @@ try {
       process.exit(2);
     }
     case 'status': {
-      const SR = require('../lib/statusreport.cjs'); const FS = require('fs'); const P = require('path');
-      const r = SR.build();
+      // the full-disclosure report is one tier of the library, so it is written by the same code as the others: one
+      // builder, one state file, one place where a number can be wrong
+      const R = require('../lib/reporttiers.cjs'); const P = require('path');
       const repo = P.join(__dirname, '..', '..', '..');
-      const dir = P.join(repo, 'org', 'reports');
-      FS.mkdirSync(dir, { recursive: true });
-      const file = P.join(dir, `${r.stamp}-status.pdf`);
-      FS.writeFileSync(file, r.buffer);
-      console.log(`  ✓ ${P.relative(repo, file)} · ${(r.buffer.length / 1024).toFixed(1)} KB · ${r.facts.tests.count} tests · ${r.facts.ledger.open} open items`);
+      const r = await R.write('status');
+      console.log(`  ✓ ${P.relative(repo, r.file)} · ${(r.bytes / 1024).toFixed(1)} KB · ${r.pages} pages · ${r.facts.tests.count} tests · ${r.facts.ledger.open} open items`);
+      console.log('  rebuild any tier with `chronos report <tier>`; `chronos report` lists the library and what is due.');
+      return;
+    }
+    case 'report': {
+      const R = require('../lib/reporttiers.cjs'); const P = require('path');
+      const repo = P.join(__dirname, '..', '..', '..');
+      const sub = rest[0] && !rest[0].startsWith('--') ? rest[0] : null;
+      if (!sub) {
+        for (const l of R.lines()) console.log(l ? '  ' + l : '');
+        return;
+      }
+      if (sub === 'due') {
+        const rows = R.due();
+        if (rest.includes('--json')) { console.log(JSON.stringify(rows, null, 2)); return; }
+        for (const r of rows) console.log(`  ${r.due ? 'DUE' : 'ok '}  ${r.id.padEnd(7)} ${r.label.padEnd(28)} ${r.cadence.padEnd(10)} ${r.why}`);
+        const owed = rows.filter((r) => r.due);
+        console.log(owed.length ? `\n  ${owed.length} tier(s) due: ${owed.map((r) => `chronos report ${r.id}`).join(' · ')}` : '\n  nothing is due: the library is current.');
+        return;
+      }
+      if (sub === 'schedule') {
+        console.log('  Add these to the crontab of the device that runs the engine (`crontab -e`). The engine never edits your crontab:\n');
+        for (const l of R.schedule()) console.log(`  # ${l.when}\n  ${l.cron}\n`);
+        console.log('  Remove a line to stop that cadence. Every run also records itself, so `chronos report due` stays honest.');
+        return;
+      }
+      if (!R.TIERS.some((t) => t.id === sub)) {
+        console.log(`  ✗ no such report tier: ${sub} (known: ${R.TIERS.map((t) => t.id).join(', ')})`);
+        process.exit(2);
+      }
+      const oi = rest.indexOf('--out');
+      const r = await R.write(sub, oi >= 0 && rest[oi + 1] ? { outDir: rest[oi + 1] } : {});
+      console.log(`  ✓ ${P.relative(repo, r.file)} · ${(r.bytes / 1024).toFixed(1)} KB · ${r.pages} pages · sha256 ${r.sha256.slice(0, 12)}…`);
+      if (rest.includes('--notify')) {
+        const d = await R.deliver(sub, r.file);
+        console.log(d.sent ? `  sent: ${d.via.join(', ')} (the document stays on this device)` : `  not sent: ${d.why}`);
+      }
+      if (rest.includes('--json')) console.log(JSON.stringify({ id: sub, file: r.file, bytes: r.bytes, pages: r.pages, sha256: r.sha256 }, null, 2));
+      return;
+    }
+    case 'telemetry': {
+      const T = require('../lib/telemetry.cjs');
+      if (rest.includes('--reset')) {
+        const gone = T.reset();
+        console.log(`  ✓ removed the record (${gone} event(s)); it starts again with the next call`);
+        return;
+      }
+      const show = () => {
+        const s = T.summary({}); const g = T.gauge(); const m = T.meter();
+        if (rest.includes('--json')) { console.log(JSON.stringify({ gauge: g, summary: s, meter: m }, null, 2)); return; }
+        console.log(`\n  CHRONOS TELEMETRY — state ${g.state} · ${g.explain}`);
+        console.log(`  calls ${s.calls} · failed ${s.failed} · p50 ${s.p50 === null ? '—' : s.p50 + ' ms'} · p95 ${s.p95 === null ? '—' : s.p95 + ' ms'} · activation events ${s.stages}${s.bad ? ` · ${s.bad} unreadable line(s)` : ''}`);
+        if (!s.calls) {
+          console.log('  no credential has been used on this device yet: the table fills the first time the engine calls a provider.');
+        } else {
+          console.log(`\n  ${'credential'.padEnd(26)}${'calls'.padStart(7)}${'errors'.padStart(8)}${'p95'.padStart(8)}  last use`);
+          for (const k of s.byKey) console.log(`  ${k.id.slice(0, 25).padEnd(26)}${String(k.calls).padStart(7)}${String(k.failed).padStart(8)}${String(k.p95 === null ? '—' : k.p95 + ' ms').padStart(8)}  ${k.lastAt || '—'}`);
+        }
+        if (m.length) {
+          console.log('\n  allowance in the last minute (a host without a published gap shows no budget):');
+          for (const h of m) console.log(`  ${h.host.padEnd(30)} ${h.budget ? `${String(h.used).padStart(3)} of ${String(h.budget).padStart(3)}  ${String(h.usagePct).padStart(3)}%` : `${String(h.used).padStart(3)} calls  no published budget`}`);
+        }
+        console.log(`\n  source: ${s.file} · names only, never a value.\n`);
+      };
+      show();
+      if (rest.includes('--follow')) {
+        if (!process.stdin.isTTY) { console.log('  --follow needs a terminal (it runs until you press Ctrl-C).'); return; }
+        console.log('  following: one line every two seconds. Ctrl-C to stop.');
+        const timer = setInterval(show, 2000);
+        await new Promise((res) => process.on('SIGINT', () => { clearInterval(timer); res(); }));
+      }
+      return;
+    }
+    case 'activate': {
+      const A = require('../lib/activate.cjs');
+      const ctx = await Promise.resolve(A.defaultContext({}));
+      const r = await A.run({ ctx, keepGoing: rest.includes('--keep-going'), dry: rest.includes('--dry') });
+      if (rest.includes('--json')) { console.log(JSON.stringify(r, null, 2)); return; }
+      // the run already printed each domino as it went; the gauge adds the bar and the next command, not a second list
+      for (const l of A.lines(r, { rows: false })) console.log('  ' + l);
+      if (!r.ok) console.log('\n  ✗ the ramp stopped: the blocked domino names the command that resolves it. Nothing was sent.');
+      process.exit(r.ok ? 0 : 1);
+    }
+    case 'pages': {
+      const PG = require('../lib/pages.cjs'); const FS = require('fs'); const P = require('path');
+      const repo = P.join(__dirname, '..', '..', '..');
+      const rep = PG.report();
+      if (rest.includes('--json')) { console.log(JSON.stringify(rep, null, 2)); process.exit(rep.problems.length ? 1 : 0); }
+      if (rest.includes('--prompt')) {
+        const file = P.join(repo, PG.PROMPT_FILE || 'PAGES-AUDIT-PROMPT.md');
+        FS.writeFileSync(file, PG.prompt());
+        console.log(`  ✓ ${P.relative(repo, file)} · ${PG.prompt().split('\n').length} lines · the audit prompt for ${rep.required.length} enterprise pages`);
+        console.log('  paste it to an agent when you want the gaps closed in the order they matter.');
+        return;
+      }
+      for (const l of PG.lines(rep)) console.log(l ? '  ' + l : '');
+      if (rest.includes('--check') && (rep.problems.length || rep.missing)) process.exit(1);
       return;
     }
     case 'monitor': {

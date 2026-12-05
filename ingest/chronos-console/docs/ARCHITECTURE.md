@@ -109,6 +109,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | --- | --- |
 | `bin/chronos.cjs` | chronos — one command for the whole console. |
 | `lib/actions.cjs` | Things only you can do, with exact steps. Where the console can see the result itself it checks automatically; |
+| `lib/activate.cjs` | ACTIVATE — the domino ramp: the ordered activation of the code that already exists, one domino at a time. Each domino |
 | `lib/addr.cjs` | The one 0x-address pattern. This module exists because 22 files each carried their own copy, which is how a rule |
 | `lib/agentllm.cjs` | AI diagnosis of a new engine problem through OpenRouter. Read-only by design: it returns an explanation and a |
 | `lib/agentmodel.cjs` | Which OpenRouter model the AI agent uses. CHRONOS_AGENT_MODEL if you set one; otherwise the newest Claude Sonnet |
@@ -207,8 +208,9 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/notify.cjs` | Alerts that reach you without the dashboard open: an Android notification (Termux:API) and/or your webhook |
 | `lib/oldblocks.cjs` | What old blocks teach, stated as things that can be implemented and checked. |
 | `lib/oneinch.cjs` | 1inch as a slow-loop helper only: the routable-source diff against venues.json and the fee-on-transfer token list, |
+| `lib/pages.cjs` | PAGES — every page and screen this product has, discovered from the files that define them, plus the enterprise page |
 | `lib/payout.cjs` | chronos payout: moves the profit your contract holds to your wallets, Policy T1 applied. |
-| `lib/pdfdoc.cjs` | PDFDOC — a small, dependency-free PDF writer: A4 pages, two base-14 fonts, wrapped text, tables and page numbers. |
+| `lib/pdfdoc.cjs` | PDFDOC — the report layout engine: A4 pages, real Helvetica metrics, a cover, a contents page with real page numbers, |
 | `lib/phone.cjs` | `chronos phone`: keeps the engine running on an Android phone, checked and fixed in one go. |
 | `lib/policies.cjs` | Your policy baseline (POLICIES_AND_PROCEDURES_FLASHLOAN_ARB.md, POLICY_P0.md) as live checks. |
 | `lib/profit.cjs` | "Running smoothly" means profiting. This is the path from where you are to verified on-chain profit. |
@@ -224,6 +226,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/releasebranch.cjs` | The default branch must not fall behind the version being released. The gate reads the version in the default |
 | `lib/releasegate.cjs` | The release gate: every version passes ALL of these before it can be packaged. `chronos release-check` is the gate |
 | `lib/remedy.cjs` | Pre-coded resolutions for every known problem. Each one is either AUTOMATIC (safe and reversible: the engine does it |
+| `lib/reporttiers.cjs` | REPORT TIERS — four documents from one set of measured facts, each written for a different reader and a different |
 | `lib/research.cjs` | chronos research: what the arbitrage that actually lands on Arbitrum One looks like (flash loans and own-capital |
 | `lib/resolver.cjs` | Incident resolver: every problem the engine detects, or an error line in its log, opens an INCIDENT. The resolver |
 | `lib/roles.cjs` | Device roles: one primary (your laptop) does the heavy work, the others stand by. |
@@ -246,6 +249,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/syntax.cjs` | SYNTAX — one implementation of "every shipped file parses". The release gate, the trigger script and the shipReady |
 | `lib/system.cjs` | Real system inventory: RPC nodes from your .env (names only, never URLs), PM2 services, capabilities. |
 | `lib/team.cjs` | The VP's standing team: eight stationary specialists, one per angle, designed by the VP's charter. Every VP cycle |
+| `lib/telemetry.cjs` | TELEMETRY — one append-only record of every credential the console uses, every report it writes and every activation |
 | `lib/tempo.cjs` | Tempo: the engine works harder exactly when there is something to win, and eases off when there is not. |
 | `lib/thresholds.cjs` | GO thresholds and scan interval from .env (interval: TUI_REFRESH_SEC, else MEASURE_INTERVAL_SEC, else 20 s). |
 | `lib/tokens.cjs` | Token discovery: which tokens to look for pools between, beyond Aave's own reserves. |

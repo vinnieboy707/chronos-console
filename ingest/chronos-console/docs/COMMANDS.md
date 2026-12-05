@@ -22,6 +22,10 @@ first and wait for you to type YES.
 | `chronos guide` | the walkthrough: clickable links, one drafted answer per step, nothing sent for you |
 | `chronos migrate` | apply the tracked AI-monitor migration, or print it when no access token is set |
 | `chronos status` | write the status report PDF (commit, tests, percentages, remaining work, disclosure) |
+| `chronos report` | the report library: brief (daily), weekly, board (CEO pack) and status; due says what is owed, schedule prints the crontab lines |
+| `chronos telemetry` | which credential is being spent, how much of its published allowance, and whether the engine is idle, working, failing or back (--follow, --json, --reset) |
+| `chronos activate` | the domino ramp: each domino's preflight, its trigger, the remedy for every failure it can meet, and a progress gauge (--keep-going, --dry, --json) |
+| `chronos pages` | every page and screen, the ten pages an enterprise owner needs, and the audit prompt that closes the gaps (--json, --prompt, --check) |
 | `chronos monitor` | read the engine's rows into findings; --apply runs only the rows you approved |
 | `chronos set KEY` | change one setting or key (checked; secrets are typed hidden) |
 | `chronos release-check` | run the release gate (default branch, docs, syntax, settings, contract, server deployed, counterparts, planted bugs, the archive installs, tests) |

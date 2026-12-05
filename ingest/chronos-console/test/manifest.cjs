@@ -123,5 +123,10 @@ module.exports = { files: [
   'test/components.test.cjs',
   'test/envprofile.test.cjs',
   'test/guide.test.cjs',
+  'test/guideprogress.test.cjs',
   'test/monitor.test.cjs',
+  'test/pdfdoc.test.cjs',
+  'test/reporttiers.test.cjs',
+  'test/activate.test.cjs',
+  'test/pages.test.cjs',
 ] };

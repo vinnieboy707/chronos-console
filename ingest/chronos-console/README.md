@@ -340,7 +340,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**698 tests in 121 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**752 tests in 126 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -464,7 +464,12 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/components.test.cjs` | 6 | COMPONENTS (lib/components.cjs): one alphabetical index of everything the console talks to outside itself, and the |
 | `test/envprofile.test.cjs` | 5 |  |
 | `test/guide.test.cjs` | 6 |  |
+| `test/guideprogress.test.cjs` | 6 | The walkthrough records what the owner confirms, and refuses to record what it does not know. These tests drive the |
 | `test/monitor.test.cjs` | 6 |  |
+| `test/pdfdoc.test.cjs` | 9 | The layout engine's own proof: every glyph it draws must land inside the page box, a table must never split through |
+| `test/reporttiers.test.cjs` | 8 | The report library's proof: four tiers, each a real PDF built from the same measured facts; a due calculation that |
+| `test/activate.test.cjs` | 18 | Every claim the activation ramp makes, proved without a chain, a key or a terminal: the order, the preflights, the |
+| `test/pages.test.cjs` | 13 | The page inventory and the enterprise page audit: every page must be defined by a real file, every requirement must |
 <!-- /GENERATED:tests -->
 
 ---
