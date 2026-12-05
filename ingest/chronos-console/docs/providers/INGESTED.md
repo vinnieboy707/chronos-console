@@ -77,8 +77,13 @@ Extended 2026-12-05: Base/OP Mainnet RPC, Uniswap SwapRouter02 + QuoterV2, the k
 
 ### Aave V3 (aave.com/docs, address book)
 - Fee from `FLASHLOAN_PREMIUM_TOTAL()` live (never assumed 5 bps); `getReserveData`/`getConfiguration` for flags; oracle `BASE_CURRENCY_UNIT` asserted 1e8 (market-specific).
-- Pool resolved via `PoolAddressesProvider.getPool()` with hardcoded `0x794a…4814aD` fallback; provider `0xa976…BaB3CD` (new `CHRONOS_AAVE_PROVIDER` override). Added `resolveAavePool()`.
+- Pool resolved via `PoolAddressesProvider.getPool()` with hardcoded `0x794a…4814aD` fallback; provider `0xa976…B3CDb` (new `CHRONOS_AAVE_PROVIDER` override). Added `resolveAavePool()`.
 - Per-chain pools in `lib/networks.cjs`: Arbitrum One `0x794a…4814aD`, Base `0xA238Dd80C259a72e81d7e4664a9801593F98d1c5`, OP Mainnet `0x794a…4814aD`. Only Arbitrum has a deployed contract; Base/OP are code-checked reads.
+- Other registry contracts in `lib/networks.cjs`: Balancer V2 vault `0xBA12…BF2C8` on all three chains; Uniswap V3
+  factory Arbitrum One and OP Mainnet `0x1F98…1F984`, Base `0x3312…f6FDfD`; WETH Arbitrum One `0x82aF…3fBab1`,
+  Base and OP Mainnet `0x4200…0006`.
+- Morpho Blue (`lib/networks.cjs`): Arbitrum One `0x6c24…8F5e`, Base `0xBBBB…EEFFCb`, OP Mainnet absent — no code
+  at the superchain address (verified live 2026-12-04).
 - ToS: Developer Tools terms — comply with law, sanctions/prohibited-party restrictions; never leave funds on receiver (griefing). Read-only use here.
 - Status: COMPLIANT after change.
 

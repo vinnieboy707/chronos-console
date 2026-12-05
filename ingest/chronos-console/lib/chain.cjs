@@ -10,7 +10,7 @@ const { Batcher } = require('./batch.cjs');
 
 const AAVE_POOL = '0x794a61358D6845594F94dc1DB02A252b5b4814aD';
 // Aave address book (https://github.com/aave-dao/aave-address-book/blob/main/src/ts/AaveV3Arbitrum.ts): resolve the Pool from the provider; hardcoded pool is the fallback.
-const AAVE_PROVIDER_ARB = '0xa97684ead0e402dC232d5A977953DF7ECBaB3CD';
+const AAVE_PROVIDER_ARB = '0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb';
 const ZERO = ethers.ZeroAddress;
 
 const ABI = {

@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-04T16:44:33.523Z",
+  "sealedAt": "2026-12-05T02:25:54.625Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "8467f8eef745ed94e444617d6058c8894c1948ea2ceedb9a810ca852c5d2634d",
@@ -44,7 +44,7 @@
     "lib/center.cjs": "d45601281533b901490b20719a26b9476188eba24c9a98ea9dc95b62d53bca43",
     "lib/centerlive.cjs": "1690f750ce109010e3b1831876b8c19f6805ac53d35ccdb86e8c188ee633b149",
     "lib/centerserver.cjs": "a61df5871cc6ca9a88746191fa35f140102b3f19c2c883b47011b0b8cd104dc6",
-    "lib/chain.cjs": "d1cf3b3042d7b75c7fac21203c1b5a239b6249bb071e47b00bdd776ed79514d5",
+    "lib/chain.cjs": "40cdbe66d11896524b6d538a2f84068eb93eac9ca6e83da64f7b419b5942de00",
     "lib/chainsignals.cjs": "0e7769b4320d3d457fbb3b33ea933f9265ba21878d69e99f775107dd2518239f",
     "lib/cloudpack.cjs": "96b3993ea34aa6051d118203b747a6b07cdd09aeb18d9e741b4fdd47c1b8d33e",
     "lib/company.cjs": "6793ea0d102003af9a71a0623ac59a52085df565dc85a096eefbb557efe2b3f5",
@@ -529,6 +529,7 @@
     "test/phone.test.cjs",
     "test/plan.test.cjs",
     "test/provenance.test.cjs",
+    "test/providers-doc.test.cjs",
     "test/providers.test.cjs",
     "test/ranking.test.cjs",
     "test/realcheck.test.cjs",
