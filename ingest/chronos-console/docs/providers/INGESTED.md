@@ -223,3 +223,28 @@ beyond the lockfile's closure.
 - Firecrawl (`tooling/lib/firecrawl.mjs`, direct HTTP to `api.firecrawl.dev`): key server-side, respect crawled sites' ToS/robots.
 - Firebase (portal hosting/auth): console itself holds no Firebase keys; portal package owns them.
 - Status: COMPLIANT; no console changes.
+
+## Verified on-chain (2026-12-05)
+
+Read-only run over the public RPCs (`https://arb1.arbitrum.io/rpc`, `https://mainnet.base.org`,
+`https://mainnet.optimism.io`): each chain was asked for its id (`eth_chainId`) and for code at every address this
+document names (`eth_getCode`). No transaction was sent and no key was used. Re-run it with
+`node tooling/verify-providers.mjs`; `chronos chains --verify` covers the registry rows alone.
+
+**Result: 45 of 45 addresses hold code, 0 failed.** Every address written in this document was among them (4 in full,
+48 elided).
+
+| Chain | Checked | Hold code | Failed |
+| --- | --- | --- | --- |
+| Arbitrum One (42161) | 34 | 34 | 0 |
+| Base (8453) | 6 | 6 | 0 |
+| OP Mainnet (10) | 5 | 5 | 0 |
+
+Arbitrum One carried the registry's six contracts, the Aave provider, Morpho, the V4 PoolManager, the 24
+factory/router/quoter addresses of the venues, and the deployed `ChronosFlashArb` named by this install's
+`CHRONOS_FLASH_ARB_ADDRESS` (13,436 bytes). `PoolAddressesProvider.getPool()` answered `0x794a…4814aD`, the pool the
+engine uses, so the provider path is live rather than falling back.
+
+What did not pass: nothing failed. Two rows are not applicable rather than passed — Base and OP Mainnet have no
+`ChronosFlashArb` for this install (they stay read-only behind `guard()`), and Morpho Blue is absent on OP Mainnet, as
+the registry records.
