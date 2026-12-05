@@ -203,7 +203,7 @@ const M=[
  ['lib/llm.cjs',"if (this.spend) { const a = this.spend.allow('ai', this.callUsd); if (!a.ok) throw new Error(a.why); }","",'AI calls ignore the daily spending cap',['test/spend.test.cjs']],
  ['lib/roles.cjs',"if (!lastDbOkAt || now - lastDbOkAt > SEND_DB_MS) return","if (false) return",'a cut-off primary keeps sending',['test/roles.test.cjs']],
  ['lib/executor.cjs',"if (status === 'reverted') { this.stats.reverted++;","if (false) { this.stats.reverted++;",'a late revert is not counted',['test/execution.test.cjs']],
- ['lib/watchdog.cjs',"  process.kill(pid, 'SIGKILL');","",'the watchdog never ends a stalled engine',['test/watchdog.test.cjs']],
+ ['lib/watchdog.cjs',"  finally { process.kill(pid, 'SIGKILL'); }","  finally { void pid; }",'the watchdog never ends a stalled engine',['test/watchdog.test.cjs']],
  ['lib/walletbridge.cjs',"if (parts[0] !== token) return send(res, 404, 'text/plain', 'not found');","",'MetaMask bridge served without its secret link',['test/walletbridge.test.cjs']],
  ['lib/walletbridge.cjs',"if (!o || o !== origin) return send(res, 403, 'text/plain', 'forbidden');","",'another website can drive the MetaMask bridge',['test/walletbridge.test.cjs']],
  ['lib/walletbridge.cjs',"|| Number(b.chainId) !== ARBITRUM.chainId) return send(res, 400","|| false) return send(res, 400",'a wallet on another chain is accepted',['test/walletbridge.test.cjs']],
@@ -323,8 +323,8 @@ let killed=0, ran=0, missing=0;
 // A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and
 // puts it back after. Without this the harness dies on EACCES exactly on the tree you ship, and a run that never
 // started looks like a run that failed.
-const modeOf=(p)=>{ try { return fs.statSync(p).mode & 0o777; } catch (_) { return 0o644; } };
-const put=(p,s,mode)=>{ try { fs.chmodSync(p, (mode & 0o777) | 0o200); } catch (_) {} fs.writeFileSync(p,s); try { fs.chmodSync(p, mode); } catch (_) {} };
+const modeOf=(p)=>{ try { return fs.statSync(p).mode & 0o777; } catch (e) { require('../lib/strict.cjs').noteSuppressed('mutate:mode', e); return 0o644; } };
+const put=(p,s,mode)=>{ try { fs.chmodSync(p, (mode & 0o777) | 0o200); } catch (e) { require('../lib/strict.cjs').noteSuppressed('mutate:chmod-write', e); } fs.writeFileSync(p,s); try { fs.chmodSync(p, mode); } catch (e) { require('../lib/strict.cjs').noteSuppressed('mutate:chmod-restore', e); } };
 // node's own test runner exports NODE_TEST_CONTEXT to its children. A nested `node --test` that inherits it can exit 0
 // while its assertions fail, which turns a real kill into a survivor (measured 2026-11-29). Strip it for the mutant run.
 const ENV={...process.env}; delete ENV.NODE_TEST_CONTEXT;
@@ -332,7 +332,7 @@ let pending=null; // [file, original source, original mode] while a mutant is ap
 // journal on disk: if this process is killed hard (no exit handler runs), the next run puts the original back first
 const JOURNAL=path.join(root,'test','.mutant-in-progress.json');
 try { const j=JSON.parse(fs.readFileSync(JOURNAL,'utf8')); put(j.file,j.src,j.mode||0o644); fs.unlinkSync(JOURNAL); console.log('restored '+path.relative(root,j.file)+' from an interrupted run'); } catch(_){ /* nothing to restore */ }
-const restore=()=>{ if(pending){ put(pending[0],pending[1],pending[2]); pending=null; try{fs.unlinkSync(JOURNAL);}catch(_){} } };
+const restore=()=>{ if(pending){ put(pending[0],pending[1],pending[2]); pending=null; try{fs.unlinkSync(JOURNAL);}catch(e){ require('../lib/strict.cjs').noteSuppressed('mutate:journal-unlink', e); } } };
 process.on('exit',restore); for (const sig of ['SIGINT','SIGTERM','SIGHUP']) process.on(sig,()=>{ restore(); process.exit(130); });
 for (const [f,a,b,name,tests] of M){
   if(process.env.MUTANT_ONLY && !process.env.MUTANT_ONLY.split('|').some((n)=>name.includes(n))) continue;

@@ -102,7 +102,7 @@ async function plan(a) {
     } else {
       if (p.toLowerCase() !== aavePool.toLowerCase()) throw new Error(`${out.contract} borrows from ${p}, not the Aave V3 pool ${aavePool}.`);
       if (a.v2) {
-        let vault = null; try { vault = await call(provider, out.contract, 'VAULT'); } catch (_) { /* v1 */ }
+        let vault = null; try { vault = await call(provider, out.contract, 'VAULT'); } catch (_) { /* no VAULT(): contract v1 */ }
         if (vault === null) { out.notes.push(`${out.contract} is contract v1; a new v2 is deployed and v1 stays yours at CHRONOS_FLASH_ARB_V1_ADDRESS`); out.replaces = out.contract; out.contract = null; out.deploy = true; }
         else if (vault.toLowerCase() !== a.v2.vault.toLowerCase()) throw new Error(`${out.contract} borrows from Balancer vault ${vault}, not ${a.v2.vault}.`);
       }

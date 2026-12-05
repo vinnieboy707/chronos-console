@@ -23,8 +23,10 @@ setInterval(() => {
   if (Date.now() < beat[2]) return; // inside a known-long step's allowance (grace)
   const idle = Date.now() - Math.max(last, beat[2]);
   if (idle < stallMs) return;
-  try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), stalledForSec: Math.round(idle / 1000), limitSec: stallMs / 1000, what: beat[1] ? 'the main loop stopped while a scan was running' : 'the main loop stopped between scans', action: 'process ended; the service manager restarts it' }, null, 2)); } catch (_) {}
-  process.kill(pid, 'SIGKILL');
+  // the record is for the owner, the kill is the job: a failed write is reported and never stops the kill
+  try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), stalledForSec: Math.round(idle / 1000), limitSec: stallMs / 1000, what: beat[1] ? 'the main loop stopped while a scan was running' : 'the main loop stopped between scans', action: 'process ended; the service manager restarts it' }, null, 2)); }
+  catch (e) { try { process.stderr.write('watchdog: the stall record was not written (' + file + '): ' + (e && e.message) + '\\n'); } catch (_) { /* stderr is gone; the kill below still runs */ } }
+  finally { process.kill(pid, 'SIGKILL'); }
 }, everyMs);
 `;
 

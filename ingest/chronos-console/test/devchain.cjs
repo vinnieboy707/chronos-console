@@ -57,5 +57,5 @@ const { ethers } = require('ethers');
   fs.writeFileSync(path.join(dir, 'data', 'verified_mainnet_actions.json'), JSON.stringify({ payoutWallet: '0x000000000000000000000000000000000000bEEF', actions: { test_swap: { txHash: '0x' + 'ab'.repeat(32), blockNumber: 1, summary: 'synthetic test entry' }, test_scan: { txHash: 'N/A (read)', blockNumber: 2, summary: 'synthetic' } } }));
   fs.writeFileSync(path.join(dir, 'src', 'registry.ts'), `export const R = [ { exchange: "UniswapV3", pair: "WETH/USDC", address: "${await A(await dep('MockV3Pool', 1n))}", token0: "${Wt}", token1: "${U}", feeTier: 500 } ];\n`);
   console.log(JSON.stringify({ CHRONOS_MULTICALL: await A(multicall), ENV_FILE: path.join(dir, '.env'), CHRONOS_VENUES_FILE: path.join(dir, 'venues.json'), CHRONOS_AAVE_POOL: await A(aave), CHRONOS_WETH: Wt, CHRONOS_WORKSPACE: dir }));
-  setInterval(() => bp.send('evm_mine', []).catch(() => {}), 2000);
+  setInterval(() => bp.send('evm_mine', []).catch((e) => require('../lib/strict.cjs').noteSuppressed('devchain:mine', e)), 2000);
 })().catch((e) => { console.error(e); process.exit(1); });

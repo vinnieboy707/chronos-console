@@ -3,6 +3,7 @@
 // passphrase), a sealed settings bundle (scrypt + AES-256-GCM) that carries every setting to a new device and never a
 // private key in plaintext, and deploy/payout asking for the passphrase instead of the key. Real counterpart: the
 // keystore format is ethers' (the one MetaMask and geth import), opened here by ethers itself.
+// strict-allow: unresolved — the -e scripts run with cwd = the console root, where ./lib/catalog.cjs and ./lib/device.cjs exist
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

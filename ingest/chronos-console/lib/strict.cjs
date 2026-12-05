@@ -6,7 +6,11 @@
 //   global handlers are a net for logging + exit, never resume.
 // Every helper logs a redacted first-200-char preview, never a secret.
 const fs = require('fs');
+const path = require('path');
 const { redact } = require('./safety.cjs');
+
+const ROOT = path.join(__dirname, '..');
+const SCAN = ['lib', 'bin', 'tui', 'test']; // every folder that carries code, plus the loose scripts at the root
 
 const suppressed = new Map(); // where -> count
 function noteSuppressed(where, err) {
@@ -92,4 +96,163 @@ async function guarded(fn, where, log) {
   }
 }
 
-module.exports = { noteSuppressed, suppressedCounts, resetSuppressed, mustParseJson, mustReadJson, tryReadJson, findRawKeys, assertNoRawKeys, installGlobalGuards, guarded };
+// ── strict scrutiny ─────────────────────────────────────────────────────────────────────────────────────────────
+// `use strict` makes a file refuse the language's silent classes (an assignment creates a global, `this` is the global
+// object, a duplicate parameter is accepted). This audits that the directive is really first, that every relative
+// require resolves to exactly one file inside this console, and that no catch or error listener is bare. One rule per
+// way a file can decide nothing; `resolve()` is the same resolver the audit uses, so scrutiny and resolution cannot
+// disagree.
+const RULES = {
+  header: "no 'use strict' as the first statement: the file runs sloppy",
+  resolution: 'a relative require relies on extension probing: name the exact file',
+  unresolved: 'a relative require names a file that is not there',
+  outside: 'a relative require leaves the console folder',
+  'empty-catch': 'an empty catch decides nothing: count it, rethrow, or say why in a comment',
+  'silent-catch': 'a .catch with an empty body swallows a rejection: count it or rethrow',
+  'empty-error-handler': "an 'error' listener with an empty body swallows an emitted error: count it",
+  eval: 'generated code is executed (eval, new Function): no audit has read it',
+  waiver: 'a strict-allow names a reason, and a waiver with nothing left to waive is removed',
+};
+const FIX = {
+  header: "make `'use strict';` the first statement",
+  resolution: 'name the file with its extension (.cjs, .json or .node)',
+  unresolved: 'fix the path, or delete the require',
+  outside: 'keep the module inside the console folder',
+  'empty-catch': "replace it with catch (e) { noteSuppressed('<where>', e); }, rethrow, or a comment naming why it is safe",
+  'silent-catch': 'count it with noteSuppressed or rethrow',
+  'empty-error-handler': 'count the emitted error with noteSuppressed',
+  eval: 'delete it: nothing in the console runs generated text',
+  waiver: 'state why, or delete the waiver',
+};
+// A file may waive one rule for itself, in writing: `// strict-allow: <rule> — <why>`. The waiver is printed with the
+// report, and a waiver whose rule no longer fires is itself a finding, so an exception can never quietly outlive its
+// reason. There is no way to waive everything and no waiver without a reason.
+const WAIVER = /^\s*\/\/\s*strict-allow:\s*([a-z][\w-]*)\s*[—–:-]+\s*(\S[^\n]*)$/gm;
+const MIN_REASON = 12;
+
+/** Strict module resolution: one exact file with its extension, inside `root`. Never probes, never guesses. */
+function resolve(spec, from, { root = ROOT } = {}) {
+  if (typeof spec !== 'string' || !spec) throw new Error('strict resolution: no specifier');
+  if (!/^\.{1,2}\//.test(spec)) throw new Error(`strict resolution: ${spec} is not relative (only ./ and ../ are resolved)`);
+  if (!/\.(cjs|json|node)$/.test(spec)) throw new Error(`strict resolution: ${spec} has no explicit extension: name the file (.cjs, .json or .node)`);
+  const p = path.resolve(from, spec);
+  const rel = path.relative(root, p);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) throw new Error(`strict resolution: ${spec} from ${path.relative(root, from)} leaves ${path.basename(root)}`);
+  let st;
+  try { st = fs.statSync(p); } catch (_) { throw new Error(`strict resolution: ${spec} from ${path.relative(root, from)} names no file`); }
+  if (!st.isFile()) throw new Error(`strict resolution: ${spec} from ${path.relative(root, from)} is not a file`);
+  return p;
+}
+
+const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+const commentText = (s) => [...s.matchAll(/\/\*([\s\S]*?)\*\/|\/\/([^\n]*)/g)].map((m) => (m[1] !== undefined ? m[1] : m[2]).trim()).filter(Boolean);
+// index of the `}` that closes the `{` at `open`, counting nested braces; -1 when the file is truncated
+function closeBrace(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}') { depth--; if (depth === 0) return i; }
+  }
+  return -1;
+}
+const lineAt = (text, index) => text.slice(0, index).split('\n').length;
+
+/** Every finding in one file. Exported so the auditor is tested against planted text, not only against a clean tree. */
+function scrutinizeText(rel, text, { root = ROOT } = {}) {
+  const findings = [], justified = [], waived = [];
+  const waivers = new Map(); // rule -> { reason, line, used }
+  for (const m of text.matchAll(WAIVER)) waivers.set(m[1], { reason: m[2].trim(), line: lineAt(text, m.index), used: false });
+  const add = (rule, index) => {
+    const w = waivers.get(rule);
+    if (w && w.reason.length >= MIN_REASON) {
+      w.used = true;
+      waived.push({ rule, file: rel, line: lineAt(text, index), reason: w.reason });
+      return;
+    }
+    findings.push({ rule, file: rel, line: lineAt(text, index), detail: RULES[rule], fix: FIX[rule] });
+  };
+
+  // the directive is only effective as the first statement: skip a shebang, blank lines and leading comments
+  const body = text.replace(/^#!.*\n/, '');
+  const first = stripComments(body).split('\n').find((l) => l.trim() !== '') || '';
+  if (!/^\s*['"]use strict['"]\s*;?\s*$/.test(first)) add('header', 0);
+
+  for (const m of text.matchAll(/\brequire\(\s*(['"])([^'"\n]+)\1\s*\)/g)) {
+    if (!m[2].startsWith('.')) continue;
+    try { resolve(m[2], path.dirname(path.join(root, rel)), { root }); }
+    catch (e) { add(/leaves /.test(e.message) ? 'outside' : /names no file|is not a file/.test(e.message) ? 'unresolved' : 'resolution', m.index); }
+  }
+
+  // a comment-only catch is a stated reason, which is a decision; only a bare one decides nothing
+  for (const m of text.matchAll(/catch\s*(?:\([^)]*\))?\s*\{/g)) {
+    const open = m.index + m[0].length - 1;
+    const end = closeBrace(text, open);
+    if (end < 0) continue;
+    const inner = text.slice(open + 1, end);
+    if (stripComments(inner).trim() !== '') continue;
+    // a comment is a stated reason only when it says something: `/* */` is a silent catch dressed up
+    const said = commentText(inner).filter((c) => c.length >= 3);
+    if (said.length) justified.push({ file: rel, line: lineAt(text, m.index), reason: said.join(' ').slice(0, 80) });
+    else add('empty-catch', m.index);
+  }
+
+  for (const m of text.matchAll(/\.catch\(\s*\(\s*\)\s*=>\s*\{\s*\}\s*\)/g)) {
+    const nl = text.indexOf('\n', m.index);
+    const rest = text.slice(m.index + m[0].length, nl < 0 ? text.length : nl);
+    if (!/\/\//.test(rest)) add('silent-catch', m.index);
+  }
+
+  for (const m of text.matchAll(/\.(?:on|once)\(\s*(['"])error\1\s*,\s*\(\s*\)\s*=>\s*\{\s*\}\s*\)/g)) add('empty-error-handler', m.index);
+
+  for (const m of text.matchAll(/(?<![.\w])eval\s*\(|\bnew\s+Function\s*\(/g)) add('eval', m.index);
+
+  findings.sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
+  // a waiver that no finding needed, or that names no rule, is drift: report it rather than let it sit
+  const unused = [];
+  for (const [rule, w] of waivers) {
+    if (!(rule in RULES) || rule === 'waiver') unused.push({ rule: 'waiver', file: rel, line: w.line, detail: `strict-allow names an unknown rule: ${rule}` });
+    else if (!w.used) unused.push({ rule: 'waiver', file: rel, line: w.line, detail: `strict-allow: ${rule} has nothing left to waive: delete it` });
+  }
+  if (unused.length) {
+    for (const u of unused) { u.detail = u.detail || RULES.waiver; u.fix = FIX.waiver; findings.push(u); }
+    findings.sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
+  }
+  return { findings, justified, waived };
+}
+
+function scanFiles(root = ROOT) {
+  const out = [];
+  for (const d of SCAN) {
+    const p = path.join(root, d);
+    if (!fs.existsSync(p)) continue;
+    for (const f of fs.readdirSync(p)) if (f.endsWith('.cjs')) out.push(path.join(p, f));
+  }
+  for (const f of fs.readdirSync(root)) if (f.endsWith('.cjs')) out.push(path.join(root, f));
+  return [...new Set(out)].sort();
+}
+
+/** Scrutinise every CommonJS file: strict header, exact resolution, no silent failure. */
+function audit({ root = ROOT } = {}) {
+  const files = scanFiles(root);
+  const findings = [], justified = [], waived = [];
+  for (const abs of files) {
+    const rel = path.relative(root, abs).split(path.sep).join('/');
+    const r = scrutinizeText(rel, fs.readFileSync(abs, 'utf8'), { root });
+    findings.push(...r.findings); justified.push(...r.justified); waived.push(...r.waived);
+  }
+  const byRule = {}; for (const k of Object.keys(RULES)) byRule[k] = 0; for (const f of findings) byRule[f.rule] += 1;
+  return { ok: findings.length === 0, root, files: files.length, findings, justified, waived, byRule, rules: RULES };
+}
+
+function lines(r) {
+  const out = [`strict mode · ${r.files} CommonJS file(s) scrutinised · ${r.findings.length} finding(s) · ${r.justified.length} catch(es) justified in a comment · ${r.waived.length} waiver(s)`];
+  for (const [rule, what] of Object.entries(r.rules)) out.push(`  ${r.byRule[rule] ? '✗' : '✓'} ${rule.padEnd(20)} ${what}`);
+  for (const f of r.findings) out.push(`  ✗ ${f.file}:${f.line}  ${f.rule} — ${f.detail}\n      resolve: ${f.fix}`);
+  for (const w of r.waived) out.push(`  · ${w.file}:${w.line}  ${w.rule} waived — ${w.reason}`);
+  out.push(r.ok
+    ? 'resolves: every file runs strict, every relative require names one exact file inside the console, and no failure is swallowed without a count or a stated reason'
+    : 'refused: a strict-mode finding is never waived; resolve each one above');
+  return out;
+}
+
+module.exports = { noteSuppressed, suppressedCounts, resetSuppressed, mustParseJson, mustReadJson, tryReadJson, findRawKeys, assertNoRawKeys, installGlobalGuards, guarded, resolve, scrutinizeText, audit, lines, RULES, FIX, ROOT };

@@ -51,8 +51,75 @@ test('every lib file keeps its use-strict header', () => {
 test('no empty catch blocks remain in daemon hot path', () => {
   const fs = require('fs'); const path = require('path');
   const s = fs.readFileSync(path.join(__dirname, '..', 'lib', 'daemon.cjs'), 'utf8');
-  assert.ok(!s.includes('.catch(() => {})'), 'daemon still has silent .catch(()=>{})');
+  const silent = '.catch(()' + ' => {})'; // two pieces: this file plants no such pattern for its own audit to find
+  assert.ok(!s.includes(silent), 'daemon still has a silent .catch');
   assert.ok(s.includes("noteSuppressed('daemon:notify'"), 'silent notifies must be counted');
+});
+
+// Fragments: a test that plants violations must not itself contain them, or the tree-wide audit below would fail on
+// this file. Everything is assembled from characters no pattern here matches.
+const Q = String.fromCharCode(39), B = String.fromCharCode(123), E = String.fromCharCode(125), F = 'Function';
+
+const plantText = [
+  'const a = 1;', // no directive first
+  `const b = require(${Q}./planted${Q});`, // extension probing
+  `const c = require(${Q}./not-here.cjs${Q});`, // no such file
+  `try { x(); } catch (e) ${B}${E}`, // empty catch
+  `const p = Promise.resolve(); p.catch(() => ${B}${E})`, // silent rejection
+  `process.on(${Q}error${Q}, () => ${B}${E});`, // empty error listener
+  `new ${F}(${Q}return 1${Q})();`, // generated code
+].join('\n');
+
+test('strict scrutiny covers every CommonJS file and finds nothing on this tree', () => {
+  const fs = require('fs'); const path = require('path');
+  const root = path.join(__dirname, '..');
+  const a = S.audit();
+  const disk = ['lib', 'bin', 'tui', 'test']
+    .flatMap((d) => fs.readdirSync(path.join(root, d)).filter((f) => f.endsWith('.cjs')).map((f) => `${d}/${f}`))
+    .concat(fs.readdirSync(root).filter((f) => f.endsWith('.cjs'))).length;
+  assert.strictEqual(a.files, disk, 'every CommonJS file is scrutinised, not only the ones a test happens to name');
+  assert.deepStrictEqual(a.findings, [], 'strict findings:\n' + a.findings.map((f) => `${f.file}:${f.line} ${f.rule} — ${f.detail}`).join('\n'));
+  for (const w of a.waived) assert.ok(w.reason.length >= 12, `${w.file}:${w.line} waives ${w.rule} without a reason`);
+});
+
+test('the auditor catches every rule it enforces, so a green tree means something', () => {
+  const r = S.scrutinizeText('lib/planted.cjs', plantText, { root: S.ROOT });
+  const hit = new Set(r.findings.map((f) => f.rule));
+  for (const rule of ['header', 'resolution', 'unresolved', 'empty-catch', 'silent-catch', 'empty-error-handler', 'eval']) {
+    assert.ok(hit.has(rule), `${rule} was not caught by the auditor that enforces it`);
+  }
+  assert.ok(r.findings.every((f) => f.fix && f.fix.length > 10), 'every finding names how to resolve it');
+});
+
+test('a comment is a reason only when it says something', () => {
+  const said = S.scrutinizeText('lib/said.cjs', `'use strict';\ntry { x(); } catch (e) ${B} /* gone */ ${E}`, { root: S.ROOT });
+  assert.deepStrictEqual(said.findings, []);
+  assert.strictEqual(said.justified.length, 1);
+  const blank = S.scrutinizeText('lib/blank.cjs', `'use strict';\ntry { x(); } catch (e) ${B} /* */ ${E}`, { root: S.ROOT });
+  assert.ok(blank.findings.some((f) => f.rule === 'empty-catch'), 'a blank comment is a silent catch dressed up');
+});
+
+test('a waiver is written, printed, and never outlives its reason', () => {
+  const greet = `'use strict';\n// strict-allow: unresolved — the -e script runs in a sealed copy\nconst x = require(${Q}./gone.cjs${Q});`;
+  const ok = S.scrutinizeText('test/w.cjs', greet, { root: S.ROOT });
+  assert.deepStrictEqual(ok.findings, []);
+  assert.strictEqual(ok.waived.length, 1);
+  assert.match(ok.waived[0].reason, /sealed copy/);
+  const short = S.scrutinizeText('test/w.cjs', greet.replace('the -e script runs in a sealed copy', 'nah'), { root: S.ROOT });
+  assert.ok(short.findings.some((f) => f.rule === 'unresolved'), 'a waiver without a reason waives nothing');
+  const unused = S.scrutinizeText('test/w.cjs', `'use strict';\n// strict-allow: eval — nothing here needs waiving at all`, { root: S.ROOT });
+  assert.ok(unused.findings.some((f) => f.rule === 'waiver'), 'a waiver with nothing to waive is drift and is reported');
+});
+
+test('module resolution is strict: one exact file inside the console, or refused', () => {
+  const path = require('path');
+  const lib = path.join(S.ROOT, 'lib');
+  assert.strictEqual(S.resolve('./strict.cjs', lib), path.join(lib, 'strict.cjs'));
+  assert.throws(() => S.resolve('./strict', lib), /no explicit extension/);
+  assert.throws(() => S.resolve('./nope.cjs', lib), /names no file/);
+  assert.throws(() => S.resolve('strict.cjs', lib), /not relative/);
+  assert.throws(() => S.resolve('../../../etc/passwd.cjs', lib), /leaves/);
+  assert.throws(() => S.resolve('./lib', lib), /no explicit extension/);
 });
 
 test('one run list: chronos test, npm test and every file on disk agree', () => {

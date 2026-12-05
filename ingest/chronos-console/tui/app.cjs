@@ -742,7 +742,7 @@ function main() {
   if (hist.rejected) { S.toast = `ignored ${hist.rejected} history line(s) that were not written by this console`; S.toastAt = Date.now(); }
   const out = process.stdout;
   let closed = false;
-  const restore = () => { if (closed) return; closed = true; try { process.stdin.setRawMode(false); } catch (_) { /* */ } out.write('\x1b[?25h\x1b[?1049l'); };
+  const restore = () => { if (closed) return; closed = true; try { process.stdin.setRawMode(false); } catch (_) { /* stdin is already closed */ } out.write('\x1b[?25h\x1b[?1049l'); };
   const draw = () => { if (closed || S.inSetup) return; S.frame++; const lines = renderFrame(S, out.columns || 80, out.rows || 24); lines[lines.length - 1] = lines[lines.length - 1].replace(/ $/, ''); out.write('\x1b[H' + lines.join('\x1b[K\r\n') + '\x1b[K'); };
   const toast = (m) => { S.toast = m; S.toastAt = Date.now(); };
   const quit = (code = 0) => {

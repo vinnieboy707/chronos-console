@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**856 tests in 134 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**861 tests in 134 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -160,7 +160,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/gcpguard.test.cjs` | 10 | cloud/gcp-setup.sh refuses a settings file that carries a credential — a node url, an API key, a webhook secret — |
 | `test/engine-service.test.cjs` | 4 | The 24/7 engine end to end, against a local test chain (synthetic data, test only): |
 | `test/autopilot.test.cjs` | 1 | Autopilot end to end in a fake phone home (synthetic test data only): keys pulled from "Drive" (fake rclone), |
-| `test/strict.test.cjs` | 12 | Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed. |
+| `test/strict.test.cjs` | 17 | Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed. |
 | `test/pack-exclusions.test.cjs` | 3 | chronos build: what may not travel inside the release. A settings backup (.env.bak-<timestamp>) is written next to |
 | `test/vocabulary.test.cjs` | 10 | VOCABULARY.md is the spec and the code has to match it, not the other way round. Each test below pins one place where |
 | `test/shipready.test.cjs` | 6 | VOCABULARY.md §26: shipReady is a claim with four proofs, and one failing proof makes it false. Each case below is a |

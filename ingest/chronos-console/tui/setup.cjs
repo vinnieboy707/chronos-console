@@ -416,7 +416,7 @@ async function runSetup() {
   const endAwake = awakeSet(ctx);
   ctx.summary = [...endAwake].filter((n) => !startAwake.has(n));
   out.write('\x1b[2J\x1b[H');
-  try { process.stdin.setRawMode(false); } catch (_) { /* */ }
+  try { process.stdin.setRawMode(false); } catch (_) { /* stdin is already closed */ }
   return ctx;
 }
 

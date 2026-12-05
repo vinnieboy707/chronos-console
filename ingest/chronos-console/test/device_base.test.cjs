@@ -1,6 +1,7 @@
 'use strict';
 // The release address must not depend on which database a device syncs to. It used to derive from SUPABASE_URL, so a
 // phone whose .env named an older project asked that project for `latest` and never saw a newer release.
+// strict-allow: unresolved — the -e script runs with cwd = the console root, where ./lib/device.cjs exists
 const test = require('node:test');
 const assert = require('node:assert');
 const { spawnSync } = require('child_process');

@@ -157,7 +157,7 @@ function openBrowser(url) {
   const { spawn } = require('child_process');
   const cmd = process.env.TERMUX_VERSION ? 'termux-open-url' : process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
   const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
-  try { const c = spawn(cmd, args, { stdio: 'ignore', detached: true }); c.on('error', () => {}); c.unref(); return true; } catch (_) { return false; }
+  try { const c = spawn(cmd, args, { stdio: 'ignore', detached: true }); c.on('error', (e) => require('./strict.cjs').noteSuppressed('walletbridge:open', e)); c.unref(); return true; } catch (_) { return false; }
 }
 
 module.exports = { startBridge, MetaMaskSigner, openBrowser, ARBITRUM };

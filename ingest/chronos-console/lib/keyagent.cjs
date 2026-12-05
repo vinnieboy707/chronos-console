@@ -78,7 +78,7 @@ function serve({ dataDir, wallet, contract, maxGas, maxTxWei, log = () => {} }) 
   const server = net.createServer((c) => {
     let buf = '';
     c.setTimeout(10000, () => c.destroy());
-    c.on('error', () => {});
+    c.on('error', (e) => require('./strict.cjs').noteSuppressed('keyagent:socket', e));
     c.on('data', (d) => {
       buf += d; if (buf.length > 200000) return c.destroy();
       const i = buf.indexOf('\n'); if (i < 0) return;
@@ -87,8 +87,24 @@ function serve({ dataDir, wallet, contract, maxGas, maxTxWei, log = () => {} }) 
     });
   });
   const old = process.umask(0o177); // the socket is created 600
-  const keyReady = new Promise((res, rej) => { server.once('error', rej); server.listen(sock, () => { process.umask(old); try { fs.chmodSync(sock, 0o600); } catch (_) {} res(); }); });
-  function close() { try { server.close(); } catch (_) {} try { fs.unlinkSync(sock); } catch (_) {} }
+  const keyReady = new Promise((res, rej) => {
+    server.once('error', rej);
+    server.listen(sock, () => {
+      process.umask(old);
+      // The socket's mode is the whole protection for this signer: if it cannot be narrowed to 0600 the agent must not
+      // come up. Refuse, close the listener and name the path rather than serve a key socket another account can read.
+      try { fs.chmodSync(sock, 0o600); } catch (e) {
+        try { server.close(); } catch (e2) { require('./strict.cjs').noteSuppressed('keyagent:close', e2); }
+        rej(new Error(`cannot restrict the key agent socket to 0600 (${sock}): ${e.message}`));
+        return;
+      }
+      res();
+    });
+  });
+  function close() {
+    try { server.close(); } catch (e) { require('./strict.cjs').noteSuppressed('keyagent:close', e); }
+    try { fs.unlinkSync(sock); } catch (e) { require('./strict.cjs').noteSuppressed('keyagent:unlink', e); }
+  }
   return { keyReady, close, address: wallet.address, sock };
 }
 
@@ -134,11 +150,11 @@ function start({ dataDir, contract, passphrase, maxTxEth = null, timeoutMs = 120
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [__filename, 'serve', dataDir, contract, String(maxTxEth || '')], { detached: true, stdio: ['pipe', 'pipe', 'ignore'] });
     let out = ''; let done = false;
-    const fin = (r) => { if (done) return; done = true; clearTimeout(t); try { child.stdout.destroy(); } catch (_) {} child.unref(); resolve(r); };
-    const t = setTimeout(() => { try { child.kill('SIGKILL'); } catch (_) {} fin({ ok: false, why: 'the key agent did not start within ' + timeoutMs / 1000 + ' s' }); }, timeoutMs);
+    const fin = (r) => { if (done) return; done = true; clearTimeout(t); try { child.stdout.destroy(); } catch (e) { require('./strict.cjs').noteSuppressed('keyagent:stdout-destroy', e); } child.unref(); resolve(r); };
+    const t = setTimeout(() => { try { child.kill('SIGKILL'); } catch (e) { require('./strict.cjs').noteSuppressed('keyagent:kill', e); } fin({ ok: false, why: 'the key agent did not start within ' + timeoutMs / 1000 + ' s' }); }, timeoutMs);
     child.stdout.on('data', (d) => { out += d; const i = out.indexOf('\n'); if (i < 0) return; const line = out.slice(0, i); if (line.startsWith('READY ')) fin({ ok: true, address: line.slice(6).trim(), pid: child.pid }); else fin({ ok: false, why: line.replace(/^ERR /, '') }); });
     child.on('exit', (code) => fin({ ok: false, why: `the key agent stopped (exit ${code})` }));
-    child.stdin.on('error', () => {});
+    child.stdin.on('error', (e) => require('./strict.cjs').noteSuppressed('keyagent:stdin', e));
     child.stdin.end(passphrase + '\n');
   });
 }
@@ -147,8 +163,8 @@ function start({ dataDir, contract, passphrase, maxTxEth = null, timeoutMs = 120
 async function main(dataDir, contract, maxTxEth) {
   process.title = 'chronos-keyagent';
   process.on('SIGHUP', () => {}); // a closed terminal never locks it
-  process.stdout.on('error', () => {});
-  const say = (s) => { try { process.stdout.write(s + '\n'); } catch (_) {} };
+  process.stdout.on('error', (e) => require('./strict.cjs').noteSuppressed('keyagent:agent-stdout', e));
+  const say = (s) => { try { process.stdout.write(s + '\n'); } catch (e) { require('./strict.cjs').noteSuppressed('keyagent:say', e); } };
   let pass = '';
   for await (const chunk of process.stdin) { pass += chunk; if (pass.includes('\n')) break; }
   pass = pass.split('\n')[0];

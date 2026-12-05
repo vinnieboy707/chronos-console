@@ -45,7 +45,7 @@ test('block feed: every new block once, from whichever feed is first; a wrong ch
 test('a feed that fails or is closed while still connecting never ends the engine (the crash of 2026-11-26)', async () => {
   const net = require('net');
   const socks = new Set();
-  const hang = net.createServer((sock) => { socks.add(sock); sock.on('error', () => {}); }); // accepts, never answers the handshake
+  const hang = net.createServer((sock) => { socks.add(sock); sock.on('error', (e) => require('../lib/strict.cjs').noteSuppressed('blockfeed-test:socket', e)); }); // accepts, never answers the handshake
   await new Promise((r) => hang.listen(18564, r));
   const crashes = []; const h = (e) => crashes.push(e);
   process.on('uncaughtException', h); process.on('unhandledRejection', h);

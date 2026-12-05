@@ -2,6 +2,7 @@
 // chronos deploy, end to end on a local test chain (synthetic chain, test only): the real `chronos deploy` code path
 // with your real contract artifact, driven by scripted answers instead of a keyboard. The two keys below are
 // ganache's public deterministic test keys; they hold nothing on any real network.
+// strict-allow: unresolved — the -e and runner scripts run inside a sealed copy whose cwd is the copy root, where ./lib and ./tui exist
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

@@ -34,6 +34,16 @@ no setting can turn it into a fast loop. Only a family that was not flagged on t
 (The site walkthrough this section describes as seven steps now lists six: the anonymous-read step was removed once the
 live ACLs and `verify-real` showed those reads are already revoked.)
 
+Strict mode is audited now, not assumed. `lib/strict.cjs` gained `resolve()`, `audit()` and `chronos strict`: every one of
+the 325 CommonJS files under `lib/`, `bin/`, `tui/`, `test/` and the console root is scrutinised for the directive being
+the first statement, every relative `require` naming one exact file with its extension inside the console, every bare
+`catch`, `.catch(() => {})` and empty `'error'` listener, and every use of generated code. One finding exits 1 and names
+its resolution; a stated reason (`/* gone */`) or a counted failure (`noteSuppressed`) is a decision, while a blank
+comment is not. The seven embedded `-e` scripts in the tests waive one rule in writing (`// strict-allow: unresolved —`
+with the reason the script runs in a sealed copy), each waiver is printed with the report, and a waiver with nothing
+left to waive is itself a finding. Ten silent catches became counted ones, and the key agent now refuses to serve a
+socket it cannot narrow to 0600 rather than leaving a signer readable by another account.
+
 ## 2.9.79 — 2026-12-02T10:05Z
 The operations runbook's first-time setup table said step 7 was done when `chronos doctor` shows the executor. It never
 was: doctor prints the device, the seal, the policies, the parameters it knows (scan and measurement settings), the

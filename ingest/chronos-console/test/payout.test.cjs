@@ -2,6 +2,7 @@
 // chronos payout end to end on a local test chain (synthetic chain, test only): your real contract artifact, deployed
 // by the real `chronos deploy`, holding test tokens; the real `chronos payout` code moves them with Policy T1 applied.
 // The keys are the local test EVM's deterministic keys (EDR on ganache's mnemonic); they hold nothing on any real network.
+// strict-allow: unresolved — the runner script runs inside a sealed copy whose cwd is the copy root, where ./tui exists
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

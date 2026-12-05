@@ -58,7 +58,7 @@ function install({ envFile } = {}) {
 }
 function control(cmd) {
   if (!onPath('pm2')) throw new Error('PM2 not found');
-  if (cmd === 'uninstall') { try { pm2(['delete', NAME]); } catch (_) { /* gone */ } try { pm2(['save']); } catch (_) { /* */ } try { fs.unlinkSync(BOOT_FILE()); } catch (_) { /* */ } return 'removed'; }
+  if (cmd === 'uninstall') { try { pm2(['delete', NAME]); } catch (_) { /* gone */ } try { pm2(['save']); } catch (_) { /* the save only matters after the next boot */ } try { fs.unlinkSync(BOOT_FILE()); } catch (_) { /* already gone */ } return 'removed'; }
   if (cmd === 'logs') return pm2(['logs', NAME, '--lines', '60', '--nostream']);
   pm2([cmd, NAME]); return cmd;
 }
