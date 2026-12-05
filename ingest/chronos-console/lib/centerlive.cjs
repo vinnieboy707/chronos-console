@@ -25,6 +25,24 @@ const findWork = (start) => {
   }
   return null;
 };
+// The open work is ordered exactly as `chronos plan` orders it (tooling/plan.mjs): a task after the tasks it depends on,
+// then the longest estimate first, ties by when the item opened and then its id. The page names the same first task the
+// CLI prints; a second ordering here would name a different one. test/center.test.cjs checks the two against each other.
+// A dependency cycle cannot be ordered by the CLI either, so the page names no first task instead of an invented one.
+const planOrder = (items) => {
+  const byId = new Map(items.map((x) => [x.id, x]));
+  const deps = new Map(items.map((x) => [x.id, (Array.isArray(x.dependsOn) ? x.dependsOn : []).filter((d) => byId.has(d))]));
+  const done = new Set();
+  const out = [];
+  while (out.length < items.length) {
+    const ready = items.filter((x) => !done.has(x.id) && deps.get(x.id).every((d) => done.has(d)));
+    if (!ready.length) return null;
+    ready.sort((a, b) => (Number(b.estimateMin) || 0) - (Number(a.estimateMin) || 0) || String(a.opened).localeCompare(String(b.opened)) || String(a.id).localeCompare(String(b.id)));
+    out.push(ready[0]);
+    done.add(ready[0].id);
+  }
+  return out;
+};
 const readLines = (f) => { try { return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (_) { return null; } }).filter(Boolean); } catch (_) { return []; } };
 
 /**
@@ -68,6 +86,8 @@ function snapshot({ root, env = {}, nowSec = Math.floor(Date.now() / 1000), vers
   ];
   const open = work && Array.isArray(work.items) ? work.items.filter((i) => i.state === 'open') : [];
   const minutes = open.reduce((s, i) => s + (Number(i.estimateMin) || 0), 0);
+  const ordered = planOrder(open);
+  const first = ordered && ordered.length ? ordered[0] : null;
 
   return C.snapshot({
     version, nowSec, chainId: 42161,
@@ -75,7 +95,7 @@ function snapshot({ root, env = {}, nowSec = Math.floor(Date.now() / 1000), vers
     heartbeat: {
       engine: { mode: state && state.mode, paused: !!(state && state.paused), phase: state && state.phase, uptimeSec: state && Number(state.startedAt) && Number(state.heartbeat) ? Math.max(0, Math.round((Number(state.heartbeat) - Number(state.startedAt)) / 1000)) : null, ceilingGwei: state && state.gasCeilingGwei, balanceEth: state && state.balanceEth, nowSec },
       scan,
-      plan: work ? { open: open.length, closed: work.items.length - open.length, minutes, next: open.length ? open[0].next || open[0].title : null } : null,
+      plan: work ? { open: open.length, closed: work.items.length - open.length, minutes, next: first ? first.next || first.title : null } : null,
     },
     plan: lastPlan ? { contract: lastPlan.contract, deploy: !!lastPlan.deploy, deployCost: lastPlan.deployCost, setup: lastPlan.setup || [], setupTotal: lastPlan.setupTotal, walletBalanceEth: lastPlan.walletBalanceEth } : { contract, deploy: !contract },
     receipt: { records },

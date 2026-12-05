@@ -6,9 +6,18 @@
 const URL_RE = /\b(?:https?|wss?):\/\/[^\s"'<>)]+/gi;
 const KEYISH_RE = /\b[A-Za-z0-9_-]{32,}\b/g;              // long API-key-like tokens
 const HEX64_RE = /\b0x[0-9a-fA-F]{64}\b/g;               // 32-byte hex (could be a private key)
+const ADDR40_RE = /\b0x[0-9a-fA-F]{40}\b/g;              // 20-byte hex: a public address, which holds no secret
 
 function redact(msg) {
-  return String(msg == null ? '' : msg).replace(URL_RE, '[rpc-url]').replace(HEX64_RE, '0x[64-hex]').replace(KEYISH_RE, '[redacted]');
+  // A 42-character address matches KEYISH_RE, but masking it turns a command the page shows into one nobody can run
+  // ("--owner [redacted]"). Addresses are public; it stays readable while every key-shaped token is still scrubbed.
+  const addresses = [];
+  return String(msg == null ? '' : msg)
+    .replace(URL_RE, '[rpc-url]')
+    .replace(HEX64_RE, '0x[64-hex]')
+    .replace(ADDR40_RE, (a) => `\u0000${addresses.push(a) - 1}\u0000`)
+    .replace(KEYISH_RE, '[redacted]')
+    .replace(/\u0000(\d+)\u0000/g, (_, i) => addresses[Number(i)]);
 }
 /**
  * Redact a JSON-able value without breaking it. redact() is a text scrubber: applied to already-serialized JSON it can

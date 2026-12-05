@@ -6,7 +6,7 @@
 // This module cannot sign, send or spend: there is no key, no wallet and no transaction here. The deploy stays a
 // prepare-and-authorise handoff — the plan view names the exact command and says plainly that the page cannot type
 // YES, and the receipt view only reads receipts the CLI already wrote.
-const { redact } = require('./safety.cjs');
+const { clean, redact } = require('./safety.cjs');
 
 const STATES = ['pass', 'fail', 'not run'];
 const str = (v, d = '') => (v === null || v === undefined ? d : String(v));
@@ -158,9 +158,11 @@ function money({ env = {}, policy = null } = {}) {
   return {
     state: 'policy',
     live: num(a.live), total: num(a.total),
-    policies: (a.policies || []).map((p) => ({ id: red(p.id), rule: red(p.rule), enforced: red(p.enforced), state: red(p.state, 'held') })),
-    models: (a.models || []).map((m) => ({ id: red(m.id), name: red(m.name), live: !!m.live, edge: red(m.edge), need: red(m.need), do: red(m.do) })),
-    leads: (a.leads || []).map((l) => ({ id: red(l.id), measured: !!l.measured, valueUsd: num(l.valueUsd), title: red(l.title), why: red(l.why), do: red(l.do), need: red(l.need) })),
+    // An id here is a label this stack wrote (lib/moneypolicy.cjs), not untrusted text: `no-leverage-outside-the-transaction`
+    // is 35 characters, and redacting it would show the reader [redacted] where the policy's name belongs.
+    policies: (a.policies || []).map((p) => ({ id: clean(p.id, 40), rule: red(p.rule), enforced: red(p.enforced), state: red(p.state, 'held') })),
+    models: (a.models || []).map((m) => ({ id: clean(m.id, 40), name: red(m.name), live: !!m.live, edge: red(m.edge), need: red(m.need), do: red(m.do) })),
+    leads: (a.leads || []).map((l) => ({ id: clean(l.id, 40), measured: !!l.measured, valueUsd: num(l.valueUsd), title: red(l.title), why: red(l.why), do: red(l.do), need: red(l.need) })),
     measured: num(a.measured),
   };
 }

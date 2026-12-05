@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-05T04:50:22.521Z",
+  "sealedAt": "2026-12-05T05:16:17.519Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "2781d3bafcf53e631ce88409d7c4b833bfe0c533f5608aad69f939c87b3c6ccf",
@@ -41,8 +41,8 @@
     "lib/capabilities.cjs": "ae26fb0c39aa8fff66ffb400cb25aa570ab34b763894fac61bc78e6742c6f2ce",
     "lib/capability.cjs": "8f4013a44da378d15f4006314615d535df89caf379c314592a3c7c42759d6558",
     "lib/catalog.cjs": "728ba96a2d23b75881c40cd592a34e8a073de926fd405010f70c214cef31cef3",
-    "lib/center.cjs": "aa259248f0a94951a8d2c75389fd36ddfbf981c0c12ffe32348e587ee336bdd1",
-    "lib/centerlive.cjs": "d48c77022e548404d979513c08f2580508884abd806391dc4c459394c688c7a6",
+    "lib/center.cjs": "ea18ec84a039217243d02a3daccfc7f40270b9ec2acab13d1e50de871c42124d",
+    "lib/centerlive.cjs": "ff68aa6fef42721e30b11b1cd192a7d92498f0908e0b4ed099d8f9404bd6563a",
     "lib/centerserver.cjs": "00d2644750745509a5a8c3bec81890966c80e585c4fe583ffe07b5be47469733",
     "lib/chain.cjs": "40cdbe66d11896524b6d538a2f84068eb93eac9ca6e83da64f7b419b5942de00",
     "lib/chainsignals.cjs": "802152bfd21ca747c7c97e32ea9ee0c0be7e22e78e34c54632e404154dc5dac3",
@@ -132,7 +132,7 @@
     "lib/resolver.cjs": "14058c7d9dbde297fb0db2786190efae0767f4187114ee959a86ae1b217c75ea",
     "lib/roles.cjs": "9e1019a37f2d42f7202a678b45df28287a30e72e92dc46ea4100cf1fc9d7aabd",
     "lib/roster.cjs": "6da8f147da4834be8810ff81be145dcc4d94ce95a20e0fdda4b60f55259d39e9",
-    "lib/safety.cjs": "49e643f57d6d6d57879d9e17cc5ca988249ecefddf74b30a89da7a2ed16b9101",
+    "lib/safety.cjs": "21dc73f206cac0ca57233a8f0437a1c953a674fde256968ae7cd282619ed7e43",
     "lib/scan.cjs": "4332bd3c5517bd7468d07de13f702a62749835972ac523be3066a2b90619cf10",
     "lib/scancost.cjs": "fe5d38b30802f86a9b409646c80e68209bdaef160859fdfe9c0c55664c625027",
     "lib/seqfeed.cjs": "60fb5a4aee134855d805f5b7c934ed79b46023ece619d99364e6589d3f3be770",

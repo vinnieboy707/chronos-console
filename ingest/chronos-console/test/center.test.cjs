@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
+const { execFileSync } = require('child_process');
 const C = require('../lib/center.cjs');
 const CS = require('../lib/centerserver.cjs');
 const L = require('../lib/centerlive.cjs');
@@ -78,6 +79,39 @@ test('the live snapshot reads the CLI files and never renders a secret', () => {
   assert.ok(!/private[_-]?key/i.test(json), 'not even a private-key field name');
 });
 
+test('the plan line names the first task chronos plan names, not the ledger file order', () => {
+  const here = path.join(__dirname, '..');
+  const repo = path.join(here, '..', '..');
+  const ledger = path.join(repo, 'OPEN-WORK.json');
+  const planFile = path.join(repo, 'tooling', 'plan.mjs');
+  if (!fs.existsSync(ledger) || !fs.existsSync(planFile)) {
+    console.log(`skipped: ${ledger} or ${planFile} is not above this copy (an installed copy has neither)`);
+    return;
+  }
+  const db = JSON.parse(fs.readFileSync(ledger, 'utf8'));
+  const firstId = execFileSync(process.execPath, [planFile, 'next', '--ledger', ledger], { encoding: 'utf8' }).trim();
+  const first = db.items.find((x) => x.id === firstId);
+  assert.ok(first, `the plan names ${firstId}, and that item is in the ledger`);
+  const doc = L.snapshot({ root: here, version: '9.9.9' });
+  assert.strictEqual(doc.heartbeat.plan.next, first.next || first.title, 'the page names the same first task the CLI plan does');
+});
+
+test('the plan line orders dependencies first, then the longest ready task', () => {
+  const root = tmpRoot({ 'OPEN-WORK.json': { items: [
+    { id: 'tiny', state: 'open', estimateMin: 5, next: 'tiny: first in the file', opened: '2026-01-02T00:00:00.000Z' },
+    { id: 'big', state: 'open', estimateMin: 400, next: 'big: the deploy', opened: '2026-01-03T00:00:00.000Z', dependsOn: ['gate'] },
+    { id: 'gate', state: 'open', estimateMin: 10, next: 'gate: what the deploy waits on', opened: '2026-01-01T00:00:00.000Z' },
+  ] } });
+  assert.strictEqual(L.snapshot({ root }).heartbeat.plan.next, 'gate: what the deploy waits on', 'a dependency is named before the longer task that waits on it');
+  const cycle = tmpRoot({ 'OPEN-WORK.json': { items: [
+    { id: 'a', state: 'open', estimateMin: 10, next: 'a', dependsOn: ['b'] },
+    { id: 'b', state: 'open', estimateMin: 10, next: 'b', dependsOn: ['a'] },
+  ] } });
+  const p = L.snapshot({ root: cycle }).heartbeat.plan;
+  assert.ok(!p.next, 'a cycle cannot be ordered, so the page names no first task');
+  assert.strictEqual(p.open, 2);
+});
+
 test('the server answers GET only, serves the page, and 404s everything else', async () => {
   const dir = path.join(__dirname, '..', 'web', 'center');
   const server = CS.createCenterServer({ dir, snapshot: () => ({ app: 'chronos', ok: true }) });
@@ -147,6 +181,7 @@ test('the money view is lib/moneypolicy, not a number invented for the page', ()
   assert.strictEqual(m.total, MP.MODELS.length);
   assert.strictEqual(m.live, MP.MODELS.filter((x) => x.live).length);
   assert.strictEqual(m.policies.length, MP.POLICIES.length);
+  assert.ok(m.policies.some((p) => p.id === 'no-leverage-outside-the-transaction'), 'a long policy id is a label the page names, not a secret to mask');
   assert.ok(m.leads.some((l) => l.id === 'cex-basis' && l.measured === false), 'an unmeasured lead stays unmeasured');
   assert.match(m.policies[0].enforced, /safety\.cjs/);
 });
