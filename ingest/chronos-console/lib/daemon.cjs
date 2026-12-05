@@ -547,6 +547,22 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     } catch (e) { S.research = { at: Date.now(), error: redact(e.message) }; return 'research failed: ' + redact(e.message); } finally { researching = false; }
   };
 
+  // 1inch, on its own slow timer (lib/oneinch.cjs): the routable sources diffed against venues.json and the tokens it
+  // marks fee-on-transfer. Not on a block, not in a scan, not in a send - the ingested assessment rules that out, and
+  // the cadence floor lives in the module, so no setting can turn it into a fast loop.
+  let nextOneInch = Date.now() + 10 * 60000;
+  const oneInchNow = async () => {
+    if (S.acting !== 'primary') return 'skipped: the slow loop runs on your primary device';
+    const O = require('./oneinch.cjs');
+    const everyMin = Math.max(O.MIN_EVERY_MIN, Number(envGet('ONEINCH_EVERY_MIN') || O.DEFAULT_EVERY_MIN));
+    const last = O.state(DATA);
+    if (!O.due(last && last.at, everyMin, Date.now())) return 'skipped: not due yet';
+    const r = await O.run({ get: envGet, dataDir: DATA, venues: V.loadList(live.VENUES_FILE) });
+    if (r.status !== 'ok' && r.status !== 'not-saved') return r.status + ': ' + r.detail;
+    if (r.newFamilies.length) notifier.send({ id: 'oneinch', title: 'Chronos: 1inch routes through a family you have no venue for', text: `${r.newFamilies.slice(0, 8).join(', ')}${r.newFamilies.length > 8 ? ` (+${r.newFamilies.length - 8} more)` : ''}. ${r.sources} routable sources, ${r.matched} of them here. Nothing was changed: resolve a venue only if its pools are worth it.`, level: 'info', minIntervalMs: 24 * 3600000 }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:oneinch', e));
+    return `${r.sources} sources, ${r.matched} here, ${r.newFamilies.length} new famil${r.newFamilies.length === 1 ? 'y' : 'ies'}, ${r.foT} fee-on-transfer`;
+  };
+
   const company = new Company({
     dataDir: DATA, mind, reportAt: envGet('CHRONOS_REPORT_TIME') || '07:30', tz: envGet('CHRONOS_TZ') || 'America/Los_Angeles',
     applyEnv: (key, value) => {
@@ -757,6 +773,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       try { fs.writeFileSync(path.join(DATA, 'measure_summary.json'), JSON.stringify({ source: 'chronos engine', at: new Date().toISOString(), ...S.session.summary(S.thresholds), edge: S.session.edge() }, null, 2)); } catch (_) { /* optional */ }
     }
     if (Date.now() >= nextResearch) { nextResearch = Date.now() + Math.max(10, Number(envGet('RESEARCH_EVERY_MIN') || 60)) * 60000; researchNow().then((m) => log('research: ' + m), (e) => { require('./strict.cjs').noteSuppressed('daemon:research', e); log('research failed: ' + require('./safety.cjs').redact(String((e && e.message) || e)).slice(0, 160)); }); }
+    if (Date.now() >= nextOneInch) { nextOneInch = Date.now() + 60000; oneInchNow().then((m) => log('1inch: ' + m), (e) => { require('./strict.cjs').noteSuppressed('daemon:oneinch', e); log('1inch slow loop failed: ' + redact(String((e && e.message) || e)).slice(0, 160)); }); }
     // executor readiness, shadow statistics and the automatic shadow ↔ live switch
     if (executor && Date.now() >= nextExecCheck) {
       nextExecCheck = Date.now() + 60000; S.execInfo = await executor.readiness();

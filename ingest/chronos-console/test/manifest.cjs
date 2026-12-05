@@ -4,6 +4,7 @@
 // A new file is added here once, never in two places.
 module.exports = { files: [
   'test/wiring.test.cjs',
+  'test/oneinch.test.cjs',
   'test/engine.test.cjs',
   'test/frontier.test.cjs',
   'test/costbreak.test.cjs',

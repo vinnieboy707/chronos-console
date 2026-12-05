@@ -340,11 +340,12 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**654 tests in 115 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**660 tests in 116 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
 | `test/wiring.test.cjs` | 6 | No component without an input or an output: every module is used by something and provides something; every |
+| `test/oneinch.test.cjs` | 6 | 1inch slow loop (lib/oneinch.cjs): the routable-source diff against venues.json, the fee-on-transfer list, and the |
 | `test/engine.test.cjs` | 15 | Engine math and decisions: flash premium, sizing, guardrails, run parameters, and the synthetic-pool scan pipeline. |
 | `test/frontier.test.cjs` | 6 | The frontier report must never quietly drop a pool, never call an unpriceable token priced, and never rank a thin |
 | `test/costbreak.test.cjs` | 6 |  |

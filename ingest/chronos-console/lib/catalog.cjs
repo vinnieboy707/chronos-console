@@ -259,6 +259,7 @@ const SETTINGS = [
   { group: 'Scanner', key: 'DEAD_LOSS_PCT', min: 1, max: 50, suggest: '5', what: 'a route losing more than this % of its size at screening is a dead pool (benched, never shortlisted), not a missing price gap' },
   { group: 'Scanner', key: 'DEPTH_BENCH_HOURS', min: 0.25, max: 72, suggest: '6', what: 'hours a pool that failed the depth check stays out of routing before it is tried again' },
   { group: 'Scanner', key: 'RESEARCH_EVERY_MIN', min: 10, max: 1440, suggest: '60', what: 'minutes between competitor research runs on your primary device (flash loans and own-capital arbitrage from the chain, pooled in chain_trades)' },
+  { group: 'Scanner', key: 'ONEINCH_EVERY_MIN', min: 60, max: 10080, int: true, suggest: '720', what: 'minutes between 1inch slow-loop runs on your primary device (routable sources against venues.json, and the fee-on-transfer list); 60 is the floor, because 1inch REST is a slow helper and never a per-block or per-scan call' },
   { group: 'Scanner', key: 'RESEARCH_SWAP_BLOCKS', min: 0, max: 20000, suggest: '600', what: 'how many of the newest blocks research reads every swap from to find own-capital arbitrage (600 ≈ 2.5 min; 0 = flash loans only). Larger reads more logs from your node' },
   { group: 'Scanner', key: 'SCAN_QUOTE_CYCLES', min: 10, max: 5000, int: true, suggest: '400', what: 'cycles that pass the price screen and get real quotes each scan' },
   { group: 'Measurement', key: 'MEASURE_MINUTES', min: 1, max: 10080, int: true, suggest: '60', what: 'length of a measurement run' },

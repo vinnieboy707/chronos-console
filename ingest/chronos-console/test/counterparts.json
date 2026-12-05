@@ -426,6 +426,12 @@
         "blockscout-witness"
       ]
     },
+    "fetch:oneinch.test.cjs": {
+      "real": "api.1inch.com with your real key: data-apis proves the key answers, and chronos oneinch proves the two slow-loop endpoints (liquidity-sources, tokens) live",
+      "checks": [
+        "data-apis"
+      ]
+    },
     "fetch:witness.test.cjs": {
       "real": "arbitrum.blockscout.com and api.etherscan.io answering the witness check",
       "checks": [

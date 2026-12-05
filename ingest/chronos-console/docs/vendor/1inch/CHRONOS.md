@@ -120,10 +120,13 @@ Assessment:
 
 ## Recommended usage plan [ASSESS]
 1. **Free/Dev key now:**
-   - Daily `liquidity-sources` diff.
-   - `includeProtocols` route sampling on the top 20 pairs.
-   - Token whitelist and `isFoT` pull.
-   - Well under 100k a month at 1 req/s with backoff on `X-RateLimit-Retry-After`.
+   - Daily `liquidity-sources` diff. **Built:** `lib/oneinch.cjs` + `chronos oneinch`, twice a day on the primary device
+     (`ONEINCH_EVERY_MIN`, 60-minute floor), diffing against `venues.json` and keeping the `isFoT` list. First live run on
+     2026-12-05: 82 sources, 5 of them an existing venue, 77 flagged, 0 fee-on-transfer of 4,850 tokens.
+   - `includeProtocols` route sampling on the top 20 pairs. Not built: it would be a per-pair quote loop, and §2 rules
+     that out below Startup.
+   - Token whitelist and `isFoT` pull. **Built** (the same pass writes both lists).
+   - Well under 100k a month at 1 req/s with backoff on `X-RateLimit-Retry-After`: the built loop is 4 calls a day.
 2. **Cross-check loop:** 1 `/quote` per second, rotating pairs, needs Startup or above (quota 1M ≈ 0.39 RPS sustained, so budget it or top up).
 3. **Execution leg:** prototype `from=executor, origin=EOA, receiver=executor, disableEstimate=true, usePatching` as needed, with a tight `deadline`, on an Arbitrum fork. Only adopt it if the profit after the infra fee clears the floor.
 4. **Do not** use 1inch Web3 RPC or the Tx Gateway in the latency-critical path.

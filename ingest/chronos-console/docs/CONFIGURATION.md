@@ -50,6 +50,7 @@ Version **2.9.80**.
 | `DEAD_LOSS_PCT` | 1 – 50 | 5 | a route losing more than this % of its size at screening is a dead pool (benched, never shortlisted), not a missing price gap |
 | `DEPTH_BENCH_HOURS` | 0.25 – 72 | 6 | hours a pool that failed the depth check stays out of routing before it is tried again |
 | `RESEARCH_EVERY_MIN` | 10 – 1440 | 60 | minutes between competitor research runs on your primary device (flash loans and own-capital arbitrage from the chain, pooled in chain_trades) |
+| `ONEINCH_EVERY_MIN` | 60 – 10080 (whole) | 720 | minutes between 1inch slow-loop runs on your primary device (routable sources against venues.json, and the fee-on-transfer list); 60 is the floor, because 1inch REST is a slow helper and never a per-block or per-scan call |
 | `RESEARCH_SWAP_BLOCKS` | 0 – 20000 | 600 | how many of the newest blocks research reads every swap from to find own-capital arbitrage (600 ≈ 2.5 min; 0 = flash loans only). Larger reads more logs from your node |
 | `SCAN_QUOTE_CYCLES` | 10 – 5000 (whole) | 400 | cycles that pass the price screen and get real quotes each scan |
 

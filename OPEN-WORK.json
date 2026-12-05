@@ -336,6 +336,17 @@
       "proof": "read https://business.1inch.com/portal/documentation/overview/products on 2026-12-05: four groups (Trading & Liquidity, Wallet & Data, Market Data, Infrastructure) covering 15 entries; entitlement stated as 'One API key and one subscription cover every product below; Aqua is the exception and is enabled per plan'; Aqua's exception has a shape ('keys without it get 404 on /aqua'); 15 per-product doc paths listed. Recorded as FACTS.md section 19 with source key [PRODUCTS], section 15 now points at it. Page states no chain, quota or latency facts, which the section says."
     },
     {
+      "id": "wire-1inch-as-slow-loop-helpers-and-prove-they-s",
+      "title": "Wire 1inch as slow-loop helpers and prove they stay slow",
+      "state": "done",
+      "opened": "2026-12-05T07:54:33.524Z",
+      "next": "owner deletes the stale ONE_INCH_KEY secret; resolve a venue the 1inch diff flags only if its pools are worth it",
+      "progress": [],
+      "estimateMin": 45,
+      "closed": "2026-12-05T07:54:44.231Z",
+      "proof": "lib/oneinch.cjs: two calls per run (liquidity-sources, tokens) with a 400 ms gap; ONEINCH_EVERY_MIN floor of 60 enforced inside due(), so no setting can make it fast; compare() canonicalises 1inch's ARBITRUM_ prefix and SUSHISWAP/PANCAKESWAP spellings; feeOnTransfer() keeps only isFoT true; a refusal or a network error writes nothing over the last good run. Live: chronos oneinch -> 82 routable sources, 5 answer a venue in venues.json, 77 flagged, 0 fee-on-transfer of 4,850 tokens; second pass prints 'new since the last run: none'. test/oneinch.test.cjs 6/6 pass (diff, aliases, blacklist, cadence floor, refusal, no key spends no quota). Wired: chronos oneinch (row 38 of a regenerated docs/COMMANDS.md), a primary-only daemon slow tick that notifies at most daily when a family is newly flagged, ONEINCH_EVERY_MIN in docs/CONFIGURATION.md line 53, TESTING.md now 660 tests in 116 files; node -e require('lib/daemon.cjs') loads clean. No call path from scan, quote, leg or send."
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

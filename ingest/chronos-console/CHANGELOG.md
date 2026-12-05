@@ -24,6 +24,16 @@ The site gained a read-only `/api/state` route on a public Arbitrum RPC, a seven
 chain-verifiable step is the executor/operator one, and `deploy/pack.sh` builds a checksummed offline deploy kit that
 refuses `.env` files, raw signing-key names and archives.
 
+1inch is wired as the slow loop the ingested assessment said it must be, and only that. `lib/oneinch.cjs` asks for
+`/swap/v6.1/42161/liquidity-sources` and the Arbitrum token list twice a day on the primary device, diffs the protocol
+families against `venues.json` (punctuation-blind, so 1inch's `UNISWAP_V3` answers venue `uniswap_v3`) and keeps the
+tokens 1inch marks `isFoT` as a blacklist, because a flash-loan leg through a fee-on-transfer token repays less than it
+borrowed. `chronos oneinch` runs one pass on demand and prints which families answer a venue here and which do not; the
+engine never calls it from a scan, a quote or a send, and `ONEINCH_EVERY_MIN` has a 60-minute floor inside the module so
+no setting can turn it into a fast loop. Only a family that was not flagged on the previous run raises a notification.
+(The site walkthrough this section describes as seven steps now lists six: the anonymous-read step was removed once the
+live ACLs and `verify-real` showed those reads are already revoked.)
+
 ## 2.9.79 — 2026-12-02T10:05Z
 The operations runbook's first-time setup table said step 7 was done when `chronos doctor` shows the executor. It never
 was: doctor prints the device, the seal, the policies, the parameters it knows (scan and measurement settings), the

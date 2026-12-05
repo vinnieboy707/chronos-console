@@ -30,6 +30,7 @@ const HELP = `
   chronos deploy        deploy your ChronosFlashArb and set it up (asks YES before each send; --plan shows costs only; --v2 deploys contract v2: Balancer loans and direct pool swaps; --v3 deploys contract v3: V3 and V4 legs, Morpho and the Uniswap V4 PoolManager; --owner 0x… pins the owner account: the key you unlock must be it, and --plan then asks for no key)
   chronos payout        move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS
   chronos research [h]  what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept
+  chronos oneinch      the slow loop, run now: 1inch's routable sources against venues.json (a family we lack is flagged) and its fee-on-transfer tokens (the full list is in data/live/oneinch.json); never called by a scan, a quote or a send
   chronos service …     background engine: install | status | start | stop | restart | logs | uninstall
   chronos logs [n]      every log this device writes in one view (engine out/err, crash, errors, notifications, update, key agent, Drive), newest last; exit 1 when a tail holds an error
   chronos cloud-pack    write chronos-settings.env (your settings, no secrets) for the Google Cloud engine
@@ -835,6 +836,21 @@ try {
       console.log(`  ${t('ok')} ok · ${t('unverified')} format-only · ${t('invalid')} malformed · ${t('refused')} refused · ${t('no-key')} no key · ${t('unreachable') + t('timeout')} unreachable · ${t('not-probeable')} not probeable`);
       console.log(`\n  saved: data/${F.PROBE_CACHE} (names and status words only)\n`);
       process.exit(t('refused') + t('unreachable') + t('timeout') ? 1 : 0);
+    }
+    case 'oneinch': {
+      // read-only slow loop, run on demand: two requests, then the diff against venues.json and the blacklist
+      const live = require('../lib/live.cjs'); const envFile = live.findEnvFile(); const V = require('../lib/venues.cjs');
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+      const O = require('../lib/oneinch.cjs');
+      console.log('\n◆ CHRONOS oneinch — the slow loop: routable sources against venues.json, and the fee-on-transfer list\n');
+      const r = await O.run({ get, dataDir: live.DATA, venues: V.loadList(live.VENUES_FILE) });
+      if (r.status !== 'ok' && r.status !== 'not-saved') { console.log(`  ${r.status}: ${r.detail}\n`); process.exit(r.status === 'no-key' ? 0 : 1); }
+      console.log(`  ${r.sources} routable sources · ${r.matched} answer a venue you have · ${r.missing.length} do not`);
+      if (r.missing.length) console.log(`    no venue here: ${r.missing.slice(0, 12).join(', ')}${r.missing.length > 12 ? ` (+${r.missing.length - 12} more)` : ''}`);
+      console.log(`  new since the last run: ${r.newFamilies.length ? r.newFamilies.join(', ') : 'none'}`);
+      console.log(`  ${r.foT} fee-on-transfer tokens of ${r.tokens}: a leg through one repays less than it borrowed`);
+      console.log(`\n  saved: data/live/oneinch.json (protocol ids and token addresses only)\n`);
+      process.exit(r.status === 'ok' ? 0 : 1);
     }
     case 'provenance': {
       try {
