@@ -44,6 +44,7 @@ gap; **owner** — an action only the owner can take.
 | E26 | Exposed credentials are rotated | `OPEN-WORK.json` | owner |
 | E27 | Releases are claimed shipReady only when four proofs were re-run | `lib/shipready.cjs` | met |
 | E28 | The install survives a reboot: shell hook, PM2 and Termux:Boot | `install.sh` | owner |
+| E29 | Every tracked file has a blast-radius tier, and the commit gate refuses an unclassified one | `tooling/lib/tiers.mjs` | met |
 
 ### What each partial or owner row is missing
 

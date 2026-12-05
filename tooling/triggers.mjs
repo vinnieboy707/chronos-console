@@ -34,6 +34,8 @@ const CHECKS = {
   // The policy file and the code have to agree; until 2026-12-05 this checker existed and nothing ran it, so four
   // false conflicts sat in it unread. It is a claim made by every commit, so it belongs to the commit moment.
   policy: sh(node, [path.join(REPO, 'tooling', 'lib', 'policy-consistency.mjs')]),
+  // Every tracked file has a tier, and the map says so or the commit stops (POLICIES.md §22).
+  tiers: sh(node, [path.join(REPO, 'tooling', 'lib', 'tiers.mjs')]),
   verify: sh(node, ['bin/chronos.cjs', 'verify'], CONSOLE),
   docs: sh(node, ['bin/chronos.cjs', 'docs', '--check'], CONSOLE),
   vocab: sh(node, ['--test', 'test/vocabulary.test.cjs'], CONSOLE),
@@ -71,8 +73,8 @@ const TRIGGERS = {
   },
   commit: {
     when: 'before every commit',
-    blocking: ['vocab', 'docs', 'openwork', 'audit', 'policy'],
-    note: 'a commit is a claim; these five are the claim being true: the words, the docs, the ledger, no orphaned test or trigger, and the policy file agreeing with the code',
+    blocking: ['vocab', 'docs', 'openwork', 'audit', 'policy', 'tiers'],
+    note: 'a commit is a claim; these six are the claim being true: the words, the docs, the ledger, no orphaned test or trigger, the policy file agreeing with the code, and every tracked file having a tier',
   },
   push: {
     when: 'before every push',

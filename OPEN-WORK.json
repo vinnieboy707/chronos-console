@@ -481,8 +481,13 @@
       "title": "Strict-mode program: tier every file, then close the T0 and T1 gaps in order",
       "state": "open",
       "opened": "2026-12-05T08:05:40.304Z",
-      "next": "start at T0: list the money-path files, prove each has a test that fails without it or records a named gap; then make the road readable without a running engine (chronos progress refuses today)",
-      "progress": [],
+      "next": "T0 sweep: the 32 T0 files one by one, each with a test that fails without it or a named gap in the ledger; destination confirmed by the owner as both tracks in parallel (Arbitrum milestones and Base/OP wiring), ordered by dependency then length",
+      "progress": [
+        {
+          "at": "2026-12-05T08:18:44.349Z",
+          "note": "step 1 of 3 done: tooling/lib/tiers.mjs classifies all 576 tracked files (32 T0 / 195 T1 / 195 T2 / 154 T3), fails on an unclassified file, a dead rule or an empty tier, runs at the commit moment, and POLICIES §22 now names the map instead of a hand list"
+        }
+      ],
       "estimateMin": 180,
       "tier": "T0"
     }

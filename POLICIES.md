@@ -684,9 +684,14 @@ is unclaimed, so the checklist cannot drift into aspiration.
 
 A file's tier is decided by what a defect in it can do, not by how often it is edited.
 
+**The map is code, not a list in this section.** `tooling/lib/tiers.mjs` holds the ordered rules, classifies every
+tracked file, and is a step of the commit gate: an unclassified file, a rule that matches nothing, or an empty tier
+stops the commit. `node tooling/lib/tiers.mjs --tier T0` prints the current members (32 T0 · 195 T1 · 195 T2 · 154 T3
+on 2026-12-05). The table below is what each tier means, not the roster.
+
 | Tier | What belongs here | The rule |
 |---|---|---|
-| **T0 — money and chain** | `contract/`, `lib/executor.cjs`, `lib/kms.cjs`, `lib/keystore.cjs`, `lib/deploy.cjs`, `lib/realized.cjs`, `lib/policies.cjs`, `lib/spend.cjs`, the signing paths of `bin/chronos.cjs`, `server/schema.sql` | A defect can move money, sign something or change what the chain does. Never waived. A change needs a test that fails without it, and a live or local-chain proof. |
+| **T0 — money and chain** | `contract/`, `contracts/`, `cloud/`, `deploy/`, the money libraries (`executor`, `kms`, `keystore`, `deploy`, `realized`, `policies`, `spend`, `payout`, `safety`, `balances`, `record`, `execpolicy`, `mode`), `tui/keys.cjs`, `bin/chronos.cjs`, `server/schema.sql`, the contract ABI | A defect can move money, sign something or change what the chain does. Never waived. A change needs a test that fails without it, and a live or local-chain proof. |
 | **T1 — truth and gates** | `lib/milestones.cjs`, `lib/realcheck.cjs`, `lib/grants.cjs`, `lib/capabilities.cjs`, `tooling/openwork.mjs`, `tooling/plan.mjs`, `lib/docs.cjs`, `SEAL.json`, this file | A defect makes the console state a false fact (a pass, a done, a location). Never waived while a claim depends on it. |
 | **T2 — data and integrations** | `lib/oneinch.cjs`, `lib/providers.cjs`, `lib/research.cjs`, `lib/sync.cjs`, `lib/catalog.cjs`, `web/`, `site/` | A defect loses data or a feature; the console keeps running truthfully. |
 | **T3 — presentation** | documentation prose, styling, copy | A defect makes the truth harder to read. |
