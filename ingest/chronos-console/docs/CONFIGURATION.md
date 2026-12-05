@@ -197,7 +197,7 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `GETBLOCK_ARB_URL` | Connection | your GetBlock Arbitrum One endpoint (https://shared.<region>.getblock.io/<access token>/, from your GetBlock dashboard; paced inside GETBLOCK_PLAN) | tested (live where the service allows) |
 | `GETBLOCK_PLAN` | Connection | your GetBlock plan: free (50,000 CU a day, 20 req/s: about 2,500 Arbitrum calls a day), starter (90M CU a month, 250 req/s), growth, advanced, scale, pro, premium or dedicated | tested (live where the service allows) |
 | `CHAINSTACK_PLAN` | Connection | your Chainstack plan: developer (25 req/s, logs 100 blocks), growth (250) or business (600) | tested (live where the service allows) |
-| `CHRONOS_PUBLIC_NODES` | Connection | on: also use keyless public nodes (dRPC https://arbitrum.drpc.org) as paced failover | tested (live where the service allows) |
+| `CHRONOS_PUBLIC_NODES` | Connection | on: also use the keyless public endpoints measured on 2026-12-05 (arb1.arbitrum.io, Arbitrum PublicNode, Arbitrum dRPC, Arbitrum LlamaRPC) as paced failover; Ankr needs a key, so it is used only when ANKR_ARB_URL is set | tested (live where the service allows) |
 | `CHRONOS_PRIMARY_NODE` | Connection | node key that scans (unset: chosen by plan) | tested (live where the service allows) |
 | `ARB_RPC_URL_3` | Connection | a third Arbitrum node from yet another provider (e.g. SwiftNodes): another failover and balance check | tested (live where the service allows) |
 | `CHRONOS_FLASH_ARB_ADDRESS` | Execution | your deployed ChronosFlashArb contract | tested (live where the service allows) |

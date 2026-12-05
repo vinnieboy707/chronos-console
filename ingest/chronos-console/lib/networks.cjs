@@ -11,10 +11,37 @@
 // or dead address comes back as a failed check with the name of the contract, not as a working venue.
 const { ethers } = require('ethers');
 
+// Keyless public endpoints per chain, measured from this repository's host on 2026-12-05 (the probe is recorded in
+// POLICIES.md §27). Every entry says what it really answered, so a fallback is a known quantity and not a hope:
+//   · logsBlocks — the widest eth_getLogs range that endpoint answered for an address-filtered query. A wider range is
+//     REFUSED (dRPC: "ranges over 100 blocks are not supported on free plan"; PublicNode Arbitrum: "Archive requests
+//     require a personal token"), so the reader chunks to it instead of discovering the limit as a mysterious failure.
+//     0 means "not a log endpoint": it is used for head and eth_call only and the log reader moves past it.
+//   · answers: false — measured as not answering at all from this host. It is still listed (the refusal is a fact worth
+//     keeping) but it is never asked, so a scan does not pay a timeout for a known-dead endpoint.
+//   · note — what it refused, in its own words, so `chronos nodes`/`verify-real` repeat the fact rather than a guess.
+//   · needsKey — its keyless path now demands a key (Ankr, measured: -32000 "You must authenticate your request"); it
+//     is kept so the refusal is named, and used only when the matching env url is set.
+// Blockscout is deliberately NOT here: it is an index, not a node (no eth_call), so it can carry lookups and the
+// independent witness but never a chain read that needs eth_call. lib/blockscout.cjs owns that list.
+const PUBLIC_RPCS = {
+  42161: [
+    { name: 'Arbitrum sequencer', url: 'https://arb1.arbitrum.io/rpc', logsBlocks: 10000, note: 'results capped at 10,000 logs per query ("logs matched by query exceeds limit of 10000")' },
+    { name: 'PublicNode', url: 'https://arbitrum-one.publicnode.com', logsBlocks: 100, note: 'wider ranges and unfiltered logs are refused (-32701 needs an address; wider ranges need a personal archive token)' },
+    { name: 'dRPC', url: 'https://arbitrum.drpc.org', logsBlocks: 100, note: 'free plan: eth_getLogs ranges over 100 blocks are refused' },
+    { name: 'LlamaRPC', url: 'https://arbitrum.llamarpc.com', logsBlocks: 0, answers: false, note: 'did not answer from the measuring host on 2026-12-05 (TLS connection closed), so it is listed and named but never asked: verify-real prints it on every run' },
+    { name: 'Ankr', url: 'https://rpc.ankr.com/arbitrum', logsBlocks: 100, needsKey: true, keyEnv: ['ANKR_ARB_URL', 'ANKR_API_KEY'], note: 'keyless calls refused: -32000 "You must authenticate your request with an API key" (2026-12-05)' },
+  ],
+  8453: [
+    { name: 'Base (base.org)', url: 'https://mainnet.base.org', logsBlocks: 0, note: 'answers head and eth_call, but refuses eth_getLogs with -32011 "request limit reached" (measured 2026-12-05): the log reader uses the next endpoint, so a logs read never burns requests here' },
+    { name: 'PublicNode', url: 'https://base-rpc.publicnode.com', logsBlocks: 10000, note: 'a logs query must name an address (-32701); up to 10,000 blocks answered' },
+  ],
+};
+
 const A = {
   arbitrum: {
     name: 'Arbitrum One', id: 42161, native: 'ETH', explorer: 'https://arbiscan.io',
-    rpcEnv: ['ARB_RPC_URL', 'ARBITRUM_RPC_URL'], publicRpc: 'https://arb1.arbitrum.io/rpc',
+    rpcEnv: ['ARB_RPC_URL', 'ARBITRUM_RPC_URL'], publicRpc: 'https://arb1.arbitrum.io/rpc', publicRpcs: PUBLIC_RPCS[42161],
     aavePool: '0x794a61358D6845594F94dc1DB02A252b5b4814aD',
     balancerVault: '0xBA12222222228d8Ba445958a75a0704d566BF2C8',
     uniswapV3Factory: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
@@ -25,7 +52,7 @@ const A = {
   },
   base: {
     name: 'Base', id: 8453, native: 'ETH', explorer: 'https://basescan.org',
-    rpcEnv: ['BASE_RPC_URL'], publicRpc: 'https://mainnet.base.org',
+    rpcEnv: ['BASE_RPC_URL'], publicRpc: 'https://mainnet.base.org', publicRpcs: PUBLIC_RPCS[8453],
     aavePool: '0xA238Dd80C259a72e81d7e4664a9801593F98d1c5',
     balancerVault: '0xBA12222222228d8Ba445958a75a0704d566BF2C8',
     uniswapV3Factory: '0x33128a8fC17869897dcE68Ed026d694621f6FDfD',
@@ -37,6 +64,9 @@ const A = {
   optimism: {
     name: 'OP Mainnet', id: 10, native: 'ETH', explorer: 'https://optimistic.etherscan.io',
     rpcEnv: ['OP_RPC_URL', 'OPTIMISM_RPC_URL'], publicRpc: 'https://mainnet.optimism.io',
+    // no keyless fallbacks measured for OP Mainnet: none are claimed (an untested endpoint in a failover list is a
+    // guess). `fallbackRpcs` then returns only what you set in OP_RPC_URL/OPTIMISM_RPC_URL.
+    publicRpcs: [],
     aavePool: '0x794a61358D6845594F94dc1DB02A252b5b4814aD',
     balancerVault: '0xBA12222222228d8Ba445958a75a0704d566BF2C8',
     uniswapV3Factory: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
@@ -50,6 +80,34 @@ const A = {
 };
 
 const ALIASES = { arb: 'arbitrum', 'arbitrum-one': 'arbitrum', op: 'optimism', 'op-mainnet': 'optimism', eth: null };
+
+/**
+ * The read chain for a chain, best first: every node you set (rpcEnv), then the measured keyless public endpoints in
+ * the table's order. One entry per distinct url, each with the eth_getLogs width it accepts. An entry that needs a key
+ * is added only when the env var it names is set — otherwise it is left out and the caller can say why.
+ * → [{ name, url, logsBlocks, note? }]; empty when the chain has no node and no public endpoint.
+ */
+function fallbackRpcs(chain, get = () => undefined) {
+  const net = chain && typeof chain === 'object' ? chain : resolve(chain);
+  // get is a reader (config.get) or a plain env map: both are how callers hold settings in this console
+  const read = typeof get === 'function' ? get : (k) => (get || {})[k];
+  if (!net) return [];
+  const out = []; const seen = new Set();
+  const add = (e) => {
+    const url = String(e.url || '').trim();
+    if (!/^https:\/\//.test(url)) return;
+    const key = url.replace(/\/+$/, '').toLowerCase();
+    if (seen.has(key)) return; seen.add(key);
+    out.push({ name: e.name, url, logsBlocks: Number.isFinite(e.logsBlocks) ? e.logsBlocks : 10000, ...(e.answers === false ? { answers: false } : {}), ...(e.note ? { note: e.note } : {}) });
+  };
+  for (const envKey of net.rpcEnv) { const url = String(read(envKey) || '').trim(); if (url) add({ name: envKey, url, logsBlocks: 10000 }); }
+  for (const p of net.publicRpcs || []) {
+    if (!p.needsKey) { add(p); continue; }
+    const set = (p.keyEnv || []).map((k) => String(read(k) || '').trim()).find(Boolean);
+    if (set) add({ ...p, url: /^https:\/\//.test(set) ? set : p.url, name: `${p.name} (your key)` });
+  }
+  return out;
+}
 
 /** Resolve a chain by key, alias or chain id. Unknown names return null — the caller refuses, never guesses. */
 function resolve(chain) {
@@ -125,4 +183,4 @@ function tradeable(net, env = {}) {
   return { ok: true, address: addr };
 }
 
-module.exports = { NETWORKS: A, ALIASES, CONTRACTS, READ_ONLY, resolve, list, verify, guard, tradeable };
+module.exports = { NETWORKS: A, ALIASES, CONTRACTS, READ_ONLY, PUBLIC_RPCS, resolve, list, verify, guard, tradeable, fallbackRpcs };

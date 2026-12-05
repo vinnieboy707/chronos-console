@@ -1,7 +1,9 @@
 'use strict';
-// chronos liquidations (2.9.18): Aave V3 liquidations read through Etherscan API V2, measured, gated. Etherscan is
-// played by fakeEtherscan (logs, eth_call, head); its real counterpart is api.etherscan.io with your key on Arbitrum
-// One and Base, checked by chronos verify-real (aave-liquidation-sources: both pools answer through Etherscan).
+// chronos liquidations (2.9.18): Aave V3 liquidations read through Etherscan API V2 where its free plan covers the chain,
+// and through the chain's own endpoints when it does not — your node first, then the keyless endpoints measured on
+// 2026-12-05 (lib/networks.cjs PUBLIC_RPCS; POLICIES §27). Etherscan is played by fakeEtherscan; the nodes by fakeRpc.
+// Their real counterparts are api.etherscan.io and those endpoints, checked by chronos verify-real
+// (aave-liquidation-sources, public-fallbacks).
 const test = require('node:test');
 const assert = require('node:assert');
 const { ethers } = require('ethers');
@@ -60,7 +62,9 @@ test('a range that fills a page is split until every log is read; no key = refus
   const c = await L.measureChain(new L.EtherscanV2('K'.repeat(34), 42161, { fetchImpl: f, gapMs: 0 }), L.CHAINS.arbitrum, 0.01, () => {});
   const logCalls = f.seen.filter((q) => q.module === 'logs' && q.address.toLowerCase() === L.CHAINS.arbitrum.pool.toLowerCase());
   assert.ok(logCalls.length > 3, 'split into smaller ranges'); assert.ok(logCalls.every((q) => Number(q.toBlock) >= Number(q.fromBlock)));
-  await assert.rejects(L.run({ key: '', fetchImpl: f }), /no ETHERSCAN_API_KEY/);
+  // No key is no longer a dead end for Arbitrum: its measured endpoints carry the read (below). A chain with neither a
+  // key nor an endpoint is still refused before any call, and names what to set.
+  assert.throws(() => L.transportFor({ id: 999, name: 'Nowhere', rpc: 'NOWHERE_RPC_URL', etherscanFree: false }, { get: () => undefined }), /no endpoint for Nowhere: set NOWHERE_RPC_URL/);
 });
 
 // Base is not covered by Etherscan's free plan ("Free API access is not supported for this chain", refused 2026-12-05),
@@ -109,5 +113,57 @@ test('the public Base endpoint carries Base when BASE_RPC_URL is not set (no key
   const f = fakeRpc({ liqs: [] });
   const r = await L.run({ key: '', days: 1, chains: ['base'], fetchImpl: f, gapMs: 0 });
   assert.strictEqual(r.chains[0].chain, 'Base'); assert.strictEqual(r.chains[0].events.length, 0);
-  assert.ok(f.seen.every((s) => s.url === L.CHAINS.base.publicRpc), 'mainnet.base.org, named in the chain table');
+  assert.ok(f.seen.some((s) => s.url === L.CHAINS.base.publicRpc), 'mainnet.base.org, named in the chain table, carries the head and the calls');
+  assert.ok(f.seen.filter((s) => s.method === 'eth_getLogs').every((s) => s.url === 'https://base-rpc.publicnode.com'), 'logs go to the endpoint that accepts them, not to the one measured as refusing them');
+  assert.match(r.chains[0].transport, /Base \(base\.org\)/, 'the report names the endpoint the run was anchored on');
+});
+
+// A refusal is a hand-over, not a dead chain: the same request goes to the next endpoint at once, at the eth_getLogs
+// width THAT endpoint accepts, and both names reach the report (POLICIES §24: nothing swallowed).
+test('a refusing endpoint hands the read to the next one, at its own range, and both are named', async () => {
+  const liqs = [liqLog({ tx: '0x' + '06'.repeat(32) })];
+  const ok = fakeRpc({ liqs });
+  const fetchImpl = async (url, opts) => { if (url === 'https://tight.example') throw new Error('ranges over 100 blocks are not supported on free plan'); return ok(url, opts); };
+  const jr = new L.JsonRpc([{ name: 'tight', url: 'https://tight.example', logsBlocks: 100 }, { name: 'wide', url: 'https://wide.example', logsBlocks: 1000 }], 8453, { fetchImpl, gapMs: 0 });
+  const c = await L.measureChain(jr, L.CHAINS.base, 1, () => {});
+  assert.strictEqual(c.events.length, 1);
+  assert.match(jr.via, /wide/, 'the endpoint that answered is the one reported');
+  assert.match(jr.refused.join(' '), /tight: ranges over 100 blocks/, 'the refusal is carried, not converted into a pass');
+  const logs = ok.seen.filter((s) => s.method === 'eth_getLogs');
+  assert.ok(logs.length > 0 && logs.every((s) => parseInt(s.params[0].toBlock, 16) - parseInt(s.params[0].fromBlock, 16) <= 999), 'the wide endpoint is asked at its own width, never past it');
+});
+
+test('an endpoint that refuses logs serves head and eth_call only; the log reader moves to the one that serves them', async () => {
+  const ok = fakeRpc({ liqs: [liqLog({ tx: '0x' + '09'.repeat(32) })] });
+  const seen = [];
+  const fetchImpl = async (url, opts) => { seen.push([url, JSON.parse(opts.body).method]); return ok(url, opts); };
+  const jr = new L.JsonRpc([{ name: 'nolog', url: 'https://nolog.example', logsBlocks: 0 }, { name: 'logs', url: 'https://logs.example', logsBlocks: 1000 }], 8453, { fetchImpl, gapMs: 0 });
+  await jr.head();
+  assert.ok(seen.some(([u, m]) => u === 'https://nolog.example' && m === 'eth_blockNumber'), 'head is read where it answers');
+  await jr.logs(L.CHAINS.base.pool, null, 0, 100);
+  assert.ok(seen.filter(([, m]) => m === 'eth_getLogs').every(([u]) => u === 'https://logs.example'), 'no eth_getLogs is ever asked of an endpoint that refuses them');
+});
+
+test('when no endpoint answers, the error carries every endpoint\'s own words', async () => {
+  const jr = new L.JsonRpc([{ name: 'one', url: 'https://one.example', logsBlocks: 100 }, { name: 'two', url: 'https://two.example', logsBlocks: 100 }], 8453, { fetchImpl: async () => { throw new Error('fetch failed'); }, gapMs: 0 });
+  await assert.rejects(() => jr.head(), (e) => /no endpoint answered eth_blockNumber/.test(e.message) && /one: fetch failed/.test(e.message) && /two: fetch failed/.test(e.message));
+});
+
+test('Arbitrum with no Etherscan key reads through its measured public endpoints, and names which one', async () => {
+  const liqs = [liqLog({ tx: '0x' + '07'.repeat(32) })];
+  const f = fakeRpc({ liqs });
+  const r = await L.run({ key: '', days: 1, chains: ['arbitrum'], fetchImpl: f, gapMs: 0 });
+  assert.ok(!r.chains[0].error, r.chains[0].error || 'the public endpoint carried it');
+  assert.match(r.chains[0].transport, /Arbitrum sequencer/, 'the endpoint with the widest accepted range is tried first');
+  assert.ok(f.seen.every((s) => s.url === 'https://arb1.arbitrum.io/rpc'), 'every read went there');
+  assert.strictEqual(r.chains[0].events.length, 1);
+});
+
+test('a spent Etherscan quota falls back to the chain\'s endpoints in the same run, and the run says so', async () => {
+  const ok = fakeRpc({ liqs: [liqLog({ tx: '0x' + '08'.repeat(32) })] });
+  const fetchImpl = async (url, opts) => (url.includes('etherscan') ? { ok: false, status: 403, json: async () => ({}) } : ok(url, opts));
+  const r = await L.run({ key: 'K'.repeat(34), days: 1, chains: ['arbitrum'], fetchImpl, gapMs: 0 });
+  assert.ok(!r.chains[0].error, r.chains[0].error || 'the endpoints carried it after Etherscan refused');
+  assert.match(r.chains[0].transport, /Arbitrum sequencer/);
+  assert.strictEqual(r.chains[0].events.length, 1);
 });

@@ -347,6 +347,17 @@
       "proof": "lib/oneinch.cjs: two calls per run (liquidity-sources, tokens) with a 400 ms gap; ONEINCH_EVERY_MIN floor of 60 enforced inside due(), so no setting can make it fast; compare() canonicalises 1inch's ARBITRUM_ prefix and SUSHISWAP/PANCAKESWAP spellings; feeOnTransfer() keeps only isFoT true; a refusal or a network error writes nothing over the last good run. Live: chronos oneinch -> 82 routable sources, 5 answer a venue in venues.json, 77 flagged, 0 fee-on-transfer of 4,850 tokens; second pass prints 'new since the last run: none'. test/oneinch.test.cjs 6/6 pass (diff, aliases, blacklist, cadence floor, refusal, no key spends no quota). Wired: chronos oneinch (row 38 of a regenerated docs/COMMANDS.md), a primary-only daemon slow tick that notifies at most daily when a family is newly flagged, ONEINCH_EVERY_MIN in docs/CONFIGURATION.md line 53, TESTING.md now 660 tests in 116 files; node -e require('lib/daemon.cjs') loads clean. No call path from scan, quote, leg or send."
     },
     {
+      "id": "public-rpc-fallbacks-and-blockscout-were-lists-n",
+      "title": "Public RPC fallbacks and Blockscout were lists, not routes: one dead node or a refused eth_getLogs range stopped a chain read",
+      "state": "done",
+      "opened": "2026-12-05T18:09:28.917Z",
+      "next": "the chain reader now walks your node then the measured keyless endpoints, each at its own eth_getLogs width, and names every refusal; re-measure with chronos verify-real public-fallbacks before trusting a new endpoint",
+      "route": "Route taken in this turn: every endpoint in the user's list was called from this host on 2026-12-05 (arb1.arbitrum.io 10,000-block logs; PublicNode Arbitrum 100 and archive-token past it; dRPC 100; base.org head/eth_call but logs refused -32011; base PublicNode 10,000; Ankr -32000 needs a key; LlamaRPC no TLS answer; Blockscout per-instance 403 Cloudflare and api.blockscout.com 402 without a key) and the measurement is the fallback table, not a guess. Tests and gates prove it from here; nothing in this item needs the owner.",
+      "progress": [],
+      "closed": "2026-12-05T18:09:35.936Z",
+      "proof": "chronos verify-real: 21 pass · 0 fail · 7 not run — public-fallbacks: 'dRPC Arbitrum One block 530524567 · logs ≤ 100 · Base (base.org) Base block 66518039 · head and eth_call only (logs refused) · PublicNode Base block 66518040 · logs ≤ 10000 · left out: LlamaRPC did not answer when measured; Ankr needs a key: ANKR_ARB_URL or ANKR_API_KEY'; blockscout-witness: 'Etherscan block 530524575 · Blockscout: Blockscout HTTP 403 (Cloudflare challenge)'. node --test networks/providers/liquidations/realcheck/witness: 48 pass, 0 fail. triggers run seal: test 109.8s passed; chronos seal --yes: sealed 207 files; triggers run commit: vocab/docs/openwork/audit/policy/tiers passed."
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

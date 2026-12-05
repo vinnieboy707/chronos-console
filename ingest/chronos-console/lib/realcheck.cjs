@@ -71,6 +71,44 @@ const CHECKS = {
       return bad.length ? { status: FAIL, detail: bad.join('; ') } : { status: PASS, detail: `${good.join(', ')} answer as Arbitrum One` };
     },
   },
+  // Every keyless fallback is held to the same standard as a paid node: its own chain, current head, and an eth_getLogs
+  // range of the width Chronos will actually ask it for (lib/networks.cjs records that width per endpoint). A fallback
+  // that stopped answering, started refusing the range, or answers another chain fails here — it is never assumed good
+  // because it is in a list. Ankr's keyless path is left out until ANKR_ARB_URL/ANKR_API_KEY exists, and that is said.
+  'public-fallbacks': {
+    title: 'every keyless fallback endpoint answers its own chain, is current, and accepts the eth_getLogs range Chronos uses',
+    async run(x) {
+      const N = require('./networks.cjs');
+      const bad = [], good = [], skipped = [];
+      for (const net of [N.NETWORKS.arbitrum, N.NETWORKS.base]) {
+        const eps = N.fallbackRpcs(net, x.get);
+        for (const ep of eps) {
+          if (net.rpcEnv.includes(ep.name)) continue; // your own node: 'backup-nodes' checks it
+          // a listed endpoint measured as never answering is printed, not asked: its refusal is the fact, and a known
+          // dead endpoint must not cost a scan a timeout. Any endpoint this table claims is GOOD is enforced below.
+          if (ep.answers === false) { skipped.push(`${ep.name} (${net.name}) did not answer when measured: ${ep.note || 'no answer'}`); continue; }
+          try {
+            const r = await fetch(ep.url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(12000), body: JSON.stringify([{ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }, { jsonrpc: '2.0', id: 2, method: 'eth_blockNumber', params: [] }]) });
+            const txt = await r.text();
+            if (!r.ok || /"error"/.test(txt)) { bad.push(`${ep.name} (${net.name}): ${r.status} ${redact(txt).replace(/\s+/g, ' ').slice(0, 70)}`); continue; }
+            const j = JSON.parse(txt); const id = j.find((y) => y.id === 1), head = j.find((y) => y.id === 2);
+            if (!id || BigInt(id.result) !== BigInt(net.id)) { bad.push(`${ep.name}: answers chain ${id ? BigInt(id.result) : '?'}, not ${net.id}`); continue; }
+            const width = Number.isFinite(ep.logsBlocks) ? ep.logsBlocks : 10000;
+            if (!width) { good.push(`${ep.name} ${net.name} block ${Number(BigInt(head.result))} · head and eth_call only (logs refused: see lib/networks.cjs)`); continue; }
+            const to = Number(BigInt(head.result)); const from = Math.max(0, to - width + 1);
+            const lr = await fetch(ep.url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(12000), body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'eth_getLogs', params: [{ address: net.aavePool, fromBlock: '0x' + from.toString(16), toBlock: '0x' + to.toString(16) }] }) });
+            const lt = await lr.text();
+            if (!lr.ok || /"error"/.test(lt)) { bad.push(`${ep.name} (${net.name}): eth_getLogs over ${width} blocks refused — ${redact(lt).replace(/\s+/g, ' ').slice(0, 70)}`); continue; }
+            good.push(`${ep.name} ${net.name} block ${to} · logs ≤ ${width}`);
+          } catch (e) { bad.push(`${ep.name} (${net.name}): ${redact(e.message).slice(0, 60)}`); }
+        }
+        for (const p of net.publicRpcs || []) if (p.needsKey && !eps.some((e) => e.name.startsWith(p.name))) skipped.push(`${p.name} (${net.name}) needs a key: ${(p.keyEnv || []).join(' or ')}`);
+      }
+      const note = skipped.length ? ` · left out: ${skipped.join('; ')}` : '';
+      if (!good.length) return { status: FAIL, detail: `no keyless fallback answered: ${bad.join('; ') || 'none configured'}${note}` };
+      return bad.length ? { status: FAIL, detail: bad.join('; ') + note } : { status: PASS, detail: good.join(' · ') + note };
+    },
+  },
   'node-plans': {
     title: 'each node\'s provider and plan are known, it answers within its plan, and the scanning node is paced to fit it (lib/providers.cjs)',
     async run(x) {

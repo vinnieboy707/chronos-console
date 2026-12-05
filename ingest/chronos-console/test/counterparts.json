@@ -457,15 +457,16 @@
       ]
     },
     "fetch:liquidations.test.cjs": {
-      "real": "api.etherscan.io (V2) on Arbitrum One, and Base's own node (BASE_RPC_URL else mainnet.base.org) on the chain Etherscan's free plan refuses",
+      "real": "api.etherscan.io (V2) on Arbitrum One, and the chain's own endpoints (lib/networks.cjs fallbackRpcs) on the chain Etherscan's free plan refuses and whenever Etherscan itself refuses",
       "checks": [
         "aave-liquidation-sources"
       ]
     },
     "fakeRpc": {
-      "real": "Base's own JSON-RPC node (BASE_RPC_URL, else https://mainnet.base.org): head, eth_call, eth_getLogs in the ranges it accepts, and the block and receipt that fill time and gas",
+      "real": "a chain's own JSON-RPC endpoints, read in order (BASE_RPC_URL else mainnet.base.org then base-rpc.publicnode.com for Base; Arb RPC/arb1.arbitrum.io/rpc then the measured keyless ones): head, eth_call, eth_getLogs at the width each endpoint accepts, and the block and receipt that fill time and gas",
       "checks": [
-        "aave-liquidation-sources"
+        "aave-liquidation-sources",
+        "public-fallbacks"
       ]
     },
     "fakeNode": {

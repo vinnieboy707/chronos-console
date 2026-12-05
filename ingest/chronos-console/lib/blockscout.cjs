@@ -7,15 +7,39 @@
 // is_verified, creator_address_hash, creation_transaction_hash, creation_status; blocks → height; transactions →
 // hash, status ("ok" | "error"), result, block_number (older deployments: block), from.hash, to.hash, fee.value.
 const DEFAULT = 'https://arbitrum.blockscout.com';
-// Blockscout docs (https://docs.blockscout.com/rate-limits + /devs/apis, ingested 2026-11-27): current multichain API is https://api.blockscout.com/42161/api/v2/... (per-instance arbitrum.blockscout.com deprecated but still served); free tier 5 req/s, 100k credits/day, token list 30 credits/call; excessive RPS -> HTTP 429. No separate API ToS found; software licence attribution ("Powered by Blockscout") applies to interfaces running its software, not verified for API-only consumers. CHRONOS_BLOCKSCOUT_URL may point at either base.
+// Blockscout docs (https://docs.blockscout.com/rate-limits + /devs/apis, ingested 2026-11-27 and again 2026-12-05):
+//   · the multichain API is https://api.blockscout.com/{chain_id}/api/v2/... and EVERY request needs a key (free tier:
+//     5 req/s, 100k credits/day, get one at dev.blockscout.com); without one it answers HTTP 402
+//     ("Proceed with API key or make a X402 payment to continue"), measured 2026-12-05. Base (8453) needs a PAID plan.
+//   · the per-instance hosts (arbitrum.blockscout.com, base.blockscout.com) still serve /api/v2 keyless, but Cloudflare
+//     challenges non-browser clients with HTTP 403 "Just a moment..." — measured 2026-12-05 for curl AND Node fetch on
+//     every path (stats, blocks, addresses), so it cannot be relied on unattended.
+// Neither fact is guessed away: when Blockscout refuses, the reason is carried into the message and the next witness
+// (Etherscan V2 with your key) answers. Blockscout is an INDEX, not a node (no eth_call): it can witness a chain head,
+// a contract and a balance, never carry a chain read that needs eth_call.
 const MULTICHAIN = 'https://api.blockscout.com/42161';
+const API = 'https://api.blockscout.com';
+const CHAIN_HOSTS = { 42161: DEFAULT, 8453: 'https://base.blockscout.com', 10: 'https://optimism.blockscout.com' };
 const UA = { 'accept': 'application/json', 'user-agent': 'chronos-console/2.9 (read-only witness; contact via portal)' };
 
-/** the Blockscout base url from your settings, or null when switched off */
-function baseUrl(get) {
+/**
+ * The Blockscout base url from your settings, or null when switched off. An explicit CHRONOS_BLOCKSCOUT_URL always wins
+ * (point it at a self-hosted instance or a proxy that is not challenged). Otherwise the chain's own instance is used; a
+ * chain with no known instance falls back to the Arbitrum one only when it IS Arbitrum, else null (never a wrong chain).
+ */
+function baseUrl(get, chainId = 42161) {
   const v = String(get('CHRONOS_BLOCKSCOUT_URL') || '').trim();
   if (v === 'off') return null;
-  return (/^https:\/\//.test(v) ? v : DEFAULT).replace(/\/+$/, '');
+  if (/^https:\/\//.test(v)) return v.replace(/\/+$/, '');
+  return CHAIN_HOSTS[chainId] || (chainId === 42161 ? DEFAULT : null);
+}
+
+/** every Blockscout base worth trying for a chain, best first: your own url/instance, then the keyed multichain API */
+function endpoints(get, chainId = 42161) {
+  const out = []; const base = baseUrl(get, chainId);
+  if (base) out.push({ name: 'Blockscout instance', url: base, keyed: false });
+  out.push({ name: 'Blockscout API (key required)', url: `${API}/${chainId}`, keyed: true });
+  return out;
 }
 
 class Blockscout {
@@ -28,6 +52,11 @@ class Blockscout {
       const r = await this.fetch(u, { signal: ac.signal, headers: UA });
       if (r.status === 404) return null;
       if (r.status === 429) throw new Error('Blockscout HTTP 429 rate limit (free 5 req/s): backing off');
+      if (r.status === 402) throw new Error('Blockscout HTTP 402: it now requires an API key (dev.blockscout.com; Base needs a paid plan). Set CHRONOS_BLOCKSCOUT_URL to an instance that answers, or use Etherscan as the witness');
+      if (r.status === 403) {
+        let body = ''; try { body = String(await r.text()).slice(0, 120); } catch (_) { /* no body */ }
+        throw new Error(`Blockscout HTTP 403${/just a moment|cloudflare/i.test(body) ? ' (Cloudflare challenge: it refuses non-browser clients, so this host cannot read it)' : ''}`);
+      }
       if (!r.ok) throw new Error(`Blockscout HTTP ${r.status}`);
       return await r.json();
     } finally { clearTimeout(t); }
@@ -70,4 +99,4 @@ function norm(x) {
   };
 }
 
-module.exports = { Blockscout, baseUrl, DEFAULT, norm };
+module.exports = { Blockscout, baseUrl, endpoints, CHAIN_HOSTS, API, DEFAULT, norm };

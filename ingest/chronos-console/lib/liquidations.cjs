@@ -9,6 +9,7 @@
 // Prices are Aave's oracle prices NOW (Etherscan's eth_call reads the latest block): fine for the bonus (both legs at
 // the same prices), approximate for USD totals; the report says so.
 const { ethers } = require('ethers');
+const { fallbackRpcs } = require('./networks.cjs');
 
 const TOPIC = ethers.id('LiquidationCall(address,address,address,uint256,uint256,address,bool)');
 const ATLAS = '0x8ad1aE9D97C79aA68A0a151E83ff3942f68F86C1'; // Chainlink SVR / Atlas (Chainlink searcher docs)
@@ -28,6 +29,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class EtherscanV2 {
   constructor(key, chainId, { fetchImpl = fetch, gapMs = 350 } = {}) { this.key = key; this.chainId = chainId; this.fetch = fetchImpl; this.gapMs = gapMs; this.calls = 0; }
+  get via() { return `Etherscan V2 (api.etherscan.io, chainid ${this.chainId})`; }
   async get(params) {
     if (this.calls++) await sleep(this.gapMs); // the free plan: 3 calls a second
     const q = new URLSearchParams({ chainid: String(this.chainId), ...params, apikey: this.key });
@@ -51,28 +53,66 @@ class EtherscanV2 {
 }
 
 /**
- * The same reads over a chain's own JSON-RPC node. It answers head, eth_call and eth_getLogs, and fills the fields
- * Etherscan's log objects carry (timeStamp, gasUsed, gasPrice) from the block and the receipt, so measureChain reads a
- * node exactly as it reads Etherscan. eth_getLogs is asked in ranges a public node accepts, never above logsBlocks.
+ * The same reads over a chain's own JSON-RPC nodes: an ORDERED LIST, not one url. It answers head, eth_call and
+ * eth_getLogs, and fills the fields Etherscan's log objects carry (timeStamp, gasUsed, gasPrice) from the block and the
+ * receipt, so measureChain reads a node exactly as it reads Etherscan.
+ * Each endpoint is asked in an eth_getLogs range IT accepts (logsBlocks: 100 on dRPC's free plan and on PublicNode
+ * Arbitrum past ~100 blocks, 10,000 on Base's PublicNode and Arbitrum's own endpoint), so a narrower endpoint is used at
+ * its width instead of being discovered as a failure. A refusal moves the SAME request to the next endpoint at once and
+ * is remembered; if none answers, the error carries every endpoint's own words — never a bare "fetch failed".
  */
+const hostOf = (u) => { try { return new URL(u).hostname; } catch (_) { return String(u); } };
+
 class JsonRpc {
-  constructor(url, chainId, { fetchImpl = fetch, gapMs = 120, logsBlocks = 10000 } = {}) { this.url = url; this.chainId = chainId; this.fetch = fetchImpl; this.gapMs = gapMs; this.logsBlocks = logsBlocks; this.calls = 0; }
+  constructor(urls, chainId, { fetchImpl = fetch, gapMs = 120, logsBlocks = 10000, log = () => {} } = {}) {
+    const list = (Array.isArray(urls) ? urls : [urls]).filter(Boolean)
+      .map((u) => (typeof u === 'string' ? { name: hostOf(u), url: u, logsBlocks } : { logsBlocks, ...u }));
+    if (!list.length) throw new Error('no JSON-RPC endpoint to read from: set the chain\'s node env var, or add a measured keyless endpoint to lib/networks.cjs');
+    this.endpoints = list; this.chainId = chainId; this.fetch = fetchImpl; this.gapMs = gapMs; this.log = log;
+    this.active = 0; this.calls = 0; this.attempts = []; this.refused = [];
+  }
+  get url() { return this.endpoints[this.active].url; }
+  get via() { return `${this.endpoints[this.active].name} (${hostOf(this.url)})`; }
+  get logsBlocks() { const n = this.endpoints[this.active].logsBlocks; return Number.isFinite(n) ? n : 10000; }
+  /** move to the first endpoint that carries eth_getLogs (logsBlocks > 0); false when none does */
+  logsEndpoint() {
+    if (this.logsBlocks > 0) return true;
+    const i = this.endpoints.findIndex((e) => (e.logsBlocks === undefined ? 10000 : e.logsBlocks) > 0);
+    if (i < 0) return false;
+    if (i !== this.active) this.log(`${this.endpoints[this.active].name} does not serve eth_getLogs; ${this.endpoints[i].name} does`);
+    this.active = i; return true;
+  }
   async rpc(method, params) {
-    if (this.calls++ && this.gapMs) await sleep(this.gapMs);
-    const r = await this.fetch(this.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: this.calls, method, params }) });
-    if (!r.ok) throw new Error(`node HTTP ${r.status}`);
-    const j = await r.json();
-    if (j && j.error) throw new Error('node: ' + String(j.error.message || j.error.code).slice(0, 100));
-    return j && j.result;
+    const errs = [];
+    for (let k = 0; k < this.endpoints.length; k++) {
+      const i = (this.active + k) % this.endpoints.length; const ep = this.endpoints[i];
+      try {
+        if (this.calls++ && this.gapMs) await sleep(this.gapMs);
+        const r = await this.fetch(ep.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: this.calls, method, params }) });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const j = await r.json();
+        if (!j || j.error) throw new Error(String((j && j.error && (j.error.message || j.error.code)) || 'no result').slice(0, 100));
+        if (i !== this.active) {
+          this.attempts.push(...errs); this.refused = [...new Set([...this.refused, ...errs])];
+          this.log(`${this.endpoints[this.active].name} refused; ${ep.name} answered ${method} (${errs.join(' · ')})`);
+          this.active = i;
+        }
+        return j.result;
+      } catch (e) { errs.push(`${ep.name}: ${String((e && e.message) || e).slice(0, 90)}`); }
+    }
+    throw new Error(`no endpoint answered ${method}: ${errs.join(' · ')}`);
   }
   async head() { return Number(BigInt(await this.rpc('eth_blockNumber', []))); }
   call(to, data) { return this.rpc('eth_call', [{ to, data }, 'latest']); }
   async logs(address, topic0, from, to) {
     const out = [];
-    for (let a = from; a <= to; a += this.logsBlocks) {
+    // a chunk is never asked of an endpoint that refuses logs, and a zero-width endpoint can never loop here
+    for (let a = from; a <= to;) {
+      if (!this.logsEndpoint()) throw new Error(`no endpoint serves eth_getLogs: ${this.endpoints.map((e) => `${e.name}${e.note ? ` (${e.note.slice(0, 40)})` : ''}`).join(', ')}`);
       const b = Math.min(a + this.logsBlocks - 1, to);
       const page = await this.rpc('eth_getLogs', [{ address, ...(topic0 ? { topics: [topic0] } : {}), fromBlock: '0x' + a.toString(16), toBlock: '0x' + b.toString(16) }]);
       out.push(...page);
+      a = b + 1;
     }
     const blocks = new Map(), receipts = new Map();
     for (const l of out) {
@@ -84,11 +124,17 @@ class JsonRpc {
   }
 }
 
-/** the transport a chain is read through: Etherscan where its free plan covers the chain, else the chain's own node */
-function transportFor(chain, { key, fetchImpl = fetch, gapMs = 350, get = () => undefined } = {}) {
-  if (chain.etherscanFree !== false) return new EtherscanV2(key, chain.id, { fetchImpl, gapMs });
-  const url = String((get && get(chain.rpc)) || '').trim() || chain.publicRpc;
-  return new JsonRpc(url, chain.id, { fetchImpl, gapMs: Math.min(gapMs, 200) });
+/**
+ * The transport a chain is read through: Etherscan V2 where its free plan covers the chain AND a key is set; otherwise
+ * the chain's own endpoints — every node you set first, then the measured keyless ones (lib/networks.cjs fallbackRpcs) —
+ * failing over endpoint by endpoint, each at the eth_getLogs width it accepts. Nothing is swallowed: a chain with no
+ * endpoint at all is refused here, naming what to set.
+ */
+function transportFor(chain, { key, fetchImpl = fetch, gapMs = 350, get = () => undefined, log = () => {} } = {}) {
+  if (chain.etherscanFree !== false && key) return new EtherscanV2(key, chain.id, { fetchImpl, gapMs });
+  const eps = fallbackRpcs(chain.id, get);
+  if (!eps.length) throw new Error(`no endpoint for ${chain.name}: set ${chain.rpc || 'its node env var'} (no measured keyless fallback exists for chain ${chain.id})`);
+  return new JsonRpc(eps, chain.id, { fetchImpl, gapMs: Math.min(gapMs, 200), log });
 }
 
 const hexN = (h) => Number(BigInt(h || '0x0'));
@@ -96,7 +142,8 @@ const med = (xs) => { const s = xs.filter(Number.isFinite).sort((a, b) => a - b)
 
 /** one chain's liquidations → { chain, events: [...], summary } */
 async function measureChain(es, chain, days, log = () => {}) {
-  const head = await es.head(); const from = Math.max(0, head - Math.round(days * chain.blocksPerDay));
+  log(`${chain.name}: reading through ${es.via || 'Etherscan V2'}`);
+  const head = await es.head(); const via = es.via || 'Etherscan V2'; const from = Math.max(0, head - Math.round(days * chain.blocksPerDay));
   log(`${chain.name}: Aave liquidations in blocks ${from.toLocaleString('en-US')}–${head.toLocaleString('en-US')} (~${days} days)`);
   const [liq, atlas] = await Promise.all([es.logs(chain.pool, TOPIC, from, head), es.logs(ATLAS, null, from, head).catch((e) => { log(`${chain.name}: Atlas logs not read (${e.message}): auction share unknown`); return null; })]);
   const viaAtlas = atlas ? new Set(atlas.map((l) => l.transactionHash.toLowerCase())) : null;
@@ -125,7 +172,9 @@ async function measureChain(es, chain, days, log = () => {}) {
     return { tx: l.transactionHash.toLowerCase(), block: hexN(l.blockNumber), at: hexN(l.timeStamp) * 1000, liquidator: liquidator.toLowerCase(), collateral: (info.get(coll.toLowerCase()) || {}).symbol || coll, debt: (info.get(debt.toLowerCase()) || {}).symbol || debt,
       debtUsd, collUsd, grossUsd, bonusPct: debtUsd ? (grossUsd / debtUsd) * 100 : null, gasUsd, keptUsd: grossUsd !== null && gasUsd !== null ? grossUsd - gasUsd : null, viaAtlas: viaAtlas ? viaAtlas.has(l.transactionHash.toLowerCase()) : null };
   });
-  return { chain: chain.name, from, to: head, days, events, summary: summarize(events, days) };
+  // `transport` is the endpoint that answered the head (the one the run is anchored on); a later method may move to
+  // another endpoint, and `refused` carries what each one said, so the report never implies a single url did everything.
+  return { chain: chain.name, from, to: head, days, events, summary: summarize(events, days), transport: via, refused: es.refused || [] };
 }
 
 function summarize(events, days) {
@@ -161,10 +210,22 @@ function verdict(sums) {
 
 async function run({ key, days = 14, chains = ['arbitrum', 'base'], fetchImpl = fetch, log = () => {}, gapMs = 350, get = () => undefined }) {
   const wanted = chains.map((c) => CHAINS[c]).filter(Boolean);
-  // Base no longer needs a key (its own node is free): only the chains the Etherscan plan covers need one.
-  if (!key && wanted.some((ch) => ch.etherscanFree !== false)) throw new Error('no ETHERSCAN_API_KEY: chronos set ETHERSCAN_API_KEY (Arbitrum reads through Etherscan; Base reads through its own node)');
   const out = [];
-  for (const ch of wanted) { try { out.push(await measureChain(transportFor(ch, { key, fetchImpl, gapMs, get }), ch, days, log)); } catch (e) { log(`${ch.name}: ${e.message}`); out.push({ chain: ch.name, error: e.message, days, events: [], summary: summarize([], days) }); } }
+  for (const ch of wanted) {
+    // In order: Etherscan where its free plan covers the chain and you have a key, then the chain's own endpoints. A
+    // spent Etherscan quota, or a chain its free plan refuses (Base), is a transport failure and the next transport has
+    // to answer — not a dead chain, and certainly not a silent zero.
+    const plan = [];
+    if (ch.etherscanFree !== false && key) plan.push(transportFor(ch, { key, fetchImpl, gapMs, get, log }));
+    if (fallbackRpcs(ch.id, get).length) plan.push(transportFor(ch, { key: '', fetchImpl, gapMs, get, log }));
+    if (!plan.length) throw new Error(`no ETHERSCAN_API_KEY and no endpoint for ${ch.name}: chronos set ETHERSCAN_API_KEY (Arbitrum reads through Etherscan with a key, through its public endpoints without one)`);
+    let one = null;
+    for (const es of plan) {
+      try { one = await measureChain(es, ch, days, log); break; }
+      catch (e) { one = { chain: ch.name, error: e.message, days, events: [], summary: summarize([], days) }; log(`${ch.name}: ${e.message}`); }
+    }
+    out.push(one);
+  }
   return { at: new Date().toISOString(), days, chains: out, verdict: verdict(out.filter((x) => !x.error)) };
 }
 

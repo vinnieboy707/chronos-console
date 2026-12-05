@@ -92,7 +92,9 @@ const P = {
   },
   drpc: {
     name: 'dRPC', planKey: 'DRPC_PLAN', host: (h) => h === 'lb.drpc.org' || h === 'arbitrum.drpc.org' || /\.drpc\.(org|live)$/.test(h), metered: 'requests',
-    plans: { free: { perSec: 25, perMonth: Infinity, batchMax: 3, getLogsBlocks: null, maxLogs: 10000, timeoutS: 2 }, payg: { perSec: 100, perMonth: Infinity, batchMax: null, getLogsBlocks: null }, pro: { perSec: 300, perMonth: Infinity, batchMax: null, getLogsBlocks: null }, scale: { perSec: 600, perMonth: Infinity, batchMax: null, getLogsBlocks: null } },
+    // free: measured 2026-12-05 — eth_getLogs ranges over 100 blocks are refused ("ranges over 100 blocks are not
+    // supported on free plan"), so the reader chunks to 100 there instead of discovering it per call.
+    plans: { free: { perSec: 25, perMonth: Infinity, batchMax: 3, getLogsBlocks: 100, maxLogs: 10000, timeoutS: 2 }, payg: { perSec: 100, perMonth: Infinity, batchMax: null, getLogsBlocks: null }, pro: { perSec: 300, perMonth: Infinity, batchMax: null, getLogsBlocks: null }, scale: { perSec: 600, perMonth: Infinity, batchMax: null, getLogsBlocks: null } },
     onLimit: 'free nodes: 25 requests a second, 50M compute units per 30 days, 2-second timeout, batches of 3 at most, filter methods off',
   },
   ankr: {
@@ -114,7 +116,23 @@ const P = {
     onLimit: 'requests over the plan\'s RPS or past its CU allowance are refused (the docs give no status code; 429 is treated as the limit)',
     note: 'GetBlock does not publish what a websocket subscription message costs: Chronos counts 20 CU per message, so a block feed (about 345,600 blocks a day) is used only on plans that can carry it',
   },
-  public: { name: 'Arbitrum public RPC', host: (h) => /(^|\.)arbitrum\.io$/.test(h), noWss: true, note: 'rate-limited, no websocket, no txpool (docs.arbitrum.io)' },
+  // PublicNode (measured 2026-12-05, lib/networks.cjs PUBLIC_RPCS carries the exact ranges): answers eth_call, chain id
+  // and address-filtered eth_getLogs, but an Arbitrum range wider than about 100 blocks is refused as an archive request
+  // without a personal token (-32602) and a logs query must name an address (-32701). No per-second rate is published to
+  // Chronos, so none is invented: rankForScanning treats it as a keyless last resort (limits present, small monthly nil).
+  publicnode: {
+    name: 'PublicNode', host: (h) => /(^|\.)publicnode\.com$/.test(h), metered: 'requests',
+    plans: { public: { perMonth: Infinity, getLogsBlocks: 100, batchMax: null } }, freePlan: 'public',
+    onLimit: 'a burst is refused with -32011 "request limit reached" or HTTP 429; wider eth_getLogs ranges need an archive token',
+  },
+  // LlamaRPC: listed because it is a keyless option, measured on 2026-12-05 as NOT answering from this host (the TLS
+  // connection closed). It stays identifiable so a failure names LlamaRPC instead of "other", and is never guessed at.
+  llamarpc: {
+    name: 'LlamaRPC', host: (h) => /(^|\.)llamarpc\.com$/.test(h), metered: 'requests',
+    plans: { public: { perMonth: Infinity, getLogsBlocks: 100, batchMax: null } }, freePlan: 'public',
+    onLimit: 'no limit is published to Chronos; a refusal is treated as a limit and the next endpoint answers',
+  },
+  public: { name: 'Arbitrum public RPC', host: (h) => /(^|\.)arbitrum\.io$/.test(h), noWss: true, note: 'rate-limited, no websocket, no txpool (docs.arbitrum.io); 10,000 blocks per eth_getLogs and 10,000 logs per answer' },
 };
 
 /** which provider a url belongs to: { id, name } (id 'other' when unknown; never the url) */
@@ -243,8 +261,17 @@ const KEY_URLS = {
 const GETBLOCK_REGIONS = ['us-east-1', 'eu-central-1', 'ap-southeast-1'];
 /** GETBLOCK_REGION (where you created the endpoint), default us-east-1 (New York) */
 function getblockRegion(get) { const r = String(get('GETBLOCK_REGION') || '').trim().toLowerCase(); return GETBLOCK_REGIONS.includes(r) ? r : 'us-east-1'; }
-// keyless public endpoints you can switch on (CHRONOS_PUBLIC_NODES=on): extra failover, each paced inside its free plan
-const PUBLIC_NODES = { DRPC_PUBLIC: 'https://arbitrum.drpc.org' };
+// keyless public endpoints you can switch on (CHRONOS_PUBLIC_NODES=on): extra failover, each paced inside its free plan.
+// These are the endpoints measured on 2026-12-05 (lib/networks.cjs PUBLIC_RPCS holds the same set with each one's
+// eth_getLogs width and the exact refusal it gave). Ankr is not here: its keyless path now demands a key.
+const PUBLIC_NODES = {
+  SEQUENCER_PUBLIC: 'https://arb1.arbitrum.io/rpc',
+  PUBLICNODE_ARB: 'https://arbitrum-one.publicnode.com',
+  DRPC_PUBLIC: 'https://arbitrum.drpc.org',
+  LLAMARPC_ARB: 'https://arbitrum.llamarpc.com',
+};
+// Base's keyless endpoints, for a Base read that has no BASE_RPC_URL (lib/networks.cjs fallbackRpcs owns the chain).
+const PUBLIC_NODES_BASE = { BASE_PUBLICNODE: 'https://base-rpc.publicnode.com' };
 /** every https Arbitrum node you set (urls, then bare API keys), one entry per distinct url, in .env priority order */
 function nodeEntries(get) {
   const seen = new Set();
@@ -284,4 +311,4 @@ function lines(entries, get, requestsPerScan = null) {
   return out;
 }
 
-module.exports = { SCAN_NODE_KEYS, KEY_URLS, GETBLOCK_REGIONS, getblockRegion, PUBLIC_NODES, nodeEntries, wssFromRpc, P, SOURCES, BLOCKS_PER_DAY, HEADROOM, identify, planOf, profile, minScanInterval, batchMax, logsMaxBlocks, feedPolicy, rankForScanning, isLimitError, isMonthlyExhausted, lines };
+module.exports = { SCAN_NODE_KEYS, KEY_URLS, GETBLOCK_REGIONS, getblockRegion, PUBLIC_NODES, PUBLIC_NODES_BASE, nodeEntries, wssFromRpc, P, SOURCES, BLOCKS_PER_DAY, HEADROOM, identify, planOf, profile, minScanInterval, batchMax, logsMaxBlocks, feedPolicy, rankForScanning, isLimitError, isMonthlyExhausted, lines };

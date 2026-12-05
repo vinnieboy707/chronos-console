@@ -760,3 +760,35 @@ sentence. When the claim itself was wrong, the claim changes and the proof follo
 did not look.
 - **Speed is a parameter, not an excuse.** Order is dependency, then longest, then fastest to verify (§21). A gate is
 never skipped for speed; a slow gate runs once, on the final tree.
+
+## 27 — Every endpoint is measured, then listed (owner-set 2026-12-05)
+
+A fallback is a fact about an endpoint, not a hope about one. Every entry in `lib/networks.cjs` (`PUBLIC_RPCS`) was called
+from this repository's host on 2026-12-05, and what it answered is recorded beside it — including the endpoints that
+refused, in their own words. `chronos verify-real` (`public-fallbacks`) re-asks each one later and fails if it stops
+answering, starts refusing the range Chronos asks for, or answers another chain.
+
+| chain | endpoint | head / eth_call | eth_getLogs (address-filtered) | what it said |
+| --- | --- | --- | --- | --- |
+| 42161 | `arb1.arbitrum.io/rpc` | answers | 10,000 blocks | caps an answer at 10,000 logs ("logs matched by query exceeds limit of 10000") |
+| 42161 | `arbitrum-one.publicnode.com` | answers | 100 blocks | over ~100 blocks: -32602 "Archive requests require a personal token"; unfiltered: -32701 |
+| 42161 | `arbitrum.drpc.org` | answers | 100 blocks | "ranges over 100 blocks are not supported on free plan" |
+| 42161 | `arbitrum.llamarpc.com` | no | — | connection closed (TLS) from this host; kept as the last try, failure named |
+| 42161 | `rpc.ankr.com/arbitrum` | no | — | -32000 "You must authenticate your request with an API key" |
+| 8453 | `mainnet.base.org` | answers | 100 blocks | bursts: -32011 "request limit reached" |
+| 8453 | `base-rpc.publicnode.com` | answers | 10,000 blocks | unfiltered logs: -32701 (an address is required) |
+| 42161/8453 | `arbitrum.blockscout.com`, `base.blockscout.com` | index only, no `eth_call` | — | HTTP 403 Cloudflare "Just a moment..." on every `/api/v2` path, from curl and Node fetch |
+| 42161/8453 | `api.blockscout.com/{chain_id}` | index only | — | HTTP 402 "Proceed with API key or make a X402 payment" without a key |
+
+Rules that follow from the table:
+
+1. **Alchemy (or whatever node you set) is primary.** The keyless list is only read after the endpoint before it refuses,
+in table order — never in parallel, never as a replacement for what you pay for.
+2. **The reader chunks to each endpoint's own width.** A 100-block endpoint is asked in 100-block ranges; it is not asked
+for 10,000 and then called broken when it refuses.
+3. **A refusal is carried, not converted.** The name, the status and the vendor's message go into the log line, the
+report and the error; an endpoint that fails is named beside the one that answered.
+4. **No endpoint is listed before it was measured.** OP Mainnet has no measured keyless fallback, so it lists none —
+an untested url in a failover list is a guess wearing a table's clothes.
+5. **Blockscout is an index, not a node.** It can witness a head, a contract and a balance (with a key, on a paid plan for
+Base); it has no `eth_call`, so it never carries a read that needs one, and a 402 or a Cloudflare 403 is reported as such.

@@ -81,6 +81,38 @@ test('verification asks the chain and reports each check, including a wrong RPC'
   assert.match(dead.checks.find((c) => c.what === 'aavePool').detail, /bytes at/);
 });
 
+// The keyless fallbacks (lib/networks.cjs PUBLIC_RPCS) are facts measured on 2026-12-05, not guesses: each records the
+// eth_getLogs width it accepted and what it answered. OP Mainnet has none measured, so it claims none.
+test('every keyless fallback is measured, and says the range it accepts', () => {
+  for (const net of Object.values(N.NETWORKS)) {
+    for (const p of net.publicRpcs) {
+      assert.match(p.url, /^https:\/\//, `${net.name} ${p.name} is an https endpoint`);
+      assert.ok(Number.isFinite(p.logsBlocks) && p.logsBlocks >= 0, `${net.name} ${p.name} records the range it accepts (0 = no logs)`);
+      assert.ok(p.note, `${net.name} ${p.name} says what it answered (a refusal counts as an answer)`);
+      if (p.logsBlocks === 0) assert.match(p.note, /refus|did not answer/, `${net.name} ${p.name} says why it carries no logs`);
+    }
+  }
+  assert.deepStrictEqual(N.fallbackRpcs('arbitrum', {}).map((e) => e.name).slice(0, 4), ['Arbitrum sequencer', 'PublicNode', 'dRPC', 'LlamaRPC']);
+  assert.ok(!N.fallbackRpcs('arbitrum', {}).some((e) => /Ankr/.test(e.name)), 'Ankr refuses keyless calls, so it is not in the chain');
+  assert.ok(N.fallbackRpcs('arbitrum', { ANKR_ARB_URL: 'https://rpc.ankr.com/arbitrum?key=k' }).some((e) => /Ankr/.test(e.name)), 'your own Ankr url puts it back');
+  assert.deepStrictEqual(N.fallbackRpcs('base', {}).map((e) => e.name), ['Base (base.org)', 'PublicNode']);
+  assert.strictEqual(N.fallbackRpcs('base', {})[0].logsBlocks, 0, 'base.org answers head/eth_call but refuses logs: the log reader moves on');
+  assert.strictEqual(N.fallbackRpcs('base', {})[1].logsBlocks, 10000, 'base-rpc.publicnode.com accepts 10,000 blocks');
+  assert.strictEqual(N.fallbackRpcs('arbitrum', {}).find((e) => e.name === 'LlamaRPC').answers, false, 'a listed endpoint that did not answer is never asked');
+  assert.deepStrictEqual(N.fallbackRpcs('optimism', {}), [], 'no endpoint is claimed for a chain none was measured on');
+  assert.deepStrictEqual(N.fallbackRpcs('solana', {}), [], 'an unknown chain never resolves to a list');
+});
+
+test('the node you set is asked first, once, and the measured endpoints follow it', () => {
+  const eps = N.fallbackRpcs('base', { BASE_RPC_URL: 'https://mainnet.base.org' });
+  assert.strictEqual(eps.length, 2, 'the same url is never asked twice');
+  assert.deepStrictEqual([eps[0].name, eps[0].url], ['BASE_RPC_URL', 'https://mainnet.base.org']);
+  const mine = N.fallbackRpcs('arbitrum', { ARB_RPC_URL: 'https://arb-one.example/rpc' });
+  assert.strictEqual(mine[0].url, 'https://arb-one.example/rpc', 'what you pay for answers first');
+  assert.strictEqual(mine.length, 5, 'your node plus the four keyless ones');
+  assert.ok(mine.every((e) => /^https:\/\//.test(e.url)), 'a plain http node is not a fallback');
+});
+
 test('the list is a truthful table, and an unset contract is null rather than invented', () => {
   const rows = N.list({ BASE_RPC_URL: 'https://example.invalid' });
   assert.strictEqual(rows.length, 3);

@@ -42,9 +42,9 @@ the way the hand-typed ones did — two of them had already gone stale before an
 <!-- GENERATED:counts -->
 | Count | Value | Where it comes from |
 | --- | --- | --- |
-| Tests | 667 in 117 files | `test/manifest.cjs` |
+| Tests | 675 in 117 files | `test/manifest.cjs` |
 | Planted bugs | 316 | `test/mutate.cjs` |
-| Verify-real checks | 27 | `lib/realcheck.cjs` |
+| Verify-real checks | 28 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
 | Environment names | 46 | `lib/envkeys.cjs` |
 | Required numbers | 10 | `lib/config.cjs` |

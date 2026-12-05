@@ -284,6 +284,22 @@ test('registry audit (2.9.18): the right pool is looked up from the venue factor
 
 // A spent month is not a burst: Alchemy answers 429 "Monthly capacity limit exceeded" for weeks, and no pacing fixes it.
 // verify-real's node-plans leaves such a node out of the set and names it; a seconds-long limit stays a failure.
+// Keyless public endpoints are identifiable and carry the eth_getLogs width measured on 2026-12-05 (POLICIES §27), so a
+// refusal names PublicNode or LlamaRPC instead of "other", and nobody asks dRPC's free plan for 10,000 blocks.
+test('keyless public endpoints are named, and paced inside the range each one accepted', () => {
+  assert.strictEqual(PR.identify('https://arbitrum-one.publicnode.com').id, 'publicnode');
+  assert.strictEqual(PR.identify('https://base-rpc.publicnode.com').id, 'publicnode');
+  assert.strictEqual(PR.identify('https://arbitrum.llamarpc.com').id, 'llamarpc');
+  assert.strictEqual(PR.logsMaxBlocks('https://arbitrum.drpc.org', () => undefined), 100, 'dRPC free refuses ranges over 100 blocks');
+  assert.strictEqual(PR.logsMaxBlocks('https://arbitrum-one.publicnode.com', () => undefined), 100, 'PublicNode needs an archive token past ~100 blocks');
+  assert.strictEqual(PR.logsMaxBlocks('https://base-rpc.publicnode.com', () => undefined), 100);
+  assert.ok(PR.PUBLIC_NODES.SEQUENCER_PUBLIC && PR.PUBLIC_NODES.PUBLICNODE_ARB && PR.PUBLIC_NODES.DRPC_PUBLIC && PR.PUBLIC_NODES.LLAMARPC_ARB, 'CHRONOS_PUBLIC_NODES=on adds all four measured endpoints');
+  assert.strictEqual(PR.identify(PR.PUBLIC_NODES_BASE.BASE_PUBLICNODE).id, 'publicnode', 'Base has its own keyless endpoint');
+  const entries = PR.nodeEntries((k) => ({ CHRONOS_PUBLIC_NODES: 'on' })[k]);
+  assert.ok(entries.some((e) => e.key === 'LLAMARPC_ARB'), 'the public list is only added when you switch it on');
+  assert.ok(!PR.nodeEntries(() => undefined).length, 'nothing is added by default');
+});
+
 test('a spent month is told apart from a burst limit, so an exhausted free plan leaves the node set instead of failing every run', () => {
   assert.ok(PR.isMonthlyExhausted('{"error":{"code":429,"message":"Monthly capacity limit exceeded. Visit https://dashboard.alchemy.com/settings/billing to upgrade your scaling policy"}}'));
   assert.ok(PR.isMonthlyExhausted('monthly capacity exceeded'), 'the short form matches too');
