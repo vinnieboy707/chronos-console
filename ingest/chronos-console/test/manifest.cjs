@@ -130,4 +130,8 @@ module.exports = { files: [
   'test/activate.test.cjs',
   'test/pages.test.cjs',
   'test/telemetry.test.cjs',
+  'test/liqpolicy.test.cjs',
+  'test/loops.test.cjs',
+  'test/loginpolicy.test.cjs',
+  'test/sources.test.cjs',
 ] };

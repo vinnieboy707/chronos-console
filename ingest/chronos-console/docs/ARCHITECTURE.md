@@ -189,12 +189,15 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/keystore.cjs` | Persistence without plaintext. Two encrypted files, both unlocked by a passphrase only you know: |
 | `lib/kms.cjs` | Executor signer backed by Google Cloud KMS. The key is an HSM-protected secp256k1 key (Cloud KMS supports that |
 | `lib/knowledge.cjs` | The VP's documentation archive: every Chronos document (README, CHANGELOG, docs/*.md, docs/reference/*.md: the |
+| `lib/liqpolicy.cjs` | LIQPOLICY — the contested-liquidation policy: every parameter and its bounds, the arithmetic of a bid, and the honest |
 | `lib/liquidations.cjs` | chronos liquidations (2.9.18): a read-only measurement of Aave V3 liquidations on Arbitrum One and Base, before |
 | `lib/live.cjs` | Glue between the chain and the engine. Read-only: nothing here can sign or send. |
 | `lib/livestate.cjs` | The background engine publishes its state here; the dashboard follows it. Every write is HMAC-signed with the |
 | `lib/llm.cjs` | The VP's AI brain: every AI key you set, used in turn, each one the fallback of the others. |
+| `lib/loginpolicy.cjs` | LOGIN POLICY — who may sign in to this tool: exactly one owner email, and a device row in public.devices that says |
 | `lib/logs.cjs` | Every log this device writes, in one place — and read. Before this, six of the eight were write-only: `chronos ask` |
 | `lib/logwatch.cjs` | §15 of POLICIES.md, in code: every 30 minutes an agent reads the engine's narration, its incidents, the daemon's |
+| `lib/loops.cjs` | LOOPS — the closed-loop registry: every artifact this repository produces, the consumer that reads it, the checker |
 | `lib/milestones.cjs` | The road to cash, driven by the VP. Eight milestones in order (each is the version it unlocks in the version map, |
 | `lib/mind.cjs` | The VP's honeycomb mind-state: what the company knows right now, one cell per topic (a blocker, a route, a pool, a |
 | `lib/mirror.cjs` | Every failure, mirrored. When a route fails, the price gap that made it lose points the other way: the same pools in |
@@ -241,6 +244,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/settingswatch.cjs` | One workspace on every device (sync/workspace-sync.sh): when your .env changes because you edited it on another |
 | `lib/shadow.cjs` | Shadow test: your contract's exact call against real chain state, with nothing sent. |
 | `lib/shipready.cjs` | SHIP READY — VOCABULARY.md §26. `ready` is a claim about a release, not a feeling about the tree: every shipped file |
+| `lib/sources.cjs` | SOURCES — the registry of outside material this console has actually read, and the audit that says what each claim |
 | `lib/spend.cjs` | The daily spending cap you approved: one ledger for every cost that a profit does not pay back, per UTC day. |
 | `lib/statusreport.cjs` | STATUS REPORT — the full-disclosure document: where the code is, what it achieved, how complete each part is, what it |
 | `lib/strict.cjs` | Strict-mode safety net: every silent failure class gets one fail-closed helper. |

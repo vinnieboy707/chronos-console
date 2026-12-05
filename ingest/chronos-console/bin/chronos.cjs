@@ -22,6 +22,10 @@ const HELP = `
   chronos telemetry     which credential is being spent, how much of its published allowance, and whether the engine is idle, working, failing or back (--follow, --json, --reset)
   chronos activate      the domino ramp: each domino's preflight, its trigger, the remedy for every failure it can meet, and a progress gauge (--keep-going, --dry, --json)
   chronos pages         every page and screen, the ten pages an enterprise owner needs, and the audit prompt that closes the gaps (--json, --prompt, --check)
+  chronos liq           the contested-liquidation policy: every parameter and its bounds, the bid arithmetic and the measured ceiling (--bid, --json)
+  chronos loops         every closed loop in this repository, what is stale, and which modules sit outside any loop (--check, --json)
+  chronos sources       the sources ingested here, each claim's anchor and status, and the generated note (--write, --json)
+  chronos login         the device-only sign-in policy: who may log in, from which device, and how to enrol it (--steps, --json)
   chronos monitor       read the engine's rows into findings; --apply runs only the rows you approved
   chronos set KEY       change one setting or key (checked; secrets are typed hidden)
   chronos release-check  run the release gate (default branch, docs, syntax, settings, contract, server deployed, counterparts, planted bugs, the archive installs, tests)
@@ -1030,16 +1034,63 @@ try {
       } catch (e) { rl.close(); console.log(`  ✗ ${e.message}`); process.exit(2); }
     }
     case 'migrate': {
+      // every tracked migration, in filename order, is what a project needs; naming one file here is how the second one
+      // gets forgotten. Nothing is claimed to be applied: this device has no database token and says so.
       const FS = require('fs'); const P = require('path');
-      const file = P.join(__dirname, '..', 'server', 'migrations', '2026-12-05-ai-monitor.sql');
-      const sql = FS.readFileSync(file, 'utf8');
-      console.log(`  migration: ${P.relative(P.join(__dirname, '..'), file)} (${sql.split('\n').length} lines, idempotent)`);
-      if (rest.includes('--print')) { console.log(sql); return; }
-      console.log('  ✗ no database access token is set on this device, so this command will not pretend to apply it.');
-      console.log('    Do one of these, then run `chronos monitor`:');
-      console.log('      1. Supabase → SQL Editor → paste the file printed by `chronos migrate --print` → Run');
+      const dir = P.join(__dirname, '..', 'server', 'migrations');
+      const files = FS.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
+      if (!files.length) { console.log('  ✗ no migration in ' + P.relative(P.join(__dirname, '..'), dir)); process.exit(2); }
+      for (const f of files) {
+        const sql = FS.readFileSync(P.join(dir, f), 'utf8');
+        console.log(`  migration: server/migrations/${f} (${sql.split('\n').length} lines, idempotent)`);
+      }
+      if (rest.includes('--print')) {
+        for (const f of files) { console.log(`\n-- ===== ${f} =====\n`); console.log(FS.readFileSync(P.join(dir, f), 'utf8')); }
+        return;
+      }
+      console.log('  ✗ no database access token is set on this device, so this command will not pretend to apply them.');
+      console.log('    Do one of these, then re-run `chronos monitor`:');
+      console.log('      1. Supabase → SQL Editor → paste `chronos migrate --print` → Run (each file once)');
       console.log('      2. set SUPABASE_ACCESS_TOKEN and re-run this command');
       process.exit(2);
+    }
+    case 'liq': {
+      const L = require('../lib/liqpolicy.cjs');
+      const { policy, problems } = L.read((k) => (process.env[k] !== undefined ? process.env[k] : undefined));
+      const bi = rest.indexOf('--bid');
+      const bid = bi >= 0 ? L.bid({ grossBonusUsd: Number(rest[bi + 1]), gasUnits: Number(rest[bi + 2]), baseFeeGwei: Number(rest[bi + 3]), policy }) : L.bid({ grossBonusUsd: 25, gasUnits: 450000, baseFeeGwei: 0.01, policy });
+      if (rest.includes('--json')) { console.log(JSON.stringify({ policy, problems, bid, feasibility: L.feasibility(), ceiling: L.ceiling() }, null, 2)); return; }
+      for (const l of L.lines({ policy, bid })) console.log(l ? '  ' + l : '');
+      for (const p of problems) console.log('  ! ' + p);
+      return;
+    }
+    case 'loops': {
+      const LP = require('../lib/loops.cjs');
+      const r = LP.audit();
+      if (rest.includes('--json')) { console.log(JSON.stringify({ ...r, coverage: LP.coverage() }, null, 2)); process.exit(r.problems.length ? 1 : 0); }
+      for (const l of LP.lines(r, { limit: 12 })) console.log(l ? '  ' + l : '');
+      if (rest.includes('--check') && r.problems.length) process.exit(1);
+      return;
+    }
+    case 'sources': {
+      const SRC = require('../lib/sources.cjs');
+      if (rest.includes('--write')) { const w = SRC.write(); console.log(`  ✓ ${w.file} · ${w.bytes} bytes · ${w.lines} lines`); }
+      const a = SRC.audit();
+      if (rest.includes('--json')) { console.log(JSON.stringify(a, null, 2)); return; }
+      for (const l of SRC.lines(a)) console.log(l ? '  ' + l : '');
+      return;
+    }
+    case 'login': {
+      const L = require('../lib/loginpolicy.cjs');
+      if (rest.includes('--steps')) {
+        const steps = L.steps();
+        for (const s of steps) console.log(`  Step ${s.n} of ${s.of || steps.length} — ${s.title}\n    ${s.command || s.link || ''}${s.why ? '\n    ' + s.why : ''}`);
+        return;
+      }
+      const d = L.decide({});
+      if (rest.includes('--json')) { console.log(JSON.stringify({ decision: d, summary: L.summary() }, null, 2)); return; }
+      for (const l of L.lines(d)) console.log(l ? '  ' + l : '');
+      return;
     }
     case 'status': {
       // the full-disclosure report is one tier of the library, so it is written by the same code as the others: one

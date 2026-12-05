@@ -26,6 +26,10 @@ first and wait for you to type YES.
 | `chronos telemetry` | which credential is being spent, how much of its published allowance, and whether the engine is idle, working, failing or back (--follow, --json, --reset) |
 | `chronos activate` | the domino ramp: each domino's preflight, its trigger, the remedy for every failure it can meet, and a progress gauge (--keep-going, --dry, --json) |
 | `chronos pages` | every page and screen, the ten pages an enterprise owner needs, and the audit prompt that closes the gaps (--json, --prompt, --check) |
+| `chronos liq` | the contested-liquidation policy: every parameter and its bounds, the bid arithmetic and the measured ceiling (--bid, --json) |
+| `chronos loops` | every closed loop in this repository, what is stale, and which modules sit outside any loop (--check, --json) |
+| `chronos sources` | the sources ingested here, each claim's anchor and status, and the generated note (--write, --json) |
+| `chronos login` | the device-only sign-in policy: who may log in, from which device, and how to enrol it (--steps, --json) |
 | `chronos monitor` | read the engine's rows into findings; --apply runs only the rows you approved |
 | `chronos set KEY` | change one setting or key (checked; secrets are typed hidden) |
 | `chronos release-check` | run the release gate (default branch, docs, syntax, settings, contract, server deployed, counterparts, planted bugs, the archive installs, tests) |

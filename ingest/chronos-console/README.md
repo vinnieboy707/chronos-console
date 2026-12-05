@@ -340,7 +340,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**762 tests in 127 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**810 tests in 131 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -471,6 +471,10 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/activate.test.cjs` | 18 | Every claim the activation ramp makes, proved without a chain, a key or a terminal: the order, the preflights, the |
 | `test/pages.test.cjs` | 13 | The page inventory and the enterprise page audit: every page must be defined by a real file, every requirement must |
 | `test/telemetry.test.cjs` | 10 | The record's proof: it stores names and timings, never a value; it attributes a call only to a host that can use one |
+| `test/liqpolicy.test.cjs` | 13 | The contested-liquidation policy's proof: bounded parameters, the protocol's own close factor, a bid that never gives |
+| `test/loops.test.cjs` | 8 | The loop registry's proof: every path it names is a real file, every gate is a real trigger moment, the audit finds |
+| `test/loginpolicy.test.cjs` | 14 | The door's proof: one email, one approved device, one session. These tests drive the decision function with every |
+| `test/sources.test.cjs` | 13 | The registry's proof: every claim cites a source in the registry, every anchor exists and still carries its token, |
 <!-- /GENERATED:tests -->
 
 ---

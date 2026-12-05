@@ -160,7 +160,10 @@ function gauge(opts = {}) {
   const tail = events.slice(-3);
   const tailFails = tail.filter((e) => e.ok === false).length;
   const lastFail = [...events].reverse().find((e) => e.ok === false);
-  const recovered = lastFail && events.some((e) => e.ok === true && Date.parse(e.at) > Date.parse(lastFail.at));
+  // recovered is the moment after a failure, not a permanent label: it holds while the pair on the end of the record is
+  // a failure followed by a success, and the next success makes the state active again
+  const lastTwo = events.slice(-2);
+  const recovered = lastTwo.length === 2 && lastTwo[0].ok === false && lastTwo[1].ok === true;
   // "active" is a claim about work: a record that holds only reports and activation events is idle, however recent it
   // is, because no credential is being spent and nothing is being asked of a provider
   const lastCall = calls[calls.length - 1] || null;
