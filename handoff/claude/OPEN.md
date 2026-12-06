@@ -1,19 +1,29 @@
 # Open items (kept current by Claude; nothing is dropped)
-Updated 2026-11-28 14:20 PT. Released: 2.9.22. In progress: 2.9.23 (dev tree = 2.9.22 + chronos study).
+Updated 2026-12-05 22:45 PT. Devices run 2.9.23 (published 11-30, auto-installed by both phones). Next: 2.10.0 (branch claude/2.10.0).
+
+## Live state (Supabase qpjbikkfkpzywyzanrgv, read 12-06 ~06:00 UTC)
+- No engine has sent a heartbeat since 12-01 16:07 UTC. The watchdog marks EJCZ and H8S8 as down since 12-01.
+- Device f788… has sent "Chronos engine cannot start: timeout" 72 times (11-30 → 12-06 03:59 UTC). The process is alive, but start-up never completes.
+  - Cause: ethers waits 5 minutes for each RPC request. On a phone whose network drops (Doze, flaky Wi-Fi), start-up times out forever.
+  - Fixed in 2.10.0: a 45 s request timeout, batch split and retry, rotation to the next node, and an alert that names the step and the node.
+- The other phone (6b41…) went silent on 12-01 16:07, after node timeouts and 25–70% quote failures. Most likely Android killed Termux, which the owner fixes on the phone.
+- chain_trades holds 1111 rows, the last on 12-01.
+
+## Main branch (Codebuff/Freebuff)
+- origin/main is now at 2.9.80, 367 commits. Its 2.9.22–2.9.24 numbers collide with ours but have different contents. None of it is published to our releases table.
+- main's sync points at Supabase project **cgahfflzotplqsanetbb**, not ours. Shipping main to the devices would move them to a portal we cannot see.
+- So main is NOT merged into the device line. Our line jumps to 2.10.0 to avoid the number clash.
+- Port selected main features (1inch slow loop, strict audit, vocabulary/ship-ready, V3 contract prep) once the owner answers which project is canonical.
 
 | # | Item | Status |
 |---|---|---|
-| 1 | chronos study (30-day study of older blocks, GO/NO-GO) | merged into 2.9.23 |
-| 2 | UNISWAP_API_KEY catalog entry + re-tested by verify-real | merged into 2.9.23 (re-added after the wipe) |
-| 3 | MetaMask integration end to end (phone + laptop) | helper rebuilding |
-| 4 | Base liquidations without a paid Etherscan plan | DONE, in dev |
-| 5 | Hard-coded price policy (fresh live feeds only, release gate) + tax reserve from POLICY_T1_TAX_BPS | helper redoing |
-| 6 | Uniswap / Sushi / Balancer docs and a ranked integration plan | DONE (handoff/claude/vendor-docs) |
-| 7 | Test chain: ganache → Hardhat EDR, 0 vulnerabilities; fa3 planted-bug check counts a mutant that fails to compile as caught | queued after #5 (shares the test mocks) |
-| 8 | tui/research prints txIndex/tip; with ALCHEMY_PLAN unset, pace the node as free | VP, at integration |
-| 9 | Build the top items of the integration plan in the ranked order (after #6) | after #6 |
-| 10 | Port Freebuff's 2.9.21 changes onto 2.9.23 | waiting for its upload to main to finish |
-| 11 | Local pool math / sequencer feed / V4 venue | gated on the `chronos study` verdict (GO) |
-| Owner | Publish 2.9.22, unlock the executor, ALCHEMY_PLAN, doctor fixes, owner wallet ETH top-up, Cloud KMS (optional), which Supabase project Freebuff means | waiting on owner |
-| 12 | 2.9.22 could not install on any device (seal recorded build-machine libraries) | hotfix 2.9.23 in final checks; dev tree becomes 2.9.24 and takes the fix |
-| 13 | Venue-gap feed (Sushi providers list, keyless) + Balancer V3 events in research/study | next code items from the plans |
+| 1 | chronos study, UNISWAP_API_KEY, MetaMask, Base liquidations, price policy, poolmath (+ poolmath-real check), env backup | merged into 2.10.0 |
+| 2 | 2.9.23 bundle-seal hotfix carried forward (gate now 11 steps: prices + bundle) | merged into 2.10.0 |
+| 3 | 89 pending planted bugs merged, plus 2 for the start-up timeout | merged; full mutation run in progress |
+| 4 | Stale tests found by un-skipping: PM2 boot-script regex, owner.cjs bounded calls, counterpart guard (inline contracts, fixtures/uniswap-v3) | fixed in 2.10.0 |
+| 5 | Test chain: ganache → Hardhat EDR; fa3 mutate counts a compile failure as caught | queued |
+| 6 | tui/research txIndex/tip; pace an unset ALCHEMY_PLAN as free | queued |
+| 7 | Wire poolmath into chain/live/blockfeed/daemon behind the live check | gated on `chronos study` GO |
+| 8 | Venue-gap feed (Sushi) + Balancer V3 events in research/study | queued |
+| 9 | Decide the canonical Supabase project, then port main's features | waiting on owner |
+| Owner | Publish 2.10.0; on each phone `chronos phone` (battery Unrestricted, Termux:Boot, wake lock); executor unlock; ALCHEMY_PLAN; owner wallet ETH top-up; answer #9 | waiting on owner |
