@@ -545,6 +545,8 @@
       "title": "GitHub Actions: every run on every workflow dies at startup with zero jobs",
       "state": "open",
       "opened": "2026-12-06T00:45:19.543Z",
+  "estimateMin": 5,
+  "tier": "T2",
       "next": "owner: GitHub -> Settings -> Billing -> Plans and usage: check the Actions spending limit and included minutes for this account. Evidence: gate.yml and the Dependabot workflow both return startup_failure with 0 jobs on every push since 2026-11-28, so no commit can fix it; the workflow is valid and registered (gate.yml, id 442523932, state active)",
       "route": "tried: read every run through the API (all startup_failure, 0 jobs, including Dependabot dynamic runs), diffed the workflow file against the remote copy (identical), confirmed the repo permissions allow all actions and the workflow is active, and moved the file from ci.yml to gate.yml so GitHub registered a fresh workflow (442523932) - the next push still produced only a zero-job startup_failure. Since runs of workflows the repository does not contain fail the same way, the block is the account's Actions entitlement (minutes/spending limit or billing), which only the owner can change",
       "progress": []
