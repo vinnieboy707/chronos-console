@@ -27,3 +27,7 @@ tooling/**/data/
 /reports-preview-board/
 /shots/
 
+# The standalone Next.js instruments portal (apps/instruments-portal) is its own project: its node_modules, build
+# output and local env belong to it, not to this repository.
+/apps/
+
