@@ -374,7 +374,8 @@ test('voice: engines() is bounded; speak() has a deadline that ends a hung speec
 test('every other phone call is bounded: wake lock, clipboard, battery screen; launchers use the absolute node path; go.sh on a phone', () => {
   const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   assert.match(src('lib/service.cjs'), /runBounded\(wl, \[\], \{ timeoutMs: 10000 \}\)/);
-  assert.match(src('tui/owner.cjs'), /runBounded\(b, \[bridge\.url\], \{ timeoutMs: 3000 \}\)/);
+  const ow = src('tui/owner.cjs'); assert.match(ow, /run = run \|\| N\.runBounded/); // the MetaMask hand-off defaults to the bounded runner
+  assert.match(ow, /run\(b, \[url\], \{ timeoutMs: 3000 \}\)/); assert.match(ow, /'-p', 'io\.metamask'\], \{ timeoutMs: 5000 \}\)/); assert.match(ow, /run\(b, \[\], \{ timeoutMs: 3000 \}\)/);
   assert.match(src('lib/phone.cjs'), /run\('am', \['start', '-a', 'android\.settings\.IGNORE_BATTERY_OPTIMIZATION_SETTINGS'\], \{ timeoutMs: 10000 \}\)/);
   assert.doesNotMatch(src('lib/notify.cjs') + src('lib/phone.cjs') + src('lib/voice.cjs'), /spawnSync\('termux|execFile\(termux/);
   const inst = src('install.sh');

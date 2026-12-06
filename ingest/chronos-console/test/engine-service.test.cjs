@@ -163,7 +163,7 @@ test('service: PM2 install starts the engine, sets boot start, reports status, u
     assert.strictEqual(ins.status, 0, ins.stdout + ins.stderr);
     assert.match(ins.stdout, /PM2 runs chronos-engine/);
     assert.ok(fs.existsSync(path.join(home, '.termux', 'boot', 'chronos-engine')), 'boot script written');
-    assert.match(fs.readFileSync(path.join(home, '.termux', 'boot', 'chronos-engine'), 'utf8'), /pm2 resurrect/);
+    assert.match(fs.readFileSync(path.join(home, '.termux', 'boot', 'chronos-engine'), 'utf8'), /pm2(?:\/bin\/pm2')? resurrect >> "\$LOG"/);
     const st = await until(() => { const s = LS.read(dataDir); return s.ok && s.state.res ? s.state : null; }, 150000, 'engine under PM2');
     assert.strictEqual(st.phase, 'running');
     const status = chronos('service', 'status');

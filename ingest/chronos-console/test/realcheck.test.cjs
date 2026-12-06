@@ -18,8 +18,9 @@ const reg = JSON.parse(fs.readFileSync(path.join(T, 'counterparts.json'), 'utf8'
 function discover() {
   const tests = fs.readdirSync(T).filter((f) => f.endsWith('.cjs') && f !== path.basename(__filename) && f !== 'mutate.cjs');
   const read = (f) => fs.readFileSync(path.join(T, f), 'utf8');
-  const contracts = fs.readdirSync(path.join(T, 'mocks')).filter((f) => f.endsWith('.sol')).flatMap((f) => [...read(path.join('mocks', f)).matchAll(/^contract (\w+)/gm)].map((m) => m[1]));
-  const fixtures = [...fs.readdirSync(path.join(T, 'fixtures')).filter((f) => f.endsWith('.json')), ...fs.readdirSync(path.join(T, 'fixtures', 'v2')).map((f) => 'v2/' + f)];
+  const contracts = fs.readdirSync(path.join(T, 'mocks')).filter((f) => f.endsWith('.sol')).flatMap((f) => [...read(path.join('mocks', f)).matchAll(/^contract (\w+)/gm)].map((m) => m[1]))
+  for (const f of tests) for (const m of read(f).matchAll(/^contract (\w+)/gm)) contracts.push(m[1]); // Solidity stand-ins compiled inline by a test file
+  const fixtures = [...fs.readdirSync(path.join(T, 'fixtures')).filter((f) => f.endsWith('.json')), ...fs.readdirSync(path.join(T, 'fixtures', 'v2')).map((f) => 'v2/' + f), ...fs.readdirSync(path.join(T, 'fixtures', 'uniswap-v3')).map((f) => 'uniswap-v3/' + f)];
   const fakes = ['devchain.cjs', 'portal:render_test.js']; // the portal's own render test enforces its side
   for (const f of tests) {
     const s = read(f);

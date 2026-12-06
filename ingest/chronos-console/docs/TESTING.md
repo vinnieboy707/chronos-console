@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.22**.
+Version **2.10.0**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -26,13 +26,13 @@ Version **2.9.22**.
 ## Suite
 
 <!-- GENERATED:tests -->
-**352 tests in 63 files; 343 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**399 tests in 68 files; 398 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
 | `test/wiring.test.cjs` | 5 | No component without an input or an output: every module is used by something and provides something; every |
 | `test/engine.test.cjs` | 14 | Engine math and decisions: flash premium, sizing, guardrails, run parameters, and the synthetic-pool scan pipeline. |
-| `test/chain.test.cjs` | 1 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against mock contracts on a local chain, |
+| `test/chain.test.cjs` | 2 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against mock contracts on a local chain, |
 | `test/realcheck.test.cjs` | 5 | Every stand-in has a real counterpart (test/counterparts.json → lib/realcheck.cjs), the contract v2 probe works |
 | `test/v2engine.test.cjs` | 7 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
 | `test/mainnet.test.cjs` | 4 | chronos mainnet: the right next step for every state, nothing skipped, nothing repeated, contract v2 offered only |
@@ -53,10 +53,11 @@ Version **2.9.22**.
 | `test/keyagent.test.cjs` | 12 | Your executor key on this phone (2.9.11): the encrypted keystore, the key agent (a real detached process started |
 | `test/emailreport.test.cjs` | 3 | The daily report email (2.9.12): steps left from today to $100,000, the road with who acts, the profit ladder with |
 | `test/drivepull.test.cjs` | 3 | The Drive key pull (2.9.12): rclone's error is explained in words with its fix instead of "error"; harmless problems |
+| `test/envbackup.test.cjs` | 8 | Encrypted .env backups on Drive per device (lib/envbackup.cjs, tui/envbackup.cjs): refusals, merge, YES, modes, auto. |
 | `test/dataapis.test.cjs` | 2 | 1inch and Etherscan API keys (2.9.13): set at a hidden prompt with chronos set, checked live, never saved when the |
 | `test/witness.test.cjs` | 2 | The independent-witness check (2.9.15): Blockscout first, Etherscan V2 (your key) when Blockscout does not answer. |
 | `test/narrate.test.cjs` | 4 | chronos narrate (2.9.17): the engine's live commentary and the narrator that reads it aloud. Speech is played by |
-| `test/liquidations.test.cjs` | 2 | chronos liquidations (2.9.18): Aave V3 liquidations read through Etherscan API V2, measured, gated. Etherscan is |
+| `test/liquidations.test.cjs` | 7 | chronos liquidations (2.9.18): Aave V3 liquidations read through Etherscan API V2, measured, gated. Etherscan is |
 | `test/study.test.cjs` | 8 | chronos study (lib/study.cjs): the historical arbitrage study through Etherscan API V2. Etherscan is played by |
 | `test/tune.test.cjs` | 2 | chronos tune small-trades (2.9.19): research change #1 as one approved decision: shown before → after, applied |
 | `test/fan.test.cjs` | 8 | Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node |
@@ -72,9 +73,13 @@ Version **2.9.22**.
 | `test/roles.test.cjs` | 3 | Device roles: the primary works, standbys back it up, exactly one device sends, a silent primary is replaced by |
 | `test/spend.test.cjs` | 4 |  |
 | `test/watchdog.test.cjs` | 4 |  |
-| `test/walletbridge.test.cjs` | 4 | MetaMask signing (lib/walletbridge.cjs): the real page, driven in a real browser (Chromium) where available, with a |
-| `test/releasegate.test.cjs` | 1 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
+| `test/walletbridge.test.cjs` | 16 | MetaMask signing (lib/walletbridge.cjs, tui/owner.cjs): the real page, driven in a real browser (Chromium) where |
+| `test/releasegate.test.cjs` | 2 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
+| `test/pricefeed.test.cjs` | 9 | No price is guessed (docs/PRICES.md). Every Aave oracle price is checked against the Chainlink feed behind it, at |
+| `test/install.test.cjs` | 1 | Install step 1 (2.9.23): `chronos verify --install` checks the code against the seal; the libraries are replaced from |
+| `test/pricepolicy.test.cjs` | 3 | Policy: no hard-coded prices (docs/PRICES.md). lib/pricepolicy.cjs finds every numeric literal near a price-like name |
 | `test/cycles.test.cjs` | 21 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
+| `test/poolmath.test.cjs` | 7 | Local pool-state engine (lib/poolmath.cjs). Three kinds of reference: |
 | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
 | `test/research.test.cjs` | 8 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
 | `test/docs.test.cjs` | 3 | Documentation matches the code: every generated section is current, every module says what it is for, the changelog |

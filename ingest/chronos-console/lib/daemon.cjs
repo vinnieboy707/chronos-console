@@ -203,9 +203,11 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   { const pick = choosePrimary(envGet, S.cfg); if (pick) { S.cfg = { ...S.cfg, rpcUrl: pick.url, rpcEnvKey: pick.key, rpcBatchMax: PR.batchMax(pick.url, envGet) }; log(`scanning with ${pick.key} (${pick.profile.name}${pick.profile.plan ? ' ' + pick.profile.plan : ''}): ${pick.why}`); } }
   // start-up with retry: a dead node or no network is retried every 60 s, never fatal
   while (!S.st && !stop) {
-    try { S.st = await live.init(S.cfg, (k, st, d) => { if (st === 'fail') log(`init ${k} failed ${d || ''}`); }); }
+    let initStep = null;
+    try { S.st = await live.init(S.cfg, (k, st, d) => { if (st === 'run') initStep = k; if (st === 'fail') log(`init ${k} failed ${d || ''}`); }); }
     catch (e) {
-      S.phase = 'error'; S.error = redact(e.shortMessage || e.message); publish();
+      // name the step and the node, so an alert says what to fix instead of a bare "timeout"
+      S.phase = 'error'; S.error = redact(`${initStep ? initStep + ' step' : 'start-up'} on ${S.cfg.rpcEnvKey || 'your node'}: ${e.shortMessage || e.message}`); publish();
       await notifier.send({ id: 'init', title: 'Chronos engine cannot start', text: `${S.error} · it retries every 60 s on your next node`, level: 'error', minIntervalMs: 3600000 });
       await notifier.status({ title: 'Chronos · cannot reach the chain yet', text: `${S.error}\nretrying every 60 s · fix: a working ARB_RPC_URL (chronos setup)` }).catch(() => {});
       log('init error ' + S.error);
@@ -377,6 +379,8 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     tell: (title, text) => log(`${title}: ${text}`),
     onChange: () => { log('settings changed on another device: restarting with them'); const r = require('./service.cjs').restartSoon(); if (r !== 'requested') setTimeout(() => process.exit(0), 1000).unref?.(); } }).start();
   S.settingsWatch = () => SW.status();
+  // encrypted .env backup to Drive within a minute of a settings change (CHRONOS_ENV_BACKUP; never throws, 2.9.24)
+  const EBW = require('./envbackup.cjs').watch({ envFile: live.findEnvFile(), log }); S.envBackup = () => EBW.status();
   const RL = require('./relay.cjs');
   const relayOn = sync.enabled && envGet('CHRONOS_RELAY') !== 'off';
   const relayPub = relayOn ? new RL.Publisher({ enqueue: sync.enqueue }) : null;

@@ -11,7 +11,8 @@
 //   7. counterparts every test stand-in has a real counterpart check (test/counterparts.json)
 //   8. planted bugs every planted bug still targets real code (test/mutate.cjs anchors)
 //   9. prices      no hard-coded price: every price-looking literal is a reviewed exception (test/pricepolicy.test.cjs)
-//  10. tests       the full suite passes (chronos test)
+//  10. bundle      the libraries in node_modules (what the seal records) are exactly vendor/deps.tgz (what devices install)
+//  11. tests       the full suite passes (chronos test)
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -72,9 +73,21 @@ const STEPS = [
   }],
   ['planted-bugs', 'every planted bug targets real code', () => { const r = run(process.execPath, ['test/mutate.cjs', ROOT], { env: { ...process.env, MUTANT_CHECK: '1' } }); const miss = (r.stdout + r.stderr).split('\n').filter((l) => /MISSING|not found/i.test(l)); return r.status === 0 && !miss.length ? { ok: true, detail: 'all anchors present' } : { ok: false, detail: miss.slice(0, 3).join(' · ') || 'see test/mutate.cjs', fix: 'repoint each planted bug at the code it guards' }; }],
   ['prices', 'no hard-coded prices (every price comes from a live feed)', () => {
-    const r = run(process.execPath, ['--require', './test/isolate.cjs', '--test', 'test/pricepolicy.test.cjs']);
+    const a = require('./pricepolicy.cjs').audit(); // in process, then the test itself (which also proves the scanner)
+    if (a.unallowed.length || a.unused.length || a.noReason.length) return { ok: false, detail: `${a.unallowed.length} price literal(s) not allowlisted${a.unallowed.length ? ' (' + a.unallowed.slice(0, 3).map((f) => `${f.file}:${f.line} ${f.value}`).join(', ') + ')' : ''}, ${a.unused.length} stale entr(ies), ${a.noReason.length} without a reason`, fix: 'read the price from a live feed (lib/pricefeed.cjs); only a value that is not a price goes in lib/pricepolicy-allow.json, with its reason' };
+    const env = { ...process.env }; delete env.NODE_TEST_CONTEXT; // a plain run, even when the gate itself runs inside a test
+    const r = run(process.execPath, ['--require', './test/isolate.cjs', '--test', 'test/pricepolicy.test.cjs'], { env });
     const m = (r.stdout + r.stderr).match(/# pass (\d+)[\s\S]*# fail (\d+)/);
-    return r.status === 0 && m && Number(m[1]) > 0 ? { ok: true, detail: 'every price-looking literal is a reviewed exception' } : { ok: false, detail: 'see test/pricepolicy.test.cjs', fix: 'read the price from a live feed (lib/pricefeed.cjs); only a value that is not a price goes in lib/pricepolicy-allow.json, with its reason' };
+    return r.status === 0 && m && Number(m[1]) > 0 ? { ok: true, detail: `${a.findings.length} price-looking literals, every one a reviewed exception` } : { ok: false, detail: 'see test/pricepolicy.test.cjs', fix: 'read the price from a live feed (lib/pricefeed.cjs); only a value that is not a price goes in lib/pricepolicy-allow.json, with its reason' };
+  }],
+  ['bundle', 'the library bundle devices install is complete and is what the seal records', () => {
+    // the seal records node_modules; devices install vendor/deps.tgz. They must be the same bytes, or every device
+    // refuses the update (2.9.22 sealed the build machine's own node_modules)
+    const I = require('./integrity.cjs'); const b = I.bundleDigest();
+    if (!b) return { ok: false, detail: 'vendor/deps.tgz is missing or holds no ethers', fix: 'sh vendor/build-deps.sh' };
+    const want = I.bundlePackages().length;
+    if (b.packages !== want) return { ok: false, detail: `vendor/deps.tgz holds ${b.packages} of the ${want} runtime packages in package-lock.json (type-only packages excepted)`, fix: 'sh vendor/build-deps.sh' };
+    return { ok: true, detail: `vendor/deps.tgz holds all ${want} runtime packages; the seal records this bundle` };
   }],
   ['tests', 'the full suite passes', () => { const r = run(process.execPath, ['bin/chronos.cjs', 'test']); const m = (r.stdout + r.stderr).match(/# pass (\d+)[\s\S]*# fail (\d+)/); return r.status === 0 ? { ok: true, detail: m ? `${m[1]} passed` : 'passed' } : { ok: false, detail: m ? `${m[2]} failing` : 'failed', fix: 'chronos test, then fix each failure' }; }],
 ];

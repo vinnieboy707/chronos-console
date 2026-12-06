@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.22**.
+Version **2.10.0**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -133,6 +133,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/drivepull.cjs` | Pulls ONLY env-style files from your Google Drive onto this phone, using the rclone "gdrive:" remote your own |
 | `lib/emailreport.cjs` | The daily report as an email (2.9.12): a professional HTML page that reads well in Gmail, Outlook and phone mail |
 | `lib/engine.cjs` | Pure math + decision logic. No network, no clock, no randomness: everything here is unit-tested. |
+| `lib/envbackup.cjs` | Your .env on every device, encrypted on Google Drive: one file per device, an optional shared one, restore. |
 | `lib/envfile.cjs` | Safe .env editing. Keeps every line, comment and order you already have; changes only the keys you set. |
 | `lib/envkeys.cjs` | Every environment variable the code reads that is NOT one of your settings (those are in lib/catalog.cjs, the |
 | `lib/etherscan.cjs` | Etherscan API V2 on Arbitrum One (chainid 42161), with your ETHERSCAN_API_KEY: a second independent witness of the |
@@ -168,7 +169,9 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/payout.cjs` | chronos payout: moves the profit your contract holds to your wallets, Policy T1 applied. |
 | `lib/phone.cjs` | `chronos phone`: keeps the engine running on an Android phone, checked and fixed in one go, then lists what is left. |
 | `lib/policies.cjs` | Your policy baseline (POLICIES_AND_PROCEDURES_FLASHLOAN_ARB.md, POLICY_P0.md) as live checks. |
+| `lib/poolmath.cjs` | Local pool-state engine. Quotes computed in-process from pool state held in memory and kept current by the pools' |
 | `lib/pricefeed.cjs` | Live price feeds behind the Aave V3 oracle (docs/PRICES.md). The Aave oracle's getAssetPrice() never says how old a |
+| `lib/pricepolicy.cjs` | Policy: no hard-coded prices (docs/PRICES.md). Every price, USD conversion and gas price the engine acts on comes |
 | `lib/profit.cjs` | "Running smoothly" means profiting. This is the path from where you are to verified on-chain profit. |
 | `lib/providers.cjs` | What each node provider can do for Chronos, from its own documentation (sources below, checked 2026-11-25), so the |
 | `lib/realcheck.cjs` | The real counterpart of every stand-in in the test suite. The tests use local stand-ins (a local chain, test |
@@ -207,6 +210,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `tui/app.cjs` | Chronos console: a full-screen terminal dashboard over the read-only scanner. |
 | `tui/assist.cjs` | `chronos assist ["question"]`: the help agent on the command line. Checks this device and its engine, lists every |
 | `tui/deploy.cjs` | `chronos deploy` screen. All reads are live; every transaction is listed with its gas estimate and worst-case cost |
+| `tui/envbackup.cjs` | chronos env backup \| restore: your .env encrypted on Google Drive (the commands; lib/envbackup.cjs does the work). |
 | `tui/executorkey.cjs` | `chronos executor import \| unlock \| lock \| status` (2.9.11): your own operator key signs trades on this phone. |
 | `tui/hd.cjs` | High-resolution terminal graphics for the dashboard: braille charts (2×4 dots per character, so a 40×8 chart has |
 | `tui/keys.cjs` | `chronos keys`: every wallet address and key Chronos uses, in one sitting, in order. Each is typed (secrets hidden), |

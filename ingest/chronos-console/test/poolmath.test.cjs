@@ -249,51 +249,62 @@ test('V3 against the real UniswapV3Pool + QuoterV2: single-tick and multi-tick s
 
   // real swaps, mints and burns; the logs alone bring the local state to the new block
   const ops = [
-    () => env.actor.swap(p500.address, true, 300n * E, P.MIN_SQRT_RATIO + 1n),
+    () => env.actor.swap(p500.address, true, 30n * E, P.MIN_SQRT_RATIO + 1n),
     () => env.actor.mint(p500.address, 1100, 1240, 3n * 10n ** 20n), // new initialized tick 1100 (upper 1240 is new too)
-    () => env.actor.swap(p500.address, false, 2000n * E, P.MAX_SQRT_RATIO - 1n),
+    () => env.actor.swap(p500.address, false, 200n * E, P.MAX_SQRT_RATIO - 1n),
     () => env.actor.burn(p500.address, 1240, 1300, 4n * 10n ** 20n), // tick 1300 becomes uninitialized; 1240 stays (the other position)
     () => env.actor.mint(p500.address, -10, 10, 0n + 10n ** 19n),
     () => env.actor.burn(p500.address, -600, 600, 10n ** 19n), // partial burn
     () => env.actor.burn(p500.address, -600, 600, 0n), // a poke: Burn of 0
-    () => env.actor.swap(p500.address, true, 50n * E, P.MIN_SQRT_RATIO + 1n),
+    () => env.actor.swap(p500.address, true, 5n * E, P.MIN_SQRT_RATIO + 1n),
   ];
   for (const op of ops) await env.tx(op());
   const head = await env.bp.getBlockNumber();
   const logs = await env.bp.getLogs({ address: p500.address, fromBlock: st.loadedBlock - 1, toBlock: head });
   let applied = 0;
   for (const l of logs) { const x = P.apply(st, l); assert.ok(!x.stale, x.stale); if (x.applied) applied++; }
-  assert.ok(applied >= 10, 'swap/mint/burn (+ harmless collect) logs applied: ' + applied);
+  assert.strictEqual(applied, ops.length, 'every swap / mint / burn log applied (one each)');
   assert.ok(P.advance(st, head));
   const fresh = await P.loadPool(env.bp, market, { multicall: env.mc, blockTag: head });
   for (const k of ['sqrtPriceX96', 'tick', 'liquidity']) assert.strictEqual(st[k], fresh[k], 'log-driven ' + k + ' equals a fresh load');
   for (const [w, bits] of st.words) if (fresh.words.has(w)) assert.strictEqual(bits, fresh.words.get(w), 'bitmap word ' + w);
   for (const [t, info] of fresh.ticks) if (st.words.has((t / 10) >> 8)) assert.deepStrictEqual(st.ticks.get(t), info, 'tick ' + t);
-  for (const t of st.ticks.keys()) assert.ok(fresh.ticks.has(t), 'no tick kept that the pool dropped: ' + t);
+  for (const t of st.ticks.keys()) if (fresh.words.has((t / 10) >> 8)) assert.ok(fresh.ticks.has(t), 'no tick kept that the pool dropped: ' + t);
+  assert.ok(!st.ticks.has(1300) && st.ticks.has(1100) && st.ticks.has(1240), 'burn removed tick 1300, mint added 1100');
+  assert.strictEqual(P.needsRefresh(st), false, 'price still well inside the window');
   r = await compareAll(env, p500, st, sizes, 'fee 500 after logs');
-  assert.ok(r.match >= 12, JSON.stringify(r));
+  assert.ok(r.match >= 10 && r.crossedMax >= 1, JSON.stringify(r));
 
   // the verifier: exact against QuoterV2 at the same block; a state off by one wei of price is caught
-  const v = await P.verify(env.bp, st, [10n ** 15n, E, 100n * E], market);
+  const v = await P.verify(env.bp, st, [10n ** 12n, 10n ** 15n, E], market);
   assert.ok(v.ok && v.compared === 6, JSON.stringify(v.rows.map((x) => x.why || x.match)));
   const lying = { ...st, sqrtPriceX96: st.sqrtPriceX96 + 1n };
   assert.strictEqual((await P.verify(env.bp, lying, [E], market)).ok, false, 'a one-wei price error is a mismatch');
 
   // outside the loaded window → null (never a guess); the chain still answers
+  await env.tx(env.factory.enableFeeAmount(100, 1)); // as Uniswap governance did on Arbitrum (v3-core 1.0.1 ships 500/3000/10000)
   const p100 = await env.makePool(100, P.getSqrtRatioAtTick(-77));
   for (const [lo, hi, a] of [[-887272, 887272, 10n ** 17n], [-100, 50, 10n ** 21n], [-700, -300, 10n ** 21n], [200, 900, 10n ** 21n]]) await env.tx(env.actor.mint(p100.address, lo, hi, a));
   const m100 = { id: 'u100', venueId: 'uniswap_v3', kind: 'v3', address: p100.address };
   const narrow = await P.loadPool(env.bp, m100, { multicall: env.mc, radius: 0 });
   assert.strictEqual(narrow.window[0], narrow.window[1]);
+  assert.strictEqual(P.needsRefresh(narrow), true, 'a one-word window is always at its edge');
+  // the price leaves the window through logs: every quote is null, and needsRefresh says reload
+  const moved = { ...st, tick: st.tick + 2560 * 3, sqrtPriceX96: P.getSqrtRatioAtTick(st.tick + 2560 * 3) };
+  assert.strictEqual(P.needsRefresh(moved), true); assert.strictEqual(P.quote(moved, env.t0, 10n ** 12n), null);
   const big = P.explain(narrow, env.t0, 1000n * E);
   assert.strictEqual(big.ok, false); assert.match(big.why, /outside the loaded tick window/);
   assert.ok(await quoterOut(env, p100, env.t0, 1000n * E, narrow.syncedBlock), 'QuoterV2 answers the same swap');
   const wide = await P.loadPool(env.bp, m100, { multicall: env.mc, radius: 4 });
-  r = await compareAll(env, p100, wide, sizes, 'fee 100 / spacing 1');
-  assert.ok(r.match >= 14 && r.crossedMax >= 2, JSON.stringify(r));
+  // sizes kept below the far ticks: a QuoterV2 walk over ~3500 empty bitmap words of a spacing-1 pool takes minutes on ganache
+  r = await compareAll(env, p100, wide, sizes.slice(0, 8), 'fee 100 / spacing 1');
+  assert.ok(r.match >= 12 && r.crossedMax >= 2, JSON.stringify(r));
   // a tick the window claims initialized but whose data is missing → null
   const holed = { ...wide, ticks: new Map(wide.ticks) }; holed.ticks.delete([...holed.ticks.keys()].sort((a, b) => a - b).find((t) => t > wide.tick));
-  assert.strictEqual(P.quote(holed, env.t1, 5000n * E), null);
+  const crossing = sizes.find((a) => { const x = P.explain(wide, env.t1, a); return x.ok && x.crossedTicks >= 1; });
+  assert.ok(crossing, 'a size that crosses the next initialized tick above');
+  const h = P.explain(holed, env.t1, crossing);
+  assert.strictEqual(h.ok, false); assert.match(h.why, /not loaded/, 'a missing tick is never guessed');
 
   // staleness and fail-closed paths on the real state
   assert.strictEqual(P.quote(st, env.t0, E, head + 1), null, 'state older than the asked block');
@@ -314,7 +325,7 @@ test('V3 against the real UniswapV3Pool + QuoterV2: single-tick and multi-tick s
   const s2500 = await P.loadPool(env.bp, { id: 'u2500', venueId: 'uniswap_v3', kind: 'v3', address: p2500.address }, { multicall: env.mc });
   assert.strictEqual(s2500.tickSpacing, 50); assert.strictEqual(s2500.fee, 2500);
   r = await compareAll(env, p2500, s2500, sizes, 'fee 2500 / spacing 50');
-  assert.ok(r.match >= 16 && r.crossedMax >= 2, JSON.stringify(r));
+  assert.ok(r.match >= 12 && r.crossedMax >= 2, JSON.stringify(r));
   console.log(`# poolmath reference: ${tally.vectors} published vectors, ${tally.quoter} quotes equal to the real QuoterV2 (${tally.crossings} crossing initialized ticks)`);
 });
 

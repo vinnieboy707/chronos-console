@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.22**.
+Version **2.10.0**.
 <!-- /GENERATED:version -->
 
 ## First-time setup, in order
@@ -169,6 +169,56 @@ passphrase, and the engine refuses to talk through it. Unlock (and lock) also re
 still answering there is asked to stop, a dead socket is removed, and any other file there is moved to the
 `quarantine` folder next to `chronos-console`, never deleted. `chronos executor status` says why the agent cannot run
 when something is in the way.
+
+## Your .env on every device (encrypted on Drive)
+
+Each device keeps its own `.env` on Google Drive, encrypted, next to the others:
+`gdrive:Chronos/devices/<device>.env.enc` (the folder is `CHRONOS_DRIVE_BACKUP_FOLDER`, default `Chronos/devices`,
+made on the first backup). `<device>` is the engine's name (`chronos device` shows the pairing code: on a phone the
+name is `localhost-` and its first 4 characters, e.g. `localhost-H8S8`; on the laptop its host name, e.g. `vdizzle`).
+Nothing in plaintext goes to Drive: scrypt (the settings bundle's parameters) and AES-256-GCM, the header (version,
+device, time, key count, a hash of the key names) authenticated with the data. Private keys (`PRIVATE_KEY`,
+mnemonics, seeds) are never included, not even encrypted. The copy already on Drive is kept as `<device>.env.enc.prev`
+before each new one.
+
+You choose a passphrase once (typed twice, hidden). Each device that backs up keeps the key derived from it in
+`~/.chronos/env-backup.key` (600, folder 700), so later backups, and the engine's automatic ones, ask nothing. Use
+the same passphrase on every device: the second device's first backup checks it against the backups already on Drive
+and refuses a different one. Restoring always asks for the passphrase.
+
+Shared and per-device settings: `chronos env backup --common` writes `common.env.enc` with every key of this device's
+`.env` except the naturally per-device ones (rule: the code's list `PER_DEVICE` in `lib/envbackup.cjs`, plus any key
+ending in `_DIR`, `_FILE` or `_PATH`). Per-device: `CHRONOS_ROLE_FILE` (the role itself is `~/.chronos/role`, never
+backed up), `CHRONOS_MODE` (shadow or live), `CHRONOS_EXECUTOR_ADDRESS`, `CHRONOS_AGENT_MAX_TX_ETH`,
+`CHRONOS_OWNER_SIGNER`, `CHRONOS_ENV_BACKUP`, the trade sizes and tune values (`SIZE_LADDER_USD`, `SCREEN_SIZE_USD`,
+`MIN_NET_PROFIT_USD`, `FLOOR_GAS_MULT`), device paths (`ENV_FILE`, `CHRONOS_WORKSPACE`, `CHRONOS_DATA_DIR`,
+`CHRONOS_IMPORT_FROM` …), `CHRONOS_WALLET_BRIDGE_PORT` and the phone's voice settings. Shared: everything else, e.g.
+your node urls (`ARB_RPC_URL`, `ARBITRUM_WSS_URL`), API keys (`OPENROUTER_API_KEY`, `ETHERSCAN_API_KEY`), your contract
+(`CHRONOS_FLASH_ARB_ADDRESS`), payout and tax addresses. Restore reads `common.env.enc` first, then the device's own
+file: the device wins. Make `common.env.enc` again on the device whose shared keys are current when you change one.
+
+Commands, per device (rclone with a remote named `gdrive` is needed once on each: `pkg install rclone` on a phone,
+then `rclone config`; `chronos verify-real` checks it as `drive-remote`):
+
+| Device | Once | Afterwards |
+| --- | --- | --- |
+| Phone H8S8 (Termux, has your working `.env`) | `chronos env backup` (choose the passphrase, twice; auto-backup turns on) · `chronos env backup --common` | nothing: the engine saves each change within a minute; `chronos doctor` shows when |
+| Phone EJCZ (Termux) | `chronos env restore --list` · `chronos env restore` (the shared settings, plus its own file if it has one) · then `chronos env backup` (the same passphrase) | nothing; `chronos env restore --from H8S8` copies H8S8's own file too |
+| Laptop vdizzle (Linux) | `rclone config` (remote `gdrive`) · `chronos env restore` · `chronos env backup` | nothing; `chronos env backup --common` after you change a shared key here |
+| A new or replaced device | `chronos env restore` (shared settings) or `chronos env restore --from <old device>` (all of the old device's keys) | `chronos env backup` |
+
+Restore downloads the backups, asks the passphrase (hidden), and lists the keys that would be added or changed, by name
+only (a value is never shown). It writes nothing until you type YES; then it changes only those keys, keeps every
+other line of your `.env`, keeps the file before as `.env.bak-<time>` (600) and leaves the `.env` at mode 600. Keys
+only in this `.env` are kept. A running engine picks the change up by itself within a minute.
+
+Other switches: `chronos env backup --auto on|off` (`CHRONOS_ENV_BACKUP`; off until your first backup, which turns it
+on) · `chronos env backup --new-passphrase` (a new passphrase and key for this device) · `chronos env restore --prev`
+(the copy before the last backup) · `chronos env restore --no-common` (this device's own file only). The engine's
+automatic backup waits 20 s after the last change, runs one backup at a time, bounds every rclone call (at most 2 min),
+logs in words (`env backup: …`) and retries a failure after 1, 2, 4 … 30 min; it never stops the engine.
+`chronos verify-real` (`env-backup`) downloads this device's backup, opens it with the stored key and compares it with
+the live `.env` by name; `chronos doctor` shows one line, `ENV BACKUP (Drive)`.
 
 ## Signing with MetaMask (owner wallet)
 
@@ -482,6 +532,36 @@ too: `chronos assist "why no trades?"`.
 | doctor: `PM2 socket path … over the 107-byte socket limit` | a long `PM2_HOME` | `export PM2_HOME="$HOME/.pm2"` (also in `~/.bashrc`), then `chronos phone` |
 | doctor: `no ~/storage` | shared storage never allowed | `termux-setup-storage` |
 | doctor: `temp folder … not writable (Termux has no /tmp)` | `TMPDIR` overridden | `export TMPDIR="$PREFIX/tmp"` |
+| env backup: `The two passphrases differ: nothing saved` | the second entry did not match the first | `chronos env backup` again, type the same passphrase twice |
+| env backup: `This passphrase is not the one your backup of … uses` | your other devices' backups on Drive were made with another passphrase | type that passphrase; or `chronos env backup --new-passphrase` to give this device its own (restoring it then needs that one) |
+| env backup: `env-backup.key can be read by other users: refused` | the key file's mode was changed | `chmod 600 ~/.chronos/env-backup.key` |
+| env backup: `env-backup.key is damaged` | the key file was edited or cut short | `chronos env backup --new-passphrase` (the old file is moved aside, not deleted) |
+| env backup: `this device has no backup key yet` (also in the engine log) | auto-backup is on, but this device never made a backup | `chronos env backup` once (asks the passphrase) |
+| env backup: `Nothing to back up: … has no settings` | no `.env` here yet | `chronos setup`, or `chronos env restore` from Drive |
+| env backup or restore: `Drive did not answer within N s while …` | slow or no connection; nothing on Drive was replaced | check the connection, then run the command again |
+| env backup or restore: `your Drive sign-in for rclone expired` | Google token revoked or expired | `rclone config reconnect gdrive:` and sign in once |
+| env backup or restore: `no connection to Google Drive right now: try again when online` | offline | try again when online (the engine retries by itself when auto-backup is on) |
+| env backup or restore: `Google limited the requests for a moment` | Drive's request limit | try again in a minute |
+| env backup or restore: `rclone lsjson gave an answer that is not JSON` | a very old rclone | `pkg upgrade rclone` (phone) or update rclone (laptop) |
+| env backup or restore: `Drive not linked` or `rclone is not installed` | no rclone remote named gdrive on this device | `pkg install rclone`, then `rclone config` (a remote named gdrive) |
+| engine log: `env backup: not saved: … Tries again in N min` | the reason is named in the line | fix that reason (rows above); the engine retries by itself, or `chronos env backup` now |
+| engine log: `env backup: skipped this time: …` | an unexpected error in the automatic backup (the engine keeps running) | `chronos env backup` to see it in full; `chronos verify-real` (env-backup) |
+| restore: `No env backups in gdrive:… yet` | no device has backed up to that folder | on the device that has your `.env`: `chronos env backup`; check `CHRONOS_DRIVE_BACKUP_FOLDER` is the same on both |
+| restore: `no backup named …` | the name after `--from` matches none | `chronos env restore --list`, then `--from` one of the names shown (the 4-character code is enough) |
+| restore: `no backup for this device (…)` | this device never backed up and there is no `common.env.enc` | `chronos env restore --from <device>`; or on that device `chronos env backup --common` |
+| restore: `… was made on another device (…), not this one (…): refused` | a file was copied or renamed to this device's name on Drive | `chronos env restore --from <that device>` if you want its settings; `chronos env backup` here makes this device's own |
+| restore: `… was made on …, not … (renamed or copied): refused` | the file under that name belongs to another device | on the device named: `chronos env backup`; then `chronos env restore --from <it>` |
+| restore: `common.env.enc is not a shared-settings backup` | a device file was copied over `common.env.enc` | `chronos env backup --common` on a device you trust |
+| restore: `wrong passphrase for …` | not the passphrase that backup was made with | type the one chosen at its first `chronos env backup`; skip the shared file with `--no-common` if only that one differs |
+| restore: `… was changed after it was made (its check failed): refused, nothing written` | the file on Drive was altered or damaged (the GCM tag does not match) | `chronos env restore --prev` (the copy before the last backup), or `chronos env backup` again on the device it belongs to |
+| restore: `… is not a Chronos env backup` | a different file with that name is in the folder | move it out of the backup folder on Drive; then `chronos env backup` on its device |
+| restore: `Not written: type YES in capitals` | `yes` was typed in lower case | `chronos env restore` again and type `YES` |
+| restore: `not written: KEY (contains a newline, quote or backtick)` | that value cannot be written into a `.env` safely | set it by hand: `chronos set KEY` |
+| `chronos env … asks the passphrase at a hidden prompt: run it in a terminal` | run from a script or without a terminal | run it in Termux or a terminal |
+| verify-real: `env-backup` `differs from the live .env (names only)` | the `.env` changed after the last backup (auto-backup off, or the change is under a minute old) | `chronos env backup`, or `chronos env backup --auto on` |
+| verify-real: `env-backup` `… is not on Drive (backed up …)` | the file was moved or deleted on Drive, or `CHRONOS_DRIVE_BACKUP_FOLDER` changed | `chronos env backup` |
+| verify-real: `env-backup` `made with another passphrase than the key on this device` | another device (or `--new-passphrase`) wrote this device's file | `chronos env backup` here |
+| doctor: `ENV BACKUP` `the .env changed since` | a change not backed up yet | wait a minute with auto-backup on, or `chronos env backup` |
 | doctor: `rclone … not installed` | no Drive key pull on update | `pkg install rclone`, then `rclone config` (a remote named gdrive) |
 | doctor: `Node.js … older than 18` | old Node | `pkg install nodejs-lts` |
 | verify-real: `phone-watchdog` `job 4242 is not scheduled` | the job was never scheduled, or was cancelled | `chronos phone` |

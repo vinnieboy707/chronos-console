@@ -30,6 +30,8 @@ if [ -f vendor/deps.tgz ]; then
   rm -rf node_modules.new && mkdir node_modules.new && tar xzf vendor/deps.tgz -C node_modules.new
   rm -rf node_modules && mv node_modules.new node_modules
   echo "✓ ethers $(node -p 'require("./node_modules/ethers/package.json").version') and its dependencies unpacked from the sealed bundle · no network used"
+  if [ -f SEAL.json ] && ! node bin/chronos.cjs verify >/dev/null 2>&1; then
+    node bin/chronos.cjs verify; echo "✗ the unpacked libraries do not match this release's seal. Re-download the release and install again."; exit 1; fi
 else
   if [ -f package-lock.json ]; then npm ci --omit=dev --prefer-offline --no-audit --no-fund --loglevel=error --no-update-notifier; else npm install --omit=dev --prefer-offline --no-audit --no-fund --loglevel=error --no-update-notifier; fi
   echo "✓ dependency installed from the lockfile (npm checks every package against its recorded hash)"

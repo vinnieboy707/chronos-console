@@ -154,6 +154,46 @@ const CHECKS = {
       return bad.length ? { status: FAIL, detail: bad.map((r) => `${r.id}: ${r.why}`).join('; ') } : { status: PASS, detail: `${report.length} venues confirmed on chain (${report.filter((r) => r.executable).length} executable)` };
     },
   },
+  'poolmath-real': {
+    title: 'local pool math equals the chain: Uniswap V3 0.05% USDC/WETH, Pancake V3 USDC/WETH, V2 USDC/WETH pairs vs QuoterV2 / routers at one block',
+    async run(x) {
+      const PM = require('./poolmath.cjs'); const p = await x.provider();
+      const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(ROOT, 'venues.json'), 'utf8')).venues;
+      const V3F = new ethers.Interface(['function getPool(address,address,uint24) view returns (address)']);
+      const V2F = new ethers.Interface(['function getPair(address,address) view returns (address)']);
+      const want = [
+        { venueId: 'uniswap_v3', kind: 'v3', fee: 500 },
+        { venueId: 'pancake_v3', kind: 'v3', fee: 500 },
+        { venueId: 'uniswap_v2', kind: 'v2' }, { venueId: 'sushi_v2', kind: 'v2' }, { venueId: 'pancake_v2', kind: 'v2' }, { venueId: 'camelot_v2', kind: 'v2' },
+      ];
+      const block = (await p.getBlock('latest')).number;
+      const markets = []; const missing = [];
+      for (const w of want) {
+        const v = venues.find((y) => y.id === w.venueId);
+        if (!v) { missing.push(w.venueId + ': not in venues.json'); continue; }
+        const data = w.kind === 'v3' ? V3F.encodeFunctionData('getPool', [USDC, WETH, w.fee]) : V2F.encodeFunctionData('getPair', [USDC, WETH]);
+        const a = ethers.getAddress('0x' + (await p.call({ to: v.factory, data, blockTag: block })).slice(26, 66));
+        if (a === ethers.ZeroAddress) { missing.push(w.venueId + ': factory has no USDC/WETH pool'); continue; }
+        markets.push({ id: `${w.venueId}:${a.slice(0, 8)}`, venueId: w.venueId, kind: w.kind, address: a.toLowerCase(), quoter: v.quoter, router: v.router });
+      }
+      if (!markets.some((m) => m.venueId === 'uniswap_v3') || !markets.some((m) => m.venueId === 'pancake_v3') || !markets.some((m) => m.kind === 'v2')) return { status: FAIL, detail: 'pools not found: ' + missing.join('; ') };
+      const states = await PM.loadPools(p, markets, { blockTag: block, radius: 2 });
+      const sizes = { [USDC.toLowerCase()]: [1000n * 10n ** 6n, 10000n * 10n ** 6n, 100000n * 10n ** 6n], [WETH.toLowerCase()]: [3n * 10n ** 17n, 3n * 10n ** 18n, 3n * 10n ** 19n] };
+      const lines = []; let bad = 0; let compared = 0;
+      for (const m of markets) {
+        const s = states.get(m.address);
+        if (!s || s.unsupported) { bad++; lines.push(`${m.id}: not loaded (${s && s.unsupported})`); continue; }
+        if (s.camelot && s.stableSwap) { lines.push(`${m.id}: stable pair, not ported (skipped)`); continue; }
+        const r = await PM.verify(p, s, sizes, m, { strict: true });
+        compared += r.compared;
+        const mism = r.rows.filter((y) => y.match === false); const unsure = r.rows.filter((y) => y.match === null);
+        if (!r.ok) bad++;
+        lines.push(`${m.id}: ${r.compared}/${r.rows.length} equal${mism.length ? ` · MISMATCH ${mism.map((y) => `${y.amountIn}: local ${y.local} vs chain ${y.real}`).join(', ')}` : ''}${unsure.length ? ` · unsure ${unsure.map((y) => y.why).join(', ')}` : ''}`);
+      }
+      const detail = `block ${block} · ` + lines.join(' | ') + (missing.length ? ' | ' + missing.join('; ') : '');
+      return bad === 0 && compared >= 18 ? { status: PASS, detail } : { status: FAIL, detail };
+    },
+  },
   'real-quote': {
     title: 'a real quote: 1000 USDC → WETH on Uniswap V3 0.05%',
     async run(x) {
@@ -285,6 +325,15 @@ const CHECKS = {
       if (!r.err) return { status: PASS, detail: `${target} answers · ${r.stdout.split('\n').filter(Boolean).length} item(s) at the top` };
       const e = DP.explain(r, 60000, folder);
       return { status: e.fatal ? FAIL : PASS, detail: e.why };
+    },
+  },
+  'env-backup': {
+    title: 'your encrypted .env backup on Drive opens with this device\'s key and matches the live .env (names only)',
+    async run(x) {
+      // the real counterpart of fakeDrive (test/envbackup.test.cjs): real rclone, the real Drive file, this device's key
+      const EB = require('./envbackup.cjs'); const DP = require('./drivepull.cjs');
+      if (!x.envBackup) { const ready = await DP.remoteReady(); if (!ready.ok) return { status: SKIP, detail: EB.linkWhy(ready) }; }
+      return EB.checkSync({ envFile: x.envFile || require('./live.cjs').findEnvFile(), get: x.get, ...(x.envBackup || {}) });
     },
   },
   'data-apis': {

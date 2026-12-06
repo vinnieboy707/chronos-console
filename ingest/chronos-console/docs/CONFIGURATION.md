@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.22**.
+Version **2.10.0**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -35,6 +35,7 @@ Version **2.9.22**.
 | `FLOOR_GAS_MULT` | 0 – 20 | 2 | a trade must keep at least this many times its own gas cost (default 2; 0 = fixed floor only) |
 | `MAX_SLIPPAGE_BPS` | 1 – 500 | 35 | max price impact per leg, basis points |
 | `GAS_CEILING_GWEI` | 0.001 – 10 | 0.05 | gas gate: no trade above this gas price |
+| `CHRONOS_PRICE_MAX_AGE_S` | 60 – 172800 (whole) | 90000 | oldest a Chainlink price may be, in seconds, at the block being priced; an older, incomplete or fixed-price source is refused (default 90000 = 24 h heartbeat + 1 h; docs/PRICES.md) |
 | `GAS_UNITS_ASSUMED` | 100000 – 5000000 | 900000 | gas units for flash loan + 2 swaps (calibrate it) |
 | `SIZE_LADDER_USD` | 1 – 1000000 | 200,500,1000,2500,5000,10000,25000 | borrow sizes to try; smallest and largest are your limits |
 | `SCREEN_SIZE_USD` | 1 – 1000000 | 1000 | size used to screen every route |
@@ -197,6 +198,8 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `CHRONOS_EXECUTOR_KMS_KEY` | Execution | Cloud KMS HSM key version that signs trades (printed by cloud/gcp-setup.sh); the key itself never leaves Google | tested (live where the service allows) |
 | `CHRONOS_EXECUTOR_ADDRESS` | Execution | your executor (an operator on your contract): signs trades through the Cloud KMS key, or on this phone through the key agent (chronos executor import); without either, the shadow test runs from it | tested (live where the service allows) |
 | `CHRONOS_DRIVE_ENV_FOLDER` | Cloud | the Google Drive folder that holds your env files: the key pull on update reads only that folder (fast) instead of listing your whole Drive | tested (live where the service allows) |
+| `CHRONOS_DRIVE_BACKUP_FOLDER` | Cloud | the Google Drive folder that keeps each device's encrypted .env (chronos env backup / restore): <device>.env.enc and common.env.enc (default Chronos/devices; created on the first backup) | tested (live where the service allows) |
+| `CHRONOS_ENV_BACKUP` | Cloud | on: the engine saves this device's .env encrypted to Drive within a minute of each change (chronos env backup --auto on\|off; off until your first chronos env backup, which turns it on) | tested (live where the service allows) |
 | `CHRONOS_VOICE_ENGINE` | Voice | the Android voice engine chronos narrate speaks with (chronos narrate --voices lists them; empty = your phone default) | tested (live where the service allows) |
 | `CHRONOS_VOICE_LANG` | Voice | voice language for chronos narrate, e.g. en | tested (live where the service allows) |
 | `CHRONOS_VOICE_REGION` | Voice | voice region for chronos narrate, e.g. US or GB | tested (live where the service allows) |

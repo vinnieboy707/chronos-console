@@ -27,6 +27,8 @@ const HELP = `
   chronos keys          every wallet address and key in one sitting, in order (websocket derived from your node when it can be)
   chronos keys export   seal every setting and your owner keystore into chronos-keys.enc (passphrase) for another device
   chronos keys import   restore them on a new phone or computer from chronos-keys.enc
+  chronos env backup    this device's .env, encrypted (passphrase once), to Google Drive: gdrive:Chronos/devices/<device>.env.enc (--common: the shared settings to common.env.enc · --auto on|off: the engine saves each change within a minute)
+  chronos env restore   your .env from Drive: shared settings, then this device's own (--from DEVICE · --list · --prev); names only, writes after YES
   chronos owner save    keep your owner private key encrypted here: deploy and payouts then ask only its passphrase
   chronos owner status  who owns your contract on Arbitrum One (owner() read on chain) and how owner actions are signed here
   chronos owner connect  test MetaMask as your owner: opens the page, connects, checks Arbitrum One and owner(); sends nothing
@@ -49,7 +51,7 @@ const HELP = `
   chronos test          run the test suite
   chronos phone         keep the engine running on this phone: starts a stopped engine (never restarts a running one), restarts it whenever Termux opens, wake lock, boot script, a watchdog job every 15 min, battery setting, checks it reaches your portal, then lists what only you can fix (off Termux: PM2 and the portal only)
   chronos mainnet       every remaining step to trade on Arbitrum One, in order (settings, real checks, contract v2, executor); safe to run again
-  chronos verify-real   run every test stand-in's real counterpart: your RPC, Multicall3, Aave, venues, a real quote, websocket feed, deployed contract, contract v2 against the real protocols (one eth_call), KMS, release service, phone notification, webhook, AI agent. Sends nothing on chain
+  chronos verify-real   run every test stand-in's real counterpart: your RPC, Multicall3, Aave, venues, a real quote, websocket feed, deployed contract, contract v2 against the real protocols (one eth_call), KMS, release service, phone notification, webhook, AI agent, your encrypted .env backup on Drive. Sends nothing on chain
   chronos docs          regenerate the reference sections of the docs from the code (--check: report stale docs)
   chronos verify        check the code against its integrity seal
   chronos unlock        make the code editable (for a deliberate change)
@@ -74,7 +76,7 @@ const HELP = `
         console.log('The tests need the test tools (ganache, solc: about 100 MB, not installed on purpose).\nRun:  chronos unlock && npm ci && chronos test && chronos seal --yes');
         process.exit(2);
       }
-      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', '--test-timeout=600000', 'test/wiring.test.cjs', 'test/engine.test.cjs', 'test/chain.test.cjs', 'test/realcheck.test.cjs', 'test/v2engine.test.cjs', 'test/mainnet.test.cjs', 'test/autoupdate.test.cjs', 'test/phone.test.cjs', 'test/envkeys.test.cjs', 'test/server.test.cjs', 'test/visuals.test.cjs', 'test/alerts.test.cjs', 'test/handoff.test.cjs', 'test/insights.test.cjs', 'test/milestones.test.cjs', 'test/success.test.cjs', 'test/mirror.test.cjs', 'test/indicators.test.cjs', 'test/keys.test.cjs', 'test/keystore.test.cjs', 'test/keyagent.test.cjs', 'test/emailreport.test.cjs', 'test/drivepull.test.cjs', 'test/dataapis.test.cjs', 'test/witness.test.cjs', 'test/narrate.test.cjs', 'test/liquidations.test.cjs', 'test/study.test.cjs', 'test/tune.test.cjs', 'test/fan.test.cjs', 'test/providers.test.cjs', 'test/vpaudit.test.cjs', 'test/vpbrain.test.cjs', 'test/team.test.cjs', 'test/tempo.test.cjs', 'test/gas.test.cjs', 'test/chainsignals.test.cjs', 'test/relay.test.cjs', 'test/settingswatch.test.cjs', 'test/roles.test.cjs', 'test/spend.test.cjs', 'test/watchdog.test.cjs', 'test/walletbridge.test.cjs', 'test/releasegate.test.cjs', 'test/pricefeed.test.cjs', 'test/pricepolicy.test.cjs', 'test/cycles.test.cjs', 'test/blockfeed.test.cjs', 'test/research.test.cjs', 'test/docs.test.cjs', 'test/assist.test.cjs', 'test/resolver.test.cjs', 'test/company.test.cjs', 'test/batch.test.cjs', 'test/realized.test.cjs', 'test/execution.test.cjs', 'test/sync.test.cjs', 'test/agents.test.cjs', 'test/deploy.test.cjs', 'test/payout.test.cjs', 'test/device.test.cjs', 'test/console.test.cjs', 'test/setup.test.cjs', 'test/engine-service.test.cjs', 'test/autopilot.test.cjs'], { cwd: ROOT, stdio: 'inherit' });
+      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', '--test-timeout=600000', 'test/wiring.test.cjs', 'test/engine.test.cjs', 'test/chain.test.cjs', 'test/realcheck.test.cjs', 'test/v2engine.test.cjs', 'test/mainnet.test.cjs', 'test/autoupdate.test.cjs', 'test/phone.test.cjs', 'test/envkeys.test.cjs', 'test/server.test.cjs', 'test/visuals.test.cjs', 'test/alerts.test.cjs', 'test/handoff.test.cjs', 'test/insights.test.cjs', 'test/milestones.test.cjs', 'test/success.test.cjs', 'test/mirror.test.cjs', 'test/indicators.test.cjs', 'test/keys.test.cjs', 'test/keystore.test.cjs', 'test/keyagent.test.cjs', 'test/emailreport.test.cjs', 'test/drivepull.test.cjs', 'test/envbackup.test.cjs', 'test/dataapis.test.cjs', 'test/witness.test.cjs', 'test/narrate.test.cjs', 'test/liquidations.test.cjs', 'test/study.test.cjs', 'test/tune.test.cjs', 'test/fan.test.cjs', 'test/providers.test.cjs', 'test/vpaudit.test.cjs', 'test/vpbrain.test.cjs', 'test/team.test.cjs', 'test/tempo.test.cjs', 'test/gas.test.cjs', 'test/chainsignals.test.cjs', 'test/relay.test.cjs', 'test/settingswatch.test.cjs', 'test/roles.test.cjs', 'test/spend.test.cjs', 'test/watchdog.test.cjs', 'test/walletbridge.test.cjs', 'test/releasegate.test.cjs', 'test/pricefeed.test.cjs', 'test/install.test.cjs', 'test/pricepolicy.test.cjs', 'test/cycles.test.cjs', 'test/poolmath.test.cjs', 'test/blockfeed.test.cjs', 'test/research.test.cjs', 'test/docs.test.cjs', 'test/assist.test.cjs', 'test/resolver.test.cjs', 'test/company.test.cjs', 'test/batch.test.cjs', 'test/realized.test.cjs', 'test/execution.test.cjs', 'test/sync.test.cjs', 'test/agents.test.cjs', 'test/deploy.test.cjs', 'test/payout.test.cjs', 'test/device.test.cjs', 'test/console.test.cjs', 'test/setup.test.cjs', 'test/engine-service.test.cjs', 'test/autopilot.test.cjs'], { cwd: ROOT, stdio: 'inherit' });
       process.exit(r.status);
     }
     case 'sync-key': { console.log('Not needed any more: the engine signs portal data with this device\'s approved key. Nothing to copy. Status: chronos device'); return; }
@@ -271,6 +273,12 @@ const HELP = `
       return;
     }
     case 'doctor': return doctor();
+    case 'env': { // chronos env backup | restore: your .env encrypted on Google Drive, one file per device (tui/envbackup.cjs)
+      const live = require('../lib/live.cjs'); const E = require('../lib/envfile.cjs'); const envFile = live.findEnvFile() || live.defaultEnvFile();
+      let code; try { code = await require('../tui/envbackup.cjs').run({ sub: rest[0], args: rest.slice(1), envFile, P: require('../tui/prompt.cjs'), log: (x) => console.log(x), tty: !!process.stdin.isTTY,
+        setEnv: (k, v) => { const d = E.load(envFile); E.set(d, k, v); E.save(d); } }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (nothing was written)'); code = 1; }
+      process.exit(code);
+    }
     case 'daemon': {
       // an uncaught error is recorded (cause, time) before the service manager restarts the engine, so the crash-loop
       // breaker and chronos assist can say why; repeated crashes put the engine in safe mode (lib/remedy.cjs)
@@ -285,7 +293,11 @@ const HELP = `
     case 'verify': {
       const I = require('../lib/integrity.cjs');
       if (rest.includes('--install')) { const t = I.tidy(); if (t.moved.length) console.log(`  moved ${t.moved.length} file(s) left by an older version to ${t.dest}: ${t.moved.join(', ')}`); }
-      const v = I.verify(); printIntegrity(v); process.exit(v.ok ? 0 : 1);
+      const v = I.verify();
+      // install step 1 checks the code; step 2 replaces node_modules from the sealed bundle and checks it again
+      // (an older or hand-changed node_modules used to stop every update here, 2.9.23)
+      if (rest.includes('--install') && v.sealed && !v.changed.length && !v.missing.length && !v.added.length) { if (v.foreign && v.foreign.length) printIntegrity({ ...v, ok: true }); else console.log(`  ✓ integrity: ${v.count} code files match the seal from ${v.sealedAt}${v.deps ? ' (installed libraries are replaced from the sealed bundle next)' : ''}`); process.exit(0); }
+      printIntegrity(v); process.exit(v.ok ? 0 : 1);
     }
     case 'unlock': { require('../lib/integrity.cjs').unlock(); console.log('code is editable. When you are done: chronos test && chronos seal'); return; }
     case 'lock': { require('../lib/integrity.cjs').lock(); console.log('code files are read-only'); return; }
@@ -408,6 +420,7 @@ async function doctor() {
   for (const a of s.apps) console.log(`    · ${a.name.padEnd(26)} ${a.status}`);
   for (const a of sys.ecosystemApps(live.workspaceDir(envFile))) console.log(`    ${ok(a.exists)} ${a.name.padEnd(26)} ${a.exists ? 'script present' : 'script missing: ' + a.script}`);
   const PH = require('../lib/phone.cjs'); const pd = PH.realDeps();
+  { let l; try { l = require('../lib/envbackup.cjs').doctorLine({ envFile, get: (k) => require('../lib/config.cjs').parseEnvFile(envFile)[k] }); } catch (e) { l = '· ' + require('../lib/safety.cjs').redact(e.message).slice(0, 120); } console.log(`\n  ENV BACKUP (Drive)\n    ${l}`); }
   console.log('\n  PHONE (Termux)');
   if (!PH.isTermux(pd.env)) console.log('    · not running in Termux: phone checks skipped');
   else for (const l of PH.formatDoctor(await PH.phoneDoctor(pd))) console.log(l);

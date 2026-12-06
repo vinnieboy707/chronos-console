@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.22**.
+Version **2.10.0**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -30,6 +30,8 @@ first and wait for you to type YES.
 | `chronos keys` | every wallet address and key in one sitting, in order (websocket derived from your node when it can be) |
 | `chronos keys export` | seal every setting and your owner keystore into chronos-keys.enc (passphrase) for another device |
 | `chronos keys import` | restore them on a new phone or computer from chronos-keys.enc |
+| `chronos env backup` | this device's .env, encrypted (passphrase once), to Google Drive: gdrive:Chronos/devices/<device>.env.enc (--common: the shared settings to common.env.enc · --auto on\|off: the engine saves each change within a minute) |
+| `chronos env restore` | your .env from Drive: shared settings, then this device's own (--from DEVICE · --list · --prev); names only, writes after YES |
 | `chronos owner save` | keep your owner private key encrypted here: deploy and payouts then ask only its passphrase |
 | `chronos owner status` | who owns your contract on Arbitrum One (owner() read on chain) and how owner actions are signed here |
 | `chronos owner connect` | test MetaMask as your owner: opens the page, connects, checks Arbitrum One and owner(); sends nothing |
@@ -49,7 +51,7 @@ first and wait for you to type YES.
 | `chronos test` | run the test suite |
 | `chronos phone` | keep the engine running on this phone: starts a stopped engine (never restarts a running one), restarts it whenever Termux opens, wake lock, boot script, a watchdog job every 15 min, battery setting, checks it reaches your portal, then lists what only you can fix (off Termux: PM2 and the portal only) |
 | `chronos mainnet` | every remaining step to trade on Arbitrum One, in order (settings, real checks, contract v2, executor); safe to run again |
-| `chronos verify-real` | run every test stand-in's real counterpart: your RPC, Multicall3, Aave, venues, a real quote, websocket feed, deployed contract, contract v2 against the real protocols (one eth_call), KMS, release service, phone notification, webhook, AI agent. Sends nothing on chain |
+| `chronos verify-real` | run every test stand-in's real counterpart: your RPC, Multicall3, Aave, venues, a real quote, websocket feed, deployed contract, contract v2 against the real protocols (one eth_call), KMS, release service, phone notification, webhook, AI agent, your encrypted .env backup on Drive. Sends nothing on chain |
 | `chronos docs` | regenerate the reference sections of the docs from the code (--check: report stale docs) |
 | `chronos verify` | check the code against its integrity seal |
 | `chronos unlock` | make the code editable (for a deliberate change) |

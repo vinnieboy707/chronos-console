@@ -1,3 +1,19 @@
+## 2.10.0 — 2026-12-06
+Start-up no longer hangs on a node that stopped answering. Each node request now gives up after 45 s instead of ethers'
+5 minutes, so a dropped connection moves start-up to your next node within about a minute. A batch that times out is
+split and tried smaller. From 30 Nov to 6 Dec one phone sent "Chronos engine cannot start: timeout" 72 times and never
+started. The alert now names the step and the node ("discover step on ARB_RPC_URL: timeout"), so it says what to fix.
+
+This release also carries the work that waited behind 2.9.23. `chronos study` is the go/no-go measurement of reachable
+winning arbitrage. Liquidations now cover Base. The MetaMask owner connection is finished. A price policy stops any
+hard-coded price, and the release gate enforces it as a new `prices` step. `lib/poolmath.cjs` reproduces V2/V3 pool
+quotes locally, and a new real check, `poolmath-real`, proves them equal to the chain's own quoter. Each device keeps
+its own backup copy of its settings file. `bundle` (from 2.9.23) is kept, so the gate runs 11 steps. There are 91 new
+planted bugs: 89 from the helper work and 2 for the start-up timeout.
+
+The numbers 2.9.24 to 2.9.80 on `main` belong to a separate line that points at another Supabase project. This line
+jumps to 2.10.0 so the two can never be confused, and devices on 2.9.23 update to it.
+
 # Changelog
 
 <!-- GENERATED:nav -->
@@ -23,6 +39,24 @@ feature list. A version number is used only once its milestone is real.
 | 8.0 | First profit verified from receipts, 30% to the tax reserve | step 8 |
 | 9.0 | 30 days net positive, risk limits holding, payouts running | 30 days of executions |
 | 10.0 | Scale: contract v2 independently audited before more capital; more strategies and assets | the audit report |
+
+## 2.9.23 — 2026-11-28
+Fixes installing 2.9.22. Every device that ran `chronos update` was refused at install step 1 with "installed
+libraries (node_modules) differ from the sealed copy".
+- **Cause:** 2.9.22's seal recorded the build machine's own libraries. Devices unpack the trimmed bundle in
+  vendor/deps.tgz, and its bytes are different, so no device could ever match. On top of that, step 1 checked the
+  libraries even though step 2 replaces them, so an older or hand-changed node_modules also stopped the update.
+- **The seal now records the bundle devices install** (vendor/deps.tgz, unpacked and hashed).
+- **Install step 1 checks only the code.** Step 2 unpacks the sealed libraries, then checks them against the seal
+  and refuses to continue if they differ.
+- **New release-gate check, `bundle`:** the bundle is complete. A new test installs a release copy from the bundle
+  the way a device does, with old libraries present, and confirms it matches the seal.
+- Files in the Chronos folder that are not part of the release (for example `*.sync-conflict-*` copies from a
+  folder-sync app) are still listed with a move-out command, but they don't stop the install.
+- Everything in 2.9.22 is included.
+- Your steps:
+  1. Publish this file with `chronos publish`.
+  2. On each phone, run `chronos update`, then `chronos executor unlock`.
 
 ## 2.9.22 — 2026-11-28
 Running 24/7 on the phone, the executor key unlocks there, and scans use more than one free node.

@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.22**.
+Version **2.10.0**.
 <!-- /GENERATED:version -->
 
 Chronos runs as a small company of AI agents. You own it. A VP runs it day to day. Departments do the work and report
@@ -84,7 +84,7 @@ No level of authority lifts these:
 | --- | --- | --- |
 | Trading desk | find and size every profitable route; report what blocks the rest | scan results, indicators, fast lane |
 | Risk & compliance | enforce your policies (P0, G1, T1, S0), loss and gas caps; veto unsafe changes | policy checks, mode, executor stats |
-| Treasury | cash flow from receipts, tax reserve (30%), executor gas, payouts due | realized executions, balances, executor |
+| Treasury | cash flow from receipts, tax reserve (POLICY_T1_TAX_BPS), executor gas, payouts due | realized executions, balances, executor |
 | Site reliability | keep nodes, feeds and the engine up; run the incident resolver; run every real check once a day | engine log, incidents, block feed, chronos verify-real |
 | Data & records | keep the portal database in sync; detect database outages | sync status |
 | Research | learn what wins on-chain; turn it into build requests | chronos research |

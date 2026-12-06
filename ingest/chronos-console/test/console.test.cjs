@@ -138,6 +138,9 @@ test('security: integrity seal detects an edited, deleted or added code file', (
   // run against a copy so the real install is untouched
   const cp = (s, d) => { fs.mkdirSync(path.dirname(d), { recursive: true }); fs.copyFileSync(s, d); };
   for (const f of I.codeFiles()) cp(path.join(I.ROOT, f), path.join(tmp, f));
+  // this copy has no shipped library bundle, so the seal records what is installed (the bundle path is covered by
+  // test/install.test.cjs and test/releasegate.test.cjs)
+  fs.rmSync(path.join(tmp, 'vendor', 'deps.tgz'), { force: true });
   const modPath = path.join(tmp, 'lib', 'integrity.cjs');
   const J = require(modPath);
   fs.chmodSync(path.join(tmp, 'lib'), 0o755);

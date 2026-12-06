@@ -96,3 +96,14 @@ test('chain.cjs against local mocks: Aave reads, venue validation, pool discover
   assert.ok(Math.abs(top.grossUsd - top.amountUsd * 0.005) < 0.01, 'gross is 0.5% of size: 1005 vs 1000 (linear mocks)');
   assert.ok(top.runParams && top.runParams.legs.length === 2, 'approved route carries contract run params');
 });
+
+test('a node that never answers fails start-up in seconds, not ethers\' 5 minutes (so the next node is tried)', { timeout: 30000 }, async () => {
+  const http = require('http'); const C2 = require('../lib/chain.cjs');
+  const srv = http.createServer(() => { /* never answers */ }); await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const t0 = Date.now();
+  try {
+    await assert.rejects(C2.connect({ rpcUrl: `http://127.0.0.1:${srv.address().port}`, rpcTimeoutMs: 400 }), /timeout/i);
+    assert.ok(Date.now() - t0 < 15000, `gave up after ${Date.now() - t0} ms`);
+    assert.ok(C2.RPC_REQUEST_TIMEOUT_MS <= 60000, 'the default per-request timeout is a minute or less');
+  } finally { srv.closeAllConnections(); srv.close(); }
+});

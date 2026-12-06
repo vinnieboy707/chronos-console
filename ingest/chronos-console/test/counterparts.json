@@ -62,7 +62,8 @@
     "MockMulticall3": {
       "real": "Multicall3 0xcA11bde05977b3631167028862bE2a173976CA11",
       "checks": [
-        "multicall3"
+        "multicall3",
+        "poolmath-real"
       ]
     },
     "BrokenMulticall": {
@@ -93,6 +94,12 @@
       "real": "Aave LST ratio adapters (wstETH, rETH, weETH, ezETH, rsETH) and their BASE_TO_USD_AGGREGATOR (ETH/USD) feed",
       "checks": [
         "price-feeds-live"
+      ]
+    },
+    "PoolMathActor": {
+      "real": "the routers and LPs that call UniswapV3Pool.mint / swap / burn on Arbitrum One (their logs drive the local state)",
+      "checks": [
+        "poolmath-real"
       ]
     }
   },
@@ -237,6 +244,18 @@
       "real": "api.etherscan.io (V2, chainid 42161) answering chronos study: the real winner 0xd3248f\u2026 (receipt, transaction, block, pool factories) re-read live; the synthetic swaps, block times, oracle rounds and txlist in the fixture stand in for live Etherscan answers",
       "checks": [
         "study-source"
+      ]
+    },
+    "uniswap-v3/UniswapV3Factory.json": {
+      "real": "Uniswap V3 factory 0x1F98431c8aD98523631AE4a59f267346ea31F984 and its pools on Arbitrum One (the npm artifact; its pool init code hashes to the canonical POOL_INIT_CODE_HASH)",
+      "checks": [
+        "poolmath-real"
+      ]
+    },
+    "uniswap-v3/QuoterV2.json": {
+      "real": "QuoterV2 0x61fFE014bA17989E743c5F6cB21bF9697530B21e (Uniswap) and 0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997 (Pancake) on Arbitrum One",
+      "checks": [
+        "poolmath-real"
       ]
     }
   },
@@ -503,6 +522,26 @@
       "real": "another program holding the MetaMask page's second loopback port (none in normal use): verify-real starts the real page on this device's loopbacks, and chronos owner connect opens it in MetaMask",
       "checks": [
         "owner-wallet"
+      ]
+    },
+    "fetch:pricefeed.test.cjs": {
+      "real": "OpenRouter chat completions and its generation endpoint (your AI key): the cost OpenRouter reports for each real call is what is recorded against the daily cap",
+      "checks": [
+        "ai-agent"
+      ]
+    },
+    "fakeDrive": {
+      "real": "rclone with your gdrive: remote and the real encrypted backups in gdrive:Chronos/devices (CHRONOS_DRIVE_BACKUP_FOLDER): lsjson, mkdir, copyto, copy on a real Drive, opened with this device's stored key",
+      "checks": [
+        "drive-remote",
+        "env-backup"
+      ]
+    },
+    "server:chain.test.cjs": {
+      "real": "your Arbitrum nodes, including one that stops answering when a phone's network drops (start-up then moves to the next node)",
+      "checks": [
+        "rpc-is-arbitrum",
+        "backup-nodes"
       ]
     }
   }

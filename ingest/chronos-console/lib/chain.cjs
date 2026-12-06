@@ -70,9 +70,14 @@ function meter(provider, url, get) {
   return provider;
 }
 
+const RPC_REQUEST_TIMEOUT_MS = 45000;
 async function connect(cfg) {
   // the plan's JSON-RPC batch cap (SwiftNodes free: 20 calls; ethers batches up to 100 by default)
-  const provider = new ethers.JsonRpcProvider(cfg.rpcUrl, 42161, { staticNetwork: ethers.Network.from(42161), ...(cfg.rpcBatchMax ? { batchMaxCount: cfg.rpcBatchMax } : {}) });
+  // one request may take RPC_REQUEST_TIMEOUT_MS, not ethers' 5 minutes: on a phone whose network dropped, a 5-minute hang
+  // per request kept start-up failing with "timeout" for days (2.9.23, H8S8). A batch that times out is split and
+  // retried smaller by lib/batch.cjs, and start-up moves to your next node, so a slow node is never a dead end.
+  const req = new ethers.FetchRequest(cfg.rpcUrl); req.timeout = cfg.rpcTimeoutMs || RPC_REQUEST_TIMEOUT_MS;
+  const provider = new ethers.JsonRpcProvider(req, 42161, { staticNetwork: ethers.Network.from(42161), ...(cfg.rpcBatchMax ? { batchMaxCount: cfg.rpcBatchMax } : {}) });
   meter(provider, cfg.rpcUrl, cfg.envGet);
   const cid = BigInt(await retry(() => provider.send('eth_chainId', [])));
   if (cid !== 42161n) throw new Error(`RPC reports chain ${cid}, not Arbitrum One (42161). Refusing to continue.`);
@@ -278,4 +283,4 @@ function makeQuoter(provider, counter, batcher) {
   };
 }
 
-module.exports = { AAVE_POOL, ABI, limiter, retry, connect, meter, readAave, validateVenues, discoverMarkets, makeQuoter };
+module.exports = { RPC_REQUEST_TIMEOUT_MS, AAVE_POOL, ABI, limiter, retry, connect, meter, readAave, validateVenues, discoverMarkets, makeQuoter };

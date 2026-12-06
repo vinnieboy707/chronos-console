@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.22**.
+Version **2.10.0**.
 <!-- /GENERATED:version -->
 
 ## Principles
@@ -26,6 +26,7 @@ Version **2.9.22**.
 | Owner key | MetaMask (`--metamask` or `CHRONOS_OWNER_SIGNER=metamask`: you approve each transaction there; Chronos only receives the hash), or your encrypted owner keystore, or optionally your `.env` | deploy, contract setup, payout (after YES) | written by Chronos, logged, or sent anywhere; with MetaMask, never seen by Chronos at all |
 | RPC and websocket urls | `.env` (mode 600) | reading the chain | logged, synced, packaged or shown |
 | Device key (Ed25519) | `~/.chronos/device.key` (mode 600) | signing portal requests | shared between devices |
+| Your `.env` backups on Drive | `gdrive:Chronos/devices/<device>.env.enc` and `common.env.enc` (`CHRONOS_DRIVE_BACKUP_FOLDER`), scrypt + AES-256-GCM with the header authenticated; the key derived from your passphrase in `~/.chronos/env-backup.key` (600, folder 700) on each device that backs up | restoring your settings on another or a new device (`chronos env restore`: the passphrase every time, key names only, YES before writing) | in plaintext on Drive, in logs, in Drive file names or the portal; private keys (never included); a value shown on screen; a file made on another device accepted under this device's name |
 | Supabase publishable key | portal page | reading tables with your sign-in | sufficient on its own: every table is owner-only |
 
 The phone executor is weaker than the HSM: while unlocked, the key is in the key agent's memory on a phone that runs
@@ -45,7 +46,7 @@ small, and move to the Cloud KMS executor (`cloud/gcp-setup.sh`) when you can; t
 
 Only allowlisted tables and columns: heartbeats (status and scan figures), opportunities that passed every guardrail,
 shadow-test results, executions from receipts, balances verified by a second source, and agent events. Never: urls,
-keys, `.env` contents, call data or route internals. The portal's database uses row-level security so only the owner
+keys, `.env` contents, call data or route internals. Your `.env` goes to your own Google Drive only encrypted (`chronos env backup`), never to the portal. The portal's database uses row-level security so only the owner
 account can read or write.
 
 ## Money
@@ -55,6 +56,9 @@ account can read or write.
 - Every live send is preceded by a fresh simulation of the exact call at the current block.
 - Payouts move only verified holdings (confirmed by a second node or Blockscout), reserve 30% of net profit for taxes
   first (rounded up), and resume safely if interrupted.
+- No price is hard coded or guessed: every token and ETH price is the Aave oracle's, checked against its Chainlink
+  feed at each scan's block (stale, incomplete and fixed-price sources are refused), and an unknown gas cost or price
+  is never counted as $0 ([PRICES.md](PRICES.md); the release gate's `prices` step enforces it).
 
 ## The VP's authority
 

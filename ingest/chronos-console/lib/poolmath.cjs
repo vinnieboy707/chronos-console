@@ -351,6 +351,19 @@ function advance(pool, block) {
   return true;
 }
 
+/**
+ * True when the pool should be loaded again: stale, never loaded, or (V3) the current tick has moved to within
+ * `margin` bitmap words of the edge of the loaded window (the window is fixed at load; logs move the price, not it).
+ */
+function needsRefresh(pool, margin = 1) {
+  if (!pool || pool.unsupported) return !(pool && /not ported/.test(pool.unsupported));
+  if (pool.stale) return true;
+  if (pool.kind !== 'v3') return false;
+  let c = Math.trunc(pool.tick / pool.tickSpacing); if (pool.tick < 0 && pool.tick % pool.tickSpacing !== 0) c--;
+  const w = c >> 8;
+  return w - margin < pool.window[0] || w + margin > pool.window[1];
+}
+
 // ───────────────────────────── quote ─────────────────────────────
 /**
  * Why a quote can or cannot be given: { ok: true, amountOut, crossedTicks, sqrtPriceX96After } or { ok: false, why }.
@@ -423,7 +436,8 @@ async function multicall(provider, calls, blockTag, opts = {}) {
  * Returns Map(address → state); a pool that could not be loaded or is not ported gets { unsupported: why }.
  */
 async function loadPools(provider, markets, opts = {}) {
-  const block = opts.blockTag !== undefined && opts.blockTag !== null ? Number(opts.blockTag) : await provider.getBlockNumber();
+  // getBlock('latest'), not getBlockNumber(): ethers caches the block number briefly and the state would describe an older block
+  const block = opts.blockTag !== undefined && opts.blockTag !== null ? Number(opts.blockTag) : (await provider.getBlock('latest')).number;
   if (opts.stats) opts.stats.rpc = (opts.stats.rpc || 0) + (opts.blockTag !== undefined && opts.blockTag !== null ? 0 : 1);
   const radius = opts.radius === undefined ? 2 : opts.radius;
   const out = new Map();
@@ -489,14 +503,15 @@ const QI = new ethers.Interface([
 /**
  * Compare local quotes with the chain's own answer at the state's block: QuoterV2.quoteExactInputSingle (V3: amount
  * out AND the price after must be equal to the wei), the router's getAmountsOut (V2) or the Camelot pair's own
- * getAmountOut. market supplies quoter / router. amounts: [bigint] tried in both directions.
+ * getAmountOut. market supplies quoter / router. amounts: [bigint] tried in both directions, or { tokenIn: [bigint] }.
  * Returns { ok, block, rows: [{ tokenIn, amountIn, local, real, match, why? }] }. ok needs ≥1 comparison and no mismatch;
  * opts.strict also fails when the local engine was unsure (null) where the chain answered.
  */
 async function verify(provider, pool, amounts, market = {}, opts = {}) {
   const block = pool.syncedBlock; const rows = [];
   for (const [tin, tout] of [[pool.token0, pool.token1], [pool.token1, pool.token0]]) {
-    for (const a of amounts) {
+    const list = Array.isArray(amounts) ? amounts : amounts[tin] || amounts[ethers.getAddress(tin)] || []; // [..] or { token: [..] }
+    for (const a of list) {
       const amountIn = BigInt(a);
       const loc = explain(pool, tin, amountIn, block);
       let real = null; let realSqrt = null; let err = null;
@@ -529,5 +544,5 @@ module.exports = {
   getAmount0Delta, getAmount1Delta, computeSwapStep, addDelta, nextInitializedTickWithinOneWord, swapExactIn, v2AmountOut,
   MIN_TICK, MAX_TICK, MIN_SQRT_RATIO, MAX_SQRT_RATIO, Q96,
   // state
-  VENUES, TOPICS, T, loadPool, loadPools, multicall, apply, advance, quote, explain, verify,
+  VENUES, TOPICS, T, loadPool, loadPools, multicall, apply, advance, needsRefresh, quote, explain, verify,
 };
