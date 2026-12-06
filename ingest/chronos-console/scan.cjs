@@ -61,5 +61,15 @@ const fmt = (n, d = 2) => (n === null || n === undefined ? 'n/a' : Number(n).toF
   const DATA = require('./lib/live.cjs').DATA;
   fs.mkdirSync(DATA, { recursive: true });
   fs.writeFileSync(path.join(DATA, 'last_scan.json'), JSON.stringify(res, null, 2));
+  // The receipt for this pass: one line for the scan, one per candidate that carried a size and a number. If the journal
+  // cannot be written the scan still happened, but it is not evidence — say so on the console instead of hiding it.
+  try {
+    const J = require('./lib/journal.cjs');
+    J.recordScan(DATA, { block: res.blockNumber, ms: res.tookMs, routes: res.routesEnumerated, quoted: res.routesScreened, approved: res.approved, rpcQuotes: deps.counter.n, status: res.status });
+    J.recordQuotes(DATA, res.blockNumber, res.candidates);
+    console.log(`journal: scan ${res.blockNumber} recorded (chain ${J.verify(DATA).ok ? 'intact' : 'BROKEN'})`);
+  } catch (e) {
+    console.error('journal: this scan was NOT recorded — ' + require('./lib/safety.cjs').redact(e.message));
+  }
   console.log('full detail (incl. contract run params for approved routes): data/last_scan.json');
 })().catch((e) => { console.error('FAIL-CLOSED:', require('./lib/safety.cjs').redact(e.shortMessage || e.message)); process.exit(1); });

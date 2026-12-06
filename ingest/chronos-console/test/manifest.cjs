@@ -34,6 +34,7 @@ module.exports = { files: [
   'test/success.test.cjs',
   'test/mirror.test.cjs',
   'test/indicators.test.cjs',
+  'test/journal.test.cjs',
   'test/keys.test.cjs',
   'test/keystore.test.cjs',
   'test/keyagent.test.cjs',

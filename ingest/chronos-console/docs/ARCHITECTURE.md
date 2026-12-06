@@ -186,6 +186,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/insights.cjs` | Path to profit, measured: the routes that came closest in a scan, each with its whole cost breakdown and the one |
 | `lib/installcheck.cjs` | One question, asked by the release gate and by anyone testing the install path: does the archive a device downloads |
 | `lib/integrity.cjs` | Tamper / accident protection for the console's own code. |
+| `lib/journal.cjs` | THE RECEIPTS JOURNAL — every scan, every quoted candidate and every trade, one append-only line at a time, each line |
 | `lib/keyagent.cjs` | The key agent (2.9.11): signs trades on this phone with your executor key, so the engine can trade 24/7 without a |
 | `lib/keystore.cjs` | Persistence without plaintext. Two encrypted files, both unlocked by a passphrase only you know: |
 | `lib/kms.cjs` | Executor signer backed by Google Cloud KMS. The key is an HSM-protected secp256k1 key (Cloud KMS supports that |

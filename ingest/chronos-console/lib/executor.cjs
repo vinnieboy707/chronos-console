@@ -118,23 +118,33 @@ class Executor {
       const rec = { txHash: hash, at: new Date().toISOString(), route: key, expectedNetUsd: +(netBeforeTip - tipBudgetUsd).toFixed(6), tipGwei: ethers.formatUnits(tipPerGas, 'gwei'), gasLimit: gasLimit.toString(), block: Number(block.number) };
       fs.mkdirSync(this.dataDir, { recursive: true });
       fs.appendFileSync(path.join(this.dataDir, 'executions.jsonl'), JSON.stringify(rec) + '\n', { mode: 0o600 });
+      // The receipt, written BEFORE the bytes are broadcast and not caught: a trade that cannot be recorded is not sent.
+      require('./journal.cjs').recordTrade.sent(this.dataDir, {
+        venue: key, sizeUsd: params && params.amountUsd, expectedUsd: rec.expectedNetUsd, txHash: hash, block: rec.block,
+        note: `tip ${rec.tipGwei} gwei · gas limit ${gasLimit.toString()} · broadcast to ${1 + this.broadcast.length} node(s)`,
+      });
       this.routeLast.set(key, Date.now());
       const sends = [this.provider, ...this.broadcast].map((p) => p.broadcastTransaction(raw).then(() => true));
       try { await Promise.any(sends); } catch (e) { return { sent: false, reason: 'no node accepted the transaction: ' + SH.decodeError(e.errors ? e.errors[0] : e), txHash: hash }; }
       this.stats.sent++; this._save();
       this.log(`sent ${hash} ${key} expected net $${rec.expectedNetUsd}`);
       const rc = await this.provider.waitForTransaction(hash, 1, 120000).catch(() => null);
-      if (!rc) { this.stats.pending.push(hash.toLowerCase()); this._save(); return { sent: true, txHash: hash, status: 'pending', reason: 'no receipt within 120 s (it is recorded; its receipt is checked later and a revert still counts against your caps)' }; }
+      if (!rc) {
+        require('./journal.cjs').recordTrade.settled(this.dataDir, { venue: key, sizeUsd: params && params.amountUsd, expectedUsd: rec.expectedNetUsd, realizedUsd: null, gasUsd: null, status: 'pending', txHash: hash, block: rec.block, note: 'no receipt within 120 s' });
+        this.stats.pending.push(hash.toLowerCase()); this._save(); return { sent: true, txHash: hash, status: 'pending', reason: 'no receipt within 120 s (it is recorded; its receipt is checked later and a revert still counts against your caps)' };
+      }
       const gasUsd = weiToUsd(BigInt(rc.gasUsed) * BigInt(rc.gasPrice || rc.effectiveGasPrice || 0n), px.ethPrice8);
       this.stats.gasUsd += gasUsd;
       if (rc.status === 1) {
         const ev = rc.logs.filter((l) => l.address.toLowerCase() === this.contract.toLowerCase()).map((l) => { try { return SH.IFACE.parseLog(l); } catch (_) { return null; } }).find((x) => x && x.name === 'Arbitrage');
         const pUsd = ev ? Number((ev.args.profit * BigInt(px.assetPrice8)) / 10n ** BigInt(px.decimals)) / 1e8 : 0;
         this.stats.succeeded++; this.stats.consecutiveReverts = 0; this.stats.netUsd += pUsd - gasUsd; this._save();
+        require('./journal.cjs').recordTrade.settled(this.dataDir, { venue: key, sizeUsd: params && params.amountUsd, expectedUsd: rec.expectedNetUsd, realizedUsd: pUsd, gasUsd, status: 'success', txHash: hash, block: rec.block, note: 'contract reported profit' });
         return { sent: true, txHash: hash, status: 'success', profitUsd: pUsd, gasUsd, netUsd: pUsd - gasUsd };
       }
       this.stats.reverted++; this.stats.consecutiveReverts++; this.stats.netUsd -= gasUsd; this.stats.lossGasUsd += gasUsd; this._save();
       if (this.spend) this.spend.record('gas-loss', gasUsd);
+      require('./journal.cjs').recordTrade.settled(this.dataDir, { venue: key, sizeUsd: params && params.amountUsd, expectedUsd: rec.expectedNetUsd, realizedUsd: 0, gasUsd, status: 'reverted', txHash: hash, block: rec.block, note: 'reverted on-chain; only gas was spent' });
       return { sent: true, txHash: hash, status: 'reverted', gasUsd, netUsd: -gasUsd, reason: 'reverted on-chain (market moved first; only gas was spent)' };
     } catch (e) {
       return { sent: false, reason: 'executor error: ' + SH.decodeError(e) };

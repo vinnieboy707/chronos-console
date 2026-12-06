@@ -19,6 +19,7 @@ const HELP = `
   chronos migrate       apply the tracked AI-monitor migration, or print it when no access token is set
   chronos status        write the status report PDF (commit, tests, percentages, remaining work, disclosure)
   chronos report        the report library: brief (daily), weekly, board (CEO pack) and status; due says what is owed, schedule prints the crontab lines
+  chronos journal       the receipts: every scan, quoted candidate and trade, hash-chained; verify names the exact line if one was edited (summary default, verify, tail N, --json)
   chronos telemetry     which credential is being spent, how much of its published allowance, and whether the engine is idle, working, failing or back (--follow, --json, --reset)
   chronos activate      the domino ramp: each domino's preflight, its trigger, the remedy for every failure it can meet, and a progress gauge (--keep-going, --dry, --json)
   chronos pages         every page and screen, the ten pages an enterprise owner needs, and the audit prompt that closes the gaps (--json, --prompt, --check)
@@ -353,6 +354,11 @@ try {
       return;
     }
     case 'scan': return run('scan.cjs', rest);
+    case 'journal': {
+      // read-only: the receipts. summary (default), verify, tail N, --json, or a date as the window floor.
+      const live = require('../lib/live.cjs');
+      return require('../lib/journal.cjs').cli(live.DATA, rest);
+    }
     case 'cadence': case 'gaps': {
       // read-only: the timestamps the engine itself wrote, one per successful scan, and the log lines between a long gap
       // that say why it was long (plan pace, a rate limit, a scan error, a restart). Nothing here sends or estimates.
