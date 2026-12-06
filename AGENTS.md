@@ -14,7 +14,9 @@ VOCABULARY.md: an agent that skips it has skipped the product's own rules.
 3. **Work.** Sealed code is read-only: `chronos unlock` before the first edit.
 4. **`node tooling/triggers.mjs run last-edit`** — syntax, vocabulary, docs.
 5. **`node tooling/triggers.mjs run seal`** → `chronos seal --yes` → `node tooling/triggers.mjs run commit` → commit →
-   `node tooling/triggers.mjs run push` → push.
+   `node tooling/triggers.mjs run push` → push → **`node tooling/lib/verify-remote.mjs`**. A push is not complete when
+   `git push` exits 0; it is complete when that command prints `VERIFIED`. Anything else is `NOT VERIFIED`, and the
+   push is reported as unfinished with the failing check named.
 6. **Close the ledger item** with proof: `node tooling/openwork.mjs done <id> --proof "<command output>"`. End the reply
    with what stays open.
 
@@ -48,7 +50,7 @@ that does not name a real command.
 
 ## What must never happen
 
-- A push that did not run `run push` (the fresh gate).
+- A push reported as done before `node tooling/lib/verify-remote.mjs` printed `VERIFIED`.
 - A publish or a chain action that did not run its trigger.
 - A commit that leaves an open ledger item unmentioned.
 - A definition changed on one side only.
