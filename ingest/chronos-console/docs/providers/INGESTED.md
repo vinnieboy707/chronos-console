@@ -244,6 +244,26 @@ beyond the lockfile's closure.
 - Status: COMPLIANT — no key held, no deploy path from this console. The console-side behaviour is the inbox recipe,
   and `test/github.test.cjs` pins this section against that recipe and against the repository's own lack of config.
 
+**Web SDK setup (firebase.google.com/docs/web/setup, read 2026-12-06).** The portal is the side that could carry a
+Firebase web app, so what the setup page requires is recorded here instead of being assumed:
+
+- An app is registered against a project in the console, and registration hands back a `firebaseConfig` object. That
+  object is written into client code and is what `initializeApp(firebaseConfig)` consumes, so every value in it ships
+  to the browser; the page defers what each field may expose to *API keys for Firebase*.
+- The supported path is the modular API: `npm install firebase`, `import { initializeApp } from 'firebase/app'`, then
+  each service from its own sub-package (`firebase/auth`, `firebase/firestore`, `firebase/firestore/lite`,
+  `firebase/functions`, `firebase/storage`, and so on). The namespaced `window.firebase` form is the legacy path.
+- The modular API is built for a module bundler, so unused code is tree-shaken away, and a bundler is what the docs
+  recommend for production. Serving the same modules as browser ES modules from Firebase's CDN is described as a quick
+  start rather than the production path; the version the page pinned on 2026-12-06 was 12.19.0.
+- A `Firebase App` object holds the shared configuration and shares authentication across services. An app that
+  renders on the server needs `FirebaseServerApp`, so the configuration survives the server and client passes.
+- What it means here: a `firebaseConfig` inside the portal bundle is expected, and it is not a credential this console
+  may hold — the console keeps no Firebase configuration at all. If a value must stay out of a browser, the control is
+  the project's own Security Rules and App Check, not a secret store in this repository.
+- Status: COMPLIANT — nothing to configure here; the section exists so the portal's client setup is not mistaken for a
+  secret this console should own.
+
 ## Verified on-chain (2026-12-05)
 
 Read-only run over the public RPCs (`https://arb1.arbitrum.io/rpc`, `https://mainnet.base.org`,

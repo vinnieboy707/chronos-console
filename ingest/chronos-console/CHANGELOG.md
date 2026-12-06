@@ -67,8 +67,11 @@ starting it. The checkout no longer persists its credential. `.github/dependabot
 updates for both npm trees and for the workflow actions. `docs/providers/INGESTED.md` now carries the Firebase Hosting
 facts that decide what a Firebase notice means: a project-level 10 GB storage and 10 GB/month transfer allowance, the
 2 GB per-file ceiling, releases counting against storage, deploys stopping or sites disabling on the free plan, Blaze
-billing at $0.026/GB and $0.15/GB, and budget alerts that do not cap the charge. `test/github.test.cjs` pins all of it in
-both directions, and against the inbox recipe that already says this repository holds no Firebase config.
+billing at $0.026/GB and $0.15/GB, and budget alerts that do not cap the charge. The same section records the web SDK
+setup the portal follows: `initializeApp` over a `firebaseConfig` that is written into client code and ships to the
+browser, the modular API and its bundler requirement, and `FirebaseServerApp` for server rendering. `test/github.test.cjs`
+pins all of it in both directions, and against the inbox recipe that already says this repository holds no Firebase
+config.
 
 ## 2.9.79 — 2026-12-02T10:05Z
 The operations runbook's first-time setup table said step 7 was done when `chronos doctor` shows the executor. It never

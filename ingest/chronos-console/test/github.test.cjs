@@ -54,6 +54,17 @@ test('the Firebase ingestion records the hosting facts and matches the inbox rec
   assert.match(section, /no `firebase\.json`, no `\.firebaserc`/, 'the doc repeats the absence the recipe relies on');
 });
 
+test('the Firebase web SDK setup is recorded, not assumed', () => {
+  const section = ingested.split('### Firebase Hosting')[1].split(/\n## /)[0];
+  for (const fact of ['initializeApp', 'firebaseConfig', 'npm install firebase', 'firebase/app', 'FirebaseServerApp', 'tree-shaken']) {
+    assert.ok(section.includes(fact), `the Firebase section must record ${fact}`);
+  }
+  assert.match(section, /ships\s+to the browser|written into client code/, 'the config reaches the browser, and the doc must say so');
+  assert.match(section, /bundler/, 'the production path is a bundler, not the CDN module build');
+  // and the console still holds no Firebase project of its own
+  assert.ok(!fs.existsSync(path.join(ROOT, 'firebase.json')) && !fs.existsSync(path.join(ROOT, '.firebaserc')));
+});
+
 test('the Firebase section names only hosts the console already knows', () => {
   // the provider test would fail on a host no code calls; the same rule is stated here so the reason travels with it
   const section = ingested.split('### Firebase Hosting')[1].split(/\n## /)[0];
