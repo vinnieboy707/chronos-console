@@ -12,6 +12,12 @@ Chronos is a mainnet-only, fail-closed flash-loan arbitrage engine for Arbitrum 
 decentralised exchanges, proves each one with a simulation of your own contract's exact call, and sends only when your
 rules allow it. These documents describe how it works, how to run it, and how it is kept safe.
 
+**Setting up for the first time?** Use the [interactive onboarding
+walkthrough](https://vinnieboy707.github.io/chronos-docs/walkthrough.html): eight steps from an empty device to a green
+gate, with each step's progress saved in the browser and a link beside every value it asks for. The
+[verification report](https://vinnieboy707.github.io/chronos-docs/report.html) records what the last gate proved and
+what it did not.
+
 | Document | Read it to |
 | --- | --- |
 | [Company](COMPANY.md) | see who runs what: your VP, its departments, what reaches you and when |

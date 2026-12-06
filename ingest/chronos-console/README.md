@@ -21,6 +21,12 @@ Version **2.9.80**.
 [testing](docs/TESTING.md) · [releasing](docs/RELEASING.md) · [changelog](CHANGELOG.md).
 Reference sections are generated from the code and checked on every test run and every package build.
 
+**Live pages:** [Chronos docs](https://vinnieboy707.github.io/chronos-docs/) ·
+[interactive onboarding walkthrough](https://vinnieboy707.github.io/chronos-docs/walkthrough.html) ·
+[verification report](https://vinnieboy707.github.io/chronos-docs/report.html) — generated pages only, no source and
+no secrets. The walkthrough has eight steps and saves each one's progress in the browser, so setup can be finished
+over several sittings; every step links to the page that carries the value it asks for.
+
 ## What Chronos is, and what it is not
 Chronos is one thing: a flash-loan **arbitrage** engine for Arbitrum One with its own payout, tracking and device
 control. Its revenue is the profit your contract makes, proven by receipts. It does **not** run your other businesses
