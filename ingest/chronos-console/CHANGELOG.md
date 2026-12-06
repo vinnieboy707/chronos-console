@@ -59,6 +59,17 @@ and V3 compile checks, the T1 split, the daily cap, the HSM low-s rule, the mode
 the key bundle's refusal to carry a private key); the 7 gaps are the two Google Cloud scripts, the V1 history pair, the
 V3 comparison note, the fork-probe and real-run records — each printed with its reason, none waived.
 
+The GitHub setup and the Firebase ingestion are checked rather than assumed. `.github/workflows/gate.yml` gained the
+three settings GitHub documents for a gate that must be safe and must not queue behind itself: `permissions:
+contents: read`, so the token cannot write; `concurrency` per workflow and ref with `cancel-in-progress`; and
+`workflow_dispatch`, so the run can be asked for by hand while an account-level startup block stops pushes from
+starting it. The checkout no longer persists its credential. `.github/dependabot.yml` registers weekly, grouped version
+updates for both npm trees and for the workflow actions. `docs/providers/INGESTED.md` now carries the Firebase Hosting
+facts that decide what a Firebase notice means: a project-level 10 GB storage and 10 GB/month transfer allowance, the
+2 GB per-file ceiling, releases counting against storage, deploys stopping or sites disabling on the free plan, Blaze
+billing at $0.026/GB and $0.15/GB, and budget alerts that do not cap the charge. `test/github.test.cjs` pins all of it in
+both directions, and against the inbox recipe that already says this repository holds no Firebase config.
+
 ## 2.9.79 — 2026-12-02T10:05Z
 The operations runbook's first-time setup table said step 7 was done when `chronos doctor` shows the executor. It never
 was: doctor prints the device, the seal, the policies, the parameters it knows (scan and measurement settings), the

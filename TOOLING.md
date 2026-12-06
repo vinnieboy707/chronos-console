@@ -10,7 +10,8 @@ Written 2026-11-30. Two audiences: this repository's CI, and the machine that ru
 | npm | yes | `npm ci` in `ingest/chronos-console` |
 | ganache | yes (devDependency) | the test suite, including contract probes |
 | solc 0.8.24 (solcjs) | yes | the V2 artifact and its hash gate |
-| GitHub Actions | yes (`.github/workflows/gate.yml`) | production audit → seal verify → release gate on every push |
+| GitHub Actions | yes (`.github/workflows/gate.yml`) | production audit → seal verify → release gate on every push; `contents: read`, one run per ref, manual dispatch |
+| GitHub Dependabot | yes (`.github/dependabot.yml`) | weekly grouped version updates for both npm trees and the workflow actions |
 | Supabase (Project "Chronos") | yes (edge functions + D1-style Postgres + storage + Realtime) | releases, ingest, insights, alerts, decisions, vault |
 | GCP Cloud KMS + Secret Manager | designed in (`cloud/gcp-setup.sh`) | HSM executor key for the cloud engine |
 | Etherscan API | yes, free tier | witness blocks, liquidations read |
@@ -42,7 +43,7 @@ the way the hand-typed ones did — two of them had already gone stale before an
 <!-- GENERATED:counts -->
 | Count | Value | Where it comes from |
 | --- | --- | --- |
-| Tests | 869 in 136 files | `test/manifest.cjs` |
+| Tests | 873 in 137 files | `test/manifest.cjs` |
 | Planted bugs | 316 | `test/mutate.cjs` |
 | Verify-real checks | 28 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |

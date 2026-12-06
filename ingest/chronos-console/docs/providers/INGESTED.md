@@ -219,11 +219,30 @@ beyond the lockfile's closure.
 - Spend caps: `CHRONOS_DAILY_SPEND_CAP_USD` + `CHRONOS_AI_CALL_USD` enforced in spend/watchdog paths.
 - Status: COMPLIANT after endpoint fix.
 
-## 1inch / Firecrawl / Firebase
+## 1inch / Firecrawl
 - 1inch Business key: `Authorization: Bearer` on `api.1inch.com`; 402 = pay-per-call refusal (already handled in `testHttpKey`); key server-side.
 - Firecrawl (`tooling/lib/firecrawl.mjs`, direct HTTP to `api.firecrawl.dev`): key server-side, respect crawled sites' ToS/robots.
-- Firebase (portal hosting/auth): console itself holds no Firebase keys; portal package owns them.
 - Status: COMPLIANT; no console changes.
+
+### Firebase Hosting (firebase.google.com/docs/hosting)
+
+- What we use: the portal package (`chronos-portal`) is hosted on Firebase, and this console holds no Firebase key,
+  no service account and no project id, so every Firebase action belongs to the portal rather than here
+  (README, *Portal data*). `lib/inbox.cjs` classifies a Firebase hosting or billing notice and says the same thing in
+  its own words: there is no `firebase.json`, no `.firebaserc` and no project id in this repository, so a Firebase
+  notice cannot be about a deploy from here until one exists.
+- Billing is per **project**, not per site or channel. Hosting storage is free to 10 GB and data transfer is free to
+  10 GB/month, both at project level; an individual file may be at most 2 GB.
+- Every deploy creates a release, and retained releases keep counting against the storage level, so a site that
+  deploys often without pruning grows until it stops. Pruning old releases is the documented way back under the limit.
+- On the free Spark plan, passing 10 GB of storage stops new deploys, and passing 10 GB/month of transfer disables the
+  sites until the month turns. Blaze instead bills $0.026 per GB of storage and $0.15 per GB transferred. Budget
+  alerts on Blaze are alerts only: they do not cap the charge, so a cap has to be a Cloud Billing action, not a wish.
+- What a notice means, and the reply: a *deploy blocked* or *site disabled* mail from Firebase cannot be about a
+  deploy from this repository. Read the project id in the mail against the portal's own project, then prune releases
+  or move that project to Blaze — never add a billing method or a config file here to answer it.
+- Status: COMPLIANT — no key held, no deploy path from this console. The console-side behaviour is the inbox recipe,
+  and `test/github.test.cjs` pins this section against that recipe and against the repository's own lack of config.
 
 ## Verified on-chain (2026-12-05)
 

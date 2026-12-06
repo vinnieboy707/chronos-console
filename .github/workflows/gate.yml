@@ -1,8 +1,18 @@
 name: chronos-ci
+# The gate is the only thing that may report success for a push. Three documented GitHub settings are applied here:
+# least privilege (the job reads the repository and writes nothing, so the token gets `contents: read`), one run per
+# ref with the older one cancelled (a second push must not queue behind a stale one), and a manual trigger, so the
+# run can be asked for by hand while an account-level block stops pushes from starting it.
 on:
   push:
     branches: ["**"]
   pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   seal-docs-tests:
     runs-on: ubuntu-latest
@@ -13,6 +23,8 @@ jobs:
           # the gate's default-branch check reads origin/main; a single-commit clone has no such ref and the check
           # would answer "not checked" instead of comparing this version with the default branch
           fetch-depth: 0
+          # nothing here pushes, so the checkout token is not persisted into .git/config
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

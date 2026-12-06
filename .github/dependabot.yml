@@ -1,0 +1,44 @@
+# Dependabot version updates, in the shape GitHub documents for dependabot.yml (version 2, one `updates` entry per
+# ecosystem and directory). The console's runtime tree is audited on every gate run; these entries keep the two
+# lockfiles and the workflow actions moving without a hand-check, and group minor and patch bumps so a week of them
+# arrives as one pull request per tree instead of a dozen.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /ingest/chronos-console
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    groups:
+      console-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: npm
+    directory: /tooling
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:05"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    groups:
+      tooling-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:10"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 3
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
