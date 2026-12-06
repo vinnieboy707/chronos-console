@@ -14,6 +14,15 @@ planted bugs: 89 from the helper work and 2 for the start-up timeout.
 The numbers 2.9.24 to 2.9.80 on `main` belong to a separate line that points at another Supabase project. This line
 jumps to 2.10.0 so the two can never be confused, and devices on 2.9.23 update to it.
 
+The tests were proven able to fail: all 437 planted bugs were caught, each by its named test. The planted-bug runner
+used to count any test failure as a catch. Two holes followed: a test file already failing on the real code caught
+every bug pointed at it, and a planted bug that did not parse was caught just by the file failing to load. Now each test
+set runs once on unmutated code first, a planted bug that does not parse is an ERROR, and any ERROR or survivor exits
+non-zero. One planted bug that did not parse (`lib/success.cjs`, "the first look announced as a record") was rewritten
+to valid code and is caught. Running the PM2 service test and the counterpart guard for real turned up three stale
+assertions (the boot script's absolute pm2 path, the MetaMask hand-off's bounded calls, inline Solidity stand-ins); all
+three were fixed. No test is marked only or todo. None lacks an assertion, and none swallows an assertion error.
+
 # Changelog
 
 <!-- GENERATED:nav -->

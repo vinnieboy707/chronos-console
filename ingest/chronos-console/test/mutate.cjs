@@ -148,7 +148,7 @@ const M=[
  ['lib/milestones.cjs',"&& !quiet(quietHours, localHour)","",'reminders sent during your quiet hours',['test/milestones.test.cjs']],
  ['lib/milestones.cjs',"st.done[m.id] = { at: x.now, evidence: m.evidence, tookMs: x.now - startedAt }; delete st.nudged[m.id];","st.done[m.id] = { at: x.now, evidence: m.evidence, tookMs: x.now - startedAt };",'a verified step keeps its old reminder count',['test/milestones.test.cjs']],
  ['lib/milestones.cjs',"    } else if (!m.done && was) {","    } else if (false) {",'a step that stops holding is not reported',['test/milestones.test.cjs']],
- ['lib/success.cjs',"    if (was === null) st.best = { netUsd: best, at: x.now };\n","",'the first look announced as a record',['test/success.test.cjs']],
+ ['lib/success.cjs',"    if (was === null) st.best = { netUsd: best, at: x.now };\n","    if (false) st.best = { netUsd: best, at: x.now };\n",'the first look announced as a record',['test/success.test.cjs']],
  ['lib/success.cjs',"    if (!c.approved || !Number.isFinite(c.netUsd)) continue;","    if (!Number.isFinite(c.netUsd)) continue;",'routes that failed a rule put in the playbook',['test/success.test.cjs']],
  ['lib/success.cjs',"  const short = 2 * L.dayFailures - L.daySuccesses;\n  let push","  const short = L.dayFailures - L.daySuccesses;\n  let push",'one success per failure accepted as enough',['test/success.test.cjs']],
  ['lib/success.cjs',"  ok(wins.length);\n","  ok(wins.length + 1);\n",'a success counted that did not happen',['test/success.test.cjs']],
@@ -440,7 +440,8 @@ const M=[
  ['lib/chain.cjs','const req = new ethers.FetchRequest(cfg.rpcUrl); req.timeout = cfg.rpcTimeoutMs || RPC_REQUEST_TIMEOUT_MS;','const req = new ethers.FetchRequest(cfg.rpcUrl);','a node that never answers holds start-up for 5 minutes per request (the H8S8 outage)',['test/chain.test.cjs']],
  ['lib/chain.cjs','const RPC_REQUEST_TIMEOUT_MS = 45000;','const RPC_REQUEST_TIMEOUT_MS = 300000;','the default per-request timeout is back to ethers\' 5 minutes',['test/chain.test.cjs']],
 ];
-let killed=0;
+let killed=0, errored=0, survived=0; const baseOk=new Map();
+const runT=(T)=>cp.spawnSync('node',['--require','./test/isolate.cjs','--test','--test-timeout=600000',...T],{cwd:root,encoding:'utf8'});
 let pending=null; // [file, original source] while a mutant is applied
 // journal on disk: if this process is killed hard (no exit handler runs), the next run puts the original back first
 const JOURNAL=path.join(root,'test','.mutant-in-progress.json');
@@ -454,10 +455,17 @@ for (const [f,a,b,name,tests] of M){
   // an anchor found more than once plants the bug only in its first copy and can hide an untested twin (2.9.22)
   if(src.split(a).length>2){console.log('AMBIGUOUS pattern (occurs '+(src.split(a).length-1)+' times, only the first is mutated):',name);}
   if(process.env.MUTANT_CHECK) continue; // only check that every pattern still exists
+  const T=tests||['test/engine.test.cjs','test/chain.test.cjs'], key=T.join(' ');
+  // a test set that already fails on the real code 'catches' every bug: judge nothing against it
+  if(!baseOk.has(key)){ const ok=runT(T).status===0; baseOk.set(key,ok); if(!ok) console.log('BASELINE FAILS without any bug: '+key); }
+  if(!baseOk.get(key)){ errored++; console.log('ERROR    '+name+' (its tests fail on the unmutated code)'); continue; }
+  // a planted bug that does not parse is 'caught' by the module failing to load, which proves nothing
+  if(f.endsWith('.cjs')){ try{ require('vm').compileFunction(src.replace(a,b).replace(/^#!.*/,''),['exports','require','module','__filename','__dirname']); }catch(e){ errored++; console.log('ERROR    '+name+' (the planted bug does not parse: '+e.message+')'); continue; } }
   pending=[path.join(root,f),src]; fs.writeFileSync(JOURNAL,JSON.stringify({file:path.join(root,f),src})); fs.writeFileSync(path.join(root,f),src.replace(a,b));
-  const r=cp.spawnSync('node',['--require','./test/isolate.cjs','--test','--test-timeout=600000',...(tests||['test/engine.test.cjs','test/chain.test.cjs'])],{cwd:root,encoding:'utf8'});
+  const r=runT(T);
   restore();
-  const dead=r.status!==0; if(dead)killed++;
+  const dead=r.status!==0; if(dead)killed++; else survived++;
   console.log((dead?'KILLED   ':'SURVIVED ')+name);
 }
-console.log(killed+'/'+M.length+' caught');
+console.log(killed+'/'+M.length+' caught'+(errored?', '+errored+' could not be judged (ERROR)':''));
+if(errored||survived) process.exitCode=1;
