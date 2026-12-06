@@ -1,0 +1,14 @@
+◆ release gate: every check must pass before this version can be packaged
+  ✓ version       the version has its CHANGELOG entry: v2.10.0
+  ✓ syntax        every code file and script parses: all parse
+  ✓ docs          documentation matches the code: current
+  ✓ settings      every setting documented once, none stale: documented
+  ✓ contract      contract source, bytecode and probe agree: v2 build 64d71629e869
+  ✓ server        the server functions and schema shipped are the ones deployed: 6 functions + schema, as deployed
+  ✓ counterparts  every stand-in has a real counterpart: complete (the test ran and passed)
+  ✓ planted-bugs  every planted bug targets real code: all anchors present
+  ✓ prices        no hard-coded prices (every price comes from a live feed): 286 price-looking literals, every one a reviewed exception
+  ✓ bundle        the library bundle devices install is complete and is what the seal records: vendor/deps.tgz holds all 7 runtime packages; the seal records this bundle
+  ✓ tests         the full suite passes: 398 passed
+✓ release gate passed
+EXIT 0

@@ -19,7 +19,7 @@ Updated 2026-12-05 22:45 PT. Devices run 2.9.23 (published 11-30, auto-installed
 |---|---|---|
 | 1 | chronos study, UNISWAP_API_KEY, MetaMask, Base liquidations, price policy, poolmath (+ poolmath-real check), env backup | merged into 2.10.0 |
 | 2 | 2.9.23 bundle-seal hotfix carried forward (gate now 11 steps: prices + bundle) | merged into 2.10.0 |
-| 3 | 89 pending planted bugs merged, plus 2 for the start-up timeout | merged; full mutation run in progress |
+| 3 | 89 pending planted bugs merged, plus 2 for the start-up timeout; runner now refuses hollow catches | DONE: 437/437 caught |
 | 4 | Stale tests found by un-skipping: PM2 boot-script regex, owner.cjs bounded calls, counterpart guard (inline contracts, fixtures/uniswap-v3) | fixed in 2.10.0 |
 | 5 | Test chain: ganache → Hardhat EDR; fa3 mutate counts a compile failure as caught | queued |
 | 6 | tui/research txIndex/tip; pace an unset ALCHEMY_PLAN as free | queued |
