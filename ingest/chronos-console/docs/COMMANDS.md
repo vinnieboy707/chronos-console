@@ -96,6 +96,7 @@ first and wait for you to type YES.
 | `chronos assist [Q]` | help agent: finds every problem, says what is fixed automatically and what needs you; answers Q (--fix: run the safe fixes, each verified) |
 | `chronos test` | run the test suite |
 | `chronos strict` | scrutinise every file in strict mode: the directive first, every relative require resolved to one exact file inside the console, no bare catch or error listener, no generated code (--json; exits 1 on any finding) |
+| `chronos t0 [--sweep]` | the money tier (32 files) file by file: the test that fails when the file is cut, or the named gap and what would close it (--sweep runs every cut) |
 | `chronos phone` | keep the engine running on this phone: starts it, restarts it whenever Termux opens, wake lock, boot start, battery setting, checks it reaches your portal |
 | `chronos watch-logs` | one review of the logs and the portal: incidents, heartbeat, stuck queue, error lines, stale narration; §15 says every 30 min (—loop) |
 | `chronos mainnet` | every remaining step to trade on Arbitrum One, in order (settings, real checks, contract v2, executor); safe to run again. --yes (or any shell without a terminal) prints the plan: read-only checks run, nothing is asked or sent |

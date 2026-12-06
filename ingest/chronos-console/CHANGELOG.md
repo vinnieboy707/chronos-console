@@ -50,6 +50,15 @@ unresolved, prepared to the most rigorous requirements it can name — the direc
 relative require an exact file inside the console, no failure swallowed. The audit now parses every file as CommonJS
 will before it claims anything about it, so a syntax error is the first finding rather than a crash discovered later.
 
+`chronos t0` is the T0 sweep, and it is the money tier's own proof. The 32 files `tooling/lib/tiers.mjs` files as money
+and chain each carry either a cut — a source rewrite that removes the decisive behaviour — and the name of the test that
+must fail when the cut is applied, or a written gap saying what cannot be proven here and what would close it. The sweep
+copies the console, applies the cut, runs that test and requires that test, by name, to be the one that fails: a test
+that passes with the file removed proves nothing and is refused. 25 of the 32 are cut-proven (packer refusals, the V2
+and V3 compile checks, the T1 split, the daily cap, the HSM low-s rule, the mode holds, the schema's row-level security,
+the key bundle's refusal to carry a private key); the 7 gaps are the two Google Cloud scripts, the V1 history pair, the
+V3 comparison note, the fork-probe and real-run records — each printed with its reason, none waived.
+
 ## 2.9.79 — 2026-12-02T10:05Z
 The operations runbook's first-time setup table said step 7 was done when `chronos doctor` shows the executor. It never
 was: doctor prints the device, the seal, the policies, the parameters it knows (scan and measurement settings), the

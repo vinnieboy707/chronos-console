@@ -254,6 +254,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/sync.cjs` | Engine -> Supabase sync. One-way, signed, and never in the way of trading: a failure here is logged and |
 | `lib/syntax.cjs` | SYNTAX — one implementation of "every shipped file parses". The release gate, the trigger script and the shipReady |
 | `lib/system.cjs` | Real system inventory: RPC nodes from your .env (names only, never URLs), PM2 services, capabilities. |
+| `lib/t0proof.cjs` | T0 SWEEP — tooling/lib/tiers.mjs calls 32 files "money and chain": a defect in one of them can move money, sign |
 | `lib/team.cjs` | The VP's standing team: eight stationary specialists, one per angle, designed by the VP's charter. Every VP cycle |
 | `lib/telemetry.cjs` | TELEMETRY — one append-only record of every credential the console uses, every report it writes and every activation |
 | `lib/tempo.cjs` | Tempo: the engine works harder exactly when there is something to win, and eases off when there is not. |

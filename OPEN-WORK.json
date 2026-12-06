@@ -521,7 +521,7 @@
       "title": "Strict-mode program: tier every file, then close the T0 and T1 gaps in order",
       "state": "open",
       "opened": "2026-12-05T08:05:40.304Z",
-      "next": "T0 sweep: the 32 T0 files one by one, each with a test that fails without it or a named gap; the 7 not-run checks need the phone (Termux:API), not the owner's judgment",
+      "next": "step 3: the T1 sweep (215 files) in the same shape, then close this item; the 7 not-run verify-real checks still need the phone (Termux:API)",
       "progress": [
         {
           "at": "2026-12-05T08:18:44.349Z",
@@ -530,6 +530,10 @@
         {
           "at": "2026-12-05T08:34:06.940Z",
           "note": "milestone 3 closed by routing, not by weakening: Base liquidations read over BASE_RPC_URL/mainnet.base.org (Etherscan free plan refuses the chain; measured live, pool 0xA238Dd80 answers provider 0xe20fcbdb…), Alchemy's 429 classified as a spent month (monthly capacity, not a burst) and named in the check instead of failing it — verify-real went 18 pass/2 fail to 20 pass/0 fail"
+        },
+        {
+          "at": "2026-12-06T00:23:35.398Z",
+          "note": "step 2 of 3 done: the T0 sweep. lib/t0proof.cjs holds the manifest for all 32 T0 files (compared against tooling/lib/tiers.mjs), chronos t0 --sweep copies the console, applies each cut, runs the named test and requires that test to fail: 25/25 cuts kill their named test, 7 named gaps (the two Google Cloud scripts, V1 artifact+source, V3-COMPARISON.md, ForkProbe.json, real.json) each printed with what would close it. test/t0proof.test.cjs pins the manifest to the tier map and proves a cut kills; test/packkit.test.cjs proves the deploy kit's inputs and its refusal to pack a .env"
         }
       ],
       "estimateMin": 180,

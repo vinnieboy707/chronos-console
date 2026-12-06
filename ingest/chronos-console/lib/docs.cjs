@@ -225,7 +225,8 @@ const EXEMPT_HELP_LINES = ['chronos tune small-trades | undo', 'chronos executor
 function consistency(docs = DOCS.filter((f) => fs.existsSync(path.join(ROOT, f))).map((f) => [f, read(f)])) {
   const problems = []; const code = codeText();
   const help = read('bin/chronos.cjs').match(/const HELP = `([\s\S]*?)`;/)[1];
-  const commands = new Set([...help.matchAll(/^ {2}chronos(?: ([a-z-]+))?/gm)].map((m) => m[1] || ''));
+  // command names may carry a digit (t0 is the money tier), so the name is [a-z0-9-], not letters only
+  const commands = new Set([...help.matchAll(/^ {2}chronos(?: ([a-z0-9-]+))?/gm)].map((m) => m[1] || ''));
   for (const l of help.split('\n')) {
     if (!/^ {2}chronos\b/.test(l) || /^ {2}(Sends happen|and chronos payout)/.test(l)) continue;
     if (!/^ {2}(chronos(?: [^ ]+(?: [^ ]+(?: [^ ]+)?)?)?)\s{2,}(.+)$/.test(l) && !EXEMPT_HELP_LINES.some((x) => l.includes(x)))
@@ -234,7 +235,7 @@ function consistency(docs = DOCS.filter((f) => fs.existsSync(path.join(ROOT, f))
   for (const [f, t] of docs) {
     const body = t.replace(/<!-- GENERATED:\w+ -->[\s\S]*?<!-- \/GENERATED:\w+ -->/g, '');
     for (const m of body.matchAll(/`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)`/g)) if (!code.includes(m[1])) problems.push(`${f}: mentions setting ${m[1]}, which the code does not use`);
-    for (const m of body.matchAll(/`chronos ([a-z][a-z-]*)/g)) if (!commands.has(m[1])) problems.push(`${f}: mentions command "chronos ${m[1]}", which does not exist`);
+    for (const m of body.matchAll(/`chronos ([a-z][a-z0-9-]*)/g)) if (!commands.has(m[1])) problems.push(`${f}: mentions command "chronos ${m[1]}", which does not exist`);
   }
   return problems;
 }

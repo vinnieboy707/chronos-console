@@ -21,8 +21,9 @@ test('every module is used by another file (input) and exports something (output
 
 test('every command in the help has a handler, and every handler is in the help or a named alias', () => {
   const t = read('bin/chronos.cjs');
-  const help = [...t.matchAll(/^ {2}chronos ([a-z-]+)/gm)].map((m) => m[1]);
-  const cases = [...new Set([...t.matchAll(/case '([a-z-]+|-h|--help)'/g)].map((m) => m[1]))];
+  // a command name may carry a digit (t0 is the money tier); the handler table must still have every one
+  const help = [...t.matchAll(/^ {2}chronos ([a-z0-9-]+)/gm)].map((m) => m[1]);
+  const cases = [...new Set([...t.matchAll(/case '([a-z0-9-]+|-h|--help)'/g)].map((m) => m[1]))];
   assert.deepStrictEqual(help.filter((c) => !cases.includes(c)), [], 'in the help but nothing handles it');
   assert.deepStrictEqual(cases.filter((c) => !help.includes(c) && !ALIASES[c]), [], 'handled but not in the help');
   for (const a of Object.keys(ALIASES)) assert.ok(cases.includes(a), `alias ${a} no longer exists: remove it from ALIASES`);
