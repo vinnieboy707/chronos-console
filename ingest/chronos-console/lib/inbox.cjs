@@ -55,7 +55,7 @@ const RECIPES = [
     why: 'a startup failure is GitHub rejecting the workflow file, not a failing test: the annotation names a file and a line, and no job log exists to read',
     steps: (c) => [
       { title: 'Open the failed run', why: 'the annotation GitHub wrote before any job started is on this page, not in a log', href: c.links[0] && c.links[0].url },
-      { title: 'Read the startup annotation', why: '“No jobs were run” means the file was refused, so the line it names is the whole finding', command: 'sed -n "1,60p" .github/workflows/ci.yml' },
+      { title: 'Read the startup annotation', why: '“No jobs were run” means the file was refused, so the line it names is the whole finding', command: 'sed -n "1,60p" .github/workflows/gate.yml' },
       { title: 'Fix the workflow, not the code', why: 'nothing in the code is implicated until the file parses; changing code first hides the real cause' },
       { title: 'Re-gate locally before pushing again', why: 'the local push gate is what the workflow is meant to mirror; a run that fails it would fail again', command: 'node tooling/triggers.mjs run push' },
     ],

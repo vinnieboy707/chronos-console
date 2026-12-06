@@ -10,7 +10,7 @@ Written 2026-11-30. Two audiences: this repository's CI, and the machine that ru
 | npm | yes | `npm ci` in `ingest/chronos-console` |
 | ganache | yes (devDependency) | the test suite, including contract probes |
 | solc 0.8.24 (solcjs) | yes | the V2 artifact and its hash gate |
-| GitHub Actions | yes (`.github/workflows/ci.yml`) | production audit → seal verify → release gate on every push |
+| GitHub Actions | yes (`.github/workflows/gate.yml`) | production audit → seal verify → release gate on every push |
 | Supabase (Project "Chronos") | yes (edge functions + D1-style Postgres + storage + Realtime) | releases, ingest, insights, alerts, decisions, vault |
 | GCP Cloud KMS + Secret Manager | designed in (`cloud/gcp-setup.sh`) | HSM executor key for the cloud engine |
 | Etherscan API | yes, free tier | witness blocks, liquidations read |
@@ -65,6 +65,6 @@ the way the hand-typed ones did — two of them had already gone stale before an
 
 ## Current gaps this workspace can close today (free)
 
-- `npm audit` reports **36 vulnerabilities (2 low, 6 moderate, 22 high, 6 critical)** — all of them in the test/build toolchain (ganache and the ws it bundles, webpack, mocha, api-extractor, solc's tmp and their neighbours), none installed on a device. The runtime path is clean: `npm audit --omit=dev` reports **0**. Two causes were behind the numbers here that said otherwise: ethers 6.17.0 pinned ws 8.21.0, which an advisory covers (now forced to 8.23.0 through an `overrides` entry), and the lockfile left ganache's 364 nested build packages unflagged as dev, so npm counted them as production even though the root closure is nine packages of ethers. With both fixed, a clean `npm ci` installs all 356 packages and the production view audits at 0. The production audit now runs in CI (`.github/workflows/ci.yml`, right after `npm ci`), so the runtime tree cannot regress quietly; the full audit stays a local judgement call, since its findings are all in tools a device never installs.
+- `npm audit` reports **36 vulnerabilities (2 low, 6 moderate, 22 high, 6 critical)** — all of them in the test/build toolchain (ganache and the ws it bundles, webpack, mocha, api-extractor, solc's tmp and their neighbours), none installed on a device. The runtime path is clean: `npm audit --omit=dev` reports **0**. Two causes were behind the numbers here that said otherwise: ethers 6.17.0 pinned ws 8.21.0, which an advisory covers (now forced to 8.23.0 through an `overrides` entry), and the lockfile left ganache's 364 nested build packages unflagged as dev, so npm counted them as production even though the root closure is nine packages of ethers. With both fixed, a clean `npm ci` installs all 356 packages and the production view audits at 0. The production audit now runs in CI (`.github/workflows/gate.yml`, right after `npm ci`), so the runtime tree cannot regress quietly; the full audit stays a local judgement call, since its findings are all in tools a device never installs.
 - CI does not run `release-check`, so the gate's extra checks (contract hash, server/client match, planted bugs) only run by hand. One line in the workflow fixes that.
 - No fuzz test exists for `v2FeeBps`, the exact area that produced the silent-donation bug.

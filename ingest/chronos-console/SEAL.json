@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-06T00:33:13.493Z",
+  "sealedAt": "2026-12-06T00:39:07.015Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "8b4518236b0ce1c1e11b6cd363959fdd8fa6e38ec6da53b14aeb1a2274525182",
@@ -92,7 +92,7 @@
     "lib/hive.cjs": "2722ce6979fe80c25ecb47b1b4c16d163edf7e3960014aee31c34627e4e7e753",
     "lib/hookurl.cjs": "21376ba9704142e123304824560eb1882becc3b1fa38484ce0a1f1d6ac6eb669",
     "lib/importer.cjs": "2c5eff94bc62ecd8139ce996f431bcf8a00a7bb58d40300aa5c365e34a9e1492",
-    "lib/inbox.cjs": "e66bc2af04294b979828f11bb209104b978b3f82258ffef4acd46652dafbe51d",
+    "lib/inbox.cjs": "7d6d7eb0d63644613f7b1f52c6e01e15add156f4aaad4378efde48be1e88cbb6",
     "lib/indicators.cjs": "4c9782f186f04e41eb793ae8bfade8db28f4adbc5143755111157a072905473c",
     "lib/insights.cjs": "a13827cd8baaabc272fd749a78c3dd5de792d503caa6bdfdd3b144b825ef16a3",
     "lib/installcheck.cjs": "b143752deddd904af51e1bb003d0fb589516d3a8d2e5dd3a1b925fb0b736638c",
