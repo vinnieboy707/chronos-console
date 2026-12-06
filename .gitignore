@@ -16,3 +16,14 @@ ingest/chronos-console/data/
 tooling/**/data/
 *.log
 .DS_Store
+
+# Build artefacts and local captures: rebuilt by `chronos build` or by a run, never committed. Root-anchored on
+# purpose — ingest/chronos-console/vendor/deps.tgz is a shipped dependency and must stay tracked.
+/chronos-console-*.tgz
+/chronos-tree.*
+/chronos-release-extras.tar.gz
+/download-test.txt
+/reports-preview/
+/reports-preview-board/
+/shots/
+
