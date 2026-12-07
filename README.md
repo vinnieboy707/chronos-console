@@ -68,6 +68,24 @@ Checked 2 December 2026 against this tree, not from memory:
   form text lives in two Freebuff documents — *ASP submission pre-flight* and *UF Open Grants — paste sheet* — and the
   strategy in *Chronos grant pack*; nothing in this repository duplicates it.
 
+## Quick start on Linux
+
+Node.js 18 or newer is the only prerequisite. From the repository root:
+
+```sh
+cd ingest/chronos-console
+sh install.sh --no-auto --no-service   # offline: unpacks vendor/deps.tgz and installs ~/.local/bin/chronos
+node bin/chronos.cjs verify            # 228 code files + 7 libraries must match the shipped seal
+node bin/chronos.cjs doctor            # settings, policies, nodes, services (read-only)
+```
+
+Without `--no-auto --no-service`, `install.sh` also starts the background engine and runs `chronos autopilot`. Settings
+live in `ingest/chronos-console/.env` (mode 600; git-ignored, and not in this repository): `chronos setup` fills them one
+tested value at a time and `doctor` names what is still missing. Nothing above signs or sends a transaction.
+
+`npm ci` alone is not this install: the seal covers the runtime libraries too, so `verify` fails until `install.sh` has
+unpacked the sealed bundle.
+
 ## Commands
 
 Run from `ingest/chronos-console` (the installed `chronos` command points at the same entry point):
