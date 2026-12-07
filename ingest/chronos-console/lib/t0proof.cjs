@@ -56,7 +56,7 @@ const MANIFEST = [
     gap: 'a record of what a real-protocol run wrote; its shape is not asserted anywhere, so a wrong address in it would ship silently. Closing is a schema test (address, block, hashes well-formed) and a comparison against the on-chain record.' },
   { file: 'ingest/chronos-console/contracts/v3/ChronosFlashArbV3.json', why: 'the contract, its artifacts and the cloud signer',
     test: 'test/contractv3.test.cjs', fails: 'the artifact is exactly what the shipped source compiles to',
-    cut: replace('"sourceSha256": "57225e9d', '"sourceSha256": "57225e9e') },
+    cut: replace('"sourceSha256": "352b8535', '"sourceSha256": "352b8530') },
   { file: 'ingest/chronos-console/contracts/v3/ChronosFlashArbV3.sol', why: 'the contract, its artifacts and the cloud signer',
     test: 'test/contractv3.test.cjs', fails: 'the artifact is exactly what the shipped source compiles to',
     cut: replace('function execute(', 'function executeV9(') },

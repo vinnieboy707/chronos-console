@@ -157,7 +157,7 @@ the deployed `ChronosFlashArb` can call it; "quote only" means its prices feed t
 | `algebra_v1` | algebra | `0x1a3c…FD35B` | — | — | dynamic | quote only |
 | `dromos_v3` | dromos (CL) | `0x88a6…EC03a` | `0x9Ee3…D418` (not callable) | `0x1dDf…27868` | tick spacing 1 / 100 | yes, pool-direct with `setV3Lookup` |
 | `ramses_v3` | ramses | `0xd001…5d28b` | `0x4730…770a6` | `0x00d4…7E124` | tick spacing 10 / 50 / 100 | quote only, no usable liquidity today |
-| `uniswap_v4` | v4 | PoolManager `0x360E…B9FB32` | — | Quoter `0x8928…C5219`, StateView `0x76Fd…e9990` | per-pool `fee` in pips plus its own `tickSpacing`; 1000/1, 500/10, 3000/60, 10000/200 | quoted and sized from slot0 + liquidity; not executable (no V4 swap leg in the deployed contract) |
+| `uniswap_v4` | v4 | PoolManager `0x360E…B9FB32` | — | Quoter `0x8928…C5219`, StateView `0x76Fd…e9990` | per-pool `fee` in pips plus its own `tickSpacing`; 1000/1, 500/10, 3000/60, 10000/200 | quoted and sized from slot0 + liquidity; **executable** via ChronosFlashArbV3 3.1.0 (unlock → callback → swap → settle/take, zero delta, key checked against the manager) |
 | `curve_stable` | curve | — | — | — | dynamic (`get_dy`) | yes, contract v2.3+ with each pool allowlisted |
 
 `curve_stable` lists four pools (USDC/USDT0, USDC.e/USDT0, crvUSD/USDC, crvUSD/USDT0), `dromos_v3` six,

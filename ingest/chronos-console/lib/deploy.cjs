@@ -164,7 +164,7 @@ function txFor(step, contract) {
  * exist, so eth_estimateGas would price an empty account at 21,000 and understate the bill by an order of magnitude.
  * setFactory is the expensive one: it writes three slots (allowed, fee, and the code check), the others two.
  */
-const SETUP_GAS = { setOperator: 48014n, setRouter: 48366n, setFactory: 71212n, setV3Lookup: 48510n, setCurvePool: 47700n, setMaxLoan: 47832n };
+const SETUP_GAS = { setOperator: 48036n, setRouter: 48388n, setFactory: 71234n, setV3Lookup: 48532n, setCurvePool: 47700n, setMaxLoan: 47854n };
 
 /**
  * Cost of the setup steps for a fresh deploy: SETUP_GAS × 1.2 (the same 20 % the live price adds over the node's

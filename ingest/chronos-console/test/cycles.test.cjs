@@ -500,3 +500,16 @@ test('Camelot: pair-direct only (its router is never a leg), and a supported ven
   const allowed = decide({ cand, cfg, gasGwei: 0.1, assetUsd: null, route: { markets: [{ ...m, routeReady: true, pending: null }], path: [USDC, WETH, USDC] }, availableLiquidity: null, flashEnabled: true });
   assert.strictEqual(allowed.approved, true, allowed.reasons.join(' | '));
 });
+
+test('a V4 market is executable only from a v3-kind contract bound to its PoolManager', () => {
+  const { legMode, blocked } = require('../lib/contractinfo.cjs');
+  const pm = '0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32';
+  const m = { kind: 'v4', address: pm.toLowerCase(), poolManager: pm, pair: ['0x0', '0x1'] };
+  assert.strictEqual(legMode({ kind: 3, v4: pm.toLowerCase(), factories: {} }, m), 'pool', 'a v3 contract with V4() set sends a V4 leg');
+  assert.strictEqual(legMode({ kind: 2, v4: pm.toLowerCase(), factories: {} }, m), 'none', 'v2 has no V4 swap leg even if it borrowed from the manager');
+  assert.strictEqual(legMode({ kind: 3, v4: null, factories: {} }, m), 'none', 'V4() unset means no V4 leg');
+  assert.strictEqual(legMode({ kind: 3, v4: '0x00000000000000000000000000000000000000aa', factories: {} }, m), 'none', 'another PoolManager is not this pool');
+  assert.strictEqual(blocked({ kind: 2, v4: pm.toLowerCase(), factories: {} }, m).call, 'chronos deploy --v3');
+  assert.strictEqual(blocked({ kind: 3, v4: null, factories: {} }, m).call, 'chronos deploy --v3');
+  assert.strictEqual(blocked({ kind: 3, v4: pm.toLowerCase(), factories: {} }, m), null, 'nothing is missing when the contract is v3.1 with this manager');
+});

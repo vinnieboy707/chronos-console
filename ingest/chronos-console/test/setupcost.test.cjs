@@ -47,7 +47,8 @@ test('a fresh-deploy plan covers every listed step without estimating against an
     { id: 'gas', title: 'send 0.001 ETH to the executor', to: '0x' + '11'.repeat(20), value: 10n ** 15n },
   ];
   const p = await D.priceFreshSetup(provider, steps, ethPrice8);
-  assert.deepStrictEqual(p.rows.map((r) => r.gas), [(48366n * 120n) / 100n, (71212n * 120n) / 100n, 21000n], 'each step gets its measured gas plus the 20 % the live price adds');
+  // read the table instead of restating it: a recompile that shifts gas must not silently disagree with this test
+  assert.deepStrictEqual(p.rows.map((r) => r.gas), [(D.SETUP_GAS.setRouter * 120n) / 100n, (D.SETUP_GAS.setFactory * 120n) / 100n, 21000n], 'each step gets its measured gas plus the 20 % the live price adds');
   assert.strictEqual(estimated, 0, 'nothing was estimated against an address with no code');
   assert.strictEqual(p.value, 10n ** 15n, 'the executor top-up is real ETH, counted apart from gas');
   assert.ok(p.worstUsd > 0 && Number.isFinite(p.worstUsd), 'the total is priced in USD');

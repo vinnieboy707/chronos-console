@@ -61,6 +61,9 @@ interface IPoolManager {
     function sync(address currency) external;
     function settle() external payable returns (uint256 paid);
     function take(address currency, address to, uint256 amount) external;
+    /// @dev Pool state is read through the manager itself; this is the call StateLibrary makes.
+    ///      https://developers.uniswap.org/docs/protocols/v4/guides/read-pool-state
+    function extsload(bytes32 slot) external view returns (bytes32);
 }
 
 interface ICurvePool {
@@ -139,6 +142,9 @@ contract ChronosFlashArbV3 {
     uint8 public constant MAX_LEGS = 5;
     uint160 internal constant MIN_SQRT_RATIO_PLUS_1 = 4295128740;
     uint160 internal constant MAX_SQRT_RATIO_MINUS_1 = 1461446703485210103287273052203988822378723970341;
+    // StateLibrary.POOLS_SLOT: mapping(PoolId => State) pools is slot 6 of the PoolManager, and slot0 is its first word.
+    // https://developers.uniswap.org/docs/protocols/v4/guides/read-pool-state
+    uint256 internal constant POOLS_SLOT = 6;
 
     IAavePool public immutable POOL;
     IBalancerVault public immutable VAULT;
@@ -203,6 +209,7 @@ contract ChronosFlashArbV3 {
     error Reentrant();
     error IsPaused();
     error NestedV4();
+    error BadPool();
     error NothingToRescue();
 
     modifier onlyOwner() {
@@ -238,7 +245,12 @@ contract ChronosFlashArbV3 {
     }
 
     function version() external pure returns (string memory) {
-        return "3.0.0";
+        return "3.1.0";
+    }
+
+    /// @notice PoolIdLibrary.toId: the hash of a key is how every V4 pool is named.
+    function poolIdOf(PoolKey calldata key) external pure returns (bytes32) {
+        return keccak256(abi.encode(key));
     }
 
     /// @notice true only while a loan this contract started is executing
@@ -380,7 +392,10 @@ contract ChronosFlashArbV3 {
         _forceApprove(asset, address(MORPHO), assets);
     }
 
-    /// @dev one callback for both V4 flows; the tag says which, and the hash binds it to the call this contract made
+    /// @dev One callback for both V4 flows; the tag says which, and the hash binds it to the call this contract made.
+    ///      Only the PoolManager may call this, and only while this contract's own nonReentrant guard is entered, so it
+    ///      can never be driven from outside.
+    ///      https://developers.uniswap.org/docs/protocols/v4/guides/unlock-callback-and-deltas
     function unlockCallback(bytes calldata data) external returns (bytes memory) {
         if (msg.sender != address(V4) || address(V4) == address(0) || !guardEntered()) revert BadCaller();
         if (_pendingV4 == bytes32(0) || keccak256(data) != _pendingV4) revert BadCaller();
@@ -482,11 +497,22 @@ contract ChronosFlashArbV3 {
     /// @dev a Uniswap V4 pool as a venue: exact input, paid and taken inside the unlock this leg opens
     function _swapV4(Leg memory leg, address tokenIn, uint256 amountIn) internal returns (uint256 received) {
         if (address(V4) == address(0) || leg.target != address(V4)) revert BadSource();
+        // No hook on a leg: a hook can return a delta and change the amount, and nothing here allowlists hooks.
+        // https://developers.uniswap.org/docs/protocols/v4/concepts/hooks
         if (leg.hook != address(0)) revert BadLegs();
+        // A dynamic-fee pool carries the 0x800000 flag in the key's fee and sets the LP fee per swap; the depth this
+        // console quotes assumes a static fee, so such a pool is not tradeable from here. The flag is set at creation
+        // and cannot be removed. https://developers.uniswap.org/docs/protocols/v4/concepts/dynamic-fees
+        if (leg.fee & 0x800000 != 0) revert BadLegs();
         if (amountIn > uint256(type(int256).max)) revert BadLegs();
         address c0 = tokenIn < leg.tokenOut ? tokenIn : leg.tokenOut;
         address c1 = tokenIn < leg.tokenOut ? leg.tokenOut : tokenIn;
         PoolKey memory key = PoolKey({ currency0: c0, currency1: c1, fee: leg.fee, tickSpacing: leg.tickSpacing, hooks: address(0) });
+        // The pool is named by the hash of its key (PoolIdLibrary.toId). The manager reports a pool's state under that
+        // id; no state means this key is not a pool, so refuse it here instead of unlocking and swapping into nothing.
+        // https://developers.uniswap.org/docs/protocols/v4/guides/read-pool-state
+        bytes32 id = keccak256(abi.encode(key));
+        if (uint256(V4.extsload(keccak256(abi.encode(id, POOLS_SLOT)))) & type(uint160).max == 0) revert BadPool();
         bool zeroForOne = tokenIn == c0;
         bytes memory data = abi.encode(TAG_SWAP, key, zeroForOne, amountIn);
         uint256 before = IERC20(leg.tokenOut).balanceOf(address(this));
@@ -497,6 +523,10 @@ contract ChronosFlashArbV3 {
         if (received < leg.minOut) revert Slippage();
     }
 
+    /// @dev Inside the unlock: one exact-input swap, then the input is settled and the output taken, so this contract's
+    ///      delta for both currencies is zero when it returns or the manager reverts `CurrencyNotSettled()` itself.
+    ///      https://developers.uniswap.org/docs/protocols/v4/concepts/flash-accounting
+    ///      https://developers.uniswap.org/docs/protocols/v4/guides/unlock-callback-and-deltas
     function _v4Swap(PoolKey memory key, bool zeroForOne, uint256 amountIn) internal {
         int256 delta = V4.swap(
             key,

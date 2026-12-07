@@ -39,6 +39,12 @@ async function read(provider, address, factories = [], blockTag = 'latest', curv
  * contract can call (routerUsable !== false; Camelot's swap takes a referrer argument, so it is pair-direct only),
  * else 'none'. CL legs prefer pool-direct: no router contract in the path. */
 function legMode(info, m) {
+  // A V4 pool is executable only from a v3-kind contract (ChronosFlashArbV3) that has THIS PoolManager in V4(): the
+  // swap runs inside the manager's unlock and the contract implements unlockCallback. Nothing else can send it.
+  if (m.kind === 'v4') {
+    const pm = String(m.poolManager || m.address || '').toLowerCase();
+    return info && info.kind === 3 && info.v4 && pm && info.v4 === pm ? 'pool' : 'none';
+  }
   if (m.kind === 'curve') return info && (info.kind === 2 || info.kind === 3) && info.curvePools && info.curvePools[m.address] ? 'curve' : 'none'; // no router path for Curve
   if (!info || (info.kind !== 2 && info.kind !== 3) || !m.factory || !m.address) return m && m.router && m.routerUsable !== false ? 'router' : 'none';
   const f = info.factories[m.factory];
@@ -55,7 +61,12 @@ function legMode(info, m) {
 function blocked(info, m, v2Fees = null) {
   if (!m || !info || legMode(info, m) !== 'none') return null; // nothing missing (or no contract read to compare against)
   const fee = v2Fees && Number.isFinite(v2Fees[m.venueId]) ? `, ${v2Fees[m.venueId]} bps` : ', its measured fee';
-  if (m.kind === 'v4') return { call: 'a v3-kind contract with V4() set to this PoolManager and unlockCallback implemented', why: 'the deployed contract has no V4 swap leg' };
+  if (m.kind === 'v4') {
+    const pm = String(m.poolManager || m.address || '').toLowerCase();
+    if (!info || info.kind !== 3) return { call: 'chronos deploy --v3', why: 'V4 legs need ChronosFlashArbV3: a v3-kind contract with unlockCallback' };
+    if (!info.v4) return { call: 'chronos deploy --v3', why: 'the deployed contract has V4() unset, so it cannot swap a V4 pool' };
+    return { call: `chronos deploy --v3 against PoolManager ${pm}`, why: 'the deployed contract swaps a different V4 PoolManager' };
+  }
   if (m.kind === 'curve') return m.address ? { call: `setCurvePool(${m.address}, true)`, why: 'Curve pool not allowlisted' } : null;
   if (m.kind === 'v2') return m.factory ? { call: `setFactory(${m.factory}, true${fee})`, why: 'pair factory not allowlisted (pool-direct swap)' } : (m.router && m.routerUsable !== false ? { call: `setRouter(${m.router}, true)`, why: 'router not allowlisted' } : null);
   if (m.factory) {

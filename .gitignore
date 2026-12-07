@@ -10,6 +10,8 @@ quarantine/
 
 # Dependencies — reinstall from lockfiles
 node_modules/
+# forge build output for ingest/chronos-console/contracts (fork tests)
+.forge/
 
 # Runtime data, logs, caches (rebuilt per run)
 ingest/chronos-console/data/

@@ -81,6 +81,9 @@ contract PM {
         int128 d1 = p.zeroForOne ? int128(int256(out)) : -int128(int256(amountIn));
         return int256((uint256(uint128(d0)) << 128) | uint128(d1));
     }
+    // StateLibrary's read: the executor asks the manager whether the key's id has state before it unlocks. This
+    // stand-in has no storage map, so it answers for every id the way an initialized pool would.
+    function extsload(bytes32) external pure returns (bytes32) { return bytes32(uint256(1)); }
     function sync(address t) external { require(msg.sender == unlocker, 'only unlocker'); syncTok = t; syncBal = T(t).balanceOf(address(this)); }
     function settle() external payable returns (uint256 paid) {
         require(msg.sender == unlocker && syncTok != address(0), 'only unlocker');
@@ -170,7 +173,7 @@ test('V3 on a local chain: config, pause, profit, V4 venue, and every guard', as
       assert.fail(`expected ${name}, but the call succeeded`);
     };
 
-    assert.strictEqual(await v3.version(), '3.0.0');
+    assert.strictEqual(await v3.version(), '3.1.0');
     assert.strictEqual(await v3.MAX_LEGS(), 5n);
     assert.strictEqual(await v3.owner(), O);
 

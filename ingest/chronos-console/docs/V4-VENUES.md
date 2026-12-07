@@ -75,14 +75,28 @@ bound by construction and is published 15 bps under the raw math (`MARGIN_BPS`).
 the chain will beat, never one it will miss. `quoteWithQuoter` is kept for the day this runs from a contract or a funded
 caller.
 
-## Quotable and sizeable, not executable
+## Executable since 3.1.0
 
-`venues.json` says `executable: false, quotable: true`. A V4 market is discovered, priced, quoted and sized like any
-other, so the console can see the opportunity and measure it. It is never approved, because a V4 swap needs the
-manager's `unlock` → `swap` → `settle`/`take` dance from a contract implementing `unlockCallback`, and the deployed
-`ChronosFlashArb` is not that contract. `engine.buildRunParams` already encodes a V4 leg (`dex: 5`) for a `kind 3`
-contract whose `V4()` is this manager; nothing in the fleet is that contract yet. The route is reported in
-`excludedEdges` as waiting for exactly that.
+`venues.json` now says `executable: true, quotable: true`, and that is not a claim on paper. `ChronosFlashArbV3` 3.1.0
+sends a V4 leg exactly as the docs describe it: `unlock(abi.encode(...))`, an `unlockCallback` that only the PoolManager
+may call (and only while the contract's own guard is entered), then `swap(PoolKey, SwapParams, hookData)`,
+`sync`/`transfer`/`settle` for the input, `take` for the output, and a zero delta for both currencies when it returns. The
+manager reverts `CurrencyNotSettled()` otherwise, so the callback cannot end in debt.
+
+The key is built from the pool's own `currency0`, `currency1`, `fee` and `tickSpacing`, with `hooks` pinned to zero (a
+hook can return a delta and change the amount; nothing here allowlists hooks). The pool's id is
+`keccak256(abi.encode(key))`, and the key is refused with `BadPool()` unless the manager holds state for that id — so a
+wrong fee or tick spacing can no longer unlock and swap into nothing. A dynamic-fee key (the `0x800000` flag) is refused
+with `BadLegs()`, because the depth this console quotes assumes a static fee.
+
+Six Foundry tests on an Arbitrum fork prove it against the real manager, the real Balancer vault and the real WETH/USDC
+0.05% pool: a winning route (real swap, 0.6702 WETH out for 1000 USDC in, repaid, floor cleared), a slippage revert, a
+wrong-caller callback, a settlement left negative (the manager reverts), a pool-id mismatch, and paused. The fork runs
+Cancun because the manager's deltas live in transient storage. See `docs/CONTRACTS.md` and
+`contracts/forktest/ChronosFlashArbV3Fork.t.sol`.
+
+`quoteWithQuoter` is still kept for a funded or contract caller: the published quoters answer `poolManager()` with this
+address but settle the input inside their own unlock, so they cannot quote an empty account.
 
 ## The gates this was added for
 

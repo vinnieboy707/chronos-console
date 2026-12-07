@@ -41,8 +41,11 @@ test('the registry entry agrees with the encoding and says what it can do', () =
   const v = (cfg.venues || cfg).find((x) => x.id === 'uniswap_v4');
   assert.ok(v, 'uniswap_v4 is in venues.json');
   assert.strictEqual(v.kind, 'v4');
-  assert.strictEqual(v.executable, false, 'no V4 leg can be sent by the deployed contract');
-  assert.strictEqual(v.quotable, true, 'but it can be quoted and sized');
+  // 3.1.0 sends the leg (proved by contracts/forktest/ChronosFlashArbV3Fork.t.sol against a real fork), and the
+  // console only approves it when the deployed contract answers version() 3.x with V4() == this manager.
+  assert.strictEqual(v.executable, true, 'ChronosFlashArbV3 sends a V4 leg');
+  assert.strictEqual(v.quotable, true, 'and it can be quoted and sized');
+  assert.ok(v.poolManager, 'the registry names the PoolManager the leg unlocks');
   assert.ok(v.pools.length >= 7);
   for (const pl of v.pools) {
     const id = V4.poolId({ currency0: pl.coins[0], currency1: pl.coins[1], fee: pl.fee, tickSpacing: pl.tickSpacing, hooks: pl.hooks || ZERO });

@@ -1,0 +1,22 @@
+# Foundry root for the console's fork suite. It lives at the console root, not inside contracts/, so forge's build
+# output never lands in the tree the seal and the integrity test cover.
+#
+#   forge test --fork-url https://arb1.arbitrum.io/rpc -vv
+#
+# Nothing here signs or sends: a fork is a read-only copy of Arbitrum One.
+[profile.default]
+src = "contracts/v3"
+test = "contracts/forktest"
+libs = []
+out = ".forge/out"
+cache_path = ".forge/cache"
+solc = "0.8.24"
+# Cancun, not Paris: the PoolManager keeps its deltas in transient storage (EIP-1153), so a Paris fork cannot even call
+# extsload. https://developers.uniswap.org/docs/protocols/v4/concepts/flash-accounting
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+via_ir = true
+
+[fuzz]
+runs = 16

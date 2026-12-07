@@ -388,7 +388,7 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
     const s0 = await V4.readPool((to, data) => b.call(to, data), v.poolManager, id);
     if (!s0 || !s0.liquidity || s0.liquidity <= 0n) return; // no price, or nothing behind it: not a market
     const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
-    v4Markets.push({ id: `${v.id}:${id.slice(0, 10)}`, venueId: v.id, kind: 'v4', fee: Number(pl.fee), tickSpacing: Number(pl.tickSpacing), poolId: id, pair: [tok(coins[0]), tok(coins[1])], address: v.poolManager.toLowerCase(), poolManager: v.poolManager, executable: false, quoter: null, router: null, factory: null });
+    v4Markets.push({ id: `${v.id}:${id.slice(0, 10)}`, venueId: v.id, kind: 'v4', fee: Number(pl.fee), tickSpacing: Number(pl.tickSpacing), poolId: id, pair: [tok(coins[0]), tok(coins[1])], address: v.poolManager.toLowerCase(), poolManager: v.poolManager, executable: v.executable !== false, quoter: null, router: null, factory: null });
   })));
   markets.push(...curveMarkets, ...algebraMarkets, ...dromosMarkets, ...ramsesMarkets, ...v4Markets);
   markets.sort((x, y) => (x.id < y.id ? -1 : 1));
