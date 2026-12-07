@@ -157,11 +157,14 @@ the deployed `ChronosFlashArb` can call it; "quote only" means its prices feed t
 | `algebra_v1` | algebra | `0x1a3c…FD35B` | — | — | dynamic | quote only |
 | `dromos_v3` | dromos (CL) | `0x88a6…EC03a` | `0x9Ee3…D418` (not callable) | `0x1dDf…27868` | tick spacing 1 / 100 | yes, pool-direct with `setV3Lookup` |
 | `ramses_v3` | ramses | `0xd001…5d28b` | `0x4730…770a6` | `0x00d4…7E124` | tick spacing 10 / 50 / 100 | quote only, no usable liquidity today |
+| `uniswap_v4` | v4 | PoolManager `0x360E…B9FB32` | — | — | per-pool `fee` in pips (1e6 = 100%) plus its own `tickSpacing`; 1000/1, 500/10, 3000/60 and 10000/200 are registered | no: priced from the manager's slot0, depth is not readable on this deployment |
 | `curve_stable` | curve | — | — | — | dynamic (`get_dy`) | yes, contract v2.3+ with each pool allowlisted |
 
 `curve_stable` lists four pools (USDC/USDT0, USDC.e/USDT0, crvUSD/USDC, crvUSD/USDT0), `dromos_v3` six,
 `ramses_v3` three and `algebra_v1` one. Their addresses and coins live in `venues.json`, and a pool whose coins do
-not match what the file says is dropped at startup. `algebra_v1` has no verified quoter, which is why it is priced
+not match what the file says is dropped at startup. `uniswap_v4` is the exception in shape: a pool has no address, it has an id, `keccak256(abi.encode(currency0, currency1, fee, tickSpacing, hooks))`, so its seven entries in `venues.json` carry a `poolId` instead of a pool address and every one of them is reproduced from its key at startup (docs/V4-VENUES.md).
+
+`algebra_v1` has no verified quoter, which is why it is priced
 for the indicators only.
 
 Licences: Uniswap V3 BUSL-1.1 until its change date, then GPL; periphery GPL-2.0; Pancake GPL-2.0-or-later; Curve

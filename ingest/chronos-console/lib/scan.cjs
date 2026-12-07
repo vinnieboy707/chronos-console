@@ -7,6 +7,7 @@ const CY = require('./cycles.cjs');
 const CB = require('./costbreak.cjs');
 const { legMode, blocked } = require('./contractinfo.cjs');
 const { limiter } = require('./batch.cjs');
+const GATES = require('./gates.cjs');
 
 const jsonSafe = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'bigint' ? v.toString() : v)));
 const num = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== undefined && v !== '' ? Number(v) : d);
@@ -242,6 +243,33 @@ async function runScan(cfg, deps) {
     } finally { progress('optimise', ++optDone, top.length); }
   })));
   const candidates = optimised.filter(Boolean);
+  // The cost gate and the venue-coverage gate, applied BEFORE ranking (lib/gates.cjs; docs/EDGE-EVIDENCE.md).
+  // The study's winners cleared a bar of 6.1 bps median and 47 bps at p90, against a 4.4 bps median divergence, and 60%
+  // of real attempts used a venue the contract cannot execute. Divergence alone separated winners from controls 49% to
+  // 43% and ran backwards above 25 bps, so edge that cannot pay its own costs is not an opportunity and is not ranked.
+  const costGate = { tested: 0, passed: 0, rejected: 0, reasons: {}, medianBarBps: null, bestRejectedUsd: null };
+  const gateBars = [];
+  for (const c of candidates) {
+    costGate.tested++;
+    const premiumBps = c.flash && Number.isFinite(c.flash.feeBps) ? c.flash.feeBps : deps.premiumBps;
+    const check = GATES.clearsCostBar({ edgeBps: c.amountUsd > 0 ? (c.grossUsd / c.amountUsd) * 1e4 : null, gasUsd: c.gasUsdAssumed, premiumBps, notionalUsd: c.amountUsd });
+    const cov = GATES.venueCoverage(c.legs.map((l) => ({ venueId: l.venue, sendable: l.routeReady })), (m) => m.sendable);
+    c.costBarBps = check.bar === null ? null : Math.round(check.bar * 10) / 10;
+    c.edgeBps = check.edgeBps === null ? null : Math.round(check.edgeBps * 10) / 10;
+    if (Number.isFinite(check.bar)) gateBars.push(check.bar);
+    if (!check.ok || !cov.ok) {
+      const why = !check.ok ? `cost bar: ${check.why}` : `venue coverage: ${cov.sendable} of ${cov.legs} legs sendable (${cov.missing.join(', ')})`;
+      if (c.approved) { c.approved = false; }           // never ranked on a bar it cannot clear
+      c.reasons = [...(c.reasons || []), why];
+      c.gateRejected = why;
+      costGate.rejected++;
+      const k = !check.ok ? 'cost bar' : 'venue coverage';
+      costGate.reasons[k] = (costGate.reasons[k] || 0) + 1;
+      if (costGate.bestRejectedUsd === null || c.netUsd > costGate.bestRejectedUsd) costGate.bestRejectedUsd = c.netUsd;
+    } else costGate.passed++;
+  }
+  gateBars.sort((a, b) => a - b);
+  costGate.medianBarBps = gateBars.length ? Math.round(gateBars[Math.floor(gateBars.length / 2)] * 10) / 10 : null;
   candidates.sort((a, b) => b.netUsd - a.netUsd || (a.borrowSymbol + a.buyOn + a.sellOn + a.path.join() < b.borrowSymbol + b.buyOn + b.sellOn + b.path.join() ? -1 : 1));
 
   if (deps.done) deps.done();
@@ -302,7 +330,7 @@ async function runScan(cfg, deps) {
     // before the filters: raw gaps at the screen size, and what each filter blocked (with the best it would have netted)
     raw: { screenSizeUsd: cfg.SCREEN_SIZE_USD, grossPositive: screened.filter((x) => x.screenGrossUsd > 0).length, beatsFlashFee: screened.filter((x) => x.screenGrossUsd > 0 && x.screenNetUsd + gasUsdFor(x.r.n) > 0).length, bestGrossUsd: screened.length ? Math.max(...screened.map((x) => x.screenGrossUsd)) : null },
     blockedBy: (() => {
-      const cat = (why) => (/below floor/.test(why) ? 'profit floor' : /impact/.test(why) ? 'price impact cap' : /NOT_EXECUTABLE/.test(why) ? 'venue not executable' : /STANDBY_GAS/.test(why) ? 'gas ceiling' : /liquidity|flash-loanable/.test(why) ? 'flash liquidity' : /MAX_LEGS/.test(why) ? 'too many legs' : 'other');
+      const cat = (why) => (/below floor/.test(why) ? 'profit floor' : /cost bar/.test(why) ? 'cost bar' : /venue coverage/.test(why) ? 'venue coverage' : /impact/.test(why) ? 'price impact cap' : /NOT_EXECUTABLE/.test(why) ? 'venue not executable' : /STANDBY_GAS/.test(why) ? 'gas ceiling' : /liquidity|flash-loanable/.test(why) ? 'flash liquidity' : /MAX_LEGS/.test(why) ? 'too many legs' : 'other');
       const t = {};
       for (const c of candidates) {
         if (c.approved) continue;
@@ -315,6 +343,36 @@ async function runScan(cfg, deps) {
     flips: candidates.filter((c) => c.flipOf).map((c) => ({ path: c.path, flip: c.flip, netUsd: c.netUsd, approved: c.approved })),
     best: candidates[0] ? { path: candidates[0].path, legs: candidates[0].legsCount, amountUsd: candidates[0].amountUsd, netUsd: candidates[0].netUsd, altNetUsd: candidates[0].alt ? candidates[0].alt.netUsd : null } : null,
   };
+  // Stale-thin signal (lib/gates.cjs, read-only): the one pattern the study rewarded (LSETH paid three times, ~$86).
+  // A thin pool whose price moved, no other pool of the same pair moving in the same interval (this scan's proxy for
+  // "no competing trade took it back"), and edge left after the cost bar. Depth is judged only where this scan reads
+  // it (V2 reserves); a concentrated pool's depth is unknown here and is reported as unknown, never guessed. This
+  // never approves anything: it names pools for the research pass.
+  const staleThin = [];
+  if (deps.states && deps.prevStates) {
+    const mid = new Map(CY.pairPrices(deps.markets, deps.states).map((x) => [x.pair.map(String).sort().join('|'), x.p]));
+    const moved = CY.moves(deps.markets, deps.states, deps.prevStates);
+    const movedIds = new Set(moved.map((x) => x.market));
+    const byPair = new Map();
+    for (const m of deps.markets) { const k = m.pair.map(String).sort().join('|'); if (!byPair.has(k)) byPair.set(k, []); byPair.get(k).push(m); }
+    const bar = GATES.costBarBps({ gasUsd, premiumBps: deps.premiumBps, notionalUsd: Number(cfg.SCREEN_SIZE_USD) });
+    for (const mv of moved.slice(0, 40)) {
+      const m = deps.markets.find((x) => x.id === mv.market); const st = deps.states.get(mv.market);
+      if (!m || !st || st.r0 === undefined || st.r1 === undefined) continue; // depth unknown: not judged
+      const pa = usdPerRaw.get(String(m.pair[0]).toLowerCase()) || 0, pb = usdPerRaw.get(String(m.pair[1]).toLowerCase()) || 0;
+      const depthUsd = Math.min(Number(st.r0) * pa, Number(st.r1) * pb);
+      const k = m.pair.map(String).sort().join('|');
+      const base = String(m.pair[0]) < String(m.pair[1]) ? m.pair[0] : m.pair[1];
+      const own = CY.rate({ ...m, fee: 0 }, base, st);
+      const median = mid.get(k);
+      const edgeBps = own > 0 && median > 0 ? Math.abs(own / median - 1) * 1e4 : null;
+      const competing = (byPair.get(k) || []).filter((x) => x.id !== m.id && movedIds.has(x.id)).length;
+      const sig = GATES.staleThinSignal({ depthUsd, movedBps: mv.bps, competing, edgeBps, costBarBps: bar, minDepthUsd: depthMinUsd });
+      if (sig.fire) staleThin.push({ venue: m.venueId, pool: m.id, pair: [sym(m.pair[0]), sym(m.pair[1])], depthUsd: Math.round(depthUsd), movedBps: mv.bps, edgeBps: Math.round(edgeBps * 10) / 10, costBarBps: bar === null ? null : Math.round(bar * 10) / 10 });
+    }
+  }
+  indicators.staleThin = staleThin.slice(0, 5);
+  indicators.costGate = costGate;
   if (typeof deps.saveBench === 'function') { try { deps.saveBench(bench); } catch (_) { /* best effort */ } }
   return jsonSafe({
     blockNumber: deps.blockNumber, quotesPinnedToBlock: deps.blockNumber, nowSec: deps.nowSec,

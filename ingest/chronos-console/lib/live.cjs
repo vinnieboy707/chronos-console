@@ -153,6 +153,9 @@ async function snapshot(cfg, st, provider = st.provider) {
     // Dromos CL shares the slot0 word-0 Q96 sqrt price layout (verified live 2026-11-27: the word-0-implied WETH/USDT0 price matched the Aave oracle within 2%), so it reads through the same call as V3
     if (m.kind === 'v3' || m.kind === 'dromos' || m.kind === 'ramses') { const r = await sb.call(m.address, IF.v3.encodeFunctionData('slot0')); if (r.ok && r.data.length >= 66) states.set(m.id, { sqrtPriceX96: word(r.data, 0) & ((1n << 160n) - 1n) }); }
     // Algebra V1: globalState word 0 is the Q96 sqrt price, same layout as Uniswap V3 slot0 word 0
+    // Uniswap V4: slot0 sits in the PoolManager's storage, packed as sqrtPriceX96 | tick | protocolFee | lpFee
+    // (lib/v4.cjs documents the layout and how it was verified). Price only, never depth.
+    else if (m.kind === 'v4') { const V4 = require('./v4.cjs'); const r = await sb.call(m.poolManager, V4.EXTSLOAD + V4.slotOf(m.poolId).slice(2)); if (r.ok && r.data && r.data.length >= 66) { const s0 = V4.decodeSlot0('0x' + r.data.slice(2, 66)); if (s0.sqrtPriceX96 > 0n) states.set(m.id, { sqrtPriceX96: s0.sqrtPriceX96, lpFee: s0.lpFee }); } }
     else if (m.kind === 'algebra') { const r = await sb.call(m.address, IF.algebra.encodeFunctionData('globalState')); if (r.ok && r.data.length >= 66) states.set(m.id, { sqrtPriceX96: word(r.data, 0) & ((1n << 160n) - 1n) }); }
     else { const r = await sb.call(m.address, IF.v2.encodeFunctionData('getReserves')); if (r.ok && r.data.length >= 130) states.set(m.id, { r0: word(r.data, 0), r1: word(r.data, 1) }); }
   }));

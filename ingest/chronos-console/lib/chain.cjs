@@ -55,6 +55,10 @@ const ABI = {
   ramsesFactory: ['function getPool(address,address,int24) view returns (address)'],
   ramsesQuoter: ['function quoteExactInputSingle((address tokenIn,address tokenOut,uint256 amountIn,int24 tickSpacing,uint160 sqrtPriceLimitX96)) returns (uint256 amountOut,uint160 sqrtPriceX96After,uint32 initializedTicksCrossed,uint256 gasEstimate)'],
   ramsesPool: ['function slot0() view returns (uint160,int24,uint16,uint16,uint16,bool)', 'function liquidity() view returns (uint128)', 'function factory() view returns (address)'],
+  // Uniswap V4 (lib/v4.cjs): every pool lives in one PoolManager and is named by a hash of its key, so there is no
+  // factory to ask. The manager's storage is read with extsload, and the two getters below are what only the manager
+  // answers (verified live 2026-12-07: owner() 0x2BAD8182… and protocolFeeController() 0x6b3C0456…).
+  v4Manager: ['function extsload(bytes32 slot) view returns (bytes32)', 'function owner() view returns (address)', 'function protocolFeeController() view returns (address)'],
 };
 
 function limiter(n) {
@@ -159,6 +163,27 @@ async function validateVenues(provider, venuesCfg, lim) {
       const codes = await Promise.all([v.factory, v.quoter, v.router].filter(Boolean).map(async (a) => [a, await retry(() => provider.getCode(a))]));
       const missing = codes.find(([, c]) => c === '0x');
       if (missing) return { v, ok: false, why: 'no code at ' + missing[0] };
+      if (v.kind === 'v4') {
+        // the manager has to be the V4 manager (the two getters only it has) and every listed pool's key has to hash to
+        // the id in the entry, with a price in slot0. A key that does not hash to its id, or a pool with no price, is
+        // dropped rather than traded on: an entry that does not answer is worse than a missing one.
+        const V4 = require('./v4.cjs');
+        if ((await retry(() => provider.getCode(v.poolManager))) === '0x') return { v, ok: false, why: 'no code at the PoolManager' };
+        const mc = new ethers.Contract(v.poolManager, ABI.v4Manager, provider);
+        try { await retry(() => mc.owner()); await retry(() => mc.protocolFeeController()); } catch (_) { return { v, ok: false, why: 'the PoolManager does not answer owner()/protocolFeeController()' }; }
+        const pools = [];
+        for (const pl of v.pools || []) {
+          try {
+            const id = V4.poolId({ currency0: pl.coins[0], currency1: pl.coins[1], fee: Number(pl.fee), tickSpacing: Number(pl.tickSpacing), hooks: pl.hooks || V4.ZERO });
+            if (pl.poolId && String(pl.poolId).toLowerCase() !== id) continue;
+            const s0 = await V4.readPool(async (to, data) => retry(() => provider.call({ to, data })), v.poolManager, id);
+            if (!s0) continue;
+            pools.push({ ...pl, poolId: id });
+          } catch (_) { /* key or pool unusable: dropped */ }
+        }
+        if (!pools.length) return { v, ok: false, why: 'no listed V4 pool has a key that hashes to its id and a price in slot0' };
+        return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
+      }
       if (v.kind === 'curve') {
         // each listed pool must exist and hold exactly the coins listed, at those indexes; a pool that does not is dropped
         const pools = [];
@@ -350,7 +375,22 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
       const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
       ramsesMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'ramses', fee: 0, tickSpacing: Number(pl.fee || 0), pair: [tok(coins[0]), tok(coins[1])], address: pl.address.toLowerCase(), executable: v.executable, quoter: v.quoter, router: v.router || null, factory: (v.factory || '').toLowerCase() });
     })));
-    markets.push(...curveMarkets, ...algebraMarkets, ...dromosMarkets, ...ramsesMarkets);
+    // Uniswap V4: a pool is a key, so there is nothing to enumerate. Each listed pool is priced from the manager's own
+  // slot0 (lib/v4.cjs) when both of its coins are in the token universe. Priced, never sized: depth is not readable on
+  // this deployment (State words past slot0 read zero while its Swap events report liquidity), and there is no V4 leg
+  // the deployed contract could send. executable stays false, so a V4 route is reported, never ranked.
+  const V4 = require('./v4.cjs');
+  const v4Markets = [];
+  await Promise.all(venues.filter((v) => v.kind === 'v4').flatMap((v) => (v.pools || []).map(async (pl) => {
+    const coins = pl.coins.map((x) => x.toLowerCase());
+    if (!coins.every((x) => tokSet.has(x))) return;
+    const id = V4.poolId({ currency0: coins[0], currency1: coins[1], fee: Number(pl.fee), tickSpacing: Number(pl.tickSpacing), hooks: pl.hooks || V4.ZERO });
+    const s0 = await V4.readPool((to, data) => b.call(to, data), v.poolManager, id);
+    if (!s0) return;
+    const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
+    v4Markets.push({ id: `${v.id}:${id.slice(0, 10)}`, venueId: v.id, kind: 'v4', fee: Number(pl.fee), tickSpacing: Number(pl.tickSpacing), poolId: id, pair: [tok(coins[0]), tok(coins[1])], address: v.poolManager.toLowerCase(), poolManager: v.poolManager, executable: false, quoter: null, router: null, factory: null });
+  })));
+  markets.push(...curveMarkets, ...algebraMarkets, ...dromosMarkets, ...ramsesMarkets, ...v4Markets);
   markets.sort((x, y) => (x.id < y.id ? -1 : 1));
   if (cacheFile && cacheMin > 0) {
     try { fs.mkdirSync(path.dirname(cacheFile), { recursive: true }); fs.writeFileSync(cacheFile, JSON.stringify({ key, at: Date.now(), markets })); } catch (_) { /* cache is optional */ }
@@ -373,6 +413,10 @@ function makeQuoter(provider, counter, batcher) {
       // Algebra has no verified quoter: its markets are priced for indicators but never quoted.
       // Returning null before counting keeps them out of screening without touching quote stats.
       if (market.kind === 'algebra') return null;
+      // Uniswap V4: priced from slot0 for the cycle graph, never quoted. A size-dependent quote needs the pool's
+      // liquidity, which this deployment does not expose in the State slots lib/v4.cjs reads, so there is no honest
+      // amountOut to return here and a made-up one would clear the cost bar for a route that cannot fill.
+      if (market.kind === 'v4') return null;
       counter.n++;
       try {
         if (market.kind === 'curve') {

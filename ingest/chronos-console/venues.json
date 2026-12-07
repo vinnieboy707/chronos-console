@@ -1,6 +1,93 @@
 {
   "_note": "Addresses marked from_your_files come from files in your snapshot/Drive. Addresses marked recall were written from memory and are NOT trusted: the scanner checks each one on-chain at startup (factory() / feeAmountTickSpacing) and disables any venue that fails the check. executable=true only where the Drive ChronosFlashArb.sol can actually call the router (Uniswap V3 8-field exactInputSingle, or standard UniswapV2 swapExactTokensForTokens).",
   "venues": [
+{
+        "id": "uniswap_v4",
+        "kind": "v4",
+        "executable": false,
+        "quoteOnly": true,
+        "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+        "pools": [
+            {
+                "poolId": "0x19235486bda85a935bed1024abfc40ed02cd3fb14b43ced1f644b74c9398451a",
+                "coins": [
+                    "0x0000000000000000000000000000000000000000",
+                    "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+                ],
+                "fee": 100,
+                "tickSpacing": 1,
+                "hooks": "0x0000000000000000000000000000000000000000",
+                "name": "ETH/USDC V4 0.01% (tickSpacing 1)"
+            },
+            {
+                "poolId": "0x864abca0a6202dba5b8868772308da953ff125b0f95015adbf89aaf579e903a8",
+                "coins": [
+                    "0x0000000000000000000000000000000000000000",
+                    "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+                ],
+                "fee": 500,
+                "tickSpacing": 10,
+                "hooks": "0x0000000000000000000000000000000000000000",
+                "name": "ETH/USDC V4 0.05% (tickSpacing 10)"
+            },
+            {
+                "poolId": "0x03df2300e83353309c1069ae3ea89c31b361a009f9c36a1de5c8f0afcc45bde8",
+                "coins": [
+                    "0x0000000000000000000000000000000000000000",
+                    "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+                ],
+                "fee": 3000,
+                "tickSpacing": 60,
+                "hooks": "0x0000000000000000000000000000000000000000",
+                "name": "ETH/USDC V4 0.30% (tickSpacing 60)"
+            },
+            {
+                "poolId": "0xec71296a7e90eab1c659c93b5ed332747396f7d73ac5fec8c5559755ebdc63d4",
+                "coins": [
+                    "0x0000000000000000000000000000000000000000",
+                    "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+                ],
+                "fee": 10000,
+                "tickSpacing": 200,
+                "hooks": "0x0000000000000000000000000000000000000000",
+                "name": "ETH/USDC V4 1% (tickSpacing 200)"
+            },
+            {
+                "poolId": "0xfc7b3ad139daaf1e9c3637ed921c154d1b04286f8a82b805a6c352da57028653",
+                "coins": [
+                    "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+                    "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+                ],
+                "fee": 500,
+                "tickSpacing": 10,
+                "hooks": "0x0000000000000000000000000000000000000000",
+                "name": "WETH/USDC V4 0.05% (tickSpacing 10)"
+            },
+            {
+                "poolId": "0xe88bba0ec2fc9091d68344b32b504abcc59f0aa9e1ae2ef048b69bc7ec3f4df8",
+                "coins": [
+                    "0x0000000000000000000000000000000000000000",
+                    "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9"
+                ],
+                "fee": 500,
+                "tickSpacing": 10,
+                "hooks": "0x0000000000000000000000000000000000000000",
+                "name": "ETH/USDT0 V4 0.05% (tickSpacing 10)"
+            },
+            {
+                "poolId": "0xb37da7d5beb04539b6c497a15794748fc0ce1da7afc61133e3253eff76229ae5",
+                "coins": [
+                    "0x0000000000000000000000000000000000000000",
+                    "0x912CE59144191C1204E64559FE8253a0e49E6548"
+                ],
+                "fee": 500,
+                "tickSpacing": 10,
+                "hooks": "0x0000000000000000000000000000000000000000",
+                "name": "ETH/ARB V4 0.05% (tickSpacing 10)"
+            }
+        ],
+        "source": "Verified on Arbitrum One with live eth_call 2026-12-07 (tooling/chain-history/edge-evidence/verify-venues.cjs and v4-probe.cjs). The PoolManager holds 24,009 bytes of code, owner() returns 0x2BAD8182C09F50c8318d769245beA52C32Be46CD and protocolFeeController() returns 0x6b3C04567CC62fc5D6AB8D50f1bc1Dee161eb2Cc (the two getters only a V4 PoolManager has). A pool is not an address: poolId = keccak256(abi.encode(currency0, currency1, fee, tickSpacing, hooks)) with the currencies sorted by address, fee in hundredths of a bip (1e6 = 100%) and tickSpacing free of the fee. Each poolId here was taken from the manager's own Swap logs and then reproduced by hashing its key: 5 of 14 ids in a 1,500-block window matched, and the 7 listed are those whose keys matched AND whose slot0 decoded to the tick in their own Swap log. slot0 is read with extsload at keccak256(abi.encode(poolId, 6)), StateLibrary POOLS_SLOT, packed sqrtPriceX96|tick|protocolFee|lpFee; lpFee decodes to exactly each tier (100/500/3000/10000) and the implied ETH price is $1,482, within 0.3% of the Aave oracle and of Algebra's own globalState. QUOTE-ONLY and PRICED-ONLY: this deployment does not expose pool depth in the State slots (every word past slot0 reads zero, and raw eth_getStorageAt agrees, while the same manager's Swap events report liquidity like 3.4e19), so a V4 leg can be priced for the cycle graph and cannot be sized or quoted. No swap call is built: a V4 swap needs the manager's unlock/callback dance from a contract implementing unlockCallback, and the deployed ChronosFlashArb is not that contract. Depth and a V4-capable contract (v3 kind, V4() == this manager) are what is still missing."
+    },
     {
       "id": "uniswap_v3",
       "kind": "v3",
@@ -78,7 +165,7 @@
           "name": "WETH/USDC (Algebra V1)"
         }
       ],
-      "source": "Verified on Arbitrum One 2026-11-27: factory source is AlgebraFactory (Etherscan chain 42161); factory.poolByPair(WETH, USDC) returns this pool (the pool itself exposes no token getters on this Algebra version, so the factory mapping is the proof); liquidity is non-zero. No verified Algebra quoter exists, so quote-only: priced for indicators, never quoted or approved — exactly like camelot_v2"
+      "source": "Verified on Arbitrum One 2026-11-27: factory source is AlgebraFactory (Etherscan chain 42161); factory.poolByPair(WETH, USDC) returns this pool (the pool itself exposes no token getters on this Algebra version, so the factory mapping is the proof); liquidity is non-zero. No verified Algebra quoter exists, so quote-only: priced for indicators, never quoted or approved — exactly like camelot_v2. 2026-12-07 re-verified with live eth_call: the pool answers token0() = 0x82aF49447D8a07e3bd95BD0d56f35241523fBab1 (so the earlier note that this Algebra version exposes no token getters is out of date), liquidity() = 3130713811115139, and globalState() gives sqrtPrice 3050077535559098922464562, adaptive fee 101, communityFee 150/150, an implied ETH price of about $1,487 against Uniswap V4 slot0 at $1,482 in the same minute. Fee model: adaptive per pool, read from globalState word 2; the pricing path uses fee 0 so the rate stays an upper bound and the cost model reports this pool fee as unknown instead of guessing. Still quote-only: no verified Algebra quoter was found, and a swap on the pool needs an algebraSwapCallback the deployed contract does not implement."
     },
     {
       "id": "dromos_v3",
@@ -182,7 +269,7 @@
           "name": "WETH/USDC (Ramses V3, tickSpacing 100)"
         }
       ],
-      "source": "Verified on Arbitrum One 2026-11-27: official Ramses docs list factory 0xd0019e (code 3423 bytes, non-proxy) and quoter 0x00d4FeA3 (code 5823 bytes, Blockscout identifies QuoterV2.sol, partial source match); factory.getPool(int24 tickSpacing) maps each listed pool both token orders and each pool's factory() returns the factory (10/50/100 -> 0xaF4C/0x3111/0xA9e6); pool slot0 prices oracle-fair. fee here is the Ramses tickSpacing (quoter takes tickSpacing, not a Uniswap fee). SwapRouter hunt 2026-11-28 (ramses.xyz/docs/contract-addresses): 0x4730e03E…5770a6 holds code (8052 bytes) and matches the V3 SwapRouter interface (exactInputSingle with tickSpacing; two rival doc pages list dead addresses 0x2eBd…/0x76D9… with NO code — not those). V3-style router: our contract's UniV2 router-leg path (swapExactTokensForTokens) cannot call it — executable runs pool-direct (legMode pool, v3Lookup 1), router recorded for reference. CURRENT STATE: ts10/ts50 pools hold ZERO liquidity, ts100 holds dust — the engine discovers nothing tradeable today and quotes stay evidence-only. Quote-only until liquidity returns AND the contract allowlists factory+router (owner YES): priced for indicators, never approved"
+      "source": "Verified on Arbitrum One 2026-11-27: official Ramses docs list factory 0xd0019e (code 3423 bytes, non-proxy) and quoter 0x00d4FeA3 (code 5823 bytes, Blockscout identifies QuoterV2.sol, partial source match); factory.getPool(int24 tickSpacing) maps each listed pool both token orders and each pool's factory() returns the factory (10/50/100 -> 0xaF4C/0x3111/0xA9e6); pool slot0 prices oracle-fair. fee here is the Ramses tickSpacing (quoter takes tickSpacing, not a Uniswap fee). SwapRouter hunt 2026-11-28 (ramses.xyz/docs/contract-addresses): 0x4730e03E…5770a6 holds code (8052 bytes) and matches the V3 SwapRouter interface (exactInputSingle with tickSpacing; two rival doc pages list dead addresses 0x2eBd…/0x76D9… with NO code — not those). V3-style router: our contract's UniV2 router-leg path (swapExactTokensForTokens) cannot call it — executable runs pool-direct (legMode pool, v3Lookup 1), router recorded for reference. CURRENT STATE: ts10/ts50 pools hold ZERO liquidity, ts100 holds dust — the engine discovers nothing tradeable today and quotes stay evidence-only. Quote-only until liquidity returns AND the contract allowlists factory+router (owner YES): priced for indicators, never approved. 2026-12-07 re-verified with live eth_call: the quoter answers quoteExactInputSingle for the ts100 pool ($10 of WETH gives 5.3696 USDC) and reverts (Unexpected error) on ts10 and ts50, whose pools hold liquidity 0. ts100 holds 221784561092 and quotes a price about 2.8x off the oracle, so the quoter is right and the pools are dust. Fee model: tickSpacing tiers (10/50/100) plus a per-pool dynamic fee, so the quoter price is the only honest one and this venue stays quote-only until liquidity returns."
     },
     {
       "id": "uniswap_v2",

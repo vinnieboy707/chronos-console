@@ -17,7 +17,7 @@ test('the audit reads the real contract and reports its scope', () => {
   assert.deepStrictEqual(a.contract.sources, ['AaveV3', 'BalancerV2', 'MorphoBlue', 'UniswapV4'], 'the four flash-loan sources in enum Source');
   assert.deepStrictEqual(a.contract.dexKinds, ['UniV3Router', 'UniV2Router', 'V3Pool', 'V2Pair', 'CurvePool', 'V4Pool']);
   assert.strictEqual(a.contract.maxLegs, 5, 'MAX_LEGS comes from the source, not from a comment');
-  assert.strictEqual(a.console.venues, 11, 'eleven venues in venues.json');
+  assert.strictEqual(a.console.venues, 12, 'twelve venues in venues.json');
   assert.ok(a.console.notExecutable.length > 0, 'quote-only venues are named, not hidden');
   assert.strictEqual(a.console.encoder, 'encode.cjs', 'the leg encoder is found by the audit, not assumed');
   assert.strictEqual(a.gaps.find((g) => g.id === 'no-encoder'), undefined, 'now that lib/encode.cjs builds execute(...), the gap must be gone');

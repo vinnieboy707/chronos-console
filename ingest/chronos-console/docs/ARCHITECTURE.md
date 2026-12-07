@@ -77,6 +77,7 @@ through the engine.
 <!-- GENERATED:venues -->
 | Venue | Kind | Your contract can trade it | Router | Factory |
 | --- | --- | --- | --- | --- |
+| `uniswap_v4` | v4 | quote only | — | `undefined` |
 | `uniswap_v3` | v3 | yes | `0xE592427A0AEce92De3Edee1F18E0157C05861564` | `0x1F98431c8aD98523631AE4a59f267346ea31F984` |
 | `pancake_v3` | v3 | yes | `0x1b81D678ffb9C0263b24A97847620C99d213eB14` | `0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865` |
 | `sushi_v3` | v3 | yes | `0x8A21F6768C1f8075791D08546Dadf6daA0bE820c` | `0x1af415a1EbA07a4986a52B6f2e7dE7003D82231e` |
@@ -167,6 +168,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/frontier.cjs` | Frontier: the pools the scanner cannot value, priced from their own contracts. |
 | `lib/gas.cjs` | The gas specialist. On Arbitrum gas is paid in ETH only (no other token can pay it), and a flash loan needs no |
 | `lib/gatecache.cjs` | A gate step's passing verdict may be reused ONLY while every input it reads is byte-identical to the run that |
+| `lib/gates.cjs` | Two gates and one signal, from the flash-loan study (docs/EDGE-EVIDENCE.md). |
 | `lib/genie.cjs` | The brain's front door: every section of Chronos in one read-only briefing, with the next real actions — what the |
 | `lib/geniechat.cjs` | Genie's voice: a conversation over the same facts as `chronos genie` — grounded, varied, and honest about what it cannot do. |
 | `lib/genieemail.cjs` | The genie's letter to you: one enterprise-formatted email (inline styles only, tables, no scripts, no images, no |
@@ -263,6 +265,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/timeline.cjs` | TIMELINE — the order of operations, written twice and proved once. |
 | `lib/tokens.cjs` | Token discovery: which tokens to look for pools between, beyond Aave's own reserves. |
 | `lib/v2probe.cjs` | Contract v2's real-protocol probe (source: the contract project's test/ForkProbe.sol). Sent as ONE eth_call with no |
+| `lib/v4.cjs` | Uniswap V4 on Arbitrum One, read-only. A V4 pool is not an address: every pool lives inside one PoolManager |
 | `lib/venues.cjs` | One fail-closed loader for venues.json, the file the owner edits by hand. |
 | `lib/vocab.cjs` | The words your database accepts (its CHECK constraints). The engine only sends these: agents.event() maps a severity |
 | `lib/voice.cjs` | The voice for chronos narrate (2.9.17): the text-to-speech already on your device, free and offline-capable. |

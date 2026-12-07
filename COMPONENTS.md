@@ -116,6 +116,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **sushi_v3** | v3 venue | factory 0x1af415a1EbA07a4986a52B6f2e7dE7003D82231e | `venues.json` |
 | **uniswap_v2** | v2 venue | factory 0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9 | `venues.json` |
 | **uniswap_v3** | v3 venue | factory 0x1F98431c8aD98523631AE4a59f267346ea31F984 | `venues.json` |
+| **uniswap_v4** | v4 venue | factory undefined | `venues.json` |
 <!-- /GENERATED:protocols -->
 
 ## Database and storage
