@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**894 tests in 140 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**896 tests in 140 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -177,7 +177,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/triggers.test.cjs` | 4 | POLICIES.md §19: every check has a moment. These tests pin the two mechanical facts that make "100% of the time" |
 | `test/openwork.test.cjs` | 1 | POLICIES.md §18. `chronos test` is the one command nothing skips, so the ledger check lives here as well as in the |
 | `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |
-| `test/v4.test.cjs` | 7 | Uniswap V4 encoding and reads. The seven ids below were taken from the PoolManager's own Swap logs on Arbitrum One |
+| `test/v4.test.cjs` | 9 | Uniswap V4 encoding, state reads and the quote. The seven ids were taken from the PoolManager's own Swap logs on |
 | `test/waits.test.cjs` | 1 | Guard: every wait in this suite must settle on its own terms. A promise that can only settle on a long production |
 | `test/logs.test.cjs` | 2 | Every log the console writes is read by lib/logs.cjs (and `chronos logs` exits 1 when one holds an error). Before |
 | `test/provenance.test.cjs` | 2 | The V2 artifact that ships and that `chronos deploy --v2` sends must be a clean build of the source in the same |

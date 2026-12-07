@@ -386,7 +386,7 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
     if (!coins.every((x) => tokSet.has(x))) return;
     const id = V4.poolId({ currency0: coins[0], currency1: coins[1], fee: Number(pl.fee), tickSpacing: Number(pl.tickSpacing), hooks: pl.hooks || V4.ZERO });
     const s0 = await V4.readPool((to, data) => b.call(to, data), v.poolManager, id);
-    if (!s0) return;
+    if (!s0 || !s0.liquidity || s0.liquidity <= 0n) return; // no price, or nothing behind it: not a market
     const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
     v4Markets.push({ id: `${v.id}:${id.slice(0, 10)}`, venueId: v.id, kind: 'v4', fee: Number(pl.fee), tickSpacing: Number(pl.tickSpacing), poolId: id, pair: [tok(coins[0]), tok(coins[1])], address: v.poolManager.toLowerCase(), poolManager: v.poolManager, executable: false, quoter: null, router: null, factory: null });
   })));
@@ -413,10 +413,24 @@ function makeQuoter(provider, counter, batcher) {
       // Algebra has no verified quoter: its markets are priced for indicators but never quoted.
       // Returning null before counting keeps them out of screening without touching quote stats.
       if (market.kind === 'algebra') return null;
-      // Uniswap V4: priced from slot0 for the cycle graph, never quoted. A size-dependent quote needs the pool's
-      // liquidity, which this deployment does not expose in the State slots lib/v4.cjs reads, so there is no honest
-      // amountOut to return here and a made-up one would clear the cost bar for a route that cannot fill.
-      if (market.kind === 'v4') return null;
+      // Uniswap V4: quoted from the pool's own state (slot0 + liquidity, lib/v4.cjs), the same numbers StateView
+      // returns. Size-dependent, so a V4 leg is seable and sizeable; it is still not executable (no V4 leg in the
+      // deployed contract), and every quote carries the measured 15 bps margin as a lower bound. The state is read
+      // once per market per block and cached: a quote must not spend two extra calls per size on a static pool.
+      if (market.kind === 'v4') {
+        const V4 = require('./v4.cjs');
+        const key = `state|${market.id}|${market.poolId}`;
+        let st = cache.get(key);
+        if (!st) {
+          st = await V4.readPool((to, data) => b.call(to, data), market.poolManager, market.poolId);
+          cache.set(key, st);
+        }
+        if (!st || !st.liquidity || st.liquidity <= 0n) { counter.fail++; return null; }
+        const zeroForOne = tokenIn.toLowerCase() === String(market.pair[0]).toLowerCase();
+        const q = V4.quoteExactIn({ amountIn, sqrtPriceX96: st.sqrtPriceX96, liquidity: st.liquidity, lpFeePips: st.lpFee, zeroForOne });
+        if (!q) { counter.fail++; return null; }
+        return q.amountOut;
+      }
       counter.n++;
       try {
         if (market.kind === 'curve') {

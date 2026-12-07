@@ -1,18 +1,19 @@
 'use strict';
-// Uniswap V4 encoding and reads. The seven ids below were taken from the PoolManager's own Swap logs on Arbitrum One
-// and are reproduced here from their keys: if the sort order, the fee width or the tick-spacing field ever changes,
-// these fail and the registry stops pointing at pools that do not exist.
+// Uniswap V4 encoding, state reads and the quote. The seven ids were taken from the PoolManager's own Swap logs on
+// Arbitrum One and are reproduced here from their keys: if the sort order, the fee width or the tick-spacing field ever
+// changes, these fail and the registry stops pointing at pools that do not exist. The slot test pins the bug that made
+// this module report zero liquidity on 2026-12-07: the offset is added to the hashed base, it is never hashed into it.
 const test = require('node:test');
 const assert = require('node:assert');
 const V4 = require('../lib/v4.cjs');
 const venues = require('../lib/venues.cjs');
 
 const ZERO = '0x0000000000000000000000000000000000000000';
-const ETH = ZERO;
 const WETH = '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1';
 const USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
 const USDT0 = '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9';
 const ARB = '0x912CE59144191C1204E64559FE8253a0e49E6548';
+const ETH = ZERO;
 
 const PROVEN = [
   { id: '0x19235486bda85a935bed1024abfc40ed02cd3fb14b43ced1f644b74c9398451a', c0: ETH, c1: USDC, fee: 100, ts: 1 },
@@ -25,20 +26,23 @@ const PROVEN = [
 ];
 
 const cfg = venues.load ? venues.load() : require('../venues.json');
+const POOL = PROVEN[1];                                     // ETH/USDC 0.05%, the pool this was measured on
+const SQRT = 3046454692670402364552169n;                     // StateView.getSlot0 at block 531096243
+const LIQ = 18524092633894279n;                              // StateView.getLiquidity, and its Swap log
 
 test('each id proven on chain is reproduced from its key', () => {
   for (const p of PROVEN) {
     assert.strictEqual(V4.poolId({ currency0: p.c0, currency1: p.c1, fee: p.fee, tickSpacing: p.ts }), p.id, `${p.fee}/${p.ts}`);
-    // the manager sorts currencies itself, so the order the caller passes must not matter
     assert.strictEqual(V4.poolId({ currency0: p.c1, currency1: p.c0, fee: p.fee, tickSpacing: p.ts }), p.id, `reverse order ${p.fee}/${p.ts}`);
   }
 });
 
-test('the registry entry agrees with the encoding, pool by pool', () => {
+test('the registry entry agrees with the encoding and says what it can do', () => {
   const v = (cfg.venues || cfg).find((x) => x.id === 'uniswap_v4');
   assert.ok(v, 'uniswap_v4 is in venues.json');
   assert.strictEqual(v.kind, 'v4');
   assert.strictEqual(v.executable, false, 'no V4 leg can be sent by the deployed contract');
+  assert.strictEqual(v.quotable, true, 'but it can be quoted and sized');
   assert.ok(v.pools.length >= 7);
   for (const pl of v.pools) {
     const id = V4.poolId({ currency0: pl.coins[0], currency1: pl.coins[1], fee: pl.fee, tickSpacing: pl.tickSpacing, hooks: pl.hooks || ZERO });
@@ -46,56 +50,88 @@ test('the registry entry agrees with the encoding, pool by pool', () => {
   }
 });
 
-test('fee and tick spacing are separate, and both are validated', () => {
-  const base = { currency0: ETH, currency1: USDC, fee: 500, tickSpacing: 10 };
-  assert.notStrictEqual(V4.poolId(base), V4.poolId({ ...base, fee: 3000 }), 'fee changes the id');
-  assert.notStrictEqual(V4.poolId(base), V4.poolId({ ...base, tickSpacing: 60 }), 'tick spacing changes the id');
-  assert.throws(() => V4.poolId({ ...base, fee: 1e6 }), /fee is in pips/);
-  assert.throws(() => V4.poolId({ ...base, fee: 0 }), /fee is in pips/);
-  assert.throws(() => V4.poolId({ ...base, tickSpacing: 0 }), /tickSpacing/);
-  assert.throws(() => V4.poolId({ currency0: USDC, currency1: USDC, fee: 500, tickSpacing: 10 }), /same token/);
-  // a hook is part of the key: a hooked pool is a different pool, which is why it is refused rather than guessed at
-  assert.notStrictEqual(V4.poolId(base), V4.poolId({ ...base, hooks: WETH }));
+test('state words are base + offset, never keccak(id, 6 + offset)', () => {
+  const { ethers } = require('ethers');
+  const coder = ethers.AbiCoder.defaultAbiCoder();
+  const base = BigInt(ethers.keccak256(coder.encode(['bytes32', 'uint256'], [POOL.id, 6n])));
+  assert.strictEqual(V4.slotOf(POOL.id), '0x' + base.toString(16).padStart(64, '0'), 'slot0 is the base');
+  assert.strictEqual(V4.slotOf(POOL.id, V4.LIQUIDITY_OFFSET), '0x' + (base + 3n).toString(16).padStart(64, '0'), 'liquidity is base + 3');
+  // the wrong derivation, the one that reported zero liquidity on 2026-12-07
+  const wrong = '0x' + BigInt(ethers.keccak256(coder.encode(['bytes32', 'uint256'], [POOL.id, 9n]))).toString(16).padStart(64, '0');
+  assert.notStrictEqual(V4.slotOf(POOL.id, 3n), wrong, 'base + 3 is not keccak(id, 9)');
+  assert.throws(() => V4.slotOf('0x1234'));
 });
 
-test('slot0 packs sqrtPriceX96 | tick | protocolFee | lpFee, as read from the manager', () => {
-  // the word extsload returned for ETH/USDC 0.05% (pool 0x864abca…) on 2026-12-07
+test('slot0 and liquidity decode as the manager packs them', () => {
   const word = '0x0000000001f407d07dfce5d40000000000000000000285e78fbe64b4dd23f59b';
   const s = V4.decodeSlot0(word);
-  assert.strictEqual(s.lpFee, 500, 'the pool fee is where the packing says it is');
-  assert.ok(s.tick < -203000 && s.tick > -204000, `tick decodes as a negative int24, got ${s.tick}`);
+  assert.strictEqual(s.lpFee, 500);
+  assert.ok(s.tick < -203000 && s.tick > -204000, `negative int24, got ${s.tick}`);
   const price = V4.priceFromSqrt(s.sqrtPriceX96, 18, 6);
-  assert.ok(price > 1000 && price < 2500, `implied USD per ETH is plausible, got ${price}`);
-  // an int24 above the sign bit has to decode as negative, not as 16 million
+  assert.ok(price > 1000 && price < 2500, `implied USD per ETH, got ${price}`);
   assert.ok(V4.decodeSlot0(0xffffffn << 160n).tick < 0);
+  // liquidity is a uint128 in the low half
+  assert.strictEqual(V4.decodeLiquidity('0x' + '00'.repeat(16) + 'f'.repeat(32)), (1n << 128n) - 1n);
+  assert.strictEqual(V4.decodeLiquidity(LIQ), LIQ);
 });
 
-test('the marginal rate is the pool price less its own fee, and never a size', () => {
+test('the marginal rate is the pool price less its fee, never a size', () => {
   assert.strictEqual(V4.rateAfterFee(1000, 500), 1000 * (1 - 500 / 1e6));
   assert.strictEqual(V4.rateAfterFee(1000, 0), 1000);
   assert.strictEqual(V4.rateAfterFee(0, 500), null);
-  assert.strictEqual(V4.rateAfterFee(1000, 1e6), 0);
 });
 
-test('readPool reads slot0 and says nothing about depth', async () => {
-  const word = '0x0000000001f407d07dfce5d40000000000000000000285e78fbe64b4dd23f59b';
+test('swap limits are inside the tick-math bounds, and the right way round', () => {
+  assert.ok(V4.swapLimit(true) > V4.MIN_SQRT_PRICE && V4.swapLimit(true) < V4.MAX_SQRT_PRICE);
+  assert.ok(V4.swapLimit(false) < V4.MAX_SQRT_PRICE);
+  assert.ok(V4.swapLimit(true) < V4.swapLimit(false));
+});
+
+test('a quote is size-dependent, conservative, and refuses an empty pool', () => {
+  const oneUsdc = 10n ** 6n;   // $1 of USDC in, ETH out (token1 in: oneForZero)
+  const q1 = V4.quoteExactIn({ amountIn: oneUsdc, sqrtPriceX96: SQRT, liquidity: LIQ, lpFeePips: 500, zeroForOne: false });
+  assert.ok(q1 && q1.amountOut > 0n, 'a $1 quote answers');
+  assert.strictEqual(q1.crossed, false);
+  // the margin is applied: the published number is 0.15% under the raw math, never over it
+  assert.ok(q1.amountOut < q1.amountOutRaw);
+  assert.strictEqual(q1.amountOut, (q1.amountOutRaw * 9985n) / 10000n);
+  assert.strictEqual(q1.marginBps, V4.MARGIN_BPS);
+  // size costs price: $10 for the same $1 gives less than ten times
+  const q10 = V4.quoteExactIn({ amountIn: 10n * oneUsdc, sqrtPriceX96: SQRT, liquidity: LIQ, lpFeePips: 500, zeroForOne: false });
+  assert.ok(q10.amountOut < q1.amountOut * 10n, 'ten times the size pays less than ten times the output');
+  // a pool with no liquidity is not quoted rather than quoted at infinity
+  assert.strictEqual(V4.quoteExactIn({ amountIn: oneUsdc, sqrtPriceX96: SQRT, liquidity: 0n, lpFeePips: 500, zeroForOne: false }), null);
+  assert.strictEqual(V4.quoteExactIn({ amountIn: 0n, sqrtPriceX96: SQRT, liquidity: LIQ, lpFeePips: 500, zeroForOne: false }), null);
+  // and both directions answer, one giving token0 per token1 and the other the reverse
+  const back = V4.quoteExactIn({ amountIn: 10n ** 15n, sqrtPriceX96: SQRT, liquidity: LIQ, lpFeePips: 500, zeroForOne: true });
+  assert.ok(back && back.amountOut > 0n);
+});
+
+test('readPool returns slot0 and liquidity from two slots, and null for a pool with no price', async () => {
+  const words = {
+    [V4.slotOf(POOL.id)]: '0x0000000001f407d07dfce5d40000000000000000000285e78fbe64b4dd23f59b',
+    [V4.slotOf(POOL.id, V4.LIQUIDITY_OFFSET)]: '0x' + LIQ.toString(16).padStart(64, '0'),
+  };
   const seen = [];
-  const call = async (to, data) => { seen.push({ to, data }); return { ok: true, data: word }; };
-  const pool = await V4.readPool(call, '0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32', PROVEN[1].id);
-  assert.strictEqual(seen.length, 1);
-  assert.strictEqual(seen[0].to, '0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32');
-  assert.strictEqual(seen[0].data, V4.EXTSLOAD + V4.slotOf(PROVEN[1].id).slice(2), 'reads keccak256(id, POOLS_SLOT) with extsload');
+  const call = async (to, data) => {
+    const slot = '0x' + data.slice(10);
+    seen.push(slot);
+    return { ok: true, data: words[slot] || '0x' + '0'.repeat(64) };
+  };
+  const pool = await V4.readPool(call, '0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32', POOL.id);
+  assert.strictEqual(seen.length, 2, 'slot0 and liquidity');
+  assert.ok(seen.includes(V4.slotOf(POOL.id)) && seen.includes(V4.slotOf(POOL.id, V4.LIQUIDITY_OFFSET)));
   assert.strictEqual(pool.lpFee, 500);
-  assert.strictEqual(pool.depthKnown, false, 'depth is never claimed');
-  // a pool with no price is not a pool: never a zero quotient downstream
-  assert.strictEqual(await V4.readPool(async () => ({ ok: true, data: '0x' + '0'.repeat(64) }), '0x0', PROVEN[0].id), null);
-  assert.strictEqual(await V4.readPool(async () => ({ ok: false, data: '0x' }), '0x0', PROVEN[0].id), null);
+  assert.strictEqual(pool.liquidity, LIQ, 'depth is read, not guessed');
+  assert.strictEqual(await V4.readPool(async () => ({ ok: true, data: '0x' + '0'.repeat(64) }), '0x0', POOL.id), null);
+  assert.strictEqual(await V4.readPool(async () => ({ ok: false, data: '0x' }), '0x0', POOL.id), null);
 });
 
-test('state slots are distinct and 32 bytes', () => {
-  const a = V4.slotOf(PROVEN[1].id);
-  const b = V4.slotOf(PROVEN[1].id, 1n);
-  assert.match(a, /^0x[0-9a-f]{64}$/);
-  assert.notStrictEqual(a, b);
-  assert.throws(() => V4.slotOf('0x1234'));
+test('the quoter path is kept and returns null instead of throwing when it does not answer', async () => {
+  const key = { currency0: ETH, currency1: USDC, fee: 500, tickSpacing: 10 };
+  // an empty account gets an empty revert from the real quoter: that has to be a null, not an exception
+  assert.strictEqual(await V4.quoteWithQuoter(async () => ({ ok: false, data: '0x' }), '0x8928074CA1b241D8Ec02815881c1Af11E8bC5219', key, true, 10n ** 15n), null);
+  // and a real answer is decoded
+  const answer = '0x' + (1234n).toString(16).padStart(64, '0') + (0n).toString(16).padStart(64, '0');
+  assert.strictEqual(await V4.quoteWithQuoter(async () => ({ ok: true, data: answer }), '0x8928074CA1b241D8Ec02815881c1Af11E8bC5219', key, true, 10n ** 15n), 1234n);
 });

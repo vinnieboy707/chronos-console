@@ -55,6 +55,7 @@ function legMode(info, m) {
 function blocked(info, m, v2Fees = null) {
   if (!m || !info || legMode(info, m) !== 'none') return null; // nothing missing (or no contract read to compare against)
   const fee = v2Fees && Number.isFinite(v2Fees[m.venueId]) ? `, ${v2Fees[m.venueId]} bps` : ', its measured fee';
+  if (m.kind === 'v4') return { call: 'a v3-kind contract with V4() set to this PoolManager and unlockCallback implemented', why: 'the deployed contract has no V4 swap leg' };
   if (m.kind === 'curve') return m.address ? { call: `setCurvePool(${m.address}, true)`, why: 'Curve pool not allowlisted' } : null;
   if (m.kind === 'v2') return m.factory ? { call: `setFactory(${m.factory}, true${fee})`, why: 'pair factory not allowlisted (pool-direct swap)' } : (m.router && m.routerUsable !== false ? { call: `setRouter(${m.router}, true)`, why: 'router not allowlisted' } : null);
   if (m.factory) {
