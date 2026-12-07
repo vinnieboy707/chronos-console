@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**897 tests in 140 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**899 tests in 141 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -174,6 +174,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/definitions.test.cjs` | 3 | A definition is enforced only if it says what it covers, what proves it, what not to say, and which check refuses a |
 | `test/plan.test.cjs` | 5 | POLICIES.md §21: a plan is dependency-ordered, longest task first, with a whole-minute estimate on every open item. |
 | `test/contractv3.test.cjs` | 2 | ChronosFlashArbV3 — local proof on the local test EVM chain (chain id 42161, shanghai). Test-only stand-ins: a token, an |
+| `test/contractv3fork.test.cjs` | 2 | The Foundry fork suite is the only proof that a Uniswap V4 leg really executes: it runs the contract against the real |
 | `test/triggers.test.cjs` | 4 | POLICIES.md §19: every check has a moment. These tests pin the two mechanical facts that make "100% of the time" |
 | `test/openwork.test.cjs` | 1 | POLICIES.md §18. `chronos test` is the one command nothing skips, so the ledger check lives here as well as in the |
 | `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |

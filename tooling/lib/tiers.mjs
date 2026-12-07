@@ -41,6 +41,7 @@ const RULES = [
   ['T2', /^\.github\//, 'CI'],
   ['T2', /^(\.gitignore|tooling\/(\.eslintrc\.strict\.cjs|jsconfig\.strict\.json|package(-lock)?\.json))$/, 'toolchain configuration'],
   ['T2', /^tooling\/(schema|env|api)\//, 'reference tables the checkers read'],
+  ['T2', new RegExp(`^${C}foundry\\.toml$`), 'the fork suite\'s toolchain configuration'],
   // T3 — presentation: a defect makes the truth harder to read
   ['T3', new RegExp(`^${C}docs/`), 'documentation'],
   ['T3', new RegExp(`^${C}(README|CHANGELOG)\\.md$`), 'documentation'],
