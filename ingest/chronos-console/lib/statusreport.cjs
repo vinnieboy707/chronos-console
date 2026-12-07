@@ -303,7 +303,7 @@ function statusSections(f) {
       cols: [{ w: 3.6 }, { w: 4 }, { w: 4.4 }, { w: 1.4, align: 'right' }],
       head: ['Decision', 'Why it is yours', 'The command', 'Time'],
       rows: [
-        ['Deploy contract v3', 'it spends gas from your key; the engine will not sign it for you', '`chronos deploy --v3 --plan`, then the same command without `--plan`', '45m'],
+        ['Deploy contract v3', 'it spends gas from your key; the engine will not sign it for you', '`chronos deploy --plan`, then the same command without `--plan`', '45m'],
         ['Apply the AI-monitor migration', 'it writes to your project; no database token exists on this host', 'paste `chronos migrate --print` into the Supabase SQL editor', '10m'],
         ['Rotate the three credentials', 'only you can revoke the old values', 'provider dashboards, then `chronos keys inject`', '20m'],
       ],

@@ -76,10 +76,10 @@ function steps(state = {}) {
     {
       id: 'deploy', title: 'Deploy the trading contract',
       why: 'the console can simulate every route without it, but nothing can be sent until the contract exists on Arbitrum One',
-      href: URLS.deploy, command: 'chronos deploy --v3 --plan', money: true,
+      href: URLS.deploy, command: 'chronos deploy --plan', money: true,
       question: 'Run the plan first, read the cost it prints, then run it again without --plan and type YES twice.',
       done: () => state.deployed === true,
-      draft: 'Run `chronos deploy --v3 --plan` first: it prints the exact cost and changes nothing. The second run is the one that spends, and it asks you to type YES twice.',
+      draft: 'Run `chronos deploy --plan` first: it prints the exact cost and changes nothing. The second run is the one that spends, and it asks you to type YES twice.',
     },
     {
       id: 'device', title: 'Make the device survive a reboot',

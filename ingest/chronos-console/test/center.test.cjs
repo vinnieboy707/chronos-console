@@ -38,7 +38,7 @@ test('the plan view is a handoff: it names the command and says the page cannot 
     setup: [{ id: 'router:uniswap_v3', title: 'setRouter(0xE59…, true)', why: 'a router', gas: '58039' }],
     setupTotal: { eth: 0.0000905, usd: 0.1423, gas: '2261433', valueEth: 0 }, walletBalanceEth: 0.01,
   });
-  assert.strictEqual(p.command, 'chronos deploy --v3');
+  assert.strictEqual(p.command, 'chronos deploy');
   assert.match(p.authorise, /cannot sign/i);
   assert.ok(Math.abs(p.total.usd - 0.4776) < 1e-6, 'deploy + setup is one total');
   assert.strictEqual(p.affordable, true);
@@ -73,7 +73,7 @@ test('the live snapshot reads the CLI files and never renders a secret', () => {
   assert.strictEqual(doc.heartbeat.engine.mode, 'DRY');
   assert.strictEqual(doc.heartbeat.best.netUsd, 0.31);
   assert.strictEqual(doc.receipt.complete, true);
-  assert.strictEqual(doc.plan.command, 'chronos deploy --v3');
+  assert.strictEqual(doc.plan.command, 'chronos deploy');
   assert.strictEqual(doc.heartbeat.plan.open, 1);
   assert.ok(!json.includes('ab'.repeat(32)), 'the private key value is not in the payload');
   assert.ok(!/private[_-]?key/i.test(json), 'not even a private-key field name');

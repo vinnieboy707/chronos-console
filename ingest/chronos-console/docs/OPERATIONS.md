@@ -113,15 +113,20 @@ In a terminal on the device that holds the owner key:
 
 ```sh
 cd ~/chronos-console
-chronos deploy --v3 --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan
-chronos deploy --v3 --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0
+chronos deploy --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan
+chronos deploy --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0
 # type YES for the deployment, then YES for the setup transactions
-chronos deploy --v3 --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan   # every step in place, nothing left to send
+chronos deploy --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan   # every step in place, nothing left to send
 chronos watch-allow                                                            # exit 0 only when every executable venue is allowed
 ```
 
-The first command prints the deploy transaction, and the setup transactions that follow it, each with the address it
-calls and its gas; nothing is sent. The second command resolves the owner key (MetaMask, your encrypted keystore, a
+`chronos deploy` is **v3.1.0** unless you name another build: `--v1` or `--v2` is the only way to send those, and an
+artifact whose `version()` disagrees with the flag is refused before anything is signed. The first command prints the
+preflight, then the deploy transaction and the setup transactions that follow it, each with the address it calls and its
+gas; nothing is sent. The preflight is one screen — contract, version and bytecode sha256, the owner and operator it
+would be born with, the gas at the current base fee, and the four conditions it refuses (`owner == operator`, zero owner,
+any chain but Arbitrum One, the engine's executor key named as owner). If one of them applies it stops there, before the
+YES. The second command resolves the owner key (MetaMask, your encrypted keystore, a
 key in `.env`, or typed hidden for the run) and sends, in this order:
 
 1. the deployment: your owner account becomes `owner()` of the new contract, whose address is written to
@@ -137,10 +142,10 @@ key in `.env`, or typed hidden for the run) and sends, in this order:
 7. the ETH the executor lacks to reach `EXEC_GAS_TOPUP_ETH`.
 
 Every step is listed with what it does before you type YES, and a step already in place is skipped when you run the
-command again.
+command again. The preflight is printed once before the first YES; the deploy and the setup each ask separately.
 
 Without an executor the deploy still runs: steps 2 and 7 are skipped and the screen says so. Run
-`chronos set CHRONOS_EXECUTOR_ADDRESS 0x…`, then the same `chronos deploy --v3 --owner …` command again: that run
+`chronos set CHRONOS_EXECUTOR_ADDRESS 0x…`, then the same `chronos deploy --owner …` command again: that run
 sends `setOperator(0x…, true)` and the top-up, and skips everything already set.
 
 `--owner` pins the account for the run. The key you unlock must be that address, or the command refuses before

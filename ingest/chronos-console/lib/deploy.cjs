@@ -13,7 +13,8 @@
 //   3b. setFactory(factory, true, fee) for every executable venue's factory: V3 factories with fee 0, V2 factories with
 //       their swap fee measured on-chain and rounded UP (a fee set too low makes every pair swap revert; too high only
 //       keeps a little less). A v1 address in .env is kept as CHRONOS_FLASH_ARB_V1_ADDRESS (withdraw from it any time).
-// chronos deploy --v3 deploys contract v3 (ChronosFlashArbV3): v2's setup steps against the v3 runtime, whose legs also
+// chronos deploy deploys contract v3 (ChronosFlashArbV3) by default — v1 and v2 only when named with --v1/--v2 —
+//   because v3 is the only build that sends a Uniswap V4 leg. v3 is v2's setup steps against the v3 runtime, whose legs also
 //   cover Uniswap V4 (hookless pools, the PoolManager) and pools resolved by tick spacing. Its constructor takes the Aave
 //   pool, the Balancer vault, Morpho Blue and the Uniswap V4 PoolManager; a lender passed as zero stays unused.
 // Your owner key is read from .env (if you keep one there) or typed hidden; it is never written or shown.
@@ -62,10 +63,42 @@ function loadArtifact(file = ARTIFACT) {
   return a;
 }
 
-/** The artifact this run sends: v1 by default, v2 with --v2, v3 with --v3. One at a time; each is hash-checked above. */
-function artifactFor({ v2 = false, v3 = false } = {}) {
-  if (v2 && v3) throw new Error('--v2 and --v3 ask for two different contracts; pass one of them');
-  return loadArtifact(v3 ? ARTIFACT_V3 : v2 ? ARTIFACT_V2 : ARTIFACT);
+/**
+ * The version an artifact says it is. v3 answers version() on chain (`return "3.1.0"` in its source); v1 and v2 were
+ * shipped before version() existed, so they carry none and say so rather than inventing one.
+ */
+const VERSION_RE = /return\s+"(\d+)\.(\d+)\.(\d+)"/;
+function versionOf(art) {
+  const m = VERSION_RE.exec(String((art && art.source) || ''));
+  return m ? `${m[1]}.${m[2]}.${m[3]}` : null;
+}
+
+/**
+ * Refuse to send an artifact that is not the version its flag implies. This is the guard against the trap that existed
+ * before: a plain `chronos deploy` shipped v1, which cannot send a Uniswap V4 leg, while every doc talked about v3.
+ * v1/v2 predate version() and cannot be checked; they are only ever sent when you ask for them by name, and the
+ * preflight says out loud that they carry no version.
+ */
+function assertVersion(art, want) {
+  const v = versionOf(art);
+  if (want === '3' && !v) throw new Error(`${art.contract} has no readable version() in its source, and --v3 promises 3.x; reinstall (nothing was sent)`);
+  if (v && !v.startsWith(want + '.')) throw new Error(`${art.contract} is version ${v}, not ${want}.x: the artifact and the flag disagree; reinstall (nothing was sent)`);
+  return v;
+}
+
+/**
+ * The artifact this run sends: v3 by default — the only build that sends a Uniswap V4 leg. v1 is reachable with --v1
+ * and v2 with --v2, explicitly, one at a time; each is hash-checked above and version-checked here.
+ */
+const ARTIFACTS = { 1: () => ARTIFACT, 2: () => ARTIFACT_V2, 3: () => ARTIFACT_V3 };
+function artifactFor({ v1 = false, v2 = false, v3 = false } = {}) {
+  const asked = [v1 && 1, v2 && 2, v3 && 3].filter(Boolean);
+  if (asked.length > 1) throw new Error(`${asked.map((n) => 'v' + n).join(' and ')} ask for different contracts; pass one of them`);
+  const want = asked[0] || 3; // no flag is v3: the only build that sends a Uniswap V4 leg
+  const art = loadArtifact(ARTIFACTS[want]());
+  art.deployVersion = want;
+  art.versionText = assertVersion(art, String(want));
+  return art;
 }
 
 const call = async (provider, to, fn, args = []) => IFACE.decodeFunctionResult(fn, await provider.call({ to, data: IFACE.encodeFunctionData(fn, args) }))[0];
@@ -149,6 +182,38 @@ async function plan(a) {
     else out.kept.push(`executor holds ${ethers.formatEther(bal)} ETH (target ${a.topUpEth})`);
   }
   return out;
+}
+
+/**
+ * What `chronos deploy` states before it asks for YES, in one screen: which contract, the owner and operator it will be
+ * born with, the gas bill at the current base fee, and the four conditions it refuses. Pure: no chain, no key.
+ * a: { art, owner, ownerPinned, signer, executor, chainId, ethPrice8, gas: { baseFee, deployWei, deployGas, setup[{title,gas}], setupWei, totalWei, valueWei } }
+ */
+const CHAIN_ID = 42161;
+function preflight(a) {
+  const { art, owner, executor, signer = null, chainId = CHAIN_ID, gas = null } = a || {};
+  const lines = [];
+  const refusals = [];
+  const ver = art.versionText || versionOf(art);
+  lines.push(`contract   ${art.contract} ${ver || '(no version(): this build predates version())'} · bytecode sha256 ${art.bytecodeSha256}`);
+  lines.push(`owner      ${owner || '(none)'}${a.ownerPinned ? ' (pinned with --owner)' : ' — the key you unlock; pass --owner 0x… to keep the cold owner'}`);
+  lines.push(`operator   ${executor || '(none yet: run cloud/gcp-setup.sh, then chronos deploy again)'}`);
+  lines.push(`chain      ${chainId === CHAIN_ID ? 'Arbitrum One (42161)' : `chain ${chainId}`}`);
+  if (gas) {
+    const gwei = (w) => Number(ethers.formatUnits(w, 'gwei')).toFixed(4);
+    const each = (gas.setup || []).map((x) => `${x.title} ${x.gas}`).join(' · ');
+    lines.push(`gas        base fee ${gwei(gas.baseFee)} gwei · deploy ${gas.deployGas} · setup ${(gas.setup || []).length} call(s)${each ? `: ${each}` : ''}`);
+    lines.push(`cost       deploy ≤ ${Number(ethers.formatEther(gas.deployWei)).toFixed(6)} ETH · setup ≤ ${Number(ethers.formatEther(gas.setupWei)).toFixed(6)} ETH${gas.valueWei ? ` · top-up ${Number(ethers.formatEther(gas.valueWei)).toFixed(6)} ETH` : ''} · total ≤ ${Number(ethers.formatEther(gas.totalWei)).toFixed(6)} ETH${a.ethPrice8 ? ` (≈ $${(Number((gas.totalWei * BigInt(a.ethPrice8)) / 10n ** 18n) / 1e8).toFixed(2)})` : ''}`);
+  }
+  const low = (x) => String(x || '').toLowerCase();
+  const ops = (a.operators || []).map(low);
+  if (!owner || low(owner) === ethers.ZeroAddress) refusals.push('zero owner: the contract would be born with no one able to configure or withdraw from it');
+  if (owner && ops.includes(low(owner))) refusals.push(`owner == operator: ${owner} is already allowed to call execute(), so one key would be both the cold owner and a trading operator`);
+  if (owner && executor && low(owner) === low(executor)) refusals.push(`hot key named as owner: ${owner} is the engine's own signing key (CHRONOS_EXECUTOR_ADDRESS); the owner must be a cold key that never sits in the engine`);
+  if (chainId !== CHAIN_ID) refusals.push(`wrong chain: this deploys on Arbitrum One (${CHAIN_ID}), the node answered ${chainId}`);
+  if (a.ownerPinned && signer && low(owner) !== low(signer)) refusals.push(`--owner ${owner} is not the key you unlocked (${signer}): the constructor sets the owner to whoever deploys, so pin the key that signs`);
+  lines.push('refuses    owner == operator · zero owner · any chain but 42161 · the engine key (executor) named as owner');
+  return { lines, refusals };
 }
 
 /** Transaction request for one step (contract address known). */
@@ -279,4 +344,4 @@ function v2Lookups(venues, okIds) {
   return out;
 }
 
-module.exports = { plan, txFor, price, priceFreshSetup, SETUP_GAS, sendAll, deployContract, ctorArgs, loadArtifact, artifactFor, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2, ARTIFACT_V3 };
+module.exports = { plan, preflight, versionOf, assertVersion, txFor, price, priceFreshSetup, SETUP_GAS, sendAll, deployContract, ctorArgs, loadArtifact, artifactFor, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2, ARTIFACT_V3 };

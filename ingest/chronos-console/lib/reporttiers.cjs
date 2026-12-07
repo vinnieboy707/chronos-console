@@ -294,7 +294,7 @@ function boardSections(f) {
         cols: [{ w: 1, align: 'right' }, { w: 7 }, { w: 4 }],
         head: ['#', 'What only you can do', 'Command'],
         rows: [
-          ['1', 'Deploy contract v3', '`chronos deploy --v3 --plan`'],
+          ['1', 'Deploy contract v3', '`chronos deploy --plan`'],
           ['2', 'Apply the monitor migration', '`chronos migrate --print`'],
           ['3', 'Rotate the three credentials', '`chronos keys inject` after the dashboards'],
           ['4', 'Run the phone checks', '`chronos verify-real`'],

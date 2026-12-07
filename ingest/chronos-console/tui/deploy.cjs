@@ -19,7 +19,7 @@ const eth = (wei) => `${Number(ethers.formatEther(wei)).toFixed(6)} ETH`;
 const usd = (n) => (n === null ? '' : ` (≈ $${n.toFixed(2)})`);
 
 /** ask: { secret(label,hint), input(label,{check}) } — the terminal prompts by default; tests pass their own. */
-async function runDeploy({ planOnly = false, v2 = false, v3 = false, owner = null, ask = null, log = say, svc = null } = {}) {
+async function runDeploy({ planOnly = false, v1 = false, v2 = false, v3 = false, owner = null, ask = null, log = say, svc = null } = {}) {
   const P = ask || require('./prompt.cjs');
   if (!ask && !planOnly && !process.stdin.isTTY) { log('chronos deploy asks for your YES before sending, so it needs a terminal: run it in Termux.'); return 2; }
   const S = svc || require('../lib/service.cjs');
@@ -34,8 +34,8 @@ async function runDeploy({ planOnly = false, v2 = false, v3 = false, owner = nul
   const pinned = owner && String(owner).trim() !== '' ? ethers.getAddress(String(owner).trim().toLowerCase()) : null;
   const v = integrity.verify();
   if (!v.ok) { log(`Code integrity check failed (${v.sealed ? 'code differs from its seal' : 'not sealed'}). Reinstall before deploying.`); return 2; }
-  const art = D.artifactFor({ v2, v3 });
-  log(`◆ chronos deploy · ${art.contract} · ${art.compiler.split('+')[0]} · OpenZeppelin ${art.openzeppelinContracts} · bytecode sha256 ${art.bytecodeSha256.slice(0, 16)}…`);
+  const art = D.artifactFor({ v1, v2, v3 });
+  log(`◆ chronos deploy · ${art.contract}${art.versionText ? ' ' + art.versionText : ' (no version())'} · ${art.compiler.split('+')[0]} · OpenZeppelin ${art.openzeppelinContracts} · bytecode sha256 ${art.bytecodeSha256.slice(0, 16)}…`);
   log(`  source: ${art.origin}. Not externally audited.`);
   if (pinned) log(`  Owner account (--owner) ${pinned}: the key you unlock must be this account${planOnly ? '; --plan asks for no key' : ''}`);
   const cfg = loadConfig(envFile);
@@ -108,13 +108,41 @@ async function runDeploy({ planOnly = false, v2 = false, v3 = false, owner = nul
   const record = (r) => { try { fs.mkdirSync(live.DATA, { recursive: true }); fs.appendFileSync(path.join(live.DATA, 'deployments.jsonl'), JSON.stringify(r) + '\n', { mode: 0o600 }); } catch (_) { /* the receipt is on-chain either way */ } };
   const yes = async (what) => (await P.input(`Type YES to send ${what}`, { check: () => null })) === 'YES';
 
+  // --- preflight: one screen, before any YES, that says what this run would do and whether it would refuse ---
+  // The constructor arguments are the ones the deployment will use (lib/deploy.cjs ctorArgs), so the price shown here
+  // is the price sent. A fresh deploy's setup calls go to an address that does not exist yet, so they are priced from
+  // SETUP_GAS (the shipped artifact's own setters) rather than eth_estimateGas.
+  const lenders = setupLikeV2 ? { vault: v2cfg ? v2cfg.vault : null, morpho: live.MORPHO, v4: live.UNI_V4 } : {};
+  let ctor = null, c = null, priced = null;
+  if (pl.deploy) {
+    ctor = D.ctorArgs(art, live.AAVE, lenders);
+    const tx = await new ethers.ContractFactory(art.abi, art.bytecode).getDeployTransaction(...ctor);
+    c = await D.price(provider, ownerAddr, [tx], ethPrice8);
+    if (pl.steps.length) priced = await D.priceFreshSetup(provider, pl.steps, ethPrice8);
+  }
+  const fee = await provider.getFeeData();
+  const baseFee = fee.maxFeePerGas || fee.gasPrice;
+  const pf = D.preflight({
+    art, owner: ownerAddr, ownerPinned: Boolean(pinned), signer: wallet ? await wallet.getAddress() : null, executor,
+    chainId: Number((await provider.getNetwork()).chainId), ethPrice8,
+    gas: pl.deploy ? {
+      baseFee, deployGas: String(c.each[0]), deployWei: c.worstWei,
+      setup: priced ? priced.rows.map((r) => ({ title: r.step.title, gas: String(r.gas) })) : [],
+      setupWei: priced ? priced.worstWei : 0n, valueWei: priced ? (priced.value || 0n) : 0n,
+      totalWei: c.worstWei + (priced ? priced.worstWei + (priced.value || 0n) : 0n),
+    } : null,
+  });
+  log('\n◆ preflight — what this run would do, before any YES:');
+  for (const l of pf.lines) log('  ' + l);
+  if (pf.refusals.length) {
+    for (const r of pf.refusals) log('  ✗ would refuse: ' + r);
+    log('\nNothing was sent.');
+    return 2;
+  }
+  log('  ✓ none of the four refusals apply');
+
   let address = pl.contract;
   if (pl.deploy) {
-    // the same constructor arguments the deployment will use (lib/deploy.cjs ctorArgs): priced exactly as it is sent
-    const lenders = setupLikeV2 ? { vault: v2cfg ? v2cfg.vault : null, morpho: live.MORPHO, v4: live.UNI_V4 } : {};
-    const ctor = D.ctorArgs(art, live.AAVE, lenders);
-    const tx = await new ethers.ContractFactory(art.abi, art.bytecode).getDeployTransaction(...ctor);
-    const c = await D.price(provider, ownerAddr, [tx], ethPrice8);
     log(`\n1 transaction: deploy ${art.contract}(${['Aave pool', 'Balancer vault', 'Morpho Blue', 'Uniswap V4 PoolManager'].slice(0, ctor.length).map((n, i) => `${n} ${ctor[i]}`).join(', ')})`);
     log(`  gas limit ${c.each[0]} · max fee ${ethers.formatUnits(c.maxFee, 'gwei')} gwei · at most ${eth(c.worstWei)}${usd(c.worstUsd)}`);
     if (c.worstWei > ownerBal) { log(`Owner balance ${eth(ownerBal)} is below that. Add ETH on Arbitrum One to ${ownerAddr}, then run chronos deploy again.`); return 1; }
@@ -123,9 +151,8 @@ async function runDeploy({ planOnly = false, v2 = false, v3 = false, owner = nul
       // plan shows them from SETUP_GAS (the shipped artifact's own setters, measured on the local EVM and pinned by
       // test/setupcost.test.cjs) and gives the deploy + setup total before anything is sent. After the deploy the
       // exact per-call estimate is used instead.
-      let priced = null;
-      if (pl.steps.length) {
-        const s = (priced = await D.priceFreshSetup(provider, pl.steps, ethPrice8));
+      if (priced) {
+        const s = priced;
         log(`\n${pl.steps.length} setup transaction(s) after the deploy, priced from the shipped artifact (no contract to estimate against yet):`);
         s.rows.forEach((r, i) => log(`  ${i + 1}. ${r.step.title}   ${r.step.why}   gas ≤ ${r.gas}`));
         log(`  at most ${eth(s.worstWei + s.value)}${usd(s.worstUsd)}${s.value ? ` including ${eth(s.value)} sent to the executor` : ''}`);

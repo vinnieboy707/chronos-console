@@ -159,9 +159,50 @@ test('deploy --v3: the artifact that ships is the v3 one, with v3 bytecode, sour
   const v = ['0x' + 'bb'.repeat(20), '0x' + 'cc'.repeat(20), '0x' + 'dd'.repeat(20)];
   assert.deepStrictEqual(D.ctorArgs(art, pool, {}), [pool, ethers.ZeroAddress, ethers.ZeroAddress, ethers.ZeroAddress], 'an unset lender is the zero address, which the contract treats as unused');
   assert.deepStrictEqual(D.ctorArgs(art, pool, { vault: v[0], morpho: v[1], v4: v[2] }).map((x) => x.toLowerCase()), [pool, ...v]);
-  assert.strictEqual(D.artifactFor({}).contract, 'ChronosFlashArb');
+  // no flag is v3: a deploy command whose default ships a contract that cannot send a V4 leg is a trap
+  assert.strictEqual(D.artifactFor({}).contract, 'ChronosFlashArbV3', 'the default is v3');
+  assert.strictEqual(D.artifactFor({}).versionText, '3.1.0');
   assert.strictEqual(D.artifactFor({ v2: true }).contract, 'ChronosFlashArbV2');
+  assert.strictEqual(D.artifactFor({ v1: true }).contract, 'ChronosFlashArb', 'v1 is reachable, only by naming it');
+  assert.strictEqual(D.artifactFor({ v1: true }).versionText, null, 'v1 predates version(), and the preflight says so');
   assert.throws(() => D.artifactFor({ v2: true, v3: true }), /pass one of them/);
+  assert.throws(() => D.artifactFor({ v1: true, v3: true }), /pass one of them/);
+});
+
+test('a deploy refuses an artifact whose version() is not the one the flag implies', () => {
+  assert.throws(() => D.assertVersion({ contract: 'X', source: 'function version() external pure returns (string memory) { return "2.0.0"; }' }, '3'), /is version 2\.0\.0, not 3\.x/);
+  assert.throws(() => D.assertVersion({ contract: 'X', source: 'contract X {}' }, '3'), /no readable version\(\)/);
+  assert.throws(() => D.artifactFor({ v3: true, v2: false }) && D.assertVersion(D.artifactFor({}), '2'), /is version 3\.1\.0, not 2\.x/);
+  assert.strictEqual(D.assertVersion({ contract: 'X', source: 'return "3.1.0";' }, '3'), '3.1.0');
+});
+
+test('the preflight states the contract, owner, operator, gas and the four refusals before YES', () => {
+  const art = D.artifactFor({});
+  const owner = '0xbdf5cC5F73e81E5BE2d495f04BAc1A864372407a';
+  const op = '0x' + '11'.repeat(20);
+  const gas = {
+    baseFee: 20_000_000_000n, deployGas: '1200000', deployWei: 24_000_000_000_000_000n,
+    setup: [{ title: 'setOperator(0x1111…, true)', gas: '48036' }], setupWei: 1_152_864_000_000_000n, valueWei: 0n,
+    totalWei: 25_152_864_000_000_000n,
+  };
+  const ok = D.preflight({ art, owner, executor: op, chainId: 42161, gas });
+  assert.deepStrictEqual(ok.refusals, [], 'a cold owner, a separate operator and the right chain do not refuse');
+  const text = ok.lines.join('\n');
+  assert.match(text, /ChronosFlashArbV3 3\.1\.0/, 'which contract and version');
+  assert.ok(text.includes(art.bytecodeSha256), 'the artifact hash it will deploy');
+  assert.match(text, /owner .*bdf5cC5F73e81E5BE2d495f04BAc1A864372407a/s, 'the owner it is born with');
+  assert.match(text, /operator .*1111111111111111111111111111111111111111/s, 'the operator it is born with');
+  assert.match(text, /base fee 20\.0000 gwei/, 'the gas table at the current base fee');
+  assert.match(text, /total ≤ 0\.025153 ETH/, 'the worst-case total');
+  assert.match(text, /refuses .*owner == operator.*zero owner.*42161/s, 'what it refuses');
+
+  const r = (b) => D.preflight({ art, owner, executor: op, chainId: 42161, ...b }).refusals.join('\n');
+  assert.match(r({ operators: [owner] }), /owner == operator/);
+  assert.match(r({ owner: ethers.ZeroAddress }), /zero owner/);
+  assert.match(r({ chainId: 10 }), /wrong chain: this deploys on Arbitrum One \(42161\), the node answered 10/);
+  assert.match(r({ executor: owner }), /hot key named as owner/);
+  assert.match(r({ ownerPinned: true, signer: '0x' + '22'.repeat(20) }), /--owner .* is not the key you unlocked/);
+  assert.deepStrictEqual(D.preflight({ art, owner, executor: op, chainId: 42161, ownerPinned: true, signer: owner, operators: [op] }).refusals, [], 'a pinned cold owner with a separate operator is fine');
 });
 
 test('deploy --v3: deployed and set up on a local chain, then a second run sends nothing', { timeout: 600000 }, async () => {
@@ -173,6 +214,22 @@ test('deploy --v3: deployed and set up on a local chain, then a second run sends
   const provider = new ethers.JsonRpcProvider(`http://127.0.0.1:${dc.port}`, 42161, { staticNetwork: true, cacheTimeout: -1 });
   try {
     const before = fs.readFileSync(dc.env.ENV_FILE, 'utf8');
+    // the default path: no flag at all must name v3 — the only build that sends a Uniswap V4 leg — and state the
+    // preflight before anything is sent. This is the trap the old default was.
+    const spawnPlan = (args) => spawnSync(NODE, [path.join(copy, 'bin', 'chronos.cjs'), 'deploy', ...args, '--plan'], { cwd: copy, encoding: 'utf8', timeout: 180000, env: { ...process.env, ...env, DEPLOYER_PRIVATE_KEY: TEST_OWNER_KEY } });
+    const plain = spawnPlan([]);
+    assert.strictEqual(plain.status, 0, plain.stdout + plain.stderr);
+    assert.match(plain.stdout, /ChronosFlashArbV3 3\.1\.0/, 'no flag is v3');
+    assert.match(plain.stdout, /preflight/, 'the preflight is stated before any YES');
+    assert.match(plain.stdout, /owner +0x[0-9a-fA-F]{40}/, 'and names the owner it would be born with');
+    assert.match(plain.stdout, /refuses +owner == operator/, 'and says what it refuses');
+    assert.match(plain.stdout, /--plan: nothing sent/);
+    // the old path stays reachable, but only by naming it, and it says out loud that it has no version()
+    const oldv = spawnPlan(['--v1']);
+    assert.strictEqual(oldv.status, 0, oldv.stdout + oldv.stderr);
+    assert.match(oldv.stdout, /ChronosFlashArb \(no version\(\)\)/, '--v1 is the only way to the old build');
+    assert.match(oldv.stdout, /--plan: nothing sent/);
+    assert.ok(!/ChronosFlashArbV3/.test(oldv.stdout), '--v1 does not quietly send v3');
     let r = runDeploy(copy, env, { v3: true });
     assert.strictEqual(r.code, 0, r.out);
     assert.match(r.out, /ChronosFlashArbV3/);

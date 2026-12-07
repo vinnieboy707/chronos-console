@@ -71,7 +71,7 @@ function planView({ contract = null, deploy = false, deployCost = null, setup = 
     total: { eth: spendEth || null, usd: (Number(deployCost && deployCost.usd) || 0) + (Number(setupTotal && setupTotal.usd) || 0) || null },
     walletBalanceEth: Number.isFinite(walletBalanceEth) ? walletBalanceEth : null,
     affordable: Number.isFinite(walletBalanceEth) && spendEth > 0 ? walletBalanceEth >= spendEth : null,
-    command: v3 ? 'chronos deploy --v3' : 'chronos deploy',
+    command: 'chronos deploy',
     authorise: 'Type YES in the terminal where the owner key lives. This screen cannot sign and holds no key.',
   };
 }

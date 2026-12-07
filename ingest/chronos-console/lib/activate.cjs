@@ -146,14 +146,14 @@ const STAGES = [
     title: 'the trading contract has an address',
     why: 'the console simulates every route without it, but no call can be encoded until this address exists',
     dependsOn: ['simulation'],
-    trigger: 'chronos deploy --v3 --plan',
+    trigger: 'chronos deploy --plan',
     async verify(ctx) {
       const addr = String(ctx.get('CHRONOS_FLASH_ARB_ADDRESS') || ctx.get('CONTRACT_ADDRESS') || '').trim();
-      if (!addr) return bad('CHRONOS_FLASH_ARB_ADDRESS is not set: nothing can be called or encoded', 'chronos deploy --v3 --plan', { ownerOnly: true });
+      if (!addr) return bad('CHRONOS_FLASH_ARB_ADDRESS is not set: nothing can be called or encoded', 'chronos deploy --plan', { ownerOnly: true });
       if (!isAddress(addr)) return bad(`CHRONOS_FLASH_ARB_ADDRESS is not an address: ${addr.slice(0, 12)}...`, 'chronos set CHRONOS_FLASH_ARB_ADDRESS', { ownerOnly: true });
       if (typeof ctx.probe === 'function') {
         const p = await ctx.probe('code', { address: addr });
-        if (!p || !p.ok) return bad(`no code at ${addr}: ${(p && p.detail) || 'the node returned 0x'}`, 'chronos deploy --v3 --plan', { ownerOnly: true });
+        if (!p || !p.ok) return bad(`no code at ${addr}: ${(p && p.detail) || 'the node returned 0x'}`, 'chronos deploy --plan', { ownerOnly: true });
         return good(`contract at ${addr} has code (${p.detail || 'probed'})`);
       }
       return good(`contract address set (${addr}); this run did not ask for its code`);
@@ -287,7 +287,7 @@ const FAULTS = [
   {
     id: 'no-contract', stage: 'contract', signature: /CHRONOS_FLASH_ARB_ADDRESS|no contract|nothing can be called/i,
     cause: 'the trading contract has no address on this device',
-    fix: 'nothing automatic: a deploy spends gas once', command: 'chronos deploy --v3 --plan', auto: false,
+    fix: 'nothing automatic: a deploy spends gas once', command: 'chronos deploy --plan', auto: false,
   },
   {
     id: 'not-deployed', stage: 'contract', signature: /0x\b|no code at|eth_getCode|no data present/i,

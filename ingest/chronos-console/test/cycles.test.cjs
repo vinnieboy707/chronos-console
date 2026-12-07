@@ -509,7 +509,7 @@ test('a V4 market is executable only from a v3-kind contract bound to its PoolMa
   assert.strictEqual(legMode({ kind: 2, v4: pm.toLowerCase(), factories: {} }, m), 'none', 'v2 has no V4 swap leg even if it borrowed from the manager');
   assert.strictEqual(legMode({ kind: 3, v4: null, factories: {} }, m), 'none', 'V4() unset means no V4 leg');
   assert.strictEqual(legMode({ kind: 3, v4: '0x00000000000000000000000000000000000000aa', factories: {} }, m), 'none', 'another PoolManager is not this pool');
-  assert.strictEqual(blocked({ kind: 2, v4: pm.toLowerCase(), factories: {} }, m).call, 'chronos deploy --v3');
-  assert.strictEqual(blocked({ kind: 3, v4: null, factories: {} }, m).call, 'chronos deploy --v3');
+  assert.strictEqual(blocked({ kind: 2, v4: pm.toLowerCase(), factories: {} }, m).call, 'chronos deploy');
+  assert.strictEqual(blocked({ kind: 3, v4: null, factories: {} }, m).call, 'chronos deploy');
   assert.strictEqual(blocked({ kind: 3, v4: pm.toLowerCase(), factories: {} }, m), null, 'nothing is missing when the contract is v3.1 with this manager');
 });

@@ -63,9 +63,9 @@ function blocked(info, m, v2Fees = null) {
   const fee = v2Fees && Number.isFinite(v2Fees[m.venueId]) ? `, ${v2Fees[m.venueId]} bps` : ', its measured fee';
   if (m.kind === 'v4') {
     const pm = String(m.poolManager || m.address || '').toLowerCase();
-    if (!info || info.kind !== 3) return { call: 'chronos deploy --v3', why: 'V4 legs need ChronosFlashArbV3: a v3-kind contract with unlockCallback' };
-    if (!info.v4) return { call: 'chronos deploy --v3', why: 'the deployed contract has V4() unset, so it cannot swap a V4 pool' };
-    return { call: `chronos deploy --v3 against PoolManager ${pm}`, why: 'the deployed contract swaps a different V4 PoolManager' };
+    if (!info || info.kind !== 3) return { call: 'chronos deploy', why: 'V4 legs need ChronosFlashArbV3: a v3-kind contract with unlockCallback' };
+    if (!info.v4) return { call: 'chronos deploy', why: 'the deployed contract has V4() unset, so it cannot swap a V4 pool' };
+    return { call: `chronos deploy against PoolManager ${pm}`, why: 'the deployed contract swaps a different V4 PoolManager' };
   }
   if (m.kind === 'curve') return m.address ? { call: `setCurvePool(${m.address}, true)`, why: 'Curve pool not allowlisted' } : null;
   if (m.kind === 'v2') return m.factory ? { call: `setFactory(${m.factory}, true${fee})`, why: 'pair factory not allowlisted (pool-direct swap)' } : (m.router && m.routerUsable !== false ? { call: `setRouter(${m.router}, true)`, why: 'router not allowlisted' } : null);

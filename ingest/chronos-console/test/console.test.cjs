@@ -135,7 +135,7 @@ test('security: node urls, api keys and 32-byte hex never reach the screen', () 
 
 test('security: a public address in a command stays readable', () => {
   const owner = '0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0';
-  assert.strictEqual(redact(`chronos deploy --v3 --owner ${owner} --plan`), `chronos deploy --v3 --owner ${owner} --plan`, 'a 20-byte address holds no secret and the command stays copyable');
+  assert.strictEqual(redact(`chronos deploy --owner ${owner} --plan`), `chronos deploy --owner ${owner} --plan`, 'a 20-byte address holds no secret and the command stays copyable');
   assert.strictEqual(redact('key 0x' + 'a'.repeat(64)), 'key 0x[64-hex]', 'a 32-byte hex is still masked');
 });
 
