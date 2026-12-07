@@ -1,0 +1,137 @@
+{
+ "window": {
+  "from": 530719000,
+  "to": 531079000,
+  "blocks": 360000,
+  "anchor": 531079000
+ },
+ "headAtStart": 531087579,
+ "chainId": 42161,
+ "generatedAt": "2026-12-07T11:19:12.545Z",
+ "rpcCalls": 42,
+ "hits429": 0,
+ "prices": {
+  "0x82af49447d8a07e3bd95bd0d56f35241523fbab1": {
+   "usd": 1479.87320768,
+   "feed": "0x639fe6ab55c921f74e7fac1ee960c0b6293ba612",
+   "description": "ETH / USD",
+   "updatedAt": 1796642273,
+   "roundId": "36893488147419287845"
+  },
+  "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f": {
+   "usd": 47662.50169362,
+   "feed": "0x6ce185860a4963106506c203335a2910413708e9",
+   "description": "BTC / USD",
+   "updatedAt": 1796642290,
+   "roundId": "36893488147419229905"
+  },
+  "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8": {
+   "usd": 1,
+   "feed": "stablecoin, par by construction",
+   "description": "USDC.e"
+  },
+  "0xaf88d065e77c8cc2239327c5edb3a432268e5831": {
+   "usd": 1,
+   "feed": "stablecoin, par by construction",
+   "description": "USDC"
+  },
+  "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9": {
+   "usd": 1,
+   "feed": "stablecoin, par by construction",
+   "description": "USDT"
+  },
+  "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1": {
+   "usd": 1,
+   "feed": "stablecoin, par by construction",
+   "description": "DAI"
+  }
+ },
+ "counts": [
+  {
+   "lender": "aave_v3_simple",
+   "logs": 0,
+   "source": "arb1.arbitrum.io",
+   "from": 530719000,
+   "to": 531079000
+  },
+  {
+   "lender": "aave_v3_multi",
+   "logs": 590,
+   "source": "arb1.arbitrum.io",
+   "from": 530719000,
+   "to": 531079000
+  },
+  {
+   "lender": "balancer_v2",
+   "logs": 104,
+   "source": "arb1.arbitrum.io",
+   "from": 530719000,
+   "to": 531079000
+  }
+ ],
+ "crossCheck": [
+  {
+   "lender": "aave_v3_simple",
+   "from": 531078000,
+   "to": 531079000,
+   "blocks": 1001,
+   "primary_logs": 0,
+   "peer_logs": 0,
+   "peer": "arbitrum.drpc.org",
+   "agree": "yes",
+   "note": ""
+  },
+  {
+   "lender": "aave_v3_multi",
+   "from": 531078000,
+   "to": 531079000,
+   "blocks": 1001,
+   "primary_logs": 14,
+   "peer_logs": 14,
+   "peer": "arbitrum.drpc.org",
+   "agree": "yes",
+   "note": ""
+  },
+  {
+   "lender": "balancer_v2",
+   "from": 531078000,
+   "to": 531079000,
+   "blocks": 1001,
+   "primary_logs": 1,
+   "peer_logs": 1,
+   "peer": "arbitrum.drpc.org",
+   "agree": "yes",
+   "note": ""
+  }
+ ],
+ "unpriced": {
+  "LINK": 3,
+  "wstETH": 3,
+  "BTCBULL2X": 6,
+  "ETHBULL2X": 1,
+  "AAVE": 2,
+  "GHO": 2,
+  "aArbUSDCn": 16,
+  "rsETH": 1,
+  "weETH": 1,
+  "BTCBULL3X": 1,
+  "USDG": 1,
+  "pfUSDC-6": 4,
+  "pfpPEAS-30": 4,
+  "sUSDC-PEAS": 1,
+  "apUSD": 1,
+  "OHM": 1,
+  "apUMP": 1,
+  "Boop": 1,
+  "satUSD": 1,
+  "HEGIC": 1,
+  "USDs": 4,
+  "ARB": 1,
+  "pPEAS": 1,
+  "pARB": 2,
+  "GRAIL": 1,
+  "apGRAIL": 1,
+  "PROPHECY": 1
+ },
+ "seconds": 7
+}

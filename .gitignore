@@ -31,3 +31,6 @@ tooling/**/data/
 # output and local env belong to it, not to this repository.
 /apps/
 
+
+# edge-evidence resume cache: rebuildable, never part of the evidence
+tooling/chain-history/edge-evidence/cache/

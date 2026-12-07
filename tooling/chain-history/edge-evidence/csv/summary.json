@@ -1,0 +1,978 @@
+{
+ "generatedAt": "2026-12-07T11:19:12.602Z",
+ "window": {
+  "from": 530719000,
+  "to": 531079000,
+  "blocks": 360000,
+  "anchor": 531079000
+ },
+ "sources": [
+  {
+   "lender": "aave_v3_simple",
+   "logs": 0,
+   "source": "arb1.arbitrum.io",
+   "from": 530719000,
+   "to": 531079000
+  },
+  {
+   "lender": "aave_v3_multi",
+   "logs": 590,
+   "source": "arb1.arbitrum.io",
+   "from": 530719000,
+   "to": 531079000
+  },
+  {
+   "lender": "balancer_v2",
+   "logs": 104,
+   "source": "arb1.arbitrum.io",
+   "from": 530719000,
+   "to": 531079000
+  }
+ ],
+ "crossCheck": [
+  {
+   "lender": "aave_v3_simple",
+   "from": "531078000",
+   "to": "531079000",
+   "blocks": "1001",
+   "primary_logs": "0",
+   "peer_logs": "0",
+   "peer": "arbitrum.drpc.org",
+   "agree": "yes",
+   "note": ""
+  },
+  {
+   "lender": "aave_v3_multi",
+   "from": "531078000",
+   "to": "531079000",
+   "blocks": "1001",
+   "primary_logs": "14",
+   "peer_logs": "14",
+   "peer": "arbitrum.drpc.org",
+   "agree": "yes",
+   "note": ""
+  },
+  {
+   "lender": "balancer_v2",
+   "from": "531078000",
+   "to": "531079000",
+   "blocks": "1001",
+   "primary_logs": "1",
+   "peer_logs": "1",
+   "peer": "arbitrum.drpc.org",
+   "agree": "yes",
+   "note": ""
+  }
+ ],
+ "population": {
+  "flash_loan_transactions": 568,
+  "flash_loan_logs": 694,
+  "blocks_with_a_flash_loan": 565,
+  "window_blocks": 360000,
+  "distinct_executors": 68,
+  "by_lender": {
+   "aave_v3_multi": 465,
+   "balancer_v2": 103
+  },
+  "priceable": 509,
+  "unpriceable": 59,
+  "unpriceable_reasons": {
+   "LINK": 3,
+   "wstETH": 3,
+   "BTCBULL2X": 6,
+   "ETHBULL2X": 1,
+   "AAVE": 2,
+   "GHO": 2,
+   "aArbUSDCn": 16,
+   "rsETH": 1,
+   "weETH": 1,
+   "BTCBULL3X": 1,
+   "USDG": 1,
+   "pfUSDC-6": 4,
+   "pfpPEAS-30": 4,
+   "sUSDC-PEAS": 1,
+   "apUSD": 1,
+   "OHM": 1,
+   "apUMP": 1,
+   "Boop": 1,
+   "satUSD": 1,
+   "HEGIC": 1,
+   "USDs": 4,
+   "ARB": 1,
+   "pPEAS": 1,
+   "pARB": 2,
+   "GRAIL": 1,
+   "apGRAIL": 1,
+   "PROPHECY": 1
+  },
+  "dedicated_bot_transactions": 254,
+  "shared_router_transactions": 314,
+  "median_swap_events": 2,
+  "zero_swap_events": 143,
+  "one_swap_event": 136
+ },
+ "cost": {
+  "gas_usd": {
+   "n": 509,
+   "min": 0.0081,
+   "p10": 0.0309,
+   "p25": 0.0404,
+   "median": 0.0523,
+   "p75": 0.0749,
+   "p90": 0.1115,
+   "p99": 1.031,
+   "max": 8.7583,
+   "mean": 0.0972,
+   "sum": 49.46
+  },
+  "premium_usd": {
+   "n": 509,
+   "min": 0,
+   "p10": 0,
+   "p25": 0,
+   "median": 0.01,
+   "p75": 0.6215,
+   "p90": 2.0961,
+   "p99": 14.6471,
+   "max": 98.7944,
+   "mean": 1.1567,
+   "sum": 588.76
+  },
+  "premium_bps_of_loan": {
+   "n": 509,
+   "min": 0,
+   "p10": 0,
+   "p25": 0,
+   "median": 5,
+   "p75": 5.0088,
+   "p90": 5.2198,
+   "p99": 5.366,
+   "max": 9.09090909090909,
+   "mean": 3.7845,
+   "sum": 1926.3
+  },
+  "bps_needed_to_break_even": {
+   "n": 509,
+   "min": 0.0001744033277854256,
+   "p10": 0.7504,
+   "p25": 5.1382,
+   "median": 6.0731,
+   "p75": 37.9464,
+   "p90": 47.0387,
+   "p99": 349.0472,
+   "max": 4983.333333333334,
+   "mean": 38.8668,
+   "sum": 19783.19
+  },
+  "gas_gwei": {
+   "n": 509,
+   "min": 0.02,
+   "p10": 0.02,
+   "p25": 0.0205,
+   "median": 0.0248,
+   "p75": 0.0308,
+   "p90": 0.0707,
+   "p99": 0.1205,
+   "max": 12.94709,
+   "mean": 0.0647,
+   "sum": 32.95
+  },
+  "gas_units": {
+   "n": 509,
+   "min": 272646,
+   "p10": 740072,
+   "p25": 1054798,
+   "median": 1283328,
+   "p75": 1570840,
+   "p90": 2143814.8,
+   "p99": 5459634.92,
+   "max": 10872539,
+   "mean": 1440441.6031,
+   "sum": 733184776
+  }
+ },
+ "concentration": {
+  "top10_by_tx_count": [
+   {
+    "executor": "0xdeCC46a4b09162F5369c5C80383AAa9159bCf192",
+    "txs": 266,
+    "share_of_txs": 46.8,
+    "net_after_costs_usd": -17.88,
+    "profitable_txs": 0
+   },
+   {
+    "executor": "0xF3C3F14dd7BDb7E03e6EBc3bc5Ffc6D66De12251",
+    "txs": 123,
+    "share_of_txs": 21.7,
+    "net_after_costs_usd": -8.18,
+    "profitable_txs": 0
+   },
+   {
+    "executor": "0xEc6Db90d9EFa7cD75d5b716896A497e9d9103D5b",
+    "txs": 21,
+    "share_of_txs": 3.7,
+    "net_after_costs_usd": -39697.03,
+    "profitable_txs": 0
+   },
+   {
+    "executor": "0x63dfa7c09Dc2Ff4030d6B8Dc2ce6262BF898C8A4",
+    "txs": 18,
+    "share_of_txs": 3.2,
+    "net_after_costs_usd": -0.8,
+    "profitable_txs": 0
+   },
+   {
+    "executor": "0xC26995CB6FAAC950FD363C15c680f4723B8Ef096",
+    "txs": 13,
+    "share_of_txs": 2.3,
+    "net_after_costs_usd": 15.04,
+    "profitable_txs": 5
+   },
+   {
+    "executor": "0x352423e2fA5D5c99343d371C9e3bC56C87723Cc7",
+    "txs": 9,
+    "share_of_txs": 1.6,
+    "net_after_costs_usd": 141528.78,
+    "profitable_txs": 2
+   },
+   {
+    "executor": "0xF471FfD9560A0cBEEDB69Fff8b5EdC6F92f05548",
+    "txs": 8,
+    "share_of_txs": 1.4,
+    "net_after_costs_usd": 37.76,
+    "profitable_txs": 7
+   },
+   {
+    "executor": "0x63EBDD8e0c01B637a194da9463a52E4e3c6F7f86",
+    "txs": 8,
+    "share_of_txs": 1.4,
+    "net_after_costs_usd": 0,
+    "profitable_txs": 1
+   },
+   {
+    "executor": "0xe3254397f5D9C0B69917EBb49B49e103367B406f",
+    "txs": 8,
+    "share_of_txs": 1.4,
+    "net_after_costs_usd": -62.68,
+    "profitable_txs": 0
+   },
+   {
+    "executor": "0xdb6fA4f122Aa24EB3732e0cdE69e5336eBfe37F2",
+    "txs": 6,
+    "share_of_txs": 1.1,
+    "net_after_costs_usd": 0.12,
+    "profitable_txs": 6
+   }
+  ],
+  "top3_share_of_txs": 72.2,
+  "pooled_net_after_costs_usd": 101556.11,
+  "executors_with_no_positive_tx": 41,
+  "executors_total": 68
+ },
+ "clustering": {
+  "blocks_with_one_loan": 562,
+  "blocks_with_two_or_more": 3,
+  "max_loans_in_one_block": 2,
+  "busiest_hours_utc": [
+   [
+    "2026-12-06T12",
+    46
+   ],
+   [
+    "2026-12-06T22",
+    43
+   ],
+   [
+    "2026-12-06T13",
+    42
+   ],
+   [
+    "2026-12-06T14",
+    31
+   ],
+   [
+    "2026-12-06T10",
+    27
+   ]
+  ],
+  "hour_count_quantiles": {
+   "n": 27,
+   "min": 5,
+   "p10": 11,
+   "p25": 15,
+   "median": 18,
+   "p75": 24.5,
+   "p90": 35.4,
+   "p99": 45.22,
+   "max": 46,
+   "mean": 21.037,
+   "sum": 568
+  },
+  "distinct_seconds_with_a_loan": 559,
+  "inter_arrival_seconds": {
+   "n": 558,
+   "min": 1,
+   "p10": 5,
+   "p25": 24,
+   "median": 93,
+   "p75": 217.75,
+   "p90": 386.1,
+   "p99": 1100.92,
+   "max": 1813,
+   "mean": 170.4875,
+   "sum": 95132
+  },
+  "txs_sharing_a_second_with_another": 9
+ },
+ "venues": {
+  "by_venue": [
+   [
+    "uniswap_v3",
+    318
+   ],
+   [
+    "uniswap_v4",
+    137
+   ],
+   [
+    "uniswap_v2",
+    127
+   ],
+   [
+    "dromos_v3",
+    58
+   ],
+   [
+    "sushi_v3",
+    54
+   ],
+   [
+    "algebra_v1",
+    31
+   ],
+   [
+    "unknown_factory",
+    29
+   ],
+   [
+    "sushi_v2",
+    19
+   ],
+   [
+    "camelot_v2",
+    16
+   ],
+   [
+    "curve",
+    11
+   ],
+   [
+    "balancer_v2",
+    9
+   ],
+   [
+    "unknown_venue",
+    4
+   ],
+   [
+    "ramses_v3",
+    4
+   ]
+  ],
+  "top_combinations": [
+   [
+    "(no swap event)",
+    143
+   ],
+   [
+    "uniswap_v3",
+    112
+   ],
+   [
+    "uniswap_v2>uniswap_v3",
+    49
+   ],
+   [
+    "uniswap_v3>uniswap_v4",
+    30
+   ],
+   [
+    "uniswap_v4",
+    26
+   ],
+   [
+    "dromos_v3>uniswap_v3>uniswap_v4",
+    19
+   ],
+   [
+    "uniswap_v2>uniswap_v3>uniswap_v4",
+    16
+   ],
+   [
+    "dromos_v3>uniswap_v3",
+    11
+   ],
+   [
+    "sushi_v3>uniswap_v2>uniswap_v3",
+    9
+   ],
+   [
+    "uniswap_v2",
+    8
+   ],
+   [
+    "camelot_v2>uniswap_v3",
+    8
+   ],
+   [
+    "uniswap_v2>uniswap_v4",
+    8
+   ]
+  ],
+  "top_pairs": [
+   [
+    "0x360e68fa",
+    137
+   ],
+   [
+    "WBTC/USDC@0.05%",
+    132
+   ],
+   [
+    "WETH/USDC",
+    131
+   ],
+   [
+    "WETH/USDC@0.05%",
+    102
+   ],
+   [
+    "WETH/USDC@0.01%",
+    55
+   ],
+   [
+    "WBTC/USD₮0@0.05%",
+    47
+   ],
+   [
+    "WBTC/WETH@0.05%",
+    45
+   ],
+   [
+    "WETH/USD₮0@0.05%",
+    35
+   ],
+   [
+    "USDC/USD₮0@0.01%",
+    26
+   ],
+   [
+    "WBTC/USDC@0.0431%",
+    22
+   ],
+   [
+    "wstETH/WETH@0.01%",
+    17
+   ],
+   [
+    "WBTC/WETH@0.0325%",
+    17
+   ],
+   [
+    "USDC/USD₮0@0.0016%",
+    15
+   ],
+   [
+    "WBTC/USDC@0.3%",
+    12
+   ],
+   [
+    "WBTC/USD₮0@0.3%",
+    9
+   ]
+  ],
+  "fee_tiers": {
+   "1": 5,
+   "0.3": 14,
+   "0.05": 17,
+   "0.01": 11,
+   "0.0016": 1,
+   "0.0431": 1,
+   "0.0009": 1,
+   "0.001": 2,
+   "0.0325": 1,
+   "0.0002": 1,
+   "0.0339": 1,
+   "0.005": 1,
+   "0.021": 1,
+   "0.0258": 1,
+   "0.0373": 1
+  }
+ },
+ "runup": {
+  "with_prior_swap_same_pool": "283 of 568 (49.8%)",
+  "with_prior_large_swap_50k": "2 of 568 (0.4%)",
+  "with_prior_large_swap_10k": "13 of 568 (2.3%)",
+  "prior_large_swap_usd": {
+   "n": 568,
+   "min": 0,
+   "p10": 0,
+   "p25": 0,
+   "median": 0,
+   "p75": 160.9975,
+   "p90": 1228.215,
+   "p99": 15547.6826,
+   "max": 96501.2,
+   "mean": 956.9439,
+   "sum": 543544.12
+  },
+  "blocks_back_quantiles": {
+   "n": 568,
+   "min": 0,
+   "p10": 0,
+   "p25": 0,
+   "median": 0,
+   "p75": 18,
+   "p90": 23.3,
+   "p99": 25,
+   "max": 25,
+   "mean": 8.2236,
+   "sum": 4671
+  }
+ },
+ "winners": [
+  {
+   "tx": "0x2c580c18a60fa1dfbad2379d807f3c0c7d1c5f9e489158b38ff82ebcb51abc01",
+   "block": 530798599,
+   "when": "2026-12-06T13:49:29.000Z",
+   "executor": "0x9E092cb431e5F1aa70e47e052773711d2Ba4917E",
+   "lender": "balancer_v2",
+   "borrowed_usd": 1543.15,
+   "gas_usd": 0.1156,
+   "premium_usd": 0,
+   "gross_usd": 1629.08,
+   "net_after_costs_usd": 1628.97,
+   "swap_events": 12,
+   "venues": "uniswap_v3 dromos_v3 uniswap_v4 ramses_v3 algebra_v1",
+   "pairs": "WBTC/WETH@0.05% WBTC/WETH@0.0325% WBTC/USDC@0.05% WBTC/USD₮0@0.05% WETH/USDC@0.05% WETH/USDC@0.01% 0x360e68fa WETH/USD₮0@0.05% USDC/USDC@0.0002% USDC/USDC",
+   "sender_fanout": 1
+  },
+  {
+   "tx": "0xb293dc1df8ada001b70433467f0033ff24acff5a6492704c91bc9fecf930159b",
+   "block": 530853361,
+   "when": "2026-12-06T17:43:37.000Z",
+   "executor": "0x3FF0a3B53244F5328512218B1379faDD49012e1f",
+   "lender": "balancer_v2",
+   "borrowed_usd": 1035.91,
+   "gas_usd": 0.1387,
+   "premium_usd": 0,
+   "gross_usd": 43.9,
+   "net_after_costs_usd": 43.76,
+   "swap_events": 8,
+   "venues": "unknown_factory sushi_v2",
+   "pairs": "WETH/LSETH LSETH/USDC WETH/USDC",
+   "sender_fanout": 1
+  },
+  {
+   "tx": "0xc0279089d35d735471198cee5531e4d33e9d0b8000ce1619b3b393257e71c807",
+   "block": 531069828,
+   "when": "2026-12-07T10:02:00.000Z",
+   "executor": "0x3FF0a3B53244F5328512218B1379faDD49012e1f",
+   "lender": "balancer_v2",
+   "borrowed_usd": 1035.91,
+   "gas_usd": 0.1223,
+   "premium_usd": 0,
+   "gross_usd": 38.71,
+   "net_after_costs_usd": 38.59,
+   "swap_events": 7,
+   "venues": "unknown_factory sushi_v2",
+   "pairs": "WETH/LSETH LSETH/USDC WETH/USDC",
+   "sender_fanout": 1
+  },
+  {
+   "tx": "0xa2eb84ec497e838ab529d19c1107420f7b2fb96c3ef6551b0aa16caceb6dda49",
+   "block": 530854151,
+   "when": "2026-12-06T17:47:05.000Z",
+   "executor": "0x352423e2fA5D5c99343d371C9e3bC56C87723Cc7",
+   "lender": "aave_v3_multi",
+   "borrowed_usd": 20000,
+   "gas_usd": 0.099,
+   "premium_usd": 0,
+   "gross_usd": 12.67,
+   "net_after_costs_usd": 12.57,
+   "swap_events": 3,
+   "venues": "dromos_v3 uniswap_v3",
+   "pairs": "USDC/USD₮0@0.0016% WETH/USD₮0@0.05% WETH/USDC@0.05%",
+   "sender_fanout": 8
+  },
+  {
+   "tx": "0x168e666137cf6affcb5fd71532baf411ebe7a8dc19fde65a0ec52480c7c148ea",
+   "block": 531072164,
+   "when": "2026-12-07T10:12:04.000Z",
+   "executor": "0x000000000093c087816cC8565178a60f39C2c3D2",
+   "lender": "balancer_v2",
+   "borrowed_usd": 1035.91,
+   "gas_usd": 0.0977,
+   "premium_usd": 0,
+   "gross_usd": 4.18,
+   "net_after_costs_usd": 4.08,
+   "swap_events": 8,
+   "venues": "unknown_factory sushi_v2",
+   "pairs": "WETH/LSETH LSETH/USDC WETH/USDC",
+   "sender_fanout": 1
+  },
+  {
+   "tx": "0x85cc9dc017b2fb52e31591eafe754b23e9cfad7265459d6bbc68ea4c120c7abc",
+   "block": 530808463,
+   "when": "2026-12-06T14:31:25.000Z",
+   "executor": "0xD416A3A15C8c44AF24580cfeeEc0BbD5880a2f2F",
+   "lender": "balancer_v2",
+   "borrowed_usd": 0.54,
+   "gas_usd": 0.0575,
+   "premium_usd": 0,
+   "gross_usd": 0.79,
+   "net_after_costs_usd": 0.73,
+   "swap_events": 4,
+   "venues": "curve unknown_factory uniswap_v3",
+   "pairs": "0x7f90122b 0x2cb44536 HEGIC/USDC HEGIC/WETH@0.05%",
+   "sender_fanout": 5
+  },
+  {
+   "tx": "0x7422fc89faa7db938b2062945edce7715752d0e3425882a1feb41eb160547bd2",
+   "block": 530779968,
+   "when": "2026-12-06T12:31:09.000Z",
+   "executor": "0x4a7Dd345Ad6b3F14cE9Ad56E793157054D4DE518",
+   "lender": "balancer_v2",
+   "borrowed_usd": 179.32,
+   "gas_usd": 0.0242,
+   "premium_usd": 0,
+   "gross_usd": 0.12,
+   "net_after_costs_usd": 0.1,
+   "swap_events": 2,
+   "venues": "uniswap_v3 dromos_v3",
+   "pairs": "WETH/USDC@0.05% WETH/USDC@0.0339%",
+   "sender_fanout": 1
+  },
+  {
+   "tx": "0x1e26bdb752a85914ac37cb762fe638d8caeb19b09843a9a61390c61a5ebd495a",
+   "block": 530832511,
+   "when": "2026-12-06T16:13:16.000Z",
+   "executor": "0xdb6fA4f122Aa24EB3732e0cdE69e5336eBfe37F2",
+   "lender": "balancer_v2",
+   "borrowed_usd": 7.4,
+   "gas_usd": 0.0128,
+   "premium_usd": 0,
+   "gross_usd": 0.04,
+   "net_after_costs_usd": 0.03,
+   "swap_events": 3,
+   "venues": "uniswap_v3 camelot_v2",
+   "pairs": "WETH/USDC@0.05% USDC/apOHM WETH/OHM",
+   "sender_fanout": 1
+  },
+  {
+   "tx": "0x5a47c0bcbf42e9f888d7debd45ca3c1c6494a44a8a10c134cfb3f3b621dfcc43",
+   "block": 530960499,
+   "when": "2026-12-07T02:01:02.000Z",
+   "executor": "0xdb6fA4f122Aa24EB3732e0cdE69e5336eBfe37F2",
+   "lender": "balancer_v2",
+   "borrowed_usd": 7.4,
+   "gas_usd": 0.0119,
+   "premium_usd": 0,
+   "gross_usd": 0.04,
+   "net_after_costs_usd": 0.02,
+   "swap_events": 3,
+   "venues": "uniswap_v3 camelot_v2",
+   "pairs": "WETH/USDC@0.05% USDC/apOHM WETH/OHM",
+   "sender_fanout": 1
+  },
+  {
+   "tx": "0x53afff6f090b6e42c63ef161c80c745dbf22133233b2826ec40f0ca39ec53ede",
+   "block": 530971604,
+   "when": "2026-12-07T02:49:32.000Z",
+   "executor": "0x29cACf9771F62c06147530e49D1e4C59DCaF9BF4",
+   "lender": "balancer_v2",
+   "borrowed_usd": 2.97,
+   "gas_usd": 0.0136,
+   "premium_usd": 0,
+   "gross_usd": 0.04,
+   "net_after_costs_usd": 0.02,
+   "swap_events": 3,
+   "venues": "unknown_factory uniswap_v3",
+   "pairs": "ATF/USDC@0.001% ATF/WETH@0.001% WETH/USDC@0.01%",
+   "sender_fanout": 1
+  },
+  {
+   "tx": "0xdaaf37cf15fe1f4f69ccc2319ca024a483121c0e6a4dca567f4fc7a99a14f4d4",
+   "block": 531059600,
+   "when": "2026-12-07T09:17:11.000Z",
+   "executor": "0xdb6fA4f122Aa24EB3732e0cdE69e5336eBfe37F2",
+   "lender": "balancer_v2",
+   "borrowed_usd": 7.4,
+   "gas_usd": 0.0118,
+   "premium_usd": 0,
+   "gross_usd": 0.03,
+   "net_after_costs_usd": 0.02,
+   "swap_events": 3,
+   "venues": "uniswap_v3 camelot_v2",
+   "pairs": "WETH/USDC@0.05% USDC/apOHM WETH/OHM",
+   "sender_fanout": 1
+  },
+  {
+   "tx": "0x6728e5072db837bc0e979da798356cfb1286897dc475d00c468d7cbe05d5a51d",
+   "block": 531003648,
+   "when": "2026-12-07T05:11:25.000Z",
+   "executor": "0x29cACf9771F62c06147530e49D1e4C59DCaF9BF4",
+   "lender": "balancer_v2",
+   "borrowed_usd": 2.97,
+   "gas_usd": 0.013,
+   "premium_usd": 0,
+   "gross_usd": 0.03,
+   "net_after_costs_usd": 0.02,
+   "swap_events": 3,
+   "venues": "unknown_factory uniswap_v3",
+   "pairs": "ATF/USDC@0.001% ATF/WETH@0.001% WETH/USDC@0.05%",
+   "sender_fanout": 1
+  },
+  {
+   "tx": "0x44d298912643a0d111b00fd218019adc2f4ea3d5a341eac6a58fd49226caec77",
+   "block": 530764077,
+   "when": "2026-12-06T11:24:54.000Z",
+   "executor": "0xC26995CB6FAAC950FD363C15c680f4723B8Ef096",
+   "lender": "balancer_v2",
+   "borrowed_usd": 0.6,
+   "gas_usd": 0.021,
+   "premium_usd": 0,
+   "gross_usd": 0.04,
+   "net_after_costs_usd": 0.02,
+   "swap_events": 3,
+   "venues": "camelot_v2 algebra_v1 sushi_v2",
+   "pairs": "apARBETH/WETH ARB/USDC WETH/USDC",
+   "sender_fanout": 1
+  },
+  {
+   "tx": "0x3c753bd9f4a41e7b593de2cc0c1fdc39e88d64fa891aa1e8f9d38bb0893feb41",
+   "block": 530898549,
+   "when": "2026-12-06T21:12:49.000Z",
+   "executor": "0xF754B78C20Acce6311C31cA253BbfB11B844155A",
+   "lender": "balancer_v2",
+   "borrowed_usd": 2.22,
+   "gas_usd": 0.014,
+   "premium_usd": 0,
+   "gross_usd": 0.03,
+   "net_after_costs_usd": 0.02,
+   "swap_events": 3,
+   "venues": "uniswap_v3 camelot_v2",
+   "pairs": "PEAS/WETH@1% PEAS/apUMP WETH/OHM",
+   "sender_fanout": 1
+  },
+  {
+   "tx": "0x7298b759728ebcae309a567f5b30f85e7efdc564eaae0d87c7095100eaa18de1",
+   "block": 530825694,
+   "when": "2026-12-06T15:44:12.000Z",
+   "executor": "0xdb6fA4f122Aa24EB3732e0cdE69e5336eBfe37F2",
+   "lender": "balancer_v2",
+   "borrowed_usd": 7.4,
+   "gas_usd": 0.0117,
+   "premium_usd": 0,
+   "gross_usd": 0.03,
+   "net_after_costs_usd": 0.02,
+   "swap_events": 3,
+   "venues": "uniswap_v3 camelot_v2",
+   "pairs": "WETH/USDC@0.05% USDC/apOHM WETH/OHM",
+   "sender_fanout": 1
+  }
+ ],
+ "classes": {
+  "multi_venue": 253,
+  "single_venue": 172,
+  "no_swap": 143,
+  "multi_venue_dedicated": 167,
+  "multi_venue_router": 86,
+  "multi_venue_priced": 229,
+  "multi_venue_positive": 22,
+  "multi_venue_dedicated_positive": 21,
+  "no_swap_profitable": 5
+ },
+ "net": {
+  "all_priced": {
+   "n": 509,
+   "min": -27602.0836,
+   "p10": -0.1173,
+   "p25": -0.0888,
+   "median": -0.0527,
+   "p75": -0.0391,
+   "p90": 0.0159,
+   "p99": 23.6639,
+   "max": 169218.4079,
+   "mean": 199.5208,
+   "sum": 101556.11
+  },
+  "dedicated": {
+   "n": 208,
+   "min": -1034.7114,
+   "p10": -0.1613,
+   "p25": -0.0536,
+   "median": -0.0454,
+   "p75": 0.0079,
+   "p90": 0.7416,
+   "p99": 38.4559,
+   "max": 1628.9652,
+   "mean": -1.2354,
+   "sum": -256.96
+  },
+  "shared_router": {
+   "n": 301,
+   "min": -27602.0836,
+   "p10": -0.1138,
+   "p25": -0.1053,
+   "median": -0.0608,
+   "p75": -0.0479,
+   "p90": -0.0337,
+   "p99": -0.0235,
+   "max": 169218.4079,
+   "mean": 338.2494,
+   "sum": 101813.07
+  },
+  "multi_venue": {
+   "n": 229,
+   "min": -20126.3463,
+   "p10": -0.1585,
+   "p25": -0.0833,
+   "median": -0.0519,
+   "p75": -0.0432,
+   "p90": -0.0034,
+   "p99": 31.3075,
+   "max": 1628.9652,
+   "mean": -169.9991,
+   "sum": -38929.79
+  },
+  "multi_venue_dedicated": {
+   "n": 147,
+   "min": -1034.7114,
+   "p10": -0.1602,
+   "p25": -0.0539,
+   "median": -0.0465,
+   "p75": -0.0385,
+   "p90": 0.0193,
+   "p99": 41.385,
+   "max": 1628.9652,
+   "mean": 1.6301,
+   "sum": 239.63
+  },
+  "multi_venue_router": {
+   "n": 82,
+   "min": -20126.3463,
+   "p10": -0.1249,
+   "p25": -0.0995,
+   "median": -0.0748,
+   "p75": -0.0609,
+   "p90": -0.0468,
+   "p99": 2.3643,
+   "max": 12.5748,
+   "mean": -477.6759,
+   "sum": -39169.42
+  },
+  "single_venue": {
+   "n": 140,
+   "min": -27602.0836,
+   "p10": -0.0749,
+   "p25": -0.0569,
+   "median": -0.0427,
+   "p75": -0.0232,
+   "p90": 0.5331,
+   "p99": 11.7705,
+   "max": 36.6408,
+   "mean": -200.6498,
+   "sum": -28090.97
+  },
+  "no_swap": {
+   "n": 140,
+   "min": -519.6149,
+   "p10": -0.1163,
+   "p25": -0.1104,
+   "median": -0.0631,
+   "p75": -0.0506,
+   "p90": -0.0333,
+   "p99": 23.4953,
+   "max": 169218.4079,
+   "mean": 1204.1205,
+   "sum": 168576.87
+  },
+  "positive": {
+   "all_priced": "56 of 509 (11.0%)",
+   "dedicated": "54 of 208 (26.0%)",
+   "shared_router": "2 of 301 (0.7%)"
+  },
+  "gross_dedicated": {
+   "n": 208,
+   "min": -1034.6093,
+   "p10": -0.1153,
+   "p25": 0,
+   "median": 0.0075,
+   "p75": 0.0331,
+   "p90": 1.0118,
+   "p99": 43.5394,
+   "max": 1629.0809,
+   "mean": -1.0361,
+   "sum": -215.51
+  },
+  "borrowed_dedicated": {
+   "n": 254,
+   "min": 0,
+   "p10": 2.536,
+   "p25": 10.815,
+   "median": 13.36,
+   "p75": 70.715,
+   "p90": 1407.18,
+   "p99": 31736.6136,
+   "max": 103591.12,
+   "mean": 1250.4787,
+   "sum": 317621.58
+  },
+  "borrowed_all": {
+   "n": 568,
+   "min": 0,
+   "p10": 7.4,
+   "p25": 13.2125,
+   "median": 287.4,
+   "p75": 1859.9775,
+   "p90": 5312.225,
+   "p99": 56188.9654,
+   "max": 1788956.69,
+   "mean": 6413.0261,
+   "sum": 3642598.81
+  },
+  "size_buckets": [
+   {
+    "label": "<= $10",
+    "txs": 63,
+    "profitable": 26
+   },
+   {
+    "label": "$10-100",
+    "txs": 173,
+    "profitable": 6
+   },
+   {
+    "label": "$100-1k",
+    "txs": 123,
+    "profitable": 8
+   },
+   {
+    "label": "$1k-10k",
+    "txs": 177,
+    "profitable": 11
+   },
+   {
+    "label": "$10k-100k",
+    "txs": 27,
+    "profitable": 3
+   },
+   {
+    "label": "> $100k",
+    "txs": 5,
+    "profitable": 2
+   }
+  ]
+ }
+}

@@ -1,0 +1,4 @@
+lender,from,to,blocks,primary_logs,peer_logs,peer,agree,note
+aave_v3_simple,531078000,531079000,1001,0,0,arbitrum.drpc.org,yes,
+aave_v3_multi,531078000,531079000,1001,14,14,arbitrum.drpc.org,yes,
+balancer_v2,531078000,531079000,1001,1,1,arbitrum.drpc.org,yes,
