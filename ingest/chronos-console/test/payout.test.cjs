@@ -57,7 +57,9 @@ async function devchain() {
 }
 function run(copy, script, env, { answer = 'YES', planOnly = false, key = OWNER_KEY } = {}) {
   const runner = path.join(copy, 'runner.cjs');
-  fs.writeFileSync(runner, `require('./tui/${script}.cjs').${script === 'deploy' ? 'runDeploy' : 'runPayout'}({ planOnly: ${planOnly}, ask: { secret: async () => { throw new Error('no prompt expected'); }, input: async () => ${JSON.stringify(answer)} }${script === 'deploy' ? ", svc: { restartIfRunning: () => false }" : ''} })
+  // a real deploy must name its owner: a key read from .env is refused as an owner (hot key), so --owner carries it here
+  const owner = script === 'deploy' ? new ethers.Wallet(key).address : null;
+  fs.writeFileSync(runner, `require('./tui/${script}.cjs').${script === 'deploy' ? 'runDeploy' : 'runPayout'}({ planOnly: ${planOnly}, owner: ${JSON.stringify(owner)}, ask: { secret: async () => { throw new Error('no prompt expected'); }, input: async () => ${JSON.stringify(answer)} }${script === 'deploy' ? ", svc: { restartIfRunning: () => false }" : ''} })
   .then((c) => process.exit(c)).catch((e) => { console.log('ERROR ' + e.message); process.exit(9); });`);
   const r = spawnSync(NODE, [runner], { cwd: copy, encoding: 'utf8', timeout: 180000, env: { ...process.env, ...env, DEPLOYER_PRIVATE_KEY: key } });
   fs.unlinkSync(runner);

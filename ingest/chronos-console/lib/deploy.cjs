@@ -64,25 +64,36 @@ function loadArtifact(file = ARTIFACT) {
 }
 
 /**
- * The version an artifact says it is. v3 answers version() on chain (`return "3.1.0"` in its source); v1 and v2 were
- * shipped before version() existed, so they carry none and say so rather than inventing one.
+ * Which build an artifact is, read from the artifact itself: its compiled contract name says which of the three it is,
+ * and its ABI says whether it can answer version() at all. No source text is read, so a comment, a docstring or a stray
+ * string that looks like a version can never move the answer — only the compiled name and the compiled interface count.
  */
-const VERSION_RE = /return\s+"(\d+)\.(\d+)\.(\d+)"/;
+const MAJOR_BY_CONTRACT = { ChronosFlashArb: '1', ChronosFlashArbV2: '2', ChronosFlashArbV3: '3' };
 function versionOf(art) {
-  const m = VERSION_RE.exec(String((art && art.source) || ''));
-  return m ? `${m[1]}.${m[2]}.${m[3]}` : null;
+  const name = String((art && art.contract) || '');
+  const answers = (f) => Boolean(f) && f.type === 'function' && f.name === 'version'
+    && (f.inputs || []).length === 0 && (f.outputs || []).length === 1 && f.outputs[0].type === 'string';
+  return { name, major: MAJOR_BY_CONTRACT[name] || null, answers: ((art && art.abi) || []).some(answers) };
+}
+
+/** How the preflight names it: the major its contract name implies, and whether its ABI can answer version(). */
+function versionLabel(art) {
+  const v = versionOf(art);
+  if (!v.major) return 'an unknown build (its contract name is not one of the three)';
+  return v.answers ? `${v.major}.x · its ABI answers version()` : `${v.major}.x · its ABI has no version() (this build predates it)`;
 }
 
 /**
  * Refuse to send an artifact that is not the version its flag implies. This is the guard against the trap that existed
  * before: a plain `chronos deploy` shipped v1, which cannot send a Uniswap V4 leg, while every doc talked about v3.
- * v1/v2 predate version() and cannot be checked; they are only ever sent when you ask for them by name, and the
- * preflight says out loud that they carry no version.
+ * v1/v2 predate version() and cannot answer the post-deploy check; they are only ever sent when you ask for them by
+ * name, and the preflight says out loud that their ABI carries no version().
  */
 function assertVersion(art, want) {
   const v = versionOf(art);
-  if (want === '3' && !v) throw new Error(`${art.contract} has no readable version() in its source, and --v3 promises 3.x; reinstall (nothing was sent)`);
-  if (v && !v.startsWith(want + '.')) throw new Error(`${art.contract} is version ${v}, not ${want}.x: the artifact and the flag disagree; reinstall (nothing was sent)`);
+  if (!v.major) throw new Error(`${v.name || 'this artifact'} is not one of the shipped builds (${Object.keys(MAJOR_BY_CONTRACT).join(', ')}): its contract name does not say which version it is, so nothing was sent`);
+  if (v.major !== String(want)) throw new Error(`${v.name} is ${v.major}.x, not ${want}.x: the artifact and the flag disagree; reinstall (nothing was sent)`);
+  if (String(want) === '3' && !v.answers) throw new Error(`${v.name}'s ABI has no version() returning a string, so it cannot answer the check the docs print; reinstall (nothing was sent)`);
   return v;
 }
 
@@ -97,7 +108,8 @@ function artifactFor({ v1 = false, v2 = false, v3 = false } = {}) {
   const want = asked[0] || 3; // no flag is v3: the only build that sends a Uniswap V4 leg
   const art = loadArtifact(ARTIFACTS[want]());
   art.deployVersion = want;
-  art.versionText = assertVersion(art, String(want));
+  art.versionAnswers = assertVersion(art, String(want)).answers;
+  art.versionText = versionLabel(art);
   return art;
 }
 
@@ -186,16 +198,16 @@ async function plan(a) {
 
 /**
  * What `chronos deploy` states before it asks for YES, in one screen: which contract, the owner and operator it will be
- * born with, the gas bill at the current base fee, and the four conditions it refuses. Pure: no chain, no key.
+ * born with, the gas bill at the current base fee, and the conditions it refuses (five, counting a .env key named as
+ * owner without --owner). Pure: no chain, no key.
  * a: { art, owner, ownerPinned, signer, executor, chainId, ethPrice8, gas: { baseFee, deployWei, deployGas, setup[{title,gas}], setupWei, totalWei, valueWei } }
  */
 const CHAIN_ID = 42161;
 function preflight(a) {
-  const { art, owner, executor, signer = null, chainId = CHAIN_ID, gas = null } = a || {};
+  const { art, owner, executor, signer = null, chainId = CHAIN_ID, gas = null, ownerFromEnv = null, sending = true } = a || {};
   const lines = [];
   const refusals = [];
-  const ver = art.versionText || versionOf(art);
-  lines.push(`contract   ${art.contract} ${ver || '(no version(): this build predates version())'} · bytecode sha256 ${art.bytecodeSha256}`);
+  lines.push(`contract   ${art.contract} ${art.versionText || versionLabel(art)} · bytecode sha256 ${art.bytecodeSha256}`);
   lines.push(`owner      ${owner || '(none)'}${a.ownerPinned ? ' (pinned with --owner)' : ' — the key you unlock; pass --owner 0x… to keep the cold owner'}`);
   lines.push(`operator   ${executor || '(none yet: run cloud/gcp-setup.sh, then chronos deploy again)'}`);
   lines.push(`chain      ${chainId === CHAIN_ID ? 'Arbitrum One (42161)' : `chain ${chainId}`}`);
@@ -210,9 +222,10 @@ function preflight(a) {
   if (!owner || low(owner) === ethers.ZeroAddress) refusals.push('zero owner: the contract would be born with no one able to configure or withdraw from it');
   if (owner && ops.includes(low(owner))) refusals.push(`owner == operator: ${owner} is already allowed to call execute(), so one key would be both the cold owner and a trading operator`);
   if (owner && executor && low(owner) === low(executor)) refusals.push(`hot key named as owner: ${owner} is the engine's own signing key (CHRONOS_EXECUTOR_ADDRESS); the owner must be a cold key that never sits in the engine`);
+  if (sending && !a.ownerPinned && ownerFromEnv) refusals.push(`hot key named as owner: without --owner the owner would be ${owner}, the key in ${ownerFromEnv} in your .env — a file the engine reads. Unlock your cold key and pass --owner <cold address> (the constructor sets owner = msg.sender, so that key must sign), so the owner is chosen, not inherited`);
   if (chainId !== CHAIN_ID) refusals.push(`wrong chain: this deploys on Arbitrum One (${CHAIN_ID}), the node answered ${chainId}`);
   if (a.ownerPinned && signer && low(owner) !== low(signer)) refusals.push(`--owner ${owner} is not the key you unlocked (${signer}): the constructor sets the owner to whoever deploys, so pin the key that signs`);
-  lines.push('refuses    owner == operator · zero owner · any chain but 42161 · the engine key (executor) named as owner');
+  lines.push('refuses    owner == operator · zero owner · any chain but 42161 · the engine key (executor) named as owner · a .env key as owner without --owner');
   return { lines, refusals };
 }
 
@@ -344,4 +357,4 @@ function v2Lookups(venues, okIds) {
   return out;
 }
 
-module.exports = { plan, preflight, versionOf, assertVersion, txFor, price, priceFreshSetup, SETUP_GAS, sendAll, deployContract, ctorArgs, loadArtifact, artifactFor, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2, ARTIFACT_V3 };
+module.exports = { plan, preflight, versionOf, versionLabel, assertVersion, txFor, price, priceFreshSetup, SETUP_GAS, sendAll, deployContract, ctorArgs, loadArtifact, artifactFor, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2, ARTIFACT_V3 };

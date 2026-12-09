@@ -35,7 +35,7 @@ async function runDeploy({ planOnly = false, v1 = false, v2 = false, v3 = false,
   const v = integrity.verify();
   if (!v.ok) { log(`Code integrity check failed (${v.sealed ? 'code differs from its seal' : 'not sealed'}). Reinstall before deploying.`); return 2; }
   const art = D.artifactFor({ v1, v2, v3 });
-  log(`◆ chronos deploy · ${art.contract}${art.versionText ? ' ' + art.versionText : ' (no version())'} · ${art.compiler.split('+')[0]} · OpenZeppelin ${art.openzeppelinContracts} · bytecode sha256 ${art.bytecodeSha256.slice(0, 16)}…`);
+  log(`◆ chronos deploy · ${art.contract}${' ' + (art.versionText || D.versionLabel(art))} · ${art.compiler.split('+')[0]} · OpenZeppelin ${art.openzeppelinContracts} · bytecode sha256 ${art.bytecodeSha256.slice(0, 16)}…`);
   log(`  source: ${art.origin}. Not externally audited.`);
   if (pinned) log(`  Owner account (--owner) ${pinned}: the key you unlock must be this account${planOnly ? '; --plan asks for no key' : ''}`);
   const cfg = loadConfig(envFile);
@@ -124,6 +124,9 @@ async function runDeploy({ planOnly = false, v1 = false, v2 = false, v3 = false,
   const baseFee = fee.maxFeePerGas || fee.gasPrice;
   const pf = D.preflight({
     art, owner: ownerAddr, ownerPinned: Boolean(pinned), signer: wallet ? await wallet.getAddress() : null, executor,
+    // `from` is the .env variable the key came from (or 'metamask' when the wallet lives on the phone): a key read from
+    // .env is a key the engine can read too, so a plain deploy must not make it the owner. --plan sends nothing.
+    ownerFromEnv: from && from !== 'metamask' ? from : null, sending: !planOnly,
     chainId: Number((await provider.getNetwork()).chainId), ethPrice8,
     gas: pl.deploy ? {
       baseFee, deployGas: String(c.each[0]), deployWei: c.worstWei,
@@ -139,7 +142,7 @@ async function runDeploy({ planOnly = false, v1 = false, v2 = false, v3 = false,
     log('\nNothing was sent.');
     return 2;
   }
-  log('  ✓ none of the four refusals apply');
+  log('  ✓ none of the refusals apply');
 
   let address = pl.contract;
   if (pl.deploy) {

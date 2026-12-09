@@ -121,12 +121,13 @@ chronos watch-allow                                                            #
 ```
 
 `chronos deploy` is **v3.1.0** unless you name another build: `--v1` or `--v2` is the only way to send those, and an
-artifact whose `version()` disagrees with the flag is refused before anything is signed. The first command prints the
+artifact that is not the build its flag implies — judged by its compiled contract name and its ABI, not by its source
+text — is refused before anything is signed. The first command prints the
 preflight, then the deploy transaction and the setup transactions that follow it, each with the address it calls and its
 gas; nothing is sent. The preflight is one screen — contract, version and bytecode sha256, the owner and operator it
-would be born with, the gas at the current base fee, and the four conditions it refuses (`owner == operator`, zero owner,
-any chain but Arbitrum One, the engine's executor key named as owner). If one of them applies it stops there, before the
-YES. The second command resolves the owner key (MetaMask, your encrypted keystore, a
+would be born with, the gas at the current base fee, and the five conditions it refuses (`owner == operator`, zero owner,
+any chain but Arbitrum One, the engine's executor key named as owner, and a key read from `.env` as owner when `--owner`
+was not passed). If one of them applies it stops there, before the YES. The second command resolves the owner key (MetaMask, your encrypted keystore, a
 key in `.env`, or typed hidden for the run) and sends, in this order:
 
 1. the deployment: your owner account becomes `owner()` of the new contract, whose address is written to

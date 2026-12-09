@@ -23,13 +23,16 @@ chronos deploy --v1       # v1 (contract/ChronosFlashArb.sol): reachable, but on
 chronos deploy --v2       # v2
 ```
 
-More than one version flag is refused, and so is an artifact whose `version()` is not the major version its flag
-implies: `chronos deploy` can never ship a non-3 artifact, and `--v3` cannot ship a mislabeled file. v1 and v2 predate
-`version()` entirely, so the preflight says `(no version())` for them instead of pretending they answer.
+More than one version flag is refused, and so is an artifact that is not the build its flag implies. That check reads
+the artifact itself — its compiled contract name (`ChronosFlashArbV3` is 3.x) and its ABI (does it declare `version()`
+returning a string?) — and never its source text, so a comment or a docstring that looks like a version cannot move it.
+`chronos deploy` can never ship a non-3 artifact, and `--v3` cannot ship a mislabeled file. v1 and v2 predate
+`version()` entirely, so the preflight names them `1.x` and `2.x` with "its ABI has no version()" rather than pretending
+they answer.
 
 Before any YES the preflight states, in one screen: the contract, its version and full bytecode sha256; the owner it will
 be born with and whether that was pinned with `--owner`; the operator (the engine's executor address); the chain; the gas
-table at the current base fee — deploy gas, each setup call's gas and the worst-case total; and the four conditions that
+table at the current base fee — deploy gas, each setup call's gas and the worst-case total; and the five conditions that
 would make it refuse. If any of them applies it says so and stops before the YES, not after:
 
 | refuses | why |
@@ -38,6 +41,7 @@ would make it refuse. If any of them applies it says so and stops before the YES
 | zero owner | nobody could configure or withdraw from the contract |
 | any chain but 42161 | this deploys on Arbitrum One |
 | the engine key named as owner | the executor signs live trades; the owner must be a cold key |
+| a `.env` key as owner without `--owner` | the engine reads that file; a plain `chronos deploy` must not make one of its keys the owner, so unlock the cold key and name it with `--owner` |
 
 The three-argument constructor of v1 versus the four-argument constructor of v3 (`aavePool, balancerVault, morpho,
 v4PoolManager`) is what the deploy script checks before sending; a lender passed as `0x0` stays unused.
