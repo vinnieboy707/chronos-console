@@ -200,13 +200,16 @@ async function plan(a) {
  * What `chronos deploy` states before it asks for YES, in one screen: which contract, the owner and operator it will be
  * born with, the gas bill at the current base fee, and the conditions it refuses (five, counting a .env key named as
  * owner without --owner). Pure: no chain, no key.
- * a: { art, owner, ownerPinned, signer, executor, chainId, ethPrice8, gas: { baseFee, deployWei, deployGas, setup[{title,gas}], setupWei, totalWei, valueWei } }
+ * It returns two lists: `refusals` stop this run before the YES; `warnings` are the refusals a real run would stop on
+ * but this one cannot, because it sends nothing (`--plan`) — so the plan and the run it prices never say different things.
+ * a: { art, owner, ownerPinned, signer, executor, chainId, ethPrice8, ownerFromEnv, sending, gas: { baseFee, deployWei, deployGas, setup[{title,gas}], setupWei, totalWei, valueWei } }
  */
 const CHAIN_ID = 42161;
 function preflight(a) {
   const { art, owner, executor, signer = null, chainId = CHAIN_ID, gas = null, ownerFromEnv = null, sending = true } = a || {};
   const lines = [];
   const refusals = [];
+  const warnings = [];
   lines.push(`contract   ${art.contract} ${art.versionText || versionLabel(art)} · bytecode sha256 ${art.bytecodeSha256}`);
   lines.push(`owner      ${owner || '(none)'}${a.ownerPinned ? ' (pinned with --owner)' : ' — the key you unlock; pass --owner 0x… to keep the cold owner'}`);
   lines.push(`operator   ${executor || '(none yet: run cloud/gcp-setup.sh, then chronos deploy again)'}`);
@@ -222,11 +225,18 @@ function preflight(a) {
   if (!owner || low(owner) === ethers.ZeroAddress) refusals.push('zero owner: the contract would be born with no one able to configure or withdraw from it');
   if (owner && ops.includes(low(owner))) refusals.push(`owner == operator: ${owner} is already allowed to call execute(), so one key would be both the cold owner and a trading operator`);
   if (owner && executor && low(owner) === low(executor)) refusals.push(`hot key named as owner: ${owner} is the engine's own signing key (CHRONOS_EXECUTOR_ADDRESS); the owner must be a cold key that never sits in the engine`);
-  if (sending && !a.ownerPinned && ownerFromEnv) refusals.push(`hot key named as owner: without --owner the owner would be ${owner}, the key in ${ownerFromEnv} in your .env — a file the engine reads. Unlock your cold key and pass --owner <cold address> (the constructor sets owner = msg.sender, so that key must sign), so the owner is chosen, not inherited`);
+  // A key read from .env becomes the owner when a real run has no --owner, and that run refuses. --plan resolves the
+  // same key but sends nothing, so it says the same refusal as a warning: it must never print that none apply while
+  // the run it prices would stop on one.
+  const envOwner = `without --owner the owner would be ${owner}, the key in ${ownerFromEnv} in your .env — a file the engine reads. Unlock your cold key and pass --owner <cold address> (the constructor sets owner = msg.sender, so that key must sign), so the owner is chosen, not inherited`;
+  if (!a.ownerPinned && ownerFromEnv) {
+    if (sending) refusals.push(`hot key named as owner: ${envOwner}`);
+    else warnings.push(`a plain real run would refuse the .env key as owner: ${envOwner}`);
+  }
   if (chainId !== CHAIN_ID) refusals.push(`wrong chain: this deploys on Arbitrum One (${CHAIN_ID}), the node answered ${chainId}`);
   if (a.ownerPinned && signer && low(owner) !== low(signer)) refusals.push(`--owner ${owner} is not the key you unlocked (${signer}): the constructor sets the owner to whoever deploys, so pin the key that signs`);
   lines.push('refuses    owner == operator · zero owner · any chain but 42161 · the engine key (executor) named as owner · a .env key as owner without --owner');
-  return { lines, refusals };
+  return { lines, refusals, warnings };
 }
 
 /** Transaction request for one step (contract address known). */

@@ -127,7 +127,9 @@ preflight, then the deploy transaction and the setup transactions that follow it
 gas; nothing is sent. The preflight is one screen — contract, version and bytecode sha256, the owner and operator it
 would be born with, the gas at the current base fee, and the five conditions it refuses (`owner == operator`, zero owner,
 any chain but Arbitrum One, the engine's executor key named as owner, and a key read from `.env` as owner when `--owner`
-was not passed). If one of them applies it stops there, before the YES. The second command resolves the owner key (MetaMask, your encrypted keystore, a
+was not passed). If one of them applies it stops there, before the YES. `--plan` sends nothing, so the `.env` case cannot
+stop it: it prints that refusal and says a real run would stop on it, instead of reporting that none apply. The first
+command therefore agrees with the second. The second command resolves the owner key (MetaMask, your encrypted keystore, a
 key in `.env`, or typed hidden for the run) and sends, in this order:
 
 1. the deployment: your owner account becomes `owner()` of the new contract, whose address is written to

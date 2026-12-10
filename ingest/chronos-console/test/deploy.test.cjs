@@ -216,7 +216,11 @@ test('the preflight states the contract, owner, operator, gas and the four refus
   assert.match(r({ chainId: 10 }), /wrong chain: this deploys on Arbitrum One \(42161\), the node answered 10/);
   assert.match(r({ executor: owner }), /hot key named as owner/);
   assert.match(r({ ownerFromEnv: 'DEPLOYER_PRIVATE_KEY' }), /hot key named as owner: without --owner the owner would be .*the key in DEPLOYER_PRIVATE_KEY/);
-  assert.deepStrictEqual(D.preflight({ art, owner, executor: op, chainId: 42161, ownerFromEnv: 'DEPLOYER_PRIVATE_KEY', sending: false }).refusals, [], '--plan sends nothing, so a .env key is only reported there, not refused');
+  assert.deepStrictEqual(D.preflight({ art, owner, executor: op, chainId: 42161, ownerFromEnv: 'DEPLOYER_PRIVATE_KEY', sending: false }).refusals, [], '--plan sends nothing, so nothing stops it');
+  const planWarn = D.preflight({ art, owner, executor: op, chainId: 42161, ownerFromEnv: 'DEPLOYER_PRIVATE_KEY', sending: false });
+  assert.deepStrictEqual(planWarn.warnings.length, 1, 'but it states the refusal the real run would stop on, instead of saying none apply');
+  assert.match(planWarn.warnings[0], /^a plain real run would refuse the .env key as owner: without --owner the owner would be 0xbdf5.*the key in DEPLOYER_PRIVATE_KEY/);
+  assert.deepStrictEqual(D.preflight({ art, owner, executor: op, chainId: 42161, ownerFromEnv: 'DEPLOYER_PRIVATE_KEY', sending: true }).warnings, [], 'a real run refuses instead of warning');
   assert.deepStrictEqual(D.preflight({ art, owner, executor: op, chainId: 42161, ownerFromEnv: 'DEPLOYER_PRIVATE_KEY', ownerPinned: true, signer: owner }).refusals, [], '--owner makes the owner a choice rather than an inherited default');
   assert.match(r({ ownerPinned: true, signer: '0x' + '22'.repeat(20) }), /--owner .* is not the key you unlocked/);
   assert.deepStrictEqual(D.preflight({ art, owner, executor: op, chainId: 42161, ownerPinned: true, signer: owner, operators: [op] }).refusals, [], 'a pinned cold owner with a separate operator is fine');
@@ -241,6 +245,8 @@ test('deploy --v3: deployed and set up on a local chain, then a second run sends
     assert.match(plain.stdout, /preflight/, 'the preflight is stated before any YES');
     assert.match(plain.stdout, /owner +0x[0-9a-fA-F]{40}/, 'and names the owner it would be born with');
     assert.match(plain.stdout, /refuses +owner == operator/, 'and says what it refuses');
+    assert.match(plain.stdout, /a plain real run would refuse the .env key as owner: without --owner the owner would be 0x[0-9a-fA-F]{40}, the key in DEPLOYER_PRIVATE_KEY/, '--plan states the refusal the real run would stop on');
+    assert.ok(!/none of the refusals apply/.test(plain.stdout), 'and does not claim the real run would pass');
     assert.match(plain.stdout, /--plan: nothing sent/);
     // the old path stays reachable, but only by naming it, and it says out loud that it has no version()
     const oldv = spawnPlan(['--v1']);

@@ -43,6 +43,9 @@ would make it refuse. If any of them applies it says so and stops before the YES
 | the engine key named as owner | the executor signs live trades; the owner must be a cold key |
 | a `.env` key as owner without `--owner` | the engine reads that file; a plain `chronos deploy` must not make one of its keys the owner, so unlock the cold key and name it with `--owner` |
 
+`--plan` sends nothing, so a refusal cannot stop it. When the owner would come from `.env` and `--owner` was not passed, it
+prints that refusal as what a real run would do, rather than reporting that none apply.
+
 The three-argument constructor of v1 versus the four-argument constructor of v3 (`aavePool, balancerVault, morpho,
 v4PoolManager`) is what the deploy script checks before sending; a lender passed as `0x0` stays unused.
 

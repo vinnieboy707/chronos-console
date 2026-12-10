@@ -142,7 +142,11 @@ async function runDeploy({ planOnly = false, v1 = false, v2 = false, v3 = false,
     log('\nNothing was sent.');
     return 2;
   }
-  log('  ✓ none of the refusals apply');
+  // --plan sends nothing, so a refusal only a real run would hit is stated as what that run would do: the first command
+  // in the runbook must not say "none apply" while the run it prices would stop before the YES.
+  for (const w of pf.warnings || []) log('  ✗ ' + w);
+  if ((pf.warnings || []).length) log('  · --plan sends nothing and goes on. Your real run stops here, before the YES, until you pass --owner with the cold key.');
+  else log('  ✓ none of the refusals apply');
 
   let address = pl.contract;
   if (pl.deploy) {
