@@ -1,0 +1,1 @@
+{"fail": "exports orphan", "not": "exports baseUrl, and no entry point", "why": "baseUrl is used only as BS.baseUrl(); viaDestructure through destructuring; viaReexport through a re-export; viaDefault through a spread; viaTest only from a test as D.viaTest(). orphan is reached by nothing and must still fail."}

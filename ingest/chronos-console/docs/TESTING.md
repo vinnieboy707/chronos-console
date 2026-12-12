@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.80**.
+Version **2.9.81**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**910 tests in 142 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**912 tests in 142 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -167,7 +167,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/t0proof.test.cjs` | 4 | T0 is the money tier: 32 files where a defect can move money, sign something or change what the chain does |
 | `test/pack-exclusions.test.cjs` | 3 | chronos build: what may not travel inside the release. A settings backup (.env.bak-<timestamp>) is written next to |
 | `test/packkit.test.cjs` | 2 | The deploy kit is T0 (deploy/pack.sh, deploy/worker.js, deploy/KIT.md): it is the material a device is brought up |
-| `test/vocabulary.test.cjs` | 11 | VOCABULARY.md is the spec and the code has to match it, not the other way round. Each test below pins one place where |
+| `test/vocabulary.test.cjs` | 13 | VOCABULARY.md is the spec and the code has to match it, not the other way round. Each test below pins one place where |
 | `test/shipready.test.cjs` | 6 | VOCABULARY.md §26: shipReady is a claim with four proofs, and one failing proof makes it false. Each case below is a |
 | `test/enterprise.test.cjs` | 4 | ENTERPRISE.md is the requirements checklist, and this test is what keeps it honest: every evidence path must exist, |
 | `test/v3legs.test.cjs` | 6 | The V3 contract takes a fixed Leg tuple (dex, target, tokenOut, fee, tickSpacing, hook, minOut). These tests pin the |

@@ -445,6 +445,39 @@ export function deadExportContradictions(map, allow, covered = new Set()) {
     if (!/^(bin|tui)\//.test(mod.path)) continue;
     for (const m of mod.masked.matchAll(/\b([A-Za-z_$][\w$]*)\b/g)) reach.add(m[1]);
   }
+  // A name is USED when something can see it, even when its own name is not printed next to it: property access
+  // (`BS.baseUrl()`), destructuring (`const { baseUrl } = require(...)`), a re-export (`module.exports = { baseUrl }`),
+  // a barrel (`module.exports = require('./x')`) and a spread into a default object (`{ ...require('./x') }`).
+  // Reading only `name(` is what reported a live helper as dead.
+  const reExported = new Set();
+  const barrels = new Set();
+  for (const mod of map.modules) {
+    if (/module\.exports\s*=\s*require\(/.test(mod.masked) || /\.\.\.\s*require\(/.test(mod.masked)) {
+      for (const req of mod.requires) barrels.add(req);
+    }
+    for (const exp of mod.exports) if (exp.imported) reExported.add(exp.name);
+  }
+  // A test reaches a helper through the same shapes as a module, and it is the tests' own object access that the
+  // first batch proved was missing: device download/publish, cubudget monthOf. Read test/ with the same patterns.
+  const testDir = join(map.root, 'test');
+  const testTexts = existsSync(testDir)
+    ? readdirSync(testDir).filter((f) => /\.(c?js|mjs)$/.test(f)).sort().map((f) => MASK(read(join(testDir, f))))
+    : [];
+  const seenFrom = (mod, exp) => {
+    if (reExported.has(exp.name) || barrels.has(mod.path)) return true;
+    const property = new RegExp(`\\b[A-Za-z_$][\\w$]*\\s*\\.\\s*${exp.name}\\b`);
+    const destructured = new RegExp(`\\{[^}]*\\b${exp.name}\\b[^}]*\\}\\s*=\\s*require\\(|require\\([^)]*\\)\\s*\\.\\s*${exp.name}\\b`);
+    for (const other of map.modules) {
+      if (other.path === mod.path) continue;
+      const fromThis = other.requires.includes(mod.path);
+      if (fromThis && (property.test(other.masked) || destructured.test(other.masked))) return true;
+      if (destructured.test(other.masked) && byName.get(exp.name).length === 1) return true;
+    }
+    for (const text of testTexts) {
+      if (property.test(text) || destructured.test(text)) return true;
+    }
+    return false;
+  };
   let changed = true;
   while (changed) {
     changed = false;
@@ -456,7 +489,7 @@ export function deadExportContradictions(map, allow, covered = new Set()) {
   const out = [];
   for (const mod of map.modules) {
     for (const exp of mod.exports) {
-      if (exp.imported || reach.has(exp.name)) continue;
+      if (exp.imported || reach.has(exp.name) || seenFrom(mod, exp)) continue;
       const id = `${mod.path}: ${exp.name}`;
       if (allow.deadExports.has(id)) continue;
       out.push(failure('contradiction', `${mod.path}:${exp.line} exports ${exp.name}, and no entry point, module or test reaches it`));
@@ -799,7 +832,8 @@ function selfTest() {
     rmSync(join(root, 'MAP.json'), { force: true });
     rmSync(join(root, 'MAP.md'), { force: true });
     const text = result.failures.map((f) => f.message).join('\n');
-    if (expect.fail && !text.includes(expect.fail)) { console.error(`✗ ${name}: expected "${expect.fail}", got ${result.failures.length} failure(s):\n${text}`); bad++; }
+    if (expect.not && text.includes(expect.not)) { console.error(`✗ ${name}: \"${expect.not}\" must not be reported: it is used\n${text}`); bad++; }
+    else if (expect.fail && !text.includes(expect.fail)) { console.error(`✗ ${name}: expected "${expect.fail}", got ${result.failures.length} failure(s):\n${text}`); bad++; }
     else if (expect.pass && result.failures.length > 0) { console.error(`✗ ${name}: expected a pass, got:\n${text}`); bad++; }
     else console.log(`✓ ${name}`);
   }
