@@ -49,4 +49,4 @@ class GasDesk {
   }
 }
 
-module.exports = { GasDesk, routeType, MARGIN, MIN_SAMPLES, TARGET_SENDS, LOW_SENDS, SPIKE };
+module.exports = { GasDesk, MARGIN, MIN_SAMPLES, TARGET_SENDS, LOW_SENDS, SPIKE };

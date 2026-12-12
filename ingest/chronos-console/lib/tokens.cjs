@@ -52,4 +52,4 @@ async function discover({ url, limit, cacheFile, cacheMin = 720, fetchImpl, log 
   }
 }
 
-module.exports = { discover, fetchList };
+module.exports = { discover };

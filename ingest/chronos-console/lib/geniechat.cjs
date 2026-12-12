@@ -247,4 +247,4 @@ function wrap(text, w = 88) {
   return out;
 }
 
-module.exports = { answer, deterministic, detect, followups, context, wrap, PERSONA, learnedFor, learnedLine };
+module.exports = { answer, deterministic, followups, context, wrap, PERSONA };

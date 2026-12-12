@@ -103,4 +103,4 @@ function once({ mode = 'dry-run', root, dataDir, now = Date.now(), log = () => {
   } finally { release(lock.file); }
 }
 
-module.exports = { once, parseStatus, acquire, release, newestMtime, LOCK, IDLE_DEFAULT_SEC };
+module.exports = { once, parseStatus, acquire, release, LOCK, IDLE_DEFAULT_SEC };

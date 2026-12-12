@@ -234,4 +234,4 @@ function latencyStats(samples) {
   return { n: ms.length, p50: q(0.5), p95: q(0.95), last: ms[ms.length - 1], max: ms[ms.length - 1] };
 }
 
-module.exports = { SeqFeed, parseL2Msg, parseFrame, decodeEntry, splitEntries, latencyStats, socketFor, available, asText, addressesIn, pairKey, DEFAULT_URL };
+module.exports = { SeqFeed, parseL2Msg, parseFrame, decodeEntry, splitEntries, latencyStats, available, addressesIn, pairKey, DEFAULT_URL };

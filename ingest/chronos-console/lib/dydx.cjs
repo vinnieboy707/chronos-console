@@ -48,4 +48,4 @@ async function market(ticker, opts = {}) {
   return found;
 }
 
-module.exports = { INDEXER, normalise, markets, market };
+module.exports = { INDEXER, markets, market };

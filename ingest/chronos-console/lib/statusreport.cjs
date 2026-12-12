@@ -350,4 +350,4 @@ async function build(opts = {}) {
   return { buffer: PDF.build(doc, { stamp: f.stamp }), facts: f, stamp: f.stamp, doc };
 }
 
-module.exports = { build, facts, statusSections, coverDoc, document: statusSections, hours, pct };
+module.exports = { build, facts, statusSections, document: statusSections, hours, pct };

@@ -442,4 +442,4 @@ function lines(opts = {}) {
   return out;
 }
 
-module.exports = { TIERS, tierOf, render, write, due, schedule, deliver, lines, facts, briefSections, weeklySections, boardSections, stateFile, OUT };
+module.exports = { TIERS, tierOf, render, write, due, schedule, deliver, lines, facts, stateFile, OUT };

@@ -472,4 +472,4 @@ function serialise(pages, doc, opts) {
   return Buffer.from(out, 'latin1');
 }
 
-module.exports = { build, measure, wrapRuns, runsOf, encode, esc, textOf, A4, M, CONTENT_W, C, W_REG, W_BOLD };
+module.exports = { build, measure, runsOf, encode, esc, A4, M, CONTENT_W, C, W_REG, W_BOLD };

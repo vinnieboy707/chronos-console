@@ -113,4 +113,4 @@ function createSync({ url, dataDir, fetchImpl = globalThis.fetch, log = () => {}
   }
   return { enabled: true, enqueue, flush, pending, call, status: () => ({ pending: pending(), total, lastOk, lastErr, failures, rejected }) };
 }
-module.exports = { createSync, signedHeaders, defaultUrl, urlOk, MAP };
+module.exports = { createSync, signedHeaders, defaultUrl, MAP };

@@ -237,4 +237,4 @@ function render(x = {}) {
   return out;
 }
 
-module.exports = { CELLS, AI_KEYS, status, resolver, pickAsk, collect, render };
+module.exports = { CELLS, AI_KEYS, status, resolver, collect, render };

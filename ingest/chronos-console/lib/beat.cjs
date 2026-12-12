@@ -151,4 +151,4 @@ function judge({ ageMin, thresholdMin = DEFAULT_STALE_MIN, row = null } = {}) {
   };
 }
 
-module.exports = { createBeat, readNewest, judge, rowFor, refused, keyOf, headersFor, KEY_NAMES, DEFAULT_PROJECT, DEFAULT_STALE_MIN };
+module.exports = { createBeat, readNewest, judge, refused, keyOf, headersFor, KEY_NAMES, DEFAULT_PROJECT, DEFAULT_STALE_MIN };

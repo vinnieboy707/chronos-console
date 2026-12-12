@@ -74,4 +74,4 @@ function open(text, passphrase) {
   return JSON.parse(plain);
 }
 
-module.exports = { saveOwner, unlockOwner, ownerAddress, saveKey, unlockKey, keyAddress, executorAddress, seal, open, passOk, fileOf, dirOf, MAGIC, MIN_PASS };
+module.exports = { saveOwner, unlockOwner, ownerAddress, saveKey, unlockKey, executorAddress, seal, open, passOk, fileOf, dirOf, MAGIC, MIN_PASS };
