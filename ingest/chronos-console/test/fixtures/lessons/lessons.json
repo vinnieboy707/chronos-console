@@ -1,0 +1,15 @@
+{
+  "what": "The two route shapes the old-block study measured, with the win rates it reported. Committed so the test runs on a fresh clone, where data/ (the runtime folder) does not exist.",
+  "lessons": [
+    {
+      "id": "shape-first",
+      "claim": "quote the \"2 legs · uniswap_v3\" shape",
+      "evidence": { "winPct": 48.5, "won": 32, "of": 66 }
+    },
+    {
+      "id": "shape-last",
+      "claim": "quote the \"1 legs · uniswap_v3\" shape",
+      "evidence": { "winPct": 22.7, "won": 25, "of": 110 }
+    }
+  ]
+}

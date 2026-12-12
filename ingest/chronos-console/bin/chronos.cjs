@@ -635,9 +635,10 @@ try {
       // 2-core phone or VM (default node --test concurrency is cores - 1 = 1 here). CHRONOS_TEST_CONCURRENCY overrides.
       const cores = Number(process.env.CHRONOS_TEST_CONCURRENCY) || require('os').availableParallelism();
       const conc = Math.min(4, Math.max(2, cores));
-      // 180 s per test: long enough for the payout rehearsal (17 s) and a solc compile, short enough that a hang is a
-      // failure in this run instead of ten minutes of silence. Slow is not the same as stuck; stuck is bounded.
-      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', `--test-concurrency=${conc}`, '--test-timeout=180000', '--test-force-exit', ...require('../test/manifest.cjs').files], { cwd: ROOT, stdio: 'inherit' });
+      // 600 s per test: the anvil + solc tests (execution, contracts) finish on their own inside a few minutes, but four
+      // files at once share one compile and one node, and at 180 s the cap cancelled two of them while they were still
+      // working. Slow is not the same as stuck: ten minutes is the bound on stuck, and a slow test now ends with its result.
+      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', `--test-concurrency=${conc}`, '--test-timeout=600000', '--test-force-exit', ...require('../test/manifest.cjs').files], { cwd: ROOT, stdio: 'inherit' });
       process.exit(r.status);
     }
     case 'sync-key': { console.log('Not needed any more: the engine signs portal data with this device\'s approved key. Nothing to copy. Status: chronos device'); return; }

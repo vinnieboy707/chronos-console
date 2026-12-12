@@ -105,7 +105,11 @@ async function world() {
   return { eth, bp, owner, arb, A: await arb.getAddress(), U, W, ra, runParams, aave, px, usdc };
 }
 
-test('shadow test: every contract and flash-loan requirement is checked, and the contract itself computes the profit', async () => {
+// The runner gives every test 180 s. This one starts its own node, deploys the contracts with anvil and compiles with
+// solc; under the runner's 4 files at once that compile is slower than the cap and the test was reported as a timeout
+// while the run itself was still working (it finishes on its own in about four minutes). Its own cap is wider, so a
+// slow run ends with a result instead of a timeout.
+test('shadow test: every contract and flash-loan requirement is checked, and the contract itself computes the profit', { timeout: 600000 }, async () => {
   const w = await world();
   const kms = await fakeKms();
   try {

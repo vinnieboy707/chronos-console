@@ -55,8 +55,15 @@ test('chain signals: winners and reverts are grouped, judged and turned into a r
 
 // The old-block study (data/lessons.json) is data, not a rule: it adds the two shapes it measured to the same prior.
 test('the old-block shape lessons order the quote table, and an absent study leaves the order alone', () => {
-  const doc = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'lessons.json'), 'utf8'));
-  const P = CS.lessonsPrior(doc);
+  // data/ is the runtime folder and is not shipped: a fresh clone has no study, and CS.prior(null) reads the study from
+  // wherever CHRONOS_DATA_DIR points. So the test points that at a committed sample of the two shapes and the two win
+  // rates the study measured. The weights below are the study's numbers either way; the file says it is a sample.
+  const saved = process.env.CHRONOS_DATA_DIR;
+  process.env.CHRONOS_DATA_DIR = path.join(__dirname, 'fixtures', 'lessons');
+  try {
+    const doc = CS.readLessons();
+    assert.ok(doc && Array.isArray(doc.lessons) && doc.lessons.length === 2, 'the sample study is readable');
+    const P = CS.lessonsPrior(doc);
   const first = { legs: 2, venues: ['uniswap_v3', 'uniswap_v3'] }; // 2 legs · uniswap_v3, 32/66 won
   const last = { legs: 1, venues: ['uniswap_v3'] }; // 1 legs · uniswap_v3, 25/110 won
   const other = { legs: 2, venues: ['pancake_v3', 'uniswap_v3'] }; // a shape the study did not rank
@@ -78,4 +85,7 @@ test('the old-block shape lessons order the quote table, and an absent study lea
   const sig = { trades: 6, indicators: { lender: [{ key: 'morpho_blue', verdict: 'exploit', winPct: 100 }], legs: [], venue: [], 'venue-pair': [], asset: [] } };
   assert.ok(CS.prior(sig, { lessons: {} })({ lender: 'morpho_blue', legs: 1, venues: ['Curve'], asset: USDT0 }) > 0);
   assert.strictEqual(CS.prior(sig, { lessons: {} })({ legs: 1, venues: ['bad_dex'], asset: '0x' + 'b'.repeat(40) }), 0);
+  } finally {
+    if (saved === undefined) delete process.env.CHRONOS_DATA_DIR; else process.env.CHRONOS_DATA_DIR = saved;
+  }
 });
