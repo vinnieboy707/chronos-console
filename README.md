@@ -29,6 +29,34 @@ One paste-ready prompt to finish the launch: [LAUNCH-PROMPT.md](LAUNCH-PROMPT.md
 | `HANDOFF.md`, `HANDOFF-git.txt` | Historical handoff from the 2.9.21 work. Kept for the record; it is not current state. |
 | `MAINNET-DEPLOY-PROMPTS.md` | Thirteen ready-to-paste prompts that walk a mainnet deployment in order, with acceptance checks, stop conditions and rollback. |
 
+## Integrity
+
+One command checks the console against itself, from a map generated out of its own code:
+
+```sh
+node tooling/integrity.mjs             # check; exit 1 on any failure
+node tooling/integrity.mjs --write     # regenerate MAP.json and MAP.md, then check
+node tooling/integrity.mjs --self-test # the five fixture trees, then this tree
+```
+
+Two artefacts, both generated and never hand-edited: [MAP.json](MAP.json) (every module, every exported function, its
+inputs, returns, writes, refusals and callers, with a sha256 per file) and [MAP.md](MAP.md) (the same, rendered). A plain
+run fails when either is stale.
+
+The four parts, and each failure names both sides and the file and line:
+
+- **Contradictions.** A caller reads a field its producer never returns; a table or column the code names is not in
+  `server/schema.sql`; a refusal code that nothing handles; a documented default or bound that no longer matches
+  `lib/catalog.cjs`, `lib/execpolicy.cjs` or `lib/deploy.cjs`.
+- **Integrity.** The tree against `SEAL.json` (the seal's own verifier is the authority), the schema against the code,
+  and the three settings catalogs against `.env.scanner.example`. The live catalog leg is read-only and prints
+  `not run: …` with the reason when no credentials are set; it is never silently green.
+- **Coverage.** A test must CALL a function it imports. An import, or a name in a comment, counts as untested.
+- **The ratchet.** `tooling/integrity-budget.json` records the dead-export and untested counts. They may fall, never
+  rise: one new dead export or untested function fails the check. Today (`--write`, 12 December 2026): 184 modules,
+  1,263 exported functions, 4,793 calls mapped, 0 contradictions, 0 drift, 133 dead exports, 619 untested; the names
+  are in `MAP.md`, and lowering a budget number is a deliberate edit, never part of making a check pass.
+
 ## Current facts
 
 Checked 2 December 2026 against this tree, not from memory:

@@ -1,0 +1,1 @@
+{"expect":"uses table heartbeats, which server/schema.sql does not create"}
