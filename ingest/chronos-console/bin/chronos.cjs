@@ -97,7 +97,7 @@ const HELP = `
   chronos strict        scrutinise every file in strict mode: the directive first, every relative require resolved to one exact file inside the console, no bare catch or error listener, no generated code (--json; exits 1 on any finding)
   chronos t0 [--sweep]  the money tier (32 files) file by file: the test that fails when the file is cut, or the named gap and what would close it (--sweep runs every cut)
   chronos phone         keep the engine running on this phone: starts it, restarts it whenever Termux opens, wake lock, boot start, battery setting, checks it reaches your portal
-  chronos beat          the newest heartbeat row in your portal, its age in minutes; exits 1 when it is older than --stale-min (default 5 minutes). The engine writes that row at the top of every pass
+  chronos beat          the newest heartbeat row in your portal, its age in minutes; exits 1 when it is older than --stale-min (default 5 minutes). The engine writes that row at the top of every pass. Needs SUPABASE_URL and SUPABASE_SECRET_KEY (the sb_secret_ key; the legacy SUPABASE_SERVICE_KEY still works)
   chronos watch-logs    one review of the logs and the portal: incidents, heartbeat, stuck queue, error lines, stale narration; §15 says every 30 min (—loop)
   chronos mainnet       every remaining step to trade on Arbitrum One, in order (settings, real checks, contract v2, executor); safe to run again. --yes (or any shell without a terminal) prints the plan: read-only checks run, nothing is asked or sent
   chronos verify-real   run every test stand-in's real counterpart: your RPC, Multicall3, Aave, venues, a real quote, websocket feed, deployed contract, contract v2 against the real protocols (one eth_call), KMS, release service and its database's grants, phone notification, webhook, AI agent. Sends nothing on chain
@@ -824,7 +824,8 @@ try {
     case 'beat': {
       // Read-only: the newest row in public.heartbeats and its age in minutes; exit 1 when it is older than the
       // threshold. The engine writes that row at the top of every pass (lib/beat.cjs), so a stale row means the engine
-      // is not running, or it cannot reach the project.
+      // is not running, or it cannot reach the project. The key name is tried in order there; a 401 prints the one line
+      // that names it, says which header carried it, and never prints the value.
       const B = require('../lib/beat.cjs');
       const { parseEnvFile } = require('../lib/config.cjs'); const liveM = require('../lib/live.cjs');
       const envF = liveM.findEnvFile(); const env = { ...(envF ? parseEnvFile(envF) : {}), ...process.env };

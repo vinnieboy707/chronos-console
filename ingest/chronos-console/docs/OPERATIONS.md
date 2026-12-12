@@ -17,7 +17,7 @@ One command does the phone side in this order and hands the Google Cloud side to
 | --- | --- | --- | --- |
 | 1 | Install on the device | put `chronos-console-<version>.tgz` in Downloads, run the one-command installer | the dashboard opens |
 | 2 | Approve the device | portal → Devices → match the pairing code | `chronos device` says approved |
-| 3 | Keys and settings | `chronos setup` (imports env-style files on the device, tests each key) | `chronos doctor` shows no missing settings |
+| 3 | Keys and settings | `chronos setup` (imports env-style files on the device, tests each key); the project needs `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (Project Settings → API Keys → Secret keys) | `chronos doctor` shows no missing settings |
 | 4 | Websocket feed | `chronos set ARBITRUM_WSS_URL` (hidden prompt; tested live) | portal → Scanner: feeds up, pools watched |
 | 5 | Wallets for profit | `chronos set TAX_RESERVE_VAULT 0x…`, `chronos set PAYOUT_WALLET_ADDRESS 0x…` | both saved (checksummed) |
 | 6 | Executor key | run `cloud/gcp-setup.sh` in Google Cloud Shell, approve device `chronos-engine` | the script prints the executor address and KMS key name |
@@ -66,6 +66,24 @@ portal fields as before, so the portal panels keep reading it.
   `--stale-min N` for another threshold and 2 when the row cannot be read at all.
 - A stale row means one of two things: the engine is not running, or it cannot reach the project. Start it with
   `chronos phone` and run `chronos beat` again.
+
+### The key the heartbeat uses
+
+Supabase has a new key system. Use the secret key, not the legacy `service_role` JWT:
+
+1. Open your project, then **Project Settings → API Keys → Secret keys**.
+2. Copy the key that starts with `sb_secret_`.
+3. Run `chronos set SUPABASE_SECRET_KEY` and paste it at the hidden prompt. Set `SUPABASE_URL` the same way if it is
+   empty (`chronos set SUPABASE_URL`).
+
+The engine and `chronos beat` read the first of these names that is set: `SUPABASE_SECRET_KEY`, then
+`SUPABASE_SERVICE_KEY`, then `SUPABASE_SERVICE_ROLE_KEY`. A device that still holds the legacy key keeps working, so
+no name is required on its own. The new key is not a JWT, so it goes on the `apikey` header; the same value also goes
+on `Authorization: Bearer`, which is the header a legacy JWT needs.
+
+`HTTP 401` means the key is wrong for that header. The one line it prints names the key name it used, says which header
+carried it, and says the key must be the `sb_secret_` one. The key value is never printed, not even its first
+characters.
 
 ## Keeping the engine running on your phone
 

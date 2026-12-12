@@ -1,8 +1,9 @@
 'use strict';
 // The heartbeat's proof (lib/beat.cjs): one pass writes one row with service, mode, pass, last block and time before
 // the pass does any work, so a crash still leaves it; a failed insert is logged and the loop carries on; the stale check
-// fails on an old row and passes on a fresh one. No network: a stand-in fetch plays PostgREST, and no key value here is
-// a real one.
+// fails on an old row and passes on a fresh one; the key goes on the apikey header, is chosen in a fixed order, and a 401
+// names the key and the header without ever printing the value. No network: a stand-in fetch plays PostgREST, and no key
+// value here is a real one.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -10,7 +11,7 @@ const path = require('path');
 const B = require('../lib/beat.cjs');
 
 const NOW = Date.parse('2026-12-12T10:00:00.000Z');
-const ENV = { SUPABASE_URL: 'https://project.supabase.co/', SUPABASE_SERVICE_KEY: 'test-service-key-not-real' };
+const ENV = { SUPABASE_URL: 'https://project.supabase.co/', SUPABASE_SECRET_KEY: 'sb_secret_test-key-not-real-000000' };
 const get = (k) => ENV[k];
 const answer = (body) => ({ ok: true, status: 200, json: async () => body });
 
@@ -48,8 +49,8 @@ test('one pass writes one row, before the work, with service, mode, pass, last b
   await onePass(8);
   assert.strictEqual(f.calls.length, 2);
   assert.strictEqual(f.calls[1].body[0].detail.pass, 8, 'the next pass says it is the next pass');
-  assert.ok(!f.calls[0].url.includes(ENV.SUPABASE_SERVICE_KEY), 'the key is never in the url');
-  assert.strictEqual(f.calls[0].opts.headers.apikey, ENV.SUPABASE_SERVICE_KEY, 'the key travels in a header');
+  assert.ok(!f.calls[0].url.includes(ENV.SUPABASE_SECRET_KEY), 'the key is never in the url');
+  assert.strictEqual(f.calls[0].opts.headers.apikey, ENV.SUPABASE_SECRET_KEY, 'the key travels in a header');
 });
 
 test('the row is in the table when the pass crashes mid-work', async () => {
@@ -79,16 +80,16 @@ test('a failed insert is logged and the loop carries on; nothing is thrown at th
   const r = await dead.write({ pass: 1 });
   assert.strictEqual(r.ok, false);
   assert.match(r.why, /network down/);
-  assert.ok(!JSON.stringify(r).includes(ENV.SUPABASE_SERVICE_KEY), 'no key in what is reported');
+  assert.ok(!JSON.stringify(r).includes(ENV.SUPABASE_SECRET_KEY), 'no key in what is reported');
 });
 
-test('with no service key the row goes to the device-signed queue, and the failure still returns', async () => {
+test('with no Supabase key the row goes to the device-signed queue, and the failure still returns', async () => {
   const queued = [];
   const beat = B.createBeat({ get: () => undefined, service: 'chronos-engine@test', version: '1', fetchImpl: async () => { throw new Error('must not be called'); }, sync: { enqueue: (t, row) => queued.push([t, row]) } });
   const r = await beat.write({ pass: 4, mode: 'SHADOW', lastBlock: 42, now: NOW });
   assert.strictEqual(r.ok, false);
   assert.strictEqual(r.queued, true);
-  assert.match(r.why, /SUPABASE_SERVICE_KEY/);
+  assert.match(r.why, /SUPABASE_SECRET_KEY/);
   assert.strictEqual(queued.length, 1);
   assert.strictEqual(queued[0][0], 'heartbeats');
   assert.strictEqual(queued[0][1].detail.pass, 4);
@@ -125,6 +126,48 @@ test('the stale check fails on an old row and passes on a fresh one, printing th
   const r4 = await B.readNewest({ get, fetchImpl: denied.fetchImpl, now: NOW });
   assert.strictEqual(r4.ok, false);
   assert.match(r4.why, /HTTP 401/);
+});
+
+test('the apikey header is always present, on the write and on the read, and authorization carries the same value', async () => {
+  const w = fakeFetch(() => answer([]));
+  await B.createBeat({ get, service: 'chronos-engine@test', version: '1', fetchImpl: w.fetchImpl }).write({ pass: 1, mode: 'SHADOW', lastBlock: 1, now: NOW });
+  const r = fakeFetch(() => answer([]));
+  await B.readNewest({ get, fetchImpl: r.fetchImpl, now: NOW });
+  for (const [label, c] of [['write', w.calls[0]], ['read', r.calls[0]]]) {
+    assert.strictEqual(c.opts.headers.apikey, ENV.SUPABASE_SECRET_KEY, `${label}: the key is on the apikey header`);
+    assert.strictEqual(c.opts.headers.authorization, 'Bearer ' + ENV.SUPABASE_SECRET_KEY, `${label}: the same value on authorization, so a legacy JWT still works`);
+  }
+});
+
+test('the key names are tried in order: secret key, then service key, then service role key', async () => {
+  assert.deepStrictEqual(B.KEY_NAMES, ['SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_KEY', 'SUPABASE_SERVICE_ROLE_KEY']);
+  const sent = async (env) => { const f = fakeFetch(() => answer([])); await B.createBeat({ get: (k) => env[k], service: 's', fetchImpl: f.fetchImpl }).write({ pass: 1, now: NOW }); return f.calls[0].opts.headers.apikey; };
+  assert.strictEqual(await sent({ SUPABASE_SECRET_KEY: 'k-secret', SUPABASE_SERVICE_KEY: 'k-service', SUPABASE_SERVICE_ROLE_KEY: 'k-role' }), 'k-secret', 'the new secret key wins');
+  assert.strictEqual(await sent({ SUPABASE_SERVICE_KEY: 'k-service', SUPABASE_SERVICE_ROLE_KEY: 'k-role' }), 'k-service', 'the legacy service key is next');
+  assert.strictEqual(await sent({ SUPABASE_SERVICE_ROLE_KEY: 'k-role' }), 'k-role', 'the service role name is last');
+  assert.strictEqual(await sent({ SUPABASE_SECRET_KEY: '   ', SUPABASE_SERVICE_KEY: 'k-service' }), 'k-service', 'a blank name does not win');
+  const read = fakeFetch(() => answer([]));
+  await B.readNewest({ get: (k) => ({ SUPABASE_SERVICE_KEY: 'k-service' })[k], fetchImpl: read.fetchImpl, now: NOW });
+  assert.strictEqual(read.calls[0].opts.headers.apikey, 'k-service', 'the read follows the same order');
+});
+
+test('a 401 prints one line naming the key and the header, and never the key itself', async () => {
+  const KEY = 'sb_secret_value-that-must-never-be-printed';
+  const only = (name) => (k) => (k === name ? KEY : undefined);
+  const denied = () => ({ ok: false, status: 401, json: async () => ({}) });
+
+  const w = await B.createBeat({ get: only('SUPABASE_SECRET_KEY'), service: 's', fetchImpl: fakeFetch(denied).fetchImpl }).write({ pass: 1, now: NOW });
+  assert.strictEqual(w.ok, false);
+  assert.match(w.why, /^HTTP 401 · the key named SUPABASE_SECRET_KEY was sent on the apikey header/, 'the name and the header are in the line');
+  assert.match(w.why, /must be the sb_secret_ one/);
+  assert.ok(!w.why.includes('\n'), 'one line');
+  assert.ok(!w.why.includes(KEY), 'the key value is not in the line');
+
+  const r = await B.readNewest({ get: only('SUPABASE_SERVICE_KEY'), fetchImpl: fakeFetch(denied).fetchImpl, now: NOW });
+  assert.strictEqual(r.ok, false);
+  assert.match(r.why, /the key named SUPABASE_SERVICE_KEY/, 'the legacy name is named when it was the one used');
+  assert.match(r.why, /apikey header/);
+  assert.ok(!r.why.includes(KEY), 'no prefix, no characters of the value');
 });
 
 test('the engine writes the beat at the top of every pass, before any work', () => {

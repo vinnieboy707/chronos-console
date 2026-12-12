@@ -1,4 +1,11 @@
 ## 2.9.80 — 2026-12-04T01:20Z
+Supabase's new key system: the heartbeat writer and `chronos beat` now read `SUPABASE_SECRET_KEY` first, then
+`SUPABASE_SERVICE_KEY`, then `SUPABASE_SERVICE_ROLE_KEY`, and send the key on the `apikey` header (the same value also
+goes on `Authorization: Bearer`, so a legacy JWT still works). The new keys are not JWTs, which is why the old code got
+`HTTP 401`. A 401 now prints one line that names the key name it used, says which header carried it and says the key
+must be the `sb_secret_` one; the value is never printed. `SUPABASE_SECRET_KEY` is a setting, so `chronos set` accepts
+it and the docs list it with the dashboard path. `test/beat.test.cjs` proves the header is always present, the name
+order, and the 401 line.
 The heartbeat moved to the top of every engine pass. `lib/beat.cjs` writes one row to `public.heartbeats` before
 the scan and before any chain call — service, mode, pass number, last block and time — so a crash, a hung scan or a
 killed process still leaves evidence of the pass it reached, and a failed write is logged without stopping the loop.

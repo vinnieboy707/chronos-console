@@ -7,10 +7,38 @@ const TABLE = 'heartbeats';
 const DEFAULT_PROJECT = 'https://cgahfflzotplqsanetbb.supabase.co';
 const DEFAULT_STALE_MIN = 5;
 
+// Supabase's new key system: a secret key (`sb_secret_…`) is not a JWT, so it travels on the `apikey` header. The two
+// legacy names still work, in this order, so a device that has not rotated yet keeps its row. The value is never logged.
+const KEY_NAMES = ['SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_KEY', 'SUPABASE_SERVICE_ROLE_KEY'];
+
 const iso = (ms) => new Date(ms).toISOString();
 const trimBase = (u) => String(u || DEFAULT_PROJECT).trim().replace(/\/+$/, '');
 const restUrl = (base, tail) => trimBase(base) + '/rest/v1/' + tail;
 const why = (e) => String((e && e.message) || e || 'unknown error').slice(0, 160);
+
+/** The first key that is set, and the name that carried it. Nothing here is required by name alone. */
+function keyOf(get) {
+  for (const name of KEY_NAMES) {
+    let v = '';
+    try { v = String(get(name) || '').trim(); } catch (e) { v = ''; }
+    if (v) return { key: v, name };
+  }
+  return { key: '', name: null };
+}
+
+/**
+ * Both headers, the same value: `apikey` is what the new keys need, and a legacy service_role JWT works on either.
+ * Supabase accepts the pair when the two values match. The key itself never leaves these headers.
+ */
+const headersFor = (key, extra = {}) => ({ apikey: key, authorization: 'Bearer ' + key, ...extra });
+
+/** The one line a 401 gets: the key's name, the header it went on, and what that key must be. Never the value. */
+function refused(name) {
+  const which = name || KEY_NAMES[0];
+  return `HTTP 401 · the key named ${which} was sent on the apikey header and again on authorization: Bearer · that key must be the sb_secret_ one from your Supabase dashboard (Project Settings → API Keys → Secret keys), not the legacy service_role JWT`;
+}
+
+const NO_KEY = 'no Supabase key is set: set SUPABASE_SECRET_KEY (an sb_secret_ key), or the legacy SUPABASE_SERVICE_KEY';
 
 /** The row this pass writes: the five facts a crash must not take with it. */
 function rowFor({ service, mode, pass, lastBlock, version, detail = {}, now = Date.now() } = {}) {
@@ -28,21 +56,19 @@ function rowFor({ service, mode, pass, lastBlock, version, detail = {}, now = Da
  * is set: that route has no shared secret but reaches the table only when its flush runs, so it is the fallback.
  */
 function createBeat({ get = () => undefined, service, version, fetchImpl = globalThis.fetch, log = () => {}, sync = null, timeoutMs = 4000 } = {}) {
-  const key = () => { try { return String(get('SUPABASE_SERVICE_KEY') || '').trim(); } catch (e) { return ''; } };
-
   async function post(row) {
-    const k = key();
-    if (!k) return { ok: false, why: 'SUPABASE_SERVICE_KEY is not set' };
+    const { key: k, name } = keyOf(get);
+    if (!k) return { ok: false, why: NO_KEY };
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), timeoutMs);
     try {
       const r = await fetchImpl(restUrl(get('SUPABASE_URL'), TABLE + '?on_conflict=service'), {
         method: 'POST',
         signal: ac.signal,
-        headers: { 'content-type': 'application/json', apikey: k, authorization: 'Bearer ' + k, prefer: 'resolution=merge-duplicates,return=minimal' },
+        headers: headersFor(k, { 'content-type': 'application/json', prefer: 'resolution=merge-duplicates,return=minimal' }),
         body: JSON.stringify([row]),
       });
-      if (!r.ok) return { ok: false, why: 'HTTP ' + r.status };
+      if (!r.ok) return { ok: false, why: r.status === 401 ? refused(name) : 'HTTP ' + r.status };
       return { ok: true };
     } catch (e) {
       return { ok: false, why: ac.signal.aborted ? `no answer within ${timeoutMs} ms` : why(e) };
@@ -67,20 +93,20 @@ function createBeat({ get = () => undefined, service, version, fetchImpl = globa
   return { write, service };
 }
 
-/** The newest row the project holds: `{ ok, row, at, ageMin, why }`. Read-only, service key in a header only. */
+/** The newest row the project holds: `{ ok, row, at, ageMin, why }`. Read-only, key in a header only. */
 async function readNewest({ get = () => undefined, fetchImpl = globalThis.fetch, timeoutMs = 8000, now = Date.now() } = {}) {
-  let k = '';
-  try { k = String(get('SUPABASE_SERVICE_KEY') || '').trim(); } catch (e) { return { ok: false, row: null, ageMin: null, why: why(e) }; }
-  if (!k) return { ok: false, row: null, ageMin: null, why: 'SUPABASE_SERVICE_KEY is not set (the engine needs it in its .env)' };
+  let k = ''; let name = null;
+  try { const g = keyOf(get); k = g.key; name = g.name; } catch (e) { return { ok: false, row: null, ageMin: null, why: why(e) }; }
+  if (!k) return { ok: false, row: null, ageMin: null, why: NO_KEY + ' in its .env' };
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeoutMs);
   try {
     const r = await fetchImpl(restUrl(get('SUPABASE_URL'), TABLE + '?select=service,ts,mode,version,detail&order=ts.desc&limit=1'), {
       method: 'GET',
       signal: ac.signal,
-      headers: { apikey: k, authorization: 'Bearer ' + k, accept: 'application/json' },
+      headers: headersFor(k, { accept: 'application/json' }),
     });
-    if (!r.ok) return { ok: false, row: null, ageMin: null, why: 'HTTP ' + r.status };
+    if (!r.ok) return { ok: false, row: null, ageMin: null, why: r.status === 401 ? refused(name) : 'HTTP ' + r.status };
     const rows = await r.json();
     const raw = Array.isArray(rows) && rows.length ? rows[0] : null;
     if (!raw) return { ok: true, row: null, ageMin: null, why: `no row in public.${TABLE} yet` };
@@ -125,4 +151,4 @@ function judge({ ageMin, thresholdMin = DEFAULT_STALE_MIN, row = null } = {}) {
   };
 }
 
-module.exports = { createBeat, readNewest, judge, rowFor, DEFAULT_PROJECT, DEFAULT_STALE_MIN };
+module.exports = { createBeat, readNewest, judge, rowFor, refused, keyOf, headersFor, KEY_NAMES, DEFAULT_PROJECT, DEFAULT_STALE_MIN };

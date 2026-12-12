@@ -44,10 +44,10 @@ function steps(state = {}) {
     {
       id: 'state', title: 'Connect the Supabase project the cloud reads',
       why: 'the portal, the reports and the AI monitor read this database; without it the cloud engine has nothing to read',
-      href: URLS.supabase, env: 'SUPABASE_URL', command: 'chronos set SUPABASE_URL',
-      question: 'Paste the project url, then the anon key, then the service key (three prompts).',
-      done: () => has('SUPABASE_URL') && has('SUPABASE_SERVICE_KEY'),
-      draft: 'Project Settings → API: copy the Project URL and the service_role key. The service key stays on this device and in the cloud engine only.',
+      href: URLS.supabase, env: 'SUPABASE_SECRET_KEY', command: 'chronos set SUPABASE_URL',
+      question: 'Paste the project url, then the secret key (two prompts).',
+      done: () => has('SUPABASE_URL') && (has('SUPABASE_SECRET_KEY') || has('SUPABASE_SERVICE_KEY')),
+      draft: 'Project Settings → API Keys → Secret keys: copy the Project URL and the secret key (it starts with sb_secret_). Then run `chronos set SUPABASE_SECRET_KEY`. The key stays on this device and in the cloud engine only.',
     },
     {
       id: 'witness', title: 'Give the console a second opinion',
@@ -70,7 +70,7 @@ function steps(state = {}) {
       why: 'the monitor writes one row per finding and one row per approved adjustment, so every change has a reason on record',
       href: URLS.supabase, command: 'chronos migrate',
       question: 'Run the migration in the SQL editor linked above (or run `chronos migrate` when an access token is set).',
-      done: () => has('SUPABASE_SERVICE_KEY') && state.monitorApplied === true,
+      done: () => (has('SUPABASE_SECRET_KEY') || has('SUPABASE_SERVICE_KEY')) && state.monitorApplied === true,
       draft: 'Open the SQL editor, paste server/migrations/2026-12-05-ai-monitor.sql, and run it once. It is idempotent, so running it twice is harmless.',
     },
     {

@@ -134,7 +134,7 @@ DEADLINE_SECONDS=300 SCAN_MAX_LEGS=4 SCAN_QUOTE_CYCLES=400 node scan.cjs
 TIER 0 — engine runs (add these first):
 - `ALCHEMY_API_KEY` — primary Arbitrum RPC (URL is derived from the key alone)
 - `ETHERSCAN_API_KEY` — 34-char key: contract/pool lookups, receipts, research
-- `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` — reports, handoff, portal data
+- `SUPABASE_URL` + `SUPABASE_SECRET_KEY` (the `sb_secret_` key; `SUPABASE_SERVICE_KEY` is still read as the legacy name) — reports, handoff, portal data, the heartbeat
 
 TIER 1 — profitable execution:
 - `CHRONOS_FLASH_ARB_ADDRESS` + `CONTRACT_ADDRESS` — deployed contract (public addresses, not secret)
@@ -171,7 +171,8 @@ nothing to add, just do not set them to off.
   left untouched — has `executions`/`opportunities` of its own shape, no `reports`.
 - Portal project `qpjbikkfpkzymyzanrgv` is not visible to this connection: unaudited.
 - Engine wiring still needs: `SUPABASE_URL=https://cgahfflzotplqsanetbb.supabase.co`
-  + `SUPABASE_SERVICE_KEY` in Settings → Secrets. First engine heartbeat proves writes.
+  + `SUPABASE_SECRET_KEY` (Project Settings → API Keys → Secret keys) in Settings → Secrets. First engine heartbeat
+  proves writes; `chronos beat` shows its age.
 
 ## Supabase functions + census 2026-11-27
 
