@@ -48,6 +48,18 @@ Every entry below states its anchor. An entry whose anchor cannot be produced is
 | 25 | unresolved | per condition | `lib/resolver.cjs`, `OPEN-WORK.json` | none — a state |
 | 26 | shipReady | per release | `lib/shipready.cjs`, gate step `ship-ready` | four proofs, re-run |
 | 27 | strict mode | per file, per module, per tree, at one commit | `lib/strict.cjs`, `chronos strict` | the audit's own output at that commit |
+| 28 | slippage | per leg, per quote | `lib/executor.cjs`, `MAX_SLIPPAGE_BPS` | quoted price vs realised fill |
+| 29 | price impact | per leg | `MAX_SLIPPAGE_BPS`, `lib/policies.cjs:47` | the quote's own depth |
+| 30 | gas ceiling | per moment | `GAS_CEILING_GWEI`, `lib/policies.cjs:42` | the gas price read at that block |
+| 31 | priority fee | per send, per round | `lib/executor.cjs:91`, `LIQ_PRIORITY_MULT_BPS` | the bid the round ordered by |
+| 32 | health factor | per account, per block | `LIQ_WATCH_HF`, `lib/liqpolicy.cjs:21` | `getUserAccountData` |
+| 33 | close factor | per account, per call | `LIQ_CLOSE_FACTOR_BPS` | the protocol's own cap |
+| 34 | liquidation bonus | per reserve | `lib/liqpolicy.cjs:14` | the reserve configuration |
+| 35 | collateral | per account, per reserve | `lib/liqpolicy.cjs:87` | `getUserReserveData` |
+| 36 | kill switch | per engine, per moment | `lib/indicators.cjs:102` | the operator's own stop input |
+| 37 | fail closed | per money path | `lib/daemon.cjs:43` | the refusal and its exit code |
+
+**Words 28–37 are shared with the keeper.** They arrived with the liquidation bid (`lib/liqpolicy.cjs`) and the executor, and their definitions here are the same meaning as `docs/VOCABULARY.md` in the aave-keeper-base repository. A change to one is a change to both in one commit series.
 
 ---
 
@@ -557,6 +569,106 @@ strict mode; any unqualified `strict` as a status word (say **strict mode**, so 
 `CHRONOS_TRUTH_STRICT`).
 
 ---
+
+## 28. slippage
+
+**Definition.** **Slippage** is the difference between the price a leg was quoted at and the price it actually filled at, in basis points, for one leg of one route. It is a cost of the fill, not a property of the market.
+
+**Scope.** Per leg, per quote, at the block the fill happened.
+
+**Anchor.** The quote at that block and the fill in the receipt for the same leg.
+
+**Banned.** Slippage for price impact alone (§29); `slippage` as a tolerance setting name — the setting is `MAX_SLIPPAGE_BPS`, a cap.
+
+## 29. price impact
+
+**Definition.** **Price impact** is the part of slippage the trade causes itself by moving the pool, in basis points, read from the quote's own depth. `MAX_SLIPPAGE_BPS` caps it per leg: a leg above the cap is a blocker (`price impact cap`), never an approved trade.
+
+**Scope.** Per leg, per quote.
+
+**Anchor.** The quote's reserves at that block.
+
+**Banned.** Price impact for the whole route's cost, and `impact` as a synonym for `net`.
+
+## 30. gas ceiling
+
+**Definition.** **Gas ceiling** is the setting `GAS_CEILING_GWEI`: the highest gas price at which a candidate may be sent. Above it the engine stands by and says so (`STANDBY_GAS_WAIT`); it does not send cheaper or wait silently.
+
+**Scope.** Per moment, against the gas price read for that moment.
+
+**Anchor.** `lib/policies.cjs:42` and the gas price read that decided it.
+
+**Banned.** `max gas`; `gas limit` for this (the limit is compute, the ceiling is price).
+
+## 31. priority fee
+
+**Definition.** **Priority fee** is the part of the fee that orders a transaction inside one round — on Arbitrum each 125 ms round is ordered by it — and it is the only part that is a bid. The base fee is a protocol tax and is not a bid.
+
+**Scope.** Per send, per round.
+
+**Anchor.** The bid in `lib/executor.cjs:91` and the receipt's effective gas price.
+
+**Banned.** `tip` alone; `gas price` for the priority fee (say which part).
+
+## 32. health factor
+
+**Definition.** **Health factor** is the protocol's own ratio for one account, in 18 decimals: collateral value at the liquidation thresholds over debt value. Below `1e18` a liquidation is permitted; `LIQ_WATCH_HF` is the point an account enters the watch list. It is the protocol's number, never one this console recomputes.
+
+**Scope.** Per account, per block.
+
+**Anchor.** `getUserAccountData` at that block.
+
+**Banned.** `safety`, `risk score`, and `ready` for a health factor above 1.
+
+## 33. close factor
+
+**Definition.** **Close factor** is the largest share of one borrower's debt that one liquidation call may repay, in basis points: 5000 (50%) above health factor 0.95, 10000 below it. `LIQ_CLOSE_FACTOR_BPS` is the setting; the protocol's own cap wins when they differ.
+
+**Scope.** Per account, per call.
+
+**Anchor.** The protocol's cap, read with the account's health factor.
+
+**Banned.** `max repay` as the word; close factor as a percentage of collateral.
+
+## 34. liquidation bonus
+
+**Definition.** **Liquidation bonus** is the premium, in basis points over the debt repaid, that the liquidator receives as collateral. It is read per reserve (5% to 10% on the reserves this console meets) and is never a constant.
+
+**Scope.** Per reserve, at the block read.
+
+**Anchor.** The reserve configuration at that block.
+
+**Banned.** `reward`, `discount` (it is a premium over debt), and a hardcoded 5%.
+
+## 35. collateral
+
+**Definition.** **Collateral** is the asset an account supplied to the protocol that secures its debt, per reserve. The bid's `grossBonusUsd` is the collateral seized minus the debt repaid, before gas.
+
+**Scope.** Per account, per reserve.
+
+**Anchor.** `getUserReserveData` for the account and that reserve, at the block.
+
+**Banned.** `balance` for collateral (a balance is not pledged), and collateral for this console's own funds.
+
+## 36. kill switch
+
+**Definition.** **The kill switch** is the operator's own stop: a value the person sets that no automation may clear, reported as indicator F38. It is not the engine's `held` state (§11), which automation may set, and clearing it is always a person's act.
+
+**Scope.** Per engine, per moment, until the operator clears it.
+
+**Anchor.** The operator's input, as recorded for indicator F38 (`lib/indicators.cjs:102`).
+
+**Banned.** `pause` for the kill switch; `safe mode`; any automatic path that sets or clears it.
+
+## 37. fail closed
+
+**Definition.** **Fail closed** is the rule that a money path refuses the action when a precondition cannot be checked: no send, no substitution, a named fix and a non-zero exit. It is the same rule as `failLoud` (§24) seen from the control's side. `lib/daemon.cjs:43` is the canonical example: a raw signing key in the environment stops the process before any signing work.
+
+**Scope.** Per money path, per call.
+
+**Anchor.** The refusal and its exit code.
+
+**Banned.** `best effort`, `graceful`, `safe default`, and a caught error that continues with a default value.
 
 ## Enforcement
 

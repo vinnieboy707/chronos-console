@@ -120,3 +120,41 @@ test('no banned synonym is used as a status word in code, UI or CLI', () => {
     }
   }
 });
+
+// The index is the specification of which words exist. A row without a section is a word with no definition; a section
+// without Definition/Scope/Anchor is a sentence, not a definition. The keeper words (28-37) arrived with the liquidation
+// bid, and their meanings are shared with the aave-keeper-base repository, so they must be here by name.
+test('every index row has a definition with a scope and an anchor', (t) => {
+  const v = path.join(ROOT, '..', '..', 'VOCABULARY.md');
+  if (!fs.existsSync(v)) return t.skip('installed copy: VOCABULARY.md is not shipped');
+  const text = fs.readFileSync(v, 'utf8');
+  const from = text.indexOf('## Index');
+  const to = text.indexOf('## 1. gap');
+  assert.ok(from > 0 && to > from, 'the index and the first definition are both present');
+  const rows = [...text.slice(from, to).matchAll(/^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|/gm)]
+    .map((m) => ({ n: Number(m[1]), word: m[2].replace(/`/g, '').trim() }));
+  assert.ok(rows.length >= 37, `the index names ${rows.length} words; 37 are defined`);
+  for (const { n, word } of rows) {
+    const head = `## ${n}. `;
+    const at = text.indexOf(head);
+    assert.ok(at > 0, `row ${n} (${word}) has no definition section`);
+    const body = text.slice(at, text.indexOf('\n## ', at + 5));
+    const first = word.split(' / ')[0].trim().toLowerCase().split(' ')[0];
+    assert.ok(body.toLowerCase().includes(first), `§${n} must name the word ${first}`);
+    for (const part of ['**Definition.**', '**Scope.**', '**Anchor.**']) {
+      assert.ok(body.includes(part), `§${n} (${word}) has no ${part}`);
+    }
+  }
+});
+
+test('the keeper words are defined here, with the meaning the keeper gives them', (t) => {
+  const v = path.join(ROOT, '..', '..', 'VOCABULARY.md');
+  if (!fs.existsSync(v)) return t.skip('installed copy: VOCABULARY.md is not shipped');
+  const text = fs.readFileSync(v, 'utf8');
+  assert.match(text, /Words 28–37 are shared with the keeper/, 'the file says which words are shared');
+  for (const w of ['slippage', 'price impact', 'gas ceiling', 'priority fee', 'health factor', 'close factor', 'liquidation bonus', 'collateral', 'kill switch', 'fail closed']) {
+    assert.ok(text.includes(w), `${w} is missing: it is used by the liquidation bid and must be defined`);
+  }
+  assert.ok(/MAX_SLIPPAGE_BPS/.test(text), 'the slippage cap is named where slippage is defined');
+  assert.ok(/GAS_CEILING_GWEI/.test(text), 'the gas ceiling is named where it is defined');
+});
