@@ -1,0 +1,16 @@
+--- a/ingest/chronos-console/lib/company.cjs
++++ b/ingest/chronos-console/lib/company.cjs
+@@ -113,11 +113,11 @@
+     notes: [...open.map((i) => `${i.problem}: ${i.status} (${i.attempts.join(', ') || 'starting'})`), ...rcFailed.map((r) => `real check failed: ${r.id}: ${r.detail}`)] };
+   const sy = x.sync || {};
+   const dbDown = !!(sy.failures >= 5 && (!sy.lastOk || x.now - sy.lastOk > 10 * 60000) && sy.pending > 0);
+-  R.data = { status: dbDown ? 'red' : sy.pending > 200 ? 'amber' : 'green', kpis: { pending: sy.pending ?? null, failures: sy.failures ?? null, lastOkAgoS: sy.lastOk ? Math.round((x.now - sy.lastOk) / 1000) : null, databaseDown: dbDown }, notes: [sy.lastErr && `last sync error: ${sy.lastErr}`].filter(Boolean) };
++  R.data = { status: !sy.lastOk || dbDown ? 'red' : sy.pending > 200 ? 'amber' : 'green', kpis: { pending: sy.pending ?? null, failures: sy.failures ?? null, lastOkAgoS: sy.lastOk ? Math.round((x.now - sy.lastOk) / 1000) : null, databaseDown: dbDown }, notes: [sy.lastErr && `last sync error: ${sy.lastErr}`].filter(Boolean) };
+   const rs = x.research;
+   const rsAge = rs && rs.at ? x.now - Date.parse(rs.at) : Infinity;
+   R.research = { status: rsAge > 12 * HOUR ? 'amber' : 'green', kpis: { ageHours: Number.isFinite(rsAge) ? Math.round(rsAge / HOUR) : null, profitableAfterGas: rs ? rs.profitableAfterGas : null, venuesYouLack: rs ? (rs.venuesYouLack || []).length : null, flashLoans: rs ? rs.flashLoans : null }, notes: [] };
+-  R.security = { status: x.integrity && !x.integrity.ok ? 'red' : x.integrity && (x.integrity.foreign || []).length || x.stateTampered ? 'amber' : 'green', kpis: { integrityOk: x.integrity ? !!x.integrity.ok : null, foreignFiles: x.integrity ? (x.integrity.foreign || []).length : null, stateTampered: !!x.stateTampered }, notes: [] };
++  R.security = { status: !x.integrity ? 'amber' : !x.integrity.ok ? 'red' : (x.integrity.foreign || []).length || x.stateTampered ? 'amber' : 'green', kpis: { integrityOk: x.integrity ? !!x.integrity.ok : null, foreignFiles: x.integrity ? (x.integrity.foreign || []).length : null, stateTampered: !!x.stateTampered }, notes: [] };
+   return R;
+ }
+ 
