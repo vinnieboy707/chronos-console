@@ -1,0 +1,73 @@
+/**
+ * The untested program: a countable plan over the functions no test calls, in the order that matters.
+ *
+ *   node tooling/coverage-program.mjs            print the table and check it against the file
+ *   node tooling/coverage-program.mjs --write    recompute the counts and members, keep the done log
+ *
+ * Groups, highest risk first:
+ *   acts     a module that can send a transaction, sign something, or refuse one (deploy, payout, kms, device, …)
+ *   decides  a name that sizes or limits: amounts, caps, fees, gas, thresholds, plans
+ *   reports  reads and formatting
+ *   data     an exported constant or table. A call-based rule can never mark one covered, so it is counted apart
+ *            and its real test is a shape assertion; it is not "untested behaviour".
+ *
+ * The counts are recomputed from tooling/integrity.mjs, so the file cannot drift away from the tree: --check fails
+ * when the file and the tree disagree. Nothing here changes the gate; it is the plan the next turn resumes from.
+ */
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { run } from './integrity.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const FILE = join(HERE, 'coverage-program.json');
+const WRAPPER = join(HERE, '..');
+
+// A module that can move money, a key or a refusal. Everything else is ranked below it.
+const ACTS = [
+  'lib/deploy.cjs', 'lib/payout.cjs', 'lib/kms.cjs', 'lib/device.cjs', 'lib/service.cjs', 'lib/relay.cjs',
+  'lib/gas.cjs', 'lib/v2probe.cjs', 'lib/handoffreport.cjs', 'lib/releasegate.cjs', 'lib/rehearse.cjs',
+  'lib/executor.cjs', 'lib/policy.cjs', 'lib/keystore.cjs', 'lib/treasury.cjs',
+];
+const DECIDES = /size|amount|notional|plan|quote|cap\b|limit|budget|threshold|min|max|fee|gas|profit|bps|reserve|split/i;
+const DATA = /^[A-Z][A-Z0-9_]*$/;
+
+const groupOf = (module, name) => {
+  if (DATA.test(name)) return 'data';
+  if (ACTS.includes(module)) return 'acts';
+  if (DECIDES.test(name)) return 'decides';
+  return 'reports';
+};
+
+const measure = () => {
+  const r = run({ mapDir: join(WRAPPER, '.nomap'), write: false });
+  const rows = r.coverage.untested.map((u) => ({ module: u.module, name: u.name, line: u.line, group: groupOf(u.module, u.name) }));
+  return { rows, total: rows.length };
+};
+
+const ORDER = ['acts', 'decides', 'reports', 'data'];
+const LABEL = {
+  acts: 'acts or refuses: can send, sign, stake a key',
+  decides: 'decides a size, a cap, a fee or a threshold',
+  reports: 'reads and formatting',
+  data: 'exported constants (a call-based rule cannot cover these)',
+};
+
+const { rows, total } = measure();
+const old = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : { done: [] };
+const groups = ORDER.map((id) => ({ id, label: LABEL[id], count: rows.filter((r) => r.group === id).length, members: rows.filter((r) => r.group === id).map((r) => `${r.module}#${r.name}`).sort() }));
+const table = groups.map((g) => `  | ${g.id} | ${g.label} | ${g.count} |`).join('\n');
+const next = groups.find((g) => g.id === 'acts' && g.count) || groups.find((g) => g.id === 'decides' && g.count) || groups[0];
+
+if (process.argv.includes('--write')) {
+  writeFileSync(FILE, `${JSON.stringify({ what: 'The untested program. Counts recomputed from tooling/integrity.mjs; run tooling/coverage-program.mjs --check to prove this file still matches the tree.', updated: new Date().toISOString().slice(0, 10), total, groups, done: old.done || [] }, null, 2)}\n`);
+  console.log(`wrote ${FILE}: ${total} untested names in ${groups.length} groups`);
+} else {
+  const drift = old.total !== total;
+  console.log(`untested names: ${total}${drift ? `  (file says ${old.total})` : ''}`);
+  console.log('  | group | meaning | count |');
+  console.log('  | --- | --- | --- |');
+  console.log(table);
+  console.log(drift ? '  DRIFT: run --write and commit the file' : '  in step with the tree');
+  process.exit(drift ? 1 : 0);
+}

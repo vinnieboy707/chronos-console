@@ -3,6 +3,8 @@
 // disk and silently never run (the 2026-11-29 audit found 49 of 69 files missing from the npm script).
 // A new file is added here once, never in two places.
 module.exports = { files: [
+  'test/highrisk.test.cjs',
+  'test/highrisk2.test.cjs',
   'test/github.test.cjs',
   'test/wiring.test.cjs',
   'test/oneinch.test.cjs',

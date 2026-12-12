@@ -106,7 +106,7 @@
     },
     {
       "path": "lib/cadence.cjs",
-      "sha256": "e16690ef4dd2445a13c07a691448effca40edb0abfe13052dbbcf4010a4b4da5",
+      "sha256": "68389c7970d544c9d16e4b745af8f74115f689de4b1a0406a1034e42d89a4fea",
       "lines": 116
     },
     {
@@ -606,7 +606,7 @@
     },
     {
       "path": "lib/rehearse.cjs",
-      "sha256": "6d888de90fbc121a95fb726e1b9b992bf4c56bdb1a100caf15dfb036e465a940",
+      "sha256": "87f4e620790078ccc2e6914694a65e03fd689b5bd17aeb826b03707485e46950",
       "lines": 347
     },
     {
@@ -721,7 +721,7 @@
     },
     {
       "path": "lib/statusreport.cjs",
-      "sha256": "0824f24e265e835a9cf776a706804dd912a8b8408a37de3e3986581cb683eb50",
+      "sha256": "80706650d684607407f6619ffa7cc4d53f18d4337bcf6d47d4ac98e0b6035241",
       "lines": 354
     },
     {
@@ -1137,7 +1137,12 @@
             "push",
             "relative"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "lib/fixers.cjs",
+              "line": 36
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -1335,6 +1340,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -1344,7 +1353,7 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
@@ -1355,12 +1364,20 @@
               "line": 111
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 120
+            },
+            {
               "module": "lib/handoff.cjs",
               "line": 30
             },
             {
               "module": "lib/handoffreport.cjs",
               "line": 68
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -1412,7 +1429,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -1557,8 +1574,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -1585,8 +1610,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -1615,6 +1640,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -1880,6 +1909,10 @@
             {
               "module": "lib/walletbridge.cjs",
               "line": 74
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 815
             },
             {
               "module": "tui/deploy.cjs",
@@ -2206,6 +2239,10 @@
               "line": 175
             },
             {
+              "module": "lib/drivepull.cjs",
+              "line": 16
+            },
+            {
               "module": "lib/executoraddr.cjs",
               "line": 9
             },
@@ -2530,7 +2567,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 654
+              "line": 653
             },
             {
               "module": "tui/prompt.cjs",
@@ -3544,7 +3581,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1399
+              "line": 600
             }
           ],
           "covered": {
@@ -3810,6 +3847,10 @@
             {
               "module": "lib/phone.cjs",
               "line": 46
+            },
+            {
+              "module": "lib/service.cjs",
+              "line": 42
             },
             {
               "module": "bin/chronos.cjs",
@@ -4223,6 +4264,10 @@
             {
               "module": "lib/statusreport.cjs",
               "line": 73
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 1027
             }
           ],
           "covered": {
@@ -4390,8 +4435,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -4418,8 +4471,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -4448,6 +4501,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -4730,7 +4787,12 @@
           "calls": [
             "now"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 836
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -4760,8 +4822,8 @@
           "calls": [],
           "callers": [
             {
-              "module": "lib/pages.cjs",
-              "line": 237
+              "module": "bin/chronos.cjs",
+              "line": 839
             }
           ],
           "covered": {
@@ -5139,6 +5201,10 @@
             {
               "module": "lib/recall.cjs",
               "line": 162
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 706
             }
           ],
           "covered": {
@@ -5189,6 +5255,10 @@
             {
               "module": "lib/recall.cjs",
               "line": 158
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 701
             }
           ],
           "covered": {
@@ -5333,6 +5403,10 @@
           "calls": [],
           "callers": [
             {
+              "module": "lib/company.cjs",
+              "line": 485
+            },
+            {
               "module": "lib/config.cjs",
               "line": 63
             },
@@ -5457,7 +5531,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 654
+              "line": 653
             },
             {
               "module": "tui/prompt.cjs",
@@ -5675,6 +5749,10 @@
               "line": 47
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 160
+            },
+            {
               "module": "lib/history.cjs",
               "line": 30
             },
@@ -5777,6 +5855,10 @@
             {
               "module": "lib/rehearse.cjs",
               "line": 92
+            },
+            {
+              "module": "lib/relay.cjs",
+              "line": 64
             },
             {
               "module": "lib/releasebranch.cjs",
@@ -5951,6 +6033,10 @@
               "line": 145
             },
             {
+              "module": "lib/company.cjs",
+              "line": 476
+            },
+            {
               "module": "lib/config.cjs",
               "line": 60
             },
@@ -6020,7 +6106,7 @@
             },
             {
               "module": "lib/provenance.cjs",
-              "line": 110
+              "line": 90
             },
             {
               "module": "lib/providers.cjs",
@@ -6089,6 +6175,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 116
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 79
             },
             {
               "module": "lib/telemetry.cjs",
@@ -6206,6 +6296,10 @@
             {
               "module": "lib/knowledge.cjs",
               "line": 142
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 579
             }
           ],
           "covered": {
@@ -6240,6 +6334,10 @@
             "test"
           ],
           "callers": [
+            {
+              "module": "lib/inbox.cjs",
+              "line": 28
+            },
             {
               "module": "lib/resolver.cjs",
               "line": 74
@@ -6308,38 +6406,6 @@
             "tested": true,
             "untested": false,
             "dead": false
-          }
-        },
-        {
-          "name": "threshold",
-          "line": 67,
-          "params": [
-            {
-              "name": "at",
-              "default": null
-            }
-          ],
-          "returns": {
-            "keys": [],
-            "array": false,
-            "complete": false
-          },
-          "writes": {
-            "files": [],
-            "tables": [],
-            "chain": []
-          },
-          "refusals": [],
-          "calls": [
-            "stats",
-            "max",
-            "round"
-          ],
-          "callers": [],
-          "covered": {
-            "tested": false,
-            "untested": true,
-            "dead": true
           }
         },
         {
@@ -6639,6 +6705,10 @@
               "line": 255
             },
             {
+              "module": "lib/company.cjs",
+              "line": 449
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 796
             },
@@ -6653,6 +6723,10 @@
             {
               "module": "lib/mode.cjs",
               "line": 30
+            },
+            {
+              "module": "lib/money.cjs",
+              "line": 160
             },
             {
               "module": "lib/profit.cjs",
@@ -6809,8 +6883,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -6837,8 +6919,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -6867,6 +6949,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -8009,6 +8095,14 @@
               "line": 184
             },
             {
+              "module": "lib/walletbridge.cjs",
+              "line": 127
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 815
+            },
+            {
               "module": "tui/app.cjs",
               "line": 883
             },
@@ -8645,8 +8739,16 @@
               "line": 66
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -8673,8 +8775,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -8703,6 +8805,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -9119,7 +9225,12 @@
             "mkdirSync",
             "writeFileSync"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 934
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -9433,16 +9544,16 @@
               "line": 106
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 230
-            },
-            {
               "module": "lib/providers.cjs",
               "line": 239
             },
             {
               "module": "lib/statusreport.cjs",
               "line": 73
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 1021
             }
           ],
           "covered": {
@@ -9875,6 +9986,10 @@
           "calls": [],
           "callers": [
             {
+              "module": "lib/actions.cjs",
+              "line": 43
+            },
+            {
               "module": "lib/assist.cjs",
               "line": 119
             },
@@ -9892,7 +10007,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1454
+              "line": 815
             },
             {
               "module": "tui/app.cjs",
@@ -9978,6 +10093,10 @@
             {
               "module": "lib/policies.cjs",
               "line": 11
+            },
+            {
+              "module": "lib/provenance.cjs",
+              "line": 121
             },
             {
               "module": "lib/realcheck.cjs",
@@ -11659,6 +11778,10 @@
             {
               "module": "lib/realcheck.cjs",
               "line": 116
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 726
             }
           ],
           "covered": {
@@ -11850,6 +11973,7 @@
             "map",
             "join",
             "formatEther",
+            "ETH",
             "BigInt",
             "String",
             "toLowerCase",
@@ -11924,9 +12048,9 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
-            "dead": true
+            "tested": true,
+            "untested": false,
+            "dead": false
           }
         },
         {
@@ -11955,8 +12079,8 @@
           ],
           "callers": [],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -11992,8 +12116,8 @@
           ],
           "callers": [],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -12110,8 +12234,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -12864,6 +12988,10 @@
               "line": 164
             },
             {
+              "module": "bin/chronos.cjs",
+              "line": 976
+            },
+            {
               "module": "tui/assist.cjs",
               "line": 19
             }
@@ -12961,7 +13089,7 @@
             },
             {
               "module": "lib/relay.cjs",
-              "line": 83
+              "line": 34
             },
             {
               "module": "lib/roster.cjs",
@@ -12982,6 +13110,10 @@
             {
               "module": "lib/tempo.cjs",
               "line": 34
+            },
+            {
+              "module": "lib/walletbridge.cjs",
+              "line": 120
             },
             {
               "module": "lib/watchdog.cjs",
@@ -13039,11 +13171,15 @@
             {
               "module": "lib/daemon.cjs",
               "line": 881
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 978
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -13090,8 +13226,8 @@
           ],
           "callers": [],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -13133,12 +13269,16 @@
             {
               "module": "lib/daemon.cjs",
               "line": 214
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 968
             }
           ],
           "covered": {
             "tested": false,
             "untested": true,
-            "dead": true
+            "dead": false
           }
         },
         {
@@ -13207,13 +13347,17 @@
               "line": 33
             },
             {
+              "module": "bin/chronos.cjs",
+              "line": 799
+            },
+            {
               "module": "tui/mainnet.cjs",
               "line": 70
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -13255,8 +13399,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -13414,7 +13558,12 @@
             "for",
             "if"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 937
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -13444,7 +13593,12 @@
           "calls": [
             "releaseBase"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 941
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -13497,7 +13651,12 @@
           "calls": [
             "releaseBase"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 939
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -13699,6 +13858,14 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
+            },
+            {
               "module": "lib/indicators.cjs",
               "line": 229
             },
@@ -13723,8 +13890,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -13753,6 +13920,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -14044,7 +14215,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 654
+              "line": 653
             },
             {
               "module": "tui/prompt.cjs",
@@ -14102,6 +14273,10 @@
             {
               "module": "lib/genie.cjs",
               "line": 168
+            },
+            {
+              "module": "lib/guide.cjs",
+              "line": 121
             },
             {
               "module": "lib/keyagent.cjs",
@@ -15076,6 +15251,10 @@
               "line": 51
             },
             {
+              "module": "lib/company.cjs",
+              "line": 485
+            },
+            {
               "module": "lib/config.cjs",
               "line": 63
             },
@@ -15181,7 +15360,7 @@
           "callers": [
             {
               "module": "lib/company.cjs",
-              "line": 210
+              "line": 456
             },
             {
               "module": "lib/deploy.cjs",
@@ -15357,7 +15536,7 @@
             },
             {
               "module": "lib/guide.cjs",
-              "line": 178
+              "line": 130
             },
             {
               "module": "lib/handoff.cjs",
@@ -15485,6 +15664,10 @@
             {
               "module": "lib/build.cjs",
               "line": 51
+            },
+            {
+              "module": "lib/company.cjs",
+              "line": 485
             },
             {
               "module": "lib/config.cjs",
@@ -15644,10 +15827,6 @@
               "line": 97
             },
             {
-              "module": "lib/company.cjs",
-              "line": 215
-            },
-            {
               "module": "lib/daemon.cjs",
               "line": 166
             },
@@ -15686,6 +15865,10 @@
             {
               "module": "lib/realcheck.cjs",
               "line": 66
+            },
+            {
+              "module": "lib/relay.cjs",
+              "line": 54
             },
             {
               "module": "lib/reporttiers.cjs",
@@ -15767,7 +15950,7 @@
           "covered": {
             "tested": false,
             "untested": true,
-            "dead": true
+            "dead": false
           }
         },
         {
@@ -16126,8 +16309,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -16426,7 +16609,7 @@
             },
             {
               "module": "lib/guide.cjs",
-              "line": 178
+              "line": 130
             },
             {
               "module": "lib/handoff.cjs",
@@ -16684,7 +16867,7 @@
             },
             {
               "module": "lib/llm.cjs",
-              "line": 29
+              "line": 26
             },
             {
               "module": "lib/mind.cjs",
@@ -17033,12 +17216,16 @@
               "line": 158
             },
             {
+              "module": "lib/walletbridge.cjs",
+              "line": 115
+            },
+            {
               "module": "lib/webhook.cjs",
               "line": 16
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 934
+              "line": 746
             },
             {
               "module": "tui/deploy.cjs",
@@ -17096,6 +17283,10 @@
             "match"
           ],
           "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 783
+            },
             {
               "module": "tui/setup.cjs",
               "line": 73
@@ -17190,7 +17381,7 @@
             },
             {
               "module": "lib/guide.cjs",
-              "line": 180
+              "line": 167
             },
             {
               "module": "lib/handoff.cjs",
@@ -17226,7 +17417,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1434
+              "line": 568
             },
             {
               "module": "tui/deploy.cjs",
@@ -17457,6 +17648,10 @@
               "line": 145
             },
             {
+              "module": "lib/company.cjs",
+              "line": 476
+            },
+            {
               "module": "lib/config.cjs",
               "line": 60
             },
@@ -17522,7 +17717,7 @@
             },
             {
               "module": "lib/provenance.cjs",
-              "line": 110
+              "line": 90
             },
             {
               "module": "lib/providers.cjs",
@@ -17593,6 +17788,10 @@
               "line": 116
             },
             {
+              "module": "lib/team.cjs",
+              "line": 79
+            },
+            {
               "module": "lib/telemetry.cjs",
               "line": 199
             },
@@ -17659,6 +17858,10 @@
             {
               "module": "lib/statusreport.cjs",
               "line": 73
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 1027
             }
           ],
           "covered": {
@@ -17753,7 +17956,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 654
+              "line": 653
             },
             {
               "module": "tui/prompt.cjs",
@@ -17803,8 +18006,8 @@
           ],
           "callers": [
             {
-              "module": "lib/pages.cjs",
-              "line": 230
+              "module": "lib/company.cjs",
+              "line": 264
             },
             {
               "module": "lib/providers.cjs",
@@ -17813,6 +18016,10 @@
             {
               "module": "lib/statusreport.cjs",
               "line": 73
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 1021
             }
           ],
           "covered": {
@@ -17847,7 +18054,12 @@
             "if",
             "Error"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 1026
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -18186,6 +18398,10 @@
               "line": 175
             },
             {
+              "module": "lib/drivepull.cjs",
+              "line": 16
+            },
+            {
               "module": "lib/genievoice.cjs",
               "line": 22
             },
@@ -18285,10 +18501,6 @@
             {
               "module": "lib/assist.cjs",
               "line": 85
-            },
-            {
-              "module": "bin/chronos.cjs",
-              "line": 809
             }
           ],
           "covered": {
@@ -18560,7 +18772,8 @@
             "if",
             "copyFileSync",
             "match",
-            "basename"
+            "writeFileSync",
+            "spawnSync"
           ],
           "callers": [
             {
@@ -18957,7 +19170,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1174
+              "line": 884
             }
           ],
           "covered": {
@@ -18996,6 +19209,10 @@
             "map"
           ],
           "callers": [
+            {
+              "module": "lib/company.cjs",
+              "line": 223
+            },
             {
               "module": "lib/milestones.cjs",
               "line": 135
@@ -19038,7 +19255,12 @@
           "calls": [
             "now"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 882
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -19081,7 +19303,12 @@
             "stringify",
             "catch"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 883
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -19188,6 +19415,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -19197,11 +19428,15 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
               "line": 238
+            },
+            {
+              "module": "lib/guide.cjs",
+              "line": 120
             },
             {
               "module": "lib/handoff.cjs",
@@ -19210,6 +19445,10 @@
             {
               "module": "lib/handoffreport.cjs",
               "line": 68
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -19261,7 +19500,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -19348,7 +19587,7 @@
           "covered": {
             "tested": false,
             "untested": true,
-            "dead": true
+            "dead": false
           }
         },
         {
@@ -19521,6 +19760,10 @@
           ],
           "callers": [
             {
+              "module": "lib/company.cjs",
+              "line": 463
+            },
+            {
               "module": "lib/insights.cjs",
               "line": 44
             },
@@ -19632,8 +19875,8 @@
           "calls": [],
           "callers": [],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -19865,7 +20108,7 @@
             },
             {
               "module": "lib/guide.cjs",
-              "line": 178
+              "line": 130
             },
             {
               "module": "lib/handoff.cjs",
@@ -19983,10 +20226,6 @@
               "line": 274
             },
             {
-              "module": "lib/envfile.cjs",
-              "line": 44
-            },
-            {
               "module": "lib/genievoice.cjs",
               "line": 30
             },
@@ -19996,7 +20235,7 @@
             },
             {
               "module": "lib/guide.cjs",
-              "line": 180
+              "line": 167
             },
             {
               "module": "lib/handoff.cjs",
@@ -20032,7 +20271,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1434
+              "line": 568
             },
             {
               "module": "tui/deploy.cjs",
@@ -20249,7 +20488,7 @@
             },
             {
               "module": "lib/llm.cjs",
-              "line": 29
+              "line": 26
             },
             {
               "module": "lib/mind.cjs",
@@ -20916,10 +21155,6 @@
               "line": 87
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 262
-            },
-            {
               "module": "lib/realcheck.cjs",
               "line": 469
             },
@@ -20993,6 +21228,10 @@
             {
               "module": "lib/docs.cjs",
               "line": 301
+            },
+            {
+              "module": "lib/guide.cjs",
+              "line": 121
             },
             {
               "module": "lib/keyagent.cjs",
@@ -21528,6 +21767,10 @@
               "line": 51
             },
             {
+              "module": "lib/company.cjs",
+              "line": 485
+            },
+            {
               "module": "lib/config.cjs",
               "line": 63
             },
@@ -21664,10 +21907,6 @@
               "line": 97
             },
             {
-              "module": "lib/company.cjs",
-              "line": 215
-            },
-            {
               "module": "lib/daemon.cjs",
               "line": 166
             },
@@ -21706,6 +21945,10 @@
             {
               "module": "lib/realcheck.cjs",
               "line": 66
+            },
+            {
+              "module": "lib/relay.cjs",
+              "line": 54
             },
             {
               "module": "lib/reporttiers.cjs",
@@ -22181,6 +22424,10 @@
           ],
           "callers": [
             {
+              "module": "lib/company.cjs",
+              "line": 250
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 64
             },
@@ -22206,7 +22453,7 @@
             },
             {
               "module": "lib/money.cjs",
-              "line": 185
+              "line": 161
             },
             {
               "module": "lib/profit.cjs",
@@ -22347,6 +22594,10 @@
               "line": 17
             },
             {
+              "module": "lib/inbox.cjs",
+              "line": 20
+            },
+            {
               "module": "lib/integrity.cjs",
               "line": 36
             },
@@ -22485,6 +22736,10 @@
           ],
           "callers": [
             {
+              "module": "lib/actions.cjs",
+              "line": 27
+            },
+            {
               "module": "lib/activate.cjs",
               "line": 423
             },
@@ -22605,10 +22860,6 @@
               "line": 37
             },
             {
-              "module": "lib/envfile.cjs",
-              "line": 35
-            },
-            {
               "module": "lib/envprofile.cjs",
               "line": 76
             },
@@ -22683,6 +22934,10 @@
             {
               "module": "lib/importer.cjs",
               "line": 49
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 177
             },
             {
               "module": "lib/indicators.cjs",
@@ -22801,6 +23056,10 @@
               "line": 14
             },
             {
+              "module": "lib/provenance.cjs",
+              "line": 106
+            },
+            {
               "module": "lib/providers.cjs",
               "line": 309
             },
@@ -22862,7 +23121,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 52
+              "line": 47
             },
             {
               "module": "lib/session.cjs",
@@ -22913,6 +23172,10 @@
               "line": 208
             },
             {
+              "module": "lib/team.cjs",
+              "line": 66
+            },
+            {
               "module": "lib/telemetry.cjs",
               "line": 89
             },
@@ -22939,6 +23202,10 @@
             {
               "module": "lib/vpaudit.cjs",
               "line": 21
+            },
+            {
+              "module": "lib/walletbridge.cjs",
+              "line": 130
             },
             {
               "module": "bin/chronos.cjs",
@@ -23188,6 +23455,10 @@
               "line": 175
             },
             {
+              "module": "lib/drivepull.cjs",
+              "line": 16
+            },
+            {
               "module": "lib/executoraddr.cjs",
               "line": 9
             },
@@ -23305,10 +23576,6 @@
               "line": 274
             },
             {
-              "module": "lib/envfile.cjs",
-              "line": 44
-            },
-            {
               "module": "lib/gatecache.cjs",
               "line": 33
             },
@@ -23318,7 +23585,7 @@
             },
             {
               "module": "lib/guide.cjs",
-              "line": 180
+              "line": 167
             },
             {
               "module": "lib/handoff.cjs",
@@ -23354,7 +23621,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1434
+              "line": 568
             },
             {
               "module": "tui/deploy.cjs",
@@ -23686,10 +23953,6 @@
               "line": 158
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 262
-            },
-            {
               "module": "lib/realcheck.cjs",
               "line": 469
             },
@@ -23826,10 +24089,6 @@
               "line": 274
             },
             {
-              "module": "lib/envfile.cjs",
-              "line": 44
-            },
-            {
               "module": "lib/gatecache.cjs",
               "line": 33
             },
@@ -23839,7 +24098,7 @@
             },
             {
               "module": "lib/guide.cjs",
-              "line": 180
+              "line": 167
             },
             {
               "module": "lib/handoff.cjs",
@@ -23875,7 +24134,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1434
+              "line": 568
             },
             {
               "module": "tui/deploy.cjs",
@@ -24024,7 +24283,7 @@
           "callers": [
             {
               "module": "lib/inbox.cjs",
-              "line": 184
+              "line": 149
             },
             {
               "module": "lib/loginpolicy.cjs",
@@ -24149,6 +24408,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -24158,7 +24421,7 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
@@ -24175,6 +24438,10 @@
             {
               "module": "lib/handoffreport.cjs",
               "line": 68
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -24226,7 +24493,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -24524,10 +24791,6 @@
               "line": 274
             },
             {
-              "module": "lib/envfile.cjs",
-              "line": 44
-            },
-            {
               "module": "lib/gatecache.cjs",
               "line": 33
             },
@@ -24573,7 +24836,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1434
+              "line": 568
             },
             {
               "module": "tui/deploy.cjs",
@@ -24725,7 +24988,7 @@
             },
             {
               "module": "lib/relay.cjs",
-              "line": 83
+              "line": 34
             },
             {
               "module": "lib/roster.cjs",
@@ -24746,6 +25009,10 @@
             {
               "module": "lib/tempo.cjs",
               "line": 34
+            },
+            {
+              "module": "lib/walletbridge.cjs",
+              "line": 120
             },
             {
               "module": "lib/watchdog.cjs",
@@ -24912,10 +25179,6 @@
               "line": 274
             },
             {
-              "module": "lib/envfile.cjs",
-              "line": 44
-            },
-            {
               "module": "lib/gatecache.cjs",
               "line": 33
             },
@@ -24929,7 +25192,7 @@
             },
             {
               "module": "lib/guide.cjs",
-              "line": 180
+              "line": 167
             },
             {
               "module": "lib/indicators.cjs",
@@ -24961,7 +25224,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1434
+              "line": 568
             },
             {
               "module": "tui/deploy.cjs",
@@ -25013,6 +25276,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -25022,7 +25289,7 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
@@ -25033,8 +25300,16 @@
               "line": 111
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 120
+            },
+            {
               "module": "lib/handoffreport.cjs",
               "line": 68
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -25086,7 +25361,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -25183,6 +25458,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -25192,7 +25471,7 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
@@ -25203,8 +25482,16 @@
               "line": 111
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 120
+            },
+            {
               "module": "lib/handoff.cjs",
               "line": 30
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -25256,7 +25543,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -25712,7 +25999,7 @@
             },
             {
               "module": "lib/guide.cjs",
-              "line": 178
+              "line": 130
             },
             {
               "module": "lib/handoff.cjs",
@@ -25963,7 +26250,7 @@
             },
             {
               "module": "lib/relay.cjs",
-              "line": 83
+              "line": 34
             },
             {
               "module": "lib/roster.cjs",
@@ -25984,6 +26271,10 @@
             {
               "module": "lib/tempo.cjs",
               "line": 34
+            },
+            {
+              "module": "lib/walletbridge.cjs",
+              "line": 120
             },
             {
               "module": "lib/watchdog.cjs",
@@ -26670,6 +26961,10 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
             },
@@ -26698,8 +26993,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -26728,6 +27023,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -27019,8 +27318,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/liqpolicy.cjs",
@@ -27043,8 +27350,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -27073,6 +27380,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -27367,6 +27678,10 @@
             "for"
           ],
           "callers": [
+            {
+              "module": "lib/company.cjs",
+              "line": 463
+            },
             {
               "module": "lib/frontier.cjs",
               "line": 48
@@ -28406,6 +28721,10 @@
           "calls": [],
           "callers": [
             {
+              "module": "lib/company.cjs",
+              "line": 250
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 64
             },
@@ -28431,7 +28750,7 @@
             },
             {
               "module": "lib/money.cjs",
-              "line": 185
+              "line": 161
             },
             {
               "module": "lib/profit.cjs",
@@ -28686,10 +29005,6 @@
             {
               "module": "lib/telemetry.cjs",
               "line": 63
-            },
-            {
-              "module": "bin/chronos.cjs",
-              "line": 580
             }
           ],
           "covered": {
@@ -28971,7 +29286,7 @@
             },
             {
               "module": "lib/relay.cjs",
-              "line": 83
+              "line": 34
             },
             {
               "module": "lib/roster.cjs",
@@ -28992,6 +29307,10 @@
             {
               "module": "lib/tempo.cjs",
               "line": 34
+            },
+            {
+              "module": "lib/walletbridge.cjs",
+              "line": 120
             },
             {
               "module": "lib/watchdog.cjs",
@@ -29053,6 +29372,10 @@
             {
               "module": "lib/realcheck.cjs",
               "line": 223
+            },
+            {
+              "module": "lib/relay.cjs",
+              "line": 52
             },
             {
               "module": "lib/seqfeed.cjs",
@@ -29968,8 +30291,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -30013,8 +30336,8 @@
           ],
           "callers": [],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -30181,10 +30504,6 @@
             {
               "module": "lib/reporttiers.cjs",
               "line": 352
-            },
-            {
-              "module": "bin/chronos.cjs",
-              "line": 720
             }
           ],
           "covered": {
@@ -30306,6 +30625,10 @@
             {
               "module": "lib/hive.cjs",
               "line": 167
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 579
             }
           ],
           "covered": {
@@ -30800,8 +31123,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -30824,8 +31155,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -30854,6 +31185,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -31028,6 +31363,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -31037,7 +31376,7 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
@@ -31048,12 +31387,20 @@
               "line": 111
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 120
+            },
+            {
               "module": "lib/handoff.cjs",
               "line": 30
             },
             {
               "module": "lib/handoffreport.cjs",
               "line": 68
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -31101,7 +31448,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -31248,6 +31595,10 @@
             "med"
           ],
           "callers": [
+            {
+              "module": "lib/company.cjs",
+              "line": 463
+            },
             {
               "module": "lib/frontier.cjs",
               "line": 48
@@ -31845,8 +32196,16 @@
               "line": 152
             },
             {
+              "module": "lib/provenance.cjs",
+              "line": 120
+            },
+            {
               "module": "lib/reporttiers.cjs",
               "line": 416
+            },
+            {
+              "module": "lib/service.cjs",
+              "line": 45
             },
             {
               "module": "lib/statusreport.cjs",
@@ -31924,7 +32283,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1434
+              "line": 743
             },
             {
               "module": "tui/keys.cjs",
@@ -31972,7 +32331,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1471
+              "line": 706
             },
             {
               "module": "tui/app.cjs",
@@ -32264,6 +32623,10 @@
             {
               "module": "lib/genie.cjs",
               "line": 168
+            },
+            {
+              "module": "lib/guide.cjs",
+              "line": 121
             },
             {
               "module": "lib/keyagent.cjs",
@@ -32560,8 +32923,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -32901,7 +33264,7 @@
             },
             {
               "module": "lib/inbox.cjs",
-              "line": 184
+              "line": 149
             },
             {
               "module": "bin/chronos.cjs",
@@ -32955,8 +33318,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -32979,8 +33350,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -33009,6 +33380,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -33057,6 +33432,10 @@
           "calls": [],
           "callers": [
             {
+              "module": "lib/company.cjs",
+              "line": 250
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 64
             },
@@ -33082,7 +33461,7 @@
             },
             {
               "module": "lib/money.cjs",
-              "line": 185
+              "line": 161
             },
             {
               "module": "lib/profit.cjs",
@@ -33382,7 +33761,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1327
+              "line": 703
             }
           ],
           "covered": {
@@ -33629,7 +34008,12 @@
           },
           "refusals": [],
           "calls": [],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 858
+            }
+          ],
           "covered": {
             "tested": false,
             "untested": true,
@@ -33660,6 +34044,10 @@
             "now"
           ],
           "callers": [
+            {
+              "module": "lib/company.cjs",
+              "line": 269
+            },
             {
               "module": "lib/mind.cjs",
               "line": 53
@@ -33929,8 +34317,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -33953,8 +34349,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -33983,6 +34379,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -34106,6 +34506,10 @@
               "line": 51
             },
             {
+              "module": "lib/company.cjs",
+              "line": 449
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 796
             },
@@ -34116,6 +34520,10 @@
             {
               "module": "lib/mode.cjs",
               "line": 30
+            },
+            {
+              "module": "lib/money.cjs",
+              "line": 160
             },
             {
               "module": "lib/profit.cjs",
@@ -34171,7 +34579,12 @@
           "calls": [
             "async"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "lib/company.cjs",
+              "line": 236
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -34223,8 +34636,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -34247,8 +34668,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -34277,6 +34698,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -34399,7 +34824,12 @@
           "calls": [
             "map"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "lib/company.cjs",
+              "line": 449
+            }
+          ],
           "covered": {
             "tested": false,
             "untested": true,
@@ -34507,6 +34937,10 @@
             {
               "module": "lib/emailreport.cjs",
               "line": 47
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 773
             }
           ],
           "covered": {
@@ -34540,7 +34974,16 @@
             "find",
             "map"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "lib/company.cjs",
+              "line": 462
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 774
+            }
+          ],
           "covered": {
             "tested": false,
             "untested": true,
@@ -34867,8 +35310,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -34891,8 +35342,8 @@
               "line": 148
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -34921,6 +35372,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -34980,6 +35435,10 @@
               "line": 51
             },
             {
+              "module": "lib/company.cjs",
+              "line": 449
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 796
             },
@@ -34990,6 +35449,10 @@
             {
               "module": "lib/milestones.cjs",
               "line": 93
+            },
+            {
+              "module": "lib/money.cjs",
+              "line": 160
             },
             {
               "module": "lib/profit.cjs",
@@ -35143,6 +35606,10 @@
           ],
           "callers": [
             {
+              "module": "lib/company.cjs",
+              "line": 250
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 64
             },
@@ -35168,7 +35635,7 @@
             },
             {
               "module": "lib/money.cjs",
-              "line": 185
+              "line": 161
             },
             {
               "module": "lib/profit.cjs",
@@ -35329,7 +35796,7 @@
               "eta"
             ],
             "array": false,
-            "complete": true
+            "complete": false
           },
           "writes": {
             "files": [],
@@ -35355,14 +35822,15 @@
             "needBps",
             "fmt$",
             "wall",
-            "label",
-            "floor",
-            "mins",
-            "win",
-            "simulation",
+            "abs",
             "toFixed",
-            "Date",
-            "toISOString"
+            "test",
+            "for",
+            "exec",
+            "need",
+            "ceil",
+            "forEach",
+            "find"
           ],
           "callers": [
             {
@@ -36052,6 +36520,10 @@
           ],
           "callers": [
             {
+              "module": "bin/chronos.cjs",
+              "line": 795
+            },
+            {
               "module": "tui/narrate.cjs",
               "line": 38
             }
@@ -36413,6 +36885,10 @@
               "line": 175
             },
             {
+              "module": "lib/drivepull.cjs",
+              "line": 16
+            },
+            {
               "module": "lib/executoraddr.cjs",
               "line": 9
             },
@@ -36509,6 +36985,10 @@
           "refusals": [],
           "calls": [],
           "callers": [
+            {
+              "module": "lib/actions.cjs",
+              "line": 31
+            },
             {
               "module": "lib/roster.cjs",
               "line": 200
@@ -37279,6 +37759,10 @@
               "line": 17
             },
             {
+              "module": "lib/inbox.cjs",
+              "line": 20
+            },
+            {
               "module": "lib/integrity.cjs",
               "line": 36
             },
@@ -37499,6 +37983,10 @@
           ],
           "callers": [
             {
+              "module": "lib/provenance.cjs",
+              "line": 84
+            },
+            {
               "module": "lib/rehearse.cjs",
               "line": 65
             }
@@ -37627,6 +38115,10 @@
           ],
           "callers": [
             {
+              "module": "lib/company.cjs",
+              "line": 295
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 563
             },
@@ -37682,6 +38174,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -37691,7 +38187,7 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
@@ -37702,12 +38198,20 @@
               "line": 111
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 120
+            },
+            {
               "module": "lib/handoff.cjs",
               "line": 30
             },
             {
               "module": "lib/handoffreport.cjs",
               "line": 68
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -37755,7 +38259,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -37968,14 +38472,7 @@
               "purpose",
               "sections",
               "state",
-              "gap",
-              "satisfiedBy",
-              "score",
-              "missingNeeds",
-              "pages",
-              "required",
-              "totals",
-              "problems"
+              "gap"
             ],
             "array": true,
             "complete": false
@@ -38013,25 +38510,17 @@
             "add",
             "withCallees",
             "get",
-            "console",
-            "allPages",
-            "centerViews",
-            "sitePages",
-            "documents",
-            "score",
-            "some",
-            "judge",
-            "round",
-            "sourcePresent",
-            "startsWith",
-            "report",
+            "clean",
+            "bodyOf",
+            "unique",
+            "titlesOf",
             "Set",
-            "push",
-            "count",
-            "padEnd",
-            "lines",
-            "prompt",
-            "join"
+            "documents",
+            "require",
+            "catch",
+            "join",
+            "pad",
+            "requirement"
           ],
           "callers": [],
           "covered": {
@@ -38145,6 +38634,10 @@
             {
               "module": "lib/beat.cjs",
               "line": 138
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 839
             }
           ],
           "covered": {
@@ -38188,6 +38681,10 @@
           ],
           "callers": [
             {
+              "module": "lib/company.cjs",
+              "line": 264
+            },
+            {
               "module": "lib/envprofile.cjs",
               "line": 106
             },
@@ -38198,6 +38695,10 @@
             {
               "module": "lib/statusreport.cjs",
               "line": 73
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 1021
             }
           ],
           "covered": {
@@ -38322,8 +38823,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -38348,6 +38857,10 @@
             {
               "module": "lib/mirror.cjs",
               "line": 57
+            },
+            {
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -38376,6 +38889,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -38643,6 +39160,10 @@
               "line": 16
             },
             {
+              "module": "lib/catalog.cjs",
+              "line": 285
+            },
+            {
               "module": "lib/center.cjs",
               "line": 182
             },
@@ -38653,6 +39174,10 @@
             {
               "module": "lib/centerserver.cjs",
               "line": 33
+            },
+            {
+              "module": "lib/company.cjs",
+              "line": 350
             },
             {
               "module": "lib/config.cjs",
@@ -38843,6 +39368,10 @@
               "line": 111
             },
             {
+              "module": "lib/walletbridge.cjs",
+              "line": 65
+            },
+            {
               "module": "bin/chronos.cjs",
               "line": 241
             },
@@ -38897,8 +39426,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -38948,8 +39477,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -38989,8 +39518,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         }
@@ -39029,6 +39558,10 @@
             {
               "module": "lib/build.cjs",
               "line": 51
+            },
+            {
+              "module": "lib/company.cjs",
+              "line": 485
             },
             {
               "module": "lib/config.cjs",
@@ -39446,7 +39979,12 @@
             "state",
             "row"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 847
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -39509,6 +40047,10 @@
           "refusals": [],
           "calls": [],
           "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 763
+            },
             {
               "module": "tui/keys.cjs",
               "line": 73
@@ -39743,6 +40285,10 @@
               "line": 51
             },
             {
+              "module": "lib/company.cjs",
+              "line": 449
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 796
             },
@@ -39757,6 +40303,10 @@
             {
               "module": "lib/mode.cjs",
               "line": 30
+            },
+            {
+              "module": "lib/money.cjs",
+              "line": 160
             },
             {
               "module": "tui/app.cjs",
@@ -40052,8 +40602,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -40078,10 +40636,6 @@
             {
               "module": "lib/mirror.cjs",
               "line": 57
-            },
-            {
-              "module": "lib/pages.cjs",
-              "line": 302
             },
             {
               "module": "lib/providers.cjs",
@@ -40110,6 +40664,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -40160,7 +40718,13 @@
           ],
           "calls": [
             "require",
-            "get"
+            "get",
+            "if",
+            "Error",
+            "trim",
+            "JsonRpcProvider",
+            "getCode",
+            "destroy"
           ],
           "callers": [],
           "covered": {
@@ -40388,6 +40952,10 @@
             {
               "module": "lib/realcheck.cjs",
               "line": 116
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 726
             }
           ],
           "covered": {
@@ -40916,6 +41484,10 @@
             {
               "module": "lib/realcheck.cjs",
               "line": 136
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 735
             }
           ],
           "covered": {
@@ -41062,8 +41634,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -41090,8 +41670,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/reporttiers.cjs",
@@ -41116,6 +41696,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -41225,6 +41809,10 @@
             {
               "module": "lib/vpaudit.cjs",
               "line": 29
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 818
             }
           ],
           "covered": {
@@ -41744,6 +42332,10 @@
               "line": 168
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 121
+            },
+            {
               "module": "lib/keyagent.cjs",
               "line": 117
             },
@@ -41882,7 +42474,7 @@
             },
             {
               "module": "lib/guide.cjs",
-              "line": 178
+              "line": 130
             },
             {
               "module": "lib/handoff.cjs",
@@ -42807,6 +43399,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -42816,7 +43412,7 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
@@ -42827,12 +43423,20 @@
               "line": 111
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 120
+            },
+            {
               "module": "lib/handoff.cjs",
               "line": 30
             },
             {
               "module": "lib/handoffreport.cjs",
               "line": 68
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -42880,7 +43484,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -43068,6 +43672,10 @@
             {
               "module": "lib/oneinch.cjs",
               "line": 43
+            },
+            {
+              "module": "lib/provenance.cjs",
+              "line": 84
             }
           ],
           "covered": {
@@ -43117,48 +43725,6 @@
           }
         },
         {
-          "name": "versionOf",
-          "line": 151,
-          "params": [
-            {
-              "name": "app",
-              "default": null
-            }
-          ],
-          "returns": {
-            "keys": [],
-            "array": false,
-            "complete": false
-          },
-          "writes": {
-            "files": [],
-            "tables": [],
-            "chain": []
-          },
-          "refusals": [],
-          "calls": [
-            "parse",
-            "readFileSync",
-            "join",
-            "catch"
-          ],
-          "callers": [
-            {
-              "module": "lib/autoupdate.cjs",
-              "line": 50
-            },
-            {
-              "module": "lib/deploy.cjs",
-              "line": 72
-            }
-          ],
-          "covered": {
-            "tested": false,
-            "untested": true,
-            "dead": true
-          }
-        },
-        {
           "name": "libraries",
           "line": 155,
           "params": [
@@ -43199,8 +43765,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -43473,8 +44039,8 @@
           ],
           "callers": [],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -43626,7 +44192,12 @@
           },
           "refusals": [],
           "calls": [],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 966
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -43665,8 +44236,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -44050,7 +44621,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 654
+              "line": 653
             },
             {
               "module": "tui/prompt.cjs",
@@ -44299,7 +44870,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 654
+              "line": 653
             },
             {
               "module": "tui/prompt.cjs",
@@ -44337,11 +44908,16 @@
             "Date",
             "toISOString"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 649
+            }
+          ],
           "covered": {
             "tested": false,
             "untested": true,
-            "dead": true
+            "dead": false
           }
         },
         {
@@ -44928,6 +45504,10 @@
               "line": 168
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 121
+            },
+            {
               "module": "lib/keyagent.cjs",
               "line": 117
             },
@@ -45028,6 +45608,10 @@
           "refusals": [],
           "calls": [],
           "callers": [
+            {
+              "module": "lib/company.cjs",
+              "line": 295
+            },
             {
               "module": "lib/daemon.cjs",
               "line": 563
@@ -45168,8 +45752,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -45196,8 +45788,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -45222,6 +45814,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -45450,6 +46046,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -45459,7 +46059,7 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
@@ -45470,12 +46070,20 @@
               "line": 111
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 120
+            },
+            {
               "module": "lib/handoff.cjs",
               "line": 30
             },
             {
               "module": "lib/handoffreport.cjs",
               "line": 68
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -45523,7 +46131,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -45710,6 +46318,10 @@
             {
               "module": "lib/cadence.cjs",
               "line": 57
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 28
             }
           ],
           "covered": {
@@ -45984,6 +46596,10 @@
             {
               "module": "lib/genie.cjs",
               "line": 168
+            },
+            {
+              "module": "lib/guide.cjs",
+              "line": 121
             },
             {
               "module": "lib/keyagent.cjs",
@@ -46889,6 +47505,10 @@
               "line": 273
             },
             {
+              "module": "lib/company.cjs",
+              "line": 301
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 49
             },
@@ -46911,6 +47531,10 @@
             {
               "module": "lib/health.cjs",
               "line": 31
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 151
             },
             {
               "module": "lib/journal.cjs",
@@ -47511,6 +48135,10 @@
               "line": 168
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 121
+            },
+            {
               "module": "lib/keyagent.cjs",
               "line": 117
             },
@@ -47916,6 +48544,10 @@
           ],
           "callers": [
             {
+              "module": "lib/company.cjs",
+              "line": 269
+            },
+            {
               "module": "lib/logwatch.cjs",
               "line": 19
             },
@@ -47973,6 +48605,10 @@
           ],
           "callers": [
             {
+              "module": "lib/company.cjs",
+              "line": 250
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 64
             },
@@ -48002,7 +48638,7 @@
             },
             {
               "module": "lib/money.cjs",
-              "line": 185
+              "line": 161
             },
             {
               "module": "lib/profit.cjs",
@@ -48088,8 +48724,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -48116,8 +48760,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -48142,6 +48786,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -48823,7 +49471,7 @@
             },
             {
               "module": "lib/relay.cjs",
-              "line": 83
+              "line": 34
             },
             {
               "module": "lib/roster.cjs",
@@ -48840,6 +49488,10 @@
             {
               "module": "lib/tempo.cjs",
               "line": 34
+            },
+            {
+              "module": "lib/walletbridge.cjs",
+              "line": 120
             },
             {
               "module": "lib/watchdog.cjs",
@@ -49088,7 +49740,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1439
+              "line": 680
             },
             {
               "module": "tui/keys.cjs",
@@ -49285,6 +49937,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -49294,7 +49950,7 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
@@ -49305,12 +49961,20 @@
               "line": 111
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 120
+            },
+            {
               "module": "lib/handoff.cjs",
               "line": 30
             },
             {
               "module": "lib/handoffreport.cjs",
               "line": 68
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -49358,7 +50022,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -49766,6 +50430,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -49775,7 +50443,7 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
@@ -49786,12 +50454,20 @@
               "line": 111
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 120
+            },
+            {
               "module": "lib/handoff.cjs",
               "line": 30
             },
             {
               "module": "lib/handoffreport.cjs",
               "line": 68
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -49839,7 +50515,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -49937,7 +50613,7 @@
           "covered": {
             "tested": false,
             "untested": true,
-            "dead": true
+            "dead": false
           }
         },
         {
@@ -50062,7 +50738,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 654
+              "line": 653
             },
             {
               "module": "tui/prompt.cjs",
@@ -50255,6 +50931,10 @@
               "line": 47
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 160
+            },
+            {
               "module": "lib/history.cjs",
               "line": 30
             },
@@ -50357,6 +51037,10 @@
             {
               "module": "lib/rehearse.cjs",
               "line": 92
+            },
+            {
+              "module": "lib/relay.cjs",
+              "line": 64
             },
             {
               "module": "lib/releasebranch.cjs",
@@ -50833,6 +51517,10 @@
               "line": 168
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 121
+            },
+            {
               "module": "lib/keyagent.cjs",
               "line": 117
             },
@@ -50950,8 +51638,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -50978,8 +51674,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -51004,6 +51700,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -51198,6 +51898,10 @@
               "line": 51
             },
             {
+              "module": "lib/company.cjs",
+              "line": 485
+            },
+            {
               "module": "lib/config.cjs",
               "line": 63
             },
@@ -51300,52 +52004,6 @@
             "mark"
           ],
           "callers": [],
-          "covered": {
-            "tested": false,
-            "untested": true,
-            "dead": false
-          }
-        },
-        {
-          "name": "document",
-          "line": 101,
-          "params": [
-            {
-              "name": "f",
-              "default": null
-            }
-          ],
-          "returns": {
-            "keys": [],
-            "array": true,
-            "complete": false
-          },
-          "writes": {
-            "files": [],
-            "tables": [],
-            "chain": []
-          },
-          "refusals": [],
-          "calls": [
-            "push",
-            "add",
-            "n",
-            "require",
-            "slice",
-            "map",
-            "String",
-            "replace",
-            "catch",
-            "call",
-            "if",
-            "mark"
-          ],
-          "callers": [
-            {
-              "module": "bin/chronos.cjs",
-              "line": 716
-            }
-          ],
           "covered": {
             "tested": false,
             "untested": true,
@@ -51477,6 +52135,10 @@
             {
               "module": "lib/walletbridge.cjs",
               "line": 160
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 822
             },
             {
               "module": "tui/app.cjs",
@@ -51908,6 +52570,10 @@
               "line": 175
             },
             {
+              "module": "lib/drivepull.cjs",
+              "line": 16
+            },
+            {
               "module": "lib/executoraddr.cjs",
               "line": 9
             },
@@ -52150,8 +52816,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -52178,8 +52852,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -52204,6 +52878,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -52335,7 +53013,12 @@
           },
           "refusals": [],
           "calls": [],
-          "callers": [],
+          "callers": [
+            {
+              "module": "lib/company.cjs",
+              "line": 243
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -52373,7 +53056,12 @@
           "calls": [
             "async"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "lib/company.cjs",
+              "line": 245
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -52469,8 +53157,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -52497,8 +53193,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -52523,6 +53219,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -52671,6 +53371,10 @@
             {
               "module": "lib/daemon.cjs",
               "line": 168
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 691
             }
           ],
           "covered": {
@@ -53200,6 +53904,10 @@
               "line": 145
             },
             {
+              "module": "lib/company.cjs",
+              "line": 476
+            },
+            {
               "module": "lib/config.cjs",
               "line": 60
             },
@@ -53269,7 +53977,7 @@
             },
             {
               "module": "lib/provenance.cjs",
-              "line": 110
+              "line": 90
             },
             {
               "module": "lib/providers.cjs",
@@ -53334,6 +54042,10 @@
             {
               "module": "lib/sync.cjs",
               "line": 89
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 79
             },
             {
               "module": "lib/telemetry.cjs",
@@ -53466,7 +54178,7 @@
             },
             {
               "module": "bin/chronos.cjs",
-              "line": 1174
+              "line": 884
             }
           ],
           "covered": {
@@ -53679,8 +54391,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -53707,8 +54427,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -53733,6 +54453,10 @@
             {
               "module": "lib/success.cjs",
               "line": 60
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "lib/timeline.cjs",
@@ -53966,8 +54690,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -53994,8 +54726,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -54273,6 +55005,10 @@
           "calls": [],
           "callers": [
             {
+              "module": "lib/company.cjs",
+              "line": 250
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 64
             },
@@ -54302,7 +55038,7 @@
             },
             {
               "module": "lib/money.cjs",
-              "line": 185
+              "line": 161
             },
             {
               "module": "lib/profit.cjs",
@@ -54573,10 +55309,6 @@
             {
               "module": "lib/rehearse.cjs",
               "line": 205
-            },
-            {
-              "module": "bin/chronos.cjs",
-              "line": 580
             }
           ],
           "covered": {
@@ -54910,8 +55642,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         }
@@ -55271,8 +56003,16 @@
               "line": 142
             },
             {
+              "module": "lib/company.cjs",
+              "line": 461
+            },
+            {
               "module": "lib/direction.cjs",
               "line": 76
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 225
             },
             {
               "module": "lib/indicators.cjs",
@@ -55299,8 +56039,8 @@
               "line": 57
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 302
+              "module": "lib/provenance.cjs",
+              "line": 104
             },
             {
               "module": "lib/providers.cjs",
@@ -55329,6 +56069,10 @@
             {
               "module": "lib/t0proof.cjs",
               "line": 206
+            },
+            {
+              "module": "lib/team.cjs",
+              "line": 88
             },
             {
               "module": "bin/chronos.cjs",
@@ -55388,7 +56132,7 @@
           "covered": {
             "tested": false,
             "untested": true,
-            "dead": true
+            "dead": false
           }
         }
       ]
@@ -56240,6 +56984,10 @@
               "line": 206
             },
             {
+              "module": "bin/chronos.cjs",
+              "line": 903
+            },
+            {
               "module": "tui/app.cjs",
               "line": 888
             },
@@ -56589,6 +57337,10 @@
               "line": 331
             },
             {
+              "module": "bin/chronos.cjs",
+              "line": 794
+            },
+            {
               "module": "tui/narrate.cjs",
               "line": 10
             }
@@ -56688,6 +57440,10 @@
             {
               "module": "lib/realcheck.cjs",
               "line": 333
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 794
             }
           ],
           "covered": {
@@ -56776,6 +57532,10 @@
             {
               "module": "lib/daemon.cjs",
               "line": 590
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 706
             }
           ],
           "covered": {
@@ -57238,6 +57998,10 @@
             "catch"
           ],
           "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 591
+            },
             {
               "module": "tui/owner.cjs",
               "line": 20
@@ -57879,14 +58643,6 @@
               "line": 127
             },
             {
-              "module": "lib/pages.cjs",
-              "line": 299
-            },
-            {
-              "module": "lib/provenance.cjs",
-              "line": 107
-            },
-            {
               "module": "bin/chronos.cjs",
               "line": 174
             },
@@ -57953,20 +58709,12 @@
               "line": 127
             },
             {
-              "module": "lib/envfile.cjs",
-              "line": 42
-            },
-            {
               "module": "lib/kms.cjs",
               "line": 37
             },
             {
               "module": "lib/pdfdoc.cjs",
               "line": 470
-            },
-            {
-              "module": "lib/provenance.cjs",
-              "line": 107
             },
             {
               "module": "lib/timeline.cjs",
@@ -58313,7 +59061,7 @@
             },
             {
               "module": "lib/provenance.cjs",
-              "line": 140
+              "line": 114
             },
             {
               "module": "bin/chronos.cjs",
@@ -58554,7 +59302,12 @@
           },
           "refusals": [],
           "calls": [],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 824
+            }
+          ],
           "covered": {
             "tested": false,
             "untested": true,
@@ -58665,7 +59418,12 @@
           },
           "refusals": [],
           "calls": [],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 933
+            }
+          ],
           "covered": {
             "tested": false,
             "untested": true,
@@ -58722,6 +59480,10 @@
               "line": 273
             },
             {
+              "module": "lib/company.cjs",
+              "line": 301
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 49
             },
@@ -58744,6 +59506,10 @@
             {
               "module": "lib/health.cjs",
               "line": 31
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 151
             },
             {
               "module": "lib/journal.cjs",
@@ -58880,6 +59646,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -58889,7 +59659,7 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
@@ -58900,12 +59670,20 @@
               "line": 111
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 120
+            },
+            {
               "module": "lib/handoff.cjs",
               "line": 30
             },
             {
               "module": "lib/handoffreport.cjs",
               "line": 68
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -58957,7 +59735,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -59471,7 +60249,12 @@
             "identify",
             "restart"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 763
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -59563,6 +60346,10 @@
               "line": 85
             },
             {
+              "module": "bin/chronos.cjs",
+              "line": 763
+            },
+            {
               "module": "tui/mainnet.cjs",
               "line": 100
             }
@@ -59635,7 +60422,12 @@
             "writeFileSync",
             "seal"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 758
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -59688,7 +60480,12 @@
             "writeFileSync",
             "join"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 761
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -59727,7 +60524,12 @@
             "String",
             "slice"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 767
+            }
+          ],
           "covered": {
             "tested": false,
             "untested": true,
@@ -59769,7 +60571,12 @@
             "log",
             "failed"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 744
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -59813,7 +60620,12 @@
             "join",
             "push"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 751
+            }
+          ],
           "covered": {
             "tested": true,
             "untested": false,
@@ -59881,7 +60693,7 @@
             },
             {
               "module": "lib/provenance.cjs",
-              "line": 140
+              "line": 114
             },
             {
               "module": "bin/chronos.cjs",
@@ -59960,7 +60772,12 @@
             "CLOUD_CMD",
             "includes"
           ],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 872
+            }
+          ],
           "covered": {
             "tested": false,
             "untested": true,
@@ -60015,6 +60832,10 @@
             {
               "module": "lib/phone.cjs",
               "line": 85
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 763
             },
             {
               "module": "tui/keys.cjs",
@@ -60098,6 +60919,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -60107,7 +60932,7 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
@@ -60118,12 +60943,20 @@
               "line": 111
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 120
+            },
+            {
               "module": "lib/handoff.cjs",
               "line": 30
             },
             {
               "module": "lib/handoffreport.cjs",
               "line": 68
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -60175,7 +61008,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -60339,7 +61172,12 @@
           },
           "refusals": [],
           "calls": [],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 822
+            }
+          ],
           "covered": {
             "tested": false,
             "untested": true,
@@ -60439,7 +61277,7 @@
           "callers": [
             {
               "module": "bin/chronos.cjs",
-              "line": 1426
+              "line": 689
             },
             {
               "module": "tui/executorkey.cjs",
@@ -60549,6 +61387,14 @@
             "test"
           ],
           "callers": [
+            {
+              "module": "lib/guide.cjs",
+              "line": 147
+            },
+            {
+              "module": "bin/chronos.cjs",
+              "line": 847
+            },
             {
               "module": "tui/executorkey.cjs",
               "line": 54
@@ -60711,7 +61557,12 @@
           },
           "refusals": [],
           "calls": [],
-          "callers": [],
+          "callers": [
+            {
+              "module": "bin/chronos.cjs",
+              "line": 932
+            }
+          ],
           "covered": {
             "tested": false,
             "untested": true,
@@ -60871,6 +61722,10 @@
               "line": 85
             },
             {
+              "module": "lib/company.cjs",
+              "line": 222
+            },
+            {
               "module": "lib/daemon.cjs",
               "line": 338
             },
@@ -60880,7 +61735,7 @@
             },
             {
               "module": "lib/drivepull.cjs",
-              "line": 53
+              "line": 15
             },
             {
               "module": "lib/foresight.cjs",
@@ -60891,12 +61746,20 @@
               "line": 111
             },
             {
+              "module": "lib/guide.cjs",
+              "line": 120
+            },
+            {
               "module": "lib/handoff.cjs",
               "line": 30
             },
             {
               "module": "lib/handoffreport.cjs",
               "line": 68
+            },
+            {
+              "module": "lib/inbox.cjs",
+              "line": 216
             },
             {
               "module": "lib/installcheck.cjs",
@@ -60948,7 +61811,7 @@
             },
             {
               "module": "lib/team.cjs",
-              "line": 90
+              "line": 56
             },
             {
               "module": "lib/voice.cjs",
@@ -61489,11 +62352,11 @@
   ],
   "summary": {
     "modules": 184,
-    "functions": 1205,
-    "calls": 4408,
+    "functions": 1202,
+    "calls": 4390,
     "contradictions": 0,
-    "tested": 757,
-    "deadExports": 6,
-    "untested": 561
+    "tested": 789,
+    "deadExports": 0,
+    "untested": 538
   }
 }

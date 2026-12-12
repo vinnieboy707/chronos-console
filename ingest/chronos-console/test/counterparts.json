@@ -511,6 +511,12 @@
         "rpc-is-arbitrum",
         "backup-nodes"
       ]
+    },
+    "fetch:highrisk.test.cjs": {
+      "real": "your Cloud KMS HSM key (asymmetricSign over HTTPS) and the release service it is paired with",
+      "checks": [
+        "kms-signer"
+      ]
     }
   }
 }

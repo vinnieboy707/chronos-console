@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.84**.
+Version **2.9.85**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -62,10 +62,12 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**912 tests in 142 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**925 tests in 144 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
+| `test/highrisk.test.cjs` | 7 | The first group of the untested program (tooling/coverage-program.json): the names that can send, sign, size a |
+| `test/highrisk2.test.cjs` | 6 | The untested program, group "acts or refuses", second slice: the paths that talk to the release service, size a |
 | `test/github.test.cjs` | 5 | The GitHub settings and the Firebase ingestion are claims, so they are checked like every other claim: the workflow |
 | `test/wiring.test.cjs` | 6 | No component without an input or an output: every module is used by something and provides something; every |
 | `test/oneinch.test.cjs` | 6 | 1inch slow loop (lib/oneinch.cjs): the routable-source diff against venues.json, the fee-on-transfer list, and the |

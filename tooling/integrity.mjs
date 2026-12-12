@@ -33,7 +33,18 @@ const BUDGET_FILE = join(HERE, 'integrity-budget.json');
 const SHA = (text) => createHash('sha256').update(text).digest('hex');
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 const STRIP_COMMENTS = (text) => text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
-const MASK = (text) => text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length)).replace(/'(?:\\.|[^'\\\n])*'/g, (m) => `'${' '.repeat(Math.max(0, m.length - 2))}'`).replace(/`(?:\\.|[^`\\])*`/g, (m) => `\`${' '.repeat(Math.max(0, m.length - 2))}\``);
+// Blank a matched span but keep every newline, so an index into the text is an index into the mask.
+// The order is the rule: strings first, comments after. Comments first is a lie that hides live code — a string
+// holding `//` (any URL) blanked the rest of its line, and a string holding `/*` opened a comment that ran to the
+// next `*/` or to the end of the file. That is how `DV.publish(...)` in bin/chronos.cjs was reported dead while it
+// ran on every publish: probe it with tooling/integrity-fixtures/masked-use.
+const BLANK = (m) => m.replace(/[^\n]/g, ' ');
+const MASK = (text) => text
+  .replace(/`(?:\\.|[^`\\])*`/g, BLANK) // a template can hold both quote kinds and ${…} calls: blank it whole
+  .replace(/'(?:\\.|[^'\\\n])*'/g, BLANK)
+  .replace(/"(?:\\.|[^"\\\n])*"/g, BLANK)
+  .replace(/\/\*[\s\S]*?\*\//g, BLANK)
+  .replace(/\/\/[^\n]*/g, BLANK);
 
 const read = (file) => readFileSync(file, 'utf8');
 const list = (dir, ext) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(ext)).sort().map((f) => join(dir, f)) : []);

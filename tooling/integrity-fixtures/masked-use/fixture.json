@@ -1,0 +1,1 @@
+{"fail": "exports orphan, and no entry point", "not": "exports hidden, and no entry point", "why": "hidden is used only as U.hidden() on a line that follows a 'https://…' string and a '/* … */' string. Masking comments before strings blanked everything after them to the end of the file and reported hidden dead. orphan is reached by nothing and must still fail."}
