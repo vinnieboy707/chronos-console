@@ -1,3 +1,6 @@
+## 2.9.81 — 2026-12-12T19:23:30Z
+The dead-export rule over-reports, and that is now known. The integrity check reports an export as dead when no entry point, module or test reaches it, but it does not see an export reached through a namespace object: `stallSec` is called by the watchdog test as `watchdog.stallSec`, and `baseUrl` is called by `lib/realcheck.cjs` as `BS.baseUrl`. A change that made the 133 reported names internal therefore broke `test/watchdog.test.cjs` and `test/witness.test.cjs`, and the full suite caught it. The change is reverted: the tree and the seal are as they were at 18:15Z, `chronos verify` passes, and those two test files pass. Until the rule reads property access on a required module, a dead export from this check is a candidate, not a fact.
+
 ## 2.9.80 — 2026-12-04T01:20Z
 The docs now state what was measured today. The heartbeat page says one pass writes one row, replaced on `service`, and
 that the line prints the age and the pass number. A new section, "Restarting the engine that runs under PM2", gives the
