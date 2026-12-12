@@ -67,7 +67,7 @@ const table = groupsLive.map((g) => `  | ${g.id} | ${g.label} | ${g.count} |`).j
 const next = groups.find((g) => g.id === 'acts' && g.count) || groups.find((g) => g.id === 'decides' && g.count) || groups[0];
 
 if (process.argv.includes('--write')) {
-  writeFileSync(FILE, `${JSON.stringify({ what: 'The untested program. Counts recomputed from tooling/integrity.mjs; run tooling/coverage-program.mjs --check to prove this file still matches the tree. A name in excluded cannot be exercised safely and is counted apart, never as done.', updated: new Date().toISOString().slice(0, 10), total, excluded, groups: groupsLive, done: old.done || [] }, null, 2)}\n`);
+  writeFileSync(FILE, `${JSON.stringify({ what: 'The untested program. Counts recomputed from tooling/integrity.mjs; run tooling/coverage-program.mjs --check to prove this file still matches the tree. A name in excluded cannot be exercised safely and is counted apart, never as done. A constant is not a call: its value is asserted in test/constants.test.cjs, and the ones with nothing outside themselves to compare with are counted in constants.noSourceOfTruth.', updated: new Date().toISOString().slice(0, 10), total, excluded, groups: groupsLive, ...(old.constants ? { constants: old.constants } : {}), done: old.done || [] }, null, 2)}\n`);
   console.log(`wrote ${FILE}: ${total} untested names in ${groups.length} groups`);
 } else {
   const drift = old.total !== total;
@@ -77,6 +77,8 @@ if (process.argv.includes('--write')) {
   console.log(table);
   console.log(`  excluded: ${excluded.length}${excluded.length ? ' — ' + excluded.map((e) => e.module + '#' + e.name).join(', ') : ''}`);
   for (const e of excluded) console.log(`    ${e.module}#${e.name}: ${e.why}`);
+  const c = old.constants;
+  if (c) console.log(`  constants: ${c.withSourceOfTruth} asserted against a source of truth in ${c.assertedIn}; ${c.noSourceOfTruth} constant, no source of truth (counted apart, not done)`);
   console.log(drift ? '  DRIFT: run --write and commit the file' : '  in step with the tree');
   process.exit(drift ? 1 : 0);
 }

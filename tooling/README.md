@@ -40,6 +40,17 @@ both directions: the name after those two strings is not reported, and an untouc
 or config object can therefore never be covered, however many tests read it. Those names are counted apart in
 `tooling/coverage-program.json` (group `data`) and are not evidence that behaviour is untested.
 
+Their values are asserted instead, in `test/constants.test.cjs`, against the thing each one claims: an address by
+its EIP-55 checksum (`ethers.getAddress` refuses a wrong one), a selector by its four bytes, a rate in basis points
+by the 0..10000 range, a health factor by sitting just above one, a gas estimate by the 21000 floor, an artifact
+path by the built file it points at, and the setup ABI by the setters in the gas table. That file counts the names
+by kind and fails if the count in `coverage-program.json` moves.
+
+The rest of the constants have nothing outside themselves to compare with — a boolean flag, a section title, an
+empty table a caller fills. The program puts them in a third group, **constant, no source of truth** (232 of 345),
+with the count in the JSON and printed on every run. They are not called done and the untested number does not
+pretend they are.
+
 ## `contradictions` is a subset
 
 The field, table, refusal and doc-constant checks compare what the code does with what a document or schema says.

@@ -1,7 +1,7 @@
 {
-  "what": "The untested program. Counts recomputed from tooling/integrity.mjs; run tooling/coverage-program.mjs --check to prove this file still matches the tree. A name in excluded cannot be exercised safely and is counted apart, never as done.",
+  "what": "The untested program. Counts recomputed from tooling/integrity.mjs; run tooling/coverage-program.mjs --check to prove this file still matches the tree. A name in excluded cannot be exercised safely and is counted apart, never as done. A constant is not a call: its value is asserted in test/constants.test.cjs, and the ones with nothing outside themselves to compare with are counted in constants.noSourceOfTruth.",
   "updated": "2026-12-12",
-  "total": 446,
+  "total": 435,
   "excluded": [
     {
       "module": "lib/releasegate.cjs",
@@ -25,7 +25,7 @@
     {
       "id": "reports",
       "label": "reads and formatting",
-      "count": 100,
+      "count": 89,
       "members": [
         "lib/actions.cjs#mark",
         "lib/activate.cjs#defaultContext",
@@ -33,8 +33,6 @@
         "lib/assist.cjs#gather",
         "lib/autopilot.cjs#importKeys",
         "lib/autopilot.cjs#runAutopilot",
-        "lib/balances.cjs#readAt",
-        "lib/balances.cjs#readBlockscout",
         "lib/basis.cjs#spot",
         "lib/batch.cjs#multicallAvailable",
         "lib/beat.cjs#refused",
@@ -67,9 +65,6 @@
         "lib/live.cjs#findEnvFile",
         "lib/live.cjs#init",
         "lib/live.cjs#workspaceDir",
-        "lib/milestones.cjs#ladderLines",
-        "lib/milestones.cjs#withTimes",
-        "lib/mode.cjs#shadowStats",
         "lib/money.cjs#phoneStatus",
         "lib/narrate.cjs#catchUp",
         "lib/narrate.cjs#writeCursor",
@@ -104,14 +99,11 @@
         "lib/voice.cjs#engines",
         "lib/watchdog.cjs#Watchdog",
         "tui/ansi.cjs#center",
-        "tui/ansi.cjs#strip",
-        "tui/ansi.cjs#withBg",
         "tui/app.cjs#main",
         "tui/assist.cjs#runAssist",
         "tui/hd.cjs#columns",
         "tui/hd.cjs#heatmap",
         "tui/hd.cjs#route",
-        "tui/hd.cjs#short",
         "tui/keys.cjs#ownerCmd",
         "tui/keys.cjs#realDeps",
         "tui/liquidations.cjs#main",
@@ -122,10 +114,7 @@
         "tui/prompt.cjs#select",
         "tui/research.cjs#runResearch",
         "tui/setup.cjs#runSetup",
-        "tui/widgets.cjs#box",
         "tui/widgets.cjs#center",
-        "tui/widgets.cjs#hjoin",
-        "tui/widgets.cjs#sparkline",
         "tui/widgets.cjs#tag"
       ]
     },
@@ -482,6 +471,15 @@
       ]
     }
   ],
+  "constants": {
+    "assertedIn": "test/constants.test.cjs",
+    "withSourceOfTruth": 113,
+    "noSourceOfTruth": 232,
+    "addressesInTables": 33,
+    "selectors": 1,
+    "how": "A constant is not a call, so it is asserted against the thing it claims. An address is checked by ethers.getAddress, which refuses a wrong EIP-55 checksum. A selector must be four bytes. A number must not be NaN, a basis point must be an integer in 0..10000, a health factor must sit just above one, and a gas estimate must be above 21000 and below the cost of a whole scan. An artifact path must point at a built file that holds hex bytecode and an ABI. The setup ABI and the gas table must name the same setters. A name that is only a label, a flag or an empty table has nothing outside itself to compare with: 232 of them, counted apart, never called done.",
+    "noTruthExamples": "a boolean flag, a section title, an empty table that a caller fills"
+  },
   "done": [
     {
       "module": "lib/deploy.cjs",

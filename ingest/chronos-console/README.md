@@ -13,7 +13,7 @@ this order: MetaMask (if you chose it), your encrypted keystore (`data/keystore/
 asks for one hidden for that run and offers to keep it encrypted. A signing key is never written in plaintext.
 
 <!-- GENERATED:version -->
-Version **2.9.86**.
+Version **2.9.87**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·
@@ -347,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**941 tests in 146 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**952 tests in 148 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -355,6 +355,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/highrisk2.test.cjs` | 6 | The untested program, group "acts or refuses", second slice: the paths that talk to the release service, size a |
 | `test/highrisk3.test.cjs` | 7 | The untested program, group "acts or refuses", third slice: the names that can move money or a key. Each test |
 | `test/highrisk4.test.cjs` | 8 | The untested program, last slice of "acts" and all of "decides": version comparison and reading, the release |
+| `test/reports.test.cjs` | 9 | The untested program, group "reports". Every test here proves a NUMBER against fixed input, or a formatter against |
+| `test/constants.test.cjs` | 2 | The exported constants, checked against a source of truth outside the constant itself: |
 | `test/github.test.cjs` | 5 | The GitHub settings and the Firebase ingestion are claims, so they are checked like every other claim: the workflow |
 | `test/wiring.test.cjs` | 6 | No component without an input or an output: every module is used by something and provides something; every |
 | `test/oneinch.test.cjs` | 6 | 1inch slow loop (lib/oneinch.cjs): the routable-source diff against venues.json, the fee-on-transfer list, and the |
