@@ -1,4 +1,10 @@
 ## 2.9.80 — 2026-12-04T01:20Z
+The heartbeat moved to the top of every engine pass. `lib/beat.cjs` writes one row to `public.heartbeats` before
+the scan and before any chain call — service, mode, pass number, last block and time — so a crash, a hung scan or a
+killed process still leaves evidence of the pass it reached, and a failed write is logged without stopping the loop.
+The old write sat at the end of the pass, behind a 30-second timer and the sync queue, so the pass that died was the
+one with no row. `chronos beat` reads the newest row and exits 1 when it is older than `--stale-min` minutes (5 by
+default), printing the age in minutes. `test/beat.test.cjs` proves all four claims.
 The vocabulary now reaches money handling and the release claim itself. Six words were added as §21–§26 of
 `VOCABULARY.md`: `settled` (a receipt with a successful status, never a broadcast), `reconciled` (profit from the receipt
 event and gas from the receipt, or it is not realized), `drawdown` (realized loss per UTC day), `failLoud` (a money path

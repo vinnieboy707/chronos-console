@@ -166,6 +166,10 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     if (d.status !== 'approved') { log(`portal: this engine waits for approval · pairing code ${d.code}`); await notifier.send({ id: 'device', title: 'Approve this Chronos engine', text: `In your portal → Devices, approve pairing code ${d.code}`, minIntervalMs: 0 }); }
   }).catch((e) => log('portal: release service not reachable (' + redactMsg(e) + '); the engine runs anyway'));
   const sync = SYNC.createSync({ url: envGet('CHRONOS_SYNC_URL'), dataDir: DATA, log });
+  // The heartbeat (lib/beat.cjs): one row at the top of every pass, before any work, so a crash or a hung scan still
+  // leaves the service, the mode, the pass number, the last block and the time. It writes straight to the project with
+  // the service key and falls back to the device-signed queue; a failed write is logged and the pass carries on.
+  const beat = require('./beat.cjs').createBeat({ get: envGet, service: 'chronos-engine@' + DV.engineName(), version: require('../package.json').version, log, sync });
   // AI agent: on with OPENROUTER_API_KEY alone (the model is yours, or the newest Claude Sonnet OpenRouter lists)
   const LLM = require('./llm.cjs'); const anyOR = LLM.OR_KEYS.some((k) => envGet(k));
   const agentModel = anyOR ? await require('./agentmodel.cjs').resolve(envGet, DATA).catch(() => null) : null;
@@ -341,7 +345,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   S.shadowRuns = [];
   try { S.shadowRuns = fs.readFileSync(path.join(DATA, 'shadow.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((x) => Date.now() - x.at < DAY); } catch (_) { /* first run */ }
   S.mode = MODE.starting();
-  let nextUpdate = Date.now() + 60000, nextBeat = 0, freshAfter = 0, nextExecCheck = 0, nextBalances = Date.now() + 15000;
+  let nextUpdate = Date.now() + 60000, freshAfter = 0, nextExecCheck = 0, nextBalances = Date.now() + 15000;
   const killFile = path.join(DATA, 'live', 'kill');
   const pxFor = (assetAddr, gasPriceWei) => {
     const a = S.st.assets.find((x) => x.address === String(assetAddr).toLowerCase()); const w = S.st.assets.find((x) => x.address === live.WETH);
@@ -626,9 +630,14 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   let nextCompany = 0;
 
   if (executor) { S.execInfo = await executor.readiness(); nextExecCheck = Date.now() + 60000; }
-  let pausedBefore = null;
+  let pausedBefore = null, pass = 0;
   if (watchdog) watchdog.start();
   while (!stop) {
+    // The heartbeat is the first thing in the pass: if the scan, a chain call or the process itself dies, the row still
+    // says which service, mode, pass, block and time it had reached. A failed write is logged, never fatal (lib/beat.cjs).
+    pass++;
+    { const beatRes = await beat.write({ pass, mode: S.mode && S.mode.mode, lastBlock: (S.res && S.res.blockNumber) || (S.feedStatus && S.feedStatus.lastBlock) || null, detail: portalDetail(S, DATA) });
+      if (!beatRes.ok) log(`heartbeat not written${beatRes.queued ? ' (queued on the signed route)' : ''}: ${beatRes.why}`); }
     if (watchdog) watchdog.beat(false); S.spend = spend.today(); S.watchdog = watchdog ? watchdog.status() : { on: false };
     S.feedStatus = mergeFeeds(feed ? feed.status() : null, seq ? seq.status() : null);
     if (seq) {
@@ -883,7 +892,6 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       }).catch(() => { /* not approved yet, or offline: checked again in 6 h */ });
     }
     if (sync.enabled) {
-      if (Date.now() >= nextBeat) { nextBeat = Date.now() + 30000; sync.enqueue('heartbeats', { service: 'chronos-engine@' + DV.engineName(), ts: new Date().toISOString(), mode: S.mode.mode, version: require('../package.json').version, detail: { role: S.role, acting: S.acting, paused: !!S.paused, lastScanAt: S.lastScanAt ? new Date(S.lastScanAt).toISOString() : null, error: S.error || null, problems: (S.problems || []).length, syncPending: sync.pending(), ...portalDetail(S, live.DATA) } }); }
       if (relayPub) relayPub.tick();
       await sync.flush();
       S.syncStatus = sync.status ? sync.status() : null;

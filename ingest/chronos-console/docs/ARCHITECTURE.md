@@ -125,6 +125,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/balances.cjs` | Balances, shown only when they are verified by a second, independent source: |
 | `lib/basis.cjs` | Cross-system basis: what a dYdX v4 perpetual is priced at against Arbitrum spot. |
 | `lib/batch.cjs` | Read-only call batching. Many eth_calls are packed into one Multicall3.aggregate3 eth_call, so a scan costs a |
+| `lib/beat.cjs` | The engine's heartbeat: one row in public.heartbeats at the top of every loop pass, before any other work, so a crash, |
 | `lib/blockfeed.cjs` | Live block feed over websockets. Every wss:// url you set is connected at once; whichever announces a new block |
 | `lib/blockscout.cjs` | Blockscout: an index of Arbitrum One that Chronos does not run and your node providers do not feed, so it is the |
 | `lib/build.cjs` | chronos build: the archive a device installs, made from the sealed sources. |

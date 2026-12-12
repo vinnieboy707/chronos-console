@@ -337,6 +337,12 @@
         "alert-webhook"
       ]
     },
+    "fetch:beat.test.cjs": {
+      "real": "your project's heartbeats table over HTTPS (PostgREST, the same row the ingest route upserts)",
+      "checks": [
+        "portal-backend"
+      ]
+    },
     "fetch:agents.test.cjs": {
       "real": "OpenRouter (your AI agent key and model)",
       "checks": [

@@ -97,6 +97,7 @@ const HELP = `
   chronos strict        scrutinise every file in strict mode: the directive first, every relative require resolved to one exact file inside the console, no bare catch or error listener, no generated code (--json; exits 1 on any finding)
   chronos t0 [--sweep]  the money tier (32 files) file by file: the test that fails when the file is cut, or the named gap and what would close it (--sweep runs every cut)
   chronos phone         keep the engine running on this phone: starts it, restarts it whenever Termux opens, wake lock, boot start, battery setting, checks it reaches your portal
+  chronos beat          the newest heartbeat row in your portal, its age in minutes; exits 1 when it is older than --stale-min (default 5 minutes). The engine writes that row at the top of every pass
   chronos watch-logs    one review of the logs and the portal: incidents, heartbeat, stuck queue, error lines, stale narration; §15 says every 30 min (—loop)
   chronos mainnet       every remaining step to trade on Arbitrum One, in order (settings, real checks, contract v2, executor); safe to run again. --yes (or any shell without a terminal) prints the plan: read-only checks run, nothing is asked or sent
   chronos verify-real   run every test stand-in's real counterpart: your RPC, Multicall3, Aave, venues, a real quote, websocket feed, deployed contract, contract v2 against the real protocols (one eth_call), KMS, release service and its database's grants, phone notification, webhook, AI agent. Sends nothing on chain
@@ -820,6 +821,23 @@ try {
       let code; try { code = await require('../tui/payout.cjs').runPayout({ planOnly: rest.includes('--plan'), sync }); } catch (e) { if (sync.enabled) await sync.flush().catch((x) => require('../lib/strict.cjs').noteSuppressed('payout:sync-flush', x)); // confirmed transfers still reach the portal
         console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message || String(e)) + '\nStopped. data/payouts.jsonl shows anything already sent; run chronos payout again to finish.'); code = 1; } process.exit(code); }
     case 'assist': case 'help-me': { const q = rest.filter((x) => !x.startsWith('--')).join(' '); let code; try { code = await require('../tui/assist.cjs').runAssist({ question: q, doFix: rest.includes('--fix') }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (read-only: nothing was changed)'); code = 1; } process.exit(code); }
+    case 'beat': {
+      // Read-only: the newest row in public.heartbeats and its age in minutes; exit 1 when it is older than the
+      // threshold. The engine writes that row at the top of every pass (lib/beat.cjs), so a stale row means the engine
+      // is not running, or it cannot reach the project.
+      const B = require('../lib/beat.cjs');
+      const { parseEnvFile } = require('../lib/config.cjs'); const liveM = require('../lib/live.cjs');
+      const envF = liveM.findEnvFile(); const env = { ...(envF ? parseEnvFile(envF) : {}), ...process.env };
+      const mi = rest.indexOf('--stale-min'); const raw = mi >= 0 ? rest[mi + 1] : null;
+      const min = raw === null || raw === undefined ? B.DEFAULT_STALE_MIN : Number(raw);
+      if (!Number.isFinite(min) || min <= 0) { console.log('✗ --stale-min must be a positive number of minutes, for example --stale-min 5'); process.exit(2); }
+      const r = await B.readNewest({ get: (k) => env[k] });
+      if (!r.ok) { console.log(`✗ cannot read public.heartbeats: ${r.why}`); process.exit(2); }
+      if (!r.row) { console.log(`✗ ${r.why}: the engine writes one at the top of every pass · start it: chronos phone`); process.exit(1); }
+      const v = B.judge({ ageMin: r.ageMin, thresholdMin: min, row: r.row });
+      console.log((v.stale ? '✗ ' : '✓ ') + v.line);
+      process.exit(v.stale ? 1 : 0);
+    }
     case 'phone': {
       const P = require('../tui/prompt.cjs'); const PH = require('../lib/phone.cjs');
       console.log('\n◆ CHRONOS phone — keeping the engine running on this phone\n');

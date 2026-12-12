@@ -54,6 +54,19 @@ The engine starts in SHADOW. It switches to LIVE on its own only when your promo
 `chronos research 6` shows what flash-loan arbitrage actually landed on Arbitrum in the last 6 hours (contracts,
 legs, venues, gas, kept), and the portal shows its summary.
 
+## The heartbeat
+
+The engine writes one row to `public.heartbeats` at the top of every loop pass, before the scan and before any chain
+call: the service name, the mode, the pass number, the last block it saw and the time. A crash, a hung scan or a killed
+process therefore still leaves the evidence of the pass it reached. If the row cannot be written, the engine logs the
+reason and the pass carries on; the heartbeat never stops the engine. The row that says a pass started carries the same
+portal fields as before, so the portal panels keep reading it.
+
+- `chronos beat` prints the newest row and its age in minutes, and exits 1 when it is older than 5 minutes. Use
+  `--stale-min N` for another threshold and 2 when the row cannot be read at all.
+- A stale row means one of two things: the engine is not running, or it cannot reach the project. Start it with
+  `chronos phone` and run `chronos beat` again.
+
 ## Keeping the engine running on your phone
 
 Android may close Termux (swiped away, battery optimisation, low memory), and the engine stops with it. `chronos phone`

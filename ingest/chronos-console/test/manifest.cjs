@@ -143,4 +143,5 @@ module.exports = { files: [
   'test/loops.test.cjs',
   'test/loginpolicy.test.cjs',
   'test/sources.test.cjs',
+  'test/beat.test.cjs',
 ] };
