@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.81**.
+Version **2.9.82**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
