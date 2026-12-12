@@ -64,3 +64,12 @@ stake a key or refuse), `decides` (a size, a cap, a fee, a threshold), `reports`
 `tooling/coverage-program.json` with the members and counts. `--write` recomputes; running it without a flag exits
 non-zero when the file and the tree disagree, so the plan cannot drift. Each turn takes the top group and records
 what it covered in `done`, so the next turn resumes at the right place instead of recounting.
+
+## What a test cannot reach
+
+A name that needs a live chain, a live key, the network, a terminal or a whole install is not a name a test can
+prove. Faking the chain proves the fake, and the report would be green for a reason that has nothing to do with the
+code. Those names leave the untested list into a group of their own, with a reason each, and the program prints
+them on every run: `live` (a chain, a key or the network), `terminal` (a running host or a terminal session),
+`sealed` (it would change the tree it is sealed in), `engine` (the running engine and its data). They are counted
+apart, never called done, and the untested number does not pretend they were tested.

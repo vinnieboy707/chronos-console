@@ -1,7 +1,7 @@
 {
-  "what": "The untested program. Counts recomputed from tooling/integrity.mjs; run tooling/coverage-program.mjs --check to prove this file still matches the tree. A name in excluded cannot be exercised safely and is counted apart, never as done. A constant is not a call: its value is asserted in test/constants.test.cjs, and the ones with nothing outside themselves to compare with are counted in constants.noSourceOfTruth.",
+  "what": "The untested program. Counts recomputed from tooling/integrity.mjs; run tooling/coverage-program.mjs --check to prove this file still matches the tree. A name in excluded cannot be exercised safely and is counted apart, never as done. A name in live needs a live chain, a live key, a network, a terminal or a whole install: it is named there with the reason, never faked into a pass. A constant is not a call: its value is asserted in test/constants.test.cjs, and the ones with nothing outside themselves to compare with are counted in constants.noSourceOfTruth.",
   "updated": "2026-12-12",
-  "total": 435,
+  "total": 401,
   "excluded": [
     {
       "module": "lib/releasegate.cjs",
@@ -25,98 +25,8 @@
     {
       "id": "reports",
       "label": "reads and formatting",
-      "count": 89,
-      "members": [
-        "lib/actions.cjs#mark",
-        "lib/activate.cjs#defaultContext",
-        "lib/agentllm.cjs#createActionAgent",
-        "lib/assist.cjs#gather",
-        "lib/autopilot.cjs#importKeys",
-        "lib/autopilot.cjs#runAutopilot",
-        "lib/basis.cjs#spot",
-        "lib/batch.cjs#multicallAvailable",
-        "lib/beat.cjs#refused",
-        "lib/blockscout.cjs#endpoints",
-        "lib/center.cjs#heartbeat",
-        "lib/chain.cjs#resolveAavePool",
-        "lib/chainsignals.cjs#norm",
-        "lib/components.cjs#callMarkdown",
-        "lib/daemon.cjs#runDaemon",
-        "lib/direction.cjs#robustZ",
-        "lib/docs.cjs#blocks",
-        "lib/docs.cjs#mutants",
-        "lib/drivepull.cjs#remoteReady",
-        "lib/encode.cjs#decodeError",
-        "lib/encode.cjs#describe",
-        "lib/encode.cjs#routeHash",
-        "lib/envfile.cjs#unset",
-        "lib/etherscan.cjs#Etherscan",
-        "lib/fixers.cjs#quarantineSuspects",
-        "lib/foresight.cjs#unknowns",
-        "lib/frontier.cjs#discover",
-        "lib/geniechat.cjs#followups",
-        "lib/grants.cjs#probe",
-        "lib/integrity.cjs#lock",
-        "lib/integrity.cjs#tidy",
-        "lib/journal.cjs#cli",
-        "lib/journal.cjs#recordTrade",
-        "lib/knowledge.cjs#Archive",
-        "lib/live.cjs#defaultEnvFile",
-        "lib/live.cjs#findEnvFile",
-        "lib/live.cjs#init",
-        "lib/live.cjs#workspaceDir",
-        "lib/money.cjs#phoneStatus",
-        "lib/narrate.cjs#catchUp",
-        "lib/narrate.cjs#writeCursor",
-        "lib/phone.cjs#realDeps",
-        "lib/policies.cjs#shortAddr",
-        "lib/provenance.cjs#main",
-        "lib/provenance.cjs#onchain",
-        "lib/realized.cjs#tradeHashes",
-        "lib/recall.cjs#sources",
-        "lib/releasebranch.cjs#locate",
-        "lib/reporttiers.cjs#facts",
-        "lib/roster.cjs#agents",
-        "lib/roster.cjs#cells",
-        "lib/roster.cjs#isTargetToken",
-        "lib/roster.cjs#parseCellsArgs",
-        "lib/safety.cjs#redactJson",
-        "lib/seqfeed.cjs#available",
-        "lib/shadow.cjs#decodeError",
-        "lib/shipready.cjs#unresolved",
-        "lib/statusreport.cjs#facts",
-        "lib/statusreport.cjs#hours",
-        "lib/statusreport.cjs#statusSections",
-        "lib/strict.cjs#guarded",
-        "lib/strict.cjs#installGlobalGuards",
-        "lib/strict.cjs#tryReadJson",
-        "lib/success.cjs#pattern",
-        "lib/syntax.cjs#shell",
-        "lib/system.cjs#ecosystemApps",
-        "lib/system.cjs#pm2List",
-        "lib/system.cjs#probeNodes",
-        "lib/tokens.cjs#discover",
-        "lib/voice.cjs#engines",
-        "lib/watchdog.cjs#Watchdog",
-        "tui/ansi.cjs#center",
-        "tui/app.cjs#main",
-        "tui/assist.cjs#runAssist",
-        "tui/hd.cjs#columns",
-        "tui/hd.cjs#heatmap",
-        "tui/hd.cjs#route",
-        "tui/keys.cjs#ownerCmd",
-        "tui/keys.cjs#realDeps",
-        "tui/liquidations.cjs#main",
-        "tui/mainnet.cjs#realDeps",
-        "tui/payout.cjs#runPayout",
-        "tui/prompt.cjs#paintBlock",
-        "tui/prompt.cjs#pause",
-        "tui/prompt.cjs#select",
-        "tui/research.cjs#runResearch",
-        "tui/setup.cjs#runSetup",
-        "tui/widgets.cjs#center",
-        "tui/widgets.cjs#tag"
-      ]
+      "count": 0,
+      "members": []
     },
     {
       "id": "data",
@@ -480,6 +390,338 @@
     "how": "A constant is not a call, so it is asserted against the thing it claims. An address is checked by ethers.getAddress, which refuses a wrong EIP-55 checksum. A selector must be four bytes. A number must not be NaN, a basis point must be an integer in 0..10000, a health factor must sit just above one, and a gas estimate must be above 21000 and below the cost of a whole scan. An artifact path must point at a built file that holds hex bytecode and an ABI. The setup ABI and the gas table must name the same setters. A name that is only a label, a flag or an empty table has nothing outside itself to compare with: 232 of them, counted apart, never called done.",
     "noTruthExamples": "a boolean flag, a section title, an empty table that a caller fills"
   },
+  "live": [
+    {
+      "module": "lib/basis.cjs",
+      "name": "spot",
+      "group": "live",
+      "why": "quotes pool spot prices through a provider; a hand-made pool would only prove the hand-made pool"
+    },
+    {
+      "module": "lib/batch.cjs",
+      "name": "multicallAvailable",
+      "group": "live",
+      "why": "asks the chain whether the multicall contract has code at its address"
+    },
+    {
+      "module": "lib/chain.cjs",
+      "name": "resolveAavePool",
+      "group": "live",
+      "why": "reads the Aave pool address from the connected network"
+    },
+    {
+      "module": "lib/tokens.cjs",
+      "name": "discover",
+      "group": "live",
+      "why": "reads the token list from the chain and the portal"
+    },
+    {
+      "module": "lib/live.cjs",
+      "name": "init",
+      "group": "live",
+      "why": "connects the node and starts the engine; there is nothing to assert without a node"
+    },
+    {
+      "module": "lib/frontier.cjs",
+      "name": "discover",
+      "group": "live",
+      "why": "search the chain for venues this install has not seen"
+    },
+    {
+      "module": "lib/grants.cjs",
+      "name": "probe",
+      "group": "live",
+      "why": "asks the grant pages over the network"
+    },
+    {
+      "module": "lib/provenance.cjs",
+      "name": "onchain",
+      "group": "live",
+      "why": "reads one transaction from the chain to prove where an action came from"
+    },
+    {
+      "module": "lib/provenance.cjs",
+      "name": "main",
+      "group": "live",
+      "why": "the command that prints the on-chain provenance; it needs a chain and a terminal"
+    },
+    {
+      "module": "lib/etherscan.cjs",
+      "name": "Etherscan",
+      "group": "live",
+      "why": "an API client: every answer needs the key and the network"
+    },
+    {
+      "module": "lib/drivepull.cjs",
+      "name": "remoteReady",
+      "group": "live",
+      "why": "asks the git remote whether a pull is possible"
+    },
+    {
+      "module": "lib/autopilot.cjs",
+      "name": "importKeys",
+      "group": "live",
+      "why": "imports signing keys into the keystore; a test would have to hold a real key"
+    },
+    {
+      "module": "lib/agentllm.cjs",
+      "name": "createActionAgent",
+      "group": "live",
+      "why": "builds the agent on a live model key"
+    },
+    {
+      "module": "lib/assist.cjs",
+      "name": "gather",
+      "group": "live",
+      "why": "gathers with the live agent, which needs a model key"
+    },
+    {
+      "module": "tui/app.cjs",
+      "name": "main",
+      "group": "terminal",
+      "why": "draws the whole dashboard: it needs a terminal, a size and a live engine"
+    },
+    {
+      "module": "tui/assist.cjs",
+      "name": "runAssist",
+      "group": "terminal",
+      "why": "a full-screen assistant session"
+    },
+    {
+      "module": "tui/keys.cjs",
+      "name": "ownerCmd",
+      "group": "terminal",
+      "why": "a screen command that ends in a wallet action"
+    },
+    {
+      "module": "tui/keys.cjs",
+      "name": "realDeps",
+      "group": "terminal",
+      "why": "probes the host for the key tools it will use"
+    },
+    {
+      "module": "tui/liquidations.cjs",
+      "name": "main",
+      "group": "terminal",
+      "why": "a full-screen liquidations board"
+    },
+    {
+      "module": "tui/mainnet.cjs",
+      "name": "realDeps",
+      "group": "terminal",
+      "why": "probes the host for the mainnet tools"
+    },
+    {
+      "module": "tui/payout.cjs",
+      "name": "runPayout",
+      "group": "terminal",
+      "why": "a payout session: it reads a live balance and ends in a send"
+    },
+    {
+      "module": "tui/prompt.cjs",
+      "name": "paintBlock",
+      "group": "terminal",
+      "why": "paints a block for a terminal of a given size"
+    },
+    {
+      "module": "tui/prompt.cjs",
+      "name": "pause",
+      "group": "terminal",
+      "why": "waits on a terminal key press"
+    },
+    {
+      "module": "tui/prompt.cjs",
+      "name": "select",
+      "group": "terminal",
+      "why": "waits on a terminal key press"
+    },
+    {
+      "module": "tui/research.cjs",
+      "name": "runResearch",
+      "group": "terminal",
+      "why": "a full-screen research session on the live agent"
+    },
+    {
+      "module": "tui/setup.cjs",
+      "name": "runSetup",
+      "group": "terminal",
+      "why": "a setup session that writes the .env and probes the host"
+    },
+    {
+      "module": "lib/system.cjs",
+      "name": "ecosystemApps",
+      "group": "terminal",
+      "why": "reads the host's process manager for the apps that are running"
+    },
+    {
+      "module": "lib/system.cjs",
+      "name": "pm2List",
+      "group": "terminal",
+      "why": "runs pm2 on the host"
+    },
+    {
+      "module": "lib/system.cjs",
+      "name": "probeNodes",
+      "group": "terminal",
+      "why": "opens sockets to the host's configured nodes"
+    },
+    {
+      "module": "lib/phone.cjs",
+      "name": "realDeps",
+      "group": "terminal",
+      "why": "probes the phone for the tools it will use"
+    },
+    {
+      "module": "lib/voice.cjs",
+      "name": "engines",
+      "group": "terminal",
+      "why": "runs the Android text-to-speech command"
+    },
+    {
+      "module": "lib/money.cjs",
+      "name": "phoneStatus",
+      "group": "terminal",
+      "why": "formats the live engine state for a notification; the state comes from a running engine"
+    },
+    {
+      "module": "lib/strict.cjs",
+      "name": "installGlobalGuards",
+      "group": "terminal",
+      "why": "installs process-wide handlers on the running process; a test would change the test runner itself"
+    },
+    {
+      "module": "lib/syntax.cjs",
+      "name": "shell",
+      "group": "terminal",
+      "why": "runs sh -n on the shipped scripts; the console ships none, so an empty answer proves nothing"
+    },
+    {
+      "module": "lib/integrity.cjs",
+      "name": "lock",
+      "group": "sealed",
+      "why": "sets file modes across the console tree; a test would lock the tree it is running from"
+    },
+    {
+      "module": "lib/integrity.cjs",
+      "name": "tidy",
+      "group": "sealed",
+      "why": "moves files out of the console tree into the data folder"
+    },
+    {
+      "module": "lib/fixers.cjs",
+      "name": "quarantineSuspects",
+      "group": "sealed",
+      "why": "moves files inside the workspace"
+    },
+    {
+      "module": "lib/activate.cjs",
+      "name": "defaultContext",
+      "group": "engine",
+      "why": "assembles the context from the whole live install"
+    },
+    {
+      "module": "lib/autopilot.cjs",
+      "name": "runAutopilot",
+      "group": "engine",
+      "why": "runs the agent loop until it is stopped"
+    },
+    {
+      "module": "lib/center.cjs",
+      "name": "heartbeat",
+      "group": "engine",
+      "why": "writes the heartbeat of a running engine"
+    },
+    {
+      "module": "lib/components.cjs",
+      "name": "callMarkdown",
+      "group": "engine",
+      "why": "builds a table from the calls of a running engine"
+    },
+    {
+      "module": "lib/daemon.cjs",
+      "name": "runDaemon",
+      "group": "engine",
+      "why": "runs the long-lived daemon"
+    },
+    {
+      "module": "lib/docs.cjs",
+      "name": "blocks",
+      "group": "engine",
+      "why": "reads every document in the install and returns its blocks"
+    },
+    {
+      "module": "lib/journal.cjs",
+      "name": "cli",
+      "group": "engine",
+      "why": "the journal command over a running engine's data"
+    },
+    {
+      "module": "lib/journal.cjs",
+      "name": "recordTrade",
+      "group": "engine",
+      "why": "records a finished trade; the record needs the run that produced it"
+    },
+    {
+      "module": "lib/knowledge.cjs",
+      "name": "Archive",
+      "group": "engine",
+      "why": "the note archive over the engine's data folder"
+    },
+    {
+      "module": "lib/narrate.cjs",
+      "name": "catchUp",
+      "group": "engine",
+      "why": "reads the journal of a run and narrates it"
+    },
+    {
+      "module": "lib/narrate.cjs",
+      "name": "writeCursor",
+      "group": "engine",
+      "why": "writes the narrate cursor into the engine's data folder"
+    },
+    {
+      "module": "lib/recall.cjs",
+      "name": "sources",
+      "group": "engine",
+      "why": "reads every source of a published install"
+    },
+    {
+      "module": "lib/releasebranch.cjs",
+      "name": "locate",
+      "group": "engine",
+      "why": "finds the release branch in the repository it is run from"
+    },
+    {
+      "module": "lib/reporttiers.cjs",
+      "name": "facts",
+      "group": "engine",
+      "why": "gathers the facts of a whole install"
+    },
+    {
+      "module": "lib/shipready.cjs",
+      "name": "unresolved",
+      "group": "engine",
+      "why": "scans the whole repository for what is still open"
+    },
+    {
+      "module": "lib/statusreport.cjs",
+      "name": "facts",
+      "group": "engine",
+      "why": "reads the whole repository: git, tests, docs and the seal"
+    },
+    {
+      "module": "lib/statusreport.cjs",
+      "name": "statusSections",
+      "group": "engine",
+      "why": "renders the whole status report"
+    },
+    {
+      "module": "lib/watchdog.cjs",
+      "name": "Watchdog",
+      "group": "engine",
+      "why": "supervises a running daemon"
+    }
+  ],
   "done": [
     {
       "module": "lib/deploy.cjs",

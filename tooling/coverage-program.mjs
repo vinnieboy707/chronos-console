@@ -62,12 +62,18 @@ const old = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : { done: 
 const old0 = old;
 const groups = ORDER.map((id) => ({ id, label: LABEL[id], count: rows.filter((r) => r.group === id).length, members: rows.filter((r) => r.group === id).map((r) => `${r.module}#${r.name}`).sort() }));
 const excluded = (old0.excluded || EXCLUDED).filter((e) => rows.some((r) => r.module === e.module && r.name === e.name));
-const groupsLive = groups.map((g) => ({ ...g, count: g.count - excluded.filter((e) => g.members.includes(`${e.module}#${e.name}`)).length, members: g.members.filter((m) => !excluded.some((e) => m === `${e.module}#${e.name}`)) }));
+// A name that needs a live chain, a live key, the network, a terminal or the whole install cannot be exercised in a
+// test: a fake would prove only the fake. It leaves the untested list into one of four groups, each with its reason.
+const live = (old0.live || []).filter((e) => rows.some((r) => r.module === e.module && r.name === e.name));
+const away = new Set([...excluded.map((e) => `${e.module}#${e.name}`), ...live.map((e) => `${e.module}#${e.name}`)]);
+const groupsLive = groups.map((g) => ({ ...g, count: g.members.filter((m) => !away.has(m)).length, members: g.members.filter((m) => !away.has(m)) }));
 const table = groupsLive.map((g) => `  | ${g.id} | ${g.label} | ${g.count} |`).join('\n');
-const next = groups.find((g) => g.id === 'acts' && g.count) || groups.find((g) => g.id === 'decides' && g.count) || groups[0];
+const next = groups.find((g) => g.id === 'acts' && g.count) || groups.find((g) => g.id === 'decides' && g.count) || groupsLive.find((g) => g.count) || groups[0];
+const LIVE_GROUP = { live: 'needs a live chain, a live key or the network', terminal: 'needs a running host or a terminal session', sealed: 'would change the tree it is sealed in', engine: 'needs the running engine and its data' };
+const liveTable = Object.keys(LIVE_GROUP).map((id) => `  | ${id} | ${LIVE_GROUP[id]} | ${live.filter((e) => e.group === id).length} |`).join('\n');
 
 if (process.argv.includes('--write')) {
-  writeFileSync(FILE, `${JSON.stringify({ what: 'The untested program. Counts recomputed from tooling/integrity.mjs; run tooling/coverage-program.mjs --check to prove this file still matches the tree. A name in excluded cannot be exercised safely and is counted apart, never as done. A constant is not a call: its value is asserted in test/constants.test.cjs, and the ones with nothing outside themselves to compare with are counted in constants.noSourceOfTruth.', updated: new Date().toISOString().slice(0, 10), total, excluded, groups: groupsLive, ...(old.constants ? { constants: old.constants } : {}), done: old.done || [] }, null, 2)}\n`);
+  writeFileSync(FILE, `${JSON.stringify({ what: 'The untested program. Counts recomputed from tooling/integrity.mjs; run tooling/coverage-program.mjs --check to prove this file still matches the tree. A name in excluded cannot be exercised safely and is counted apart, never as done. A name in live needs a live chain, a live key, a network, a terminal or a whole install: it is named there with the reason, never faked into a pass. A constant is not a call: its value is asserted in test/constants.test.cjs, and the ones with nothing outside themselves to compare with are counted in constants.noSourceOfTruth.', updated: new Date().toISOString().slice(0, 10), total, excluded, groups: groupsLive, ...(old.constants ? { constants: old.constants } : {}), ...(live.length ? { live } : {}), done: old.done || [] }, null, 2)}\n`);
   console.log(`wrote ${FILE}: ${total} untested names in ${groups.length} groups`);
 } else {
   const drift = old.total !== total;
@@ -76,6 +82,13 @@ if (process.argv.includes('--write')) {
   console.log('  | --- | --- | --- |');
   console.log(table);
   console.log(`  excluded: ${excluded.length}${excluded.length ? ' — ' + excluded.map((e) => e.module + '#' + e.name).join(', ') : ''}`);
+  if (live.length) {
+    console.log('  not testable here (a fake would prove only the fake):');
+    console.log('  | group | meaning | count |');
+    console.log('  | --- | --- | --- |');
+    console.log(liveTable);
+    for (const id of Object.keys(LIVE_GROUP)) for (const e of live.filter((x) => x.group === id)) console.log(`    ${e.module}#${e.name}: ${e.why}`);
+  }
   for (const e of excluded) console.log(`    ${e.module}#${e.name}: ${e.why}`);
   const c = old.constants;
   if (c) console.log(`  constants: ${c.withSourceOfTruth} asserted against a source of truth in ${c.assertedIn}; ${c.noSourceOfTruth} constant, no source of truth (counted apart, not done)`);
