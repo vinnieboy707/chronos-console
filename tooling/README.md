@@ -15,8 +15,9 @@ text, so it sees only what it can name:
 - **It cannot see** a name that is chosen at run time: `mod[op]()` with `op` from a file or an argument, a table of
   functions looked up by a string key, `Object.values(mod)` and a call of each entry, or a name handed to another
   process as an argument (a `chronos` subcommand that a script runs by string). For those, the honest evidence is a
-  runtime probe, not a reading: `test/probe-*.cjs` wraps the module's exports in a Proxy and logs every property
-  read with the stack that caused it.
+  runtime probe, not a reading: a throwaway script wraps the module's exports in a Proxy, runs the suite with
+  `NODE_OPTIONS=--require <probe>` and logs every property read with the stack that caused it. It is not committed —
+  a probe exists to answer one question, and its answer goes in the changelog.
 - **It cannot see** a name reached only from a file it does not read: `vendor/`, `cloud/` shell scripts (text is
   matched, not run), or a copy of the module in a packaged archive.
 
