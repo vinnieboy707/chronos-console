@@ -12,6 +12,7 @@ module.exports = { files: [
   'test/reports2.test.cjs',
   'test/reports3.test.cjs',
   'test/reports4.test.cjs',
+  'test/reports5.test.cjs',
   'test/github.test.cjs',
   'test/wiring.test.cjs',
   'test/oneinch.test.cjs',

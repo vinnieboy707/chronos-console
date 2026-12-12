@@ -1,7 +1,7 @@
 {
   "what": "The untested program. Counts recomputed from tooling/integrity.mjs; run tooling/coverage-program.mjs --check to prove this file still matches the tree. A name in excluded cannot be exercised safely and is counted apart, never as done. A name in live needs a live chain, a live key, a network, a terminal or a whole install: it is named there with the reason, never faked into a pass. A constant is not a call: its value is asserted in test/constants.test.cjs, and the ones with nothing outside themselves to compare with are counted in constants.noSourceOfTruth.",
   "updated": "2026-12-12",
-  "total": 401,
+  "total": 396,
   "excluded": [
     {
       "module": "lib/releasegate.cjs",
@@ -25,8 +25,10 @@
     {
       "id": "reports",
       "label": "reads and formatting",
-      "count": 0,
-      "members": []
+      "count": 1,
+      "members": [
+        "lib/journal.cjs#recordTrade"
+      ]
     },
     {
       "id": "data",
@@ -392,24 +394,6 @@
   },
   "live": [
     {
-      "module": "lib/basis.cjs",
-      "name": "spot",
-      "group": "live",
-      "why": "quotes pool spot prices through a provider; a hand-made pool would only prove the hand-made pool"
-    },
-    {
-      "module": "lib/batch.cjs",
-      "name": "multicallAvailable",
-      "group": "live",
-      "why": "asks the chain whether the multicall contract has code at its address"
-    },
-    {
-      "module": "lib/chain.cjs",
-      "name": "resolveAavePool",
-      "group": "live",
-      "why": "reads the Aave pool address from the connected network"
-    },
-    {
       "module": "lib/tokens.cjs",
       "name": "discover",
       "group": "live",
@@ -632,12 +616,6 @@
       "why": "writes the heartbeat of a running engine"
     },
     {
-      "module": "lib/components.cjs",
-      "name": "callMarkdown",
-      "group": "engine",
-      "why": "builds a table from the calls of a running engine"
-    },
-    {
       "module": "lib/daemon.cjs",
       "name": "runDaemon",
       "group": "engine",
@@ -648,18 +626,6 @@
       "name": "blocks",
       "group": "engine",
       "why": "reads every document in the install and returns its blocks"
-    },
-    {
-      "module": "lib/journal.cjs",
-      "name": "cli",
-      "group": "engine",
-      "why": "the journal command over a running engine's data"
-    },
-    {
-      "module": "lib/journal.cjs",
-      "name": "recordTrade",
-      "group": "engine",
-      "why": "records a finished trade; the record needs the run that produced it"
     },
     {
       "module": "lib/knowledge.cjs",
@@ -957,5 +923,6 @@
       "test": "test/highrisk4.test.cjs",
       "at": "2026-12-12"
     }
-  ]
+  ],
+  "note": "lib/journal.cjs#recordTrade counts here although test/reports5.test.cjs exercises it: the rule counts a call to a name, and the test calls recordTrade.sent(...) and recordTrade.settled(...), which name the members of the exported object. A limit of the counter, not a missing test."
 }

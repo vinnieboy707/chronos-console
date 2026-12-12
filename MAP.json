@@ -4344,8 +4344,8 @@
           ],
           "callers": [],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -4657,8 +4657,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -7887,8 +7887,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -9796,8 +9796,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -28947,8 +28947,8 @@
             }
           ],
           "covered": {
-            "tested": false,
-            "untested": true,
+            "tested": true,
+            "untested": false,
             "dead": false
           }
         },
@@ -62355,8 +62355,8 @@
     "functions": 1202,
     "calls": 4390,
     "contradictions": 0,
-    "tested": 993,
+    "tested": 998,
     "deadExports": 0,
-    "untested": 401
+    "untested": 396
   }
 }

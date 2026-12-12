@@ -73,3 +73,12 @@ code. Those names leave the untested list into a group of their own, with a reas
 them on every run: `live` (a chain, a key or the network), `terminal` (a running host or a terminal session),
 `sealed` (it would change the tree it is sealed in), `engine` (the running engine and its data). They are counted
 apart, never called done, and the untested number does not pretend they were tested.
+
+## The one thing the call rule cannot see
+
+`lib/journal.cjs#recordTrade` is an exported object of two writers, and a test exercises it by calling
+`recordTrade.sent(...)` and `recordTrade.settled(...)`. The rule counts a call to a name, and a call through a
+member of an exported object names the member, not the export. The name therefore stays in the `reports` group as
+one untested name while `test/reports5.test.cjs` proves both writers: the sent record carries its expectation and
+`null` for what the receipt has not reported, and the settled record gives the net to the cent. This is a limit of
+the counter, not a missing test, and it is written here so the number is read the right way.
