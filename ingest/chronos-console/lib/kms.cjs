@@ -112,4 +112,4 @@ function metadataToken(fetchImpl) {
   };
 }
 
-module.exports = { KmsSigner, parseDer, pointFromPem, KEY_RE, N };
+module.exports = { KmsSigner, KEY_RE, N };

@@ -115,4 +115,4 @@ async function run({ get, dataDir, venues, fetchImpl = globalThis.fetch, now = D
   return { ...out, status: 'ok', file: path.join(dataDir, STATE) };
 }
 
-module.exports = { CHAIN, BASE, STATE, DEFAULT_EVERY_MIN, MIN_EVERY_MIN, compare, feeOnTransfer, state, due, run, norm, canon };
+module.exports = { CHAIN, BASE, STATE, DEFAULT_EVERY_MIN, MIN_EVERY_MIN, compare, feeOnTransfer, state, due, run, canon };

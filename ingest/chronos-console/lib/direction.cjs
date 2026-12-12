@@ -82,4 +82,4 @@ function lines(s) {
     ...s.wideSpreads.slice(0, 3).map((w) => `  spread ${w.pair.join('/')} ${w.bps} bps is ${w.z.toFixed(1)}σ above its normal: gaps like this tend to close (an arbitrage window)`)];
 }
 
-module.exports = { Direction, drift, robustZ, phi, lines };
+module.exports = { Direction, drift, phi, lines };

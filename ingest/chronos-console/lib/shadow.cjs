@@ -203,4 +203,4 @@ async function run({ provider, contract, executor, cand, aave, px, floorUsd, blo
   return { ...base, ok: true, win: netUsd >= floorUsd, stage: 'done', block: pf.block, profit: sim.profit.toString(), profitUsd, gas: sim.gas.toString(), gasUsd, netUsd };
 }
 
-module.exports = { preflight, simulate, run, decodeError, encodeExecute, IFACE, IFACE2 };
+module.exports = { preflight, simulate, run, IFACE, IFACE2 };

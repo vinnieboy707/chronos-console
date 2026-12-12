@@ -1,6 +1,6 @@
 {
   "what": "The two counts this tree cannot fix in one change. They may fall, never rise: the integrity check fails when a new dead export or a new untested function appears. Lower a number here only after the work that lowered it, never to make a check pass.",
-  "deadExports": 133,
-  "untested": 619,
-  "measuredAt": "2026-12-12"
+  "deadExports": 0,
+  "untested": 486,
+  "measuredAt": "2026-12-12T19:15:32.932Z"
 }

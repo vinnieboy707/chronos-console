@@ -95,4 +95,4 @@ async function multicallAvailable(provider, address = MULTICALL3) {
   try { return (await provider.getCode(address)) !== '0x'; } catch (_) { return false; }
 }
 
-module.exports = { Batcher, MULTICALL3, multicallAvailable, limiter, retryNetwork };
+module.exports = { Batcher, multicallAvailable, limiter };

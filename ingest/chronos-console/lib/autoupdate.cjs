@@ -54,4 +54,4 @@ function newerDownload({ home, current, cmp, versionOf }) {
   return best;
 }
 
-module.exports = { decide, install, runnableCopy, newerDownload };
+module.exports = { decide, install, newerDownload };

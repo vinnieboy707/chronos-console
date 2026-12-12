@@ -136,4 +136,4 @@ async function push({ dataDir, url, key, fetchImpl = globalThis.fetch, now = Dat
   } catch (e) { return { ok: false, why: redact(e.message).slice(0, 240) }; }
 }
 
-module.exports = { thread, append, read, verify, summary, recall, digest, context, push, words, FILE };
+module.exports = { thread, append, read, verify, summary, recall, digest, push, words, FILE };

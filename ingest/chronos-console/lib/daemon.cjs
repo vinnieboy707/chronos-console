@@ -907,4 +907,4 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   await unpinStatus('stopped on request · start it again: chronos service start');
   return finish(0);
 }
-module.exports = { portalDetail, runDaemon, EXIT_SETUP, EXIT_RESTART, DATA, nodeEntries, choosePrimary, governInterval };
+module.exports = { runDaemon, EXIT_SETUP, EXIT_RESTART, DATA, nodeEntries, choosePrimary, governInterval };

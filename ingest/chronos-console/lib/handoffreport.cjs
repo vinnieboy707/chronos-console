@@ -80,4 +80,4 @@ async function run({ file, get, fetchImpl, log = () => {}, host = os.hostname(),
   return 0;
 }
 
-module.exports = { run, buildRow, postReport, secretHit, laDay };
+module.exports = { run, buildRow, secretHit, laDay };

@@ -78,4 +78,4 @@ function check({ root = path.join(__dirname, '..'), version } = {}) {
   };
 }
 
-module.exports = { check, verdict, versions, locate, ALLOWED, REFS };
+module.exports = { check, verdict, versions, ALLOWED, REFS };

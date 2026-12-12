@@ -222,4 +222,4 @@ function digest(result) {
   };
 }
 
-module.exports = { SELECTORS, UNKNOWN, isPaperVenue, median, study, anomalies, contractFeatures, compareContracts, lessons, digest };
+module.exports = { SELECTORS, median, study, anomalies, contractFeatures, compareContracts, lessons, digest };

@@ -78,4 +78,4 @@ function check({ root = ROOT, repo = REPO } = {}) {
   };
 }
 
-module.exports = { check, codeFiles, parse, unresolved };
+module.exports = { check, codeFiles, parse };

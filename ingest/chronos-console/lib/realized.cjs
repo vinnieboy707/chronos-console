@@ -104,4 +104,4 @@ async function adoptLegacy(provider, get, aavePool) {
   } catch (_) { return null; }
 }
 
-module.exports = { tradeHashes, verifyRealized, candidateHashes, contractFrom, adoptLegacy, TOPIC };
+module.exports = { verifyRealized, candidateHashes, contractFrom, TOPIC };

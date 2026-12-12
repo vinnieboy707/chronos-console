@@ -42,4 +42,4 @@ function shell(root = ROOT) {
   return bad;
 }
 
-module.exports = { js, jsFiles, shell };
+module.exports = { js, jsFiles };

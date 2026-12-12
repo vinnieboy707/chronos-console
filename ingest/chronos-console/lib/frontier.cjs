@@ -172,4 +172,4 @@ async function run({ dataDir, rpcUrl, log = () => {}, fetchImpl = globalThis.fet
   return { summary: s, rows: ranked };
 }
 
-module.exports = { run, discover, navOf, metaOf, assumedNav, outside, dislocationBps, rank, summarize, MIN_RESERVE_USD, PAGES, STABLE };
+module.exports = { run, assumedNav, outside, dislocationBps, rank, summarize, MIN_RESERVE_USD, PAGES, STABLE };

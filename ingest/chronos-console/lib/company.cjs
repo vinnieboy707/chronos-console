@@ -492,4 +492,4 @@ class Company {
   status() { return { authority: this.st.authority, profitAt: this.st.profitAt, pending: this.st.pending, recentDecisions: this.st.decisions.slice(-5), lastReportDay: this.st.lastReportDay }; }
 }
 
-module.exports = { Company, VP_CHARTER, DEPARTMENTS, VP_SETTINGS, assess, experiments, allowed, score };
+module.exports = { Company, VP_CHARTER, DEPARTMENTS, VP_SETTINGS, score };

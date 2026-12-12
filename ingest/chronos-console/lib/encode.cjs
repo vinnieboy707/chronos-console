@@ -236,4 +236,4 @@ function describe(p) {
 /** The artifact this encoder reads, and the sha256 of its bytecode (a receipt names the exact build). */
 function artifact() { const L = load(); return { contract: L.art.contract, bytecodeSha256: L.art.bytecodeSha256, deployedSizeBytes: L.art.deployedSizeBytes, sha256: crypto.createHash('sha256').update(require('fs').readFileSync(ARTIFACT)).digest('hex') }; }
 
-module.exports = { ARTIFACT, LENDERS, ARBITRUM, load, lender, dexFor, legFor, build, routeHash, simulate, send, decodeError, describe, artifact, enumOf };
+module.exports = { ARTIFACT, LENDERS, ARBITRUM, load, lender, build, simulate, send, describe, artifact, enumOf };

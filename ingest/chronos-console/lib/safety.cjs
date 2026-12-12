@@ -47,4 +47,4 @@ function benignNetworkError(e, now = Date.now()) {
   benignSeen.push(now);
   return benignSeen.length <= 50;
 }
-module.exports = { benignNetworkError, redact, redactJson, clean };
+module.exports = { benignNetworkError, redact, clean };

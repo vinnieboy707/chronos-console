@@ -83,4 +83,4 @@ class Listener {
   status() { return { up: this.up, messages: this.msgs, poolsTaken: this.taken, poolsDropped: this.dropped, fails: this.fails, why: this.why }; }
 }
 
-module.exports = { Publisher, Listener, poolsOf, realtimeUrl, TOPIC, PUBLISH_EVERY_MS, MAX_POOLS_ROW, TAKE_PER_MIN };
+module.exports = { Publisher, Listener, realtimeUrl, TOPIC, PUBLISH_EVERY_MS, MAX_POOLS_ROW, TAKE_PER_MIN };

@@ -310,4 +310,4 @@ function write() {
   return changed;
 }
 
-module.exports = { envExample, ENV_EXAMPLE, consistency, stale, check, write, render, links, anchors, slug, nav, PAGES, blocks, modules, tests, mutants, DOCS, header, rel };
+module.exports = { envExample, ENV_EXAMPLE, consistency, stale, check, write, render, links, anchors, slug, nav, PAGES, blocks, modules, tests, DOCS, header, rel };

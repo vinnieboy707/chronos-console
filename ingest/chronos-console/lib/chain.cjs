@@ -494,4 +494,4 @@ async function resolveAavePool(provider, providerAddr = AAVE_PROVIDER_ARB) {
   return AAVE_POOL;
 }
 
-module.exports = { AAVE_POOL, AAVE_PROVIDER_ARB, resolveAavePool, ABI, limiter, retry, connect, meter, readAave, validateVenues, discoverMarkets, makeQuoter };
+module.exports = { AAVE_POOL, AAVE_PROVIDER_ARB, ABI, limiter, retry, connect, meter, readAave, validateVenues, discoverMarkets, makeQuoter };

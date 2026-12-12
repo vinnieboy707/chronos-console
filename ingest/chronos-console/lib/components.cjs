@@ -199,4 +199,4 @@ function audit() {
   return out;
 }
 
-module.exports = { GAPS, SERVICES, protocols, database, databaseMarkdown, markdown, callMarkdown, coverage, audit };
+module.exports = { GAPS, SERVICES, protocols, database, databaseMarkdown, markdown, coverage, audit };

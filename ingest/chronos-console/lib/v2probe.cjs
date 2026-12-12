@@ -53,4 +53,4 @@ async function runV2Probe(provider, dir) {
   return runProbe(provider, realConfig(R), dir, { from: ethers.Wallet.createRandom().address, value: E(1000), override: true, block: ethers.toQuantity(block), gas: BigInt(process.env.CHRONOS_PROBE_GAS || 300_000_000) });
 }
 
-module.exports = { runProbe, runV2Probe, realConfig, CFG };
+module.exports = { CFG };

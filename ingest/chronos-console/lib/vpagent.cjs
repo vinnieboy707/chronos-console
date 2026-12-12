@@ -89,4 +89,4 @@ function clean(a) {
   };
 }
 
-module.exports = { createAnalyst, HOSTS, SYSTEM, clean };
+module.exports = { HOSTS, SYSTEM, clean };

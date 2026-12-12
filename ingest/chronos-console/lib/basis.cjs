@@ -137,4 +137,4 @@ function lines(t) {
   return out;
 }
 
-module.exports = { PAIRS, FLAT_BPS, basisBps, fundingBpsPerDay, row, order, prior, spot, table, lines };
+module.exports = { PAIRS, FLAT_BPS, basisBps, fundingBpsPerDay, row, order, prior, table, lines };
