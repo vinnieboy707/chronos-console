@@ -72,6 +72,18 @@ touch keys, exceed the gas and loss caps, switch off the profit guard, or run un
   and verifies each.
 - The alert webhook accepts only https urls; payloads are redacted and can be signed with your secret.
 
+## The repository is public (12 December 2026)
+
+Both repositories are public: this console and the keeper. GitHub secret scanning and push protection are on for both.
+
+- A key that reaches a commit is public the moment it is pushed. Rotate it; deleting the commit does not undo the push.
+- Push protection refuses a push that carries a recognised secret. Take the value out and rotate it. A bypass flag is
+  not a fix.
+- No key value is written in this tree, in a document or in a command. The key stays in `.env` (mode 600) or in the
+  encrypted keystore, and every check names a key, never prints it.
+- The seal and `chronos verify` still prove that the code which runs is the code that was reviewed, and the release
+  gate still fails on a tracked file that holds a key-shaped value.
+
 ## Code integrity
 
 The installed code is sealed with SHA-256 hashes of every code file and of every bundled library, and `chronos verify`

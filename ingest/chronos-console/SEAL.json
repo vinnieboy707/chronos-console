@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-12T17:58:40.860Z",
+  "sealedAt": "2026-12-12T18:15:28.810Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "f415b12c3c19ca3d5e8b0295163b86068c6271b419c1637a5a29ef1d0d39f1c1",
@@ -43,7 +43,7 @@
     "lib/cadence.cjs": "e16690ef4dd2445a13c07a691448effca40edb0abfe13052dbbcf4010a4b4da5",
     "lib/capabilities.cjs": "b66a81e4442c4ad264d51d5cc1713a659661b3ccb6e0497262aadfda026a9fd1",
     "lib/capability.cjs": "8f4013a44da378d15f4006314615d535df89caf379c314592a3c7c42759d6558",
-    "lib/catalog.cjs": "bbe1234082f58d6362e0fa8b5408806f60abd92c95dddc91db41705f9370945d",
+    "lib/catalog.cjs": "c8719d2127ba9632cd963405c81d447464cae9ced6f8583ad688c7df2f32379d",
     "lib/center.cjs": "ea6415c7bef3f21788d2754a60ad928108216656fcf049df08b57a45e2496562",
     "lib/centerlive.cjs": "ff68aa6fef42721e30b11b1cd192a7d92498f0908e0b4ed099d8f9404bd6563a",
     "lib/centerserver.cjs": "00d2644750745509a5a8c3bec81890966c80e585c4fe583ffe07b5be47469733",

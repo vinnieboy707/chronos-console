@@ -60,12 +60,16 @@ The engine writes one row to `public.heartbeats` at the top of every loop pass, 
 call: the service name, the mode, the pass number, the last block it saw and the time. A crash, a hung scan or a killed
 process therefore still leaves the evidence of the pass it reached. If the row cannot be written, the engine logs the
 reason and the pass carries on; the heartbeat never stops the engine. The row that says a pass started carries the same
-portal fields as before, so the portal panels keep reading it.
+portal fields as before, so the portal panels keep reading it. One pass writes one row, and the row is replaced on
+`service` (`on_conflict=service`): the table holds one row per engine, not a history, and a pass that finds no work still
+writes it.
 
 - `chronos beat` prints the newest row and its age in minutes, and exits 1 when it is older than 5 minutes. Use
   `--stale-min N` for another threshold and 2 when the row cannot be read at all.
 - A stale row means one of two things: the engine is not running, or it cannot reach the project. Start it with
   `chronos phone` and run `chronos beat` again.
+- The line prints the age in minutes and the pass number, so a row that is fresh and stuck at the same pass means the
+  loop is not going round even when PM2 says the process is `online`.
 
 ### The key the heartbeat uses
 
@@ -84,6 +88,37 @@ on `Authorization: Bearer`, which is the header a legacy JWT needs.
 `HTTP 401` means the key is wrong for that header. The one line it prints names the key name it used, says which header
 carried it, and says the key must be the `sb_secret_` one. The key value is never printed, not even its first
 characters.
+
+## Restarting the engine that runs under PM2
+
+PM2 supervises the engine. It keeps the script path and the working folder of the process it started, so killing the
+process is not a restart of your new code: PM2 starts the same old copy again, from the old folder. That copy cannot
+write the heartbeat, so the portal shows an engine whose process is `online` and whose heartbeat never moves.
+
+The restart that works, run in the folder that holds `bin/chronos.cjs`:
+
+```sh
+cd ~/chronos-console
+pm2 delete all
+chronos service install
+pm2 save
+```
+
+- `pm2 delete all` removes the saved entry, so PM2 has nothing old to bring back. It also removes your other PM2 apps;
+  start them again afterwards if you run any.
+- `chronos service install` writes `data/pm2.config.cjs` for this folder — its `bin/chronos.cjs`, the `node` that is
+  running now, and the engine's own log files — then starts it. There is no ecosystem file to hand-edit.
+- `pm2 save` keeps that entry for the next boot; Termux:Boot runs `pm2 resurrect`.
+
+Then check it, in this order:
+
+```sh
+pm2 list          # chronos-engine: online, and the restart count stops climbing
+chronos beat      # the age in minutes and the pass number
+```
+
+If `chronos beat` still shows an old row while `pm2 list` says `online`, the running copy is not this folder. Compare
+`pwd` with the script path and `pm_cwd` in `pm2 jlist`, then run the four commands above again in the right folder.
 
 ## Keeping the engine running on your phone
 
@@ -350,6 +385,8 @@ too: `chronos assist "why no trades?"`.
 | No RPC node answers as Arbitrum One | url wrong, provider down, or not chain 42161 | check the url in `chronos setup`; add a second node (`ARB_RPC_URL_2`) |
 | Device not approved yet | the pairing code has not been approved in the portal | portal → Devices → approve the code `chronos device` shows |
 | Engine not running | service stopped or never installed | `chronos service install` (first time) or `chronos service start` |
+| PM2 says `online`, the heartbeat never updates | PM2 restarted the copy it already had, from another folder, so that copy cannot write the row | `cd` to the folder that holds `bin/chronos.cjs`, then `pm2 delete all`, `chronos service install`, `pm2 save`; check with `chronos beat` |
+| A code change has no effect after a restart | the process came from an old folder or an old `node` | the same four commands; `pm2 jlist` shows the script path and `pm_cwd` it is really running |
 | Last scan failed | node, quote or settings error shown in the message | read the message; `chronos doctor`; the watchdog restarts a stalled engine |
 | No websocket feed | no `wss://` url set, so re-checks run on a timer | `chronos set ARBITRUM_WSS_URL` (hidden prompt, tested live) |
 | No executor yet | the Cloud KMS signing key is not set up | run `cloud/gcp-setup.sh` in Cloud Shell, then `chronos set CHRONOS_EXECUTOR_ADDRESS` and `CHRONOS_EXECUTOR_KMS_KEY` |

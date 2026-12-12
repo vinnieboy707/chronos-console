@@ -163,9 +163,9 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `CHRONOS_ALERT_WEBHOOK_URL` | Alerts | where incidents, resolution attempts and escalations go as signed JSON. Empty: your portal (your project's alerts function, device-signed). Your own https url, or off | tested (live where the service allows) |
 | `CHRONOS_ALERT_WEBHOOK_SECRET` | Alerts | shared secret for the webhook signature (x-chronos-signature: HMAC-SHA256 over timestamp.body) | tested (live where the service allows) |
 | `CHRONOS_AGENT_MODEL` | AI | OpenRouter model id for the AI agent (provider/model). Empty: the newest Claude Sonnet OpenRouter lists | tested (live where the service allows) |
-| `SUPABASE_URL` | Data services | Supabase project url | tested (live where the service allows) |
+| `SUPABASE_URL` | Data services | Supabase project url: dashboard → Project Settings → Data API → Project URL | tested (live where the service allows) |
 | `SUPABASE_SECRET_KEY` | Data services | Supabase secret key (starts sb_secret_): dashboard → Project Settings → API Keys → Secret keys. The engine writes its heartbeat with it, on the apikey header (full database access: keep private) | tested (live where the service allows) |
-| `SUPABASE_SERVICE_KEY` | Data services | Supabase legacy service-role JWT (full database access: keep private). The engine and chronos beat ask for SUPABASE_SECRET_KEY first and still read this name; the legacy key is being deprecated | tested (live where the service allows) |
+| `SUPABASE_SERVICE_KEY` | Data services | Supabase legacy service-role JWT (full database access: keep private): dashboard → Project Settings → API Keys → Legacy API keys. The engine and chronos beat ask for SUPABASE_SECRET_KEY first and still read this name; the legacy key is being deprecated | tested (live where the service allows) |
 | `DATA_GOV_API_KEY` | Data services | api.data.gov key (GovInfo, federal data) | tested (live where the service allows) |
 | `RAPIDAPI_KEY` | Data services | RapidAPI key | tested (live where the service allows) |
 | `FIRECRAWL_API_KEY` | Data services | Firecrawl key (fc-…): vendor-docs research and pool/venue verification scrapes (paced 1/s, robots.txt honored, cached; see tooling/lib/firecrawl.mjs) | tested (live where the service allows) |

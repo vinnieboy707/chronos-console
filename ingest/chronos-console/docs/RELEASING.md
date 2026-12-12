@@ -57,6 +57,16 @@ silently.
 11. **External docs:** update the Builder Playbook document's "Chronos context and current state" section with the
     new version, test and planted-bug counts, and status.
 
+## CI has never run a step
+
+`.github/workflows/gate.yml` is registered, and no run of it has ever executed a step: the job is created, no runner
+picks it up, and the run fails in seconds with zero steps. Do not read that as green and do not wait for it.
+
+- The workflow asks for `${{ vars.CI_RUNNER || 'ubuntu-latest' }}`: the GitHub repository variable CI_RUNNER when it is
+  set, the hosted label otherwise. A repository with no self-hosted runner behaves exactly as it did.
+- The evidence for a release is `chronos release-check --fresh` on the machine that built it, plus the rehearsal in
+  step 7. Nothing in this repository rests on a CI result.
+
 ## What a release note states
 
 - what changed, in user terms;

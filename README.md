@@ -159,7 +159,9 @@ enabled** — the code path exists, the switch does not.
 - **Supabase** — Postgres, Edge Functions, Realtime and Vault for releases, the portal, alerts and the price-move relay
   (enabled).
 - **Resend** — alert email through the reports trigger, server-side in the Supabase project.
-- **GitHub and GitHub Actions** — source, CI and the release gate (enabled).
+- **GitHub and GitHub Actions** — source and the release gate. CI has never executed a step: the job is created and no
+  runner takes it ([releasing](ingest/chronos-console/docs/RELEASING.md#ci-has-never-run-a-step)). Both repositories are
+  public, with secret scanning and push protection on.
 - **Google Cloud KMS** — HSM executor signing (**not yet enabled**: `CHRONOS_EXECUTOR_KMS_KEY` is unset).
 - **Google Drive and rclone** — the key pull on update (**not yet enabled**: Drive is not linked).
 - **Google Gemini** (**not yet enabled**: `GEMINI_API_KEY` is unset), and **OpenRouter** and **Anthropic** — the VP and

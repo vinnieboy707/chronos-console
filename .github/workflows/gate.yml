@@ -15,7 +15,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   seal-docs-tests:
-    runs-on: ubuntu-latest
+    # The runner comes from the repository variable CI_RUNNER; unset, the expression asks for the hosted label, so a
+    # repository with no self-hosted runner behaves exactly as before. No secret and no key changes with it.
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4

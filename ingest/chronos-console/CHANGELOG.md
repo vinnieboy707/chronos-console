@@ -1,4 +1,11 @@
 ## 2.9.80 — 2026-12-04T01:20Z
+The docs now state what was measured today. The heartbeat page says one pass writes one row, replaced on `service`, and
+that the line prints the age and the pass number. A new section, "Restarting the engine that runs under PM2", gives the
+only restart that replaces the running copy — `pm2 delete all`, then `chronos service install` in the folder that holds
+`bin/chronos.cjs` — and names the symptom it explains: PM2 says `online`, the heartbeat never moves. Two troubleshooting
+rows carry the same fix. Security says both repositories are public with secret scanning and push protection on, and
+releasing says CI has never run a step and the workflow takes its runner from the GitHub variable CI_RUNNER, defaulting
+to the hosted label (`ubuntu-latest`). The workflow now uses that expression.
 Supabase's new key system: the heartbeat writer and `chronos beat` now read `SUPABASE_SECRET_KEY` first, then
 `SUPABASE_SERVICE_KEY`, then `SUPABASE_SERVICE_ROLE_KEY`, and send the key on the `apikey` header (the same value also
 goes on `Authorization: Bearer`, so a legacy JWT still works). The new keys are not JWTs, which is why the old code got
