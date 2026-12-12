@@ -242,4 +242,4 @@ function lines(c, clip = null) {
   return out.join('\n');
 }
 
-module.exports = { RECIPES, classify, card, copy, lines, extractLinks, PROJECT_REF, SQL_EDITOR, MAX_LINKS };
+module.exports = { RECIPES, classify, card, clipboardText, copy, lines, extractLinks, hostOf, trustOf, PROJECT_REF, SQL_EDITOR, MAX_LINKS };

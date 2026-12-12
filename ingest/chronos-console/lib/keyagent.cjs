@@ -185,4 +185,4 @@ async function main(dataDir, contract, maxTxEth) {
 
 if (require.main === module && process.argv[2] === 'serve') main(process.argv[3], process.argv[4], process.argv[5]);
 
-module.exports = { call, status, start, refuse, executeSelectors, AgentSigner, sockOf, logOf, LOCKED, DEFAULT_MAX_TX_WEI, DEFAULT_MAX_GAS, MAX_PER_MIN };
+module.exports = { serve, call, status, start, refuse, executeSelectors, AgentSigner, sockOf, logOf, LOCKED, DEFAULT_MAX_TX_WEI, DEFAULT_MAX_GAS, MAX_PER_MIN };

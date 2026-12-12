@@ -91,4 +91,4 @@ class BlockFeed {
   }
 }
 
-module.exports = { BlockFeed, WSS_KEYS, SWAP_TOPICS };
+module.exports = { BlockFeed, wssUrls, WSS_KEYS, SWAP_TOPICS };

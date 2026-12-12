@@ -144,4 +144,4 @@ function stats(a) {
   return { sections: a.size, ownSections: own };
 }
 
-module.exports = { Archive, archive, sections, ownSections, learn, stats, words, scrub, SECRET_NAME };
+module.exports = { Archive, archive, sections, ownSections, mcpSections, learn, stats, words, scrub, SECRET_NAME };

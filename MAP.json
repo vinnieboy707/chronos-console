@@ -11,8 +11,8 @@
     },
     {
       "path": "lib/activate.cjs",
-      "sha256": "11b173c1664a0b58e347b6aa3a81f0e15057511a7d4c41199c0a2cca6a25acdb",
-      "lines": 594
+      "sha256": "aeb710f7988b486aa1e1d3796a982ce28c3ebb0747d5e3d7d5c708a5f3dfb2b8",
+      "lines": 595
     },
     {
       "path": "lib/addr.cjs",
@@ -21,7 +21,7 @@
     },
     {
       "path": "lib/agentllm.cjs",
-      "sha256": "7f4b66a3b69dcb6abc5fc657e50d45f49177ae84ee72e358d5e2518548c7c0f0",
+      "sha256": "62122909af736a666034b3171c1ec773eb4d7ea8ca299482393232b53e205559",
       "lines": 71
     },
     {
@@ -31,7 +31,7 @@
     },
     {
       "path": "lib/agents.cjs",
-      "sha256": "257c645ff6099c71eeea88439730930fa4ceb136602124cf77c6dc4f19fee893",
+      "sha256": "87a1fe8299fe66f2f3a251538b5aa69e3a5de6281b3f8bdda8c453a1a2109edf",
       "lines": 179
     },
     {
@@ -41,7 +41,7 @@
     },
     {
       "path": "lib/apipace.cjs",
-      "sha256": "3f22a2b6bf8210764453bcaa94adcd46ca607318fef5c448aaad1759e999ae58",
+      "sha256": "ce64ee90f3ee447cbc8ee5fcd264b6a34268a736ccb2dcd18102fd3b406c22c7",
       "lines": 134
     },
     {
@@ -51,7 +51,7 @@
     },
     {
       "path": "lib/audit.cjs",
-      "sha256": "33bdcf10a4fc7a4e75da49b7bc71018c049aa70d8fcb80a88b421a6018d93d9d",
+      "sha256": "b41af2f394634dcac6f682df3dacba955bc3e56ad5ff483054437ba8e63bd2a8",
       "lines": 104
     },
     {
@@ -61,42 +61,42 @@
     },
     {
       "path": "lib/autoseal.cjs",
-      "sha256": "ef3db25e6e3db8a8486f05b679817bed3d9f38307cbb843ade0cda83cb97ebee",
+      "sha256": "ae8b5f1bd1ffe47781d738e5c4dd9739ebe9314fbed20bdf651a766f1cbc74fe",
       "lines": 107
     },
     {
       "path": "lib/autoupdate.cjs",
-      "sha256": "274e9dbe770408a5117e894a3294cf44aec78b84bf5a4b660bc054907d52a691",
+      "sha256": "670965d10d6e486fe0bc936db6740658818fbaed5832ce8754ab376f9dd56df2",
       "lines": 58
     },
     {
       "path": "lib/balances.cjs",
-      "sha256": "2e438e83d2d32d0783a45b668720d7a4f6b6fbb212c4d771747402fef6226dfe",
+      "sha256": "f68e8f73f8fadacaae28dd5a3af62a03a1d543db4f58a1fb5aa4fd5d927a8038",
       "lines": 68
     },
     {
       "path": "lib/basis.cjs",
-      "sha256": "390a60135f99fd8975924bf1c027a13cc0176693ce8fb22bc9e96433eae69669",
+      "sha256": "f17d716c73bef64aae90a98c6a92d665c3dd5b414274a9d3af1bf92f67b8e1b0",
       "lines": 141
     },
     {
       "path": "lib/batch.cjs",
-      "sha256": "7f029b96357b1ccd944a05b610f27735f826edb4cab31ac7ba33ad4ef35c05c4",
+      "sha256": "865b909b8aba2a7fbe5d4cef06772989bc11b167b9e0a76a8b2efd88d1eb66d0",
       "lines": 99
     },
     {
       "path": "lib/beat.cjs",
-      "sha256": "b96dc6f2ce82ceff29c0802983e3505633727191c55b790bba4d04fdefdee75a",
+      "sha256": "5159d72491d9e56ca0e298f20cc51d5bb5c99d026b565439d3ff726fc8e43a6a",
       "lines": 155
     },
     {
       "path": "lib/blockfeed.cjs",
-      "sha256": "dc21c132e4070139b0a78e57c8c7b0c313779c6543faa29928428efb3640637d",
+      "sha256": "2d2d0ea24f5ac71ea319fc0752da414bb19969caaae6ac5d5cf933fe868cfab1",
       "lines": 95
     },
     {
       "path": "lib/blockscout.cjs",
-      "sha256": "2b08fe010118c30544acc1b60055a7afdb6bcf91b52ccc185d6c32eddf596aa3",
+      "sha256": "ff2be66b12337b4172a18bbd4b8c5e646947db48f54a5fb52d4311fa558c08a4",
       "lines": 103
     },
     {
@@ -106,7 +106,7 @@
     },
     {
       "path": "lib/cadence.cjs",
-      "sha256": "68389c7970d544c9d16e4b745af8f74115f689de4b1a0406a1034e42d89a4fea",
+      "sha256": "e16690ef4dd2445a13c07a691448effca40edb0abfe13052dbbcf4010a4b4da5",
       "lines": 116
     },
     {
@@ -141,12 +141,12 @@
     },
     {
       "path": "lib/chain.cjs",
-      "sha256": "117e4318942428e8bbe0f6527b0a9dc40a76b4f7cd111897ac9745d5d7f454e0",
+      "sha256": "33cf1397218445af45fe621ae5ce9ffe53ccbd05a93b60e0eb5001bd6f102883",
       "lines": 498
     },
     {
       "path": "lib/chainsignals.cjs",
-      "sha256": "f73c7d8fe479e4a44d5fdfd4989f6203c07f9fe07d8f194b339316585d6915ef",
+      "sha256": "802152bfd21ca747c7c97e32ea9ee0c0be7e22e78e34c54632e404154dc5dac3",
       "lines": 157
     },
     {
@@ -156,12 +156,12 @@
     },
     {
       "path": "lib/company.cjs",
-      "sha256": "7f2dd688be2d0ac6df46da5997aaddc85cf84b0147b538a6031fc77cdd7de823",
+      "sha256": "6793ea0d102003af9a71a0623ac59a52085df565dc85a096eefbb557efe2b3f5",
       "lines": 496
     },
     {
       "path": "lib/components.cjs",
-      "sha256": "4f43691c8b848b50990ecbdc599e78e4335f3c574702df0efb5e183eb8342dd6",
+      "sha256": "20dc92664b1e6615437248683668f7af278e21c9121511c1db4b9a2daf0582f2",
       "lines": 203
     },
     {
@@ -181,7 +181,7 @@
     },
     {
       "path": "lib/cubudget.cjs",
-      "sha256": "4b1c51e405db074ede171f648f1fe3c3765775346dbf2ae42665c773e539fca1",
+      "sha256": "2cdb095aff2010072af242791542508d324af861d4bbb80d1fdd83f0482db406",
       "lines": 79
     },
     {
@@ -191,37 +191,37 @@
     },
     {
       "path": "lib/daemon.cjs",
-      "sha256": "a85ee844c07c840e1190891a18ebd443b85cec71d8522d1147dc8ab3f0819533",
+      "sha256": "1fe6955f423a4b6a0bb926b2c0929271faf925d70d171be1d92fa05b83607ab6",
       "lines": 911
     },
     {
       "path": "lib/deploy.cjs",
-      "sha256": "9692cb1bf255a5ad10ff97d7d7b7c9dd8451ae2f1dcae8e8cc5c5f1ae91fcbbd",
+      "sha256": "754413a92ef100038c5d9c9171472d5d3024cc739609a4494c16e7acf62a884a",
       "lines": 371
     },
     {
       "path": "lib/device.cjs",
-      "sha256": "90f5d2d484c61c303643b173ab355b4df05cac64877ded00c3643f743eacff55",
+      "sha256": "66f815b6930a2f5e5692b26aa6e28194a9594fdc87fde699f6d2a7a38ecce508",
       "lines": 154
     },
     {
       "path": "lib/direction.cjs",
-      "sha256": "9201e802befed2fd867d689678a5483d9982791c9eadb2802bd0f53fc35c7ff4",
+      "sha256": "bab3a8aa15b8d7906fd9e804c3257ff18b412bf631ba5864226304818f6563ed",
       "lines": 86
     },
     {
       "path": "lib/docs.cjs",
-      "sha256": "cde63ffc4c3e1ab3a8f9ca32a889af41f2de6aedd9fb2a7561a751056ad2356f",
+      "sha256": "0192f9580f1440e9de6b70041b57a35d9362763b769bc35dd78941136aca174b",
       "lines": 314
     },
     {
       "path": "lib/drivepull.cjs",
-      "sha256": "357a9da3ecea2ab94206e1c08527b906621c382202a7a8580b29e29a42793e4e",
+      "sha256": "1580349a3f8f5d73fc00ca22f839e4e81bb7b71f6fe1fe635f4a347db48e5ea0",
       "lines": 94
     },
     {
       "path": "lib/dydx.cjs",
-      "sha256": "3f9ca85ded5cabcf708ccb9344c9b49e5d0b7afe4d70ca9d2fecc10f6acad075",
+      "sha256": "bf1abccab2968561cb4064af559c216191f876f7334b542662cd43423aee1750",
       "lines": 52
     },
     {
@@ -231,7 +231,7 @@
     },
     {
       "path": "lib/encode.cjs",
-      "sha256": "5eabc6bb22c3fd3444c815dfd6399cf4c03331a53c22f7a8d17fac9215728131",
+      "sha256": "c83f497c293baffa8fc9054960db263f799e354e0d38dc0610a1171ad4ec9fdd",
       "lines": 240
     },
     {
@@ -266,7 +266,7 @@
     },
     {
       "path": "lib/executor.cjs",
-      "sha256": "753d964b4e04a9ed5b03ff8d39a35ec66e3fa3dcc0165d90283f8bae689e8b3c",
+      "sha256": "968ac6c600d05621db38cf74d906169f4202e09234fb09e0b205ebc654342f83",
       "lines": 156
     },
     {
@@ -281,22 +281,22 @@
     },
     {
       "path": "lib/fixers.cjs",
-      "sha256": "2d8eebd2b011fad0cb6d551dfe6d034aa83ab333b85d0ce2c7fabd011aa09601",
+      "sha256": "694efe654f3fa662b5cf94b518d05979703119d2b2a32c00f4a466766b0a8027",
       "lines": 46
     },
     {
       "path": "lib/foresight.cjs",
-      "sha256": "e9dc859c2b3109d6deef751100e4bb596c54aa78a57b8cb704966323329a0453",
+      "sha256": "92bdc758ef3aadd18edffd09a26afb2df18c5b91ee37e6a486ce2fadffbd2c05",
       "lines": 299
     },
     {
       "path": "lib/frontier.cjs",
-      "sha256": "8d75abb63b8d4e2c1c83e186f241646d9691130b8bffb72cd6aa714c1b558b65",
+      "sha256": "eda46a2a288c8f3ec4bd166cbcd21890fa4d9745ee85f92f3f6e483c249a738e",
       "lines": 176
     },
     {
       "path": "lib/gas.cjs",
-      "sha256": "3da64ab20a4e7c03c858efdc757924ac2c61ed6f402d6cd4b1704af24010939f",
+      "sha256": "0c30544062018adf533c42887d935b5e9a1391d797b4e69cc9d74ce6b4b82b91",
       "lines": 53
     },
     {
@@ -316,17 +316,17 @@
     },
     {
       "path": "lib/geniechat.cjs",
-      "sha256": "02e7857689d46bb2963a054ede7582952b9f1130b45c878bcd1d7ee352aba513",
+      "sha256": "d5662f21ef48079c51ffed3d51286a6eef2fa0292ccdc77ef8fa4c97aa302b82",
       "lines": 251
     },
     {
       "path": "lib/genieemail.cjs",
-      "sha256": "2776c86221126b8f757df010a6f40db0b12a2c5c7ac51df40846a0a22df3b0fe",
+      "sha256": "3c3bec72df60edafbfeef4157f93628763f0425fdd0e240fe216b4b2d259f78c",
       "lines": 151
     },
     {
       "path": "lib/geniehistory.cjs",
-      "sha256": "a176e7b656f91d75c7eba5ed0c045e1f630699933922e5744f9a0b023b207082",
+      "sha256": "bc1c5bd6c829b2ff2231b3914d3d043bbaad24072dd31d653e722d57b6ceb88d",
       "lines": 140
     },
     {
@@ -351,7 +351,7 @@
     },
     {
       "path": "lib/handoffreport.cjs",
-      "sha256": "5ede193c4a707d88eba726065659dc0a123f22cc7ce8e59df5d4f619342ebb0f",
+      "sha256": "87ae9cccaea2abd52b29195e9d4e40ce42c0477f8995c91582915315601a2794",
       "lines": 84
     },
     {
@@ -366,7 +366,7 @@
     },
     {
       "path": "lib/hive.cjs",
-      "sha256": "59524b0141d7ac979c74f77c033a202cfb80682932a1ba7cbfca66b7f159cc6b",
+      "sha256": "2722ce6979fe80c25ecb47b1b4c16d163edf7e3960014aee31c34627e4e7e753",
       "lines": 241
     },
     {
@@ -381,7 +381,7 @@
     },
     {
       "path": "lib/inbox.cjs",
-      "sha256": "f2c3490ac2e8c309aae311626cfba8af2786d05f2ac9fec2c080c1c3f93aa4c3",
+      "sha256": "7d6d7eb0d63644613f7b1f52c6e01e15add156f4aaad4378efde48be1e88cbb6",
       "lines": 246
     },
     {
@@ -411,22 +411,22 @@
     },
     {
       "path": "lib/keyagent.cjs",
-      "sha256": "4cca82650744d8b739a09e33bdc0b3542bbf0412f439fc6099553f972beccaa8",
+      "sha256": "514ae60202b7ea6ad285e59955cbf98de38e6216249e00fc08f473d1facb57d2",
       "lines": 189
     },
     {
       "path": "lib/keystore.cjs",
-      "sha256": "32f2e21ac2fc3f8d13aee6371d0031371a90b2c2d9ca49519d199ad3e2457699",
+      "sha256": "0aedbd9b47094dedc10c386f387bc41abdabc127209acf1301ca44ddc6a929cd",
       "lines": 78
     },
     {
       "path": "lib/kms.cjs",
-      "sha256": "9085dc61ac2c24e32ebdca11cb733fb100017f3b70be5ca168c68acc289d817f",
+      "sha256": "18cd9f768ae601228b914452a835d9290bfc7e5801b35dff71f43e25a5d559e1",
       "lines": 116
     },
     {
       "path": "lib/knowledge.cjs",
-      "sha256": "517cadcd9ac99cbc4b6fc2e1cf7b08f5f77ecbd57bc0adb7f4c449e8f42437ab",
+      "sha256": "b9a97a170344b51fd0253232bddf29456bbe803a6b95c9275ae1a268db6abb67",
       "lines": 148
     },
     {
@@ -451,7 +451,7 @@
     },
     {
       "path": "lib/llm.cjs",
-      "sha256": "4835bc7c86e7f6db66f75ecc490c9b8d3dcacebaa57908592fd0ec35fac6fea4",
+      "sha256": "d68058e49c85d917157c446cf9e1aae5e89003d8e68299aac6d877d6be797781",
       "lines": 85
     },
     {
@@ -476,7 +476,7 @@
     },
     {
       "path": "lib/milestones.cjs",
-      "sha256": "9527cbbab29a8e1ce6c75c7476d90817406dcea8d08908dfb745c702ce23c737",
+      "sha256": "a4fc6e4e991ef7073eb715042a035b8904816d2559e6dd4adff543580a490c1c",
       "lines": 188
     },
     {
@@ -496,12 +496,12 @@
     },
     {
       "path": "lib/money.cjs",
-      "sha256": "8029eeb440456f72551e1252634417c61c204439fde7933986f20bae606da52a",
+      "sha256": "52e2efc4b10c597b571aa122628517968d5aead26849d216c4adde51c2e4dc8d",
       "lines": 190
     },
     {
       "path": "lib/moneypolicy.cjs",
-      "sha256": "5b026fe1179eb3c79ed15fbac98af89cd65a83b7e4d8502ee8c0c96e10fbcbe4",
+      "sha256": "e7dc9fc090e46fd017f1581c6570245d4d24614607ca745b0360ca61636caecd",
       "lines": 100
     },
     {
@@ -526,17 +526,17 @@
     },
     {
       "path": "lib/notify.cjs",
-      "sha256": "9d7580684682a924130ba603230827af0e4aca84220cc5bd98498e31bdf0b7d1",
+      "sha256": "fbe06ba4bdbf8022c60ae8f4ee0e65b535a486155c0f111a1c07e70a013dbcce",
       "lines": 68
     },
     {
       "path": "lib/oldblocks.cjs",
-      "sha256": "fed73627d25cb7fbeb532c88a08860db84f2bf49e6a6f74f968b7b92a8be147a",
+      "sha256": "256852109b8ccf0f57b50318f8a0923157a8db3abf998814dec18e2a7000413c",
       "lines": 226
     },
     {
       "path": "lib/oneinch.cjs",
-      "sha256": "4a0037b3892afe0c30003215b200a40e790dc09163a7b46660bf2dabf8879368",
+      "sha256": "639cad5a812e2cb9e592ddad097897103b5d29295f9b3b82ed4bfac0cecf8111",
       "lines": 119
     },
     {
@@ -551,7 +551,7 @@
     },
     {
       "path": "lib/pdfdoc.cjs",
-      "sha256": "8fd5c0c4add7ae3a1f63d79d0d586800f53c740cd5bbe0864c9936f63980fe20",
+      "sha256": "03007c32e75f5dd5a7fb778271c76094edd7625d23d11d44a9dae4bc414aecaf",
       "lines": 476
     },
     {
@@ -576,7 +576,7 @@
     },
     {
       "path": "lib/providers.cjs",
-      "sha256": "6ee91806f82830a5d94ec142bb5beb92269227e54124256d611e05b9970e45e8",
+      "sha256": "3c7811177ed0d2b5ef12b1a8a36e85c54c85c7a778226eacc7c47795c39f282f",
       "lines": 315
     },
     {
@@ -586,12 +586,12 @@
     },
     {
       "path": "lib/realized.cjs",
-      "sha256": "26123baeec325edd1ab0cab7f507a0282f0cdf08ce58b3c8b4463e7849a23ff2",
+      "sha256": "46f55860c7b3b028b03a6ea1b10026f30249c9c9f4eabbdc277c874dd1ef9273",
       "lines": 108
     },
     {
       "path": "lib/recall.cjs",
-      "sha256": "b02bb03981baf135d06210b33253cfc37ba14707e911bb01f73adec9668c8e69",
+      "sha256": "4edae32896cb7342c4e470325c1639852310236d02fa54a6a06dfcefa0979986",
       "lines": 280
     },
     {
@@ -601,27 +601,27 @@
     },
     {
       "path": "lib/registryfix.cjs",
-      "sha256": "c5787b7eb42fdf92ceeb38063891a70bc6f1b6bcc3ac20ebeb51c19fa43b387d",
+      "sha256": "b6c59cda5b03461cd273f5faefacdc81d50416ab2acda0c34b9f4c7bd9a41b46",
       "lines": 78
     },
     {
       "path": "lib/rehearse.cjs",
-      "sha256": "87f4e620790078ccc2e6914694a65e03fd689b5bd17aeb826b03707485e46950",
+      "sha256": "e4a2f6634d489f224336bb94f4afb898c81ae76b1aa183f2f6d8e216594a5f2b",
       "lines": 347
     },
     {
       "path": "lib/relay.cjs",
-      "sha256": "66ebb5dba05b2066fa1bf7c9b1e430e860f012f4d6012881c85611b9a4330612",
+      "sha256": "d8521d64f84bab81d61925f264c060e7e30daa1f89428e617f73c5aea886c5f6",
       "lines": 87
     },
     {
       "path": "lib/releasebranch.cjs",
-      "sha256": "79eda57acd7bac5ee69793f992e488c8b7538930649fd97adacc5c7eed0f211e",
+      "sha256": "112ab713b8a746231c873e4a88c67e5000506733b7aec3775f717c15c76c54f7",
       "lines": 82
     },
     {
       "path": "lib/releasegate.cjs",
-      "sha256": "5a918dbffcbb4332372fe724cab51dda3ccb7974b64e739f5b11175b10e2fe4e",
+      "sha256": "8a9d5e07121833ae64494d311bb0bc39539a2b809d685afbb512730610ed1b9a",
       "lines": 221
     },
     {
@@ -631,12 +631,12 @@
     },
     {
       "path": "lib/reporttiers.cjs",
-      "sha256": "0d73ae2bd7f68ec44909827b208ee29284c8e79a8dc6dc66c76f6881b4a439b5",
+      "sha256": "2e1e45026f18c6fc2b03e802697dddb67f784d72296ea5d7d75c3ebf67afeaa1",
       "lines": 446
     },
     {
       "path": "lib/research.cjs",
-      "sha256": "fe9233458302a4cec3d49edc9b99723142e318e76bb22bc42726a3af5f1c3650",
+      "sha256": "d7276113850e9b505a00cff67bb0acbcddef6dea1ecbfc98180226fd257ee756",
       "lines": 147
     },
     {
@@ -651,12 +651,12 @@
     },
     {
       "path": "lib/roster.cjs",
-      "sha256": "03f281d9e03b630574a8b5045009771e6b68d8bac9985bd26d7a6f707cc3eea9",
+      "sha256": "6da8f147da4834be8810ff81be145dcc4d94ce95a20e0fdda4b60f55259d39e9",
       "lines": 390
     },
     {
       "path": "lib/safety.cjs",
-      "sha256": "8eb177f783e7e6d36466d7244012ad867627e75371eb4ab2778eb860649d7c46",
+      "sha256": "21dc73f206cac0ca57233a8f0437a1c953a674fde256968ae7cd282619ed7e43",
       "lines": 51
     },
     {
@@ -676,7 +676,7 @@
     },
     {
       "path": "lib/seqfeed.cjs",
-      "sha256": "6cda5e69d874e469364b89ce541d2d85b376ff1ab7f29e0b89344aeab1b39763",
+      "sha256": "60fb5a4aee134855d805f5b7c934ed79b46023ece619d99364e6589d3f3be770",
       "lines": 238
     },
     {
@@ -701,12 +701,12 @@
     },
     {
       "path": "lib/shadow.cjs",
-      "sha256": "20fd85313bfc378bc54a43d2069a1c65cdd6e986635d477e24866077967b957b",
+      "sha256": "62945c64bd0493812197bfe46e79919b312065dc65cdbc284e7563bfd83c818e",
       "lines": 207
     },
     {
       "path": "lib/shipready.cjs",
-      "sha256": "c4d6784eb2c141e6dbdfb2eb2e4306fb71b2bc86448b90da956d4a2396c1870d",
+      "sha256": "03a9cebec499576cf33c7a7978f7d07d62e93f002e39f66cdb019adf38ea81f2",
       "lines": 82
     },
     {
@@ -721,27 +721,27 @@
     },
     {
       "path": "lib/statusreport.cjs",
-      "sha256": "bdb7a604914097c1e1dd86fa26c0f38c6347cff94a0edbc84b1f9554e8d28767",
+      "sha256": "e5eef7bea3f3049a6b8fc35053c41ca08a26652d4990580e7966916f0de55e35",
       "lines": 354
     },
     {
       "path": "lib/strict.cjs",
-      "sha256": "c299a63cb1eeac73a44c2cd016dea3d9ae5e59bfa2a21ce8ea3cb900bff3e01d",
+      "sha256": "e9c06c5d8c408cdf2717cf5d4569d03b3a021dd3911127683d05930548f1292a",
       "lines": 266
     },
     {
       "path": "lib/success.cjs",
-      "sha256": "f872f146ef7934b2a28496789b94b3500666fca7d8f5fdca8b46dc0976bebb0b",
+      "sha256": "80132764eae7a0abb25cb99cb3b8f7587715d6ca5012447ade710c676288bc68",
       "lines": 134
     },
     {
       "path": "lib/sync.cjs",
-      "sha256": "c46b2c5f8bc00470c73aadbafa432111c836a5731bf5be6b4478c00bbcf7456a",
+      "sha256": "cbbdfbed64264fc8f970d6aabd824f748116a0bdcd89bc5a05e746d7a3866fb8",
       "lines": 117
     },
     {
       "path": "lib/syntax.cjs",
-      "sha256": "fb17cf4691a7dcb11536d96d7f256186ffe90de7ca4bddc5b88ba82123f11f8b",
+      "sha256": "d6c3bb9a91147d132a245d99696d44a2a828abd447b0cec7ab10b3ac0bd446ac",
       "lines": 46
     },
     {
@@ -781,12 +781,12 @@
     },
     {
       "path": "lib/tokens.cjs",
-      "sha256": "030a2dd8326b68b99ff22bca5f59547c19eff91eb03d169541a5a383aa792105",
+      "sha256": "24f534e2f5bc2a017914daddae51eb6d7dcbdc180997568a2587ac5f424d8107",
       "lines": 56
     },
     {
       "path": "lib/v2probe.cjs",
-      "sha256": "ad490678d98a43824c680a8739ae83530402607eb742245a4c824ea187f08f79",
+      "sha256": "90f2572b107fd72407653d057267b7e979794049762d184216fa0618ddad6a3a",
       "lines": 57
     },
     {
@@ -806,12 +806,12 @@
     },
     {
       "path": "lib/voice.cjs",
-      "sha256": "82f54ebd5c247656c03e92cb0864564c33b9196002da0a04a4ba201803fd5367",
+      "sha256": "385c5f9e0727db6a71af688846760f357b5c31dd23576aa2a163fd1732d5bf7e",
       "lines": 63
     },
     {
       "path": "lib/vpagent.cjs",
-      "sha256": "9303f866a07b856031103f22e9d687b84c4fbd71c8ef9c863736993939d9494c",
+      "sha256": "beaa99432c39136c9766a3f33c571bbf3e7cfe76b021a277286ea01bfdb91389",
       "lines": 93
     },
     {
@@ -826,12 +826,12 @@
     },
     {
       "path": "lib/watchdog.cjs",
-      "sha256": "cec65f6e80928f184f3de801a087ef7d1e5cac82ed73695447d7ed8752b2b48c",
+      "sha256": "8daadd0dccfd5d5c1cb149411c5fcf223679e87607bccee7a62ceec0f2f28aa8",
       "lines": 57
     },
     {
       "path": "lib/webhook.cjs",
-      "sha256": "24d6ad67f2e68a2791301e01485ad60ca8a97057963065cd042511bb5ad99000",
+      "sha256": "352d17aa9d8f11e7803866beadd28de798039c43e8e34436396f3e62e39f3492",
       "lines": 29
     },
     {
@@ -1673,6 +1673,99 @@
           }
         },
         {
+          "name": "loadState",
+          "line": 390,
+          "params": [
+            {
+              "name": "dataDir",
+              "default": "DATA"
+            }
+          ],
+          "returns": {
+            "keys": [
+              "results",
+              "at"
+            ],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "parse",
+            "readFileSync",
+            "stateFile",
+            "catch",
+            "if",
+            "Error"
+          ],
+          "callers": [
+            {
+              "module": "lib/sentinel.cjs",
+              "line": 187
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "saveState",
+          "line": 398,
+          "params": [
+            {
+              "name": "rec",
+              "default": null
+            },
+            {
+              "name": "dataDir",
+              "default": "DATA"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [
+              "mkdirSync(path.dirname(f))",
+              "writeFileSync(tmp)",
+              "renameSync(tmp)"
+            ],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "stateFile",
+            "mkdirSync",
+            "dirname",
+            "writeFileSync",
+            "stringify",
+            "renameSync",
+            "catch",
+            "Error"
+          ],
+          "callers": [
+            {
+              "module": "lib/sentinel.cjs",
+              "line": 203
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "stateFile",
           "line": 22,
           "params": [
@@ -1944,6 +2037,39 @@
             "tested": false,
             "untested": true,
             "dead": false
+          }
+        },
+        {
+          "name": "createActionAgent",
+          "line": 45,
+          "params": [
+            {
+              "name": "{ apiKey, model, fetchImpl",
+              "default": "globalThis.fetch, endpoint = 'https://op"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [
+            {
+              "module": "lib/daemon.cjs",
+              "line": 516
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -2314,6 +2440,48 @@
           }
         },
         {
+          "name": "validChange",
+          "line": 22,
+          "params": [
+            {
+              "name": "key",
+              "default": null
+            },
+            {
+              "name": "value",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "has",
+            "readExecPolicy",
+            "String"
+          ],
+          "callers": [
+            {
+              "module": "lib/monitor.cjs",
+              "line": 28
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "APPLIABLE",
           "line": 178,
           "params": [],
@@ -2553,6 +2721,44 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "hostOf",
+          "line": 18,
+          "params": [
+            {
+              "name": "url",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "URL",
+            "String",
+            "toLowerCase",
+            "catch"
+          ],
+          "callers": [
+            {
+              "module": "lib/liquidations.cjs",
+              "line": 69
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -3215,6 +3421,53 @@
             "untested": true,
             "dead": false
           }
+        },
+        {
+          "name": "corrected",
+          "line": 58,
+          "params": [
+            {
+              "name": "src",
+              "default": null
+            },
+            {
+              "name": "results",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "text",
+              "changed"
+            ],
+            "array": false,
+            "complete": true
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "for",
+            "if",
+            "toLowerCase",
+            "RegExp",
+            "replace",
+            "test"
+          ],
+          "callers": [
+            {
+              "module": "lib/registryfix.cjs",
+              "line": 61
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
         }
       ]
     },
@@ -3549,6 +3802,44 @@
           }
         },
         {
+          "name": "newestMtime",
+          "line": 45,
+          "params": [
+            {
+              "name": "root",
+              "default": null
+            },
+            {
+              "name": "files",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "for",
+            "max",
+            "statSync",
+            "join",
+            "catch"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "LOCK",
           "line": 106,
           "params": [],
@@ -3705,6 +3996,42 @@
           }
         },
         {
+          "name": "runnableCopy",
+          "line": 21,
+          "params": [
+            {
+              "name": "root",
+              "default": null
+            },
+            {
+              "name": "dataDir",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "join",
+            "copyFileSync",
+            "chmodSync"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "newerDownload",
           "line": 43,
           "params": [
@@ -3776,6 +4103,121 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "readBlockscout",
+          "line": 23,
+          "params": [
+            {
+              "name": "base",
+              "default": null
+            },
+            {
+              "name": "addresses",
+              "default": null
+            },
+            {
+              "name": "fetchImpl",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "async",
+            "AbortController",
+            "setTimeout",
+            "abort",
+            "fetchImpl",
+            "if",
+            "Error",
+            "String",
+            "json",
+            "clearTimeout",
+            "all",
+            "map",
+            "get",
+            "for",
+            "isArray",
+            "test",
+            "toLowerCase",
+            "BigInt"
+          ],
+          "callers": [
+            {
+              "module": "lib/payout.cjs",
+              "line": 43
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "readAt",
+          "line": 10,
+          "params": [
+            {
+              "name": "provider",
+              "default": null
+            },
+            {
+              "name": "block",
+              "default": null
+            },
+            {
+              "name": "addresses",
+              "default": null
+            },
+            {
+              "name": "tokens",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "Batcher",
+            "all",
+            "map",
+            "async",
+            "getBalance",
+            "call",
+            "encodeFunctionData",
+            "toLowerCase",
+            "decodeFunctionResult"
+          ],
+          "callers": [
+            {
+              "module": "lib/payout.cjs",
+              "line": 40
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         }
       ]
@@ -4038,6 +4480,36 @@
           }
         },
         {
+          "name": "spot",
+          "line": 85,
+          "params": [
+            {
+              "name": "{ provider, pool, tickers",
+              "default": "Object.keys(PAIRS) } = {}"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "keys"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "table",
           "line": 109,
           "params": [
@@ -4252,6 +4724,44 @@
           }
         },
         {
+          "name": "MULTICALL3",
+          "line": 7,
+          "params": [
+            {
+              "name": "process.env.CHRONOS_MULTICALL || '0xcA11bde05977b36311670288",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "shift",
+            "resolve",
+            "then",
+            "finally",
+            "next",
+            "return",
+            "Promise",
+            "push"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "multicallAvailable",
           "line": 92,
           "params": [
@@ -4362,6 +4872,47 @@
             "untested": false,
             "dead": false
           }
+        },
+        {
+          "name": "retryNetwork",
+          "line": 22,
+          "params": [
+            {
+              "name": "fn",
+              "default": null
+            },
+            {
+              "name": "tries",
+              "default": "3"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "for",
+            "fn",
+            "catch",
+            "if",
+            "test",
+            "String",
+            "Promise",
+            "setTimeout"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
         }
       ]
     },
@@ -4463,6 +5014,36 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "rowFor",
+          "line": 43,
+          "params": [
+            {
+              "name": "{ service, mode, pass, lastBlock, version, detail",
+              "default": "{}, now = Date.now() } = {}"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "now"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -4712,6 +5293,49 @@
           }
         },
         {
+          "name": "wssUrls",
+          "line": 17,
+          "params": [
+            {
+              "name": "get",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": true,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "Set",
+            "map",
+            "get",
+            "filter",
+            "test"
+          ],
+          "callers": [
+            {
+              "module": "lib/daemon.cjs",
+              "line": 396
+            },
+            {
+              "module": "lib/realcheck.cjs",
+              "line": 219
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "WSS_KEYS",
           "line": 94,
           "params": [],
@@ -4796,7 +5420,93 @@
           "covered": {
             "tested": false,
             "untested": true,
-            "dead": false
+            "dead": true
+          }
+        },
+        {
+          "name": "baseUrl",
+          "line": 29,
+          "params": [
+            {
+              "name": "get",
+              "default": null
+            },
+            {
+              "name": "chainId",
+              "default": "42161"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "String",
+            "get",
+            "trim",
+            "if"
+          ],
+          "callers": [
+            {
+              "module": "lib/daemon.cjs",
+              "line": 589
+            },
+            {
+              "module": "lib/realcheck.cjs",
+              "line": 150
+            },
+            {
+              "module": "lib/recall.cjs",
+              "line": 158
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "endpoints",
+          "line": 37,
+          "params": [
+            {
+              "name": "get",
+              "default": null
+            },
+            {
+              "name": "chainId",
+              "default": "42161"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "baseUrl",
+            "if",
+            "push"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -4866,6 +5576,63 @@
             "tested": false,
             "untested": true,
             "dead": false
+          }
+        },
+        {
+          "name": "norm",
+          "line": 91,
+          "params": [
+            {
+              "name": "x",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "hash",
+              "ok",
+              "status",
+              "result",
+              "block",
+              "from",
+              "to",
+              "feeWei",
+              "method"
+            ],
+            "array": false,
+            "complete": true
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "String",
+            "toLowerCase",
+            "Number",
+            "test",
+            "BigInt"
+          ],
+          "callers": [
+            {
+              "module": "lib/chainsignals.cjs",
+              "line": 36
+            },
+            {
+              "module": "lib/encode.cjs",
+              "line": 115
+            },
+            {
+              "module": "lib/oneinch.cjs",
+              "line": 22
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         }
       ]
@@ -5874,6 +6641,38 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "threshold",
+          "line": 67,
+          "params": [
+            {
+              "name": "at",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "stats",
+            "max",
+            "round"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -7297,6 +8096,50 @@
           }
         },
         {
+          "name": "resolveAavePool",
+          "line": 487,
+          "params": [
+            {
+              "name": "provider",
+              "default": null
+            },
+            {
+              "name": "providerAddr",
+              "default": "AAVE_PROVIDER_ARB"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "Contract",
+            "retry",
+            "getPool",
+            "if",
+            "isAddress",
+            "catch"
+          ],
+          "callers": [
+            {
+              "module": "lib/live.cjs",
+              "line": 68
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "ABI",
           "line": 497,
           "params": [],
@@ -8214,6 +9057,66 @@
           }
         },
         {
+          "name": "norm",
+          "line": 35,
+          "params": [
+            {
+              "name": "r",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "tx",
+              "contract",
+              "sender",
+              "lender",
+              "success",
+              "legs",
+              "venues",
+              "assets",
+              "gas",
+              "gwei",
+              "net",
+              "hour"
+            ],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "isFinite",
+            "Number",
+            "Set",
+            "Date",
+            "getUTCHours"
+          ],
+          "callers": [
+            {
+              "module": "lib/blockscout.cjs",
+              "line": 90
+            },
+            {
+              "module": "lib/encode.cjs",
+              "line": 115
+            },
+            {
+              "module": "lib/oneinch.cjs",
+              "line": 22
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "group",
           "line": 44,
           "params": [
@@ -8428,6 +9331,33 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "SHAPES_FILE",
+          "line": 28,
+          "params": [],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "filter",
+            "sort",
+            "floor"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         }
       ]
@@ -8666,6 +9596,136 @@
             "tested": false,
             "untested": true,
             "dead": false
+          }
+        },
+        {
+          "name": "assess",
+          "line": 83,
+          "params": [
+            {
+              "name": "x",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "max",
+            "filter",
+            "map",
+            "reduce",
+            "Number",
+            "ceil",
+            "parse",
+            "isFinite",
+            "round",
+            "some"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "experiments",
+          "line": 126,
+          "params": [
+            {
+              "name": "x",
+              "default": null
+            },
+            {
+              "name": "R",
+              "default": null
+            },
+            {
+              "name": "env",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "isFinite",
+            "Number",
+            "env",
+            "if",
+            "num",
+            "max",
+            "floor",
+            "push",
+            "min",
+            "find"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "allowed",
+          "line": 63,
+          "params": [
+            {
+              "name": "key",
+              "default": null
+            },
+            {
+              "name": "value",
+              "default": null
+            },
+            {
+              "name": "authority",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "find",
+            "if",
+            "readExecPolicy",
+            "String",
+            "Number",
+            "isFinite",
+            "isInteger"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -8927,6 +9987,40 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "callMarkdown",
+          "line": 139,
+          "params": [],
+          "returns": {
+            "keys": [],
+            "array": true,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "filter",
+            "sort",
+            "localeCompare",
+            "map",
+            "join"
+          ],
+          "callers": [
+            {
+              "module": "lib/docs.cjs",
+              "line": 162
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -9931,6 +11025,36 @@
             "untested": true,
             "dead": false
           }
+        },
+        {
+          "name": "monthOf",
+          "line": 10,
+          "params": [
+            {
+              "name": "now",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "Date"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
         }
       ]
     },
@@ -10698,6 +11822,49 @@
       ],
       "functions": [
         {
+          "name": "portalDetail",
+          "line": 75,
+          "params": [
+            {
+              "name": "S",
+              "default": null
+            },
+            {
+              "name": "dataDir",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "map",
+            "isArray",
+            "String",
+            "slice",
+            "parse",
+            "require",
+            "readFileSync",
+            "join",
+            "catch"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "runDaemon",
           "line": 127,
           "params": [
@@ -11048,6 +12215,119 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "versionOf",
+          "line": 71,
+          "params": [
+            {
+              "name": "art",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "name",
+              "major",
+              "answers"
+            ],
+            "array": false,
+            "complete": true
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "String",
+            "Boolean",
+            "some"
+          ],
+          "callers": [
+            {
+              "module": "lib/autoupdate.cjs",
+              "line": 50
+            },
+            {
+              "module": "lib/rehearse.cjs",
+              "line": 153
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "versionLabel",
+          "line": 79,
+          "params": [
+            {
+              "name": "art",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "versionOf",
+            "if"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "assertVersion",
+          "line": 91,
+          "params": [
+            {
+              "name": "art",
+              "default": null
+            },
+            {
+              "name": "want",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "versionOf",
+            "if",
+            "Error",
+            "String"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -12064,6 +13344,174 @@
           }
         },
         {
+          "name": "latest",
+          "line": 55,
+          "params": [
+            {
+              "name": "current",
+              "default": "null"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "return",
+            "signed",
+            "test"
+          ],
+          "callers": [
+            {
+              "module": "lib/daemon.cjs",
+              "line": 881
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "download",
+          "line": 57,
+          "params": [
+            {
+              "name": "version",
+              "default": null
+            },
+            {
+              "name": "outFile",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "file",
+              "sha256",
+              "size"
+            ],
+            "array": false,
+            "complete": true
+          },
+          "writes": {
+            "files": [
+              "writeFileSync(outFile)"
+            ],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "signed",
+            "fetch",
+            "timeout",
+            "if",
+            "Error",
+            "from",
+            "arrayBuffer",
+            "sha256",
+            "writeFileSync"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "publish",
+          "line": 94,
+          "params": [
+            {
+              "name": "file",
+              "default": null
+            },
+            {
+              "name": "notes",
+              "default": "''"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "readFileSync",
+            "require",
+            "execFileSync",
+            "signed",
+            "archiveVersion",
+            "sha256",
+            "toString",
+            "inside"
+          ],
+          "callers": [
+            {
+              "module": "lib/daemon.cjs",
+              "line": 214
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "offerExecutor",
+          "line": 68,
+          "params": [
+            {
+              "name": "address",
+              "default": null
+            },
+            {
+              "name": "kmsKey",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [
+            {
+              "module": "lib/daemon.cjs",
+              "line": 317
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "executors",
           "line": 70,
           "params": [],
@@ -12100,6 +13548,118 @@
             "tested": false,
             "untested": true,
             "dead": false
+          }
+        },
+        {
+          "name": "engineName",
+          "line": 75,
+          "params": [
+            {
+              "name": "host",
+              "default": "require('os').hostname()"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "createHash",
+            "update",
+            "from",
+            "key",
+            "digest",
+            "map",
+            "join",
+            "catch"
+          ],
+          "callers": [
+            {
+              "module": "lib/daemon.cjs",
+              "line": 172
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "archiveVersion",
+          "line": 85,
+          "params": [
+            {
+              "name": "file",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [
+            {
+              "code": "throw:archive has no valid version",
+              "line": 92
+            }
+          ],
+          "calls": [
+            "require",
+            "execFileSync",
+            "catch",
+            "Error",
+            "mustParseJson",
+            "if",
+            "test"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "waitApproved",
+          "line": 102,
+          "params": [
+            {
+              "name": "{ name, log",
+              "default": "console.log, everyMs = 5000, maxMs = 30 "
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -12387,6 +13947,41 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "robustZ",
+          "line": 37,
+          "params": [
+            {
+              "name": "xs",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "slice",
+            "sort",
+            "floor",
+            "map",
+            "abs"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -13290,6 +14885,38 @@
           }
         },
         {
+          "name": "mutants",
+          "line": 48,
+          "params": [],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "return",
+            "read",
+            "match"
+          ],
+          "callers": [
+            {
+              "module": "lib/statusreport.cjs",
+              "line": 70
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "DOCS",
           "line": 313,
           "params": [],
@@ -13445,6 +15072,34 @@
           }
         },
         {
+          "name": "pullArchive",
+          "line": 77,
+          "params": [
+            {
+              "name": "{ remote",
+              "default": "'gdrive:', timeoutMs = 300000 } = {}"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "cleanup",
           "line": 91,
           "params": [
@@ -13479,6 +15134,50 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "remoteReady",
+          "line": 49,
+          "params": [
+            {
+              "name": "remote",
+              "default": "'gdrive:'"
+            }
+          ],
+          "returns": {
+            "keys": [
+              "ok",
+              "why"
+            ],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "onPath",
+            "if",
+            "run",
+            "split",
+            "map",
+            "trim",
+            "includes"
+          ],
+          "callers": [
+            {
+              "module": "lib/realcheck.cjs",
+              "line": 304
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -13559,6 +15258,41 @@
           }
         },
         {
+          "name": "filters",
+          "line": 46,
+          "params": [
+            {
+              "name": "exclude",
+              "default": null
+            },
+            {
+              "name": "include",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": true,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "map",
+            "flat"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "INCLUDE",
           "line": 93,
           "params": [],
@@ -13631,6 +15365,38 @@
             "tested": false,
             "untested": true,
             "dead": false
+          }
+        },
+        {
+          "name": "normalise",
+          "line": 15,
+          "params": [
+            {
+              "name": "markets",
+              "default": null
+            },
+            {
+              "name": "{ limit",
+              "default": "25 } = {}"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -14105,7 +15871,7 @@
           "covered": {
             "tested": true,
             "untested": false,
-            "dead": false
+            "dead": true
           }
         },
         {
@@ -14148,6 +15914,73 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "dexFor",
+          "line": 74,
+          "params": [
+            {
+              "name": "m",
+              "default": null
+            },
+            {
+              "name": "contract",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "load",
+            "if",
+            "indexOf",
+            "require",
+            "legMode",
+            "Error"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "legFor",
+          "line": 86,
+          "params": [
+            {
+              "name": "{ m, dex, tokenOut, minOut, fee",
+              "default": "0, tickSpacing = 0, hook = ZERO, target,"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -14209,6 +16042,41 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "routeHash",
+          "line": 160,
+          "params": [
+            {
+              "name": "p",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "load",
+            "map",
+            "isInteger",
+            "keccak256",
+            "defaultAbiCoder",
+            "encode"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -14375,6 +16243,54 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "decodeError",
+          "line": 168,
+          "params": [
+            {
+              "name": "e",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "map",
+            "find",
+            "test",
+            "if",
+            "load",
+            "parseError",
+            "catch",
+            "String",
+            "split",
+            "slice"
+          ],
+          "callers": [
+            {
+              "module": "lib/executor.cjs",
+              "line": 59
+            },
+            {
+              "module": "lib/shadow.cjs",
+              "line": 33
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -15091,7 +17007,7 @@
           "covered": {
             "tested": true,
             "untested": false,
-            "dead": false
+            "dead": true
           }
         },
         {
@@ -16684,7 +18600,259 @@
           "covered": {
             "tested": false,
             "untested": true,
-            "dead": false
+            "dead": true
+          }
+        },
+        {
+          "name": "usdToWei",
+          "line": 16,
+          "params": [
+            {
+              "name": "usd",
+              "default": null
+            },
+            {
+              "name": "ethPrice8",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "executorReady",
+              "why",
+              "address",
+              "gasEth",
+              "sent",
+              "reason",
+              "txHash",
+              "status",
+              "profitUsd",
+              "gasUsd",
+              "netUsd"
+            ],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [
+              "mkdirSync(this.dataDir)",
+              "writeFileSync(this.stateFile + '.tmp')",
+              "renameSync(this.stateFile + '.tmp')",
+              "appendFileSync(path.join(this.dataDir)"
+            ],
+            "tables": [],
+            "chain": [
+              "broadcastTransaction"
+            ]
+          },
+          "refusals": [],
+          "calls": [
+            "constructor",
+            "assign",
+            "Map",
+            "join",
+            "parse",
+            "readFileSync",
+            "catch",
+            "_roll",
+            "utcDay",
+            "now",
+            "if",
+            "isArray",
+            "settle",
+            "String",
+            "toLowerCase",
+            "indexOf",
+            "splice",
+            "isFinite",
+            "record",
+            "_save",
+            "mkdirSync",
+            "writeFileSync",
+            "stringify",
+            "renameSync",
+            "rebind",
+            "connect",
+            "resetReverts",
+            "today",
+            "readiness",
+            "getAddress",
+            "Contract",
+            "all",
+            "operators",
+            "getBalance",
+            "Number",
+            "formatEther",
+            "decodeError",
+            "execute",
+            "map",
+            "get",
+            "send",
+            "BigInt",
+            "round",
+            "preflight",
+            "filter",
+            "simulate",
+            "weiToUsd",
+            "require",
+            "floorUsd",
+            "allow",
+            "max",
+            "min",
+            "room",
+            "ceil",
+            "toString",
+            "getNetwork",
+            "signTransaction",
+            "keccak256",
+            "Date",
+            "toISOString",
+            "toFixed",
+            "formatUnits",
+            "appendFileSync",
+            "sent",
+            "set",
+            "broadcastTransaction",
+            "then",
+            "any",
+            "log",
+            "waitForTransaction",
+            "settled",
+            "push",
+            "parseLog",
+            "find"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "weiToUsd",
+          "line": 17,
+          "params": [
+            {
+              "name": "wei",
+              "default": null
+            },
+            {
+              "name": "ethPrice8",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "executorReady",
+              "why",
+              "address",
+              "gasEth",
+              "sent",
+              "reason",
+              "txHash",
+              "status",
+              "profitUsd",
+              "gasUsd",
+              "netUsd"
+            ],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [
+              "mkdirSync(this.dataDir)",
+              "writeFileSync(this.stateFile + '.tmp')",
+              "renameSync(this.stateFile + '.tmp')",
+              "appendFileSync(path.join(this.dataDir)"
+            ],
+            "tables": [],
+            "chain": [
+              "broadcastTransaction"
+            ]
+          },
+          "refusals": [],
+          "calls": [
+            "constructor",
+            "assign",
+            "Map",
+            "join",
+            "parse",
+            "readFileSync",
+            "catch",
+            "_roll",
+            "utcDay",
+            "now",
+            "if",
+            "isArray",
+            "settle",
+            "String",
+            "toLowerCase",
+            "indexOf",
+            "splice",
+            "isFinite",
+            "record",
+            "_save",
+            "mkdirSync",
+            "writeFileSync",
+            "stringify",
+            "renameSync",
+            "rebind",
+            "connect",
+            "resetReverts",
+            "today",
+            "readiness",
+            "getAddress",
+            "Contract",
+            "all",
+            "operators",
+            "getBalance",
+            "Number",
+            "formatEther",
+            "decodeError",
+            "execute",
+            "map",
+            "get",
+            "send",
+            "BigInt",
+            "round",
+            "preflight",
+            "filter",
+            "simulate",
+            "require",
+            "floorUsd",
+            "allow",
+            "max",
+            "min",
+            "room",
+            "usdToWei",
+            "ceil",
+            "toString",
+            "getNetwork",
+            "signTransaction",
+            "keccak256",
+            "Date",
+            "toISOString",
+            "toFixed",
+            "formatUnits",
+            "appendFileSync",
+            "sent",
+            "set",
+            "broadcastTransaction",
+            "then",
+            "any",
+            "log",
+            "waitForTransaction",
+            "settled",
+            "push",
+            "parseLog",
+            "find"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -17180,6 +19348,54 @@
             "untested": false,
             "dead": false
           }
+        },
+        {
+          "name": "quarantineSuspects",
+          "line": 34,
+          "params": [
+            {
+              "name": "workspace",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "file",
+              "ok",
+              "msg"
+            ],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [
+              "mkdirSync(path.dirname(to))",
+              "renameSync(path.join(workspace)"
+            ],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "findSuspects",
+            "join",
+            "stamp",
+            "map",
+            "mkdirSync",
+            "dirname",
+            "renameSync"
+          ],
+          "callers": [
+            {
+              "module": "lib/autopilot.cjs",
+              "line": 118
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
         }
       ]
     },
@@ -17362,6 +19578,34 @@
           }
         },
         {
+          "name": "unknowns",
+          "line": 55,
+          "params": [
+            {
+              "name": "{ envFile, cfg, integrity }",
+              "default": "{}"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "preflight",
           "line": 72,
           "params": [
@@ -17450,6 +19694,37 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "easeOneCommand",
+          "line": 94,
+          "params": [
+            {
+              "name": "suggest",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "String",
+            "slice"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -17846,6 +20121,130 @@
           }
         },
         {
+          "name": "discover",
+          "line": 58,
+          "params": [
+            {
+              "name": "{ fetchImpl",
+              "default": "globalThis.fetch, pages = PAGES, log = ("
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [
+            {
+              "module": "lib/live.cjs",
+              "line": 85
+            },
+            {
+              "module": "lib/tokens.cjs",
+              "line": 38
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "navOf",
+          "line": 87,
+          "params": [
+            {
+              "name": "provider",
+              "default": null
+            },
+            {
+              "name": "token",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "Contract",
+            "Number",
+            "decimals",
+            "convertToAssets",
+            "BigInt",
+            "asset",
+            "all",
+            "symbol",
+            "formatUnits",
+            "String",
+            "toLowerCase",
+            "has"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "metaOf",
+          "line": 103,
+          "params": [
+            {
+              "name": "provider",
+              "default": null
+            },
+            {
+              "name": "token",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "decimals",
+              "symbol"
+            ],
+            "array": false,
+            "complete": true
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "Contract",
+            "all",
+            "decimals",
+            "symbol",
+            "Number",
+            "String"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "assumedNav",
           "line": 100,
           "params": [
@@ -18129,6 +20528,38 @@
             "tested": false,
             "untested": true,
             "dead": false
+          }
+        },
+        {
+          "name": "routeType",
+          "line": 15,
+          "params": [
+            {
+              "name": "kinds",
+              "default": null
+            },
+            {
+              "name": "lender",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -18417,7 +20848,7 @@
           "covered": {
             "tested": true,
             "untested": false,
-            "dead": false
+            "dead": true
           }
         },
         {
@@ -19029,7 +21460,7 @@
           "covered": {
             "tested": true,
             "untested": false,
-            "dead": false
+            "dead": true
           }
         }
       ]
@@ -19787,6 +22218,143 @@
           }
         },
         {
+          "name": "detect",
+          "line": 72,
+          "params": [
+            {
+              "name": "q",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "String",
+            "toLowerCase",
+            "if",
+            "b",
+            "test",
+            "good"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "followups",
+          "line": 93,
+          "params": [
+            {
+              "name": "b",
+              "default": null
+            },
+            {
+              "name": "findings",
+              "default": "[]"
+            },
+            {
+              "name": "seq",
+              "default": "0"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": true,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "find",
+            "push",
+            "for",
+            "includes",
+            "abs",
+            "Set",
+            "slice"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "context",
+          "line": 105,
+          "params": [
+            {
+              "name": "b",
+              "default": null
+            },
+            {
+              "name": "findings",
+              "default": "[]"
+            },
+            {
+              "name": "docs",
+              "default": "[]"
+            },
+            {
+              "name": "extra",
+              "default": "{}"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [
+            {
+              "module": "lib/geniehistory.cjs",
+              "line": 113
+            },
+            {
+              "module": "lib/mind.cjs",
+              "line": 99
+            },
+            {
+              "module": "lib/roster.cjs",
+              "line": 337
+            },
+            {
+              "module": "lib/vpagent.cjs",
+              "line": 40
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "wrap",
           "line": 235,
           "params": [
@@ -19875,6 +22443,80 @@
             "tested": false,
             "untested": true,
             "dead": false
+          }
+        },
+        {
+          "name": "learnedFor",
+          "line": 61,
+          "params": [
+            {
+              "name": "q",
+              "default": null
+            },
+            {
+              "name": "learned",
+              "default": "[]"
+            },
+            {
+              "name": "n",
+              "default": "3"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": true,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "isArray",
+            "filter",
+            "if",
+            "String",
+            "toLowerCase",
+            "split",
+            "some",
+            "includes",
+            "slice"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "learnedLine",
+          "line": 69,
+          "params": [
+            {
+              "name": "r",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         }
       ]
@@ -20132,6 +22774,62 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "dayOf",
+          "line": 15,
+          "params": [
+            {
+              "name": "d",
+              "default": "new Date()"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "prettyDay",
+          "line": 17,
+          "params": [
+            {
+              "name": "d",
+              "default": "new Date()"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         }
       ]
@@ -20798,6 +23496,61 @@
           }
         },
         {
+          "name": "context",
+          "line": 112,
+          "params": [
+            {
+              "name": "dataDir",
+              "default": null
+            },
+            {
+              "name": "q",
+              "default": null
+            },
+            {
+              "name": "{ now",
+              "default": "Date.now() } = {}"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "now"
+          ],
+          "callers": [
+            {
+              "module": "lib/geniechat.cjs",
+              "line": 106
+            },
+            {
+              "module": "lib/mind.cjs",
+              "line": 99
+            },
+            {
+              "module": "lib/roster.cjs",
+              "line": 337
+            },
+            {
+              "module": "lib/vpagent.cjs",
+              "line": 40
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "push",
           "line": 121,
           "params": [
@@ -21413,7 +24166,7 @@
           "covered": {
             "tested": true,
             "untested": false,
-            "dead": false
+            "dead": true
           }
         }
       ]
@@ -22801,7 +25554,7 @@
           "covered": {
             "tested": true,
             "untested": false,
-            "dead": false
+            "dead": true
           }
         },
         {
@@ -23675,6 +26428,39 @@
           }
         },
         {
+          "name": "postReport",
+          "line": 40,
+          "params": [
+            {
+              "name": "{ url, key, row, fetchImpl",
+              "default": "globalThis.fetch }"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [
+            {
+              "module": "lib/genieemail.cjs",
+              "line": 143
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "secretHit",
           "line": 21,
           "params": [
@@ -24070,7 +26856,7 @@
           "covered": {
             "tested": true,
             "untested": false,
-            "dead": false
+            "dead": true
           }
         },
         {
@@ -24346,6 +27132,44 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "pickAsk",
+          "line": 202,
+          "params": [
+            {
+              "name": "s",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "cell",
+              "state",
+              "text",
+              "rest"
+            ],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "filter",
+            "realNeed",
+            "find",
+            "if"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -24886,6 +27710,40 @@
           }
         },
         {
+          "name": "clipboardText",
+          "line": 174,
+          "params": [
+            {
+              "name": "c",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "push",
+            "forEach",
+            "for",
+            "join"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "copy",
           "line": 209,
           "params": [
@@ -25083,6 +27941,80 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "hostOf",
+          "line": 16,
+          "params": [
+            {
+              "name": "u",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "URL",
+            "String",
+            "toLowerCase",
+            "catch"
+          ],
+          "callers": [
+            {
+              "module": "lib/apipace.cjs",
+              "line": 20
+            },
+            {
+              "module": "lib/liquidations.cjs",
+              "line": 69
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "trustOf",
+          "line": 18,
+          "params": [
+            {
+              "name": "u",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "hostOf",
+            "some",
+            "endsWith"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -27037,6 +29969,34 @@
       ],
       "functions": [
         {
+          "name": "serve",
+          "line": 53,
+          "params": [
+            {
+              "name": "{ dataDir, wallet, contract, maxGas, maxTxWei, log",
+              "default": "() => {} }"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "call",
           "line": 111,
           "params": [
@@ -27824,6 +30784,98 @@
           }
         },
         {
+          "name": "unlockKey",
+          "line": 46,
+          "params": [
+            {
+              "name": "dataDir",
+              "default": null
+            },
+            {
+              "name": "name",
+              "default": null
+            },
+            {
+              "name": "passphrase",
+              "default": null
+            },
+            {
+              "name": "provider",
+              "default": "null"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "require",
+            "fromEncryptedJson",
+            "readFileSync",
+            "fileOf",
+            "connect"
+          ],
+          "callers": [
+            {
+              "module": "lib/keyagent.cjs",
+              "line": 174
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "keyAddress",
+          "line": 26,
+          "params": [
+            {
+              "name": "dataDir",
+              "default": null
+            },
+            {
+              "name": "name",
+              "default": "'owner'"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "parse",
+            "readFileSync",
+            "fileOf",
+            "require",
+            "getAddress",
+            "String",
+            "replace",
+            "catch"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "executorAddress",
           "line": 30,
           "params": [
@@ -28227,6 +31279,96 @@
           }
         },
         {
+          "name": "parseDer",
+          "line": 15,
+          "params": [
+            {
+              "name": "buf",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "r",
+              "s"
+            ],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [
+            {
+              "code": "throw:KMS returned a malformed DER signature",
+              "line": 18
+            }
+          ],
+          "calls": [
+            "Error",
+            "if",
+            "fail",
+            "for",
+            "BigInt",
+            "subarray",
+            "toString",
+            "int"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "pointFromPem",
+          "line": 28,
+          "params": [
+            {
+              "name": "pem",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [
+            {
+              "code": "throw:KMS key is not on the secp256k1 curve",
+              "line": 32
+            },
+            {
+              "code": "throw:KMS public key is not an uncompressed EC point",
+              "line": 34
+            }
+          ],
+          "calls": [
+            "from",
+            "String",
+            "replace",
+            "if",
+            "indexOf",
+            "Error",
+            "subarray"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "KEY_RE",
           "line": 115,
           "params": [],
@@ -28269,7 +31411,7 @@
           "covered": {
             "tested": false,
             "untested": true,
-            "dead": false
+            "dead": true
           }
         }
       ]
@@ -28300,7 +31442,7 @@
           "covered": {
             "tested": false,
             "untested": true,
-            "dead": false
+            "dead": true
           }
         },
         {
@@ -28430,6 +31572,46 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "mcpSections",
+          "line": 55,
+          "params": [
+            {
+              "name": "home",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "for",
+            "join",
+            "parse",
+            "readFileSync",
+            "catch",
+            "values",
+            "reduce",
+            "entries",
+            "map",
+            "if",
+            "push"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -30891,6 +34073,49 @@
           }
         },
         {
+          "name": "jsonOf",
+          "line": 81,
+          "params": [
+            {
+              "name": "text",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "String",
+            "match",
+            "if",
+            "parse",
+            "catch"
+          ],
+          "callers": [
+            {
+              "module": "lib/agentllm.cjs",
+              "line": 18
+            },
+            {
+              "module": "lib/vpagent.cjs",
+              "line": 67
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "OR_KEYS",
           "line": 84,
           "params": [],
@@ -31553,7 +34778,7 @@
           "covered": {
             "tested": true,
             "untested": false,
-            "dead": false
+            "dead": true
           }
         },
         {
@@ -32534,6 +35759,44 @@
           }
         },
         {
+          "name": "withTimes",
+          "line": 141,
+          "params": [
+            {
+              "name": "list",
+              "default": null
+            },
+            {
+              "name": "st",
+              "default": null
+            },
+            {
+              "name": "now",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "map"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "LADDER",
           "line": 187,
           "params": [],
@@ -32640,6 +35903,38 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "ladderLines",
+          "line": 180,
+          "params": [
+            {
+              "name": "realizedUsd",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": true,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "ladder",
+            "find",
+            "map"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         }
       ]
@@ -33549,6 +36844,50 @@
             "untested": false,
             "dead": false
           }
+        },
+        {
+          "name": "phoneStatus",
+          "line": 176,
+          "params": [
+            {
+              "name": "S",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "title",
+              "text"
+            ],
+            "array": false,
+            "complete": true
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "view",
+            "round",
+            "if",
+            "push",
+            "require",
+            "summary",
+            "join"
+          ],
+          "callers": [
+            {
+              "module": "lib/daemon.cjs",
+              "line": 208
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
         }
       ]
     },
@@ -33600,6 +36939,34 @@
             "tested": false,
             "untested": true,
             "dead": false
+          }
+        },
+        {
+          "name": "untapped",
+          "line": 65,
+          "params": [
+            {
+              "name": "f",
+              "default": "{}"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -34885,6 +38252,47 @@
       ],
       "functions": [
         {
+          "name": "createNotifier",
+          "line": 17,
+          "params": [
+            {
+              "name": "{ webhook",
+              "default": "null, dataDir, perIdMs = 10 * 60000, per"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [
+            {
+              "module": "lib/activate.cjs",
+              "line": 464
+            },
+            {
+              "module": "lib/daemon.cjs",
+              "line": 157
+            },
+            {
+              "module": "lib/reporttiers.cjs",
+              "line": 420
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "onPath",
           "line": 8,
           "params": [
@@ -34994,6 +38402,84 @@
             "tested": false,
             "untested": true,
             "dead": false
+          }
+        },
+        {
+          "name": "UNKNOWN",
+          "line": 29,
+          "params": [
+            {
+              "name": "v",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "Map",
+            "for",
+            "key",
+            "if",
+            "has",
+            "set",
+            "get",
+            "push"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "isPaperVenue",
+          "line": 28,
+          "params": [
+            {
+              "name": "v",
+              "default": null
+            },
+            {
+              "name": "paperVenues",
+              "default": "[]"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "Map",
+            "for",
+            "key",
+            "if",
+            "has",
+            "set",
+            "get",
+            "push"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -35816,6 +39302,51 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "norm",
+          "line": 16,
+          "params": [
+            {
+              "name": "x",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "get",
+            "String",
+            "trim"
+          ],
+          "callers": [
+            {
+              "module": "lib/blockscout.cjs",
+              "line": 90
+            },
+            {
+              "module": "lib/chainsignals.cjs",
+              "line": 36
+            },
+            {
+              "module": "lib/encode.cjs",
+              "line": 115
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -37127,6 +40658,50 @@
           }
         },
         {
+          "name": "wrapRuns",
+          "line": 70,
+          "params": [
+            {
+              "name": "runs",
+              "default": null
+            },
+            {
+              "name": "size",
+              "default": null
+            },
+            {
+              "name": "width",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "for",
+            "split",
+            "if",
+            "test",
+            "push",
+            "merge",
+            "measure"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "runsOf",
           "line": 58,
           "params": [
@@ -37253,6 +40828,34 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "textOf",
+          "line": 114,
+          "params": [
+            {
+              "name": "line",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -38314,6 +41917,40 @@
           }
         },
         {
+          "name": "getblockRegion",
+          "line": 262,
+          "params": [
+            {
+              "name": "get",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "String",
+            "get",
+            "trim",
+            "toLowerCase",
+            "includes"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "PUBLIC_NODES",
           "line": 314,
           "params": [],
@@ -39367,6 +43004,51 @@
       ],
       "functions": [
         {
+          "name": "tradeHashes",
+          "line": 27,
+          "params": [
+            {
+              "name": "dataDir",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "Set",
+            "for",
+            "readFileSync",
+            "join",
+            "split",
+            "parse",
+            "if",
+            "test",
+            "add",
+            "toLowerCase",
+            "catch"
+          ],
+          "callers": [
+            {
+              "module": "lib/daemon.cjs",
+              "line": 824
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "verifyRealized",
           "line": 50,
           "params": [
@@ -39526,6 +43208,62 @@
           }
         },
         {
+          "name": "adoptLegacy",
+          "line": 95,
+          "params": [
+            {
+              "name": "provider",
+              "default": null
+            },
+            {
+              "name": "get",
+              "default": null
+            },
+            {
+              "name": "aavePool",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "test",
+            "get",
+            "getAddress",
+            "toLowerCase",
+            "Interface",
+            "all",
+            "call",
+            "encodeFunctionData",
+            "includes",
+            "Number",
+            "decodeFunctionResult",
+            "String",
+            "catch"
+          ],
+          "callers": [
+            {
+              "module": "lib/daemon.cjs",
+              "line": 273
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "TOPIC",
           "line": 107,
           "params": [],
@@ -39591,6 +43329,66 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "ingestLocal",
+          "line": 52,
+          "params": [
+            {
+              "name": "{ dataDir, get",
+              "default": "() => undefined, workspace = null, inclu"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "now"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "ingestPublic",
+          "line": 151,
+          "params": [
+            {
+              "name": "{ get",
+              "default": "() => undefined, now = Date.now(), onlin"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "now"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -39845,7 +43643,7 @@
           "covered": {
             "tested": true,
             "untested": false,
-            "dead": false
+            "dead": true
           }
         },
         {
@@ -40300,7 +44098,7 @@
           "covered": {
             "tested": true,
             "untested": false,
-            "dead": false
+            "dead": true
           }
         },
         {
@@ -40497,6 +44295,186 @@
             "tested": false,
             "untested": true,
             "dead": false
+          }
+        },
+        {
+          "name": "repairable",
+          "line": 9,
+          "params": [
+            {
+              "name": "results",
+              "default": "[]"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "filter"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "stuck",
+          "line": 13,
+          "params": [
+            {
+              "name": "results",
+              "default": "[]"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "filter"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "labelFor",
+          "line": 18,
+          "params": [
+            {
+              "name": "factory",
+              "default": null
+            },
+            {
+              "name": "venues",
+              "default": "[]"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "String",
+            "toLowerCase",
+            "find"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "relabel",
+          "line": 25,
+          "params": [
+            {
+              "name": "src",
+              "default": null
+            },
+            {
+              "name": "bad",
+              "default": null
+            },
+            {
+              "name": "venues",
+              "default": "[]"
+            },
+            {
+              "name": "same",
+              "default": "sameVenue"
+            }
+          ],
+          "returns": {
+            "keys": [
+              "text",
+              "changed",
+              "changes"
+            ],
+            "array": false,
+            "complete": true
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "for",
+            "labelFor",
+            "if",
+            "same",
+            "split",
+            "toLowerCase",
+            "includes",
+            "String",
+            "replace",
+            "push",
+            "join"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "exitCode",
+          "line": 44,
+          "params": [
+            {
+              "name": "result",
+              "default": "{}"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         }
       ]
@@ -40846,6 +44824,92 @@
           }
         },
         {
+          "name": "extract",
+          "line": 144,
+          "params": [
+            {
+              "name": "file",
+              "default": null
+            },
+            {
+              "name": "dir",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "ok",
+              "detail"
+            ],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [
+              "mkdirSync(dir)"
+            ],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "mkdirSync",
+            "exec",
+            "if",
+            "tail",
+            "join",
+            "existsSync"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "versionOf",
+          "line": 151,
+          "params": [
+            {
+              "name": "app",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "parse",
+            "readFileSync",
+            "join",
+            "catch"
+          ],
+          "callers": [
+            {
+              "module": "lib/autoupdate.cjs",
+              "line": 50
+            },
+            {
+              "module": "lib/deploy.cjs",
+              "line": 72
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "libraries",
           "line": 155,
           "params": [
@@ -41128,6 +45192,51 @@
           }
         },
         {
+          "name": "installer",
+          "line": 199,
+          "params": [
+            {
+              "name": "app",
+              "default": null
+            },
+            {
+              "name": "env",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "ok",
+              "detail",
+              "fix"
+            ],
+            "array": false,
+            "complete": true
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "existsSync",
+            "join",
+            "exec",
+            "Number",
+            "match",
+            "moved",
+            "file"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "tools",
           "line": 208,
           "params": [
@@ -41318,6 +45427,45 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "readLedger",
+          "line": 87,
+          "params": [
+            {
+              "name": "file",
+              "default": "LEDGER()"
+            }
+          ],
+          "returns": {
+            "keys": [
+              "approved",
+              "file",
+              "error"
+            ],
+            "array": false,
+            "complete": true
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "readText",
+            "if",
+            "parse",
+            "isArray",
+            "filter",
+            "catch"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -41523,6 +45671,42 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "poolsOf",
+          "line": 37,
+          "params": [
+            {
+              "name": "msg",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": true,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "isArray",
+            "map",
+            "String",
+            "toLowerCase",
+            "filter",
+            "test"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -41816,6 +46000,44 @@
           }
         },
         {
+          "name": "locate",
+          "line": 46,
+          "params": [
+            {
+              "name": "root",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "known",
+              "why",
+              "top",
+              "ref",
+              "sha"
+            ],
+            "array": false,
+            "complete": true
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "git",
+            "if",
+            "for"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "ALLOWED",
           "line": 81,
           "params": [],
@@ -41959,6 +46181,38 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "recordDeployed",
+          "line": 216,
+          "params": [],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [
+              "writeFileSync(path.join(ROOT)"
+            ],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "serverFingerprint",
+            "writeFileSync",
+            "join",
+            "stringify",
+            "Date",
+            "toISOString"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -42893,6 +47147,117 @@
           }
         },
         {
+          "name": "briefSections",
+          "line": 42,
+          "params": [
+            {
+              "name": "f",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": true,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "filter",
+            "map",
+            "n",
+            "call"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "weeklySections",
+          "line": 88,
+          "params": [
+            {
+              "name": "f",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": true,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "require",
+            "execFileSync",
+            "trim",
+            "split",
+            "filter",
+            "catch",
+            "n",
+            "slice",
+            "map",
+            "short",
+            "String",
+            "call"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "boardSections",
+          "line": 167,
+          "params": [
+            {
+              "name": "f",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": true,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "push",
+            "for",
+            "filter",
+            "slice",
+            "String",
+            "map",
+            "n"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "stateFile",
           "line": 20,
           "params": [
@@ -43006,6 +47371,70 @@
             "tested": false,
             "untested": true,
             "dead": false
+          }
+        },
+        {
+          "name": "flashEvents",
+          "line": 28,
+          "params": [
+            {
+              "name": "provider",
+              "default": null
+            },
+            {
+              "name": "{ aavePool, balancerVault, morpho",
+              "default": "null, from, to, chunk = 2000, log = () ="
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "swapCycles",
+          "line": 105,
+          "params": [
+            {
+              "name": "provider",
+              "default": null
+            },
+            {
+              "name": "{ from, to, chunk",
+              "default": "2000, log = () => {} }"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -43942,7 +48371,7 @@
           "covered": {
             "tested": true,
             "untested": false,
-            "dead": false
+            "dead": true
           }
         }
       ]
@@ -44021,6 +48450,29 @@
             "tested": false,
             "untested": true,
             "dead": false
+          }
+        },
+        {
+          "name": "agents",
+          "line": 122,
+          "params": [],
+          "returns": {
+            "keys": [],
+            "array": true,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -44583,6 +49035,47 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "redactJson",
+          "line": 26,
+          "params": [
+            {
+              "name": "value",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "parse",
+            "stringify",
+            "redact"
+          ],
+          "callers": [
+            {
+              "module": "lib/company.cjs",
+              "line": 183
+            },
+            {
+              "module": "lib/webhook.cjs",
+              "line": 17
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -45360,7 +49853,7 @@
           "covered": {
             "tested": true,
             "untested": false,
-            "dead": false
+            "dead": true
           }
         }
       ]
@@ -46124,6 +50617,111 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "socketFor",
+          "line": 18,
+          "params": [
+            {
+              "name": "url",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "WebSocket",
+            "require",
+            "W"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "available",
+          "line": 24,
+          "params": [],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "resolve",
+            "catch"
+          ],
+          "callers": [
+            {
+              "module": "lib/daemon.cjs",
+              "line": 457
+            },
+            {
+              "module": "lib/realcheck.cjs",
+              "line": 375
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "asText",
+          "line": 115,
+          "params": [
+            {
+              "name": "data",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "text",
+            "from",
+            "Uint8Array",
+            "toString",
+            "isView",
+            "String"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -47410,6 +52008,91 @@
           }
         },
         {
+          "name": "decodeError",
+          "line": 32,
+          "params": [
+            {
+              "name": "e",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "revertData",
+            "unshift",
+            "iface3",
+            "catch",
+            "if",
+            "for",
+            "parseError",
+            "String",
+            "split",
+            "slice"
+          ],
+          "callers": [
+            {
+              "module": "lib/encode.cjs",
+              "line": 169
+            },
+            {
+              "module": "lib/executor.cjs",
+              "line": 59
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "encodeExecute",
+          "line": 43,
+          "params": [
+            {
+              "name": "p",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "require",
+            "load",
+            "map",
+            "filter",
+            "if",
+            "Error",
+            "encodeFunctionData",
+            "Number"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "IFACE",
           "line": 206,
           "params": [],
@@ -47936,6 +52619,44 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "unresolved",
+          "line": 31,
+          "params": [
+            {
+              "name": "root",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "for",
+            "codeFiles",
+            "readFileSync",
+            "join",
+            "split",
+            "forEach",
+            "if",
+            "test",
+            "push"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         }
       ]
@@ -48697,6 +53418,79 @@
           }
         },
         {
+          "name": "statusSections",
+          "line": 101,
+          "params": [
+            {
+              "name": "f",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": true,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "push",
+            "add",
+            "n",
+            "require",
+            "slice",
+            "map",
+            "String",
+            "replace",
+            "catch",
+            "call",
+            "if",
+            "mark"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "coverDoc",
+          "line": 324,
+          "params": [
+            {
+              "name": "f",
+              "default": null
+            },
+            {
+              "name": "opts",
+              "default": "{}"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "document",
           "line": 101,
           "params": [
@@ -49035,6 +53829,46 @@
           }
         },
         {
+          "name": "tryReadJson",
+          "line": 50,
+          "params": [
+            {
+              "name": "file",
+              "default": null
+            },
+            {
+              "name": "fallback",
+              "default": null
+            },
+            {
+              "name": "where",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "mustReadJson",
+            "catch",
+            "noteSuppressed"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "findRawKeys",
           "line": 61,
           "params": [
@@ -49151,6 +53985,48 @@
             "tested": false,
             "untested": true,
             "dead": false
+          }
+        },
+        {
+          "name": "guarded",
+          "line": 89,
+          "params": [
+            {
+              "name": "fn",
+              "default": null
+            },
+            {
+              "name": "where",
+              "default": null
+            },
+            {
+              "name": "log",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "fn",
+            "catch",
+            "noteSuppressed",
+            "if",
+            "log"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         },
         {
@@ -49887,6 +54763,41 @@
           }
         },
         {
+          "name": "pattern",
+          "line": 16,
+          "params": [
+            {
+              "name": "c",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "key",
+              "path",
+              "lender",
+              "legs"
+            ],
+            "array": false,
+            "complete": true
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "join"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "PROFIT_POLICY_IDS",
           "line": 133,
           "params": [],
@@ -50024,6 +54935,44 @@
           }
         },
         {
+          "name": "urlOk",
+          "line": 11,
+          "params": [
+            {
+              "name": "u",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "key",
+            "String",
+            "now",
+            "sign"
+          ],
+          "callers": [
+            {
+              "module": "lib/handoffreport.cjs",
+              "line": 42
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "MAP",
           "line": 116,
           "params": [],
@@ -50133,6 +55082,46 @@
             "tested": true,
             "untested": false,
             "dead": false
+          }
+        },
+        {
+          "name": "shell",
+          "line": 35,
+          "params": [
+            {
+              "name": "root",
+              "default": "ROOT"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "for",
+            "if",
+            "existsSync",
+            "join",
+            "spawnSync",
+            "push"
+          ],
+          "callers": [
+            {
+              "module": "lib/releasegate.cjs",
+              "line": 50
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
           }
         }
       ]
@@ -52586,7 +57575,73 @@
         "lib/safety.cjs",
         "lib/addr.cjs"
       ],
-      "functions": []
+      "functions": [
+        {
+          "name": "discover",
+          "line": 37,
+          "params": [
+            {
+              "name": "{ url, limit, cacheFile, cacheMin",
+              "default": "720, fetchImpl, log = () => {} }"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [
+            {
+              "module": "lib/frontier.cjs",
+              "line": 59
+            },
+            {
+              "module": "lib/live.cjs",
+              "line": 85
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "fetchList",
+          "line": 11,
+          "params": [
+            {
+              "name": "{ url, limit, fetchImpl",
+              "default": "fetch, timeoutMs = 15000 }"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        }
+      ]
     },
     {
       "path": "lib/v2probe.cjs",
@@ -52595,6 +57650,155 @@
         "lib/strict.cjs"
       ],
       "functions": [
+        {
+          "name": "runProbe",
+          "line": 30,
+          "params": [
+            {
+              "name": "provider",
+              "default": null
+            },
+            {
+              "name": "cfg",
+              "default": null
+            },
+            {
+              "name": "dir",
+              "default": null
+            },
+            {
+              "name": "{ from, value, override",
+              "default": "false, gas = 300_000_000n, block = 'late"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "runV2Probe",
+          "line": 47,
+          "params": [
+            {
+              "name": "provider",
+              "default": null
+            },
+            {
+              "name": "dir",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [
+            {
+              "code": "throw:probe real.json has no .real object",
+              "line": 51
+            }
+          ],
+          "calls": [
+            "require",
+            "mustReadJson",
+            "join",
+            "if",
+            "Error",
+            "getBlockNumber",
+            "runProbe",
+            "realConfig",
+            "createRandom",
+            "E",
+            "toQuantity",
+            "BigInt"
+          ],
+          "callers": [
+            {
+              "module": "lib/realcheck.cjs",
+              "line": 255
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
+          "name": "realConfig",
+          "line": 14,
+          "params": [
+            {
+              "name": "R",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "aave",
+              "vault",
+              "weth",
+              "usdc",
+              "usdt",
+              "v3Factories",
+              "v3Routers",
+              "v2Factories",
+              "v2Fees",
+              "v2Routers",
+              "probeWeth",
+              "dumpWeth",
+              "sizes",
+              "morpho",
+              "v4",
+              "curvePools",
+              "cl",
+              "clModes",
+              "clFees"
+            ],
+            "array": false,
+            "complete": true
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "E",
+            "Number",
+            "M",
+            "require",
+            "filter"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
         {
           "name": "CFG",
           "line": 56,
@@ -53756,6 +58960,45 @@
             "untested": false,
             "dead": false
           }
+        },
+        {
+          "name": "engines",
+          "line": 56,
+          "params": [
+            {
+              "name": "which",
+              "default": "has"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "which",
+            "parse",
+            "spawnSync",
+            "catch"
+          ],
+          "callers": [
+            {
+              "module": "lib/realcheck.cjs",
+              "line": 333
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
         }
       ]
     },
@@ -53767,6 +59010,84 @@
         "lib/safety.cjs"
       ],
       "functions": [
+        {
+          "name": "createAnalyst",
+          "line": 32,
+          "params": [
+            {
+              "name": "d",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [
+              "answer",
+              "used",
+              "via",
+              "why"
+            ],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "async",
+            "search",
+            "String",
+            "map",
+            "wrap",
+            "join",
+            "logTail",
+            "slice",
+            "min",
+            "Number",
+            "context",
+            "lastAudit",
+            "test",
+            "tx",
+            "address",
+            "stringify",
+            "toString",
+            "URL",
+            "catch",
+            "includes",
+            "AbortController",
+            "setTimeout",
+            "abort",
+            "fetchImpl",
+            "text",
+            "replace",
+            "clearTimeout",
+            "runCheck",
+            "propose",
+            "analyse",
+            "for",
+            "chat",
+            "jsonOf",
+            "clean",
+            "isArray",
+            "push",
+            "f",
+            "redact"
+          ],
+          "callers": [
+            {
+              "module": "lib/daemon.cjs",
+              "line": 590
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
         {
           "name": "HOSTS",
           "line": 92,
@@ -54290,6 +59611,39 @@
           }
         },
         {
+          "name": "stallSec",
+          "line": 14,
+          "params": [
+            {
+              "name": "v",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "Number",
+            "isFinite",
+            "max",
+            "floor"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        },
+        {
           "name": "DEFAULT_STALL_SEC",
           "line": 56,
           "params": [],
@@ -54343,7 +59697,48 @@
         "lib/safety.cjs",
         "lib/hookurl.cjs"
       ],
-      "functions": []
+      "functions": [
+        {
+          "name": "createWebhook",
+          "line": 8,
+          "params": [
+            {
+              "name": "{ url, secret",
+              "default": "null, fetchImpl = globalThis.fetch, vers"
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "hostname",
+            "now"
+          ],
+          "callers": [
+            {
+              "module": "lib/daemon.cjs",
+              "line": 471
+            },
+            {
+              "module": "lib/realcheck.cjs",
+              "line": 412
+            }
+          ],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": true
+          }
+        }
+      ]
     },
     {
       "path": "bin/chronos.cjs",
@@ -58398,11 +63793,11 @@
   ],
   "summary": {
     "modules": 184,
-    "functions": 1130,
-    "calls": 3999,
+    "functions": 1263,
+    "calls": 4793,
     "contradictions": 0,
     "tested": 757,
-    "deadExports": 0,
-    "untested": 486
+    "deadExports": 133,
+    "untested": 619
   }
 }

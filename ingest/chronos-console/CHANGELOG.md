@@ -1,6 +1,3 @@
-## 2.9.81 — 2026-12-12T19:16Z
-The integrity check now finds no dead export in the console: 133 exported helpers that no entry point, module or test reached were made internal, by removing the name from `module.exports` (the function stays where it calls itself), across 76 files. The check that finds them was not loosened; the budget file moves with the work: `tooling/integrity-budget.json` records 0 dead exports and 483 untested functions, down from 133 and 619. The seal moved on purpose, because this change edits sealed code: `SEAL.json` is the new seal, taken after the change and before the commit, and `chronos verify` passes against it. `test/debt-coverage.test.cjs` calls three helpers that had no test (the execution policy defaults and its refusal of an unusable value, the loop key, and the wrong-key refusal), so those can no longer drift silently.
-
 ## 2.9.80 — 2026-12-04T01:20Z
 The docs now state what was measured today. The heartbeat page says one pass writes one row, replaced on `service`, and
 that the line prints the age and the pass number. A new section, "Restarting the engine that runs under PM2", gives the

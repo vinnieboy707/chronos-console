@@ -343,4 +343,4 @@ function run(opts = {}) {
   return { ok, results, work: ok ? null : work, signed };
 }
 
-module.exports = { run, pick, archives, compare, contents, libraries, verify, doctor, gate, tools, installFresh, simulateUpgrade, deviceEnv, signOff, approval, sha256, LEDGER, ARCHIVE, NEVER, TOOLS };
+module.exports = { run, pick, archives, compare, contents, extract, versionOf, libraries, verify, doctor, gate, installer, tools, installFresh, simulateUpgrade, deviceEnv, signOff, approval, readLedger, sha256, LEDGER, ARCHIVE, NEVER, TOOLS };

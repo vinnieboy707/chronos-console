@@ -75,4 +75,4 @@ class CuBudget {
   }
 }
 
-module.exports = { CuBudget, CU_PER_CALL, MONTH_MS };
+module.exports = { CuBudget, CU_PER_CALL, MONTH_MS, monthOf };

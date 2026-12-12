@@ -25,4 +25,4 @@ function createWebhook({ url, secret = null, fetchImpl = globalThis.fetch, versi
   };
 }
 
-module.exports = {}; // createWebhook is internal to this module: no entry point or test reaches it
+module.exports = { createWebhook };

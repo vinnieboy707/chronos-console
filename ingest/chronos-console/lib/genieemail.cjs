@@ -147,4 +147,4 @@ async function send({ url, key, row: r, fetchImpl = globalThis.fetch }) {
   }
 }
 
-module.exports = { build, row, send };
+module.exports = { build, row, send, dayOf, prettyDay };

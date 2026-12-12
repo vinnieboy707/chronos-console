@@ -90,4 +90,4 @@ async function pullArchive({ remote = 'gdrive:', timeoutMs = 300000 } = {}) {
   return { ok: !x.fatal || files.length > 0, dir, files, why: x.why };
 }
 function cleanup(dir) { if (dir && dir.includes(`${path.sep}.chronos${path.sep}drive_pull_`)) fs.rmSync(dir, { recursive: true, force: true }); }
-module.exports = { pullEnvFiles, cleanup, explain, INCLUDE, COMMON };
+module.exports = { pullEnvFiles, pullArchive, cleanup, remoteReady, explain, filters, INCLUDE, COMMON };

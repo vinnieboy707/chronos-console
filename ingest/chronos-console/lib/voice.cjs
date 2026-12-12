@@ -59,4 +59,4 @@ function engines(which = has) {
   try { return JSON.parse(spawnSync('termux-tts-engines', [], { encoding: 'utf8', timeout: 15000 }).stdout || '[]'); } catch (_) { return null; }
 }
 
-module.exports = { backend, speak };
+module.exports = { backend, speak, engines };

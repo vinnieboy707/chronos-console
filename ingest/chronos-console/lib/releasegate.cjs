@@ -217,4 +217,4 @@ function check({ only = null, log = () => {}, fresh = false } = {}) {
 
 function recordDeployed() { const f = serverFingerprint(); fs.writeFileSync(path.join(ROOT, 'server', 'DEPLOYED.json'), JSON.stringify({ note: 'what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration', at: new Date().toISOString(), ...f }, null, 2) + '\n'); return f; }
 
-module.exports = { check, serverFingerprint, STEPS };
+module.exports = { check, recordDeployed, serverFingerprint, STEPS };

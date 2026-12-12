@@ -152,4 +152,4 @@ class Executor {
   }
 }
 
-module.exports = { Executor, GWEI };
+module.exports = { Executor, usdToWei, weiToUsd, GWEI };

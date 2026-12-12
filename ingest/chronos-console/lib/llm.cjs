@@ -81,4 +81,4 @@ class Brain {
 /** the JSON object inside a model's answer, or null */
 function jsonOf(text) { const m = String(text || '').match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch (_) { return null; } }
 
-module.exports = { Brain, OR_KEYS, ANTHROPIC_MODEL, OPENAI_MODEL, GEMINI_MODEL };
+module.exports = { Brain, jsonOf, OR_KEYS, ANTHROPIC_MODEL, OPENAI_MODEL, GEMINI_MODEL };

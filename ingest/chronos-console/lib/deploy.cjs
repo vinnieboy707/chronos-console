@@ -367,4 +367,4 @@ function v2Lookups(venues, okIds) {
   return out;
 }
 
-module.exports = { plan, preflight, txFor, price, priceFreshSetup, SETUP_GAS, sendAll, deployContract, ctorArgs, loadArtifact, artifactFor, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2, ARTIFACT_V3 };
+module.exports = { plan, preflight, versionOf, versionLabel, assertVersion, txFor, price, priceFreshSetup, SETUP_GAS, sendAll, deployContract, ctorArgs, loadArtifact, artifactFor, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2, ARTIFACT_V3 };

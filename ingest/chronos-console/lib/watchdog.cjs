@@ -53,4 +53,4 @@ class Watchdog {
   static lastStall(dataDir) { try { return JSON.parse(fs.readFileSync(path.join(dataDir, 'live', 'watchdog.json'), 'utf8')); } catch (_) { return null; } }
 }
 
-module.exports = { Watchdog, DEFAULT_STALL_SEC, MIN_STALL_SEC };
+module.exports = { Watchdog, stallSec, DEFAULT_STALL_SEC, MIN_STALL_SEC };

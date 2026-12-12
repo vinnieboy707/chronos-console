@@ -589,5 +589,6 @@ function lines(result, opts = {}) {
 }
 
 module.exports = {
-  STAGES, FAULTS, resolution, ramp, run, notify, lines, defaultContext, stateFile, KIND,
+  STAGES, FAULTS, resolution, ramp, run, notify, lines, defaultContext,
+  loadState, saveState, stateFile, KIND,
 };

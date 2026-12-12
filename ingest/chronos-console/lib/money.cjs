@@ -186,4 +186,4 @@ function phoneStatus(S) {
   lines.push(S.paused ? 'engine PAUSED · Resume button, or p in the dashboard' : S.mode && S.mode.mode === 'LIVE' ? 'engine running · LIVE: every send re-simulated first' : 'engine running · shadow: nothing is sent'); // Android shows the time
   return { title, text: lines.join('\n') };
 }
-module.exports = { view, explain, rejectionMix, fmt$ };
+module.exports = { view, explain, rejectionMix, fmt$, phoneStatus };

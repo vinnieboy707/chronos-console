@@ -112,4 +112,4 @@ function read(dataDir, { lines = 20000, minMs, show, now } = {}) {
   return { file, at, gaps: gaps(at), stats: stats(at), long: explain(text, { minMs, show, now }) };
 }
 
-module.exports = { parse, entries, gaps, stats, classify, explain, read, KINDS, LABEL, LONG_MS };
+module.exports = { parse, entries, gaps, stats, classify, explain, threshold, read, KINDS, LABEL, LONG_MS };

@@ -96,4 +96,4 @@ function render({ facts = {}, findings = [] } = {}) {
   return out;
 }
 
-module.exports = { POLICIES, MODELS, audit, render };
+module.exports = { POLICIES, MODELS, untapped, audit, render };

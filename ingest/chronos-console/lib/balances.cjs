@@ -64,4 +64,4 @@ async function verifiedBalances({ primary, secondary = null, blockscoutUrl = nul
   return { at: new Date().toISOString(), block, source, why, rows };
 }
 
-module.exports = { verifiedBalances };
+module.exports = { verifiedBalances, readBlockscout, readAt };

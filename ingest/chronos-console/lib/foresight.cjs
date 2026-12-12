@@ -295,4 +295,4 @@ function delegate(prompt) {
   return chosen.map((s) => ({ specialist: s.id, resources: s.resources, rules: SAME_RULES }));
 }
 
-module.exports = { STEPS, PARAMS, CONNECTIONS, SKILLS, SPECIALISTS, SAME_RULES, plan10, preflight, checkParams, sweep, delegate, probeConnections, writeProbeCache, readProbeCache, PROBE_CACHE };
+module.exports = { STEPS, PARAMS, CONNECTIONS, SKILLS, SPECIALISTS, SAME_RULES, plan10, unknowns, preflight, checkParams, easeOneCommand, sweep, delegate, probeConnections, writeProbeCache, readProbeCache, PROBE_CACHE };

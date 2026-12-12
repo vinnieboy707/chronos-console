@@ -311,4 +311,4 @@ function lines(entries, get, requestsPerScan = null) {
   return out;
 }
 
-module.exports = { SCAN_NODE_KEYS, KEY_URLS, GETBLOCK_REGIONS, PUBLIC_NODES, PUBLIC_NODES_BASE, nodeEntries, wssFromRpc, P, SOURCES, BLOCKS_PER_DAY, HEADROOM, identify, planOf, profile, minScanInterval, batchMax, logsMaxBlocks, feedPolicy, rankForScanning, isLimitError, isMonthlyExhausted, lines };
+module.exports = { SCAN_NODE_KEYS, KEY_URLS, GETBLOCK_REGIONS, getblockRegion, PUBLIC_NODES, PUBLIC_NODES_BASE, nodeEntries, wssFromRpc, P, SOURCES, BLOCKS_PER_DAY, HEADROOM, identify, planOf, profile, minScanInterval, batchMax, logsMaxBlocks, feedPolicy, rankForScanning, isLimitError, isMonthlyExhausted, lines };

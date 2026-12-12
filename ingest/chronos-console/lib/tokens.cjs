@@ -52,4 +52,4 @@ async function discover({ url, limit, cacheFile, cacheMin = 720, fetchImpl, log 
   }
 }
 
-module.exports = {}; // fetchList is internal to this module: no entry point or test reaches it
+module.exports = { discover, fetchList };

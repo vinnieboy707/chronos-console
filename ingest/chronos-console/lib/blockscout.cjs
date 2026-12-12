@@ -99,4 +99,4 @@ function norm(x) {
   };
 }
 
-module.exports = { Blockscout, CHAIN_HOSTS, API, DEFAULT };
+module.exports = { Blockscout, baseUrl, endpoints, CHAIN_HOSTS, API, DEFAULT, norm };

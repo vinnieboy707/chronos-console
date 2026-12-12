@@ -67,4 +67,4 @@ function createActionAgent({ apiKey, model, fetchImpl = globalThis.fetch, endpoi
   };
 }
 
-module.exports = { createDiagnoser, SYSTEM, ACT_SYSTEM };
+module.exports = { createDiagnoser, createActionAgent, SYSTEM, ACT_SYSTEM };

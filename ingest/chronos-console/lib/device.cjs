@@ -115,7 +115,7 @@ async function waitApproved({ name, log = console.log, everyMs = 5000, maxMs = 3
   throw new Error('not approved within 30 minutes; run the command again to keep waiting');
 }
 
-module.exports = { key, enroll, status, executors, cmp, BASE, KEYFILE };
+module.exports = { key, enroll, status, latest, download, publish, offerExecutor, executors, engineName, archiveVersion, waitApproved, cmp, BASE, KEYFILE };
 
 if (require.main === module) {
   const [cmd, a, b] = process.argv.slice(2);

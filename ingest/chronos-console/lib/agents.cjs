@@ -175,4 +175,4 @@ class Agents {
     } catch (e) { this.log('diagnosis failed: ' + redact(e.message)); }
   }
 }
-module.exports = { Agents, APPLIABLE };
+module.exports = { Agents, validChange, APPLIABLE };

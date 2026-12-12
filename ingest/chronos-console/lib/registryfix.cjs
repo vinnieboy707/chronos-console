@@ -74,4 +74,4 @@ async function fix({ provider, file = 'src/registry.ts', venues, apply = false, 
   return { file, backup, repaired: Math.max(0, bad.length - remaining.length), relabelled: relabelled.changed, remaining: remaining.length, applied: true, clean: remaining.length === 0, stuck: remaining, changes: relabelled.changes, text: next };
 }
 
-module.exports = { fix };
+module.exports = { fix, repairable, stuck, labelFor, relabel, exitCode };

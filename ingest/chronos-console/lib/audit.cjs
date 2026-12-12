@@ -100,4 +100,4 @@ async function auditRegistry(provider, file, venues) {
   }
   return out;
 }
-module.exports = { parseRegistry, auditRegistry, sameVenue, readPool, suggest };
+module.exports = { parseRegistry, auditRegistry, sameVenue, readPool, suggest, corrected };

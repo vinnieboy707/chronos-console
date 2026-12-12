@@ -262,4 +262,4 @@ function lines(r) {
   return out;
 }
 
-module.exports = { noteSuppressed, suppressedCounts, resetSuppressed, mustParseJson, mustReadJson, findRawKeys, assertNoRawKeys, installGlobalGuards, resolve, scrutinizeText, audit, lines, RULES, FIX, ROOT };
+module.exports = { noteSuppressed, suppressedCounts, resetSuppressed, mustParseJson, mustReadJson, tryReadJson, findRawKeys, assertNoRawKeys, installGlobalGuards, guarded, resolve, scrutinizeText, audit, lines, RULES, FIX, ROOT };

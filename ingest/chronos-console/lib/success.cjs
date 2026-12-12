@@ -130,4 +130,4 @@ function lines(st, x, R) {
   ];
 }
 
-module.exports = { track, balance, ledgerLine, lines, policyLines, PROFIT_POLICY_IDS };
+module.exports = { track, balance, ledgerLine, lines, policyLines, pattern, PROFIT_POLICY_IDS };

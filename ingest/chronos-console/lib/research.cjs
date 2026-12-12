@@ -143,4 +143,4 @@ async function run({ provider, aavePool, balancerVault, morpho = null, venues, a
   return { from, to: head, at: new Date().toISOString(), ...res };
 }
 
-module.exports = { T, SWAPS, analyze, run };
+module.exports = { T, SWAPS, flashEvents, swapCycles, analyze, run };

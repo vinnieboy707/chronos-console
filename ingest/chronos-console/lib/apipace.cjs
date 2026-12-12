@@ -130,4 +130,4 @@ class ApiPacer {
   }
 }
 
-module.exports = { ApiPacer, gapFor, DEFAULT_GAPS };
+module.exports = { ApiPacer, gapFor, hostOf, DEFAULT_GAPS };

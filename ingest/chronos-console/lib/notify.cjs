@@ -64,4 +64,4 @@ function createNotifier({ webhook = null, dataDir, perIdMs = 10 * 60000, perHour
   }
   return { send, status, channels: { termux: !!termux, webhook: !!hook } };
 }
-module.exports = { onPath, STATUS_ID };
+module.exports = { createNotifier, onPath, STATUS_ID };

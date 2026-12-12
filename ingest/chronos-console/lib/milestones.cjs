@@ -184,4 +184,4 @@ function ladderLines(realizedUsd) {
     ...l.map((x) => `  ${x.done ? '✓' : x === cur ? '▶' : '·'} ${x.rung}. ${x.title} (you keep $${x.keepUsd.toLocaleString('en-US')} after the 30% tax reserve)`)];
 }
 
-module.exports = { MILESTONES, evaluate, drive, lines, quiet, profit, LADDER, ladder, stepsLeft };
+module.exports = { MILESTONES, evaluate, drive, lines, quiet, profit, withTimes, LADDER, ladder, stepsLeft, ladderLines };

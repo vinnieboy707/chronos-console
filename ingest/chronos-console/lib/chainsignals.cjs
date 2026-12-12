@@ -153,4 +153,4 @@ function lines(sig) {
   ];
 }
 
-module.exports = { compute, prior, pick, lines, group, INDICATORS, MIN_SAMPLES, shapeKey, lessonsPrior, readLessons };
+module.exports = { compute, prior, pick, lines, norm, group, INDICATORS, MIN_SAMPLES, shapeKey, lessonsPrior, readLessons, SHAPES_FILE };

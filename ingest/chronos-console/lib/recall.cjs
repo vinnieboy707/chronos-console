@@ -276,4 +276,4 @@ function render(index, { q = '', now = Date.now() } = {}) {
   return out;
 }
 
-module.exports = { ingest, write, load, verify, search, answer, render, sources, seal, FILE, LOCAL, PUBLIC, CHUNK };
+module.exports = { ingest, ingestLocal, ingestPublic, write, load, verify, search, answer, render, sources, seal, FILE, LOCAL, PUBLIC, CHUNK };

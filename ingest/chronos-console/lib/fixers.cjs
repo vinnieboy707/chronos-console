@@ -42,4 +42,4 @@ function quarantineSuspects(workspace) {
     return { file: rel, ok: true, msg: `moved to ${path.relative(workspace, to)}` };
   });
 }
-module.exports = { fixUploadScripts };
+module.exports = { fixUploadScripts, quarantineSuspects };
