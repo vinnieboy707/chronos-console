@@ -13,7 +13,7 @@ this order: MetaMask (if you chose it), your encrypted keystore (`data/keystore/
 asks for one hidden for that run and offers to keep it encrypted. A signing key is never written in plaintext.
 
 <!-- GENERATED:version -->
-Version **2.9.89**.
+Version **2.9.90**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·
@@ -347,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**987 tests in 152 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**991 tests in 153 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -356,7 +356,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/highrisk3.test.cjs` | 7 | The untested program, group "acts or refuses", third slice: the names that can move money or a key. Each test |
 | `test/highrisk4.test.cjs` | 8 | The untested program, last slice of "acts" and all of "decides": version comparison and reading, the release |
 | `test/reports.test.cjs` | 9 | The untested program, group "reports". Every test here proves a NUMBER against fixed input, or a formatter against |
-| `test/constants.test.cjs` | 2 | The exported constants, checked against a source of truth outside the constant itself: |
+| `test/constants.test.cjs` | 4 | The exported constants that carry something the outside world can confirm — an address, a selector, a bigint, a |
+| `test/constants-shape.test.cjs` | 2 | The 232 constants with no source of truth: a flag, a label, a regular expression, a table of strings. Nothing outside |
 | `test/reports2.test.cjs` | 18 | Group "reports", second batch: the readers that turn a row, a series or a revert into a number, and the formatters |
 | `test/reports3.test.cjs` | 6 | Group "reports", third batch: the .env editor, the path a run resolves to, the guarded call, the roster the genie |
 | `test/reports4.test.cjs` | 4 | Group "reports", fourth batch: the three questions the genie offers, the unknowns it admits, the executor's own |

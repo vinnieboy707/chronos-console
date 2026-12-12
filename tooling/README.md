@@ -59,6 +59,9 @@ promise in prose is true.
 
 ## The untested program
 
+The closing report of the program — what the checker got wrong, the fixtures that guard it, every group and what its
+number means — is [COVERAGE-PROGRAM.md](COVERAGE-PROGRAM.md).
+
 `tooling/coverage-program.mjs` splits the untested names into groups, highest risk first — `acts` (can send, sign,
 stake a key or refuse), `decides` (a size, a cap, a fee, a threshold), `reports`, `data` — and writes
 `tooling/coverage-program.json` with the members and counts. `--write` recomputes; running it without a flag exits

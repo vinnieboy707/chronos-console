@@ -91,7 +91,10 @@ if (process.argv.includes('--write')) {
   }
   for (const e of excluded) console.log(`    ${e.module}#${e.name}: ${e.why}`);
   const c = old.constants;
-  if (c) console.log(`  constants: ${c.withSourceOfTruth} asserted against a source of truth in ${c.assertedIn}; ${c.noSourceOfTruth} constant, no source of truth (counted apart, not done)`);
+  if (c) {
+    console.log(`  constants: ${c.withSourceOfTruth} proved against a source in ${c.assertedIn}`);
+    console.log(`  | ${c.shapeOnlyGroup} | ${c.noSourceOfTruth} | shape only: type, length and entries asserted, no value compared, not called tested behaviour |`);
+  }
   const note = old.note && process.argv.includes('--note') ? old.note : null;
   if (note) console.log(`  note: ${note}`);
   console.log(drift ? '  DRIFT: run --write and commit the file' : '  in step with the tree');

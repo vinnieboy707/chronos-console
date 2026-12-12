@@ -9,6 +9,7 @@ module.exports = { files: [
   'test/highrisk4.test.cjs',
   'test/reports.test.cjs',
   'test/constants.test.cjs',
+  'test/constants-shape.test.cjs',
   'test/reports2.test.cjs',
   'test/reports3.test.cjs',
   'test/reports4.test.cjs',

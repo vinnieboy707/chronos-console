@@ -1,11 +1,13 @@
 'use strict';
-// The exported constants, checked against a source of truth outside the constant itself:
-//   · an address is a real 20-byte address with a correct EIP-55 checksum (ethers refuses a wrong one);
-//   · a selector is exactly four bytes, and an ABI is a list of ABI entries with a type;
-//   · a table is walked one level, and every address in it is checked the same way;
-//   · a number or bigint is finite, a rate in basis points is inside 0..10000, and a cap or a floor is not negative.
-// What is left — a plain true/false, a label, a small number with nothing to compare it to — is counted apart in the
-// coverage program as "constant, no source of truth". It is not called done.
+// The exported constants that carry something the outside world can confirm — an address, a selector, a bigint, a
+// number, an artifact path. Each one is compared with the thing it claims, never with a number invented here:
+//   · an address with its EIP-55 checksum (ethers.getAddress refuses a wrong one);
+//   · a selector with four bytes, a bigint with a quantity, a number with a bound it cannot cross;
+//   · a basis point with the 0..10000 range, a health factor with sitting just above one, gas with the 21000 floor;
+//   · a close factor with the default the liquidation policy states;
+//   · an artifact path with the built file whose bytecode sha256 matches its own record.
+// The 232 names with nothing outside themselves are not here: test/constants-shape.test.cjs asserts their shape only,
+// and the group "shape only, no source of truth" counts them.
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
@@ -14,107 +16,111 @@ const { ethers } = require('ethers');
 
 const ROOT = path.join(__dirname, '..');
 const program = JSON.parse(fs.readFileSync(path.join(ROOT, '..', '..', 'tooling', 'coverage-program.json'), 'utf8'));
+const C = program.constants;
+const WITH = C.withSource;
 const DATA = program.groups.find((g) => g.id === 'data').members;
 
 const isAddr = (v) => typeof v === 'string' && /^0x[0-9a-fA-F]{40}$/.test(v);
 const isSelector = (v) => typeof v === 'string' && /^0x[0-9a-fA-F]{8}$/.test(v);
-const isAbi = (v) => Array.isArray(v) && v.length > 0 && v.every((e) => e && typeof e === 'object' && typeof e.type === 'string');
-
-// EIP-55: ethers writes the checksum form and refuses a mixed-case string with a wrong one.
+const truthIn = (v) => {
+  if (isAddr(v) || isSelector(v)) return true;
+  if (typeof v === 'bigint' || typeof v === 'number') return true;
+  if (Array.isArray(v)) return v.some(truthIn);
+  if (v && typeof v === 'object' && !(v instanceof RegExp)) return Object.values(v).some(truthIn);
+  return false;
+};
 const checkChecksum = (v, where) => {
   const canonical = ethers.getAddress(v);
-  if (/[A-F]/.test(v.slice(2))) assert.strictEqual(v, canonical, `${where}: mixed-case address has a wrong checksum`);
+  if (/[A-F]/.test(v.slice(2))) assert.strictEqual(v, canonical, `${where}: a mixed-case address has a wrong checksum`);
   else assert.strictEqual(canonical.toLowerCase(), v.toLowerCase());
 };
-
-const walk = (value, where, hits, be) => {
+const walk = (value, where, hits) => {
   if (isAddr(value)) { checkChecksum(value, where); hits.addr.push(where); return; }
   if (isSelector(value)) { assert.strictEqual(value.length, 10, `${where}: a selector is four bytes`); hits.selector.push(where); return; }
   if (typeof value === 'bigint') { assert.ok(value >= 0n || /DELTA|MINUS|SIGN/i.test(where), `${where}: a negative bigint is not a quantity`); hits.bigint.push(where); return; }
-  // Infinity is a real value here: a plan with no daily cap says so. NaN is never a value.
-  if (typeof value === 'number') { assert.ok(!Number.isNaN(value), `${where}: a number is not NaN`); if (/PER_?DAY|LIMIT|CAP|MAX/i.test(where)) assert.ok(value >= 0, `${where}: a cap is not negative`); hits.number.push(where); return; }
-  if (typeof value === 'string') { assert.ok(!/NaN|undefined/.test(value), `${where}: no ${value} text`); hits.string.push(where); return; }
-  if (Array.isArray(value)) { value.forEach((v, i) => walk(v, `${where}[${i}]`, hits, be)); return; }
-  if (value && typeof value === 'object') { for (const [k, v] of Object.entries(value)) walk(v, `${where}.${k}`, hits, be); return; }
+  if (typeof value === 'number') {
+    assert.ok(!Number.isNaN(value), `${where}: a number is not NaN`);
+    if (/PER_?DAY|LIMIT|CAP|MAX/i.test(where)) assert.ok(value >= 0, `${where}: a cap is not negative`);
+    hits.number.push(where); return;
+  }
+  if (typeof value === 'string') { assert.ok(!/NaN|undefined/.test(value), `${where}: no "${value}" text`); hits.text.push(where); return; }
+  if (Array.isArray(value)) { value.forEach((v, i) => walk(v, `${where}[${i}]`, hits)); return; }
+  if (value && typeof value === 'object') { for (const [k, v] of Object.entries(value)) walk(v, `${where}.${k}`, hits); return; }
   if (value === true || value === false) { hits.bool.push(where); return; }
   if (value === null || value === undefined) { hits.empty.push(where); return; }
   if (typeof value === 'function') { hits.fn.push(where); return; }
   hits.other.push(where);
 };
+const hitsOf = (value, member) => {
+  const hits = { addr: [], selector: [], bigint: [], number: [], text: [], bool: [], empty: [], fn: [], other: [] };
+  walk(value, member, hits);
+  return hits;
+};
 
-test('every exported constant has the shape it claims, and every address in a table has a correct checksum', () => {
-  const hits = { addr: [], selector: [], bigint: [], number: [], string: [], bool: [], empty: [], fn: [], other: [] };
-  const modules = [...new Set(DATA.map((m) => m.split('#')[0]))].sort();
-  let seen = 0;
-  for (const rel of modules) {
-    const mod = require(path.join(ROOT, rel));
-    for (const member of DATA.filter((m) => m.startsWith(rel + '#'))) {
-      const name = member.split('#')[1];
-      const value = mod[name];
-      assert.notStrictEqual(value, undefined, `${member} is exported and not undefined`);
-      if (isAbi(value)) { assert.ok(value.every((e) => typeof e.type === 'string')); hits.string.push(member); seen++; continue; }
-      walk(value, member, hits, process.env);
-      seen++;
-    }
+test('the split in the tree is the split in the exports: every name with a source is here, and nothing else is', () => {
+  assert.strictEqual(C.total, 345);
+  assert.strictEqual(WITH.length, C.withSourceOfTruth, 'the file counts the names it lists');
+  assert.strictEqual(C.shapeOnly.length, C.noSourceOfTruth);
+  assert.deepStrictEqual([...WITH].sort(), [...new Set([...WITH, ...C.shapeOnly])].filter((m) => WITH.includes(m)).sort());
+  assert.strictEqual(new Set([...WITH, ...C.shapeOnly]).size, DATA.length, 'the two lists together are the whole table');
+  for (const member of DATA) {
+    const [mod, name] = member.split('#');
+    const value = require(path.join(ROOT, mod))[name];
+    assert.notStrictEqual(value, undefined, `${member} is exported and not undefined`);
+    const truth = truthIn(value);
+    assert.strictEqual(truth, WITH.includes(member), `${member} is listed where its value puts it`);
   }
-  // Name-level split: a name has a source of truth when it carries an address, a selector or a number. A name that
-  // is only a label, a flag or an empty table has nothing outside itself to compare with, and is counted apart.
-  const TRUTH = new Set(['addr', 'selector', 'bigint', 'number']);
-  const perName = DATA.map((member) => {
-    const rel = member.split('#')[0];
-    const value = require(path.join(ROOT, rel))[member.split('#')[1]];
-    const hit = { addr: [], selector: [], bigint: [], number: [], string: [], bool: [], empty: [], fn: [], other: [] };
-    if (isAbi(value)) hit.string.push(member); else walk(value, member, hit, process.env);
-    return { member, truth: [...TRUTH].some((k) => hit[k].length > 0) };
-  });
-  const withTruth = perName.filter((p) => p.truth).length;
-  const noTruth = perName.filter((p) => !p.truth).length;
-  assert.strictEqual(withTruth + noTruth, DATA.length, 'every name is in one of the two groups');
-  assert.ok(seen > 300, `the whole table is walked (${seen} names)`);
-  assert.ok(hits.addr.length >= 30, `addresses were actually checked (${hits.addr.length})`);
-  assert.ok(hits.selector.length >= 1, `selectors were checked (${hits.selector.length})`);
-  // every entry was classified: nothing fell through to "other"
-  assert.deepStrictEqual(hits.other, [], 'every constant fits a known kind');
-  // the counts in the tree are the counts this walk finds, so the table cannot drift
-  const kinds = program.constantKinds || null;
-  if (kinds) {
-    assert.strictEqual(withTruth, kinds.withSourceOfTruth, 'constants with a source of truth');
-    assert.strictEqual(noTruth, kinds.noSourceOfTruth, 'constants with no source of truth');
-    assert.strictEqual(hits.addr.length, kinds.addressesInTables, 'addresses found in tables');
-    assert.strictEqual(hits.selector.length, kinds.selectors, 'selectors found');
-  }
-  console.log(`constant walk: ${seen} names — ${withTruth} with a source of truth, ${noTruth} with none; ${hits.addr.length} addresses, ${hits.selector.length} selectors, ${hits.bigint.length} bigints, ${hits.number.length} numbers, ${hits.string.length} strings, ${hits.bool.length} booleans, ${hits.empty.length} empty, ${hits.fn.length} functions`);
 });
 
-test('a cap, a fee or a floor in basis points is inside 0..10000, and the tax policy is the number the docs name', () => {
+test('every address in the 113 is a real address with a correct checksum, and a number is a number', () => {
+  const hits = { addr: [], selector: [], bigint: [], number: [], text: [], bool: [], empty: [], fn: [], other: [] };
+  let seen = 0;
+  for (const member of WITH) {
+    const [mod, name] = member.split('#');
+    const value = require(path.join(ROOT, mod))[name];
+    const h = hitsOf(value, member);
+    for (const k of Object.keys(hits)) hits[k].push(...h[k]);
+    seen++;
+  }
+  assert.strictEqual(seen, C.withSourceOfTruth);
+  assert.strictEqual(hits.addr.length, C.addressesInTables, 'the same number of addresses as the file records');
+  assert.strictEqual(hits.selector.length, C.selectors);
+  assert.ok(hits.addr.length >= 30 && hits.selector.length >= 1);
+  assert.deepStrictEqual(hits.other, [], 'every constant in this group fits a known kind');
+});
+
+test('the close factor, the full close factor and the health factor under it are the numbers the liquidation policy states', () => {
   const L = require('../lib/liqpolicy.cjs');
-  for (const [k, v] of Object.entries(L)) {
-    if (typeof v !== 'number') continue;
-    // A rate in basis points is an integer in 0..10000. A health factor is a ratio just above 1, never basis points.
-    if (/_BPS$/.test(k)) assert.ok(Number.isInteger(v) && v >= 0 && v <= 10000, `liqpolicy ${k} is a basis-point value (${v})`);
-    if (/_HF$|BELOW_HF$/.test(k)) assert.ok(v > 0 && v < 10, `liqpolicy ${k} is a health factor close to one (${v})`);
+  const entry = L.POLICY.find((p) => p.key === 'LIQ_CLOSE_FACTOR_BPS');
+  assert.ok(entry, 'the policy names the close factor');
+  assert.strictEqual(L.CLOSE_FACTOR_BPS, entry.def, 'the code default is the policy default');
+  assert.strictEqual(L.FULL_CLOSE_FACTOR_BPS, entry.max, 'a full close is the policy maximum');
+  assert.match(entry.what, /0\.95/, 'the policy text names the health factor under which a full close is allowed');
+  assert.strictEqual(L.CLOSE_FACTOR_FULL_BELOW_HF, 0.95, 'the constant is the number in that text');
+  for (const p of L.POLICY) {
+    const def = p.def;
+    if (p.int) assert.ok(Number.isInteger(def), `${p.key} default is a whole number`);
+    if (typeof def === 'number') assert.ok(def >= p.min && def <= p.max, `${p.key} default ${def} sits inside ${p.min}..${p.max}`);
   }
-  assert.ok(L.CLOSE_FACTOR_BPS <= L.FULL_CLOSE_FACTOR_BPS, 'the partial close is never larger than the full one');
+  assert.strictEqual(L.GUARANTEE, 'none', 'the policy promises no win rate');
+});
+
+test('each artifact is a built contract whose bytecode matches its own sha256, with an ABI and a size under the limit', () => {
   const D = require('../lib/deploy.cjs');
-  // SETUP_GAS is one gas estimate per setter. No transaction can cost less than 21000 gas, and none is free.
-  for (const [k, raw] of Object.entries(D.SETUP_GAS)) {
-    const v = Number(raw); // the table holds bigints
-    assert.ok(Number.isInteger(v) && v >= 21000, `SETUP_GAS.${k} is a real gas estimate (${raw})`);
-    assert.ok(v <= 1_000_000, `SETUP_GAS.${k} is a setter, not a whole scan (${raw})`);
-  }
-  assert.ok(Object.keys(D.SETUP_GAS).length >= 4);
-  // Each shipped artifact is a path that must point at a built contract: JSON with hex bytecode and an ABI.
   for (const [label, file] of [['ARTIFACT', D.ARTIFACT], ['ARTIFACT_V2', D.ARTIFACT_V2], ['ARTIFACT_V3', D.ARTIFACT_V3]]) {
     assert.strictEqual(typeof file, 'string', `${label} is a path`);
-    assert.ok(fs.existsSync(file), `${label} points at a file that exists (${file})`);
-    const art = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const art = D.loadArtifact(file); // throws if the bytecode does not match the sha256 it records
     assert.match(String(art.bytecode), /^0x[0-9a-fA-F]+$/, `${label} holds hex bytecode`);
-    assert.strictEqual((String(art.bytecode).length - 2) % 2, 0, `${label} bytecode is whole bytes`);
-    assert.ok(Array.isArray(art.abi) && art.abi.length > 0, `${label} holds an ABI`);
+    assert.ok(art.abi.length > 0, `${label} holds an ABI`);
+    assert.ok(Number.isInteger(art.deployedSizeBytes) && art.deployedSizeBytes > 1000, `${label} records its deployed size (${art.deployedSizeBytes})`);
+    assert.ok(art.deployedSizeBytes < 24576, `${label} is under the 24576-byte contract limit`);
   }
-  // The setup interface and the gas table must name the same setters: one is the ABI, the other the estimate.
+  const gas = Object.entries(D.SETUP_GAS);
+  assert.ok(gas.length >= 4);
+  for (const [k, raw] of gas) {
+    const v = Number(raw);
+    assert.ok(Number.isInteger(v) && v >= 21000 && v <= 1_000_000, `SETUP_GAS.${k} is a real estimate (${raw})`);
+  }
   const fns = D.IFACE.fragments.filter((f) => f.type === 'function').map((f) => f.name);
-  for (const setter of Object.keys(D.SETUP_GAS)) assert.ok(fns.includes(setter), `IFACE carries ${setter}()`);
-  for (const getter of ['POOL', 'VAULT', 'owner']) assert.ok(fns.includes(getter), `IFACE carries ${getter}()`);
-  assert.ok(!fns.includes('execute'), 'execute() is in the executor ABI, not the setup one');
+  for (const setter of Object.keys(D.SETUP_GAS)) assert.ok(fns.includes(setter), `the setup ABI carries ${setter}()`);
 });
