@@ -631,9 +631,20 @@ export function coverageOf(map, allow) {
     const masked = MASK(text);
     const aliases = new Map();
     for (const m of STRIP_COMMENTS(text).matchAll(/const\s+([A-Za-z_$][\w$]*)\s*=\s*require\(\s*'\.[^']*'\s*\)/g)) aliases.set(m[1], file);
-    for (const m of STRIP_COMMENTS(text).matchAll(/const\s*\{([^}]*)\}\s*=\s*require\(\s*'\.[^']*'\s*\)/g)) for (const raw of m[1].split(',')) { const name = raw.trim().split(':')[0].trim(); if (name) aliases.set(name, file); }
+    const named = new Set();
+    for (const m of STRIP_COMMENTS(text).matchAll(/const\s*\{([^}]*)\}\s*=\s*require\(\s*'\.[^']*'\s*\)/g)) for (const raw of m[1].split(',')) { const name = raw.trim().split(':')[0].trim(); if (name) { aliases.set(name, file); named.add(name); } }
+    // A name imported by destructuring is used by calling it, or by constructing it: `parseDer(buf)` and
+    // `new Executor(...)` both reach the export. Reading only `alias.name(` missed both, and called a tested class untested.
+    for (const name of named) {
+      const esc = name.replace(/\$/g, '\\$');
+      for (const m of masked.matchAll(new RegExp(`(?:\\bnew\\s+)?\\b${esc}\\s*\\(`, 'g'))) {
+        if (!calls.has(name)) calls.set(name, []);
+        calls.get(name).push({ file: relative(map.root, file), line: lineOf(text, m.index) });
+      }
+    }
     for (const [alias] of aliases) {
-      for (const m of masked.matchAll(new RegExp(`\\b${alias.replace(/\$/g, '\\$')}\\.([A-Za-z_$][\\w$]*)\\s*\\(`, 'g'))) {
+      // `new X.Thing(` is a call too: a class exercised only through its constructor used to count as untested.
+      for (const m of masked.matchAll(new RegExp(`(?:\\bnew\\s+)?\\b${alias.replace(/\$/g, '\\$')}\\.([A-Za-z_$][\\w$]*)\\s*\\(`, 'g'))) {
         const key = m[1];
         if (!calls.has(key)) calls.set(key, []);
         calls.get(key).push({ file: relative(map.root, file), line: lineOf(text, m.index) });

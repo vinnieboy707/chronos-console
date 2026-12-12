@@ -54,13 +54,20 @@ const LABEL = {
 };
 
 const { rows, total } = measure();
+// A name that cannot be exercised safely is counted apart, never as done. The `excluded` list in the JSON says why.
+const EXCLUDED = [
+  { module: 'lib/releasegate.cjs', name: 'recordDeployed', why: 'it writes the tracked server/DEPLOYED.json, and the tree is read-only under the seal; a test that unseals the tree to write it would break the seal it is checking' },
+];
 const old = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : { done: [] };
+const old0 = old;
 const groups = ORDER.map((id) => ({ id, label: LABEL[id], count: rows.filter((r) => r.group === id).length, members: rows.filter((r) => r.group === id).map((r) => `${r.module}#${r.name}`).sort() }));
-const table = groups.map((g) => `  | ${g.id} | ${g.label} | ${g.count} |`).join('\n');
+const excluded = (old0.excluded || EXCLUDED).filter((e) => rows.some((r) => r.module === e.module && r.name === e.name));
+const groupsLive = groups.map((g) => ({ ...g, count: g.count - excluded.filter((e) => g.members.includes(`${e.module}#${e.name}`)).length, members: g.members.filter((m) => !excluded.some((e) => m === `${e.module}#${e.name}`)) }));
+const table = groupsLive.map((g) => `  | ${g.id} | ${g.label} | ${g.count} |`).join('\n');
 const next = groups.find((g) => g.id === 'acts' && g.count) || groups.find((g) => g.id === 'decides' && g.count) || groups[0];
 
 if (process.argv.includes('--write')) {
-  writeFileSync(FILE, `${JSON.stringify({ what: 'The untested program. Counts recomputed from tooling/integrity.mjs; run tooling/coverage-program.mjs --check to prove this file still matches the tree.', updated: new Date().toISOString().slice(0, 10), total, groups, done: old.done || [] }, null, 2)}\n`);
+  writeFileSync(FILE, `${JSON.stringify({ what: 'The untested program. Counts recomputed from tooling/integrity.mjs; run tooling/coverage-program.mjs --check to prove this file still matches the tree. A name in excluded cannot be exercised safely and is counted apart, never as done.', updated: new Date().toISOString().slice(0, 10), total, excluded, groups: groupsLive, done: old.done || [] }, null, 2)}\n`);
   console.log(`wrote ${FILE}: ${total} untested names in ${groups.length} groups`);
 } else {
   const drift = old.total !== total;
@@ -68,6 +75,8 @@ if (process.argv.includes('--write')) {
   console.log('  | group | meaning | count |');
   console.log('  | --- | --- | --- |');
   console.log(table);
+  console.log(`  excluded: ${excluded.length}${excluded.length ? ' — ' + excluded.map((e) => e.module + '#' + e.name).join(', ') : ''}`);
+  for (const e of excluded) console.log(`    ${e.module}#${e.name}: ${e.why}`);
   console.log(drift ? '  DRIFT: run --write and commit the file' : '  in step with the tree');
   process.exit(drift ? 1 : 0);
 }

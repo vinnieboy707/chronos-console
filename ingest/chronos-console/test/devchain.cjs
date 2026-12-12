@@ -9,9 +9,12 @@ const evm = require('./evm.cjs');
 const { ethers } = require('ethers');
 
 (async () => {
-  const port = Number(process.env.DEVCHAIN_PORT || 8545);
+  // Port 0 when DEVCHAIN_PORT is unset: the OS picks a free port. A fixed 8545 made two test files that both start a
+  // chain fight over one port, and the loser hung talking to a chain that was not its own.
+  let port = Number(process.env.DEVCHAIN_PORT || 0);
   const server = evm.server({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, miner: { defaultGasPrice: 10000000 }, wallet: { deterministic: true, totalAccounts: 2 } });
   await new Promise((r) => server.listen(port, r));
+  port = server.address().port;
   const bp = new ethers.JsonRpcProvider(`http://127.0.0.1:${port}`, 42161, { staticNetwork: true });
   const signer = await bp.getSigner(0);
   const src = fs.readFileSync(path.join(__dirname, 'mocks', 'ChainMocks.sol'), 'utf8');

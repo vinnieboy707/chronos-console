@@ -23,6 +23,18 @@ const PK = '0x' + '42'.repeat(32); const ADDR = new ethers.Wallet(PK).address;
 const PASS = 'executor horse battery staple';
 const fastN = 1 << 10; // cheap scrypt for tests only; chronos executor import uses ethers' default
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ka-'));
+// Every wait in this file has a deadline. A child that never answers, or a chain call that never settles, must fail a
+// test in seconds with the name of the wait, not hold the whole suite for ten minutes with nothing in the log.
+const withDeadline = (p, ms, what) => {
+  let t;
+  const deadline = new Promise((_, rej) => { t = setTimeout(() => rej(new Error(`${what} did not answer within ${ms / 1000} s`)), ms); });
+  return Promise.race([p, deadline]).finally(() => clearTimeout(t));
+};
+// A local deployment or transfer on the in-process chain. 180 s, not 60: the deployment wait is the one that ran
+// past a minute under a full suite ("waiting for MockToken did not answer within 60 s"), and the chain is in this
+// process — no network is involved. The deadline still ends it with a named failure instead of a silent stall.
+const CHAIN_WAIT = 180000;
+const AGENT_WAIT = 60000; // the agent child: it prints READY, or it does not
 const CONTRACT = '0x' + 'c0'.repeat(20);
 const execData = (v2) => (v2
   ? SH.IFACE2.encodeFunctionData('execute', [0, '0x' + '11'.repeat(20), 1n, 1n, 1n, []])
@@ -80,13 +92,13 @@ test('the key agent: a real detached process, unlocked over a pipe, socket 600, 
   const dir = tmp(); await KS.saveKey(dir, 'executor', PK, PASS, { scryptN: fastN });
   assert.strictEqual(await KA.status(dir), null);
   await assert.rejects(new KA.AgentSigner(dir).getAddress(), /executor key is locked/);
-  const bad = await KA.start({ dataDir: dir, contract: CONTRACT, passphrase: 'not the passphrase' });
+  const bad = await withDeadline(KA.start({ dataDir: dir, contract: CONTRACT, passphrase: 'not the passphrase' }), AGENT_WAIT, 'the key agent starting with a wrong passphrase');
   assert.strictEqual(bad.ok, false); assert.match(bad.why, /passphrase does not open/);
-  const ok = await KA.start({ dataDir: dir, contract: CONTRACT, passphrase: PASS });
+  const ok = await withDeadline(KA.start({ dataDir: dir, contract: CONTRACT, passphrase: PASS }), AGENT_WAIT, 'the key agent starting');
   try {
     assert.strictEqual(ok.ok, true, JSON.stringify(ok)); assert.strictEqual(ok.address, ADDR);
     assert.strictEqual((fs.statSync(KA.sockOf(dir)).mode & 0o777).toString(8), '600'); assert.strictEqual((fs.statSync(path.dirname(KA.sockOf(dir))).mode & 0o777).toString(8), '700');
-    const twice = await KA.start({ dataDir: dir, contract: CONTRACT, passphrase: PASS }); assert.strictEqual(twice.ok, false); assert.match(twice.why, /already running/);
+    const twice = await withDeadline(KA.start({ dataDir: dir, contract: CONTRACT, passphrase: PASS }), AGENT_WAIT, 'the second key agent starting'); assert.strictEqual(twice.ok, false); assert.match(twice.why, /already running/);
     const s = new KA.AgentSigner(dir);
     assert.strictEqual(await s.getAddress(), ADDR);
     const raw = await s.signTransaction(tradeTx());
@@ -127,7 +139,8 @@ async function fakeChain() {
   const eth = evm.provider({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 2 } });
   const bp = new ethers.BrowserProvider(eth, undefined, { cacheTimeout: -1 });
   const owner = await bp.getSigner(0);
-  const dep = async (n, ...a) => { const j = fx(n); const c = await new ethers.ContractFactory(j.abi, j.bytecode, owner).deploy(...a); await c.waitForDeployment(); return c; };
+  const dep = async (n, ...a) => { const j = fx(n); const c = await withDeadline(new ethers.ContractFactory(j.abi, j.bytecode, owner).deploy(...a), CHAIN_WAIT, `deploying ${n}`); await withDeadline(c.waitForDeployment(), CHAIN_WAIT, `waiting for ${n}`); return c; };
+  const mine = (p, what) => withDeadline(p, CHAIN_WAIT, what);
   const usdc = await dep('MockToken', 'USDC', 6), weth = await dep('MockToken', 'WETH', 18);
   const pool = await dep('MockAavePool', 5n), ra = await dep('MockRouter'), rb = await dep('MockRouter');
   const U = await usdc.getAddress(), W = await weth.getAddress();
@@ -153,16 +166,17 @@ test('live executor signing through the key agent: not ready until operator + ga
   const mk = () => new Executor({ provider: w.bp, signer: new KA.AgentSigner(dir, w.bp), contract: w.A, policy, cfg: { MIN_NET_PROFIT_USD: 0.35, GAS_CEILING_GWEI: 100, DEADLINE_SECONDS: 120 }, dataDir: dir });
   let ex = mk();
   const locked = await ex.readiness(); assert.strictEqual(locked.executorReady, false); assert.match(locked.why, /key agent is not running/, 'locked: never ready');
-  const ok = await KA.start({ dataDir: dir, contract: w.A, passphrase: PASS });
+  const ok = await withDeadline(KA.start({ dataDir: dir, contract: w.A, passphrase: PASS }), AGENT_WAIT, 'the key agent starting');
   try {
     assert.ok(ok.ok, JSON.stringify(ok));
     assert.match((await ex.readiness()).why, /not an operator/);
     await (await w.arb.setOperator(ADDR, true)).wait();
     await (await w.owner.sendTransaction({ to: ADDR, value: 10n ** 18n })).wait();
     assert.strictEqual((await ex.readiness()).executorReady, true);
-    const r = await ex.execute({ cand: { runParams: w.runParams, routeKey: 'USDC>WETH|a|b' }, aave: w.aave, px: w.px });
+    const r = await withDeadline(ex.execute({ cand: { runParams: w.runParams, routeKey: 'USDC>WETH|a|b' }, aave: w.aave, px: w.px }), CHAIN_WAIT, 'the executor sending its trade');
     assert.strictEqual(r.sent, true, JSON.stringify(r)); assert.strictEqual(r.status, 'success');
-    assert.strictEqual((await w.bp.getTransaction(r.txHash)).from, ADDR, 'signed by your executor key, through the agent');
+    const sent = await withDeadline(w.bp.getTransaction(r.txHash), CHAIN_WAIT, 'reading the trade back');
+    assert.strictEqual(sent.from, ADDR, 'signed by your executor key, through the agent');
     assert.ok(r.netUsd > 0.35);
     assert.ok(ex.signer.connect({}) instanceof KA.AgentSigner, 'after a node failover the rebound signer still signs through the agent');
   } finally { await KA.call(dir, { op: 'stop' }).catch(() => null); }
@@ -173,3 +187,31 @@ test('live executor signing through the key agent: not ready until operator + ga
   const r2 = await ex.execute({ cand: { runParams: { ...w.runParams }, routeKey: 'other' }, aave: w.aave, px: w.px });
   assert.strictEqual(r2.sent, false); assert.match(r2.reason, /locked/); assert.strictEqual(await w.bp.getTransactionCount(ADDR), n0, 'nothing sent while locked');
 });
+
+// Two copies of this file at once, as the suite runs two files at once. Each copy makes its own data directory, so
+// each gets its own socket path; the child agents must not share a pipe, a socket or a keystore. The copies are told
+// not to spawn further copies, so this test does not recurse.
+test('two copies of this file run at once, each with its own socket, and both finish', async () => {
+  const { spawn } = require('child_process');
+  const sockA = KA.sockOf(tmp()), sockB = KA.sockOf(tmp());
+  assert.notStrictEqual(sockA, sockB, 'two data directories never share a socket path');
+  if (process.env.KA_PARALLEL_COPY === '1') return; // a copy runs the other tests only
+  const copy = () => new Promise((resolve) => {
+    // The child must not inherit this file's test-runner context: with NODE_TEST_CONTEXT set, node exits at once and
+    // reports nothing, which would make this proof pass while running no tests at all.
+    const env = { ...process.env, KA_PARALLEL_COPY: '1' };
+    for (const k of Object.keys(env)) if (/^NODE_TEST/.test(k) || k === 'NODE_OPTIONS') delete env[k];
+    const c = spawn(process.execPath, ['--require', './test/isolate.cjs', '--test', 'test/keyagent.test.cjs'], { cwd: path.join(__dirname, '..'), env, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = ''; let done = false;
+    c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; });
+    const t = setTimeout(() => { if (!done) { c.kill('SIGKILL'); done = true; resolve({ ok: false, why: 'the copy did not finish within 180 s' }); } }, 180000);
+    c.on('exit', (code) => {
+      if (done) return; done = true; clearTimeout(t);
+      const pass = (out.match(/^. pass (\d+)$/m) || [])[1];
+      resolve({ ok: code === 0 && pass === '7', why: `copy exited ${code}, tests passed: ${pass || 'none'}` });
+    });
+  });
+  const [a, b] = await Promise.all([copy(), copy()]);
+  assert.ok(a.ok, a.why);
+  assert.ok(b.ok, b.why);
+}, { timeout: 300000 });

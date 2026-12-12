@@ -409,7 +409,7 @@
       ]
     },
     "server:blockfeed.test.cjs": {
-      "real": "your real websocket nodes (ARBITRUM_WSS_URL…) through the block feed",
+      "real": "your real websocket nodes (ARBITRUM_WSS_URL\u2026) through the block feed",
       "checks": [
         "wss-feed"
       ]
@@ -476,7 +476,7 @@
       ]
     },
     "fakeNode": {
-      "real": "your RPC nodes (ARB_RPC_URL…), each through the fast-fail client",
+      "real": "your RPC nodes (ARB_RPC_URL\u2026), each through the fast-fail client",
       "checks": [
         "burst-nodes"
       ]
@@ -516,6 +516,18 @@
       "real": "your Cloud KMS HSM key (asymmetricSign over HTTPS) and the release service it is paired with",
       "checks": [
         "kms-signer"
+      ]
+    },
+    "fetch:highrisk3.test.cjs": {
+      "real": "your Supabase reports table and the Resend trigger behind it",
+      "checks": [
+        "portal-backend"
+      ]
+    },
+    "feed:highrisk4.test.cjs": {
+      "real": "your node's wss feed through a provider that allows it",
+      "checks": [
+        "wss-feed"
       ]
     }
   }

@@ -5,6 +5,8 @@
 module.exports = { files: [
   'test/highrisk.test.cjs',
   'test/highrisk2.test.cjs',
+  'test/highrisk3.test.cjs',
+  'test/highrisk4.test.cjs',
   'test/github.test.cjs',
   'test/wiring.test.cjs',
   'test/oneinch.test.cjs',
