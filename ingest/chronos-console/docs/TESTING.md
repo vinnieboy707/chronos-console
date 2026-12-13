@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.90**.
+Version **2.9.91**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**991 tests in 153 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**994 tests in 153 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -172,7 +172,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/console.test.cjs` | 27 | Console rendering + policy checks. Synthetic state is used ONLY inside these tests. |
 | `test/setup.test.cjs` | 6 | chronos setup and chronos set: key import, validation, hidden secret entry, and safe .env edits. |
 | `test/gcpguard.test.cjs` | 10 | cloud/gcp-setup.sh refuses a settings file that carries a credential — a node url, an API key, a webhook secret — |
-| `test/engine-service.test.cjs` | 4 | The 24/7 engine end to end, against a local test chain (synthetic data, test only): |
+| `test/engine-service.test.cjs` | 6 | The 24/7 engine end to end, against a local test chain (synthetic data, test only): |
 | `test/autopilot.test.cjs` | 1 | Autopilot end to end in a fake phone home (synthetic test data only): keys pulled from "Drive" (fake rclone), |
 | `test/strict.test.cjs` | 18 | Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed. |
 | `test/t0proof.test.cjs` | 4 | T0 is the money tier: 32 files where a defect can move money, sign something or change what the chain does |
@@ -218,7 +218,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/loops.test.cjs` | 8 | The loop registry's proof: every path it names is a real file, every gate is a real trigger moment, the audit finds |
 | `test/loginpolicy.test.cjs` | 14 | The door's proof: one email, one approved device, one session. These tests drive the decision function with every |
 | `test/sources.test.cjs` | 13 | The registry's proof: every claim cites a source in the registry, every anchor exists and still carries its token, |
-| `test/beat.test.cjs` | 9 | The heartbeat's proof (lib/beat.cjs): one pass writes one row with service, mode, pass, last block and time before |
+| `test/beat.test.cjs` | 10 | The heartbeat's proof (lib/beat.cjs): one pass writes one row with service, mode, pass, last block and time before |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

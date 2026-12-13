@@ -182,3 +182,61 @@ test('service: PM2 install starts the engine, sets boot start, reports status, u
     dc.proc.kill('SIGKILL');
   }
 });
+
+test('PM2 identity: an entry that runs another folder is named as foreign, not counted as this engine', () => {
+  const S = require('../lib/service.cjs');
+  const here = path.join(ROOT, 'bin', 'chronos.cjs');
+  const ours = { name: S.NAME, pm2_env: { status: 'online', pm_id: 1, pm_exec_path: here, pm_cwd: ROOT, restart_time: 0 } };
+  const old = { name: S.NAME, pm2_env: { status: 'online', pm_id: 2, pm_exec_path: '/data/data/com.termux/files/home/old-chronos/bin/chronos.cjs', pm_cwd: '/data/data/com.termux/files/home/old-chronos', restart_time: 412 } };
+  const a = S.identify(ours);
+  assert.strictEqual(a.same, true, 'this tree is this tree');
+  assert.strictEqual(a.foreign, false);
+  const b = S.identify(old);
+  assert.strictEqual(b.same, false, 'another folder is not this engine');
+  assert.strictEqual(b.foreign, true, 'and it is named as foreign');
+  assert.strictEqual(b.script, '/data/data/com.termux/files/home/old-chronos/bin/chronos.cjs');
+  assert.match(S.foreignLine(b), /another folder/);
+  assert.match(S.foreignLine(b), /old-chronos/, 'the line says which copy is running');
+  assert.match(S.foreignLine(b), /chronos service install/, 'and the command that replaces it');
+  assert.strictEqual(S.identify(null), null);
+});
+
+test('a blocked start still posts its heartbeat, and the row says which phase it reached', async () => {
+  // The proof of the defect that was fixed: before the boot row existed, a start blocked by the seal wrote nothing at
+  // all. Now the row is first, so a blocked phone engine still appears in public.heartbeats with mode BOOT.
+  const copy = sealedCopy();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'blocked-beat-'));
+  const dataDir = path.join(tmp, 'data');
+  const posts = [];
+  const srv = http.createServer((req, res) => {
+    let b = ''; req.on('data', (d) => { b += d; });
+    req.on('end', () => { try { posts.push({ url: req.url, body: JSON.parse(b), apikey: req.headers.apikey }); } catch (_) { posts.push({ url: req.url, bad: b }); } res.writeHead(201); res.end(''); });
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const env = { ...process.env, HOME: tmp, CHRONOS_DATA_DIR: dataDir, SUPABASE_URL: `http://127.0.0.1:${srv.address().port}`, SUPABASE_SECRET_KEY: 'sb_secret_test_only_not_a_real_key',
+    HOME_TERMUX: tmp };
+  for (const k of Object.keys(env)) if (/_WALLET_PRIVATE_KEY$/.test(k) || k === 'PRIVATE_KEY') delete env[k];
+  try {
+    spawnSync(NODE, [path.join(copy, 'bin', 'chronos.cjs'), 'unlock']);
+    fs.appendFileSync(path.join(copy, 'lib', 'engine.cjs'), '\n// tampered\n');
+    // async: the recording server runs in this process, so a blocking spawn would starve its own answer and the
+    // engine would (correctly) time out after 4 s and fall back to the queue
+    const { proc, code, out } = await new Promise((resolve) => {
+      const p = spawn(NODE, [path.join(copy, 'bin', 'chronos.cjs'), 'daemon'], { env });
+      let text = ''; p.stdout.on('data', (d) => { text += d; }); p.stderr.on('data', (d) => { text += d; });
+      const t = setTimeout(() => { p.kill('SIGKILL'); resolve({ proc: p, code: 'timeout', out: text }); }, 60000);
+      p.on('exit', (c) => { clearTimeout(t); resolve({ proc: p, code: c, out: text }); });
+    });
+    assert.strictEqual(code, 78, out);
+    const beat = posts.filter((p) => /\/rest\/v1\/heartbeats/.test(p.url || ''));
+    assert.ok(beat.length >= 2, `the boot row and the blocked row were posted (${beat.length})`);
+    assert.strictEqual(beat[0].body[0].mode, 'BOOT');
+    assert.strictEqual(beat[0].body[0].detail.phase, 'boot');
+    assert.strictEqual(JSON.parse(JSON.stringify(beat[0].body[0].detail)).boot, true);
+    const blocked = beat.map((b) => b.body[0]).find((b) => b.detail.phase === 'blocked');
+    assert.ok(blocked, 'the blocked row is posted');
+    assert.match(blocked.detail.blocked, /seal/, 'and it says what blocked it');
+    assert.match(beat[0].url, /on_conflict=service/);
+    assert.strictEqual(beat[0].apikey, 'sb_secret_test_only_not_a_real_key');
+  } finally { srv.close(); }
+});

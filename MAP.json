@@ -86,8 +86,8 @@
     },
     {
       "path": "lib/beat.cjs",
-      "sha256": "b96dc6f2ce82ceff29c0802983e3505633727191c55b790bba4d04fdefdee75a",
-      "lines": 155
+      "sha256": "95111c9c50d65b0b9ea77207673d89355a77e3cc59637a0214941e672d49ba0a",
+      "lines": 157
     },
     {
       "path": "lib/blockfeed.cjs",
@@ -191,8 +191,8 @@
     },
     {
       "path": "lib/daemon.cjs",
-      "sha256": "1fe6955f423a4b6a0bb926b2c0929271faf925d70d171be1d92fa05b83607ab6",
-      "lines": 911
+      "sha256": "978621707b9c9a3694669c0ee554e84ccaa8c3d78ac33a900108c57618a0669a",
+      "lines": 921
     },
     {
       "path": "lib/deploy.cjs",
@@ -556,8 +556,8 @@
     },
     {
       "path": "lib/phone.cjs",
-      "sha256": "fc5dc669655af12508446d131bfa8eae010d6f645b5b56b64b94dcdff88b58b3",
-      "lines": 98
+      "sha256": "75ca1c0e97b506ec8d98d2da98c49efdcb9526846e2018d284e20a4710563597",
+      "lines": 100
     },
     {
       "path": "lib/policies.cjs",
@@ -681,8 +681,8 @@
     },
     {
       "path": "lib/service.cjs",
-      "sha256": "b2949cceadb909f4f34b5143c3394f1e5f70b9fb1cd8be6fdb79c9d0c46d6312",
-      "lines": 87
+      "sha256": "d1a7ecef04332739cd7841ae331c2d75ddc4b476b16ea169eab64f1aee578d39",
+      "lines": 120
     },
     {
       "path": "lib/session.cjs",
@@ -836,8 +836,8 @@
     },
     {
       "path": "bin/chronos.cjs",
-      "sha256": "c1ac0ff2b73336d616fd0db93576c2cdcaaeba51f93c8e64bee6c77cb3c4d7b7",
-      "lines": 1485
+      "sha256": "fe4bd8801a69163cf418ecc286abc8f4a9ddd0f4c2ec432f941b106b268272b9",
+      "lines": 1488
     },
     {
       "path": "tui/ansi.cjs",
@@ -1345,7 +1345,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -1397,7 +1397,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -1880,7 +1880,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 299
+              "line": 309
             },
             {
               "module": "lib/encode.cjs",
@@ -1962,7 +1962,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 198
+              "line": 207
             },
             {
               "module": "bin/chronos.cjs",
@@ -2003,7 +2003,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 516
+              "line": 526
             }
           ],
           "covered": {
@@ -2102,7 +2102,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 428
+              "line": 438
             },
             {
               "module": "lib/drivepull.cjs",
@@ -2236,7 +2236,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 175
+              "line": 184
             },
             {
               "module": "lib/drivepull.cjs",
@@ -2288,7 +2288,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 69
+              "line": 24
             },
             {
               "module": "lib/strict.cjs",
@@ -2374,7 +2374,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 197
+              "line": 206
             }
           ],
           "covered": {
@@ -3785,7 +3785,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 719
+              "line": 729
             },
             {
               "module": "lib/engine.cjs",
@@ -3842,15 +3842,15 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 890
+              "line": 900
             },
             {
               "module": "lib/phone.cjs",
-              "line": 46
+              "line": 47
             },
             {
               "module": "lib/service.cjs",
-              "line": 42
+              "line": 60
             },
             {
               "module": "bin/chronos.cjs",
@@ -3891,7 +3891,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 877
+              "line": 887
             }
           ],
           "covered": {
@@ -3932,7 +3932,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 814
+              "line": 824
             }
           ],
           "covered": {
@@ -4212,7 +4212,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 81
+              "line": 83
             },
             {
               "module": "bin/chronos.cjs",
@@ -4310,7 +4310,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 428
+              "line": 438
             }
           ],
           "covered": {
@@ -4733,7 +4733,7 @@
       "functions": [
         {
           "name": "createBeat",
-          "line": 57,
+          "line": 59,
           "params": [
             {
               "name": "{ get",
@@ -4766,7 +4766,7 @@
         },
         {
           "name": "readNewest",
-          "line": 96,
+          "line": 98,
           "params": [
             {
               "name": "{ get",
@@ -4801,7 +4801,7 @@
         },
         {
           "name": "judge",
-          "line": 137,
+          "line": 139,
           "params": [
             {
               "name": "{ ageMin, thresholdMin",
@@ -4834,7 +4834,7 @@
         },
         {
           "name": "refused",
-          "line": 35,
+          "line": 37,
           "params": [
             {
               "name": "name",
@@ -4867,7 +4867,7 @@
         },
         {
           "name": "keyOf",
-          "line": 19,
+          "line": 21,
           "params": [
             {
               "name": "get",
@@ -4922,7 +4922,7 @@
         },
         {
           "name": "headersFor",
-          "line": 32,
+          "line": 34,
           "params": [
             {
               "name": "key",
@@ -4971,7 +4971,7 @@
         },
         {
           "name": "KEY_NAMES",
-          "line": 154,
+          "line": 156,
           "params": [],
           "returns": {
             "keys": [],
@@ -4994,7 +4994,7 @@
         },
         {
           "name": "DEFAULT_PROJECT",
-          "line": 154,
+          "line": 156,
           "params": [],
           "returns": {
             "keys": [],
@@ -5017,7 +5017,7 @@
         },
         {
           "name": "DEFAULT_STALE_MIN",
-          "line": 154,
+          "line": 156,
           "params": [],
           "returns": {
             "keys": [],
@@ -5065,7 +5065,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 440
+              "line": 450
             },
             {
               "module": "lib/realcheck.cjs",
@@ -5108,7 +5108,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 396
+              "line": 406
             },
             {
               "module": "lib/realcheck.cjs",
@@ -5192,7 +5192,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 590
+              "line": 600
             },
             {
               "module": "lib/realcheck.cjs",
@@ -5246,7 +5246,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 589
+              "line": 599
             },
             {
               "module": "lib/realcheck.cjs",
@@ -5678,7 +5678,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 113
+              "line": 115
             },
             {
               "module": "lib/capability.cjs",
@@ -5826,7 +5826,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 92
+              "line": 94
             },
             {
               "module": "lib/policies.cjs",
@@ -5902,7 +5902,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 19
+              "line": 34
             },
             {
               "module": "lib/shadow.cjs",
@@ -6042,7 +6042,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 826
+              "line": 836
             },
             {
               "module": "lib/docs.cjs",
@@ -6710,7 +6710,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 796
+              "line": 806
             },
             {
               "module": "lib/health.cjs",
@@ -6791,7 +6791,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 601
+              "line": 611
             },
             {
               "module": "lib/hive.cjs",
@@ -7260,7 +7260,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 632
+              "line": 642
             },
             {
               "module": "lib/executor.cjs",
@@ -7584,7 +7584,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 686
+              "line": 696
             },
             {
               "module": "lib/live.cjs",
@@ -7658,7 +7658,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 686
+              "line": 696
             },
             {
               "module": "lib/live.cjs",
@@ -8060,7 +8060,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 398
+              "line": 408
             },
             {
               "module": "lib/executor.cjs",
@@ -8576,7 +8576,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 427
+              "line": 437
             },
             {
               "module": "lib/integrity.cjs",
@@ -8621,7 +8621,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 428
+              "line": 438
             }
           ],
           "covered": {
@@ -8666,7 +8666,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 428
+              "line": 438
             },
             {
               "module": "lib/drivepull.cjs",
@@ -9298,7 +9298,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 570
+              "line": 580
             }
           ],
           "covered": {
@@ -9897,7 +9897,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 601
+              "line": 611
             },
             {
               "module": "lib/hive.cjs",
@@ -9999,7 +9999,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 218
+              "line": 228
             },
             {
               "module": "lib/realcheck.cjs",
@@ -10757,7 +10757,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 183
+              "line": 192
             }
           ],
           "covered": {
@@ -11094,7 +11094,7 @@
           "callers": [
             {
               "module": "lib/beat.cjs",
-              "line": 20
+              "line": 22
             },
             {
               "module": "lib/oneinch.cjs",
@@ -11687,7 +11687,7 @@
         },
         {
           "name": "EXIT_SETUP",
-          "line": 910,
+          "line": 920,
           "params": [],
           "returns": {
             "keys": [],
@@ -11710,7 +11710,7 @@
         },
         {
           "name": "EXIT_RESTART",
-          "line": 910,
+          "line": 920,
           "params": [],
           "returns": {
             "keys": [],
@@ -11733,7 +11733,7 @@
         },
         {
           "name": "DATA",
-          "line": 910,
+          "line": 920,
           "params": [],
           "returns": {
             "keys": [],
@@ -11756,7 +11756,7 @@
         },
         {
           "name": "nodeEntries",
-          "line": 910,
+          "line": 920,
           "params": [],
           "returns": {
             "keys": [],
@@ -13101,7 +13101,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 21
+              "line": 36
             },
             {
               "module": "lib/settingswatch.cjs",
@@ -13170,7 +13170,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 881
+              "line": 891
             },
             {
               "module": "bin/chronos.cjs",
@@ -13268,7 +13268,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 214
+              "line": 224
             },
             {
               "module": "bin/chronos.cjs",
@@ -13309,7 +13309,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 317
+              "line": 327
             }
           ],
           "covered": {
@@ -13340,7 +13340,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 327
+              "line": 337
             },
             {
               "module": "lib/handoff.cjs",
@@ -13482,7 +13482,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 883
+              "line": 893
             }
           ],
           "covered": {
@@ -14264,7 +14264,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 81
+              "line": 83
             },
             {
               "module": "lib/daemon.cjs",
@@ -14288,7 +14288,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 90
+              "line": 92
             },
             {
               "module": "lib/recall.cjs",
@@ -15520,7 +15520,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 240
+              "line": 250
             },
             {
               "module": "lib/envfile.cjs",
@@ -16481,7 +16481,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 719
+              "line": 729
             },
             {
               "module": "lib/loginpolicy.cjs",
@@ -16593,7 +16593,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 240
+              "line": 250
             },
             {
               "module": "lib/encode.cjs",
@@ -16739,7 +16739,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 23
+              "line": 25
             },
             {
               "module": "lib/blockfeed.cjs",
@@ -17109,7 +17109,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 274
+              "line": 284
             },
             {
               "module": "lib/direction.cjs",
@@ -17365,7 +17365,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 274
+              "line": 284
             },
             {
               "module": "lib/gatecache.cjs",
@@ -17657,7 +17657,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 826
+              "line": 836
             },
             {
               "module": "lib/docs.cjs",
@@ -18283,7 +18283,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 293
+              "line": 303
             }
           ],
           "covered": {
@@ -18395,7 +18395,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 175
+              "line": 184
             },
             {
               "module": "lib/drivepull.cjs",
@@ -18443,7 +18443,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 69
+              "line": 24
             },
             {
               "module": "lib/strict.cjs",
@@ -18537,7 +18537,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 412
+              "line": 422
             }
           ],
           "covered": {
@@ -18665,7 +18665,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 410
+              "line": 420
             },
             {
               "module": "lib/realcheck.cjs",
@@ -19420,7 +19420,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -19468,7 +19468,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -20092,7 +20092,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 240
+              "line": 250
             },
             {
               "module": "lib/encode.cjs",
@@ -20223,7 +20223,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 274
+              "line": 284
             },
             {
               "module": "lib/genievoice.cjs",
@@ -20360,7 +20360,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 23
+              "line": 25
             },
             {
               "module": "lib/blockfeed.cjs",
@@ -21219,7 +21219,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 81
+              "line": 83
             },
             {
               "module": "lib/daemon.cjs",
@@ -21243,7 +21243,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 90
+              "line": 92
             },
             {
               "module": "lib/recall.cjs",
@@ -21843,7 +21843,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 81
+              "line": 83
             },
             {
               "module": "bin/chronos.cjs",
@@ -22062,7 +22062,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 724
+              "line": 734
             },
             {
               "module": "lib/history.cjs",
@@ -22313,7 +22313,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 211
+              "line": 220
             },
             {
               "module": "lib/integrity.cjs",
@@ -23121,7 +23121,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 47
+              "line": 65
             },
             {
               "module": "lib/session.cjs",
@@ -23452,7 +23452,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 175
+              "line": 184
             },
             {
               "module": "lib/drivepull.cjs",
@@ -23500,7 +23500,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 69
+              "line": 24
             },
             {
               "module": "lib/strict.cjs",
@@ -23573,7 +23573,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 274
+              "line": 284
             },
             {
               "module": "lib/gatecache.cjs",
@@ -24086,7 +24086,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 274
+              "line": 284
             },
             {
               "module": "lib/gatecache.cjs",
@@ -24219,7 +24219,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 337
+              "line": 347
             }
           ],
           "covered": {
@@ -24413,7 +24413,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -24461,7 +24461,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -24657,7 +24657,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 240
+              "line": 250
             },
             {
               "module": "lib/encode.cjs",
@@ -24788,7 +24788,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 274
+              "line": 284
             },
             {
               "module": "lib/gatecache.cjs",
@@ -25000,7 +25000,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 21
+              "line": 36
             },
             {
               "module": "lib/settingswatch.cjs",
@@ -25176,7 +25176,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 274
+              "line": 284
             },
             {
               "module": "lib/gatecache.cjs",
@@ -25281,7 +25281,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -25329,7 +25329,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -25463,7 +25463,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -25511,7 +25511,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -25768,7 +25768,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 837
+              "line": 847
             },
             {
               "module": "tui/app.cjs",
@@ -25837,7 +25837,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 855
+              "line": 865
             },
             {
               "module": "tui/app.cjs",
@@ -25893,7 +25893,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 724
+              "line": 734
             },
             {
               "module": "lib/geniehistory.cjs",
@@ -25979,7 +25979,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 240
+              "line": 250
             },
             {
               "module": "lib/encode.cjs",
@@ -26262,7 +26262,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 21
+              "line": 36
             },
             {
               "module": "lib/settingswatch.cjs",
@@ -26575,7 +26575,7 @@
           "callers": [
             {
               "module": "lib/beat.cjs",
-              "line": 68
+              "line": 70
             },
             {
               "module": "lib/notify.cjs",
@@ -27636,7 +27636,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 715
+              "line": 725
             }
           ],
           "covered": {
@@ -27730,7 +27730,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 716
+              "line": 726
             }
           ],
           "covered": {
@@ -27927,7 +27927,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 211
+              "line": 220
             },
             {
               "module": "lib/geniehistory.cjs",
@@ -28328,7 +28328,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 724
+              "line": 734
             },
             {
               "module": "lib/geniehistory.cjs",
@@ -28629,7 +28629,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 211
+              "line": 220
             },
             {
               "module": "lib/geniehistory.cjs",
@@ -29298,7 +29298,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 21
+              "line": 36
             },
             {
               "module": "lib/settingswatch.cjs",
@@ -29367,7 +29367,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 434
+              "line": 444
             },
             {
               "module": "lib/realcheck.cjs",
@@ -29479,7 +29479,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 302
+              "line": 312
             },
             {
               "module": "lib/realcheck.cjs",
@@ -29772,7 +29772,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 602
+              "line": 612
             },
             {
               "module": "tui/executorkey.cjs",
@@ -29917,7 +29917,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 295
+              "line": 305
             },
             {
               "module": "lib/executoraddr.cjs",
@@ -30283,7 +30283,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 292
+              "line": 302
             },
             {
               "module": "lib/realcheck.cjs",
@@ -30446,7 +30446,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 530
+              "line": 540
             },
             {
               "module": "lib/hive.cjs",
@@ -30570,7 +30570,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 364
+              "line": 374
             },
             {
               "module": "lib/gas.cjs",
@@ -31368,7 +31368,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -31416,7 +31416,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -31999,7 +31999,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 247
+              "line": 257
             },
             {
               "module": "tui/app.cjs",
@@ -32136,7 +32136,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 686
+              "line": 696
             },
             {
               "module": "bin/chronos.cjs",
@@ -32205,7 +32205,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 45
+              "line": 63
             },
             {
               "module": "lib/statusreport.cjs",
@@ -32327,7 +32327,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 239
+              "line": 249
             },
             {
               "module": "bin/chronos.cjs",
@@ -32610,7 +32610,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 81
+              "line": 83
             },
             {
               "module": "lib/daemon.cjs",
@@ -32634,7 +32634,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 90
+              "line": 92
             },
             {
               "module": "lib/recall.cjs",
@@ -32947,7 +32947,7 @@
           "callers": [
             {
               "module": "lib/service.cjs",
-              "line": 59
+              "line": 77
             },
             {
               "module": "bin/chronos.cjs",
@@ -33032,7 +33032,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 194
+              "line": 203
             },
             {
               "module": "bin/chronos.cjs",
@@ -33214,7 +33214,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 719
+              "line": 729
             },
             {
               "module": "lib/engine.cjs",
@@ -33932,7 +33932,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 37
+              "line": 55
             }
           ],
           "covered": {
@@ -33969,7 +33969,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 836
+              "line": 846
             },
             {
               "module": "bin/chronos.cjs",
@@ -34188,7 +34188,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 601
+              "line": 611
             },
             {
               "module": "lib/hive.cjs",
@@ -34511,7 +34511,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 796
+              "line": 806
             },
             {
               "module": "lib/health.cjs",
@@ -35260,7 +35260,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 709
+              "line": 719
             }
           ],
           "covered": {
@@ -35440,7 +35440,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 796
+              "line": 806
             },
             {
               "module": "lib/health.cjs",
@@ -35517,7 +35517,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 793
+              "line": 803
             }
           ],
           "covered": {
@@ -35701,7 +35701,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 347
+              "line": 357
             }
           ],
           "covered": {
@@ -35958,7 +35958,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 208
+              "line": 217
             }
           ],
           "covered": {
@@ -36059,7 +36059,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 601
+              "line": 611
             },
             {
               "module": "lib/hive.cjs",
@@ -36882,7 +36882,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 175
+              "line": 184
             },
             {
               "module": "lib/drivepull.cjs",
@@ -36930,7 +36930,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 69
+              "line": 24
             },
             {
               "module": "lib/strict.cjs",
@@ -37074,7 +37074,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 211
+              "line": 220
             },
             {
               "module": "lib/geniehistory.cjs",
@@ -37294,7 +37294,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 398
+              "line": 408
             }
           ],
           "covered": {
@@ -37393,7 +37393,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -37401,7 +37401,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 17
+              "line": 32
             },
             {
               "module": "tui/app.cjs",
@@ -38062,11 +38062,11 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 562
+              "line": 572
             },
             {
               "module": "lib/phone.cjs",
-              "line": 77
+              "line": 79
             },
             {
               "module": "lib/roster.cjs",
@@ -38120,7 +38120,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 563
+              "line": 573
             },
             {
               "module": "lib/reporttiers.cjs",
@@ -38179,7 +38179,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -38227,7 +38227,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -38633,7 +38633,7 @@
           "callers": [
             {
               "module": "lib/beat.cjs",
-              "line": 138
+              "line": 140
             },
             {
               "module": "bin/chronos.cjs",
@@ -39189,7 +39189,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 346
+              "line": 356
             },
             {
               "module": "lib/device.cjs",
@@ -40027,7 +40027,7 @@
         },
         {
           "name": "realDeps",
-          "line": 83,
+          "line": 85,
           "params": [
             {
               "name": "{ ask }",
@@ -40068,7 +40068,7 @@
         },
         {
           "name": "HOOK_START",
-          "line": 97,
+          "line": 99,
           "params": [],
           "returns": {
             "keys": [],
@@ -40091,7 +40091,7 @@
         },
         {
           "name": "HOOK_END",
-          "line": 97,
+          "line": 99,
           "params": [],
           "returns": {
             "keys": [],
@@ -40146,7 +40146,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 835
+              "line": 845
             },
             {
               "module": "bin/chronos.cjs",
@@ -40290,7 +40290,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 796
+              "line": 806
             },
             {
               "module": "lib/health.cjs",
@@ -40995,7 +40995,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 396
+              "line": 406
             },
             {
               "module": "tui/keys.cjs",
@@ -41137,6 +41137,10 @@
             {
               "module": "lib/chain.cjs",
               "line": 88
+            },
+            {
+              "module": "lib/service.cjs",
+              "line": 19
             },
             {
               "module": "tui/keys.cjs",
@@ -41333,7 +41337,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 244
+              "line": 254
             },
             {
               "module": "lib/fan.cjs",
@@ -41376,7 +41380,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 545
+              "line": 555
             },
             {
               "module": "lib/networks.cjs",
@@ -41428,7 +41432,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 440
+              "line": 450
             }
           ],
           "covered": {
@@ -41804,7 +41808,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 582
+              "line": 592
             },
             {
               "module": "lib/vpaudit.cjs",
@@ -41980,7 +41984,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 824
+              "line": 834
             }
           ],
           "covered": {
@@ -42017,7 +42021,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 824
+              "line": 834
             },
             {
               "module": "tui/app.cjs",
@@ -42075,7 +42079,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 824
+              "line": 834
             },
             {
               "module": "tui/app.cjs",
@@ -42131,7 +42135,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 272
+              "line": 282
             },
             {
               "module": "tui/app.cjs",
@@ -42195,7 +42199,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 273
+              "line": 283
             }
           ],
           "covered": {
@@ -42317,7 +42321,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 81
+              "line": 83
             },
             {
               "module": "lib/daemon.cjs",
@@ -42345,7 +42349,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 90
+              "line": 92
             },
             {
               "module": "lib/reporttiers.cjs",
@@ -42454,7 +42458,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 240
+              "line": 250
             },
             {
               "module": "lib/encode.cjs",
@@ -42580,7 +42584,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 211
+              "line": 220
             },
             {
               "module": "lib/geniehistory.cjs",
@@ -43112,7 +43116,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 239
+              "line": 249
             },
             {
               "module": "bin/chronos.cjs",
@@ -43404,7 +43408,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -43456,7 +43460,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -43573,7 +43577,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 428
+              "line": 438
             },
             {
               "module": "lib/drivepull.cjs",
@@ -43839,7 +43843,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 211
+              "line": 220
             },
             {
               "module": "lib/geniehistory.cjs",
@@ -44368,7 +44372,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 438
+              "line": 448
             }
           ],
           "covered": {
@@ -44396,7 +44400,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 439
+              "line": 449
             },
             {
               "module": "lib/realcheck.cjs",
@@ -44440,7 +44444,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 439
+              "line": 449
             },
             {
               "module": "lib/realcheck.cjs",
@@ -45095,7 +45099,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 222
+              "line": 232
             }
           ],
           "covered": {
@@ -45132,7 +45136,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 203
+              "line": 212
             }
           ],
           "covered": {
@@ -45224,7 +45228,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 749
+              "line": 759
             }
           ],
           "covered": {
@@ -45261,7 +45265,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 225
+              "line": 235
             }
           ],
           "covered": {
@@ -45489,7 +45493,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 81
+              "line": 83
             },
             {
               "module": "lib/daemon.cjs",
@@ -45517,7 +45521,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 90
+              "line": 92
             },
             {
               "module": "lib/recall.cjs",
@@ -45614,7 +45618,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 563
+              "line": 573
             },
             {
               "module": "lib/oneinch.cjs",
@@ -46051,7 +46055,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -46103,7 +46107,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -46211,7 +46215,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 517
+              "line": 527
             }
           ],
           "covered": {
@@ -46358,7 +46362,7 @@
           "callers": [
             {
               "module": "lib/beat.cjs",
-              "line": 20
+              "line": 22
             },
             {
               "module": "lib/cycles.cjs",
@@ -46583,7 +46587,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 81
+              "line": 83
             },
             {
               "module": "lib/daemon.cjs",
@@ -46611,7 +46615,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 90
+              "line": 92
             },
             {
               "module": "lib/recall.cjs",
@@ -46710,7 +46714,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 719
+              "line": 729
             },
             {
               "module": "lib/engine.cjs",
@@ -46761,7 +46765,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 371
+              "line": 381
             }
           ],
           "covered": {
@@ -47901,7 +47905,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 692
+              "line": 702
             },
             {
               "module": "tui/app.cjs",
@@ -48120,7 +48124,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 81
+              "line": 83
             },
             {
               "module": "lib/daemon.cjs",
@@ -48148,7 +48152,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 90
+              "line": 92
             },
             {
               "module": "lib/recall.cjs",
@@ -49006,7 +49010,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 458
+              "line": 468
             },
             {
               "module": "lib/realcheck.cjs",
@@ -49212,7 +49216,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 644
+              "line": 654
             }
           ],
           "covered": {
@@ -49244,7 +49248,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 457
+              "line": 467
             },
             {
               "module": "lib/realcheck.cjs",
@@ -49321,7 +49325,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 454
+              "line": 464
             }
           ],
           "covered": {
@@ -49365,7 +49369,7 @@
       "functions": [
         {
           "name": "status",
-          "line": 20,
+          "line": 35,
           "params": [],
           "returns": {
             "keys": [
@@ -49374,6 +49378,11 @@
               "status",
               "restarts",
               "uptimeMs",
+              "script",
+              "cwd",
+              "same",
+              "foreign",
+              "why",
               "boot",
               "bootAppReady",
               "wakeLock"
@@ -49391,7 +49400,9 @@
             "onPath",
             "jlist",
             "find",
+            "identify",
             "now",
+            "foreignLine",
             "existsSync",
             "BOOT_FILE",
             "BOOT_DIR"
@@ -49522,7 +49533,7 @@
         },
         {
           "name": "statusAsync",
-          "line": 64,
+          "line": 82,
           "params": [],
           "returns": {
             "keys": [],
@@ -49548,7 +49559,9 @@
             "slice",
             "indexOf",
             "find",
+            "identify",
             "now",
+            "foreignLine",
             "catch"
           ],
           "callers": [
@@ -49565,7 +49578,7 @@
         },
         {
           "name": "install",
-          "line": 41,
+          "line": 59,
           "params": [
             {
               "name": "{ envFile }",
@@ -49595,11 +49608,11 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 890
+              "line": 900
             },
             {
               "module": "lib/phone.cjs",
-              "line": 46
+              "line": 47
             },
             {
               "module": "bin/chronos.cjs",
@@ -49618,7 +49631,7 @@
         },
         {
           "name": "control",
-          "line": 58,
+          "line": 76,
           "params": [
             {
               "name": "cmd",
@@ -49640,7 +49653,7 @@
           "refusals": [
             {
               "code": "throw:PM2 not found",
-              "line": 60
+              "line": 78
             }
           ],
           "calls": [
@@ -49670,7 +49683,7 @@
         },
         {
           "name": "restartIfRunning",
-          "line": 75,
+          "line": 97,
           "params": [],
           "returns": {
             "keys": [],
@@ -49686,8 +49699,10 @@
           "calls": [
             "status",
             "if",
-            "pm2",
-            "catch"
+            "install",
+            "findEnvFile",
+            "catch",
+            "pm2"
           ],
           "callers": [
             {
@@ -49711,7 +49726,7 @@
         },
         {
           "name": "restartSoon",
-          "line": 80,
+          "line": 108,
           "params": [],
           "returns": {
             "keys": [],
@@ -49730,13 +49745,14 @@
             "status",
             "require",
             "spawn",
+            "scriptFor",
             "unref",
             "catch"
           ],
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 434
+              "line": 444
             },
             {
               "module": "bin/chronos.cjs",
@@ -49754,8 +49770,136 @@
           }
         },
         {
+          "name": "identify",
+          "line": 18,
+          "params": [
+            {
+              "name": "app",
+              "default": null
+            },
+            {
+              "name": "script",
+              "default": "scriptFor()"
+            }
+          ],
+          "returns": {
+            "keys": [
+              "name",
+              "pid",
+              "status",
+              "restarts",
+              "script",
+              "cwd",
+              "args",
+              "same",
+              "foreign"
+            ],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "String",
+            "trim",
+            "resolve"
+          ],
+          "callers": [
+            {
+              "module": "lib/chain.cjs",
+              "line": 88
+            },
+            {
+              "module": "lib/providers.cjs",
+              "line": 139
+            },
+            {
+              "module": "tui/keys.cjs",
+              "line": 59
+            }
+          ],
+          "covered": {
+            "tested": true,
+            "untested": false,
+            "dead": false
+          }
+        },
+        {
+          "name": "foreignLine",
+          "line": 27,
+          "params": [
+            {
+              "name": "id",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": true,
+            "untested": false,
+            "dead": false
+          }
+        },
+        {
+          "name": "scriptFor",
+          "line": 17,
+          "params": [],
+          "returns": {
+            "keys": [
+              "name",
+              "pid",
+              "status",
+              "restarts",
+              "script",
+              "cwd",
+              "args",
+              "same",
+              "foreign"
+            ],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [
+            "if",
+            "String",
+            "trim",
+            "resolve"
+          ],
+          "callers": [],
+          "covered": {
+            "tested": true,
+            "untested": false,
+            "dead": false
+          }
+        },
+        {
           "name": "NAME",
-          "line": 86,
+          "line": 119,
           "params": [],
           "returns": {
             "keys": [],
@@ -49778,7 +49922,7 @@
         },
         {
           "name": "CONF",
-          "line": 86,
+          "line": 119,
           "params": [],
           "returns": {
             "keys": [],
@@ -49863,7 +50007,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 363
+              "line": 373
             },
             {
               "module": "lib/insights.cjs",
@@ -49942,7 +50086,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -49994,7 +50138,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -50435,7 +50579,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -50487,7 +50631,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -50856,7 +51000,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 113
+              "line": 115
             },
             {
               "module": "lib/cadence.cjs",
@@ -51008,7 +51152,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 92
+              "line": 94
             },
             {
               "module": "lib/policies.cjs",
@@ -51084,7 +51228,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 19
+              "line": 34
             },
             {
               "module": "lib/shadow.cjs",
@@ -51352,7 +51496,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 601
+              "line": 611
             },
             {
               "module": "lib/hive.cjs",
@@ -51502,7 +51646,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 81
+              "line": 83
             },
             {
               "module": "lib/daemon.cjs",
@@ -51530,7 +51674,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 90
+              "line": 92
             },
             {
               "module": "lib/recall.cjs",
@@ -52114,7 +52258,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 178
+              "line": 187
             },
             {
               "module": "lib/drivepull.cjs",
@@ -52567,7 +52711,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 175
+              "line": 184
             },
             {
               "module": "lib/drivepull.cjs",
@@ -52619,7 +52763,7 @@
             },
             {
               "module": "lib/service.cjs",
-              "line": 69
+              "line": 24
             },
             {
               "module": "lib/system.cjs",
@@ -52724,7 +52868,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 601
+              "line": 611
             },
             {
               "module": "lib/hive.cjs",
@@ -53445,7 +53589,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 439
+              "line": 449
             }
           ],
           "covered": {
@@ -53672,7 +53816,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 270
+              "line": 280
             },
             {
               "module": "bin/chronos.cjs",
@@ -53768,7 +53912,7 @@
           "callers": [
             {
               "module": "bin/chronos.cjs",
-              "line": 1482
+              "line": 1485
             },
             {
               "module": "tui/app.cjs",
@@ -53913,7 +54057,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 826
+              "line": 836
             },
             {
               "module": "lib/docs.cjs",
@@ -54301,7 +54445,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 601
+              "line": 611
             },
             {
               "module": "lib/hive.cjs",
@@ -55634,7 +55778,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 235
+              "line": 245
             },
             {
               "module": "tui/app.cjs",
@@ -55870,7 +56014,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 601
+              "line": 611
             },
             {
               "module": "lib/hive.cjs",
@@ -56977,7 +57121,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 544
+              "line": 554
             },
             {
               "module": "lib/realcheck.cjs",
@@ -57531,7 +57675,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 590
+              "line": 600
             },
             {
               "module": "bin/chronos.cjs",
@@ -57759,7 +57903,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 601
+              "line": 611
             },
             {
               "module": "lib/hive.cjs",
@@ -58061,7 +58205,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 192
+              "line": 201
             }
           ],
           "covered": {
@@ -58185,7 +58329,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 471
+              "line": 481
             },
             {
               "module": "lib/realcheck.cjs",
@@ -59651,7 +59795,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -59703,7 +59847,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -60280,7 +60424,7 @@
           "callers": [
             {
               "module": "lib/daemon.cjs",
-              "line": 396
+              "line": 406
             },
             {
               "module": "lib/providers.cjs",
@@ -60343,7 +60487,7 @@
           "callers": [
             {
               "module": "lib/phone.cjs",
-              "line": 85
+              "line": 87
             },
             {
               "module": "bin/chronos.cjs",
@@ -60831,7 +60975,7 @@
           "callers": [
             {
               "module": "lib/phone.cjs",
-              "line": 85
+              "line": 87
             },
             {
               "module": "bin/chronos.cjs",
@@ -60924,7 +61068,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -60976,7 +61120,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -61727,7 +61871,7 @@
             },
             {
               "module": "lib/daemon.cjs",
-              "line": 338
+              "line": 348
             },
             {
               "module": "lib/device.cjs",
@@ -61779,7 +61923,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 59
+              "line": 61
             },
             {
               "module": "lib/realcheck.cjs",
@@ -62352,10 +62496,10 @@
   ],
   "summary": {
     "modules": 184,
-    "functions": 1202,
-    "calls": 4390,
+    "functions": 1205,
+    "calls": 4406,
     "contradictions": 0,
-    "tested": 998,
+    "tested": 1000,
     "deadExports": 0,
     "untested": 396
   }

@@ -1,6 +1,8 @@
 'use strict';
-// The engine's heartbeat: one row in public.heartbeats at the top of every loop pass, before any other work, so a crash,
-// a hung scan or a killed process still leaves the service, the mode, the pass number, the last block and the time.
+// The engine's heartbeat: one row in public.heartbeats at boot, before the seal check and the config load, and one at
+// the top of every loop pass, before any other work, so a crash, a hung scan or a killed process still leaves the
+// service, the mode, the pass number, the last block and the time. A start blocked by the seal writes pass 0 and says
+// which phase it reached.
 // A failed write is logged and the loop carries on; this module never throws at its caller.
 const TABLE = 'heartbeats';
 // The project the release service is served from (lib/device.cjs BUILTIN_RELEASE). A key is never built into code.

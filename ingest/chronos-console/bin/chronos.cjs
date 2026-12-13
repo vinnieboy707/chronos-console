@@ -1479,6 +1479,9 @@ async function doctor() {
   const s = await sys.pm2List();
   console.log(`    PM2: ${s.source}`);
   for (const a of s.apps) console.log(`    · ${a.name.padEnd(26)} ${a.status}`);
+  const svc = require('../lib/service.cjs');
+  const svcSt = svc.status();
+  if (svcSt.installed && svcSt.foreign) console.log(`    ✗ ${svc.foreignLine(svcSt)}`);
   for (const a of sys.ecosystemApps(live.workspaceDir(envFile))) console.log(`    ${ok(a.exists)} ${a.name.padEnd(26)} ${a.exists ? 'script present' : 'script missing: ' + a.script}`);
   console.log(`\n  ${cfg.problems.length ? '✗ ' + cfg.problems.length + ' setting(s) to fix before the console can scan' : '✓ all settings valid: run  chronos'}\n`);
 }

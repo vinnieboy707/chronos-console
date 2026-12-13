@@ -170,6 +170,15 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   // leaves the service, the mode, the pass number, the last block and the time. It writes straight to the project with
   // the service key and falls back to the device-signed queue; a failed write is logged and the pass carries on.
   const beat = require('./beat.cjs').createBeat({ get: envGet, service: 'chronos-engine@' + DV.engineName(), version: require('../package.json').version, log, sync });
+  // The first row is written before every gate (integrity, config, providers). A start that is blocked or that dies
+  // while it sets up used to leave no row at all: the promise in docs/ARCHITECTURE.md is that a crash or a killed
+  // process still leaves the service, the mode, the pass and the time, and that promise only holds if the row is first.
+  const bootBeat = async (phase, detail = {}) => {
+    const r = await beat.write({ pass: 0, mode: 'BOOT', lastBlock: null, detail: { boot: true, phase, pid: process.pid, ...detail } });
+    if (!r.ok) log(`heartbeat not written (${phase})${r.queued ? ' (queued on the signed route)' : ''}: ${r.why}`);
+    return r;
+  };
+  await bootBeat('boot');
   // AI agent: on with OPENROUTER_API_KEY alone (the model is yours, or the newest Claude Sonnet OpenRouter lists)
   const LLM = require('./llm.cjs'); const anyOR = LLM.OR_KEYS.some((k) => envGet(k));
   const agentModel = anyOR ? await require('./agentmodel.cjs').resolve(envGet, DATA).catch(() => null) : null;
@@ -211,6 +220,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   S.integrity = integrity.verify();
   if (!S.integrity.ok) {
     S.phase = 'blocked'; S.blocked = S.integrity.sealed ? 'code differs from its seal' : 'not sealed';
+    await bootBeat('blocked', { blocked: S.blocked });
     publish(); await notifier.send({ id: 'blocked', title: 'Chronos engine stopped', text: `Integrity: ${S.blocked}. Reinstall, or re-seal a deliberate change.`, level: 'error', minIntervalMs: 0 });
     await unpinStatus(`integrity: ${S.blocked} · reinstall, or re-seal a deliberate change`);
     log('BLOCKED integrity: ' + S.blocked); return finish(EXIT_SETUP);

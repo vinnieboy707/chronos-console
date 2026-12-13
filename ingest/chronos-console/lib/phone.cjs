@@ -41,11 +41,13 @@ async function checkPhone(d) {
   // 1. engine under PM2
   let s = d.service.status();
   if (!s.pm2) add('engine supervisor (PM2)', false, { todo: 'npm install -g pm2, then chronos phone again' });
-  else if (s.status === 'online') add('engine running', true, { fixed: s.uptimeMs ? `up ${Math.round(s.uptimeMs / 60000)} min` : '' });
+  else if (s.status === 'online' && !s.foreign) add('engine running', true, { fixed: s.uptimeMs ? `up ${Math.round(s.uptimeMs / 60000)} min` : '' });
   else {
+    const wasForeign = s.foreign ? s.why : null;
     const r = d.service.install();
     s = d.service.status();
-    add('engine running', s.status === 'online', s.status === 'online' ? { fixed: 'it was stopped; started it now' } : { todo: (r.steps || []).filter((x) => !x.ok).map((x) => x.msg).join('; ') || 'chronos service install' });
+    const nowOk = s.status === 'online' && !s.foreign;
+    add('engine running', nowOk, nowOk ? { fixed: wasForeign ? 'PM2 was running another folder; this copy replaced it' : 'it was stopped; started it now' } : { todo: (r.steps || []).filter((x) => !x.ok).map((x) => x.msg).join('; ') || 'chronos service install' });
   }
 
   // 2. restart hook in ~/.bashrc

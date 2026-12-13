@@ -181,3 +181,16 @@ test('the engine writes the beat at the top of every pass, before any work', () 
   assert.ok(at < head.indexOf('watchdog.beat(false)'), 'the beat comes first, before the watchdog and the scan');
   assert.match(head, /lastBlock: \(S\.res && S\.res\.blockNumber\)/, 'the row carries the last block seen');
 });
+
+test('the boot row is written before the gates, so a blocked start still leaves a heartbeat', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'daemon.cjs'), 'utf8');
+  const boot = src.indexOf("bootBeat('boot')");
+  assert.ok(boot > 0, 'the engine writes a boot row');
+  const gate = src.indexOf('S.integrity = integrity.verify();');
+  assert.ok(gate > 0, 'the integrity gate is found');
+  assert.ok(boot < gate, 'the boot row is written before the integrity gate: a blocked start still leaves a row');
+  const blocked = src.indexOf("bootBeat('blocked'");
+  assert.ok(blocked > gate, 'the blocked branch writes what it was blocked by');
+  assert.ok(src.indexOf('return finish(EXIT_SETUP)') > blocked, 'the row is written before the engine exits');
+  assert.match(src.slice(boot - 400, boot + 100), /pass: 0/, 'the boot row says pass 0');
+});

@@ -14,6 +14,21 @@ const CONF = path.join(DATA, 'pm2.config.cjs');
 const BOOT_DIR = () => path.join(os.homedir(), '.termux', 'boot');
 const BOOT_FILE = () => path.join(BOOT_DIR(), 'chronos-engine');
 
+/** The script this tree would run, and the one PM2 says it runs. A name alone cannot tell two copies apart. */
+const scriptFor = () => path.join(live.ROOT, 'bin', 'chronos.cjs');
+function identify(app, script = scriptFor()) {
+  if (!app) return null;
+  const e = app.pm2_env || {};
+  const exec = String(e.pm_exec_path || '').trim(); // an entry with no path cannot be compared: treat it as ours, never repair on a guess
+  const cwd = e.pm_cwd || null;
+  const same = !!exec && path.resolve(exec) === path.resolve(script);
+  return { name: app.name, pid: e.pm_id ?? null, status: e.status || null, restarts: e.restart_time ?? null, script: exec || null, cwd, args: e.args || '', same, foreign: !!exec && !same };
+}
+/** One line that says which copy is running and the command that replaces it. */
+function foreignLine(id) {
+  if (!id || !id.foreign) return null;
+  return `PM2 runs ${NAME} from another folder: ${id.script}${id.cwd ? ' (in ' + id.cwd + ')' : ''}, not this install (${scriptFor()}). Run  chronos service install  to replace it with this copy.`;
+}
 function pm2(args, opts = {}) { return execFileSync(onPath('pm2') || 'pm2', args, { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'], ...opts }); }
 function jlist() {
   try { const out = pm2(['jlist']); return JSON.parse(out.slice(out.indexOf('['))); } catch (_) { return null; }
@@ -22,9 +37,12 @@ function status() {
   const have = !!onPath('pm2');
   const list = have ? jlist() : null;
   const app = list ? list.find((a) => a.name === NAME) : null;
+  const id = identify(app);
   return {
     pm2: have, installed: !!app, status: app ? app.pm2_env.status : null, restarts: app ? app.pm2_env.restart_time : null,
     uptimeMs: app && app.pm2_env.pm_uptime ? Date.now() - app.pm2_env.pm_uptime : null,
+    script: id ? id.script : null, cwd: id ? id.cwd : null, same: id ? id.same : null, foreign: id ? id.foreign : false,
+    why: id ? foreignLine(id) : null,
     boot: fs.existsSync(BOOT_FILE()), bootAppReady: fs.existsSync(BOOT_DIR()), wakeLock: !!onPath('termux-wake-lock'),
   };
 }
@@ -69,18 +87,33 @@ function statusAsync() {
     if (!bin) return resolve(base);
     execFile(bin, ['jlist'], { timeout: 8000 }, (err, out) => {
       if (err) return resolve(base);
-      try { const app = JSON.parse(out.slice(out.indexOf('['))).find((a) => a.name === NAME); if (!app) return resolve(base); resolve({ ...base, installed: true, status: app.pm2_env.status, restarts: app.pm2_env.restart_time, uptimeMs: app.pm2_env.pm_uptime ? Date.now() - app.pm2_env.pm_uptime : null }); } catch (_) { resolve(base); }
+      try { const app = JSON.parse(out.slice(out.indexOf('['))).find((a) => a.name === NAME); if (!app) return resolve(base); const id = identify(app); resolve({ ...base, installed: true, status: app.pm2_env.status, restarts: app.pm2_env.restart_time, uptimeMs: app.pm2_env.pm_uptime ? Date.now() - app.pm2_env.pm_uptime : null, script: id.script, cwd: id.cwd, same: id.same, foreign: id.foreign, why: foreignLine(id) }); } catch (_) { resolve(base); }
     });
   });
 }
-function restartIfRunning() { const s = status(); if (s.installed && s.status === 'online') { try { pm2(['restart', NAME, '--update-env']); return true; } catch (_) { return false; } } return false; }
+/**
+ * Restart the engine in this tree. A PM2 entry that runs another folder is replaced, never restarted: restarting it
+ * restarted the old copy again, which is how a stale engine kept coming back after the console moved.
+ */
+function restartIfRunning() {
+  const s = status();
+  if (!s.installed) return false;
+  if (s.foreign) { try { install({ envFile: live.findEnvFile() }); return true; } catch (_) { return false; } }
+  if (s.status === 'online') { try { pm2(['restart', NAME, '--update-env']); return true; } catch (_) { return false; } }
+  return false;
+}
 /**
  * Ask PM2 to restart the engine without waiting for it (PM2 can take many seconds on a phone, which looked like a
  * frozen terminal): → 'requested' | 'not running' | 'no pm2'. The engine loads the new .env when it comes back.
  */
 function restartSoon() {
   const bin = onPath('pm2'); if (!bin) return 'no pm2';
-  const s = status(); if (!(s.installed && s.status === 'online')) return 'not running';
+  const s = status();
+  if (s.installed && s.foreign) {
+    // the same repair, without waiting: delete the stale entry and start this tree's copy
+    try { const c = require('child_process').spawn(process.execPath, [scriptFor(), 'service', 'install'], { detached: true, stdio: 'ignore' }); c.unref(); return 'repairing'; } catch (_) { return 'not running'; }
+  }
+  if (!(s.installed && s.status === 'online')) return 'not running';
   try { const c = require('child_process').spawn(bin, ['restart', NAME, '--update-env'], { detached: true, stdio: 'ignore' }); c.unref(); return 'requested'; } catch (_) { return 'not running'; }
 }
-module.exports = { status, statusAsync, install, control, restartIfRunning, restartSoon, NAME, CONF };
+module.exports = { status, statusAsync, install, control, restartIfRunning, restartSoon, identify, foreignLine, scriptFor, NAME, CONF };
