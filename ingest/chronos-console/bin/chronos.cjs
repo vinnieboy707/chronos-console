@@ -1455,8 +1455,10 @@ function printIntegrity(v) {
 async function sealCmd() {
   const I = require('../lib/integrity.cjs');
   const v = I.verify();
-  if (v.sealed && v.ok && (v.depsSealed || !v.depsInstalled)) { I.lock(); return console.log('already sealed and unchanged; code locked read-only'); }
-  if (v.sealed && v.ok) { I.unlock(); I.seal(); I.lock(); const n = I.verify(); return console.log(`code unchanged; added the ${n.depsCount} installed libraries to the seal (${n.count} files) and locked read-only`); }
+  // a file the release did not ship is a reason to re-seal, never "already sealed and unchanged"
+  if (I.sealedAndClean(v)) { I.lock(); return console.log('already sealed and unchanged; code locked read-only'); }
+  // the same, for a tree whose own files match but whose library set is not in the seal yet: no file is foreign
+  if (v.sealed && v.ok && !(v.foreign || []).length) { I.unlock(); I.seal(); I.lock(); const n = I.verify(); return console.log(`code unchanged; added the ${n.depsCount} installed libraries to the seal (${n.count} files) and locked read-only`); }
   printIntegrity(v);
   const confirm = process.argv.includes('--yes') || await new Promise((res) => {
     if (!process.stdin.isTTY) return res(false);

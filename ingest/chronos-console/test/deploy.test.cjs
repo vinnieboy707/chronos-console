@@ -361,6 +361,23 @@ test('integrity: a file that is not part of the release is reported as foreign (
   assert.match(d.stdout, /1 file\(s\) in the Chronos folder are not part of this release.*evidence_policy_adjuster/);
 });
 
+test('seal: a file the release did not ship forces a re-seal, never "already sealed and unchanged"', () => {
+  const copy = sealedCopy();
+  const seal = () => spawnSync(NODE, [path.join(copy, 'bin', 'chronos.cjs'), 'seal', '--yes'], { cwd: copy, encoding: 'utf8' });
+  const state = () => JSON.parse(spawnSync(NODE, ['-e', "console.log(JSON.stringify(require('./lib/integrity.cjs').verify()))"], { cwd: copy, encoding: 'utf8' }).stdout);
+  assert.match(seal().stdout, /already sealed and unchanged/, 'an untouched tree is left alone');
+  fs.mkdirSync(path.join(copy, 'scripts'), { recursive: true });
+  fs.writeFileSync(path.join(copy, 'scripts', 'new_tool.cjs'), '// a file the last seal never saw\n');
+  assert.deepStrictEqual(state().foreign, ['scripts/new_tool.cjs'], 'the new file is foreign before the re-seal');
+  const r = seal();
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stdout, /already sealed and unchanged/, 'a foreign file is a reason to re-seal');
+  assert.match(r.stdout, /sealed \d+ files and locked them read-only/);
+  const v = state();
+  assert.deepStrictEqual(v.foreign, [], 'the file is part of the seal after the re-seal');
+  assert.ok(v.ok, JSON.stringify(v.changed.reverse()));
+});
+
 test('integrity: every contract, artifact, probe, cloud script and server file is sealed (none can ship unprotected)', () => {
   const sealed = new Set(I.codeFiles());
   const all = ['contract', 'contracts', 'cloud', 'server'].flatMap((d) => { const out = []; const walk = (p) => { for (const e of fs.readdirSync(path.join(ROOT, p), { withFileTypes: true })) e.isDirectory() ? walk(path.join(p, e.name)) : out.push(path.join(p, e.name)); }; if (fs.existsSync(path.join(ROOT, d))) walk(d); return out; });

@@ -159,4 +159,13 @@ function tidy(dataDir = process.env.CHRONOS_DATA_DIR || path.join(ROOT, 'data'))
   }
   return { moved: v.added, dest, v: verify() };
 }
-module.exports = { seal, verify, tidy, allFiles, shippedFiles, lock: () => setMode(true), unlock: () => setMode(false), codeFiles, depPackages, ROOT };
+// `chronos seal` may leave the tree alone only when the seal matches, nothing else sits in the folder, and the
+// libraries are the sealed set. A file the release did not ship is a reason to re-seal: without this, `seal --yes`
+// printed "already sealed and unchanged" over a folder that had gained a file, and the file stayed foreign for good.
+function sealedAndClean(v) {
+  if (!v || !v.sealed || !v.ok) return false;
+  if (Array.isArray(v.foreign) && v.foreign.length) return false;
+  return !!(v.depsSealed || !v.depsInstalled);
+}
+
+module.exports = { seal, verify, tidy, sealedAndClean, allFiles, shippedFiles, lock: () => setMode(true), unlock: () => setMode(false), codeFiles, depPackages, ROOT };

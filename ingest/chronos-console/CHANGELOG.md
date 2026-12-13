@@ -1,3 +1,12 @@
+## 2.9.97 — 2026-12-13T10:15:00Z
+`chronos seal --yes` can no longer say "already sealed and unchanged" over a folder that gained a file.
+
+The verify result is `ok` when the files the seal knows still match, and a file the release never shipped is reported apart, as `foreign`. The seal command tested `ok` alone. A new file in the folder therefore left the whole tree foreign while the command locked the code and said nothing had changed: the file could never join the release. The command now asks `lib/integrity.cjs` → `sealedAndClean`, which also requires an empty foreign list. `seal --yes` re-seals and takes the new file in; without `--yes` it asks first, as it does for any other change.
+
+`test/deploy.test.cjs` proves it in a sealed copy: an untouched tree still prints the old line, one added file does not, the command exits 0 and the added file is not foreign afterwards.
+
+The study's factory count is corrected. The two reports hold 582 studied rows and 104 of them (17.9%) touch a factory this install cannot name. Those rows name **27** factories, not 28. The reports' own `venuesYouLack` lists **35** unique addresses across both windows, because it also sees pools in transactions the row filter dropped. Both numbers are now in the study text and in the 2.9.92 entry below.
+
 ## 2.9.96 — 2026-12-13T09:40:00Z
 The factories this install cannot name are now watched, and the pause between two reads has a test it could not have before.
 
@@ -29,7 +38,7 @@ The venues were probed live before they were added: at 1,000 USD, Raydium, Raydi
 
 `chronos sol policy` prints the thresholds and the run behind each, and `lib/solpolicy.cjs` enforces them on every row. A measured route is actionable only when: net is at least 100 bps (each quote already allows 50 bps of slippage and a route has two legs); net is at least 3 times its fees (the old-block sample's median winner kept $0.05 against $0.02 of gas, 51% of the take); one leg's quoted price impact is at most 100 bps (the 10,000 USD runs reached 254–291 bps there and lost 234–274 bps); the size is at most 1,000 USD (the size the measurements support); and two rounds agree. A route that fails any rule keeps its measured numbers and is labelled with the rule that blocked it, never silently dropped and never shown as a profit to act on.
 
-The old-block sample behind the gas and leg rules, read from the two mined reports already in the repository: 582 trades, 227 winners (39.0%), median winner kept $0.05 against $0.02 of gas, own capital 179 of 230 (77.8%), Aave 0 of 69, Morpho 23 of 132, 222 of 582 single-pool (38.1%, fee capture and not a spread), 104 of 582 through 28 factories this install cannot quote. Four of the five biggest winners sit at the 24 KB code limit; the fifth has no V3 callback and pays an extra transfer per leg.
+The old-block sample behind the gas and leg rules, read from the two mined reports already in the repository: 582 trades, 227 winners (39.0%), median winner kept $0.05 against $0.02 of gas, own capital 179 of 230 (77.8%), Aave 0 of 69, Morpho 23 of 132, 222 of 582 single-pool (38.1%, fee capture and not a spread), 104 of 582 (17.9%) through 27 factories this install cannot quote. Four of the five biggest winners sit at the 24 KB code limit; the fifth has no V3 callback and pays an extra transfer per leg.
 
 Tested with the same fake quote source and fake RPC as before: the floor rule, the size and impact rules, the gas-share rule, the two-round rule, a scan that marks every blocked row with its rule, a watch that names its moments and marks the route actionable after two rounds, and a watch whose every round failed (FAILED, no number, one failed round recorded). 12 tests in the file, 6 of them new.
 
