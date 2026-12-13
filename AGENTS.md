@@ -3,6 +3,32 @@
 Read this before doing anything else in this repository. It is the machine-level hook for POLICIES.md §18, §19 and
 VOCABULARY.md: an agent that skips it has skipped the product's own rules.
 
+## Chenzo safety rules
+
+Four facts for this repo. If one is wrong, stop.
+
+| Fact | Value |
+| --- | --- |
+| Chain | Arbitrum One, chain id 42161 |
+| Live contract | `0x31837899Aa8e17a5EF802A17e86149216545D076` (ChronosFlashArbV2) |
+| RPC | `ARB_RPC_URL` or `ARBITRUM_RPC_URL`. Names only; values live in `.env` and the shell |
+| Secrets | `ingest/chronos-console/.env`, the shell or Settings → Secrets, and KMS for the executor key. Never printed |
+
+R1 is always on. R2 is on wherever the console records a decision or reads a Honeycomb ledger table.
+
+| If you are about to | Read first |
+| --- | --- |
+| touch `sign`, `send`, `signer`, `wallet`, `allowance`, `approve`, or read a key | `docs/skills/R1-money-safe-coding.md` |
+| touch `chain_trade_intents`, `council_proposals`, `council_votes` or `fee_ledger`, or change a decision record | `docs/skills/R2-honeycomb-ops.md` |
+| change a route, a venue, a probe size or a fee line | `docs/skills/R4-measured-edge.md` |
+| ingest a document or edit a claim | `docs/skills/R5-doc-to-policy.md` |
+| book a profit, a PnL total or a break-even | `docs/skills/R7-profit-and-positions.md` |
+
+Folder contracts: `ingest/chronos-console/AGENTS.md` (the money path), `tooling/AGENTS.md` (the gates).
+Every trigger is in `docs/skills/TRIGGERS.md`. Guard: `node scripts/check-agent-rules.mjs`.
+
+Three raw signing keys (`GAS_WALLET_PRIVATE_KEY`, `TAX_RESERVE_WALLET_PRIVATE_KEY`, `PAYOUT_WALLET_PRIVATE_KEY`) make `deploy`, `payout`, `executor` and `owner` exit 78 before the prompt. Do not delete them to get past a refusal. The ADDRESSES are public and stay in `.env`.
+
 ## Every prompt, in this order, no exceptions
 
 1. **`node tooling/triggers.mjs run prompt`** — ledger, open-work violations, vocabulary, docs. If it fails, that is the

@@ -45,6 +45,7 @@ const RULES = [
   // T3 — presentation: a defect makes the truth harder to read
   ['T3', new RegExp(`^${C}docs/`), 'documentation'],
   ['T3', new RegExp(`^${C}(README|CHANGELOG)\\.md$`), 'documentation'],
+  ['T3', /^scripts\//, 'the agent rule guard'],
   ['T3', /^tooling\/(org|chain-history|deadpool-backtest)\//, 'records, waves and research logs'],
   ['T3', /^org\/reports\//, 'status reports'],
   ['T3', /\.md$/, 'documentation'],
