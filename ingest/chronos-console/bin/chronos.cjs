@@ -42,7 +42,7 @@ const HELP = `
   chronos encode        build the V3 execute(...) call for a route and a lender: --route <file> (or -), then --simulate (eth_call, nothing sent) or --send (owner key, typed YES)
   chronos markets       dYdX v4 perpetuals from the public indexer (read-only, no key) — --limit N, --symbol BTC-USD
   chronos basis         dYdX v4 perp against Arbitrum spot: basis in bps, funding per day, open interest, largest dislocation first (read-only, no key; it ranks where to look, it cannot size or send)
-  chronos sol scan      Solana, read-only: SOL/USDC and SOL/USDT round trips across two venues at one size, ranked by net after fees, with the fee line apart from the price gap (Jupiter's free quote API and a keyless RPC; sends nothing; --size USD, --venues A,B, --json)
+  chronos sol scan|watch|policy   Solana, read-only: SOL/USDC and SOL/USDT round trips across two venues, ranked by net after fees, with the fee line apart from the price gap. watch repeats the same scan for a time budget (--minutes 10) and names every moment a route cleared its fees; policy prints the thresholds with the run behind each (Jupiter's free quote API and a keyless RPC; sends nothing; --size USD, --venues A,B, --json)
   chronos chains        the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live
   chronos history       what old blocks teach: study | anomalies | contracts (measured lessons, live bytecode comparison of the winners)
   chronos center        the read-only command center on http://127.0.0.1:8787 (ten views; --json prints the snapshot, --port changes the port, --host 0.0.0.0 binds every interface for a cloud preview)
@@ -203,7 +203,8 @@ try {
       // wallet, and a call that fails is printed as failed instead of being filled in.
       const S = require('../lib/solana.cjs');
       const sub = rest[0] || 'scan';
-      if (sub !== 'scan') { console.log('usage: chronos sol scan [--size USD] [--venues A,B] [--json]'); process.exit(2); }
+      if (!['scan', 'watch', 'policy'].includes(sub)) { console.log('usage: chronos sol scan|watch|policy [--size USD] [--venues A,B] [--minutes N] [--json]'); process.exit(2); }
+      if (sub === 'policy') { for (const l of require('../lib/solpolicy.cjs').explain()) console.log('  ' + l); process.exit(0); }
       const { parseEnvFile } = require('../lib/config.cjs'); const liveM = require('../lib/live.cjs');
       const envF = liveM.findEnvFile(); const fileEnv = envF ? parseEnvFile(envF) : {};
       const get = (k) => (process.env[k] !== undefined ? process.env[k] : fileEnv[k]);
@@ -211,14 +212,29 @@ try {
       const listOf = (raw) => String(raw || '').split(',').map((x) => x.trim()).filter(Boolean);
       const venues = listOf(argOf('--venues') || get('SOL_SCAN_VENUES'));
       const size = Number(argOf('--size') || get('SOL_SCAN_SIZE_USD') || S.DEFAULTS.sizeUsd);
+      const common = {
+        rpcUrl: get('SOL_RPC_URL') || S.DEFAULTS.rpcUrl,
+        quoteUrl: get('SOL_QUOTE_URL') || S.DEFAULTS.quoteUrl,
+        sizeUsd: size, venues: venues.length ? venues : S.DEFAULTS.venues,
+      };
+      if (sub === 'watch') {
+        // The same scan, repeated until the budget is spent. Progress goes to the terminal, one line a round.
+        const minutes = Number(argOf('--minutes') || S.DEFAULTS.watchMinutes);
+        let wrep;
+        try {
+          wrep = await S.watch({ ...common, minutes, onRound: (r, i) => console.log(`  round ${i}: ${r.status} · ${r.tested || 0} tested · ${r.cleared || 0} cleared · ${r.actionable || 0} actionable`) });
+        } catch (e) { console.log(`✗ ${String(e.message).split('\n')[0].slice(0, 180)}\n  nothing was sent: this command only reads.`); process.exit(1); }
+        if (rest.includes('--json')) console.log(JSON.stringify(wrep, null, 2));
+        else for (const l of S.watchLines(wrep)) console.log(l);
+        if (!rest.includes('--json')) {
+          try { const w = S.watchWrite(wrep); console.log(`  wrote ${path.relative(ROOT, w.json)}, ${path.relative(ROOT, w.md)} and ${path.relative(ROOT, w.rounds)}`); }
+          catch (e) { console.log(`  ! the report could not be written: ${String(e.message).split('\n')[0].slice(0, 120)}`); }
+        }
+        process.exit(wrep.status === 'FAILED' ? 1 : 0);
+      }
       let rep;
-      try {
-        rep = await S.scan({
-          rpcUrl: get('SOL_RPC_URL') || S.DEFAULTS.rpcUrl,
-          quoteUrl: get('SOL_QUOTE_URL') || S.DEFAULTS.quoteUrl,
-          sizeUsd: size, venues: venues.length ? venues : S.DEFAULTS.venues,
-        });
-      } catch (e) { console.log(`✗ ${String(e.message).split('\n')[0].slice(0, 180)}\n  nothing was sent: this command only reads.`); process.exit(1); }
+      try { rep = await S.scan(common); }
+      catch (e) { console.log(`✗ ${String(e.message).split('\n')[0].slice(0, 180)}\n  nothing was sent: this command only reads.`); process.exit(1); }
       if (rest.includes('--json')) console.log(JSON.stringify(rep, null, 2));
       else for (const l of S.lines(rep)) console.log(l);
       if (!rest.includes('--json')) {

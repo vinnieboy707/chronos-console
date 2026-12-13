@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.93**.
+Version **2.9.94**.
 <!-- /GENERATED:version -->
 
 ## First-time setup, in order

@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.93**.
+Version **2.9.94**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -169,7 +169,7 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `SUPABASE_SECRET_KEY` | Data services | Supabase secret key (starts sb_secret_): dashboard → Project Settings → API Keys → Secret keys. The engine writes its heartbeat with it, on the apikey header (full database access: keep private) | tested (live where the service allows) |
 | `SUPABASE_SERVICE_KEY` | Data services | Supabase legacy service-role JWT (full database access: keep private): dashboard → Project Settings → API Keys → Legacy API keys. The engine and chronos beat ask for SUPABASE_SECRET_KEY first and still read this name; the legacy key is being deprecated | tested (live where the service allows) |
 | `SOL_QUOTE_URL` | Data services | Jupiter quote API url for chronos sol scan (default: the free lite-api endpoint, no key). Every quote is pinned to one venue with its dexes parameter | tested (live where the service allows) |
-| `SOL_SCAN_VENUES` | Data services | venues chronos sol scan pins each quote to, comma separated (default: Raydium, Whirlpool, Raydium CLMM; each name is one Jupiter venue label, and Orca pools answer as Whirlpool) | tested (live where the service allows) |
+| `SOL_SCAN_VENUES` | Data services | venues chronos sol scan pins each quote to, comma separated (default: Raydium, Raydium CLMM, Whirlpool, Meteora DLMM, Orca V2; each name is one Jupiter venue label, and the plain Orca, Meteora, Lifinity and Phoenix labels answered no route for these pairs on 2026-12-13) | tested (live where the service allows) |
 | `DATA_GOV_API_KEY` | Data services | api.data.gov key (GovInfo, federal data) | tested (live where the service allows) |
 | `RAPIDAPI_KEY` | Data services | RapidAPI key | tested (live where the service allows) |
 | `FIRECRAWL_API_KEY` | Data services | Firecrawl key (fc-…): vendor-docs research and pool/venue verification scrapes (paced 1/s, robots.txt honored, cached; see tooling/lib/firecrawl.mjs) | tested (live where the service allows) |

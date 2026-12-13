@@ -1,3 +1,16 @@
+## 2.9.94 — 2026-12-13T16:30:00Z
+Solana grows from three venues to five, gains a repeat mode, and gains a policy it cannot pass by accident. The scan still measures; the policy decides what may be acted on, and the two answers are printed apart.
+
+The venues were probed live before they were added: at 1,000 USD, Raydium, Raydium CLMM, Whirlpool, Meteora DLMM and Orca V2 each answer a quote for SOL/USDC and SOL/USDT, so those five are the default and the setting text lists them. Rejected for a measured reason, not a preference: the plain Meteora label quoted 4% below the rest at that size (a thin pool, a price no one should treat as a gap), Aldrin answered USDC only, and the plain Orca, Lifinity, Phoenix, Openbook, Saber, Crema, GooseFX, SolFi, Obric, Humidifi and Tessaract labels answered no route at all.
+
+`chronos sol watch --minutes 10` runs the same scan, same venues, same pairs and same USD size, until the budget is spent. Each round is kept, a round that fails is kept as failed, and the report names every moment a route's net was above zero with the time, the round and the block slot it was seen. A route's best moment is re-judged with the number of rounds that showed it, so a single sighting can never be actionable.
+
+`chronos sol policy` prints the thresholds and the run behind each, and `lib/solpolicy.cjs` enforces them on every row. A measured route is actionable only when: net is at least 100 bps (each quote already allows 50 bps of slippage and a route has two legs); net is at least 3 times its fees (the old-block sample's median winner kept $0.05 against $0.02 of gas, 51% of the take); one leg's quoted price impact is at most 100 bps (the 10,000 USD runs reached 254–291 bps there and lost 234–274 bps); the size is at most 1,000 USD (the size the measurements support); and two rounds agree. A route that fails any rule keeps its measured numbers and is labelled with the rule that blocked it, never silently dropped and never shown as a profit to act on.
+
+The old-block sample behind the gas and leg rules, read from the two mined reports already in the repository: 582 trades, 227 winners (39.0%), median winner kept $0.05 against $0.02 of gas, own capital 179 of 230 (77.8%), Aave 0 of 69, Morpho 23 of 132, 222 of 582 single-pool (38.1%, fee capture and not a spread), 104 of 582 through 28 factories this install cannot quote. Four of the five biggest winners sit at the 24 KB code limit; the fifth has no V3 callback and pays an extra transfer per leg.
+
+Tested with the same fake quote source and fake RPC as before: the floor rule, the size and impact rules, the gas-share rule, the two-round rule, a scan that marks every blocked row with its rule, a watch that names its moments and marks the route actionable after two rounds, and a watch whose every round failed (FAILED, no number, one failed round recorded). 12 tests in the file, 6 of them new.
+
 ## 2.9.93 — 2026-12-13T15:00:00Z
 Solana is active, read-only, and measured before anything else. `chronos sol scan` prices a SOL/USDC or SOL/USDT round trip across two venues at one size, subtracts the fees it can measure, and ranks the routes best first. It is a measurement, not a trade: it has no key, builds no transaction, sends nothing, and reads no wallet.
 

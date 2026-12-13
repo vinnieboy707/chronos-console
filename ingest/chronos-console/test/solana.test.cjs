@@ -8,6 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const S = require('../lib/solana.cjs');
+const SP = require('../lib/solpolicy.cjs');
 
 const SOL = S.TOKENS.SOL.mint;
 const USDC = S.TOKENS.USDC.mint;
@@ -159,4 +160,94 @@ test('the report is written as JSON and as a short page a person can read', () =
   assert.match(md, /95\.94/);
   assert.match(md, /Read-only/);
   assert.match(md, /quote\.test/);
+});
+
+// The policy is a separate answer from the measurement: a route can show a profit and still not be actionable.
+// Each rule below is driven by the measurement named in its evidence, and the test names the rule that fires.
+test('a profit under the slippage its own quotes allow is not actionable', () => {
+  // 96 bps of net is inside the 100 bps band the two legs already agreed to lose at 50 bps a quote
+  const j = SP.judge({ status: 'OK', netBps: 96, feesBps: 8, sizeUsd: 100, legImpactBps: 1 }, { rounds: 3 });
+  assert.strictEqual(j.actionable, false);
+  assert.ok(j.blocks.some((b) => b.rule === 'net-below-floor'), j.blocks.map((b) => b.rule).join(','));
+  assert.match(j.blocks.find((b) => b.rule === 'net-below-floor').detail, /100 bps floor/);
+});
+
+test('the policy refuses a size the pools cannot absorb and a leg that moves the price', () => {
+  // the 10,000 USD run: 254–291 bps of impact on one leg, and it lost 234–274 bps
+  const big = SP.judge({ status: 'OK', netBps: 220, feesBps: 8, sizeUsd: 10000, legImpactBps: 254 }, { rounds: 3 });
+  assert.strictEqual(big.actionable, false);
+  const rules = big.blocks.map((b) => b.rule);
+  assert.ok(rules.includes('size-above-measured-depth'), rules.join(','));
+  assert.ok(rules.includes('impact-above-cap'), rules.join(','));
+  // a net that clears the floor but is under 3× its fees is blocked as gas-heavy
+  const thin = SP.judge({ status: 'OK', netBps: 120, feesBps: 60, sizeUsd: 1000, legImpactBps: 5 }, { rounds: 3 });
+  assert.ok(thin.blocks.some((b) => b.rule === 'gas-share'), thin.blocks.map((b) => b.rule).join(','));
+});
+
+test('a route that clears the floor, 3× its fees and two rounds is actionable', () => {
+  const j = SP.judge({ status: 'OK', netBps: 220, feesBps: 8, sizeUsd: 100, legImpactBps: 1 }, { rounds: 2 });
+  assert.deepStrictEqual(j.blocks, []);
+  assert.strictEqual(j.actionable, true);
+  // the same route seen once is not: one quote per venue is not a simultaneous gap
+  const once = SP.judge({ status: 'OK', netBps: 220, feesBps: 8, sizeUsd: 100, legImpactBps: 1 }, { rounds: 1 });
+  assert.strictEqual(once.actionable, false);
+  assert.strictEqual(once.blocks[0].rule, 'one-round-only');
+});
+
+test('a scan marks each row with the rule that blocked it, and prints no PROFIT for a blocked row', async () => {
+  const { f } = stub({ Dear: { usd: 57.6, feeBps: 4 }, Cheap: { usd: 57.0, feeBps: 4 } });
+  const rep = await S.scan(scanOpts(f));
+  assert.strictEqual(rep.status, 'SCANNED');
+  assert.strictEqual(rep.cleared, 1, 'the raw measurement still shows the route clearing its fees');
+  assert.strictEqual(rep.actionable, 0, 'and the policy still refuses it');
+  const best = rep.rows[0];
+  assert.strictEqual(best.verdict, 'profit');
+  assert.strictEqual(best.actionable, false);
+  const rules = best.blocks.map((b) => b.rule);
+  assert.ok(rules.includes('net-below-floor'), rules.join(','));
+  assert.ok(rules.includes('one-round-only'), rules.join(','));
+  assert.ok(Number.isFinite(best.legImpactBps), 'the impact of each leg is recorded, not inferred');
+  const text = S.lines(rep).join('\n');
+  assert.match(text, /\[blocked: net-below-floor\]/);
+  assert.match(text, /0 actionable under policy/);
+  assert.match(text, /policy: a measured route is actionable only when net/);
+});
+
+test('the watch repeats the same scan and names every moment a route cleared its fees', async () => {
+  const { f } = stub({ Dear: { usd: 58.3, feeBps: 4 }, Cheap: { usd: 57.0, feeBps: 4 } });
+  const rep = await S.watch({ ...scanOpts(f), minutes: 0.02, maxRounds: 3, paceMs: 0 });
+  assert.strictEqual(rep.status, 'WATCHED');
+  assert.ok(rep.rounds >= 2, `at least two rounds, got ${rep.rounds}`);
+  assert.strictEqual(rep.anyCleared, true, 'the 2% gap clears its fees in this stub');
+  assert.ok(rep.moments >= 2, `every moment is kept, got ${rep.moments}`);
+  const top = rep.perRoute[0];
+  assert.match(top.route, /Dear → Cheap/);
+  assert.strictEqual(top.repeated, true, 'the same route cleared in consecutive rounds');
+  assert.strictEqual(top.actionable, true, `two rounds, net ${top.bestNetBps} bps, fees ${top.best.feesBps} bps`);
+  assert.ok(top.moments.every((m) => m.at && m.round && Number.isFinite(m.netBps)), 'each moment carries its time, round and numbers');
+  const text = S.watchLines(rep).join('\n');
+  assert.match(text, /moments where a route cleared its fees/);
+  assert.match(text, /PROFIT/);
+  assert.match(text, /best over the watch/);
+  assert.match(text, /Nothing was signed, nothing was sent/);
+});
+
+test('a watch writes its report and every round, and never invents a round that failed', async () => {
+  const { f } = stub({}, { fail: () => true, rpcFails: true });
+  const rep = await S.watch({ ...scanOpts(f), minutes: 0.01, maxRounds: 1, paceMs: 0 });
+  assert.strictEqual(rep.status, 'FAILED');
+  assert.strictEqual(rep.rounds, 1);
+  assert.strictEqual(rep.scannedRounds, 0);
+  assert.match(rep.why, /no round could be scanned/);
+  assert.strictEqual(rep.anyCleared, false);
+  assert.strictEqual(rep.moments, 0);
+  const text = S.watchLines(rep).join('\n');
+  assert.match(text, /✗ FAILED/);
+  assert.match(text, /No number is printed/);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-solwatch-'));
+  const w = S.watchWrite(rep, dir);
+  assert.ok(fs.existsSync(w.rounds));
+  const line = JSON.parse(fs.readFileSync(w.rounds, 'utf8').trim().split('\n')[0]);
+  assert.strictEqual(line.status, 'FAILED');
+  assert.strictEqual(line.tested, 0);
 });
