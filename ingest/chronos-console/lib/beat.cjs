@@ -2,7 +2,8 @@
 // The engine's heartbeat: one row in public.heartbeats at boot, before the seal check and the config load, and one at
 // the top of every loop pass, before any other work, so a crash, a hung scan or a killed process still leaves the
 // service, the mode, the pass number, the last block and the time. A start blocked by the seal writes pass 0 and says
-// which phase it reached.
+// which phase it reached. A BOOT row is fresh by design, so it is never read as a live engine: judge() marks it NOT
+// RUNNING, and the readers that act on a row (chronos beat, chronos phone, the log review, the device roles) skip it.
 // A failed write is logged and the loop carries on; this module never throws at its caller.
 const TABLE = 'heartbeats';
 // The project the release service is served from (lib/device.cjs BUILTIN_RELEASE). A key is never built into code.
@@ -126,6 +127,8 @@ async function readNewest({ get = () => undefined, fetchImpl = globalThis.fetch,
         version: raw.version || null,
         pass: d.pass === undefined ? null : d.pass,
         lastBlock: d.lastBlock === undefined ? null : d.lastBlock,
+        phase: d.phase === undefined ? null : d.phase,
+        blocked: d.blocked === undefined ? null : d.blocked,
       },
       why: null,
     };
@@ -136,11 +139,24 @@ async function readNewest({ get = () => undefined, fetchImpl = globalThis.fetch,
   }
 }
 
-/** Stale or not, in one line that names the age in minutes. */
+/**
+ * A row from a pass is a live engine. A BOOT row is a start that has not reached a pass: the engine was blocked by the
+ * seal or the settings, or it died while it set up. It is fresh by design, so age alone must never call it live.
+ */
+function isLive(row) { return !!row && row.mode !== 'BOOT'; }
+
+/** Stale or not, in one line that names the age in minutes. A BOOT row is never fresh. */
 function judge({ ageMin, thresholdMin = DEFAULT_STALE_MIN, row = null } = {}) {
   const age = Number.isFinite(ageMin) ? Math.max(0, ageMin) : null;
-  if (age === null) return { stale: true, ageMin: null, line: 'heartbeat age is not known: ' + `stale after ${thresholdMin} min` };
   const limit = Number.isFinite(thresholdMin) && thresholdMin > 0 ? thresholdMin : DEFAULT_STALE_MIN;
+  if (row && !isLive(row)) {
+    const who = row.service ? ' ' + row.service : '';
+    const when = age === null ? 'of unknown age' : `${age.toFixed(1)} min old`;
+    const phase = row.phase ? ` at ${row.phase}` : '';
+    const why = row.blocked ? `: ${row.blocked}` : '';
+    return { stale: true, live: false, ageMin: age, line: `heartbeat${who} is ${when}, mode BOOT${phase}${why} · NOT RUNNING (a boot row is not a pass: the engine started and stopped)` };
+  }
+  if (age === null) return { stale: true, live: false, ageMin: null, line: 'heartbeat age is not known: ' + `stale after ${limit} min` };
   const stale = age > limit;
   const who = row && row.service ? ' ' + row.service : '';
   const pass = row && row.pass !== null && row.pass !== undefined ? `, pass ${row.pass}` : '';
@@ -148,9 +164,10 @@ function judge({ ageMin, thresholdMin = DEFAULT_STALE_MIN, row = null } = {}) {
   const mode = row && row.mode ? `, mode ${row.mode}` : '';
   return {
     stale,
+    live: !stale,
     ageMin: age,
     line: `heartbeat${who} is ${age.toFixed(1)} min old${pass}${block}${mode} · ${stale ? 'STALE' : 'fresh'} (stale after ${limit} min)`,
   };
 }
 
-module.exports = { createBeat, readNewest, judge, refused, keyOf, headersFor, KEY_NAMES, DEFAULT_PROJECT, DEFAULT_STALE_MIN };
+module.exports = { createBeat, readNewest, judge, isLive, refused, keyOf, headersFor, KEY_NAMES, DEFAULT_PROJECT, DEFAULT_STALE_MIN };

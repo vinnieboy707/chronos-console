@@ -78,7 +78,8 @@ async function checkPhone(d) {
   // 7. reaching the portal: the engine's own state shows a recent accepted send
   const st = d.state();
   const sy = st && st.sync;
-  if (!st || !st.heartbeat || d.now - st.heartbeat > 120000) add('engine reaching your portal', false, { todo: 'the engine has not written its state in the last 2 minutes; give it a minute after starting, then chronos phone again' });
+  if (st && st.phase === 'blocked') add('engine reaching your portal', false, { todo: `the engine is blocked${st.blocked ? ': ' + st.blocked : ''}; a fresh heartbeat does not mean it is running — fix that, then chronos phone again` });
+  else if (!st || !st.heartbeat || d.now - st.heartbeat > 120000) add('engine reaching your portal', false, { todo: 'the engine has not written its state in the last 2 minutes; give it a minute after starting, then chronos phone again' });
   else if (!sy || !sy.lastOk) add('engine reaching your portal', false, { todo: sy && sy.lastErr ? `last error: ${sy.lastErr}` : 'nothing sent yet; give it a minute' });
   else add('engine reaching your portal', d.now - sy.lastOk < 300000, d.now - sy.lastOk < 300000 ? { fixed: `last accepted ${Math.round((d.now - sy.lastOk) / 1000)} s ago${sy.rejected ? ` · ${sy.rejected} row(s) refused and set aside` : ''}` } : { todo: `last accepted ${Math.round((d.now - sy.lastOk) / 60000)} min ago${sy.lastErr ? ': ' + sy.lastErr : ''}` });
   return out;

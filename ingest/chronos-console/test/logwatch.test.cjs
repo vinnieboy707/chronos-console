@@ -57,3 +57,14 @@ test('every run appends exactly one line to the narration, findings or not', () 
   assert.strictEqual(lines.length, 2);
   assert.match(lines[0], /watch-logs log review: nothing to report/);
 });
+
+test('a fresh BOOT row in the portal is a finding, not a quiet engine', () => {
+  const LW = require('../lib/logwatch.cjs');
+  const r = LW.review({ portal: { lastHeartbeatAt: NOW - 1000, mode: 'BOOT', phase: 'blocked', blocked: 'code differs from its seal' }, now: NOW });
+  const h = r.findings.find((f) => f.id === 'heartbeat');
+  assert.ok(h, 'the boot row is reported');
+  assert.strictEqual(h.level, 'error');
+  assert.match(h.text, /started and stopped/);
+  assert.match(h.text, /code differs from its seal/);
+  assert.doesNotMatch(h.text, /min old/, 'a fresh boot row is not reported as an old heartbeat');
+});

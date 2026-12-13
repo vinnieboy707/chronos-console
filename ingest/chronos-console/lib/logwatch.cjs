@@ -26,7 +26,10 @@ function review({ narration = [], incidents = [], ring = [], portal = null, now 
 
   // 2. the portal (Supabase): a heartbeat that stopped, or a queue that has not flushed
   if (portal) {
-    if (portal.lastHeartbeatAt && now - portal.lastHeartbeatAt > 15 * 60 * 1000) {
+    if (portal.mode === 'BOOT') {
+      // a boot row is fresh by design; it says the engine started and stopped, not that it is running
+      findings.push(finding('heartbeat', 'error', `the engine started and stopped${portal.phase ? ' at ' + portal.phase : ''}${portal.blocked ? ': ' + portal.blocked : ''} (a boot row is not a pass)`));
+    } else if (portal.lastHeartbeatAt && now - portal.lastHeartbeatAt > 15 * 60 * 1000) {
       findings.push(finding('heartbeat', 'error', `engine heartbeat is ${Math.round((now - portal.lastHeartbeatAt) / 60000)} min old`));
     }
     if (portal.pending > 0 && portal.lastFlushAt && now - portal.lastFlushAt > STUCK_QUEUE_MS) {

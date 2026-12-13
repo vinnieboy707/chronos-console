@@ -50,3 +50,14 @@ test('sending: only the acting primary, and only while it hears from your databa
   assert.ok(R.SEND_DB_MS < R.TAKEOVER_MS, 'it stops before any standby could take over');
   assert.strictEqual(R.canSend({ acting: 'primary', dbEnabled: false, lastDbOkAt: 0, now }).ok, true, 'a single device without a shared database is the only sender');
 });
+
+test('a primary that only wrote a BOOT row has not reported: the standby still takes over', () => {
+  const R = require('../lib/roles.cjs');
+  const now = Date.now();
+  const engines = [{ service: 'chronos-engine@laptop', ts: new Date(now - 60000).toISOString(), role: 'primary', mode: 'BOOT' }];
+  const d = R.decide({ role: 'standby', me: 'chronos-engine@phone', engines, now });
+  assert.strictEqual(d.acting, 'primary', 'a boot row is not a report from a live primary');
+  assert.match(d.why, /taking over/);
+  const live = R.decide({ role: 'standby', me: 'chronos-engine@phone', engines: [{ ...engines[0], mode: 'SHADOW' }], now });
+  assert.strictEqual(live.acting, 'standby', 'a pass row still counts');
+});

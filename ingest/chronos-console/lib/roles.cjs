@@ -36,10 +36,12 @@ function decide({ role, me, engines, now = Date.now() }) {
   if (role !== 'standby') return { acting: 'primary', why: 'this device is the primary' };
   if (!Array.isArray(engines)) return { acting: 'standby', why: 'standing by (your database is not reachable right now: no takeover without it)' };
   const t = (e) => new Date(e.ts).getTime();
-  const primaries = engines.filter((e) => e.role === 'primary' && e.service !== me && now - t(e) < TAKEOVER_MS);
+  // a BOOT row is a start that stopped, not a report: it must never keep a standby from taking over
+  const reported = (e) => e && e.mode !== 'BOOT';
+  const primaries = engines.filter((e) => reported(e) && e.role === 'primary' && e.service !== me && now - t(e) < TAKEOVER_MS);
   if (primaries.length) return { acting: 'standby', why: `standing by for ${primaries[0].service}` };
   // the primary is silent: the first live standby by name takes over (this one counts as live)
-  const live = [...new Set([me, ...engines.filter((e) => (e.role === 'standby' || e.acting === 'primary') && now - t(e) < LIVE_MS).map((e) => e.service)])].sort();
+  const live = [...new Set([me, ...engines.filter((e) => reported(e) && (e.role === 'standby' || e.acting === 'primary') && now - t(e) < LIVE_MS).map((e) => e.service)])].sort();
   return live[0] === me
     ? { acting: 'primary', why: 'taking over: no primary has reported for 10 minutes' }
     : { acting: 'standby', why: `the primary is silent; ${live[0]} takes over` };

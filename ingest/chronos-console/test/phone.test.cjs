@@ -60,3 +60,13 @@ test('without PM2 or Termux:Boot it says exactly what to install; it never claim
   const opened = await PH.checkPhone(rig({ online: true }).d);
   assert.match(by(opened, 'battery').fixed, /only you can switch it/);
 });
+
+test('a blocked engine is not "reaching your portal", even with a fresh heartbeat and an accepted boot row', async () => {
+  const now = 1e12;
+  const cs = await PH.checkPhone(rig({ online: true, state: { heartbeat: now - 5000, phase: 'blocked', blocked: 'code differs from its seal', sync: { lastOk: now - 1000 } }, now }).d);
+  const c = by(cs, 'engine reaching');
+  assert.strictEqual(c.ok, false, 'a fresh heartbeat from a blocked start is not a live engine');
+  assert.match(c.todo, /blocked/);
+  assert.match(c.todo, /code differs from its seal/);
+  assert.doesNotMatch(c.fixed || '', /accepted/);
+});

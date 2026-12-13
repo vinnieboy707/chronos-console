@@ -194,3 +194,23 @@ test('the boot row is written before the gates, so a blocked start still leaves 
   assert.ok(src.indexOf('return finish(EXIT_SETUP)') > blocked, 'the row is written before the engine exits');
   assert.match(src.slice(boot - 400, boot + 100), /pass: 0/, 'the boot row says pass 0');
 });
+
+test('a BOOT row is not a live engine: the newest row says the start stopped, and never "fresh"', async () => {
+  const B = require('../lib/beat.cjs');
+  const boot = { service: 'chronos-engine@phone', ts: new Date(NOW).toISOString(), mode: 'BOOT', version: '2.9.91', pass: 0, lastBlock: null, phase: 'blocked', blocked: 'code differs from its seal' };
+  const v = B.judge({ ageMin: 0.2, row: boot });
+  assert.strictEqual(v.stale, true, 'a boot row is not a live engine');
+  assert.strictEqual(v.live, false);
+  assert.match(v.line, /NOT RUNNING/);
+  assert.match(v.line, /at blocked/);
+  assert.match(v.line, /code differs from its seal/);
+  assert.doesNotMatch(v.line, /fresh/);
+  const ok = B.judge({ ageMin: 0.2, row: { service: 'chronos-engine@phone', mode: 'SHADOW', pass: 7, lastBlock: 100 } });
+  assert.deepStrictEqual([ok.stale, ok.live], [false, true], 'a pass row is still a live engine');
+
+  const f = fakeFetch(() => answer([{ service: 'chronos-engine@phone', ts: new Date(NOW).toISOString(), mode: 'BOOT', version: '2.9.91', detail: { boot: true, phase: 'blocked', blocked: 'code differs from its seal', pass: 0 } }]));
+  const r = await B.readNewest({ get, fetchImpl: f.fetchImpl, now: NOW });
+  assert.strictEqual(r.row.phase, 'blocked', 'the phase travels with the row');
+  assert.strictEqual(r.row.blocked, 'code differs from its seal');
+  assert.strictEqual(B.judge({ ageMin: r.ageMin, row: r.row }).live, false);
+});

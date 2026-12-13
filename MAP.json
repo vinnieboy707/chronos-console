@@ -86,8 +86,8 @@
     },
     {
       "path": "lib/beat.cjs",
-      "sha256": "95111c9c50d65b0b9ea77207673d89355a77e3cc59637a0214941e672d49ba0a",
-      "lines": 157
+      "sha256": "87d43f906e60fe32d0910f3c3a7d819f4ac3b3670ae82dd1dad10fff143e97ae",
+      "lines": 174
     },
     {
       "path": "lib/blockfeed.cjs",
@@ -466,8 +466,8 @@
     },
     {
       "path": "lib/logwatch.cjs",
-      "sha256": "b3240d415b9a052bf8fed9db500e9c46a8d1d1c4ebbe20d7aac34424eda0dc48",
-      "lines": 87
+      "sha256": "c3103a931a44d384e1a9e576c621a1c7aa6373fe9efb25b866ae37338b2fef73",
+      "lines": 90
     },
     {
       "path": "lib/loops.cjs",
@@ -556,8 +556,8 @@
     },
     {
       "path": "lib/phone.cjs",
-      "sha256": "75ca1c0e97b506ec8d98d2da98c49efdcb9526846e2018d284e20a4710563597",
-      "lines": 100
+      "sha256": "2d4641188338700b56ddbd82bdb11bdb62a18bf0bd7b0348b42948a926f0e009",
+      "lines": 101
     },
     {
       "path": "lib/policies.cjs",
@@ -646,8 +646,8 @@
     },
     {
       "path": "lib/roles.cjs",
-      "sha256": "9e1019a37f2d42f7202a678b45df28287a30e72e92dc46ea4100cf1fc9d7aabd",
-      "lines": 61
+      "sha256": "708eec0a00e7eddb31045081674b5207c745172f13fa19f61dd7c6f6823d1a49",
+      "lines": 63
     },
     {
       "path": "lib/roster.cjs",
@@ -1389,7 +1389,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/oneinch.cjs",
@@ -4212,7 +4212,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 83
+              "line": 84
             },
             {
               "module": "bin/chronos.cjs",
@@ -4733,7 +4733,7 @@
       "functions": [
         {
           "name": "createBeat",
-          "line": 59,
+          "line": 60,
           "params": [
             {
               "name": "{ get",
@@ -4766,7 +4766,7 @@
         },
         {
           "name": "readNewest",
-          "line": 98,
+          "line": 99,
           "params": [
             {
               "name": "{ get",
@@ -4801,7 +4801,7 @@
         },
         {
           "name": "judge",
-          "line": 139,
+          "line": 148,
           "params": [
             {
               "name": "{ ageMin, thresholdMin",
@@ -4833,8 +4833,36 @@
           }
         },
         {
+          "name": "isLive",
+          "line": 145,
+          "params": [
+            {
+              "name": "row",
+              "default": null
+            }
+          ],
+          "returns": {
+            "keys": [],
+            "array": false,
+            "complete": false
+          },
+          "writes": {
+            "files": [],
+            "tables": [],
+            "chain": []
+          },
+          "refusals": [],
+          "calls": [],
+          "callers": [],
+          "covered": {
+            "tested": false,
+            "untested": true,
+            "dead": false
+          }
+        },
+        {
           "name": "refused",
-          "line": 37,
+          "line": 38,
           "params": [
             {
               "name": "name",
@@ -4867,7 +4895,7 @@
         },
         {
           "name": "keyOf",
-          "line": 21,
+          "line": 22,
           "params": [
             {
               "name": "get",
@@ -4922,7 +4950,7 @@
         },
         {
           "name": "headersFor",
-          "line": 34,
+          "line": 35,
           "params": [
             {
               "name": "key",
@@ -4971,7 +4999,7 @@
         },
         {
           "name": "KEY_NAMES",
-          "line": 156,
+          "line": 173,
           "params": [],
           "returns": {
             "keys": [],
@@ -4994,7 +5022,7 @@
         },
         {
           "name": "DEFAULT_PROJECT",
-          "line": 156,
+          "line": 173,
           "params": [],
           "returns": {
             "keys": [],
@@ -5017,7 +5045,7 @@
         },
         {
           "name": "DEFAULT_STALE_MIN",
-          "line": 156,
+          "line": 173,
           "params": [],
           "returns": {
             "keys": [],
@@ -5678,7 +5706,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 115
+              "line": 116
             },
             {
               "module": "lib/capability.cjs",
@@ -5798,7 +5826,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 43
+              "line": 46
             },
             {
               "module": "lib/mind.cjs",
@@ -5826,7 +5854,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 94
+              "line": 95
             },
             {
               "module": "lib/policies.cjs",
@@ -11094,7 +11122,7 @@
           "callers": [
             {
               "module": "lib/beat.cjs",
-              "line": 22
+              "line": 23
             },
             {
               "module": "lib/oneinch.cjs",
@@ -14264,7 +14292,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 83
+              "line": 84
             },
             {
               "module": "lib/daemon.cjs",
@@ -14288,7 +14316,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 92
+              "line": 93
             },
             {
               "module": "lib/recall.cjs",
@@ -16739,7 +16767,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 25
+              "line": 26
             },
             {
               "module": "lib/blockfeed.cjs",
@@ -17393,7 +17421,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 58
+              "line": 61
             },
             {
               "module": "lib/mind.cjs",
@@ -19460,7 +19488,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/oneinch.cjs",
@@ -20247,7 +20275,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 58
+              "line": 61
             },
             {
               "module": "lib/mind.cjs",
@@ -20360,7 +20388,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 25
+              "line": 26
             },
             {
               "module": "lib/blockfeed.cjs",
@@ -21219,7 +21247,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 83
+              "line": 84
             },
             {
               "module": "lib/daemon.cjs",
@@ -21243,7 +21271,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 92
+              "line": 93
             },
             {
               "module": "lib/recall.cjs",
@@ -21843,7 +21871,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 83
+              "line": 84
             },
             {
               "module": "bin/chronos.cjs",
@@ -23597,7 +23625,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 58
+              "line": 61
             },
             {
               "module": "lib/mind.cjs",
@@ -24110,7 +24138,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 58
+              "line": 61
             },
             {
               "module": "lib/mind.cjs",
@@ -24453,7 +24481,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/oneinch.cjs",
@@ -24812,7 +24840,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 58
+              "line": 61
             },
             {
               "module": "lib/mind.cjs",
@@ -25200,7 +25228,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 58
+              "line": 61
             },
             {
               "module": "lib/mind.cjs",
@@ -25321,7 +25349,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/oneinch.cjs",
@@ -25503,7 +25531,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/oneinch.cjs",
@@ -26575,7 +26603,7 @@
           "callers": [
             {
               "module": "lib/beat.cjs",
-              "line": 70
+              "line": 71
             },
             {
               "module": "lib/notify.cjs",
@@ -31408,7 +31436,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/oneinch.cjs",
@@ -32610,7 +32638,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 83
+              "line": 84
             },
             {
               "module": "lib/daemon.cjs",
@@ -32634,7 +32662,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 92
+              "line": 93
             },
             {
               "module": "lib/recall.cjs",
@@ -33994,7 +34022,7 @@
       "functions": [
         {
           "name": "LogWatch",
-          "line": 86,
+          "line": 89,
           "params": [],
           "returns": {
             "keys": [],
@@ -34073,7 +34101,7 @@
         },
         {
           "name": "RUN_MS",
-          "line": 86,
+          "line": 89,
           "params": [],
           "returns": {
             "keys": [],
@@ -34096,7 +34124,7 @@
         },
         {
           "name": "STUCK_QUEUE_MS",
-          "line": 86,
+          "line": 89,
           "params": [],
           "returns": {
             "keys": [],
@@ -38223,7 +38251,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/phone.cjs",
@@ -38633,7 +38661,7 @@
           "callers": [
             {
               "module": "lib/beat.cjs",
-              "line": 140
+              "line": 149
             },
             {
               "module": "bin/chronos.cjs",
@@ -40027,7 +40055,7 @@
         },
         {
           "name": "realDeps",
-          "line": 85,
+          "line": 86,
           "params": [
             {
               "name": "{ ask }",
@@ -40068,7 +40096,7 @@
         },
         {
           "name": "HOOK_START",
-          "line": 99,
+          "line": 100,
           "params": [],
           "returns": {
             "keys": [],
@@ -40091,7 +40119,7 @@
         },
         {
           "name": "HOOK_END",
-          "line": 99,
+          "line": 100,
           "params": [],
           "returns": {
             "keys": [],
@@ -42321,7 +42349,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 83
+              "line": 84
             },
             {
               "module": "lib/daemon.cjs",
@@ -42349,7 +42377,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 92
+              "line": 93
             },
             {
               "module": "lib/reporttiers.cjs",
@@ -43452,7 +43480,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/oneinch.cjs",
@@ -45493,7 +45521,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 83
+              "line": 84
             },
             {
               "module": "lib/daemon.cjs",
@@ -45521,7 +45549,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 92
+              "line": 93
             },
             {
               "module": "lib/recall.cjs",
@@ -46099,7 +46127,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/oneinch.cjs",
@@ -46362,7 +46390,7 @@
           "callers": [
             {
               "module": "lib/beat.cjs",
-              "line": 22
+              "line": 23
             },
             {
               "module": "lib/cycles.cjs",
@@ -46587,7 +46615,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 83
+              "line": 84
             },
             {
               "module": "lib/daemon.cjs",
@@ -46615,7 +46643,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 92
+              "line": 93
             },
             {
               "module": "lib/recall.cjs",
@@ -46741,7 +46769,7 @@
         },
         {
           "name": "canSend",
-          "line": 52,
+          "line": 54,
           "params": [
             {
               "name": "{ acting, dbEnabled, lastDbOkAt, now",
@@ -46776,7 +46804,7 @@
         },
         {
           "name": "SEND_DB_MS",
-          "line": 60,
+          "line": 62,
           "params": [],
           "returns": {
             "keys": [],
@@ -46799,7 +46827,7 @@
         },
         {
           "name": "ROLES",
-          "line": 60,
+          "line": 62,
           "params": [],
           "returns": {
             "keys": [],
@@ -46822,7 +46850,7 @@
         },
         {
           "name": "STANDBY_ENV",
-          "line": 60,
+          "line": 62,
           "params": [],
           "returns": {
             "keys": [],
@@ -46845,7 +46873,7 @@
         },
         {
           "name": "STANDBY_INTERVAL_FACTOR",
-          "line": 60,
+          "line": 62,
           "params": [],
           "returns": {
             "keys": [],
@@ -46868,7 +46896,7 @@
         },
         {
           "name": "TAKEOVER_MS",
-          "line": 60,
+          "line": 62,
           "params": [],
           "returns": {
             "keys": [],
@@ -46891,7 +46919,7 @@
         },
         {
           "name": "LIVE_MS",
-          "line": 60,
+          "line": 62,
           "params": [],
           "returns": {
             "keys": [],
@@ -48124,7 +48152,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 83
+              "line": 84
             },
             {
               "module": "lib/daemon.cjs",
@@ -48152,7 +48180,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 92
+              "line": 93
             },
             {
               "module": "lib/recall.cjs",
@@ -50130,7 +50158,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/oneinch.cjs",
@@ -50623,7 +50651,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/oneinch.cjs",
@@ -51000,7 +51028,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 115
+              "line": 116
             },
             {
               "module": "lib/cadence.cjs",
@@ -51124,7 +51152,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 43
+              "line": 46
             },
             {
               "module": "lib/mind.cjs",
@@ -51152,7 +51180,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 94
+              "line": 95
             },
             {
               "module": "lib/policies.cjs",
@@ -51646,7 +51674,7 @@
             },
             {
               "module": "lib/beat.cjs",
-              "line": 83
+              "line": 84
             },
             {
               "module": "lib/daemon.cjs",
@@ -51674,7 +51702,7 @@
             },
             {
               "module": "lib/phone.cjs",
-              "line": 92
+              "line": 93
             },
             {
               "module": "lib/recall.cjs",
@@ -59839,7 +59867,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/oneinch.cjs",
@@ -60487,7 +60515,7 @@
           "callers": [
             {
               "module": "lib/phone.cjs",
-              "line": 87
+              "line": 88
             },
             {
               "module": "bin/chronos.cjs",
@@ -60975,7 +61003,7 @@
           "callers": [
             {
               "module": "lib/phone.cjs",
-              "line": 87
+              "line": 88
             },
             {
               "module": "bin/chronos.cjs",
@@ -61112,7 +61140,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/oneinch.cjs",
@@ -61915,7 +61943,7 @@
             },
             {
               "module": "lib/logwatch.cjs",
-              "line": 74
+              "line": 77
             },
             {
               "module": "lib/oneinch.cjs",
@@ -62496,11 +62524,11 @@
   ],
   "summary": {
     "modules": 184,
-    "functions": 1205,
+    "functions": 1206,
     "calls": 4406,
     "contradictions": 0,
     "tested": 1000,
     "deadExports": 0,
-    "untested": 396
+    "untested": 397
   }
 }

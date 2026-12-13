@@ -1,3 +1,18 @@
+## 2.9.92 — 2026-12-13T00:30:00Z
+A boot row is not a live engine, and every reader now says so. The boot row added in 2.9.91 is fresh by design, so a reader that judged only the age called a blocked engine healthy. Four readers did that, and each is fixed with a test that failed before the change.
+
+`lib/beat.cjs` has `isLive(row)`: a row from a pass is live, a `mode: 'BOOT'` row is a start that has not reached a pass. `judge()` returns `live: false` and `stale: true` for a BOOT row, and its line says `NOT RUNNING (a boot row is not a pass: the engine started and stopped)` with the phase and the reason. `readNewest()` now carries `phase` and `blocked` from the row's detail, so the line can name them. `chronos beat` prints that line and exits 1.
+
+`chronos phone` reads the engine's own state, and a blocked start publishes a fresh heartbeat and an accepted boot row before it exits. Check 7 now fails on `phase: 'blocked'` and names the reason, instead of printing "last accepted 1 s ago".
+
+The log review (`lib/logwatch.cjs`) treated a fresh portal row as a quiet engine; a `mode: 'BOOT'` portal row is now an error finding that says the engine started and stopped, and the age check is skipped for it.
+
+The device roles (`lib/roles.cjs`) counted any fresh row as a report, so a primary that only wrote a boot row kept a standby from taking over. A BOOT row is not a report now, for the primary check and for the live-standby list.
+
+The hang watchdog (`lib/watchdog.cjs`) never reads the portal row: it watches the main loop through shared memory, and a blocked start never reaches the loop, so it has nothing to misread. That is stated here because it was checked, not changed.
+
+Suite: 998 tests, 995 pass, 0 fail, 3 skipped (PM2 and a terminal are not present here).
+
 ## 2.9.91 — 2026-12-12T23:50:00Z
 Two defects on the phone are found, fixed and proved. The engine wrote no heartbeat when it was blocked, and PM2 kept restarting a copy of the engine from another folder.
 
