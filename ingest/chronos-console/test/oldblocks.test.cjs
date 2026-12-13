@@ -3,6 +3,8 @@
 // capabilities must come from its real selectors, and a thin sample must produce NO lesson rather than a hedge.
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
 const { ethers } = require('ethers');
 const OB = require('../lib/oldblocks.cjs');
 
@@ -94,6 +96,35 @@ test('a lesson needs its evidence; below the line it is skipped by name', () => 
   assert.strictEqual(shape.evidence.winPct, 100);
   assert.ok(!full.lessons.some((l) => l.id === 'wire-venue'), 'no paper venue in these rows, so no wiring lesson');
   assert.ok(OB.lessons({ rows, paperVenues: ['algebra_v1'], extra: [{ ...row({ venues: ['algebra_v1'] }), keptUsd: 0.2 }, { ...row({ venues: ['algebra_v1'] }), keptUsd: 0.2 }, { ...row({ venues: ['algebra_v1'] }), keptUsd: 0.2 }] }).lessons.some((l) => l.id === 'wire-venue'));
+});
+
+// The study that quotes these numbers (data/oldblock-winners.md, data/oldblock-winners.json) is gitignored runtime
+// output, so the claim is pinned here instead: recomputed from the two mined reports, which are tracked. A report
+// replaced, or the paper-venue rule moved, fails this and the study has to be corrected with it. The rule below is
+// the one lib/oldblocks.cjs → isPaperVenue applies.
+test('the study numbers come from the two mined reports: 582 rows, 104 paper rows, 27 factories, 35 addresses', (t) => {
+  const dir = path.join(__dirname, '..', '..', '..', 'tooling', 'chain-history');
+  const files = ['report-A.json', 'report-B.json'].map((f) => path.join(dir, f));
+  const absent = files.filter((f) => !fs.existsSync(f));
+  if (absent.length) { t.skip(`the mined reports are not in this tree: ${absent.map((f) => path.basename(f)).join(', ')}`); return; }
+  const reports = files.map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
+  const rows = reports.flatMap((r) => r.rows || []);
+  const isPaper = (v) => /^unknown factory/i.test(String(v || ''));
+  const paper = rows.filter((r) => (r.venues || []).some(isPaper));
+  const factories = new Set(paper.flatMap((r) => (r.venues || []).filter(isPaper)));
+  const addresses = new Set(reports.flatMap((r) => (r.venuesYouLack || []).map((x) => String(x.factory).toLowerCase())));
+  assert.strictEqual(rows.length, 582, '383 rows in window A and 199 in window B');
+  assert.strictEqual(paper.length, 104, 'the rows that touch a factory this install cannot name');
+  assert.strictEqual(Math.round((paper.length / rows.length) * 1000) / 10, 17.9, '17.9% of the studied flow');
+  assert.strictEqual(factories.size, 27, 'the unnamed factories those rows name, not 28');
+  assert.strictEqual(addresses.size, 35, 'the unique venuesYouLack addresses across both windows');
+  // every factory a row names is an address the reports list, but not the reverse: the list also holds pools from
+  // transactions the row filter dropped, so 35 is the watch list and 27 is the number of the studied rows
+  for (const name of factories) {
+    const a = name.split(' ')[2];
+    assert.ok(a && addresses.has(a.toLowerCase()), `${name} must be one of the ${addresses.size} listed addresses`);
+  }
+  assert.ok(addresses.size > factories.size, 'the reports see more than the rows name');
 });
 
 test('the digest keeps the action and the check, which is what makes a lesson implementable', () => {

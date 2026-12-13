@@ -13,7 +13,7 @@ this order: MetaMask (if you chose it), your encrypted keystore (`data/keystore/
 asks for one hidden for that run and offers to keep it encrypted. A signing key is never written in plaintext.
 
 <!-- GENERATED:version -->
-Version **2.9.97**.
+Version **2.9.98**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·
@@ -347,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1027 tests in 155 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1028 tests in 155 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -481,7 +481,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/provenance.test.cjs` | 2 | The V2 artifact that ships and that `chronos deploy --v2` sends must be a clean build of the source in the same |
 | `test/setupcost.test.cjs` | 2 | `chronos deploy --plan` on a fresh deploy prices the setup calls from lib/deploy.cjs SETUP_GAS, because the calls go |
 | `test/center.test.cjs` | 15 | The command center: four views over one snapshot, a server that can only read, and a payload that never carries a |
-| `test/oldblocks.test.cjs` | 6 | Old-block lessons: the aggregation must equal the rows, an anomaly must name its count and its fix, a contract's |
+| `test/oldblocks.test.cjs` | 7 | Old-block lessons: the aggregation must equal the rows, an anomaly must name its count and its fix, a contract's |
 | `test/networks.test.cjs` | 7 | Chains are only added when the console can say something true about them: a registry entry is not a working venue, |
 | `test/providers-doc.test.cjs` | 4 | The provider ingestion cannot drift: every address and every API host INGESTED.md names must exist in the code it |
 | `test/capability.test.cjs` | 7 | Three checks that keep claims honest: the contract audit must read the shipping Solidity and admit what the console |

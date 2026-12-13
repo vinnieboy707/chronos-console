@@ -1,3 +1,10 @@
+## 2.9.98 — 2026-12-13T10:55:00Z
+The study's factory numbers now have a gate in the repo, because the study itself does not.
+
+`data/` is gitignored, so `data/oldblock-winners.md` and its JSON live on one machine only. The claim they carry — 582 studied rows, 104 of them (17.9%) through a factory this install cannot name, 27 such factories in those rows, 35 unique `venuesYouLack` addresses across both windows — is now recomputed in `test/oldblocks.test.cjs` from `tooling/chain-history/report-A.json` and `report-B.json`, which are tracked. If a report is replaced or the paper-venue rule moves, the test fails and the study has to be corrected with it.
+
+The test also shows the two counts cannot swap: every factory a row names is one of the 35 listed addresses, and the list is longer because it also holds pools from transactions the row filter dropped. On a tree without the mined reports it skips with a named reason, so an install that never had them does not fail a test about a study it cannot see.
+
 ## 2.9.97 — 2026-12-13T10:15:00Z
 `chronos seal --yes` can no longer say "already sealed and unchanged" over a folder that gained a file.
 
