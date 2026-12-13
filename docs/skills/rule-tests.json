@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "rules": [
+    {
+      "id": "R1",
+      "ruleFile": "docs/skills/R1-money-safe-coding.md",
+      "covers": "No code that signs a transaction or moves funds ships without the bank-level checks: chain id, checksummed address, amount, destination, sender balance, gas, nonce, and a proven refusal path. Prove the refusal with a test, not with a comment.",
+      "tests": [
+        {
+          "file": "ingest/chronos-console/test/rule-tests.test.cjs",
+          "name": "R1: the key agent refuses a wrong chain, a wrong destination, a gas limit out of range and worst-case gas over the cap",
+          "command": "cd ingest/chronos-console && node --test test/rule-tests.test.cjs",
+          "fails": "AssertionError: the honest transaction is signable, or a case that should be refused returns null. Covers CHAIN_ID, DEST, GAS and AMOUNT_CAP."
+        },
+        {
+          "file": "ingest/chronos-console/test/rule-tests.test.cjs",
+          "name": "R1: a contract address that is not 20 hex bytes is refused, and a wrong checksum is pinned as normalised",
+          "command": "cd ingest/chronos-console && node --test test/rule-tests.test.cjs",
+          "fails": "AssertionError: CHECKSUM, a word or a 19-byte value is accepted as a contract address."
+        },
+        {
+          "file": "ingest/chronos-console/test/rule-tests.test.cjs",
+          "name": "R1: an execution policy value outside its bounds is refused and the default stands",
+          "command": "cd ingest/chronos-console && node --test test/rule-tests.test.cjs",
+          "fails": "AssertionError: the out-of-range cap is widened instead of refused and reported."
+        },
+        {
+          "file": "ingest/chronos-console/test/rule-tests.test.cjs",
+          "name": "R1: a key-shaped string is redacted from a log line and a public address stays readable",
+          "command": "cd ingest/chronos-console && node --test test/rule-tests.test.cjs",
+          "fails": "AssertionError: the 32-byte key or the keyed RPC URL survives redact()."
+        },
+        {
+          "file": "ingest/chronos-console/test/rule-tests.test.cjs",
+          "name": "R1: no key-shaped secret sits in a tracked code file",
+          "command": "cd ingest/chronos-console && node --test test/rule-tests.test.cjs",
+          "fails": "a file list of 0x + 64-hex matches found under lib/, bin/ or tui/."
+        },
+        {
+          "file": "ingest/chronos-console/test/rule-tests.test.cjs",
+          "name": "R1: every command written for Chenzo is one line",
+          "command": "cd ingest/chronos-console && node --test test/rule-tests.test.cjs",
+          "fails": "a docs page:line list of chronos commands with a heredoc, a backslash continuation or a `!`."
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "ruleFile": "docs/skills/R2-honeycomb-ops.md",
+      "covers": "Real news is only one of three: a new intent row, an intent leaving `proposed`, or a new `fee_ledger` row. Say plainly whether money moved: `sent` plus a fee row is yes; anything else is no.",
+      "tests": [
+        {
+          "file": "ingest/chronos-console/test/rule-tests.test.cjs",
+          "name": "R2: a sent trade with no fee row has moved no money",
+          "command": "cd ingest/chronos-console && node --test test/rule-tests.test.cjs",
+          "fails": "AssertionError: a sent row with no settled row reports settled > 0 or a net figure, so money is claimed before a fill."
+        }
+      ]
+    },
+    {
+      "id": "R4",
+      "ruleFile": "docs/skills/R4-measured-edge.md",
+      "covers": "Replay a winning route only while it still clears the floor. Stop on the floor, on the cap, or after two reverts.",
+      "tests": [
+        {
+          "file": "ingest/chronos-console/test/rule-tests.test.cjs",
+          "name": "R4: the live switch stops on two reverts in a row and on the daily gas cap",
+          "command": "cd ingest/chronos-console && node --test test/rule-tests.test.cjs",
+          "fails": "AssertionError: the mode stays LIVE at two reverts in a row or at the daily gas cap."
+        },
+        {
+          "file": "ingest/chronos-console/test/rule-tests.test.cjs",
+          "name": "R4: a trade below the floor is not approved",
+          "command": "cd ingest/chronos-console && node --test test/rule-tests.test.cjs",
+          "fails": "AssertionError: a net under the floor is approved, or the reason does not name the floor."
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "ruleFile": "docs/skills/R5-doc-to-policy.md",
+      "covers": "Canon shape: `canon/<topic>/00-index.md`, numbered group files, `claims.md` (hard numbers with URL and date), `not-fetched.md` (failed URLs with the error and the substitute), and `docs/<topic>-readme.md` with the ten facts.",
+      "tests": [
+        {
+          "file": "ingest/chronos-console/test/rule-tests.test.cjs",
+          "name": "R5: every imported document names its source and its import date",
+          "command": "cd ingest/chronos-console && node --test test/rule-tests.test.cjs",
+          "fails": "a docs/imported/<file> list of pages with no Source line or no import date."
+        }
+      ]
+    },
+    {
+      "id": "R7",
+      "ruleFile": "docs/skills/R7-profit-and-positions.md",
+      "covers": "Never book profit from a quote. Only a fill counts. Never mix paper and real runs.",
+      "tests": [
+        {
+          "file": "ingest/chronos-console/test/rule-tests.test.cjs",
+          "name": "R7: a confirmed send with no profit event books its gas as a loss, never a profit",
+          "command": "cd ingest/chronos-console && node --test test/rule-tests.test.cjs",
+          "fails": "AssertionError: a receipt with no Arbitrage event, or no receipt at all, is booked as profit."
+        }
+      ]
+    }
+  ]
+}

@@ -47,6 +47,9 @@ const CHECKS = {
   // exit 2 for every deploy, so the moment had a gate that could never pass (found 2026-12-04 before the V3 deploy).
   contract: sh(node, ['bin/chronos.cjs', 'provenance'], CONSOLE),
   rehearse: sh(node, ['bin/chronos.cjs', 'rehearse'], CONSOLE),
+  // Chenzo's standing rule: every policy and rule needs a test. A rule this repo carries with no test in
+  // docs/skills/rule-tests.json is a defect, so the map is checked at the same moment as the words and the docs.
+  'rule-tests': sh(node, [path.join(REPO, 'scripts', 'check-rule-tests.mjs')]),
 };
 
 // The moment table. `blocking` must all pass; `note` says why the moment needs them.
@@ -63,7 +66,7 @@ const TRIGGERS = {
   },
   'last-edit': {
     when: 'after the last edit, before sealing',
-    blocking: ['syntax', 'vocab', 'docs'],
+    blocking: ['syntax', 'vocab', 'docs', 'rule-tests'],
     note: 'a file that does not parse must never be sealed',
   },
   seal: {
@@ -73,7 +76,7 @@ const TRIGGERS = {
   },
   commit: {
     when: 'before every commit',
-    blocking: ['vocab', 'docs', 'openwork', 'audit', 'policy', 'tiers'],
+    blocking: ['vocab', 'docs', 'rule-tests', 'openwork', 'audit', 'policy', 'tiers'],
     note: 'a commit is a claim; these six are the claim being true: the words, the docs, the ledger, no orphaned test or trigger, the policy file agreeing with the code, and every tracked file having a tier',
   },
   push: {

@@ -22,6 +22,7 @@
 // It reads. It writes nothing. It needs no dependencies.
 
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
@@ -208,10 +209,19 @@ if (shared.size > 0) {
   console.log(`shared: ${line} (${compared} sibling repo(s) compared)`);
 }
 
+// ---- 6. every rule this repo carries has a test ---------------------------
+// Chenzo's standing rule: a rule with no test is a defect, reported like any other. The map and its canary live in
+// scripts/check-rule-tests.mjs, so there is one implementation and this guard names it.
+const ruleTests = spawnSync(process.execPath, [join(ROOT, 'scripts', 'check-rule-tests.mjs')], { cwd: ROOT, encoding: 'utf8' });
+if (ruleTests.status !== 0) {
+  const out = `${ruleTests.stdout || ''}${ruleTests.stderr || ''}`.trim();
+  for (const line of out.split('\n')) if (line.trim()) fail('docs/skills/rule-tests.json', 1, line.trim());
+}
+
 // ---- report ---------------------------------------------------------------
 if (failures.length > 0) {
   for (const failure of failures) console.error(failure);
   console.error(`check-agent-rules: ${failures.length} failure(s)`);
   process.exit(1);
 }
-console.log(`check-agent-rules: ok — ${files.length} rule file(s), ${CONFIG.moneyFolders.length} money folder(s)`);
+console.log(`check-agent-rules: ok — ${files.length} rule file(s), ${CONFIG.moneyFolders.length} money folder(s), every rule has a test`);

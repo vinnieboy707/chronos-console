@@ -62,10 +62,11 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1012 tests in 154 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1023 tests in 155 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
+| `test/rule-tests.test.cjs` | 11 | Chenzo's standing rule: every policy and rule needs a test. One test per rule this repo carries, each written so it |
 | `test/highrisk.test.cjs` | 7 | The first group of the untested program (tooling/coverage-program.json): the names that can send, sign, size a |
 | `test/highrisk2.test.cjs` | 6 | The untested program, group "acts or refuses", second slice: the paths that talk to the release service, size a |
 | `test/highrisk3.test.cjs` | 7 | The untested program, group "acts or refuses", third slice: the names that can move money or a key. Each test |
