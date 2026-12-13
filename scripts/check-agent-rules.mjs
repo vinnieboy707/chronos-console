@@ -19,7 +19,7 @@
 // It reads. It writes nothing. It needs no dependencies.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, posix } from 'node:path';
+import { join, posix } from 'node:path';
 
 const CONFIG = {
   "moneyFolders": [
@@ -54,9 +54,6 @@ function fail(file, line, message) {
 function read(file) {
   return readFileSync(join(ROOT, file), 'utf8');
 }
-function lines(text) {
-  return text.split('\n');
-}
 function lineOf(text, index) {
   return text.slice(0, index).split('\n').length;
 }
@@ -85,15 +82,13 @@ if (!existsSync(join(ROOT, 'AGENTS.md'))) {
 for (const folder of CONFIG.moneyFolders) {
   if (!existsSync(join(ROOT, folder))) {
     fail(folder, 1, 'money folder does not exist — update CONFIG.moneyFolders');
-    continue;
-  }
-  const local = join(folder, 'AGENTS.md');
-  if (!existsSync(join(ROOT, local))) {
-    fail(local, 1, `missing: ${folder}/ holds a money path, a vote path, a doc ingest or a scanner`);
+  } else if (!existsSync(join(ROOT, folder, 'AGENTS.md'))) {
+    fail(join(folder, 'AGENTS.md'), 1,
+      `missing: ${folder}/ holds a money path, a vote path, a doc ingest or a scanner`);
   }
 }
 
-// ---- 3. a pointer must land on a file --------------------------------------
+// ---- 3. every pointer lands on a file -------------------------------------
 const POINTER = /(?:^|[\s(`'"])((?:[\w.-]+\/)*[\w.-]*AGENTS\.md|docs\/skills\/[\w.-]+\.md)/gm;
 const files = [TRIGGERS, ...agentFiles()].filter((file) => existsSync(join(ROOT, file)));
 
@@ -105,36 +100,29 @@ for (const file of files) {
   const text = read(file);
   for (const match of text.matchAll(POINTER)) {
     const target = match[1];
-    if (target.startsWith('docs/skills/') || target === 'AGENTS.md' || target.includes('/AGENTS.md')) {
-      const resolved = target.startsWith('docs/skills/') || target === 'AGENTS.md'
-        ? target
-        : target;
-      if (!existsSync(join(ROOT, resolved))) {
-        fail(file, lineOf(text, match.index), `points at ${resolved}, which does not exist`);
-      }
+    if (!existsSync(join(ROOT, target))) {
+      fail(file, lineOf(text, match.index), `points at ${target}, which does not exist`);
     }
   }
 }
 
 // ---- 4. every rule id in the trigger table has a rule file ----------------
-if (existsSync(join(ROOT, TRIGGERS))) {
-  if (!existsSync(join(ROOT, SKILLS))) {
-    fail(SKILLS, 1, 'missing: the long-form rule files');
-  } else {
-    const text = read(TRIGGERS);
-    const ids = new Set([...text.matchAll(/\bR([1-7])\b/g)].map((m) => m[1]));
-    for (const id of ids) {
-      const prefix = `R${id}-`;
-      const hit = readdirSync(join(ROOT, SKILLS)).find((name) => name.startsWith(prefix) && name.endsWith('.md'));
-      if (hit === undefined) {
-        const line = lines(text).findIndex((l) => l.includes(`R${id}`)) + 1;
-        fail(TRIGGERS, line, `names R${id} but ${SKILLS}/R${id}-${RULE_NAMES[id]}.md is missing`);
-      }
+if (!existsSync(join(ROOT, SKILLS))) {
+  fail(SKILLS, 1, 'missing: the long-form rule files');
+} else if (existsSync(join(ROOT, TRIGGERS))) {
+  const text = read(TRIGGERS);
+  const names = readdirSync(join(ROOT, SKILLS));
+  for (const match of text.matchAll(/\bR([1-7])\b/g)) {
+    const id = match[1];
+    if (!names.some((name) => name.startsWith(`R${id}-`) && name.endsWith('.md'))) {
+      fail(TRIGGERS, lineOf(text, match.index), `names R${id} but ${SKILLS}/R${id}-${RULE_NAMES[id]}.md is missing`);
     }
   }
 }
 
 // ---- 5. the facts in a doc are the facts in the repo ----------------------
+// An address or a chain id a page states must appear in an authority file:
+// the catalog, the mainnet state, the deployed artifact or the config here.
 const authority = { addresses: new Set(), chains: new Set() };
 for (const file of CONFIG.authority) {
   if (!existsSync(join(ROOT, file))) {
@@ -143,30 +131,24 @@ for (const file of CONFIG.authority) {
   }
   const text = read(file).toLowerCase();
   for (const match of text.matchAll(/0x[0-9a-f]{40}/g)) authority.addresses.add(match[0]);
-  for (const [name, id] of CHAIN_NAMES) {
-    if (text.includes(name)) authority.chains.add(id);
-  }
-  for (const match of text.matchAll(/"chain_?id"\s*:\s*"?(\d+)"?/g)) {
-    authority.chains.add(match[1]);
-  }
+  for (const [name, id] of CHAIN_NAMES) if (text.includes(name)) authority.chains.add(id);
+  for (const match of text.matchAll(/"chain_?id"\s*:\s*"?(\d+)"?/g)) authority.chains.add(match[1]);
 }
+
+const ADDRESS = /0x[0-9a-fA-F]{40}/g;
+const CHAIN = new RegExp(`chain id\\s+\`?(${CHAIN_IDS.join('|')})\`?|\\b(${CHAIN_IDS.join('|')})\\b`, 'gi');
 
 for (const file of files) {
   const text = read(file);
-  for (const match of text.matchAll(/0x[0-9a-fA-F]{40}/g)) {
+  for (const match of text.matchAll(ADDRESS)) {
     if (!authority.addresses.has(match[0].toLowerCase())) {
       fail(file, lineOf(text, match.index), `address ${match[0]} is not in ${CONFIG.authority.join(', ')}`);
     }
   }
-  for (const match of text.matchAll(/\b(8453|42161|11155111|43114|137|56|324)\b/g)) {
-    if (!authority.chains.has(match[1])) {
-      fail(file, lineOf(text, match.index), `chain id ${match[1]} is not in ${CONFIG.authority.join(', ')}`);
-    }
-  }
-  const named = text.matchAll(/chain id\s+`?(\d+)`?/gi);
-  for (const match of named) {
-    if (!authority.chains.has(match[1]) && CHAIN_IDS.includes(match[1])) {
-      fail(file, lineOf(text, match.index), `chain id ${match[1]} is not in ${CONFIG.authority.join(', ')}`);
+  for (const match of text.matchAll(CHAIN)) {
+    const id = match[1] ?? match[2];
+    if (!authority.chains.has(id)) {
+      fail(file, lineOf(text, match.index), `chain id ${id} is not in ${CONFIG.authority.join(', ')}`);
     }
   }
 }
