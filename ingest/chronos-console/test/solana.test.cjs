@@ -232,6 +232,30 @@ test('the watch repeats the same scan and names every moment a route cleared its
   assert.match(text, /Nothing was signed, nothing was sent/);
 });
 
+test('a watch stops before a round the time left cannot finish', async () => {
+  // The last round's own duration is the estimate for the next one. A round that took 400 ms cannot start with
+  // 320 ms of budget left: the watch ends with one round instead of running past its window.
+  const { f, calls } = stub({ Dear: { usd: 57.6, feeBps: 4 }, Cheap: { usd: 57.0, feeBps: 4 } });
+  let delayed = false;
+  const slow = async (url, init) => {
+    if (!delayed) { delayed = true; await new Promise((r) => setTimeout(r, 400)); }
+    return f(url, init);
+  };
+  const started = () => calls.filter((c) => c.method === 'POST').length; // one priority-fee read opens every round
+  const one = await S.watch({ ...scanOpts(slow), minutes: 0.012, maxRounds: 5, paceMs: 0 });
+  assert.strictEqual(one.status, 'WATCHED');
+  assert.strictEqual(one.rounds, 1, `a 400 ms round cannot fit in the 320 ms left, got ${one.rounds} rounds`);
+  assert.strictEqual(one.roundsDetail.length, 1);
+  assert.strictEqual(started(), 1, 'the round that could not fit was never started');
+  assert.ok(one.window.tookMs < 720, `the watch ended inside its own budget, ${one.window.tookMs} ms`);
+  assert.strictEqual(one.roundsDetail[0].tested, 2, 'the round that did run is still reported in full');
+  // the same stub under a budget that fits two rounds does start the second: the stop is the budget, not the stub
+  delayed = false;
+  const two = await S.watch({ ...scanOpts(slow), minutes: 0.05, maxRounds: 2, paceMs: 0 });
+  assert.strictEqual(two.rounds, 2, 'with 3,000 ms of budget the second round fits and runs');
+  assert.strictEqual(started(), 3, 'one priority-fee read per round started, three rounds in total');
+});
+
 test('a watch writes its report and every round, and never invents a round that failed', async () => {
   const { f } = stub({}, { fail: () => true, rpcFails: true });
   const rep = await S.watch({ ...scanOpts(f), minutes: 0.01, maxRounds: 1, paceMs: 0 });

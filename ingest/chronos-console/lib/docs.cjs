@@ -48,6 +48,24 @@ function tests() {
 }
 function mutants() { return (read('test/mutate.cjs').match(/^ \['/gm) || []).length; }
 
+/**
+ * The run's own answer (the TAP summary the runner prints) held against what this tree declares. A file that hangs is
+ * cancelled at the per-test timeout and the rest of its tests never report, so the suite prints a smaller number and
+ * nothing says a test was lost. That is a failure here: the number on the page and the number that ran must match.
+ */
+function testRunCheck(tap) {
+  const last = (name) => { const m = String(tap || '').match(new RegExp(`^# ${name} (\\d+)$`, 'gm')); return m ? Number(m[m.length - 1].split(' ').pop()) : null; };
+  const declared = tests().reduce((n, x) => n + x.tests, 0);
+  const ran = last('tests'), cancelled = last('cancelled'), failed = last('fail'), skipped = last('skipped');
+  if (ran === null) return { ok: false, declared, ran: null, cancelled, failed, skipped, short: null, why: 'the run printed no summary: it stopped before it could report (a crash or a kill)' };
+  const short = declared - ran;
+  const problems = [];
+  if (short > 0) problems.push(`${short} of ${declared} declared test(s) never reported: a file that times out keeps only the tests before the one that hung`);
+  if (short < 0) problems.push(`${-short} more test(s) ran than are declared: the page does not count every test that runs`);
+  if (cancelled > 0) problems.push(`${cancelled} test(s) were cancelled by the per-test timeout instead of ending`);
+  return { ok: problems.length === 0, declared, ran, cancelled, failed, skipped, short, why: problems.join('; ') || 'every declared test reported' };
+}
+
 const blocks = {
   modules: () => ['| File | Purpose |', '| --- | --- |', ...modules().map((m) => `| \`${m.file}\` | ${cell(m.purpose || '(no header)')} |`)].join('\n'),
   commands: () => {
@@ -310,4 +328,4 @@ function write() {
   return changed;
 }
 
-module.exports = { envExample, ENV_EXAMPLE, consistency, stale, check, write, render, links, anchors, slug, nav, PAGES, blocks, modules, tests, mutants, DOCS, header, rel };
+module.exports = { envExample, ENV_EXAMPLE, consistency, stale, check, write, render, links, anchors, slug, nav, PAGES, blocks, modules, tests, testRunCheck, mutants, DOCS, header, rel };

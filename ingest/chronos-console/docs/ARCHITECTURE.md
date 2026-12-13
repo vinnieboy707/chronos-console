@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.94**.
+Version **2.9.95**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits

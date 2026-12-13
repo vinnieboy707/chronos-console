@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.94**.
+Version **2.9.95**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1010 tests in 154 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1012 tests in 154 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -142,7 +142,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/cycles.test.cjs` | 28 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
 | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
 | `test/research.test.cjs` | 4 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
-| `test/docs.test.cjs` | 3 | Documentation matches the code: every generated section is current, every module says what it is for, the changelog |
+| `test/docs.test.cjs` | 4 | Documentation matches the code: every generated section is current, every module says what it is for, the changelog |
 | `test/assist.test.cjs` | 7 | The help agent and the pre-coded resolutions: every problem the agent can find has a guide entry and a remedy; crash |
 | `test/resolver.test.cjs` | 9 | Incident resolver: researched resolutions in order, each verified, never repeated; the AI agent may only pick |
 | `test/company.test.cjs` | 13 | The company: departments report from real state; the VP runs experiments toward profit one at a time, verifies each |
@@ -219,7 +219,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/loginpolicy.test.cjs` | 14 | The door's proof: one email, one approved device, one session. These tests drive the decision function with every |
 | `test/sources.test.cjs` | 13 | The registry's proof: every claim cites a source in the registry, every anchor exists and still carries its token, |
 | `test/beat.test.cjs` | 11 | The heartbeat's proof (lib/beat.cjs): one pass writes one row with service, mode, pass, last block and time before |
-| `test/solana.test.cjs` | 12 | Solana, read-only: a profit that clears its fees, a loss that does not, and a fetch that fails. Every number the scan |
+| `test/solana.test.cjs` | 13 | Solana, read-only: a profit that clears its fees, a loss that does not, and a fetch that fails. Every number the scan |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

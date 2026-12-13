@@ -686,8 +686,17 @@ try {
       // 600 s per test: the anvil + solc tests (execution, contracts) finish on their own inside a few minutes, but four
       // files at once share one compile and one node, and at 180 s the cap cancelled two of them while they were still
       // working. Slow is not the same as stuck: ten minutes is the bound on stuck, and a slow test now ends with its result.
-      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', `--test-concurrency=${conc}`, '--test-timeout=600000', '--test-force-exit', ...require('../test/manifest.cjs').files], { cwd: ROOT, stdio: 'inherit' });
-      process.exit(r.status);
+      // Two reports: the one you read, and TAP in a file this command checks against the declared count. A file that
+      // hangs is cancelled at the per-test timeout and the rest of its tests never report, so the suite would print a
+      // smaller number and nothing would say a test was lost. A short run is a failure, never a quieter number.
+      const tap = require('path').join(require('os').tmpdir(), `chronos-test-${process.pid}.tap`);
+      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', `--test-concurrency=${conc}`, '--test-timeout=600000', '--test-force-exit', '--test-reporter=spec', '--test-reporter-destination=stdout', '--test-reporter=tap', `--test-reporter-destination=${tap}`, ...require('../test/manifest.cjs').files], { cwd: ROOT, stdio: 'inherit' });
+      let tapText = '';
+      try { tapText = require('fs').readFileSync(tap, 'utf8'); } catch (_) { tapText = ''; }
+      try { require('fs').unlinkSync(tap); } catch (_) { /* nothing to clean up: the run wrote no file */ }
+      const full = require('../lib/docs.cjs').testRunCheck(tapText);
+      if (!full.ok) console.log(`\n✗ the suite is incomplete: ${full.why}\n  declared ${full.declared} · reported ${full.ran === null ? '—' : full.ran} · ${full.failed || 0} failed · ${full.cancelled || 0} cancelled · ${full.skipped || 0} skipped`);
+      process.exit(full.ok && r.status !== null ? r.status : 1);
     }
     case 'sync-key': { console.log('Not needed any more: the engine signs portal data with this device\'s approved key. Nothing to copy. Status: chronos device'); return; }
     case 'set': return setCmd(rest[0], rest[1]);

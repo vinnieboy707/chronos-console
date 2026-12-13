@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.94**.
+Version **2.9.95**.
 <!-- /GENERATED:version -->
 
 Every change ships through this checklist. The gate enforces steps 2, 4 and 6, `chronos build` enforces step 5,

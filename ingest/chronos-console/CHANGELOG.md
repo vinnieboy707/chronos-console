@@ -1,3 +1,14 @@
+## 2.9.95 — 2026-12-14T08:10:00Z
+A shorter suite number was a lost test, and now it is a failure. The run before this one reported 1006 tests while the tree declared 1010, and nothing said a word about the four.
+
+The cause is in the runner, not the list: a test file that hangs is cancelled at the 600 s per-test timeout, and every test after the one that hung in that file never reports. Nothing is missing from `test/manifest.cjs`, and no file is missing from the list; the run itself comes up short. It was caught by running the suite with TAP as a second report and reading the runner's own summary: `tests 1006`, `cancelled 1`, while `test/execution.test.cjs` declares 8 tests and reported 3 — the five after the hung test were lost with it.
+
+`chronos test` now writes that TAP report to a temporary file beside the report you read, and holds it against the count the docs generate from the tree (`lib/docs.cjs` → `testRunCheck`). A run that reports fewer tests than are declared, a run with a cancelled test, and a run that prints no summary at all each print a named failure with the declared, reported, failed, cancelled and skipped counts, and exit 1. A short run can no longer pass as a smaller number.
+
+The Solana watch gained the test its loop was missing: a round that took 400 ms is not started when 320 ms of the budget remain, so the watch ends with one round instead of running past its window; the same stub under 3,000 ms of budget does start the second round, so the stop is the budget and not the stub. `test/solana.test.cjs` is 13 tests.
+
+One test was timing-dependent and is fixed rather than left to the hour: `test/timeline.test.cjs` read a daily pair scheduled at 07:30 and 08:00 against the real clock, and between those two times the reader's next run is tomorrow and the producer's is today, so the pair looked correctly ordered and the test failed on its own schedule. It now passes a fixed clock, so the same answer holds at every hour.
+
 ## 2.9.94 — 2026-12-13T16:30:00Z
 Solana grows from three venues to five, gains a repeat mode, and gains a policy it cannot pass by accident. The scan still measures; the policy decides what may be acted on, and the two answers are printed apart.
 

@@ -27,6 +27,24 @@ test('generated sections reflect the code they come from', () => {
   assert.strictEqual(D.stale('docs/README.md', D.render(fake, 'docs/README.md')), false);
 });
 
+test('a run that reports fewer tests than the tree declares is a failure, not a smaller number', () => {
+  const declared = D.tests().reduce((n, x) => n + x.tests, 0);
+  const tap = (v) => ['TAP version 13', `# tests ${v.tests ?? declared}`, '# suites 0', `# pass ${v.pass ?? declared}`, '# fail 0', `# cancelled ${v.cancelled ?? 0}`, '# skipped 0', '# todo 0'].join('\n');
+  const full = D.testRunCheck(tap({}));
+  assert.strictEqual(full.ok, true, full.why);
+  assert.strictEqual(full.short, 0);
+  // one file hung, was cancelled at the timeout, and the rest of its tests never reported: the count is short
+  const short = D.testRunCheck(tap({ tests: declared - 5, cancelled: 1 }));
+  assert.strictEqual(short.ok, false);
+  assert.strictEqual(short.short, 5);
+  assert.match(short.why, /5 of \d+ declared test\(s\) never reported/);
+  assert.match(short.why, /cancelled/);
+  // a run that says nothing at all is not a pass either
+  const none = D.testRunCheck('');
+  assert.strictEqual(none.ok, false);
+  assert.match(none.why, /no summary/);
+});
+
 test('dead links, missing sections and insecure links are caught; every page leads home', () => {
   const bad = D.links('docs/README.md', '[a](NOPE.md) [b](OPERATIONS.md#no-such-section) [c](http://example.com) [d](OPERATIONS.md#rollback) [e](https://example.com)');
   assert.ok(bad.some((x) => /dead link NOPE\.md/.test(x)));
