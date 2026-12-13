@@ -102,5 +102,37 @@
         }
       ]
     }
+  ],
+  "untested": [
+    {
+      "rule": "R1",
+      "part": "the fake-provider refusals for NONCE, SIM_REVERT, STALE_QUOTE, NO_VOTE, NO_CAP and READ_FAILED",
+      "reason": "The gate is keyagent.refuse, mode.evaluate and decide. A full fake-provider executor test needs shadow.preflight, which calls the chain.",
+      "would_make_it_testable": "A local EVM fixture, or an injected preflight, so the executor runs without a network."
+    },
+    {
+      "rule": "R2",
+      "part": "a trade below majority is refused and a code change below 75% is refused",
+      "reason": "No vote code in the console. The council and the vote count live in honeycomb.",
+      "would_make_it_testable": "A council client with a fake reader, or the vote check moving here."
+    },
+    {
+      "rule": "R4",
+      "part": "a validator that rejects any number missing n, window, source or bound",
+      "reason": "No validator exists. Route numbers are printed and read, not checked.",
+      "would_make_it_testable": "A validate_number() in lib/realized.cjs that every net number passes through."
+    },
+    {
+      "rule": "R5",
+      "part": "a claim row without URL or date fails, and not-fetched.md is required when a fetch failed",
+      "reason": "No canon folder in this repo.",
+      "would_make_it_testable": "A canon folder with claims.md and not-fetched.md."
+    },
+    {
+      "rule": "R7",
+      "part": "a paper run cannot be added into a real total",
+      "reason": "The console has no paper run, so there is nothing to keep apart from a real total.",
+      "would_make_it_testable": "A paper flag on a decision record that a real total must exclude."
+    }
   ]
 }
