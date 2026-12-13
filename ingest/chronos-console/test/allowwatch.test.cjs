@@ -100,6 +100,59 @@ t('check: a wrong-uppercase EIP-55 address is normalised instead of throwing (re
   assert.strictEqual(seen[0], good, 'the read must use the canonical EIP-55 checksum');
 });
 
+// The loop guard is the pause between two reads, and it holds a floor: `--loop 100` is obeyed, `--loop 5` is not.
+// The floor lives in the library so a test can prove it without waiting 30 s.
+t('the loop guard holds a 30 s floor and keeps a 100 s pause', () => {
+  assert.strictEqual(W.LOOP_FLOOR_SEC, 30);
+  assert.strictEqual(W.loopDelaySec(100), 100, '100 s is obeyed');
+  assert.strictEqual(W.loopDelaySec(30), 30);
+  assert.strictEqual(W.loopDelaySec(5), 30, '5 s would hammer the node, so the floor holds');
+  assert.strictEqual(W.loopDelaySec(0), 30);
+  assert.strictEqual(W.loopDelaySec(-5), 30);
+  assert.strictEqual(W.loopDelaySec('100'), 100, 'a number typed as text is read');
+  assert.strictEqual(W.loopDelaySec(undefined), 30);
+  assert.strictEqual(W.loopDelaySec(30.4), 30);
+  assert.strictEqual(W.loopDelaySec(29.6), 30, 'a rounded value under the floor still holds it');
+});
+
+// The factories the old-block reports cannot name are watched, not wired: 28 addresses in, 28 allowlist reads out.
+t('paperWants: one want per unnamed factory, busiest first, duplicates merged, fee left unknown', () => {
+  const addr = (i) => '0x' + String(i + 1).padStart(40, '0');
+  const paper = Array.from({ length: 28 }, (_, i) => ({ factory: addr(i), swaps: i + 1 }));
+  paper.push({ factory: addr(27).toUpperCase().replace('0X', '0x'), swaps: 99 }); // the same factory in a second window
+  const w = W.paperWants(paper);
+  assert.strictEqual(w.length, 28, 'a factory seen in two windows is one factory');
+  assert.strictEqual(w[0].address, addr(27), 'the busiest factory is listed first');
+  assert.ok(w.every((x) => x.kind === 'factory' && x.fee === null && x.venueKind === 'unknown'), 'no fee is invented for an unknown kind');
+  assert.ok(w[0].id.includes('unnamed'), w[0].id);
+  assert.ok(w[0].id.includes('0028'), 'the id carries the address, not a venue name');
+  assert.deepStrictEqual(W.paperWants([{ factory: 'not an address', swaps: 3 }]), [], 'a non-address is not a want');
+});
+
+// An unnamed factory is read for its allowlist bit alone: its kind is unknown, so asking v2FeeBps would invent one.
+t('check: an unnamed factory reads only its allowlist bit, and a dead node is unreadable', async () => {
+  const F = '0x' + String(4).padStart(40, '0');
+  let feeReads = 0;
+  const stub = (allowed) => ({
+    allowedRouters: async () => true,
+    allowedFactories: async (a) => { assert.strictEqual(a.toLowerCase(), F.toLowerCase()); return allowed; },
+    v2FeeBps: async () => { feeReads += 1; return 0n; },
+    v3Lookup: async () => null,
+  });
+  const w = W.paperWants([{ factory: F, swaps: 4 }]);
+  const allowed = await W.check(stub(true), w);
+  assert.strictEqual(allowed.ok, true);
+  assert.deepStrictEqual(allowed.missing, []);
+  const refused = await W.check(stub(false), w);
+  assert.strictEqual(refused.ok, false);
+  assert.strictEqual(refused.missing.length, 1);
+  assert.strictEqual(refused.missing[0].have, false, 'the diff says the bit is false, not that its fee is wrong');
+  assert.strictEqual(feeReads, 0, 'v2FeeBps is never read for an unknown kind');
+  const dead = await W.check({ ...stub(true), allowedFactories: async () => { throw new Error('down'); } }, w);
+  assert.deepStrictEqual(dead.missing, [], 'a dead node must not look like a factory that is not allowed');
+  assert.strictEqual(dead.unreadable.length, 1);
+});
+
 t('a router the contract cannot call (Camelot: referrer argument) is never wanted, and its factory is', () => {
   const { wantsFor } = W;
   const v = { id: 'camelot_v2', kind: 'v2', executable: true, routerUsable: false, factory: '0x6EcCab422D763aC031210895C81787E87B43A652', router: '0xc873fEcbd354f5A56E00E710B90EF4201db2448d' };

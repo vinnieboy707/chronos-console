@@ -90,7 +90,7 @@ const HELP = `
   chronos audit         check src/registry.ts pools on-chain
   chronos gas 0xTX…     measured gas from your real transactions
   chronos connections   probe every connection and integration live (read-only; names only)
-  chronos watch-allow   read-only diff: what your contract allows vs what executable venues need (exit 1 while anything is missing)
+  chronos watch-allow   read-only diff: what your contract allows vs what executable venues need (exit 1 while anything is missing; --paper adds the factories the old-block reports cannot name, and a seconds argument re-checks on that pause, 30 s at the least, e.g. --paper 100)
   chronos session [close]  every-session hygiene: seal, docs, env names, tree (close: the session-close checklist); read-only
   chronos doctor        check settings, policies, nodes and services
   chronos assist [Q]    help agent: finds every problem, says what is fixed automatically and what needs you; answers Q (--fix: run the safe fixes, each verified)
@@ -1052,7 +1052,15 @@ try {
       const cfg = require('../lib/config.cjs').loadConfig(envFile);
       if (!cfg.rpcUrl || !get('CHRONOS_FLASH_ARB_ADDRESS')) { console.log('watch-allow needs an RPC url and CHRONOS_FLASH_ARB_ADDRESS'); process.exit(2); }
       const venues = require('../lib/venues.cjs').loadList(live.VENUES_FILE).filter((v) => v.executable && v.factory);
-      const wants = venues.flatMap(W.wantsFor);
+      // --paper: the factories the old-block reports cannot name, each as one allowlist read. Read-only, and the
+      // reports are the same two files `chronos history` studies, so the list is the measured one, not a copy.
+      const paper = rest.includes('--paper') ? W.paperWants((() => {
+        const fs2 = require('fs');
+        const files = ['report-A.json', 'report-B.json'].map((f) => path.join(ROOT, '..', '..', 'tooling', 'chain-history', f)).filter((f) => fs2.existsSync(f));
+        return files.flatMap((f) => (JSON.parse(fs2.readFileSync(f, 'utf8')).venuesYouLack || []));
+      })()) : [];
+      const wants = [...venues.flatMap(W.wantsFor), ...paper];
+      if (paper.length) console.log(`  ${paper.length} unnamed factor${paper.length === 1 ? 'y' : 'ies'} from the old-block reports: the allowlist bit of each, and no fee (the kind is unknown)`);
       const once = async () => {
         const p = new ethers.JsonRpcProvider(cfg.rpcUrl, 42161, { staticNetwork: ethers.Network.from(42161) });
         // lowercase: a pasted address with a wrong EIP-55 checksum would otherwise throw on every call
@@ -1065,7 +1073,7 @@ try {
       };
       // exit 2 whenever any read was unreadable: a partial read must never be reported as a settled "missing"
       if (!loop) { const r = await once(); process.exit(r.ok ? 0 : r.unreadable.length ? 2 : 1); }
-      for (;;) { const r = await once(); if (r.ok) process.exit(0); await new Promise((res) => setTimeout(res, Math.max(30, loop) * 1000)); }
+      for (;;) { const r = await once(); if (r.ok) process.exit(0); await new Promise((res) => setTimeout(res, W.loopDelaySec(loop) * 1000)); }
     }
     case 'env': {
       const EP = require('../lib/envprofile.cjs'); const LIVE = require('../lib/live.cjs');

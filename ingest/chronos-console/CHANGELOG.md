@@ -1,3 +1,14 @@
+## 2.9.96 — 2026-12-13T09:40:00Z
+The factories this install cannot name are now watched, and the pause between two reads has a test it could not have before.
+
+`chronos watch-allow --paper [seconds]` adds the unnamed factories of the old-block reports to the allowlist diff. Each factory becomes one `allowedFactories` read. The watch asks for that bit alone: the install does not know whether the factory is V2 (fee above zero) or V3 (fee zero), so a fee expectation would be invented. `v2FeeBps` is never read for these entries. A factory that appears in both windows is one factory, and the busiest one is listed first.
+
+The two reports hold 52 `venuesYouLack` entries and **35 unique factories**. The study text says 28. The watch covers the measured set, and the study's count is out of date.
+
+The `--loop` pause was `Math.max(30, loop)` buried in `bin/chronos.cjs`, where no test could reach it. It is now `lib/allowwatch.cjs` → `loopDelaySec`, with a floor of 30 s: `--loop 100` is obeyed, `--loop 5` is held at 30 s. A loop under the floor is a busy wait against your node, so the guard holds rather than obeying the number it was given.
+
+`test/allowwatch.test.cjs` proves the floor, the 100 s pause, 28 addresses plus a repeated one becoming 28 wants, and that an unnamed factory reads only its allowlist bit while a dead node stays unreadable and never becomes a false miss. The file is 10 tests.
+
 ## 2.9.95 — 2026-12-14T08:10:00Z
 A shorter suite number was a lost test, and now it is a failure. The run before this one reported 1006 tests while the tree declared 1010, and nothing said a word about the four.
 

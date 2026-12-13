@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.95**.
+Version **2.9.96**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -92,7 +92,7 @@ first and wait for you to type YES.
 | `chronos audit` | check src/registry.ts pools on-chain |
 | `chronos gas 0xTX…` | measured gas from your real transactions |
 | `chronos connections` | probe every connection and integration live (read-only; names only) |
-| `chronos watch-allow` | read-only diff: what your contract allows vs what executable venues need (exit 1 while anything is missing) |
+| `chronos watch-allow` | read-only diff: what your contract allows vs what executable venues need (exit 1 while anything is missing; --paper adds the factories the old-block reports cannot name, and a seconds argument re-checks on that pause, 30 s at the least, e.g. --paper 100) |
 | `chronos session [close]` | every-session hygiene: seal, docs, env names, tree (close: the session-close checklist); read-only |
 | `chronos doctor` | check settings, policies, nodes and services |
 | `chronos assist [Q]` | help agent: finds every problem, says what is fixed automatically and what needs you; answers Q (--fix: run the safe fixes, each verified) |
