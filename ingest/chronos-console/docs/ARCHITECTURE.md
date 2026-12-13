@@ -109,6 +109,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | File | Purpose |
 | --- | --- |
 | `bin/chronos.cjs` | chronos — one command for the whole console. |
+| `lib/accuracy.cjs` | accuracy.cjs — R8 accuracy and persistence, in one place. |
 | `lib/actions.cjs` | Things only you can do, with exact steps. Where the console can see the result itself it checks automatically; |
 | `lib/activate.cjs` | ACTIVATE — the domino ramp: the ordered activation of the code that already exists, one domino at a time. Each domino |
 | `lib/addr.cjs` | The one 0x-address pattern. This module exists because 22 files each carried their own copy, which is how a rule |

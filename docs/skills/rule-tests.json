@@ -101,6 +101,55 @@
           "fails": "AssertionError: a receipt with no Arbitrage event, or no receipt at all, is booked as profit."
         }
       ]
+    },
+    {
+      "id": "R8",
+      "ruleFile": "docs/skills/R8-accuracy-and-persistence.md",
+      "covers": "Each failed read or failed step climbs one rung. Never repeat the same failing method more than twice.",
+      "tests": [
+        {
+          "file": "ingest/chronos-console/test/rule-r8.test.cjs",
+          "name": "R8: a failed read renders as FAILED, never as zero or an empty list",
+          "command": "cd ingest/chronos-console && node --test test/rule-r8.test.cjs",
+          "fails": "a failed read renders \"0 results\" or an empty list instead of FAILED with the error"
+        },
+        {
+          "file": "ingest/chronos-console/test/rule-r8.test.cjs",
+          "name": "R8: the ladder climbs to a different method and reaches a third method before it reports",
+          "command": "cd ingest/chronos-console && node --test test/rule-r8.test.cjs",
+          "fails": "the second attempt repeats the first method and no third method is ever reached"
+        },
+        {
+          "file": "ingest/chronos-console/test/rule-r8.test.cjs",
+          "name": "R8: the caps stop the seventh attempt",
+          "command": "cd ingest/chronos-console && node --test test/rule-r8.test.cjs",
+          "fails": "a fourth method or a seventh attempt runs, so the caps are gone"
+        },
+        {
+          "file": "ingest/chronos-console/test/rule-r8.test.cjs",
+          "name": "R8: a money number with one source is refused",
+          "command": "cd ingest/chronos-console && node --test test/rule-r8.test.cjs",
+          "fails": "one source, or one source read twice, is accepted as a money number"
+        },
+        {
+          "file": "ingest/chronos-console/test/rule-r8.test.cjs",
+          "name": "R8: two disagreeing sources are refused with both printed",
+          "command": "cd ingest/chronos-console && node --test test/rule-r8.test.cjs",
+          "fails": "two sources that disagree return a value instead of both and the difference"
+        },
+        {
+          "file": "ingest/chronos-console/test/rule-r8.test.cjs",
+          "name": "R8: a send step is never retried",
+          "command": "cd ingest/chronos-console && node --test test/rule-r8.test.cjs",
+          "fails": "the send is called twice, so a failed payment is resent"
+        },
+        {
+          "file": "ingest/chronos-console/test/rule-r8.test.cjs",
+          "name": "R8: the parameters come from the one file",
+          "command": "cd ingest/chronos-console && node --test test/rule-r8.test.cjs",
+          "fails": "a parameter file value is changed or the module stops reading docs/skills/retry-ladder.json"
+        }
+      ]
     }
   ],
   "untested": [

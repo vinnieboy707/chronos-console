@@ -347,11 +347,12 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1028 tests in 155 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1035 tests in 156 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
 | `test/rule-tests.test.cjs` | 11 | Chenzo's standing rule: every policy and rule needs a test. One test per rule this repo carries, each written so it |
+| `test/rule-r8.test.cjs` | 7 | R8 accuracy and persistence: the tests that can fail. |
 | `test/highrisk.test.cjs` | 7 | The first group of the untested program (tooling/coverage-program.json): the names that can send, sign, size a |
 | `test/highrisk2.test.cjs` | 6 | The untested program, group "acts or refuses", second slice: the paths that talk to the release service, size a |
 | `test/highrisk3.test.cjs` | 7 | The untested program, group "acts or refuses", third slice: the names that can move money or a key. Each test |
