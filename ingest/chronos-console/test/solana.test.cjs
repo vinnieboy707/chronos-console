@@ -1,0 +1,162 @@
+'use strict';
+// Solana, read-only: a profit that clears its fees, a loss that does not, and a fetch that fails. Every number the scan
+// prints must come from the response it got, so the fake quote and the fake RPC below answer with amounts, and a call
+// that fails must leave the row's numbers null and say why. No test here reaches the network.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const S = require('../lib/solana.cjs');
+
+const SOL = S.TOKENS.SOL.mint;
+const USDC = S.TOKENS.USDC.mint;
+
+/**
+ * A fake venue set and a fake RPC. `venues[dex] = { usd, feeBps }` is that venue's SOL price and its one-leg fee.
+ * A SOL→USDC quote returns amount × usd × (1 − fee); the reverse returns amount ÷ usd × (1 − fee), so a round trip on
+ * one venue loses exactly its two legs — the same shape the real API answers with.
+ */
+function stub(venues, { fail = null, rpcFails = false } = {}) {
+  const calls = [];
+  const f = async (url, init = {}) => {
+    const method = init.method || 'GET';
+    calls.push({ url, method, body: init.body || null });
+    if (method === 'POST') {
+      if (rpcFails) return { ok: false, status: 502, json: async () => ({}) };
+      const body = JSON.parse(init.body);
+      assert.strictEqual(body.method, 'getRecentPrioritizationFees', 'the scan asks the RPC one question: the priority fee');
+      return { ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: 1, result: [{ prioritizationFee: 0, slot: 1 }, { prioritizationFee: 12, slot: 2 }, { prioritizationFee: 0, slot: 3 }] }) };
+    }
+    const u = new URL(url);
+    const dex = u.searchParams.get('dexes');
+    const v = venues[dex];
+    if (!v) throw new TypeError('fetch failed: no route for this venue');
+    if (fail && fail(dex, u)) return { ok: false, status: 429, json: async () => ({ error: 'Too many requests' }) };
+    const input = u.searchParams.get('inputMint');
+    const amount = Number(u.searchParams.get('amount'));
+    const fee = v.feeBps / 1e4;
+    const out = input === SOL
+      ? Math.round((amount / 1e9) * v.usd * (1 - fee) * 1e6)       // SOL → USDC
+      : Math.round((amount / 1e6) / v.usd * (1 - fee) * 1e9);       // USDC → SOL
+    return {
+      ok: true, status: 200,
+      json: async () => ({
+        inputMint: input, inAmount: String(amount), outAmount: String(out),
+        otherAmountThreshold: String(Math.floor(out * 0.995)), priceImpactPct: '0.0001',
+        contextSlot: 480870000 + calls.length, swapMode: 'ExactIn',
+        routePlan: [{ swapInfo: { label: dex, ammKey: 'amm' + dex } }], platformFee: null,
+      }),
+    };
+  };
+  return { f, calls };
+}
+
+const scanOpts = (f, over = {}) => ({ fetch: f, rpcUrl: 'https://rpc.test', quoteUrl: 'https://quote.test/quote', venues: ['Dear', 'Cheap'], pairs: ['USDC'], gapMs: 0, now: '2026-12-13T00:00:00.000Z', ...over });
+
+test('a cross-venue route that clears its fees is ranked first and says profit', async () => {
+  const { f } = stub({ Dear: { usd: 57.6, feeBps: 4 }, Cheap: { usd: 57.0, feeBps: 4 } });
+  const rep = await S.scan(scanOpts(f));
+  assert.strictEqual(rep.status, 'SCANNED');
+  assert.strictEqual(rep.rows.length, 2, 'both directions are tested');
+  const best = rep.rows[0];
+  assert.match(best.route, /Dear → Cheap/, 'the dear venue is bought from and the cheap one sold to');
+  assert.ok(best.netBps > 0, `net must be positive, got ${best.netBps}`);
+  assert.strictEqual(best.verdict, 'profit');
+  assert.ok(best.netUsd > 0.9 && best.netUsd < 1.1, `about 1% of $100, got ${best.netUsd}`);
+  // the three lines reconcile: the price gap minus the fees is the net, and the fee line is both legs plus the network
+  assert.ok(Math.abs(best.grossBps - best.feesBps - best.netBps) < 0.011, `${best.grossBps} - ${best.feesBps} = ${best.netBps}`);
+  assert.ok(best.feesBps > 8 && best.feesBps < 9, `two 4 bps legs and the network fee, got ${best.feesBps}`);
+  assert.strictEqual(rep.cleared, 1, 'the other direction does not clear');
+  assert.strictEqual(rep.rows[1].verdict, 'loss');
+  const text = S.lines(rep).join('\n');
+  assert.match(text, /PROFIT/);
+  assert.match(text, /1 cleared fees/);
+  assert.match(text, /source: Jupiter quote quote\.test, Solana RPC rpc\.test/);
+  assert.match(text, /Nothing was signed, nothing was sent, and no wallet was read/);
+});
+
+test('the same gap under a fee that eats it is a loss, and the fee line carries the whole charge', async () => {
+  const { f } = stub({ Dear: { usd: 57.0, feeBps: 60 }, Cheap: { usd: 56.7, feeBps: 60 } });
+  const rep = await S.scan(scanOpts(f));
+  assert.strictEqual(rep.status, 'SCANNED');
+  const row = rep.rows.find((r) => r.route.includes('Dear → Cheap'));
+  assert.ok(row.netBps < 0, `net must be negative, got ${row.netBps}`);
+  assert.strictEqual(row.verdict, 'loss');
+  assert.ok(row.feesBps > 119 && row.feesBps < 121, `both 60 bps legs are charged, got ${row.feesBps}`);
+  assert.ok(row.grossBps > 0, 'the raw gap is positive: the loss is the fee, not the prices');
+  assert.ok(Math.abs(row.grossBps - row.feesBps - row.netBps) < 0.011, 'gross − fees = net');
+  assert.strictEqual(rep.cleared, 0);
+  const text = S.lines(rep).join('\n');
+  assert.match(text, /LOSS/);
+  assert.match(text, /0 cleared fees/);
+});
+
+test('a failed call is a failed row with its reason, never a made-up number', async () => {
+  const { f } = stub({ Dear: { usd: 57.6, feeBps: 4 }, Cheap: { usd: 57.0, feeBps: 4 } }, { fail: (dex, u) => dex === 'Cheap' && u.searchParams.get('inputMint') === USDC });
+  const rep = await S.scan(scanOpts(f));
+  assert.strictEqual(rep.status, 'SCANNED', 'one route still answered, so the run is not a failure');
+  const bad = rep.rows.find((r) => r.status === 'FAILED');
+  assert.ok(bad, 'the route whose sell call failed is kept as a failed row');
+  assert.match(bad.route, /Dear → Cheap/);
+  assert.match(bad.why, /429|Too many requests/);
+  assert.strictEqual(bad.netBps, null);
+  assert.strictEqual(bad.netUsd, null);
+  assert.strictEqual(bad.grossBps, null);
+  const text = S.lines(rep).join('\n');
+  assert.match(text, /FAILED —/);
+  assert.ok(rep.failures.length >= 1, 'the failure is listed with its route');
+  // the fee probe for that venue failed too, so the other route keeps its net and leaves the fee line unknown
+  const other = rep.rows.find((r) => r.route.includes('Cheap → Dear') && r.status === 'OK');
+  assert.ok(other, 'the reverse route answered');
+  assert.strictEqual(other.feesBps, null, 'a fee nobody measured is null, not zero');
+  assert.strictEqual(other.grossBps, null);
+  assert.ok(Number.isFinite(other.netBps), 'the chained quotes still give a real net');
+});
+
+test('when nothing answers, the run fails plainly and prints no numbers', async () => {
+  const { f } = stub({}, { fail: () => true, rpcFails: true });
+  const rep = await S.scan(scanOpts(f));
+  assert.strictEqual(rep.status, 'FAILED');
+  assert.strictEqual(rep.rows.length, 0);
+  assert.ok(rep.why && /no venue priced SOL/.test(rep.why), rep.why);
+  const text = S.lines(rep).join('\n');
+  assert.match(text, /✗ FAILED: no venue priced SOL/);
+  assert.match(text, /No number is printed/);
+  assert.ok(!/PROFIT|LOSS/.test(text), 'no verdict is printed for a run that measured nothing');
+  assert.strictEqual(rep.failures.length, 3, 'the priority-fee read and the two venue probes are each named');
+});
+
+test('the module has no way to sign, send, build a transaction or read a wallet', async () => {
+  for (const k of ['sign', 'send', 'sendTransaction', 'keypair', 'wallet', 'importKey', 'connection']) assert.strictEqual(S[k], undefined, `${k} must not exist in a read-only scan`);
+  const { f, calls } = stub({ Dear: { usd: 57.6, feeBps: 4 }, Cheap: { usd: 57.0, feeBps: 4 } });
+  await S.scan(scanOpts(f));
+  const posts = calls.filter((c) => c.method === 'POST');
+  assert.strictEqual(posts.length, 1, 'one RPC call, one question');
+  assert.match(posts[0].url, /^https:\/\/rpc\.test/, 'the RPC url comes from the caller, not from this module');
+  for (const c of calls) {
+    assert.match(c.url, /^(https:\/\/rpc\.test|https:\/\/quote\.test\/quote\?)/, 'only the two configured endpoints are called');
+    assert.ok(!/private|secret|keypair|mnemonic/i.test(c.url + (c.body || '')), 'no key material is ever sent');
+  }
+  for (const c of calls.filter((x) => x.method === 'GET')) assert.ok(/[?&]amount=\d+/.test(c.url) && /[?&]inputMint=/.test(c.url), 'a quote is a read of two mints and an amount');
+});
+
+test('the report is written as JSON and as a short page a person can read', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-sol-'));
+  const rep = {
+    status: 'SCANNED', at: '2026-12-13T00:00:00.000Z', readOnly: true, source: { quote: 'quote.test', rpc: 'rpc.test', venues: ['Dear', 'Cheap'], pairs: ['USDC'], slippageBps: 50, priorityFee: { microLamportsPerCu: 0, samples: 3, cuPerSwap: 200000 } },
+    window: { from: '2026-12-13T00:00:00.000Z', to: '2026-12-13T00:00:02.000Z', tookMs: 2000, slots: [1, 9] },
+    sizeUsd: 100, sizeSol: 1.75, solUsd: 57, networkFee: { lamports: 10000, usd: 0.0006, bps: 0.06, baseFeeLamports: 5000, priorityLamports: 0, priorityKnown: true, transactions: 2 },
+    venueFees: [{ pair: 'USDC', venue: 'Dear', feeBps: 4, roundTripBps: 8, why: null, labels: ['Dear'] }],
+    rows: [{ route: 'SOL→USDC→SOL  Dear → Cheap', pair: 'USDC', buyOn: 'Dear', sellOn: 'Cheap', status: 'OK', sizeUsd: 100, sizeSol: 1.75, grossBps: 104, feesBps: 8.06, netBps: 95.94, netUsd: 0.9594, verdict: 'profit', measuredBps: 96, outSol: 1.768, quotes: { buy: { out: 100, minOut: 99.5, impactPct: 0, labels: ['Dear'], amms: ['a'], slot: 1 }, sell: { out: 1768000000, minOut: 1759000000, impactPct: 0, labels: ['Cheap'], amms: ['b'], slot: 2 } } }],
+    tested: 1, cleared: 1, failures: [],
+  };
+  const w = S.write(rep, dir);
+  const json = JSON.parse(fs.readFileSync(w.json, 'utf8'));
+  assert.strictEqual(json.rows[0].netBps, 95.94, 'the JSON holds the numbers, not a summary of them');
+  const md = fs.readFileSync(w.md, 'utf8');
+  assert.match(md, /Dear → Cheap/);
+  assert.match(md, /95\.94/);
+  assert.match(md, /Read-only/);
+  assert.match(md, /quote\.test/);
+});

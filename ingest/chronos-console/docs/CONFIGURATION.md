@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.92**.
+Version **2.9.93**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -37,6 +37,7 @@ Version **2.9.92**.
 | `GAS_UNITS_ASSUMED` | 100000 – 5000000 | 900000 | gas units for flash loan + 2 swaps (calibrate it) |
 | `SIZE_LADDER_USD` | 1 – 1000000 | 200,500,1000,2500,5000,10000,25000 | borrow sizes to try; smallest and largest are your limits |
 | `SCREEN_SIZE_USD` | 1 – 1000000 | 1000 | size used to screen every route |
+| `SOL_SCAN_SIZE_USD` | 1 – 1000000 | 100 | size chronos sol scan tests each Solana route at (USD); the scan converts it to SOL at the price its own probe quote returned |
 | `SCAN_TOPK` | 1 – 100 (whole) | 12 | routes that get the full size search |
 | `OPT_REFINE_ITERS` | 0 – 64 (whole) | 16 | refinement steps after the ladder |
 | `MIN_PROFIT_CAPTURE_BPS` | 0 – 10000 (whole) | 5000 | on-chain minProfit as share of quoted profit |
@@ -116,6 +117,7 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `RPC_URL` | Connection | generic RPC url some of your scripts read | tested (live where the service allows) |
 | `ARBITRUM_RPC_URL` | Connection | backup Arbitrum RPC url | tested (live where the service allows) |
 | `ALCHEMY_RPC_URL` | Connection | Alchemy Arbitrum url | tested (live where the service allows) |
+| `SOL_RPC_URL` | Connection | Solana RPC url for chronos sol scan (default: the public api.mainnet-beta.solana.com, no key). Any Solana node works | tested (live where the service allows) |
 | `ARB_PRIVATE_RPC` | Connection | private / protected RPC url | tested (live where the service allows) |
 | `BASE_RPC_URL` | Connection | your Base node: Base reads (Aave liquidations, chain checks) use it before the keyless base.org endpoint. Tested against Base (chain 8453) | tested (live where the service allows) |
 | `OP_RPC_URL` | Connection | your OP Mainnet node: the registry checks read it. Tested against OP Mainnet (chain 10) | tested (live where the service allows) |
@@ -166,6 +168,8 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `SUPABASE_URL` | Data services | Supabase project url: dashboard → Project Settings → Data API → Project URL | tested (live where the service allows) |
 | `SUPABASE_SECRET_KEY` | Data services | Supabase secret key (starts sb_secret_): dashboard → Project Settings → API Keys → Secret keys. The engine writes its heartbeat with it, on the apikey header (full database access: keep private) | tested (live where the service allows) |
 | `SUPABASE_SERVICE_KEY` | Data services | Supabase legacy service-role JWT (full database access: keep private): dashboard → Project Settings → API Keys → Legacy API keys. The engine and chronos beat ask for SUPABASE_SECRET_KEY first and still read this name; the legacy key is being deprecated | tested (live where the service allows) |
+| `SOL_QUOTE_URL` | Data services | Jupiter quote API url for chronos sol scan (default: the free lite-api endpoint, no key). Every quote is pinned to one venue with its dexes parameter | tested (live where the service allows) |
+| `SOL_SCAN_VENUES` | Data services | venues chronos sol scan pins each quote to, comma separated (default: Raydium, Whirlpool, Raydium CLMM; each name is one Jupiter venue label, and Orca pools answer as Whirlpool) | tested (live where the service allows) |
 | `DATA_GOV_API_KEY` | Data services | api.data.gov key (GovInfo, federal data) | tested (live where the service allows) |
 | `RAPIDAPI_KEY` | Data services | RapidAPI key | tested (live where the service allows) |
 | `FIRECRAWL_API_KEY` | Data services | Firecrawl key (fc-…): vendor-docs research and pool/venue verification scrapes (paced 1/s, robots.txt honored, cached; see tooling/lib/firecrawl.mjs) | tested (live where the service allows) |

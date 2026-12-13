@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.92**.
+Version **2.9.93**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -46,6 +46,7 @@ first and wait for you to type YES.
 | `chronos encode` | build the V3 execute(...) call for a route and a lender: --route <file> (or -), then --simulate (eth_call, nothing sent) or --send (owner key, typed YES) |
 | `chronos markets` | dYdX v4 perpetuals from the public indexer (read-only, no key) — --limit N, --symbol BTC-USD |
 | `chronos basis` | dYdX v4 perp against Arbitrum spot: basis in bps, funding per day, open interest, largest dislocation first (read-only, no key; it ranks where to look, it cannot size or send) |
+| `chronos sol scan` | Solana, read-only: SOL/USDC and SOL/USDT round trips across two venues at one size, ranked by net after fees, with the fee line apart from the price gap (Jupiter's free quote API and a keyless RPC; sends nothing; --size USD, --venues A,B, --json) |
 | `chronos chains` | the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live |
 | `chronos history` | what old blocks teach: study \| anomalies \| contracts (measured lessons, live bytecode comparison of the winners) |
 | `chronos center` | the read-only command center on http://127.0.0.1:8787 (ten views; --json prints the snapshot, --port changes the port, --host 0.0.0.0 binds every interface for a cloud preview) |

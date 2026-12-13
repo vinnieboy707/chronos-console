@@ -50,6 +50,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **HeritageDeed** | Data API | catalogued deed lookup (enabled only when its key is set) | `lib/dataapis.cjs` | `HERITAGEDEED_API_KEY` |
 | **IDScan** | Data API | catalogued identity-document lookup (enabled only when its keys are set) | `lib/dataapis.cjs` | `IDSCAN_API_KEY`, `IDSCAN_BEARER_TOKEN` |
 | **Infura** | Chain node | an Arbitrum node you own, paced inside its daily credits | `lib/providers.cjs` | `INFURA_API_KEY`, `INFURA_PLAN` |
+| **Jupiter** | DEX aggregator | Solana quotes pinned to one venue at a time, so two venues can be compared at the same block — the lite plan needs no key and allows 60 quotes a minute; a scan asks one a second | `lib/solana.cjs` | `SOL_QUOTE_URL`, `SOL_SCAN_` |
 | **LlamaRPC** | Chain node | a keyless Arbitrum option: listed and named, but measured as not answering — no TLS answer on 2026-12-05: kept as the last try so a failure names LlamaRPC | `lib/networks.cjs` | — |
 | **OP Mainnet** | Chain | read-only: registry entry and shared contract addresses; no contract deployed here yet | `lib/networks.cjs` | `OP_RPC_URL`, `OPTIMISM_RPC_URL` |
 | **OpenAI** | AI provider | an alternate model for the VP and Genie | `lib/agents.cjs` | `OPENAI_API_KEY` |
@@ -58,6 +59,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **QuickNode** | Chain node | an Arbitrum node you own (no published per-call cost, so it is never a burst member) | `lib/providers.cjs` | — |
 | **RapidAPI** | Data API | catalogued marketplace gateway (enabled only when its key is set) | `lib/dataapis.cjs` | `RAPIDAPI_KEY` |
 | **Resend** | Email | the report and alert mail the Supabase functions send | `server/functions + Supabase Vault` | `resend_api_key` |
+| **Solana** | Chain | the read-only scan's priority fee and the mints its routes are quoted between | `lib/solana.cjs` | `SOL_RPC_URL`, `SOL_SCAN_SIZE_USD`, `SOL_SCAN_VENUES` |
 | **Supabase** | Database and storage | Postgres, PostgREST, Realtime, Storage and Vault behind the portal and the engine — PostgREST answers at most 1,000 rows: page with limit/offset rather than asking again for everything | `lib/supabase.cjs + server/` | `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_KEY`, `CHRONOS_PORTAL_URL`, `CHRONOS_PORTAL_PUBLISHABLE_KEY`, `CHRONOS_SYNC_URL`, `CHRONOS_RELEASE_BASE`, `CHRONOS_RELAY` |
 | **SwiftNodes** | Chain node | an Arbitrum node you own, paced inside its monthly requests — the free plan caps eth_getLogs at 100 blocks; a paid plan is read at its own cap (lib/providers.cjs) | `lib/providers.cjs` | `SWIFTNODES_API_KEY`, `SWIFTNODES_PLAN` |
 | **Termux:API** | Device | the phone: notifications, speech and the key agent behind its signature | `lib/notify.cjs` | `CHRONOS_VOICE_ENGINE` |
@@ -89,12 +91,14 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **HeritageDeed** | 100 | 1 | — | 600000 ms | — | 15000 ms | 1 |
 | **IDScan** | 100 | 1 | — | 600000 ms | — | 15000 ms | 1 |
 | **Infura** | 1000 | 100 | 10000 | — | — | 15000 ms | 1 |
+| **Jupiter** | 1 | 1 | — | — | 1100 ms | 15000 ms | 1 |
 | **LlamaRPC** | 1000 | 1 | 0 | — | — | 15000 ms | 1 |
 | **OP Mainnet** | 1000 | 100 | 0 | — | — | 15000 ms | 1 |
 | **OpenRouter** | — | 1 | — | — | 1000 ms | 60000 ms | 1 |
 | **PublicNode** | 1000 | 1 | 100 | — | — | 15000 ms | 1 |
 | **QuickNode** | 1000 | 100 | 10000 | — | — | 15000 ms | 1 |
 | **RapidAPI** | 100 | 1 | — | 600000 ms | — | 15000 ms | 1 |
+| **Solana** | 1 | 1 | — | — | 250 ms | 15000 ms | 1 |
 | **Supabase** | 1000 | 100 | — | — | 120 ms | 15000 ms | 1 |
 | **SwiftNodes** | 1000 | 20 | 100 | — | — | 15000 ms | 1 |
 | **Veryfi** | 100 | 1 | — | 600000 ms | — | 15000 ms | 1 |

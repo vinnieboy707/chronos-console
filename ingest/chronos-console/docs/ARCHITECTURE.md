@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.92**.
+Version **2.9.93**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -250,6 +250,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/settingswatch.cjs` | One workspace on every device (sync/workspace-sync.sh): when your .env changes because you edited it on another |
 | `lib/shadow.cjs` | Shadow test: your contract's exact call against real chain state, with nothing sent. |
 | `lib/shipready.cjs` | SHIP READY — VOCABULARY.md §26. `ready` is a claim about a release, not a feeling about the tree: every shipped file |
+| `lib/solana.cjs` | Solana, read-only: the net of a SOL/USDC or SOL/USDT round trip across two venues, after the fees it can measure. |
 | `lib/sources.cjs` | SOURCES — the registry of outside material this console has actually read, and the audit that says what each claim |
 | `lib/spend.cjs` | The daily spending cap you approved: one ledger for every cost that a profit does not pay back, per UTC day. |
 | `lib/statusreport.cjs` | STATUS REPORT — the full-disclosure document: where the code is, what it achieved, how complete each part is, what it |

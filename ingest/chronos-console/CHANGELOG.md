@@ -1,3 +1,16 @@
+## 2.9.93 — 2026-12-13T15:00:00Z
+Solana is active, read-only, and measured before anything else. `chronos sol scan` prices a SOL/USDC or SOL/USDT round trip across two venues at one size, subtracts the fees it can measure, and ranks the routes best first. It is a measurement, not a trade: it has no key, builds no transaction, sends nothing, and reads no wallet.
+
+There was no Solana code in this tree before it: the only mentions were a note that Jupiter's flash loans are on Solana and cannot be combined with the Arbitrum contract, and two tests proving an unknown chain and an unmapped SOL ticker are refused rather than guessed. So this is one new module beside the EVM path, `lib/solana.cjs`, reached from the existing CLI. It reuses what was already here: the settings catalog (so the URLs and the size live in `.env`, never in the logic), the component index (Jupiter and Solana are indexed with their pace), the docs generator and the test manifest.
+
+The quotes come from Jupiter's free lite API, checked live before it was relied on: `https://lite-api.jup.ag/swap/v1/quote` answers without a key, and `dexes=Raydium`, `Meteora`, `Raydium CLMM` and `Whirlpool` each pin a quote to one venue. a quote pinned to Orca answers NO_ROUTES_FOUND, so Orca pools are reached as `Whirlpool`, which is named in the setting. The priority fee comes from `https://api.mainnet-beta.solana.com` (`getRecentPrioritizationFees`), also keyless.
+
+The numbers are separated by where they come from. The net is the chained quote result at the tested size, minus the network fee (the chain's 5,000 lamports a signature, twice, plus the median priority fee the RPC reported at 200,000 CU a swap). The fee line is each venue's own round trip at a 0.01 SOL probe, halved because a round trip is two legs, plus the network fee. The price gap is net plus fees, so the three columns always add up. A call that fails is a row that says FAILED and why, with nulls where the numbers would be; when no venue prices SOL, the run says FAILED and prints no number at all. Every run writes `data/solana-scan.json` and `data/solana-scan.md`, and both name the window, the block slots and the source.
+
+Tested with a fake quote source and a fake RPC: a cross-venue gap that clears its fees (profit, ranked first, one route cleared), the same shape under a 60 bps fee (loss, the fee line carries it), one failed call (that row FAILED with its reason, the other still measured, an unmeasured fee stays null), nothing answering (FAILED, no verdict printed), no way to sign or send, and the two report files.
+
+Suite: 1004 tests, 1001 pass, 0 fail, 3 skipped (a browser and a terminal are not present here).
+
 ## 2.9.92 — 2026-12-13T00:30:00Z
 A boot row is not a live engine, and every reader now says so. The boot row added in 2.9.91 is fresh by design, so a reader that judged only the age called a blocked engine healthy. Four readers did that, and each is fixed with a test that failed before the change.
 
