@@ -15,9 +15,13 @@
 //   4. a rule id in docs/skills/TRIGGERS.md has no file under docs/skills/;
 //   5. an AGENTS.md states a chain id or a contract address that the repo's
 //      own config, catalog or code does not contain.
+//   6. the shared skill blocks (STRICT-MODE.md, CLOUD-RESOURCES.md) are not
+//      byte-identical across the six repos;
+//   7. a skill file named in a link in TRIGGERS.md does not exist.
 //
 // It reads. It writes nothing. It needs no dependencies.
 
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
@@ -151,6 +155,57 @@ for (const file of files) {
       fail(file, lineOf(text, match.index), `chain id ${id} is not in ${CONFIG.authority.join(', ')}`);
     }
   }
+}
+
+// ---- 6. the shared skill blocks are identical in all six repos ------------
+// STRICT-MODE.md and CLOUD-RESOURCES.md are one block copied to every repo, so
+// an edit that lands in one copy is drift. When the sibling repos sit beside
+// this one, compare the bytes; when they do not, print the digest so a reader
+// can compare two machines.
+const SHARED = ['docs/skills/STRICT-MODE.md', 'docs/skills/CLOUD-RESOURCES.md'];
+const SIBLINGS = ['honeycomb', 'honeycomb-cells', 'honeycomb-mcp-server',
+  'chronos-console', 'chronos-arb-contracts', 'aave-keeper-base'];
+const digestOf = (file) => createHash('sha256').update(readFileSync(join(ROOT, file))).digest('hex');
+const shared = new Map();
+for (const file of SHARED) {
+  if (!existsSync(join(ROOT, file))) {
+    fail(file, 1, 'missing: the shared block every repo carries');
+  } else {
+    shared.set(file, digestOf(file));
+  }
+}
+let compared = 0;
+for (const sibling of SIBLINGS) {
+  if (posix.basename(ROOT) === sibling) continue;
+  const dir = join(ROOT, '..', sibling);
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) continue;
+  for (const [file, sha] of shared) {
+    if (!existsSync(join(dir, file))) {
+      fail(file, 1, `missing in the sibling repo ${sibling}`);
+      continue;
+    }
+    const otherSha = createHash('sha256').update(readFileSync(join(dir, file))).digest('hex');
+    if (otherSha !== sha) {
+      fail(file, 1, `differs from ${sibling}/${file}: ${sha.slice(0, 12)} here, ${otherSha.slice(0, 12)} there`);
+    }
+  }
+  compared += 1;
+}
+
+// ---- 7. every skill file named in the trigger table exists ----------------
+if (existsSync(join(ROOT, TRIGGERS))) {
+  const text = read(TRIGGERS);
+  for (const match of text.matchAll(/\]\(([^)#\s]+\.md)(?:#[^)]*)?\)/g)) {
+    const target = posix.join(SKILLS, match[1]);
+    if (!existsSync(join(ROOT, target))) {
+      fail(TRIGGERS, lineOf(text, match.index), `points at ${target}, which does not exist`);
+    }
+  }
+}
+
+if (shared.size > 0) {
+  const line = [...shared].map(([file, sha]) => `${posix.basename(file)} ${sha.slice(0, 12)}`).join(' · ');
+  console.log(`shared: ${line} (${compared} sibling repo(s) compared)`);
 }
 
 // ---- report ---------------------------------------------------------------

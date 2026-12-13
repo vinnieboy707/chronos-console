@@ -84,3 +84,10 @@ that does not name a real command.
 - A `ready` or `shipReady` claim without its four proofs (VOCABULARY.md §26). `ship-ready` is a gate step and is never
   cached: no error, no pending item and no unresolved item, every time.
 - A money path that catches an error and continues (VOCABULARY.md §24): it refuses, names the fix and exits non-zero.
+
+## Cloud resources (free tier)
+
+The workspace, the chain reads, the database and the relay are shared by all six repos.
+Each resource, what it is for and its limit, is in `docs/skills/CLOUD-RESOURCES.md`.
+Read that limit before you plan work around a service. Never write a token, a key or a
+secret URL into a file, a commit or a report; say where it lives.

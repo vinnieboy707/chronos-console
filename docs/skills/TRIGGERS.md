@@ -23,3 +23,21 @@ Two ids that apply everywhere:
 - R2 is always on for this repo. The console records every decision in Supabase, and reads the Honeycomb ledger.
 
 A chain or a contract address that is not in `ingest/chronos-console/lib/catalog.cjs` is not a fact. Check before you write one.
+
+## Auto-triggers
+
+The skill this repo needs most is `docs/skills/R1-money-safe-coding.md`: the console
+signs and sends, so every one of these words routes through R1 before the first edit.
+
+| Trigger word or phrase | Skill file it activates | The one hard stop |
+| --- | --- | --- |
+| transaction, send, sign, deploy, approve, allowance, wallet, key, mainnet, real money, gas, nonce, Termux | `docs/skills/R1-money-safe-coding.md` | A money path that catches an error and continues is a defect: it refuses, names the fix and exits non-zero. |
+| cap, floor, pause | `docs/skills/R1-money-safe-coding.md` | No cap raise, floor cut or pause removal without a human word. |
+| keeper, liquidation, bot | `docs/skills/R1-money-safe-coding.md` | A dry run prints every field; the send is a separate step a human approves for that send. |
+| ingest, docs, canon, cite | `docs/skills/R5-doc-to-policy.md` | A claim without its URL and date is removed, not softened. |
+| fee, limit, parameter, policy | `docs/skills/R5-doc-to-policy.md` | A value that a policy depends on is re-read from its source before it is used. |
+| profit, edge, spread, gap, arbitrage, route, venue, bps, slippage, net, ROI | `docs/skills/R4-measured-edge.md` | Never quote a net number without n, a window and a source. |
+| a new chain, bring it live, widen the scanner, how far has it got | `docs/skills/R4-measured-edge.md` | A chain or an address that is not in the catalog is not a fact. |
+
+`docs/skills/doc-to-policy.md` and `docs/skills/profit-and-positions.md` are the working
+checklists beside these rule files. The rule file stays the authority.
