@@ -1,3 +1,12 @@
+## 2.9.99 — 2026-12-13T11:20:00Z
+The old-block study now lives in the repository, beside the test that pins its numbers.
+
+The study was written to `data/oldblock-winners.md`, which `data/` ignores, so the prose existed on one machine only. It is now `docs/OLD-BLOCK-STUDY.md`, with the same sample, the same winners' table, the same five findings and the same limits. `docs/README.md` links to it.
+
+`test/oldblocks.test.cjs` recomputes 582 studied rows, 104 paper rows (17.9%), 27 unnamed factories and 35 unique `venuesYouLack` addresses from `tooling/chain-history/report-A.json` and `report-B.json`, and then searches the page for each of those figures. A replaced report, a moved paper-venue rule, or an edited number in the page fails the test until all three agree. The machine output `data/oldblock-winners.json` stays local, and the test skips by name when the reports are not in the tree.
+
+`data/oldblock-winners.md` is deleted: one copy, and it is the tracked one.
+
 ## 2.9.98 — 2026-12-13T10:55:00Z
 The study's factory numbers now have a gate in the repo, because the study itself does not.
 

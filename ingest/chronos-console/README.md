@@ -13,7 +13,7 @@ this order: MetaMask (if you chose it), your encrypted keystore (`data/keystore/
 asks for one hidden for that run and offers to keep it encrypted. A signing key is never written in plaintext.
 
 <!-- GENERATED:version -->
-Version **2.9.98**.
+Version **2.9.99**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·

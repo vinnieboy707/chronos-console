@@ -98,10 +98,10 @@ test('a lesson needs its evidence; below the line it is skipped by name', () => 
   assert.ok(OB.lessons({ rows, paperVenues: ['algebra_v1'], extra: [{ ...row({ venues: ['algebra_v1'] }), keptUsd: 0.2 }, { ...row({ venues: ['algebra_v1'] }), keptUsd: 0.2 }, { ...row({ venues: ['algebra_v1'] }), keptUsd: 0.2 }] }).lessons.some((l) => l.id === 'wire-venue'));
 });
 
-// The study that quotes these numbers (data/oldblock-winners.md, data/oldblock-winners.json) is gitignored runtime
-// output, so the claim is pinned here instead: recomputed from the two mined reports, which are tracked. A report
-// replaced, or the paper-venue rule moved, fails this and the study has to be corrected with it. The rule below is
-// the one lib/oldblocks.cjs → isPaperVenue applies.
+// The study is docs/OLD-BLOCK-STUDY.md, which is tracked, so its prose and these numbers are checked together: the
+// numbers are recomputed from the two mined reports (also tracked), then the page is searched for each one. A report
+// replaced, the paper-venue rule moved, or a figure edited in the page fails this until all three agree. A tree
+// without the reports skips the test by name. The rule below is the one lib/oldblocks.cjs → isPaperVenue applies.
 test('the study numbers come from the two mined reports: 582 rows, 104 paper rows, 27 factories, 35 addresses', (t) => {
   const dir = path.join(__dirname, '..', '..', '..', 'tooling', 'chain-history');
   const files = ['report-A.json', 'report-B.json'].map((f) => path.join(dir, f));
@@ -125,6 +125,17 @@ test('the study numbers come from the two mined reports: 582 rows, 104 paper row
     assert.ok(a && addresses.has(a.toLowerCase()), `${name} must be one of the ${addresses.size} listed addresses`);
   }
   assert.ok(addresses.size > factories.size, 'the reports see more than the rows name');
+  // the tracked page must quote the measured numbers, so the prose cannot drift away from the gate
+  const pct = Math.round((paper.length / rows.length) * 1000) / 10;
+  const page = fs.readFileSync(path.join(__dirname, '..', 'docs', 'OLD-BLOCK-STUDY.md'), 'utf8').replace(/\s+/g, ' ');
+  const quotes = [
+    [`${rows.length} studied trades`, 'the sample size'],
+    [`${paper.length} of ${rows.length} trades (${pct}%)`, 'the paper share'],
+    [`one of ${factories.size} factories`, 'the factory count'],
+    [`${addresses.size} unique addresses`, 'the watch list size'],
+    [`${factories.size} of them appear in the ${rows.length} studied rows`, 'the two counts told apart'],
+  ];
+  for (const [fact, what] of quotes) assert.ok(page.includes(fact), `docs/OLD-BLOCK-STUDY.md must quote "${fact}" (${what})`);
 });
 
 test('the digest keeps the action and the check, which is what makes a lesson implementable', () => {

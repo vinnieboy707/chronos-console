@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.98**.
+Version **2.9.99**.
 <!-- /GENERATED:version -->
 
 Chronos is a mainnet-only, fail-closed flash-loan arbitrage engine for Arbitrum One. It finds loops across
@@ -27,6 +27,7 @@ what it did not.
 | [Operations](OPERATIONS.md) | install, update, run, monitor, troubleshoot, roll back, respond to incidents |
 | [Security](SECURITY.md) | see how keys, devices, data and money are protected, and what is not yet verified |
 | [Testing](TESTING.md) | see what is tested, how, and what no test here can reach (counts generated) |
+| [Old-block study](OLD-BLOCK-STUDY.md) | see what the winning contracts do, what limits them, and the numbers a test pins |
 | [Releasing](RELEASING.md) | ship a change: the checklist every release follows |
 | [Changelog](../CHANGELOG.md) | see what changed in each version |
 
