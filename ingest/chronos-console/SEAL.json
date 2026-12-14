@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-14T20:26:50.666Z",
+  "sealedAt": "2026-12-14T20:28:35.845Z",
   "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "1a7611f1760e7682e0e9ca2788b74cca9b2ed44f7ddbd1ff48e1f1a4de4e6970",
@@ -60,7 +60,7 @@
     "lib/costbreak.cjs": "590e9b158c868f679c487463a4dff47fb51d3a166d04c214a8a43febc3d81310",
     "lib/cubudget.cjs": "2cdb095aff2010072af242791542508d324af861d4bbb80d1fdd83f0482db406",
     "lib/cycles.cjs": "87af93bfb30597f76e17fb1120be8a6160ed8f849435b1d29fb9d3746f343460",
-    "lib/daemon.cjs": "2f6ff9fbd1fe907b9a7e43396d43c85bfc42b8d84d0dc2a79691eeda1deaf765",
+    "lib/daemon.cjs": "3ac69fe251d566e3168fb7798afeccfff16c29713967bdf019253ed4584cc53b",
     "lib/daycap.cjs": "2cec9f053ef64fd80ca9abcae59cc58e58047012d0790794bad7b8b426141e6c",
     "lib/deploy.cjs": "754413a92ef100038c5d9c9171472d5d3024cc739609a4494c16e7acf62a884a",
     "lib/device.cjs": "f31ae9d99e4ba1ecfc9ed8adc3a78b031759e57365d227e432e6d57664977fef",
@@ -111,7 +111,7 @@
     "lib/knowledge.cjs": "517cadcd9ac99cbc4b6fc2e1cf7b08f5f77ecbd57bc0adb7f4c449e8f42437ab",
     "lib/liqpolicy.cjs": "14ff519fe191729e52ee6adb6c6bd96a0ad5513545d6f835c5bb975fb7b88340",
     "lib/liquidations.cjs": "4e0dd17649edbe7943af8898b7ded786d5749d3ceeecc9c4c93c70218ba38472",
-    "lib/live.cjs": "6f4ef8ba21d3a81a14ec1cd30a64fb4b517d5306258302b93ad227c63549f52b",
+    "lib/live.cjs": "afaa0a54dd29b0d034fb0ef4eac228f7d4f60972aece014ba8d3564cd272ea53",
     "lib/livestate.cjs": "1d827e091d3058c4e78bde8d5640b2415950703d69d18f38e718c66acd9e1c40",
     "lib/llm.cjs": "d68058e49c85d917157c446cf9e1aae5e89003d8e68299aac6d877d6be797781",
     "lib/loginpolicy.cjs": "ee662efcf05e4b98523d666ca238b627b9220b766f30822a81d46e21b3c4d15e",
@@ -508,6 +508,7 @@
     "test/activate.test.cjs",
     "test/agents.test.cjs",
     "test/alerts.test.cjs",
+    "test/allowcache.test.cjs",
     "test/allowwatch.test.cjs",
     "test/apipace.test.cjs",
     "test/assist.test.cjs",

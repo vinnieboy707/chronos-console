@@ -614,6 +614,13 @@
       "checks": [
         "sequencer-feed"
       ]
+    },
+    "fakeAllowlistNode": {
+      "real": "your RPC node answering the deployed ChronosFlashArbV2's allowlist getters (VAULT, MORPHO, V4, MAX_LEGS, version, allowedFactories, v2FeeBps, v3Lookup, allowedCurvePools) and eth_getLogs for its FactorySet, V3LookupSet and CurvePoolSet events; the same file runs live.snapshot against the real ChronosFlashArbV2 bytecode on the local EVM over HTTP, every call counted, and the live contract on Arbitrum One when ARB_RPC_URL is set",
+      "checks": [
+        "contract-deployed",
+        "rpc-is-arbitrum"
+      ]
     }
   }
 }
