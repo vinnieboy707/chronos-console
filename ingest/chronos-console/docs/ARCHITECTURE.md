@@ -149,6 +149,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/cubudget.cjs` | A month of provider capacity, spent on purpose. One full scan is roughly 69k Alchemy CU (2,662 calls at 26 CU), so a |
 | `lib/cycles.cjs` | Cycle finder. Pure math on pool state read from the chain at the scan's block: no network, no clock, no randomness. |
 | `lib/daemon.cjs` | chronos daemon: the 24/7 engine. Scans on a fixed interval, keeps the measurement session, verifies realized |
+| `lib/daycap.cjs` | DAY CAP — a per-host limit on calls a UTC day to the data APIs that publish a daily allowance but are not chain nodes. |
 | `lib/deploy.cjs` | chronos deploy: puts YOUR ChronosFlashArb on Arbitrum One and sets it up for the engine, from this phone. |
 | `lib/device.cjs` | This device's identity and your private releases. Node built-ins only: it also runs on a brand-new device before |
 | `lib/direction.cjs` | Which way prices are moving, measured. For every pair the scanner prices (the median across its pools, each block it |

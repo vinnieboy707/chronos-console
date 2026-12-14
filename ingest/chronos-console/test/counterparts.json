@@ -555,6 +555,20 @@
         "rpc-is-arbitrum",
         "portal-backend"
       ]
+    },
+    "fetch:daycap.test.cjs": {
+      "real": "api.etherscan.io (V2), api.blockscout.com and the Blockscout instance hosts, reached through lib/etherscan.cjs, lib/blockscout.cjs and the EtherscanV2 reader in lib/liquidations.cjs, each counted by the daily cap before it calls; the same file sends the real fetch to a real local HTTP server and, with ETHERSCAN_API_KEY or CHRONOS_LIVE_BLOCKSCOUT set, makes one live read of each",
+      "checks": [
+        "blockscout-witness",
+        "aave-liquidation-sources"
+      ]
+    },
+    "server:daycap.test.cjs": {
+      "real": "api.etherscan.io (V2) and the Blockscout hosts the engine reads, behind the per-host daily cap: the local HTTP server answers over the real fetch as they do, and the live Etherscan and Blockscout reads in the same file run when their key or base is set",
+      "checks": [
+        "blockscout-witness",
+        "aave-liquidation-sources"
+      ]
     }
   }
 }

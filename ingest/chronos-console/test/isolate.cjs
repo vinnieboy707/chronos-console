@@ -10,3 +10,6 @@ for (const k of Object.keys(process.env)) if (/_WALLET_PRIVATE_KEY$/.test(k)) de
 // Tests run with no signing key at all: a test that needs one writes its own into its own temp keystore.
 delete process.env.PRIVATE_KEY;
 if (!process.env.CHRONOS_DISCOVER_TOKENS) process.env.CHRONOS_DISCOVER_TOKENS = '0'; // tests never reach the public token list
+// the per-host day cap counts every Etherscan and Blockscout call, stand-ins included: tests count in a temp file, never
+// in the device's own data/live/daycap.json, so a test run cannot spend the real day's allowance
+require('../lib/daycap.cjs').shared({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-test-daycap-')), 'daycap.json') });

@@ -6,6 +6,9 @@
 const ENV_KEYS = [
   // advanced tuning (leave unset unless you have a reason)
   { key: 'CHRONOS_API_JITTER_MS', kind: 'advanced', def: '75', what: 'deterministic jitter added to every pacer gap (ms, 0-2000)' },
+  { key: 'CHRONOS_ETHERSCAN_DAY_CAP', kind: 'advanced', def: '80000', what: 'calls a UTC day to api.etherscan.io before every further call is refused until 00:00 UTC (80% of the free tier\'s 100,000; 0 refuses every call)' },
+  { key: 'CHRONOS_BLOCKSCOUT_DAY_CAP', kind: 'advanced', def: '80000', what: 'calls a UTC day to api.blockscout.com before every further call is refused until 00:00 UTC (80% of 100,000 credits, one credit a call assumed)' },
+  { key: 'CHRONOS_BLOCKSCOUT_INSTANCE_DAY_CAP', kind: 'advanced', def: '10000', what: 'calls a UTC day to each Blockscout instance host (arbitrum., base., optimism.blockscout.com); no daily figure is published, so the default is a conservative choice' },
   { key: 'CHRONOS_API_GAP_MULT', kind: 'advanced', def: '1', what: 'multiplier on every pacer gap (1-5; raise it when a provider throttles you)' },
   { key: 'SCAN_CONCURRENCY', kind: 'advanced', def: '6', what: 'parallel chain reads during market discovery' },
   { key: 'SCAN_PARALLEL', kind: 'advanced', def: '64', what: 'parallel quote calls during a scan (the resolver halves it under load)' },

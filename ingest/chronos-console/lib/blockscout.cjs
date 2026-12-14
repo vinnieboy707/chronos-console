@@ -6,6 +6,7 @@
 // Field names as the Arbitrum deployment answers them (checked 2026-11-25): addresses → coin_balance, is_contract,
 // is_verified, creator_address_hash, creation_transaction_hash, creation_status; blocks → height; transactions →
 // hash, status ("ok" | "error"), result, block_number (older deployments: block), from.hash, to.hash, fee.value.
+const DC = require('./daycap.cjs');
 const DEFAULT = 'https://arbitrum.blockscout.com';
 // Blockscout docs (https://docs.blockscout.com/rate-limits + /devs/apis, ingested 2026-11-27 and again 2026-12-05):
 //   · the multichain API is https://api.blockscout.com/{chain_id}/api/v2/... and EVERY request needs a key (free tier:
@@ -43,9 +44,12 @@ function endpoints(get, chainId = 42161) {
 }
 
 class Blockscout {
-  constructor(base, { fetchImpl = fetch, timeoutMs = 10000, pacer = null } = {}) { this.base = base; this.fetch = fetchImpl; this.timeoutMs = timeoutMs; this.pacer = pacer; }
+  // cap: the per-host daily call counter (lib/daycap.cjs); without one, the process-wide counter is used
+  constructor(base, { fetchImpl = fetch, timeoutMs = 10000, pacer = null, cap = null } = {}) { this.base = base; this.fetch = fetchImpl; this.timeoutMs = timeoutMs; this.pacer = pacer; this.cap = cap; }
   async get(path, query = null) {
     const u = this.base + path + (query ? '?' + new URLSearchParams(query).toString() : '');
+    // counted before the call; at the day cap this throws DayCapError and nothing is sent (a self-hosted base is not capped)
+    (this.cap || DC.shared()).take(u);
     if (this.pacer) await this.pacer.pace(u, path); else await new Promise((r) => setTimeout(r, 220));
     const ac = new AbortController(); const t = setTimeout(() => ac.abort(), this.timeoutMs);
     try {
