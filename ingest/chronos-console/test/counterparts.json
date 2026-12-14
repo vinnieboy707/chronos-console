@@ -648,6 +648,31 @@
         "wss-feed",
         "sequencer-feed"
       ]
+    },
+    "fakeDecisionsSync": {
+      "real": "your project's decisions function (signed list and ack, server/functions/decisions/index.ts); the same file runs the real lib/sync.cjs call over the real fetch to a local function that checks the device signature as the deployed one does",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fakeDecisionSocket": {
+      "real": "Supabase Realtime of your project, topic chronos-decisions (fed by the approvals trigger in server/migrations/2026-12-14-supabase-triggers.sql); the same file runs the real Listener over the platform WebSocket to a local server speaking the Realtime (Phoenix) protocol",
+      "checks": [
+        "relay-realtime"
+      ]
+    },
+    "server:decisionpush.test.cjs": {
+      "real": "your project's decisions function and its Supabase Realtime (topics chronos-pool-moves and chronos-decisions): the local servers answer over the real fetch and the real WebSocket as they do",
+      "checks": [
+        "device-service",
+        "relay-realtime"
+      ]
+    },
+    "fetch:decisionpush.test.cjs": {
+      "real": "your project's decisions function over HTTPS (device-signed), reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "device-service"
+      ]
     }
   }
 }

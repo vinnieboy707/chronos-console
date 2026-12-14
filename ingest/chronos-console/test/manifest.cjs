@@ -71,6 +71,7 @@ module.exports = { files: [
   'test/gas.test.cjs',
   'test/chainsignals.test.cjs',
   'test/relay.test.cjs',
+  'test/decisionpush.test.cjs',
   'test/settingswatch.test.cjs',
   'test/setnames.test.cjs',
   'test/session.test.cjs',

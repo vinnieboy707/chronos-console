@@ -465,6 +465,18 @@
       "proof": "chronos test: 1096 tests, 1089 pass, 0 fail, 0 cancelled, 7 skipped; REAL poolstate (local EVM, pools emitting real Swap/Sync logs over a real websocket, 12 blocks, 13 pools, 2 moving per block): pool reads 156 -> 46, eth_calls 192 -> 82, all RPC calls 324 -> 214 (34% fewer); Multicall3 mode: eth_calls 24 -> 24, calls inside them 192 -> 132; mutants 5/5 killed; chronos verify: 241 code files + 7 libraries match the seal"
     },
     {
+      "id": "decisions-by-push-supabase-realtime-topic-chrono",
+      "title": "Decisions by push: Supabase Realtime topic chronos-decisions replaces the 30 s decisions poll",
+      "state": "done",
+      "opened": "2026-12-14T21:39:20.404Z",
+      "next": "relay Listener carries the chronos-decisions topic; agents read on a push for an own ref, on every (re)join, and on a 300 s fallback; write-ahead applying mark and handled refs so a decision is acted on once; fake + REAL websocket/fetch tests; mutants",
+      "route": "cell SUPABASE-triggers on feat/supabase-triggers; evidence cells/A-polling-inventory.md 2b S6, 7 row 10; B-existing-skills-and-hooks.md 3",
+      "progress": [],
+      "estimateMin": 90,
+      "closed": "2026-12-14T21:41:10.007Z",
+      "proof": "test/decisionpush.test.cjs 7/7 pass (one REAL: platform WebSocket to a local Realtime/Phoenix server + real fetch to a signed local decisions function: 5 calls for 2 decisions incl. one missed push caught on reconnect); fake clock + call meter: decisions calls 120/h -> 12/h while a proposal waits, decided at 30 min 10 s: 63 -> 9 calls, applied after 20 s -> 0 s; agents/relay/realcheck/engine-service/vocabulary 45/45 pass; mutants 4/4 killed; chronos verify: 241 code files + 7 libraries match the seal"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
