@@ -393,18 +393,6 @@
       "proof": "node --test test/callmeter.test.cjs: tests 9, pass 8, fail 0, skipped 1 (live Arbitrum read skipped: ARB_RPC_URL not set). Planted bug (host normalisation dropped): 7 of 8 run tests fail, restored, 8 pass. chain.test 5/5, telemetry 10/10, realcheck 10/10, docs 4/4, vocabulary 13/13, fan 9/9, apipace 4/4. Seal trigger: suite 1044 declared, 4 failed, 2 cancelled; strict, wiring (lib/accuracy.cjs) and engine-service end-to-end fail on the base commit a5343b3 too."
     },
     {
-      "id": "suite-guards-main-still-lacks-one-feed-socket-on",
-      "title": "Suite guards main still lacks: one feed socket on restart, a hermetic engine test, a wait guard that fails by name",
-      "state": "done",
-      "opened": "2026-12-14T20:21:28.110Z",
-      "next": "carry the three pieces onto origin/main, prove each fails on main and passes here, seal, verify and commit",
-      "route": "main (51962f9) fixed the seqfeed _retry recursion and the gate failures but kept three defects: restart-feed leaves a queued reconnect armed, the engine end-to-end test reaches the real portal and public nodes, and bounded() cancels instead of failing by name",
-      "progress": [],
-      "estimateMin": 45,
-      "closed": "2026-12-14T20:23:04.144Z",
-      "proof": "fix/suite-guards on origin/main c824765: chronos test tests 1038, pass 1034, fail 0 apart from this item's own missing estimate (now set), cancelled 0, skipped 3, 85 s. Each piece fails on main and passes here: seqfeed restart with a queued reconnect opened 3 sockets on main (one orphaned), 2 here (test/seqfeed.test.cjs 13/13; 12/13 with main's seqfeed.cjs); bounded() on a never-settling promise is cancelled on main and fails by name here (test/waits.test.cjs cancelled with the unref'd guard, passes with the fix); the engine end-to-end test on main reached cgahfflzotplqsanetbb.supabase.co x97, arb1-feed.arbitrum.io x16, arbitrum.blockscout.com x3 and five public nodes, here every outside connection is refused locally (engine-service 5 pass, 1 skip PM2, 77 s)."
-    },
-    {
       "id": "daemon-backoff-start-up-heartbeat-re-init-and-ba",
       "title": "daemon backoff: start-up, heartbeat, re-init and batch split retry storms",
       "state": "done",
@@ -415,6 +403,18 @@
       "estimateMin": 150,
       "closed": "2026-12-14T19:51:13.191Z",
       "proof": "node --test test/backoff.test.cjs: 6 pass 0 fail; measured: start-up tries in the first hour 60 -> 9 (24 h 1440 -> 101); heartbeat posts in 2 failing minutes 240 -> 5; re-inits in 200 failed scans 66 -> 8; eth_calls for one refused 400-call batch 527 -> 33. Targeted run of 20 files (beat, batch, assist, envkeys, realcheck, docs, engine-service, wiring, providers, chain ...): 176 pass 0 fail. Planted bug 'the retry backoff never grows' KILLED; MUTANT_CHECK 0 missing; chronos verify: 239 code files match the seal"
+    },
+    {
+      "id": "allowlist-cache-live-snapshot-reads-the-contract",
+      "title": "Allowlist cache: live.snapshot reads the contract allowlists once per TTL, not once per block",
+      "state": "done",
+      "opened": "2026-12-14T19:44:17.261Z",
+      "next": "edit lib/live.cjs (shared cache, FactorySet/V3LookupSet/CurvePoolSet log check, PoolNotAllowed revert note), wire lib/daemon.cjs contractInfo() to it, unit + EDR counterpart tests, mutant",
+      "route": "cell ALLOWLIST-cache on feat/allowlist-cache; evidence cells/A-polling-inventory.md section 1 point 2",
+      "progress": [],
+      "estimateMin": 90,
+      "closed": "2026-12-14T19:57:15.125Z",
+      "proof": "chronos test: 1075 tests, 1068 pass, 0 fail, 0 cancelled, 7 skipped; REAL allowcache (local EVM, real ChronosFlashArbV2 over HTTP, 12 consecutive blocks): HEAD code 324 RPC calls (27/block) -> 148 (27 first block, then 11/block), contract read 16 calls/block -> 0; mutants 3/3 killed; chronos verify: 237 code files match the seal"
     },
     {
       "id": "heartbeat-on-change-write-the-row-when-mode-stat",
@@ -441,16 +441,28 @@
       "proof": "node --test test/seqheads.test.cjs: 3 pass 0 fail (3 runs); measured on the wire, real WebSocket against the local EVM steered by a real SeqFeed: newHeads frames for 6 blocks 6 -> 0 while the sequencer feed speaks, back when silent or dropped; planted bug 'newHeads stays off after the sequencer feed goes silent' KILLED; MUTANT_CHECK 0 missing; full suite on feat/blocknum-from-seqfeed (chronos test): tests 1075, pass 1069, fail 0, cancelled 0, skipped 6; chronos verify: 239 code files match the seal"
     },
     {
-      "id": "allowlist-cache-live-snapshot-reads-the-contract",
-      "title": "Allowlist cache: live.snapshot reads the contract allowlists once per TTL, not once per block",
+      "id": "suite-guards-main-still-lacks-one-feed-socket-on",
+      "title": "Suite guards main still lacks: one feed socket on restart, a hermetic engine test, a wait guard that fails by name",
       "state": "done",
-      "opened": "2026-12-14T19:44:17.261Z",
-      "next": "edit lib/live.cjs (shared cache, FactorySet/V3LookupSet/CurvePoolSet log check, PoolNotAllowed revert note), wire lib/daemon.cjs contractInfo() to it, unit + EDR counterpart tests, mutant",
-      "route": "cell ALLOWLIST-cache on feat/allowlist-cache; evidence cells/A-polling-inventory.md section 1 point 2",
+      "opened": "2026-12-14T20:21:28.110Z",
+      "next": "carry the three pieces onto origin/main, prove each fails on main and passes here, seal, verify and commit",
+      "route": "main (51962f9) fixed the seqfeed _retry recursion and the gate failures but kept three defects: restart-feed leaves a queued reconnect armed, the engine end-to-end test reaches the real portal and public nodes, and bounded() cancels instead of failing by name",
       "progress": [],
-      "estimateMin": 90,
-      "closed": "2026-12-14T19:57:15.125Z",
-      "proof": "chronos test: 1075 tests, 1068 pass, 0 fail, 0 cancelled, 7 skipped; REAL allowcache (local EVM, real ChronosFlashArbV2 over HTTP, 12 consecutive blocks): HEAD code 324 RPC calls (27/block) -> 148 (27 first block, then 11/block), contract read 16 calls/block -> 0; mutants 3/3 killed; chronos verify: 237 code files match the seal"
+      "estimateMin": 45,
+      "closed": "2026-12-14T20:23:04.144Z",
+      "proof": "fix/suite-guards on origin/main c824765: chronos test tests 1038, pass 1034, fail 0 apart from this item's own missing estimate (now set), cancelled 0, skipped 3, 85 s. Each piece fails on main and passes here: seqfeed restart with a queued reconnect opened 3 sockets on main (one orphaned), 2 here (test/seqfeed.test.cjs 13/13; 12/13 with main's seqfeed.cjs); bounded() on a never-settling promise is cancelled on main and fails by name here (test/waits.test.cjs cancelled with the unref'd guard, passes with the fix); the engine end-to-end test on main reached cgahfflzotplqsanetbb.supabase.co x97, arb1-feed.arbitrum.io x16, arbitrum.blockscout.com x3 and five public nodes, here every outside connection is refused locally (engine-service 5 pass, 1 skip PM2, 77 s)."
+    },
+    {
+      "id": "cron-watchdog-decide-whether-the-worker-needs-a-",
+      "title": "Cron watchdog: decide whether the Worker needs a scheduled heartbeat check",
+      "state": "done",
+      "opened": "2026-12-14T20:37:55.367Z",
+      "next": "record the decision: the pg_cron chronos-watchdog already alerts on stale heartbeats; note it in deploy/KIT.md so no duplicate is built",
+      "route": "read server/schema.sql watchdog block, DEPLOYED.json schema fingerprint, lib/roles.cjs and the daemon insights call; no owner step needed for this item",
+      "progress": [],
+      "estimateMin": 30,
+      "closed": "2026-12-14T20:43:17.481Z",
+      "proof": "decision: no Worker cron. pg_cron chronos-watchdog (*/5, server/schema.sql:392-421) already alerts once at 15 min silent and once at recovery via watchdog_state; schema sha256 ebda0101... equals DEPLOYED.json schema (release-check server step: 6 functions + schema, as deployed); roles.cjs takeover rides on the insights call already made (daemon.cjs:742-748), 0 extra requests to remove. deploy/KIT.md documents it. chronos test: tests 1086, pass 1079, fail 0, cancelled 0, skipped 7; release-check --fresh: release gate passed (first run lost 8 console.test.cjs results once, 0 failed; not reproduced in 3 runs)"
     },
     {
       "id": "credential-rotation",
