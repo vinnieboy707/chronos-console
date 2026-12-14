@@ -603,6 +603,16 @@
       ],
       "estimateMin": 20,
       "tier": "T2"
+    },
+    {
+      "id": "day-cap-wire-supabase-rest-and-edge-function-cal",
+      "title": "day cap: wire Supabase REST and Edge Function calls and the T0 Blockscout balance read",
+      "state": "open",
+      "opened": "2026-12-14T18:49:04.437Z",
+      "next": "Supabase calls have no shared helper (lib/beat, sync, relay, grants, realcheck, foresight, handoffreport, geniehistory, device and bin/chronos.cjs each fetch on their own): add one helper that calls lib/daycap.cjs take(url), give supabase.co a TABLE row (no daily request limit is recorded in the repo, so the default is a judgment value), route those call sites through it; then count lib/balances.cjs readBlockscout under the same cap with the T0 proof that tier needs",
+      "route": "PR6 small-fixes cell: lib/daycap.cjs caps api.etherscan.io, api.blockscout.com and the Blockscout instance hosts through lib/etherscan.cjs, lib/blockscout.cjs and the EtherscanV2 reader in lib/liquidations.cjs; Supabase was left because no shared helper exists outside files other work owns, and balances.cjs is T0",
+      "progress": [],
+      "estimateMin": 90
     }
   ]
 }

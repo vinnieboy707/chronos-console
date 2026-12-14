@@ -87,6 +87,7 @@ module.exports = { files: [
   'test/company.test.cjs',
   'test/batch.test.cjs',
   'test/apipace.test.cjs',
+  'test/daycap.test.cjs',
   'test/allowwatch.test.cjs',
   'test/foresight.test.cjs',
   'test/realized.test.cjs',
