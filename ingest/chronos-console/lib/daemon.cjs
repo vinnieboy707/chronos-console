@@ -384,6 +384,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         const px = pxFor(c.runParams.asset, deps.gasPriceWei); if (!px) continue;
         const sh = await SH.run({ provider: S.st.provider, contract: contract.address, executor: who, cand: { ...c, routeKey: routeKey(c) }, aave: aaveFor(c.runParams.asset), px, floorUsd: S.cfg.MIN_NET_PROFIT_USD, blockTag: res.blockNumber });
         if (sh.ok && sh.gas) gasDesk.learn((c.legs || []).map((l) => l.kind), (c.flash && c.flash.provider) || 'aave_v3', sh.gas); // measured gas of this route type
+        if (!sh.ok) live.noteLegRevert(sh.error); // PoolNotAllowed: the contract's allowlist is not the cached copy, read it again
         S.shadowRuns.push(sh); sync.enqueue('shadow_runs', SYNC.MAP.shadow(sh)); agents.requirements(sh); c.shadow = { win: sh.win, stage: sh.stage, netUsd: sh.netUsd ?? null, error: sh.error || null };
         try { fs.appendFileSync(path.join(DATA, 'shadow.jsonl'), JSON.stringify(sh) + '\n', { mode: 0o600 }); } catch (_) { /* in memory still */ }
       }
@@ -394,7 +395,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       if (executor && win && S.mode.mode === 'LIVE' && sendOk.ok) { // only the acting primary, in touch with your database, ever sends
         const px = pxFor(win.runParams.asset, deps.gasPriceWei);
         const r = await executor.execute({ cand: { ...win, routeKey: routeKey(win) }, aave: aaveFor(win.runParams.asset), px });
-        S.lastExec = { at: Date.now(), ...r };
+        S.lastExec = { at: Date.now(), ...r }; live.noteLegRevert(r.reason || r.error);
         // a LIVE engine that cannot send must never look healthy: 3 send failures in a row that are not the market
         // (the executor erred, or no node took the transaction) alert you at once
         if (r.sent) S.execInfraFails = 0;
@@ -494,15 +495,12 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const webhook = require('./webhook.cjs').createWebhook({ url: require('./hookurl.cjs').effective(envGet, 'CHRONOS_ALERT_WEBHOOK_URL'), secret: envGet('CHRONOS_ALERT_WEBHOOK_SECRET'), version: require('../package.json').version, log });
   // which contract you deployed (v1/v2), its Balancer vault and the factories it allows: read hourly, used to build
   // only calls that contract accepts (lib/contractinfo.cjs). Unknown → v1 calls.
-  let cInfo = null, cInfoAt = 0;
+  let cInfo = null;
   const contractInfo = async () => {
     if (!contract || !S.st || !S.st.provider) return null;
-    if (cInfo && Date.now() - cInfoAt < 3600000) return cInfo;
     try {
-      const factories = [...new Set(S.st.markets.map((m) => m.factory).filter(Boolean))];
-      const curvePools = S.st.markets.filter((m) => m.kind === 'curve').map((m) => m.address);
-      cInfo = await require('./contractinfo.cjs').read(S.st.provider, contract.address, factories, 'latest', curvePools); cInfoAt = Date.now();
-      S.contractInfo = { kind: cInfo.kind, vault: cInfo.vault, v4: cInfo.v4 || null, factoriesAllowed: Object.values(cInfo.factories).filter((f) => f.allowed).length, curvePoolsAllowed: Object.values(cInfo.curvePools || {}).filter(Boolean).length };
+      cInfo = await live.contractInfo(S.st.provider, contract.address, S.st.markets); // live.snapshot's copy: hourly, and again on an allowlist event or revert
+      if (cInfo) S.contractInfo = { kind: cInfo.kind, vault: cInfo.vault, v4: cInfo.v4 || null, factoriesAllowed: Object.values(cInfo.factories).filter((f) => f.allowed).length, curvePoolsAllowed: Object.values(cInfo.curvePools || {}).filter(Boolean).length };
     } catch (e) { log('contract info: ' + redact(e.shortMessage || e.message)); }
     return cInfo;
   };

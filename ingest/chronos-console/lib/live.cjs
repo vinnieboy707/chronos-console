@@ -221,21 +221,12 @@ async function snapshot(cfg, st, provider = st.provider) {
     v4Flash = { id: 'uniswap_v4', feeBps: 0, available, vault: UNI_V4.toLowerCase() };
   }
   const prevStates = st.lastStates || null; st.lastStates = states;
-  // the deployed contract's own allowlists, read once per block: every leg is then built from calls it accepts,
-  // instead of assuming the venue's static adapter flag is enough (Curve pools and V2 pair factories are not).
+  // the deployed contract's own allowlists: every leg is then built from calls it accepts, instead of assuming the
+  // venue's static adapter flag is enough (Curve pools and V2 pair factories are not). Read through the shared cache
+  // below, not at every block: they change only when the owner signs a setter, and the cache sees that.
   let contract = null;
   const cAddr = cfg.envGet ? cfg.envGet('CHRONOS_FLASH_ARB_ADDRESS') || cfg.envGet('CONTRACT_ADDRESS') : null;
-  if (isAddress(String(cAddr || ''))) {
-    const key = `${cAddr.toLowerCase()}|${block.number}`;
-    if (!SNAPINFO || SNAPINFO.key !== key) {
-      try {
-        const factories = [...new Set(st.markets.map((m) => m.factory).filter(Boolean))];
-        const curvePools = st.markets.filter((m) => m.kind === 'curve').map((m) => m.address);
-        SNAPINFO = { key, info: await require('./contractinfo.cjs').read(provider, cAddr, factories, block.number, curvePools) };
-      } catch (_) { SNAPINFO = { key, info: null }; }
-    }
-    contract = SNAPINFO.info;
-  }
+  if (isAddress(String(cAddr || ''))) contract = await contractInfo(provider, cAddr, st.markets, { block: block.number });
   return {
     assets: st.assets, ethUsd: Number(weth.price8) / 1e8, gasPriceWei: BigInt(gp), premiumBps: aave.premiumBps,
     markets: st.markets, quote: C.makeQuoter(provider, counter, batcher), counter, rpcMs, batchStats: stats, done: keep,
@@ -246,8 +237,122 @@ async function snapshot(cfg, st, provider = st.provider) {
 
 // the depth bench outlives restarts (2.9.12): it was kept in memory only, and every crash or update put the same dead
 // pools back on the shortlist. data/live/deadpools.json; expired entries are dropped on load.
-// the contract read is per (address, block): one snapshot per block in the daemon, one per command elsewhere
-let SNAPINFO = null;
+// ── the deployed contract's allowlists, one copy per process ────────────────────────────────────────────────────────
+// Until 2.9.99 they were read at every snapshot's block (about 39 eth_calls: 5 getters, each Curve pool, 3 per factory),
+// so a fast-lane tick spent most of its calls on numbers that change only when the owner signs setFactory, setV3Lookup
+// or setCurvePool, and the daemon then replaced them with its own hourly copy. Now one copy is kept here, for live.snapshot
+// and the daemon alike, and read again only when one of these says it may have changed:
+//   ttl      an hour has passed (the pace the daemon already used)
+//   address  the contract address changed;  markets: the factories or Curve pools to ask about changed (a rediscovery)
+//   event    the contract emitted FactorySet, V3LookupSet or CurvePoolSet: one eth_getLogs over the blocks since the last
+//            look, at most every ALLOWLOG_EVERY_MS, so a change is seen within seconds instead of within the hour
+//   gap      more than ALLOWLOG_MAX_GAP blocks went unlooked (a pause, or a node that refuses eth_getLogs)
+//   revert   a leg reverted with PoolNotAllowed (noteLegRevert): the contract disagrees with the copy
+// A read that fails keeps the last copy of the same contract (never another contract's) and is tried again after
+// RETRY_MS; with no copy at all the answer is null, and lib/contractinfo.cjs legMode then builds no pool-direct leg.
+// A kind-1 answer (VAULT() unanswered: a v1 contract, or a node that blinked) is kept for RETRY_MS, not the hour.
+const CONTRACT_INFO_TTL_MS = 3600000;
+const ALLOWLOG_EVERY_MS = 15000;
+const ALLOWLOG_CHUNK = 100; // the narrowest eth_getLogs range a plan in lib/providers.cjs accepts
+const ALLOWLOG_MAX_GAP = 2000;
+const REVERT_FLOOR_MS = 60000; // a route that keeps reverting re-reads at most once a minute
+const RETRY_MS = 60000;
+// the setters' events, as ChronosFlashArbV2 (contract/ChronosFlashArbV2.sol) and V3 (contracts/v3) declare them
+const ALLOW_TOPICS = ['FactorySet(address,bool,uint16)', 'V3LookupSet(address,uint8)', 'CurvePoolSet(address,bool)'].map((s) => ethers.id(s));
+const ALLOW_REVERT = /\bPoolNotAllowed\b/;
+const newInfoCache = () => ({ key: null, info: null, at: 0, block: null, logBlock: null, logAt: 0, dirty: null, revertAt: 0, retryAt: 0, inflight: null,
+  stats: { reads: 0, hits: 0, readFails: 0, logChecks: 0, logFails: 0, events: 0, reasons: {}, last: null } });
+const CINFO = newInfoCache();
+const MKEY = new WeakMap();
+/** the factories and Curve pools a market list needs asked about, lowercased and sorted, with a key for the cache */
+function marketsKey(markets) {
+  const list = Array.isArray(markets) ? markets : [];
+  const memo = MKEY.get(list);
+  if (memo && memo.n === list.length) return memo;
+  const factories = [...new Set(list.map((m) => m && m.factory).filter(Boolean).map((x) => String(x).toLowerCase()))].sort();
+  const curvePools = [...new Set(list.filter((m) => m && m.kind === 'curve' && m.address).map((m) => String(m.address).toLowerCase()))].sort();
+  const out = { n: list.length, factories, curvePools, key: factories.join(',') + '|' + curvePools.join(',') };
+  if (Array.isArray(markets)) MKEY.set(list, out);
+  return out;
+}
+
+/** one eth_getLogs (in ALLOWLOG_CHUNK pages) over the blocks not looked at yet → 'event', 'gap' or null */
+async function allowlistLogs(provider, address, block, now) {
+  CINFO.logAt = now;
+  const from = (CINFO.logBlock ?? CINFO.block ?? block) + 1;
+  if (from > block) return null; // nothing new (the same block, or this node is behind the last one read)
+  if (block - from + 1 > ALLOWLOG_MAX_GAP) return 'gap';
+  CINFO.stats.logChecks++;
+  try {
+    for (let a = from; a <= block; a += ALLOWLOG_CHUNK) {
+      const b = Math.min(block, a + ALLOWLOG_CHUNK - 1);
+      const logs = await provider.getLogs({ address, topics: [ALLOW_TOPICS], fromBlock: a, toBlock: b });
+      if (logs.length) { CINFO.stats.events += logs.length; return 'event'; }
+      CINFO.logBlock = b;
+    }
+  } catch (_) { CINFO.stats.logFails++; } // not advanced: the same blocks are asked next time; past ALLOWLOG_MAX_GAP it reads again
+  return null;
+}
+
+/**
+ * The deployed contract's allowlists (lib/contractinfo.cjs read) from the shared copy. markets: st.markets (their factories
+ * and Curve pools are what is read). opts.block: the snapshot's block, which pins a fresh read and bounds the event look;
+ * without it (the daemon's status read) only the copy and its triggers apply, and a fresh read pins to the node's head.
+ * opts.now / ttlMs / logEveryMs exist for the tests. → the info, or null when nothing could be read.
+ */
+async function contractInfo(provider, address, markets, opts = {}) {
+  if (!isAddress(String(address || ''))) return null;
+  while (CINFO.inflight) await CINFO.inflight.catch(() => {}); // one read at a time; the next caller takes its result
+  const now = Number.isFinite(opts.now) ? opts.now : Date.now();
+  const ttl = Number.isFinite(opts.ttlMs) ? opts.ttlMs : CONTRACT_INFO_TTL_MS;
+  const every = Number.isFinite(opts.logEveryMs) ? opts.logEveryMs : ALLOWLOG_EVERY_MS;
+  const block = Number.isInteger(opts.block) ? opts.block : null;
+  const mk = marketsKey(markets);
+  const addr = String(address).toLowerCase();
+  const key = `${addr}|${mk.key}`;
+  let why = null;
+  if (CINFO.key !== key) why = !CINFO.key ? 'first' : CINFO.key.split('|')[0] !== addr ? 'address' : 'markets';
+  else if (CINFO.dirty) why = CINFO.dirty;
+  else if (now - CINFO.at >= ttl) why = 'ttl';
+  else if (block !== null && now - CINFO.logAt >= every) why = await allowlistLogs(provider, addr, block, now);
+  if (!why || (CINFO.key === key && now < CINFO.retryAt)) { CINFO.stats.hits++; return CINFO.info; }
+  const p = (async () => {
+    const at = block !== null ? block : await provider.getBlockNumber();
+    return { at, info: await require('./contractinfo.cjs').read(provider, address, mk.factories, at, mk.curvePools) };
+  })();
+  CINFO.inflight = p;
+  try {
+    const { at, info } = await p;
+    // contractinfo answers kind 1 when VAULT() does not answer, which is also what a node blink looks like: a v2+
+    // contract never becomes v1, so that keeps the copy; and a kind-1 copy is kept for RETRY_MS only, not the hour
+    if (info && info.kind === 1 && CINFO.key === key && CINFO.info && CINFO.info.kind >= 2) throw new Error('VAULT() did not answer');
+    Object.assign(CINFO, { key, info, at: info && info.kind === 1 ? Math.min(now, now - ttl + RETRY_MS) : now, block: at, logBlock: at, logAt: now, dirty: null, retryAt: 0 });
+    CINFO.stats.reads++; CINFO.stats.reasons[why] = (CINFO.stats.reasons[why] || 0) + 1; CINFO.stats.last = why;
+  } catch (_) {
+    if (CINFO.key !== key) Object.assign(CINFO, { key, info: null, at: 0, block: null, logBlock: null }); // never another contract's copy
+    CINFO.dirty = why; CINFO.retryAt = now + RETRY_MS; CINFO.stats.readFails++;
+  } finally { if (CINFO.inflight === p) CINFO.inflight = null; }
+  return CINFO.info;
+}
+
+/** the next contractInfo() reads again, whatever the copy's age (why: a short word kept in the counts) */
+function invalidateContractInfo(why = 'asked') { if (CINFO.key) CINFO.dirty = String(why).slice(0, 24); CINFO.retryAt = 0; }
+
+/** a leg reverted (shadow simulation or a sent trade) with this reason: PoolNotAllowed means the contract's allowlist is
+ * not the copy, so the next snapshot reads it again (at most once per REVERT_FLOOR_MS). → true when it marked the copy. */
+function noteLegRevert(reason, now = Date.now()) {
+  if (!ALLOW_REVERT.test(String(reason || '')) || now - CINFO.revertAt < REVERT_FLOOR_MS) return false;
+  CINFO.revertAt = now; invalidateContractInfo('revert');
+  return true;
+}
+
+/** what the copy is and how it was kept: counts by reason, the block it was read at, the last block looked at */
+function contractInfoStatus(now = Date.now()) {
+  return { cached: !!CINFO.info, readAtBlock: CINFO.block, checkedToBlock: CINFO.logBlock, ageSec: CINFO.at ? Math.round((now - CINFO.at) / 1000) : null, pending: CINFO.dirty, ...CINFO.stats, reasons: { ...CINFO.stats.reasons } };
+}
+/** tests: forget the copy */
+function resetContractInfo() { Object.assign(CINFO, newInfoCache()); }
+
 const BENCH_FILE = () => path.join(DATA, 'live', 'deadpools.json');
 function loadBench() {
   const m = new Map(); const now = Date.now();
@@ -259,4 +364,4 @@ function saveBench(m) {
   try { fs.mkdirSync(path.dirname(BENCH_FILE()), { recursive: true }); const tmp = BENCH_FILE() + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(Object.fromEntries(m)), { mode: 0o600 }); fs.renameSync(tmp, BENCH_FILE()); } catch (_) { /* best effort: the bench still works in memory */ }
 }
 
-module.exports = { loadBench, saveBench, BENCH_FILE, init, snapshot, findEnvFile, defaultEnvFile, workspaceDir, ROOT, DATA, WETH, AAVE, VENUES_FILE, BALANCER_VAULT, MORPHO, UNI_V4 };
+module.exports = { contractInfo, invalidateContractInfo, noteLegRevert, contractInfoStatus, resetContractInfo, CONTRACT_INFO_TTL_MS, ALLOWLOG_EVERY_MS, ALLOW_TOPICS, loadBench, saveBench, BENCH_FILE, init, snapshot,findEnvFile, defaultEnvFile, workspaceDir, ROOT, DATA, WETH, AAVE, VENUES_FILE, BALANCER_VAULT, MORPHO, UNI_V4 };

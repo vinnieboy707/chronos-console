@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1075 tests in 161 files; 323 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1087 tests in 162 files; 326 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -96,6 +96,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/chain.test.cjs` | 5 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against stand-in contracts on a local chain, |
 | `test/realcheck.test.cjs` | 10 | Every stand-in has a real counterpart (test/counterparts.json → lib/realcheck.cjs), the contract v2 probe works |
 | `test/v2engine.test.cjs` | 12 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
+| `test/allowcache.test.cjs` | 12 | The deployed contract's allowlists are read once per TTL and shared (lib/live.cjs contractInfo), not once per block: |
 | `test/mainnet.test.cjs` | 5 | chronos mainnet: the right next step for every state, nothing skipped, nothing repeated, contract v2 offered only |
 | `test/autoupdate.test.cjs` | 3 | Automatic updates: installed on the phone when a newer release is published, never while a trade is in flight, |
 | `test/phone.test.cjs` | 4 | chronos phone: a stopped engine is started, the restart-on-open hook is written once (and updated, never |
