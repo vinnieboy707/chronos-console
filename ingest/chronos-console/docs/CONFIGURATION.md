@@ -30,8 +30,8 @@ Version **2.11.1**.
 
 | Setting | Range | Suggested | What it controls |
 | --- | --- | --- | --- |
-| `MIN_NET_PROFIT_USD` | 0.01 – 10000 | 0.75 | absolute minimum net profit per trade, USD (the floor is this or FLOOR_GAS_MULT × the route's gas, whichever is larger) |
-| `FLOOR_GAS_MULT` | 0 – 20 | 2 | a trade must keep at least this many times its own gas cost (default 2; 0 = fixed floor only) |
+| `MIN_NET_PROFIT_USD` | 0.01 – 10000 | 0.10 | absolute minimum net profit per trade, USD (the floor is this or FLOOR_GAS_MULT × the route's gas, whichever is larger) |
+| `FLOOR_GAS_MULT` | 0 – 20 | 1.5 | a trade must keep at least this many times its own gas cost (default 1.5; 0 = fixed floor only) |
 | `MAX_SLIPPAGE_BPS` | 1 – 500 | 35 | max price impact per leg, basis points |
 | `GAS_CEILING_GWEI` | 0.001 – 10 | 0.05 | gas gate: no trade above this gas price |
 | `GAS_UNITS_ASSUMED` | 100000 – 5000000 | 900000 | gas units for flash loan + 2 swaps (calibrate it) |
@@ -42,7 +42,7 @@ Version **2.11.1**.
 | `OPT_REFINE_ITERS` | 0 – 64 (whole) | 16 | refinement steps after the ladder |
 | `MIN_PROFIT_CAPTURE_BPS` | 0 – 10000 (whole) | 5000 | on-chain minProfit as share of quoted profit |
 | `SLIPPAGE_PROBE_USD` | 0.01 – 10000 | 10 | small probe used to measure price impact |
-| `DEADLINE_SECONDS` | 10 – 3600 (whole) | 120 | deadline in prepared contract calls |
+| `DEADLINE_SECONDS` | 2 – 3600 (whole) | 3 | deadline in prepared contract calls (seconds after the latest block; a late landing wastes gas on a stale price) |
 | `SCAN_MAX_LEGS` | 2 – 5 (whole) | 4 | longest route tried (2 to 5; never more than your deployed contract accepts: v2.1+ takes 5, older 4; 5 costs many more quotes per scan) |
 | `CHRONOS_DISCOVER_TOKENS` | 0 – 200 (whole) | 40 | tokens beyond Aave's reserves to look for pools between (nominated by the public token list, checked on-chain; 0 = off) |
 | `HOT_SCAN_MS` | 0 – 60000 (whole) | 3000 | fast re-check of the closest routes between full scans, in ms (0 = off) |

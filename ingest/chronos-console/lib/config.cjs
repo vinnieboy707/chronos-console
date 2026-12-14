@@ -81,7 +81,7 @@ function loadConfig(envPath, overrides = {}) {
   }
   cfg.SCAN_EXTRA_TOKENS = String(get('SCAN_EXTRA_TOKENS') || '').split(',').map((s) => s.trim()).filter((s) => isAddress(s));
   cfg.CONCURRENCY = num(get('SCAN_CONCURRENCY')) || 6;
-  { const m = num(get('FLOOR_GAS_MULT')); cfg.FLOOR_GAS_MULT = m === null ? 2 : Math.max(0, Math.min(20, m)); } // floor = max(MIN_NET_PROFIT_USD, this × route gas)
+  { const m = num(get('FLOOR_GAS_MULT')); cfg.FLOOR_GAS_MULT = m === null ? 1.5 : Math.max(0, Math.min(20, m)); } // floor = max(MIN_NET_PROFIT_USD, this × route gas)
   // optional scanner knobs (defaults when absent; out-of-range values fall back to the default)
   const opt = (k, d, lo, hi) => { const n = num(get(k)); return n !== null && n >= lo && n <= hi ? n : d; };
   cfg.SCAN_MAX_LEGS = opt('SCAN_MAX_LEGS', 4, 2, 5); // 5 only takes effect when your deployed contract accepts 5 legs

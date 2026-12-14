@@ -456,7 +456,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/device.test.cjs` | 2 | This device's key and private-release downloads (a local stand-in plays the release function; test only). |
 | `test/device_base.test.cjs` | 3 | The release address must not depend on which database a device syncs to. It used to derive from SUPABASE_URL, so a |
 | `test/version_cmd.test.cjs` | 1 | The runbook and every support step tell people to run `chronos version`; it must exist and name this build. |
-| `test/params_floor.test.cjs` | 3 | A floor below the money a trade costs is a licence to lose: 5 bps of Aave premium plus gas is spent whatever the |
+| `test/params_floor.test.cjs` | 3 | A floor below the money a trade costs is a licence to lose. The floor is a minimum of the trade's net: the engine |
 | `test/update_base.test.cjs` | 4 | A stale SUPABASE_URL once made `chronos update` ask an old project for `latest` and report "nothing newer" while |
 | `test/update_reason.test.cjs` | 6 | A phone can sit on an old build and say only "nothing to download". The reason line now names why, read-only: a |
 | `test/bundle_functions.test.cjs` | 3 | A bundle is what gets deployed. It must contain no relative imports (nothing else is uploaded), must carry the |

@@ -98,11 +98,11 @@ function impactBps({ amountIn, amountOut, probeIn, probeOut }) {
 
 /**
  * The profit floor for one route: the larger of MIN_NET_PROFIT_USD (your absolute minimum) and FLOOR_GAS_MULT × the
- * route's own gas cost (default 2: a trade must keep at least twice what it pays in gas). FLOOR_GAS_MULT=0 keeps the
+ * route's own gas cost (default 1.5: a trade must keep at least one and a half times what it pays in gas). FLOOR_GAS_MULT=0 keeps the
  * fixed floor. Competitors on Arbitrum keep $0.06–$1.50 a trade at ~$0.02 gas, so a fixed $0.35 skips most real wins.
  */
 function floorUsd(cfg, gasUsd) {
-  const min = Number(cfg.MIN_NET_PROFIT_USD); const mult = cfg.FLOOR_GAS_MULT === undefined || cfg.FLOOR_GAS_MULT === null ? 2 : Number(cfg.FLOOR_GAS_MULT);
+  const min = Number(cfg.MIN_NET_PROFIT_USD); const mult = cfg.FLOOR_GAS_MULT === undefined || cfg.FLOOR_GAS_MULT === null ? 1.5 : Number(cfg.FLOOR_GAS_MULT);
   const byGas = Number.isFinite(gasUsd) && gasUsd > 0 && mult > 0 ? mult * gasUsd : 0;
   return Math.max(Number.isFinite(min) ? min : 0, byGas);
 }

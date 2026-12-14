@@ -86,7 +86,7 @@ class Executor {
       const profitUsd = Number((sim.profit * BigInt(px.assetPrice8)) / 10n ** BigInt(px.decimals)) / 1e8;
       const baseCostUsd = weiToUsd(sim.gas * baseFee, px.ethPrice8);
       const netBeforeTip = profitUsd - baseCostUsd;
-      const floor = require('./engine.cjs').floorUsd(this.cfg, baseCostUsd); // your minimum, or 2× this send's own gas
+      const floor = require('./engine.cjs').floorUsd(this.cfg, baseCostUsd); // your minimum, or FLOOR_GAS_MULT (1.5) × this send's own gas
       if (netBeforeTip < floor) return { sent: false, reason: `fresh net $${netBeforeTip.toFixed(4)} below floor $${floor}` };
       // Priority-fee bid (Arbitrum orders each 125 ms round by priority fee): EXEC_TIP_SHARE_BPS of the trade's gross
       // profit, at least EXEC_TIP_MIN_GWEI per gas, never more than the surplus above your floor (a won trade still keeps
