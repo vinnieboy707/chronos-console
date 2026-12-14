@@ -393,6 +393,18 @@
       "proof": "node --test test/callmeter.test.cjs: tests 9, pass 8, fail 0, skipped 1 (live Arbitrum read skipped: ARB_RPC_URL not set). Planted bug (host normalisation dropped): 7 of 8 run tests fail, restored, 8 pass. chain.test 5/5, telemetry 10/10, realcheck 10/10, docs 4/4, vocabulary 13/13, fan 9/9, apipace 4/4. Seal trigger: suite 1044 declared, 4 failed, 2 cancelled; strict, wiring (lib/accuracy.cjs) and engine-service end-to-end fail on the base commit a5343b3 too."
     },
     {
+      "id": "daemon-backoff-start-up-heartbeat-re-init-and-ba",
+      "title": "daemon backoff: start-up, heartbeat, re-init and batch split retry storms",
+      "state": "done",
+      "opened": "2026-12-14T19:43:38.907Z",
+      "next": "add lib/backoff.cjs; wire the start-up loop, the heartbeat writer, remedy re-inits and the batch split budget; test with a fake clock and a real local JSON-RPC; plant one bug",
+      "route": "cell DAEMON-cuts change A on feat/daemon-backoff, from A-polling-inventory.md sections 2a R16/R17, 5",
+      "progress": [],
+      "estimateMin": 150,
+      "closed": "2026-12-14T19:51:13.191Z",
+      "proof": "node --test test/backoff.test.cjs: 6 pass 0 fail; measured: start-up tries in the first hour 60 -> 9 (24 h 1440 -> 101); heartbeat posts in 2 failing minutes 240 -> 5; re-inits in 200 failed scans 66 -> 8; eth_calls for one refused 400-call batch 527 -> 33. Targeted run of 20 files (beat, batch, assist, envkeys, realcheck, docs, engine-service, wiring, providers, chain ...): 176 pass 0 fail. Planted bug 'the retry backoff never grows' KILLED; MUTANT_CHECK 0 missing; chronos verify: 239 code files match the seal"
+    },
+    {
       "id": "suite-guards-main-still-lacks-one-feed-socket-on",
       "title": "Suite guards main still lacks: one feed socket on restart, a hermetic engine test, a wait guard that fails by name",
       "state": "done",
@@ -405,16 +417,16 @@
       "proof": "fix/suite-guards on origin/main c824765: chronos test tests 1038, pass 1034, fail 0 apart from this item's own missing estimate (now set), cancelled 0, skipped 3, 85 s. Each piece fails on main and passes here: seqfeed restart with a queued reconnect opened 3 sockets on main (one orphaned), 2 here (test/seqfeed.test.cjs 13/13; 12/13 with main's seqfeed.cjs); bounded() on a never-settling promise is cancelled on main and fails by name here (test/waits.test.cjs cancelled with the unref'd guard, passes with the fix); the engine end-to-end test on main reached cgahfflzotplqsanetbb.supabase.co x97, arb1-feed.arbitrum.io x16, arbitrum.blockscout.com x3 and five public nodes, here every outside connection is refused locally (engine-service 5 pass, 1 skip PM2, 77 s)."
     },
     {
-      "id": "daemon-backoff-start-up-heartbeat-re-init-and-ba",
-      "title": "daemon backoff: start-up, heartbeat, re-init and batch split retry storms",
+      "id": "suite-loses-the-tail-of-a-test-file-force-exit-d",
+      "title": "Suite loses the tail of a test file: force exit drops a child's unflushed report",
       "state": "done",
-      "opened": "2026-12-14T19:43:38.907Z",
-      "next": "add lib/backoff.cjs; wire the start-up loop, the heartbeat writer, remedy re-inits and the batch split budget; test with a fake clock and a real local JSON-RPC; plant one bug",
-      "route": "cell DAEMON-cuts change A on feat/daemon-backoff, from A-polling-inventory.md sections 2a R16/R17, 5",
+      "opened": "2026-12-14T22:50:33.190Z",
+      "next": "make the test children's stdout and stderr writes blocking in test/isolate.cjs, add a regression test, then prove three release-check --fresh runs report every declared test",
+      "route": "measured: console.test.cjs child exits through --test-force-exit with 6553 bytes still queued for its stdout socket; reproduced on 5957846 and e52672a",
       "progress": [],
-      "estimateMin": 150,
-      "closed": "2026-12-14T19:51:13.191Z",
-      "proof": "node --test test/backoff.test.cjs: 6 pass 0 fail; measured: start-up tries in the first hour 60 -> 9 (24 h 1440 -> 101); heartbeat posts in 2 failing minutes 240 -> 5; re-inits in 200 failed scans 66 -> 8; eth_calls for one refused 400-call batch 527 -> 33. Targeted run of 20 files (beat, batch, assist, envkeys, realcheck, docs, engine-service, wiring, providers, chain ...): 176 pass 0 fail. Planted bug 'the retry backoff never grows' KILLED; MUTANT_CHECK 0 missing; chronos verify: 239 code files match the seal"
+      "estimateMin": 60,
+      "closed": "2026-12-14T23:04:18.009Z",
+      "proof": "Cause measured: in a chronos test run on 5957846 the test/console.test.cjs child exited through --test-force-exit (node:internal/test_runner/test:1126 process.exit) with 6553 bytes still queued for its stdout socket (31007 of 37560 written); its last 4 results never reached the runner ('4 of 1062 declared test(s) never reported', 0 failed). Fix: test/isolate.cjs makes a test child's stdout and stderr writes blocking. test/reportflush.test.cjs 2/2 pass; with the fix removed (planted bug 323) 3 of 3 results lost, 5 of 5 runs; MUTANT_ONLY KILLED. Deterministic repro (child on a 16 KB socket, reader paused 3 s): before 0 of 27 console.test.cjs results, child exits unread; after 27 of 27. release-check --fresh 3 runs in a row: release gate passed each time, tests 1064 passed of 1070 declared (6 skipped), all reported."
     },
     {
       "id": "credential-rotation",

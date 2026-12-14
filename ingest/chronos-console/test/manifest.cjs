@@ -161,4 +161,5 @@ module.exports = { files: [
   'test/beat.test.cjs',
   'test/backoff.test.cjs',
   'test/solana.test.cjs',
+  'test/reportflush.test.cjs',
 ] };
