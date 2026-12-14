@@ -31,6 +31,12 @@ const ENV_KEYS = [
   { key: 'CHRONOS_NO_RESTART', kind: 'advanced', def: '', what: 'any value: chronos set saves without restarting the engine (chronos keys sets it, then restarts once)' },
   { key: 'CHRONOS_IMPORT_FROM', kind: 'advanced', def: '', what: 'extra folders or files (comma-separated) chronos keys and chronos setup search for your keys, e.g. a workspace you copied from another machine' },
   { key: 'CHRONOS_NO_AUTO_IMPORT', kind: 'advanced', def: '', what: 'any value: chronos setup does not look for keys in other files' },
+  { key: 'CHRONOS_INIT_BACKOFF_SEC', kind: 'advanced', def: '15', what: 'start-up: seconds before the first retry on your next node when the engine cannot connect; each failed try doubles it (with 20% jitter) up to CHRONOS_INIT_BACKOFF_MAX_SEC, and a success resets it (a judgment value)' },
+  { key: 'CHRONOS_INIT_BACKOFF_MAX_SEC', kind: 'advanced', def: '900', what: 'start-up: the longest wait between two connection tries (15 min; a judgment value)' },
+  { key: 'CHRONOS_BEAT_BACKOFF_SEC', kind: 'advanced', def: '5', what: 'heartbeat: seconds before the next write after a failed one; doubles per failure up to CHRONOS_BEAT_BACKOFF_MAX_SEC, the passes in between report the failure without calling' },
+  { key: 'CHRONOS_BEAT_BACKOFF_MAX_SEC', kind: 'advanced', def: '120', what: 'heartbeat: the longest wait between two failed writes (2 min, inside the 3 min a standby waits and the 5 min stale limit)' },
+  { key: 'CHRONOS_REINIT_MAX_EVERY', kind: 'advanced', def: '48', what: 'failed scans in a row re-initialise the chain connection at 3, 6, 12, 24 …: the gap doubles up to this many failed scans (a judgment value)' },
+  { key: 'CHRONOS_BATCH_SPLIT_MAX', kind: 'advanced', def: '32', what: 'extra requests one refused Multicall3 batch may spend on its halves and single calls; calls left after that are failed (never a number) and the next batch is smaller' },
   // where things are
   { key: 'ENV_FILE', kind: 'location', def: 'found automatically', what: 'path of your .env (the service sets it for the engine)' },
   { key: 'CHRONOS_WORKSPACE', kind: 'location', def: 'the folder holding your .env', what: 'workspace folder' },

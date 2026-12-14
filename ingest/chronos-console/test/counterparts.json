@@ -569,6 +569,26 @@
         "blockscout-witness",
         "aave-liquidation-sources"
       ]
+    },
+    "server:backoff.test.cjs": {
+      "real": "your RPC nodes (ARB_RPC_URL\u2026) refusing and answering at start-up, and your project's heartbeats table over HTTPS (PostgREST): the local servers answer over the real fetch as they do",
+      "checks": [
+        "backup-nodes",
+        "rpc-is-arbitrum",
+        "portal-backend"
+      ]
+    },
+    "fetch:backoff.test.cjs": {
+      "real": "your project's heartbeats table over HTTPS (PostgREST, the row lib/beat.cjs upserts), reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "portal-backend"
+      ]
+    },
+    "fakeCappedNode": {
+      "real": "your RPC node's own eth_call gas cap on a large Multicall3 batch (the real Multicall3 through your node)",
+      "checks": [
+        "multicall3"
+      ]
     }
   }
 }
