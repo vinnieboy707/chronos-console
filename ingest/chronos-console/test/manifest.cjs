@@ -34,6 +34,7 @@ module.exports = { files: [
   'test/realcheck.test.cjs',
   'test/v2engine.test.cjs',
   'test/allowcache.test.cjs',
+  'test/poolstate.test.cjs',
   'test/mainnet.test.cjs',
   'test/autoupdate.test.cjs',
   'test/phone.test.cjs',

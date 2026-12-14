@@ -114,7 +114,9 @@ async function init(cfg, step = () => {}) {
 
 /** Fresh numbers for one scan: block, gas price, oracle prices. */
 /** provider: the node this scan runs on (lib/nodepool.cjs staggers scans across all of yours); default the init node */
-async function snapshot(cfg, st, provider = st.provider) {
+/** o.pools: a lib/poolstate.cjs PoolStates — which pool states to read again and which to keep (none: read every pool);
+ *  o.full: a reason to read every pool anyway (the full scan passes 'scan'). The quotes are pinned to this block either way. */
+async function snapshot(cfg, st, provider = st.provider, o = {}) {
   const { aave } = st;
   const counter = { n: 0, fail: 0, cached: 0 };
   const t0 = Date.now();
@@ -143,7 +145,10 @@ async function snapshot(cfg, st, provider = st.provider) {
   // every pool's price at this block (one batched read): the cycle finder's free screen and the indicators
   const sb = new Batcher(provider, { blockTag: block.number, multicall: st.multicall !== false, stats, size: learned.s || 400, maxSize: 2000, onSize: (n) => { learned.s = n; } });
   const states = new Map();
+  // the fast lane keeps the last-read state of a pool whose Swap/Sync logs say it has not moved (lib/poolstate.cjs)
+  const plan = o.pools ? o.pools.plan({ markets: st.markets, block: block.number, prev: st.lastStates || null, full: o.full || null }) : null;
   await Promise.all(st.markets.map(async (m) => {
+    if (plan && plan.keep.has(m.id)) { states.set(m.id, plan.keep.get(m.id)); return; }
     if (m.kind === 'curve') {
       // both directions of a tiny trade (dx = 0.01% of the pool's balance, set at discovery), fee included
       const [a, b] = await Promise.all([0, 1].map((i) => sb.call(m.address, IF.curve.encodeFunctionData('get_dy', [i, 1 - i, BigInt(m.dx[i])]))));
@@ -159,6 +164,7 @@ async function snapshot(cfg, st, provider = st.provider) {
     else if (m.kind === 'algebra') { const r = await sb.call(m.address, IF.algebra.encodeFunctionData('globalState')); if (r.ok && r.data.length >= 66) states.set(m.id, { sqrtPriceX96: word(r.data, 0) & ((1n << 160n) - 1n) }); }
     else { const r = await sb.call(m.address, IF.v2.encodeFunctionData('getReserves')); if (r.ok && r.data.length >= 130) states.set(m.id, { r0: word(r.data, 0), r1: word(r.data, 1) }); }
   }));
+  if (plan) o.pools.commit(plan, states, st.markets);
   // each V2-style venue's swap fee, derived once from a real quote against real reserves (same block). The deepest
   // pair is sampled (0.1 % of its input reserve, so integer rounding cannot distort the fee); a pair that exposes
   // getAmountOut is asked directly — Camelot's router prices a different pool, which produced a 457 bps "fee" when the
@@ -231,6 +237,7 @@ async function snapshot(cfg, st, provider = st.provider) {
     assets: st.assets, ethUsd: Number(weth.price8) / 1e8, gasPriceWei: BigInt(gp), premiumBps: aave.premiumBps,
     markets: st.markets, quote: C.makeQuoter(provider, counter, batcher), counter, rpcMs, batchStats: stats, done: keep,
     blockNumber: block.number, nowSec: block.timestamp, contract,
+    poolRead: plan ? require('./poolstate.cjs').summary(plan) : { block: block.number, full: true, why: 'every pool', read: st.markets.length, kept: 0 },
     states, prevStates, v2Fees: st.v2Fees, altFlash, morphoFlash, v4Flash, deadPools: st.deadPools || (st.deadPools = loadBench()), saveBench, tokenInfo: st.tokenInfo || new Map(),
   };
 }

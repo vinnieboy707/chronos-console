@@ -121,6 +121,20 @@
         "venues-real",
         "real-quote"
       ]
+    },
+    "EvV3Pool": {
+      "real": "the Uniswap, Sushi and PancakeSwap V3 pools the scanner reads (slot0 word 0 is the Q96 square-root price; Swap is the real UniswapV3Pool event), streamed by your Arbitrum websocket node's log subscription",
+      "checks": [
+        "wss-feed",
+        "venues-real"
+      ]
+    },
+    "EvV2Pair": {
+      "real": "the Uniswap, Sushi, Camelot and PancakeSwap V2 pairs the scanner reads (getReserves; Sync on every swap, mint, burn and sync(), as UniswapV2Pair emits it), streamed by your Arbitrum websocket node's log subscription",
+      "checks": [
+        "wss-feed",
+        "venues-real"
+      ]
     }
   },
   "fixtures": {
@@ -620,6 +634,19 @@
       "checks": [
         "contract-deployed",
         "rpc-is-arbitrum"
+      ]
+    },
+    "feed:poolstate.test.cjs": {
+      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL\u2026) streaming the Swap and Sync logs of your pools to the block feed, which tells lib/poolstate.cjs which pools to read again",
+      "checks": [
+        "wss-feed"
+      ]
+    },
+    "fakeLogStream": {
+      "real": "your Arbitrum websocket node's log subscription (its connections up, its generation, its last log) and Arbitrum's sequencer feed, as lib/blockfeed.cjs and lib/seqfeed.cjs report them; the same file runs the real block feed over a real websocket against pools emitting the real events on the local EVM",
+      "checks": [
+        "wss-feed",
+        "sequencer-feed"
       ]
     }
   }

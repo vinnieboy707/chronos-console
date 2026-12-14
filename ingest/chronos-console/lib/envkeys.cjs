@@ -39,6 +39,10 @@ const ENV_KEYS = [
   { key: 'CHRONOS_BEAT_BLOCK_BUCKET', kind: 'advanced', def: '1200', what: 'heartbeat: blocks per bucket; a new bucket counts as a change (1200 blocks are about 5 minutes on Arbitrum One)' },
   { key: 'CHRONOS_REINIT_MAX_EVERY', kind: 'advanced', def: '48', what: 'failed scans in a row re-initialise the chain connection at 3, 6, 12, 24 …: the gap doubles up to this many failed scans (a judgment value)' },
   { key: 'CHRONOS_BATCH_SPLIT_MAX', kind: 'advanced', def: '32', what: 'extra requests one refused Multicall3 batch may spend on its halves and single calls; calls left after that are failed (never a number) and the next batch is smaller' },
+  { key: 'CHRONOS_POOLSTATE', kind: 'advanced', def: 'on', what: 'on: the fast lane re-reads only the pools whose Swap/Sync logs (or sequencer-feed and relay hints) moved and keeps the last-read state of the rest, while the websocket log stream is up and speaking; off: every tick reads every pool' },
+  { key: 'CHRONOS_POOLSTATE_FULL_BLOCKS', kind: 'advanced', def: '120', what: 'pool states: every pool is read again at least once per this many blocks (120 blocks are about 30 s on Arbitrum One; a judgment value)' },
+  { key: 'CHRONOS_POOLSTATE_FULL_SEC', kind: 'advanced', def: '30', what: 'pool states: every pool is read again at least once per this many seconds, whatever the block count (a judgment value)' },
+  { key: 'CHRONOS_POOLSTATE_SILENT_SEC', kind: 'advanced', def: '20', what: 'pool states: with no Swap/Sync log for this many seconds the log stream counts as silent and every tick reads every pool until it speaks again (a judgment value)' },
   // where things are
   { key: 'ENV_FILE', kind: 'location', def: 'found automatically', what: 'path of your .env (the service sets it for the engine)' },
   { key: 'CHRONOS_WORKSPACE', kind: 'location', def: 'the folder holding your .env', what: 'workspace folder' },

@@ -227,6 +227,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/pdfdoc.cjs` | PDFDOC — the report layout engine: A4 pages, real Helvetica metrics, a cover, a contents page with real page numbers, |
 | `lib/phone.cjs` | `chronos phone`: keeps the engine running on an Android phone, checked and fixed in one go. |
 | `lib/policies.cjs` | Your policy baseline (POLICIES_AND_PROCEDURES_FLASHLOAN_ARB.md, POLICY_P0.md) as live checks. |
+| `lib/poolstate.cjs` | POOL STATES: the fast lane re-reads only pools whose Swap/Sync logs moved, and keeps the last-read state of the rest. |
 | `lib/profit.cjs` | "Running smoothly" means profiting. This is the path from where you are to verified on-chain profit. |
 | `lib/provenance.cjs` | Where the deployed ChronosFlashArbV2 came from: compile the shipped artifact's own source with the pinned compiler |
 | `lib/providers.cjs` | What each node provider can do for Chronos, from its own documentation (sources below, checked 2026-11-25), so the |
