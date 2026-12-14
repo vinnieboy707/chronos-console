@@ -75,11 +75,28 @@ test('the voice: your phone speech engine with your settings; Mac say; none foun
 });
 
 test('a speech engine that never exits is cut off: one hung line cannot wedge the narrator', async () => {
-  const child = new EventEmitter(); let killed = 0; child.kill = () => { killed++; };
+  // a real spawned child holds the event loop open until it ends (its process handle is ref'd). A bare EventEmitter
+  // holds nothing, so node used to drain the loop before speak()'s own timer (unref'd on purpose: a narrator must not
+  // keep the engine alive) could fire, and cancelled this test. The stand-in now holds the loop the way the real
+  // child does, and lets go when it is killed.
+  const child = new EventEmitter(); let killed = 0; const handle = setInterval(() => {}, 1000);
+  child.kill = () => { killed++; clearInterval(handle); };
   const b = { bin: 'say', args: (x) => [x], name: 'fake' };
   const t0 = Date.now();
-  const r = await V.speak(b, 'a long line', () => child, 50).done;
+  try {
+    const done = V.speak(b, 'a long line', () => child, 50).done;
+    const r = await bounded(done, 2000, 'speak() cutting off a hung speech engine');
+    assert.strictEqual(r, 'failed');
+    assert.ok(killed >= 1, 'the hung child was killed');
+    assert.ok(Date.now() - t0 < 2000, 'bounded, not waiting for a child that never exits');
+  } finally { clearInterval(handle); }
+});
+
+test('the real counterpart: a real process that never exits is killed and the line reads failed', async () => {
+  const b = { bin: process.execPath, args: () => ['-e', 'setInterval(() => {}, 1000)'], name: 'a node process that never ends' };
+  const t0 = Date.now();
+  const done = V.speak(b, 'a long line', undefined, 200).done;
+  const r = await bounded(done, 5000, 'speak() cutting off a real hung process');
   assert.strictEqual(r, 'failed');
-  assert.ok(killed >= 1, 'the hung child was killed');
-  assert.ok(Date.now() - t0 < 2000, 'bounded, not waiting for a child that never exits');
+  assert.ok(Date.now() - t0 < 5000, 'cut off by speak() itself');
 });

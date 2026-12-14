@@ -20,6 +20,7 @@ const HELP = `
   chronos status        write the status report PDF (commit, tests, percentages, remaining work, disclosure)
   chronos report        the report library: brief (daily), weekly, board (CEO pack) and status; due says what is owed, schedule prints the crontab lines
   chronos journal       the receipts: every scan, quoted candidate and trade, hash-chained; verify names the exact line if one was edited (summary default, verify, tail N, --json)
+  chronos accuracy      the R8 accuracy rule: its retry parameters as read from docs/skills/retry-ladder.json, the one file, or FAILED with the reason (--json)
   chronos calls         external calls per provider host in the last hour and the last 24 h, as the engine and the dashboard counted them (RPC posts and calls, Supabase, explorers, AI, mail; hosts only, never a path or a key; --json)
   chronos telemetry     which credential is being spent, how much of its published allowance, and whether the engine is idle, working, failing or back (--follow, --json, --reset)
   chronos activate      the domino ramp: each domino's preflight, its trigger, the remedy for every failure it can meet, and a progress gauge (--keep-going, --dry, --json)
@@ -1289,6 +1290,37 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
         console.log(d.sent ? `  sent: ${d.via.join(', ')} (the document stays on this device)` : `  not sent: ${d.why}`);
       }
       if (rest.includes('--json')) console.log(JSON.stringify({ id: sub, file: r.file, bytes: r.bytes, pages: r.pages, sha256: r.sha256 }, null, 2));
+      return;
+    }
+    case 'accuracy': {
+      // R8 (docs/skills/R8-accuracy-and-persistence.md): the parameters live in one file at the repository root, and
+      // lib/accuracy.cjs is the one module that reads them. An installed copy has no repository above it, so the read
+      // fails there; R8 says a failed read is printed as FAILED with its error and never as an empty or default list.
+      const AC = require('../lib/accuracy.cjs');
+      let reading;
+      try {
+        const file = path.join(AC.findRoot(), AC.PARAMS);
+        reading = new AC.Reading({ value: AC.loadParams(), source: file, readAt: new Date().toISOString() });
+      } catch (e) {
+        reading = AC.Reading.failed(AC.PARAMS, [{ method: 'read the file', attempt: 1, error: e.message }], e.message);
+      }
+      if (rest.includes('--json')) {
+        console.log(JSON.stringify(reading.ok ? { ok: true, source: reading.source, readAt: reading.readAt, params: reading.value } : { ok: false, error: reading.error }, null, 2));
+        if (!reading.ok) process.exit(1);
+        return;
+      }
+      if (!reading.ok) { console.log(`  R8 parameters ${reading.render()}`); process.exit(1); }
+      const p = reading.value;
+      const sec = (ms) => `${ms / 1000} s`;
+      console.log('\n  R8 — ACCURACY AND PERSISTENCE (docs/skills/R8-accuracy-and-persistence.md)');
+      console.log(`  source: ${reading.source} · read ${reading.readAt}\n`);
+      for (const [label, value] of [
+        ['attempts per method', p.attemptsPerMethod], ['methods per target', p.methodsPerTarget], ['total attempts per fact', p.totalAttemptsPerFact],
+        ['waits between attempts', p.waitsMs.map(sec).join(', ')], ['per-call timeout', `${p.timeoutsMs.map(sec).join(', then ')} on the retry`],
+        ['step budget', sec(p.stepBudgetMs)], ['a send is resent', p.resendSends ? 'YES (a defect: R8 forbids it)' : 'never'],
+      ]) console.log(`  ${label.padEnd(26)}${value}`);
+      console.log('');
+      if (p.resendSends) process.exit(1);
       return;
     }
     case 'calls': {

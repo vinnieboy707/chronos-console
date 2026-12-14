@@ -24,6 +24,7 @@ first and wait for you to type YES.
 | `chronos status` | write the status report PDF (commit, tests, percentages, remaining work, disclosure) |
 | `chronos report` | the report library: brief (daily), weekly, board (CEO pack) and status; due says what is owed, schedule prints the crontab lines |
 | `chronos journal` | the receipts: every scan, quoted candidate and trade, hash-chained; verify names the exact line if one was edited (summary default, verify, tail N, --json) |
+| `chronos accuracy` | the R8 accuracy rule: its retry parameters as read from docs/skills/retry-ladder.json, the one file, or FAILED with the reason (--json) |
 | `chronos calls` | external calls per provider host in the last hour and the last 24 h, as the engine and the dashboard counted them (RPC posts and calls, Supabase, explorers, AI, mail; hosts only, never a path or a key; --json) |
 | `chronos telemetry` | which credential is being spent, how much of its published allowance, and whether the engine is idle, working, failing or back (--follow, --json, --reset) |
 | `chronos activate` | the domino ramp: each domino's preflight, its trigger, the remedy for every failure it can meet, and a progress gauge (--keep-going, --dry, --json) |

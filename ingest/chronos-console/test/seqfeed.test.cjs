@@ -132,6 +132,47 @@ test('the socket is replaced when it drops: the feed says it is down, backs off,
   feed.stop();
 });
 
+// The platform socket (undici, Node 22+) fires 'error' again, synchronously, when close() is called on a socket that
+// failed while connecting. fakeSocket above never did, so the suite missed that _retry closing the socket re-entered
+// _retry without end (2026-12-14: the engine died two seconds after start whenever the feed host was unreachable).
+// This stand-in does what the real socket does; the test after it is the real socket itself, on a local port.
+function fakeFailingSocket() {
+  const s = { closes: 0, close() { this.closes++; if (this.onerror) this.onerror({ message: 'Connection was closed before it was established.' }); } };
+  return s;
+}
+
+test('a socket whose close() fires error again is dropped once: no re-entry, one failure, one reconnect queued', () => {
+  const socks = []; const lines = [];
+  const feed = new SF.SeqFeed({ connect: () => { const s = fakeFailingSocket(); socks.push(s); return s; }, log: (l) => lines.push(l), maxBackoffMs: 1000 }).start();
+  socks[0].onerror({ message: 'Connection was closed before it was established.' });
+  assert.strictEqual(socks[0].closes, 1, 'closed once, not once per re-entry');
+  assert.strictEqual(feed.status().failed, 1, 'one failure counted');
+  assert.strictEqual(lines.filter((l) => /sequencer feed down/.test(l)).length, 1, 'one down line, one reconnect queued');
+  // restart and stop let go of the socket before they close it, so its echoed error starts nothing
+  feed.restart();
+  assert.strictEqual(socks.length, 2, 'restart opens exactly one new socket');
+  assert.strictEqual(feed.status().failed, 0, 'restart starts the count again');
+  feed.stop();
+  assert.strictEqual(socks[1].closes, 1, 'stop closes the live socket once');
+  assert.strictEqual(feed.status().failed, 0, 'the error a closing socket echoes is not a new failure');
+  assert.strictEqual(feed.retryTimer, null, 'no reconnect left queued after stop: the one from the first failure was cancelled by restart');
+});
+
+test('the real platform socket against a local port that drops the connection: the feed fails, backs off, and the process lives', { skip: typeof WebSocket === 'function' ? false : 'no platform WebSocket in this runtime' }, async () => {
+  const net = require('net');
+  const srv = net.createServer((c) => c.destroy());
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const lines = [];
+  const feed = new SF.SeqFeed({ url: `ws://127.0.0.1:${srv.address().port}/feed`, log: (l) => lines.push(l), maxBackoffMs: 1000 }).start();
+  try {
+    const end = Date.now() + 5000;
+    while (feed.status().failed < 2 && Date.now() < end) await new Promise((r) => setTimeout(r, 50));
+    assert.ok(feed.status().failed >= 2, `the feed failed and retried (${feed.status().failed} failure(s))`);
+    assert.ok(feed.status().failed < 10, 'a handful of failures in five seconds, not one per stack frame');
+    assert.match(lines[0], /sequencer feed down/);
+  } finally { feed.stop(); srv.close(); }
+});
+
 test('trigger-to-scan latency: p50 and p95 of the samples, null when there are none', () => {
   assert.strictEqual(SF.latencyStats([]), null);
   const s = SF.latencyStats([10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200].map((ms) => ({ ms })));

@@ -347,12 +347,12 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1059 tests in 158 files; 319 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1063 tests in 158 files; 320 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
 | `test/rule-tests.test.cjs` | 11 | Chenzo's standing rule: every policy and rule needs a test. One test per rule this repo carries, each written so it |
-| `test/rule-r8.test.cjs` | 7 | R8 accuracy and persistence: the tests that can fail. |
+| `test/rule-r8.test.cjs` | 8 | R8 accuracy and persistence: the tests that can fail. |
 | `test/highrisk.test.cjs` | 7 | The first group of the untested program (tooling/coverage-program.json): the names that can send, sign, size a |
 | `test/highrisk2.test.cjs` | 6 | The untested program, group "acts or refuses", second slice: the paths that talk to the release service, size a |
 | `test/highrisk3.test.cjs` | 7 | The untested program, group "acts or refuses", third slice: the names that can move money or a key. Each test |
@@ -404,11 +404,11 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/drivepull.test.cjs` | 3 | The Drive key pull (2.9.12): rclone's error is explained in words with its fix instead of "error"; harmless problems |
 | `test/dataapis.test.cjs` | 2 | 1inch and Etherscan API keys (2.9.13): set at a hidden prompt with chronos set, checked live, never saved when the |
 | `test/witness.test.cjs` | 2 | The independent-witness check (2.9.15): Blockscout first, Etherscan V2 (your key) when Blockscout does not answer. |
-| `test/narrate.test.cjs` | 5 | chronos narrate (2.9.17): the engine's live commentary and the narrator that reads it aloud. Speech is played by |
+| `test/narrate.test.cjs` | 6 | chronos narrate (2.9.17): the engine's live commentary and the narrator that reads it aloud. Speech is played by |
 | `test/liquidations.test.cjs` | 9 | chronos liquidations (2.9.18): Aave V3 liquidations read through Etherscan API V2 where its free plan covers the chain, |
 | `test/tune.test.cjs` | 2 | chronos tune small-trades (2.9.19): research change #1 as one approved decision: shown before → after, applied |
 | `test/fan.test.cjs` | 9 | Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node |
-| `test/seqfeed.test.cjs` | 10 | The scan trigger (2.9.26, lib/seqfeed.cjs): Arbitrum's own sequencer feed, free and key-less, starts a full scan the |
+| `test/seqfeed.test.cjs` | 12 | The scan trigger (2.9.26, lib/seqfeed.cjs): Arbitrum's own sequencer feed, free and key-less, starts a full scan the |
 | `test/providers.test.cjs` | 20 | Node providers: each plan's documented limits (Infura and SwiftNodes docs, sources in lib/providers.cjs and |
 | `test/vpaudit.test.cjs` | 5 | The VP's audit: your checks, then Blockscout as the independent witness (chain head, your contract, every wallet, |
 | `test/vpbrain.test.cjs` | 5 | The VP's brain, mind, archive and analyst. Real counterparts: chronos verify-real 'ai-agent' (your AI keys and model |

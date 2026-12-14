@@ -487,6 +487,18 @@
         "sequencer-feed"
       ]
     },
+    "fakeFailingSocket": {
+      "real": "the platform WebSocket (undici) when the sequencer feed host cannot be reached: close() on a socket that failed while connecting fires error again",
+      "checks": [
+        "sequencer-feed"
+      ]
+    },
+    "server:seqfeed.test.cjs": {
+      "real": "Arbitrum's sequencer feed host, unreachable: a local port that drops every connection, met by the platform WebSocket itself",
+      "checks": [
+        "sequencer-feed"
+      ]
+    },
     "server:fan.test.cjs": {
       "real": "a rate-limited or hung real RPC node",
       "checks": [

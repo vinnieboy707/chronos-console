@@ -128,18 +128,17 @@ class SeqFeed {
     this.pools = new Set((pools || []).map((a) => String(a).toLowerCase()));
     this.tokens = new Set((tokens || []).map((a) => String(a).toLowerCase()));
     this.pairs = pairs instanceof Map ? pairs : new Map();
-    this.sock = null; this.sockUp = false; this.stopped = false; this.retrying = false;
+    this.sock = null; this.sockUp = false; this.stopped = false; this.retrying = false; this.retryTimer = null;
     this.frames = 0; this.txs = 0; this.matched = 0; this.matchedPool = 0; this.matchedRouter = 0; this.kicks = 0; this.fails = 0; this.decodeFails = 0;
     this.lastFrameAt = 0; this.lastBlock = 0; this.openMs = null; this.why = null; this.latency = null;
     this.topRouters = new Map();
   }
 
   start() { this._open(); return this; }
-  stop() { this.stopped = true; try { if (this.sock) this.sock.close(); } catch (_) { /* closing */ } this.sock = null; this.sockUp = false; }
-  /** reconnect now (the allowlisted restart-feed action) */
+  stop() { this.stopped = true; this._cancelRetry(); this._drop(); }
+  /** reconnect now (the allowlisted restart-feed action); a reconnect already queued is cancelled, so one socket opens */
   restart() {
-    try { if (this.sock) this.sock.close(); } catch (_) { /* closing */ }
-    this.sock = null; this.sockUp = false; this.fails = 0; this.retrying = false; this.stopped = false;
+    this._cancelRetry(); this._drop(); this.fails = 0; this.stopped = false;
     this._open();
     return 'sequencer feed reconnecting';
   }
@@ -194,6 +193,21 @@ class SeqFeed {
     s.onclose = () => { if (this.sock === s) this._retry(new Error('feed closed')); };
   }
 
+  /**
+   * let go of the socket, then close it. The order is the fix: the platform socket (undici) fires 'error' again,
+   * synchronously, when close() is called on a socket that failed while connecting. A handler that still owned the
+   * socket called _retry, which closed it again, which fired again: unbounded recursion until the stack ran out (on
+   * 2026-12-14 that killed the engine inside a regexp compile two seconds after start whenever the feed host was not
+   * reachable). Once this.sock is someone else, every handler of the old socket returns at its own guard.
+   */
+  _cancelRetry() { if (this.retryTimer) clearTimeout(this.retryTimer); this.retryTimer = null; this.retrying = false; }
+
+  _drop() {
+    const s = this.sock;
+    this.sock = null; this.sockUp = false;
+    try { if (s) s.close(); } catch (_) { /* closing */ }
+  }
+
   /** one frame: count it, note the block, and start a scan for every swap in a watched pool */
   async _frame(data) {
     let json;
@@ -217,12 +231,12 @@ class SeqFeed {
 
   _retry(e) {
     if (this.stopped || this.retrying) return;
-    this.sockUp = false; this.fails++; this.why = redact(String((e && (e.shortMessage || e.message)) || e)).slice(0, 80);
-    try { if (this.sock) this.sock.close(); } catch (_) { /* closing */ }
-    this.sock = null; this.retrying = true;
+    this.fails++; this.why = redact(String((e && (e.shortMessage || e.message)) || e)).slice(0, 80);
+    this._drop(); this.retrying = true;
     const wait = Math.min(this.maxBackoffMs, 1000 * 2 ** Math.min(this.fails - 1, 5));
     this.log(`sequencer feed down (${this.why}); retry in ${Math.round(wait / 1000)} s — the RPC block poll carries the scans meanwhile`);
-    setTimeout(() => { this.retrying = false; this._open(); }, wait).unref?.();
+    this.retryTimer = setTimeout(() => { this.retryTimer = null; this.retrying = false; this._open(); }, wait);
+    this.retryTimer.unref?.();
   }
 }
 

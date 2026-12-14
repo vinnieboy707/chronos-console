@@ -32,9 +32,27 @@ test('geniechat.followups: three questions, the same three for the same state, a
 });
 
 test('foresight.unknowns: what is missing is named as missing, not filled with a guess', () => {
-  const u = F.unknowns({});
-  assert.deepStrictEqual(u, ['no RPC url set: nothing authenticated can run', 'SUPABASE_URL missing: handoff filing is blocked']);
-  assert.ok(u.every((x) => /no |missing/.test(x)), 'every line says what is absent');
+  // unknowns() reads the shell first, then the env file. The input must be fixed for the answer to be exact: this
+  // test used to read whatever the shell running it exported, so it passed only where ETHERSCAN_API_KEY happened to
+  // be set and RPC and Supabase did not, and failed everywhere else (the third line, the Etherscan key, is real).
+  const KEYS = ['ARB_RPC_URL', 'ALCHEMY_RPC_URL', 'SUPABASE_URL', 'ETHERSCAN_API_KEY'];
+  const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
+  for (const k of KEYS) delete process.env[k];
+  try {
+    const u = F.unknowns({});
+    assert.deepStrictEqual(u, [
+      'no RPC url set: nothing authenticated can run',
+      'SUPABASE_URL missing: handoff filing is blocked',
+      'no Etherscan key: competitor research falls back to public endpoints',
+    ]);
+    assert.ok(u.every((x) => /no |missing/.test(x)), 'every line says what is absent');
+    // the same three, present in an env file, leave nothing unknown: each line is driven by an absence, not a guess
+    const envFile = path.join(DATA, '.env.unknowns');
+    fs.writeFileSync(envFile, 'ARB_RPC_URL=http://127.0.0.1:9\nSUPABASE_URL=http://127.0.0.1:9\nETHERSCAN_API_KEY=test-only\n');
+    assert.deepStrictEqual(F.unknowns({ envFile }), [], 'nothing missing, nothing named');
+    fs.writeFileSync(envFile, 'ARB_RPC_URL=http://127.0.0.1:9\n');
+    assert.deepStrictEqual(F.unknowns({ envFile }), ['SUPABASE_URL missing: handoff filing is blocked', 'no Etherscan key: competitor research falls back to public endpoints']);
+  } finally { for (const k of KEYS) if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
 });
 
 test('realized.tradeHashes: the executor log gives its hashes lowercased, and a broken line adds nothing', () => {

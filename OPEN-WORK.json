@@ -393,6 +393,18 @@
       "proof": "node --test test/callmeter.test.cjs: tests 9, pass 8, fail 0, skipped 1 (live Arbitrum read skipped: ARB_RPC_URL not set). Planted bug (host normalisation dropped): 7 of 8 run tests fail, restored, 8 pass. chain.test 5/5, telemetry 10/10, realcheck 10/10, docs 4/4, vocabulary 13/13, fan 9/9, apipace 4/4. Seal trigger: suite 1044 declared, 4 failed, 2 cancelled; strict, wiring (lib/accuracy.cjs) and engine-service end-to-end fail on the base commit a5343b3 too."
     },
     {
+      "id": "full-suite-green-on-main-wiring-waits-foresight-",
+      "title": "Full suite green on main: wiring, waits, foresight, narrate, engine end to end",
+      "state": "done",
+      "opened": "2026-12-14T19:21:47.185Z",
+      "next": "fix the five failures and two cancellations named in the cell brief, then seal, verify and commit",
+      "route": "chronos test fails on a5343b3 and on fix/green-suite: release-check --fresh can never pass until each cause is fixed in code or in a test that was itself wrong",
+      "progress": [],
+      "estimateMin": 150,
+      "closed": "2026-12-14T19:38:19.396Z",
+      "proof": "chronos test (fix/green-suite, before seal): tests 1063, pass 1057, fail 0, cancelled 0, skipped 6 (2 Chromium, PM2, 3 live reads with no key here), duration 90 s; seal trigger: syntax, vocab, docs, test passed (86 s); chronos verify: 237 code files + 7 libraries match the seal. Causes: seqfeed _retry re-entered itself through undici close() until the stack overflowed (engine died 2 s after start); bounded() and the narrate stand-in let the event loop drain; foresight test read the shell; lib/accuracy.cjs had no user (now chronos accuracy)."
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

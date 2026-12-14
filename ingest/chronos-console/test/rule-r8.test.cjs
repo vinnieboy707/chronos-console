@@ -118,3 +118,35 @@ test('R8: the parameters come from the one file', () => {
   assert.equal(params.stepBudgetMs, 300000);
   assert.equal(params.resendSends, false);
 });
+
+// The CLI is where this module is wired (bin/chronos.cjs `chronos accuracy`): it prints the parameters with their
+// source and read time, and an installed copy, which has no repository and so no parameter file above it, prints
+// FAILED with the reason and exits non-zero instead of printing defaults.
+test('R8: chronos accuracy prints the one file with its source, and an installed copy prints FAILED', () => {
+  const { spawnSync } = require('node:child_process');
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const ROOT = path.join(__dirname, '..');
+  const here = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'chronos.cjs'), 'accuracy', '--json'], { encoding: 'utf8', timeout: 60000 });
+  assert.equal(here.status, 0, here.stdout + here.stderr);
+  const got = JSON.parse(here.stdout);
+  assert.equal(got.ok, true);
+  assert.deepEqual(got.params, accuracy.loadParams(), 'the command shows exactly what the module reads');
+  assert.equal(got.source, path.join(accuracy.findRoot(), accuracy.PARAMS), 'and names the file it read');
+  assert.match(got.readAt, /^\d{4}-\d{2}-\d{2}T/, 'with the time it was read');
+
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-r8-copy-'));
+  try {
+    for (const f of require('../lib/integrity.cjs').codeFiles()) {
+      const d = path.join(copy, f);
+      fs.mkdirSync(path.dirname(d), { recursive: true });
+      fs.copyFileSync(path.join(ROOT, f), d);
+    }
+    fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(copy, 'node_modules'));
+    const away = spawnSync(process.execPath, [path.join(copy, 'bin', 'chronos.cjs'), 'accuracy'], { encoding: 'utf8', timeout: 60000 });
+    assert.notEqual(away.status, 0, 'a failed read exits non-zero');
+    assert.match(away.stdout, /FAILED: .*retry-ladder\.json not found/, 'and says FAILED with the error');
+    assert.doesNotMatch(away.stdout, /attempts per method/, 'no default values are printed in place of the file');
+  } finally { fs.rmSync(copy, { recursive: true, force: true }); }
+});
