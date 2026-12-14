@@ -108,6 +108,8 @@ async function runPayout({ planOnly = false, ask = null, log = say, sync = null 
     const limit = t.kind === 'withdraw' ? wGas[withdraws.indexOf(t)] : (await provider.estimateGas({ ...t.tx, from: owner })) * 120n / 100n;
     if (t.kind !== 'withdraw' && limit > cap) { log(`  ✗ ${t.title}: needs ${limit} gas, above the ${cap} shown before your YES. Stopped; run chronos payout again to review it.`); return 1; }
     const nonce = Number(BigInt(await provider.send('eth_getTransactionCount', [owner, 'pending'])));
+    // MetaMask page: show which line of the plan you said YES to (lib/deploy.cjs does the same; without it the page says only "Call 0x…")
+    if (typeof wallet.label === 'function') wallet.label(t.title, `payout step ${list.indexOf(t) + 1} of ${list.length}, the plan you approved with YES in the terminal`);
     const sent = await wallet.sendTransaction({ ...t.tx, gasLimit: limit, nonce });
     const r = await sent.wait();
     if (r.status !== 1) { log(`  ✗ ${t.title} reverted (tx ${sent.hash}). Stopped; nothing after it was sent.`); record({ plan: t.plan, step: t.id, kind: t.kind, txHash: sent.hash, block: r.blockNumber, state: 'reverted', at: new Date().toISOString() }); return 1; }
