@@ -42,7 +42,9 @@ test('every wait is bounded: the helper fails fast, awaited bridge expressions a
   // 1. the helper really races: a promise that never settles must reject in ~50 ms, not hang
   const never = new Promise(() => {});
   const t0 = Date.now();
-  await assert.rejects(bounded(never, 50, 'a promise that never settles'), /did not settle within 50 ms/);
+  // bounded() unrefs its timer so it never holds a process open; with nothing else pending the test holds the loop
+  const hold = setInterval(() => {}, 1000);
+  await assert.rejects(bounded(never, 50, 'a promise that never settles'), /did not settle within 50 ms/).finally(() => clearInterval(hold));
   assert.ok(Date.now() - t0 < 2000, 'the guard fires on time');
   await assert.rejects(bounded(Promise.reject(new Error('real failure')), 5000, 'x'), /real failure/, 'a real rejection passes through unchanged');
   assert.strictEqual(await bounded(Promise.resolve('ok'), 5000, 'x'), 'ok', 'a settled promise is returned as-is');

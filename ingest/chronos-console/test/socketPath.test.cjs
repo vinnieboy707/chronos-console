@@ -169,10 +169,10 @@ test('a stale socket (its agent was killed) is replaced; a live one and a regula
   const dir = path.join(tmp(), 'k'); const p = path.join(dir, 'a.sock');
   // a real process that listens, then dies without cleaning up
   const child = cp.spawn(process.execPath, ['-e', `const n=require('net');const fs=require('fs');fs.mkdirSync(${JSON.stringify(dir)},{recursive:true,mode:0o700});n.createServer().listen(${JSON.stringify(p)},()=>console.log('up'))`], { stdio: ['ignore', 'pipe', 'inherit'] });
-  await new Promise((r) => child.stdout.once('data', r));
+  await new Promise((r, j) => { const t = setTimeout(() => j(new Error('the listening child did not start within 10 s')), 10000); child.stdout.once('data', () => { clearTimeout(t); r(); }); });
   try {
     await assert.rejects(SP.listenOwnerOnly(mkServer(), p), (e) => e.code === 'EADDRINUSE', 'a live agent is never unlinked');
-  } finally { child.kill('SIGKILL'); await new Promise((r) => child.once('exit', r)); }
+  } finally { child.kill('SIGKILL'); await new Promise((r, j) => { const t = setTimeout(() => j(new Error('the killed child did not exit within 10 s')), 10000); child.once('exit', () => { clearTimeout(t); r(); }); }); }
   assert.ok(fs.lstatSync(p).isSocket(), 'the dead agent left its socket');
   const s = mkServer((c) => c.end('new\n')); await SP.listenOwnerOnly(s, p);
   try { assert.strictEqual(await ask(p), 'new\n'); } finally { await closeS(s); }

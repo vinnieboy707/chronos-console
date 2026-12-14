@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.100**.
+Version **2.11.0**.
 <!-- /GENERATED:version -->
 
 Chronos runs as a small company of AI agents. You own it. A VP runs it day to day. Departments do the work and report

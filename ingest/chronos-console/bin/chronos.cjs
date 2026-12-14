@@ -23,6 +23,7 @@ const HELP = `
   chronos telemetry     which credential is being spent, how much of its published allowance, and whether the engine is idle, working, failing or back (--follow, --json, --reset)
   chronos activate      the domino ramp: each domino's preflight, its trigger, the remedy for every failure it can meet, and a progress gauge (--keep-going, --dry, --json)
   chronos pages         every page and screen, the ten pages an enterprise owner needs, and the audit prompt that closes the gaps (--json, --prompt, --check)
+  chronos accuracy      R8: the retry ladder every fact read follows (attempts, methods, waits, timeouts, budget), read from docs/skills/retry-ladder.json (--json)
   chronos liq           the contested-liquidation policy: every parameter and its bounds, the bid arithmetic and the measured ceiling (--bid, --json)
   chronos loops         every closed loop in this repository, what is stale, and which modules sit outside any loop (--check, --json)
   chronos sources       the sources ingested here, each claim's anchor and status, and the generated note (--write, --json)
@@ -1149,6 +1150,16 @@ try {
       console.log('      1. Supabase → SQL Editor → paste `chronos migrate --print` → Run (each file once)');
       console.log('      2. set SUPABASE_ACCESS_TOKEN and re-run this command');
       process.exit(2);
+    }
+    case 'accuracy': {
+      // R8 has one parameter file; this prints it, so the ladder in force is never restated from memory
+      const A = require('../lib/accuracy.cjs');
+      let params;
+      try { params = A.loadParams(); } catch (e) { console.log(`  ✗ ${e.message}`); process.exit(2); }
+      if (rest.includes('--json')) { console.log(JSON.stringify(params, null, 2)); return; }
+      console.log(`  R8 retry ladder · ${A.PARAMS}`);
+      for (const [k, v] of Object.entries(params)) console.log(`  ${k.padEnd(22)} ${Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : v}`);
+      return;
     }
     case 'liq': {
       const L = require('../lib/liqpolicy.cjs');

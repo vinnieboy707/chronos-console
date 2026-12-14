@@ -1,3 +1,4 @@
+'use strict';
 // accuracy.cjs — R8 accuracy and persistence, in one place.
 //
 // The rule text is docs/skills/R8-accuracy-and-persistence.md. The parameters it
@@ -14,7 +15,6 @@
 //   loadParams  the one file, checked for every value it must carry
 //
 // It reads no network and writes nothing.
-'use strict';
 
 const { existsSync, readFileSync } = require('node:fs');
 const { dirname, join } = require('node:path');

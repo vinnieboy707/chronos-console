@@ -139,3 +139,17 @@ test('trigger-to-scan latency: p50 and p95 of the samples, null when there are n
   assert.strictEqual(s.p50, 60);
   assert.strictEqual(s.p95, 200);
 });
+
+test('a socket that fires its error inside close() is retried once, never re-entered until the stack runs out', () => {
+  // Node 22's built-in WebSocket fires error and close synchronously when close() is called while it is still connecting;
+  // before the fix _retry closed the socket while still holding it, its own handlers called _retry again, and the engine
+  // died of a native stack overflow about two seconds after start
+  let closes = 0; const lines = [];
+  const sock = { close() { closes++; if (closes > 50) throw new RangeError('re-entered'); if (this.onerror) this.onerror({ message: 'closed before established' }); if (this.onclose) this.onclose(); } };
+  const feed = new SF.SeqFeed({ connect: () => sock, log: (l) => lines.push(l), maxBackoffMs: 60000 }).start();
+  sock.onerror({ message: 'Connection was closed before it was established.' });
+  assert.strictEqual(closes, 1, 'the socket is closed once');
+  assert.strictEqual(feed.status().failed, 1, 'one failure is counted, not one per re-entry');
+  assert.strictEqual(lines.filter((l) => /sequencer feed down/.test(l)).length, 1, 'one retry is scheduled');
+  feed.stop();
+});

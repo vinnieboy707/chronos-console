@@ -1,4 +1,4 @@
-## 2.9.100 — 2026-12-14T19:00:00Z
+## 2.11.0 — 2026-12-14T19:00:00Z
 Four fixes from the 2.9.20 branch are ported onto this line. Each one was checked against 2.9.99 first, and only what 2.9.99 lacked is added.
 
 The key agent socket fits the Unix limit on a deep data folder. `listen EINVAL` on agent.sock (Termux, Node 24+) is fixed: when `data/keystore/agent.sock` is over 107 bytes (103 on macOS) or on shared storage, the agent and the engine both use `$TMPDIR/chronos-<uid>/ka-<hash>.sock` (`lib/socketPath.cjs`). The socket is still 0600 in a 0700 folder of yours. A live agent socket, another user socket or a file of yours at that path is refused, never unlinked. `test/socketPath.test.cjs`.
@@ -9,7 +9,7 @@ MetaMask signing: what MetaMask sent is checked against what Chronos prepared, n
 
 The DEX quote path gets recorded Arbitrum One replies: `test/dexquotes.test.cjs` proves the engine quoter sends calldata byte-identical to real QuoterV2 and Router02 calls, reads the recorded outputs, gives no quote on a revert or a zero output, and keeps one reverting quote from failing a whole Multicall3 batch. `test/dexquotes.real.test.cjs` sends the same calldata live and skips without ARB_RPC_URL. The 2.9.20 `lib/dexQuotes.cjs` module is not added: `lib/chain.cjs` already quotes from the same contracts, and a second quoter would be unused.
 
-`test/mutate.cjs` gains 33 planted bugs, and its stale `a stopped engine reported as running` anchor now matches `lib/phone.cjs`.
+`test/mutate.cjs` gains 33 planted bugs.
 
 ## 2.9.99 — 2026-12-13T11:20:00Z
 The old-block study now lives in the repository, beside the test that pins its numbers.
