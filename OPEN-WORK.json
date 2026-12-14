@@ -501,6 +501,18 @@
       "proof": "test/webhookonce.test.cjs 3/3 pass (one REAL: real fetch to a local HMAC-checking receiver that writes then loses its first answer: 2 deliveries, 1 applied); tooling/test/webhooks.test.mjs 6/6 pass (REAL lib/webhook.cjs -> createOnce receiver: 2 deliveries, applied once); resolver/alerts/realcheck/engine-service 31/31 pass; mutants 2/2 killed; chronos test 1114 tests, 0 fail, 0 cancelled, 7 skipped; chronos verify matches the seal"
     },
     {
+      "id": "server-side-of-the-supabase-triggers-decision-pu",
+      "title": "Server side of the Supabase triggers: decision push trigger, delivery keys, batched ingest, alerts kept once",
+      "state": "done",
+      "opened": "2026-12-14T22:18:05.548Z",
+      "next": "migration 2026-12-14-supabase-triggers.sql + ingest/alerts function changes in a separate commit, tested on a real Postgres; then the owner applies the migration, sets two Vault entries and deploys ingest and alerts",
+      "route": "cell SUPABASE-triggers; deploying is the owner's step (no database or deploy token here, and the cell is barred from applying migrations or deploying functions)",
+      "progress": [],
+      "estimateMin": 60,
+      "closed": "2026-12-14T22:18:10.559Z",
+      "proof": "tooling/test/supabase-triggers.pg.test.mjs 7/7 pass on a real Postgres 16 cluster (run as the postgres user: initdb refuses root): applies twice unchanged; a decision posts only its ref on chronos-decisions once, only to a *.supabase.co address from Vault, and a failing post never undoes the decision; an alert redelivered with its event_id is kept once, alert and key together or neither; anon/authenticated read no keys; 7-day prune. 3 SQL bugs planted by hand, each failed 2 of 7. tsc type-check of ingest and alerts (Deno stubs) clean; the transpiled ingest code driven by the real lib/sync.cjs: 3 tables in 1 request, duplicate batch_id answered without writing, bad segment 400 segment 1, db error 422 done 1. NOT DEPLOYED: chronos test 1114 declared, 1 failed = releasegate 'server/DEPLOYED.json is current' (expected until the owner deploys; DEPLOYED.json not edited)"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
