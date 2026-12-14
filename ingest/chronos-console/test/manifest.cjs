@@ -160,5 +160,6 @@ module.exports = { files: [
   'test/sources.test.cjs',
   'test/beat.test.cjs',
   'test/backoff.test.cjs',
+  'test/beatcadence.test.cjs',
   'test/solana.test.cjs',
 ] };
