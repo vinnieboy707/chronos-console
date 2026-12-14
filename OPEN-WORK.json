@@ -405,6 +405,18 @@
       "proof": "chronos test (fix/green-suite, before seal): tests 1063, pass 1057, fail 0, cancelled 0, skipped 6 (2 Chromium, PM2, 3 live reads with no key here), duration 90 s; seal trigger: syntax, vocab, docs, test passed (86 s); chronos verify: 237 code files + 7 libraries match the seal. Causes: seqfeed _retry re-entered itself through undici close() until the stack overflowed (engine died 2 s after start); bounded() and the narrate stand-in let the event loop drain; foresight test read the shell; lib/accuracy.cjs had no user (now chronos accuracy)."
     },
     {
+      "id": "daemon-backoff-start-up-heartbeat-re-init-and-ba",
+      "title": "daemon backoff: start-up, heartbeat, re-init and batch split retry storms",
+      "state": "done",
+      "opened": "2026-12-14T19:43:38.907Z",
+      "next": "add lib/backoff.cjs; wire the start-up loop, the heartbeat writer, remedy re-inits and the batch split budget; test with a fake clock and a real local JSON-RPC; plant one bug",
+      "route": "cell DAEMON-cuts change A on feat/daemon-backoff, from A-polling-inventory.md sections 2a R16/R17, 5",
+      "progress": [],
+      "estimateMin": 150,
+      "closed": "2026-12-14T19:51:13.191Z",
+      "proof": "node --test test/backoff.test.cjs: 6 pass 0 fail; measured: start-up tries in the first hour 60 -> 9 (24 h 1440 -> 101); heartbeat posts in 2 failing minutes 240 -> 5; re-inits in 200 failed scans 66 -> 8; eth_calls for one refused 400-call batch 527 -> 33. Targeted run of 20 files (beat, batch, assist, envkeys, realcheck, docs, engine-service, wiring, providers, chain ...): 176 pass 0 fail. Planted bug 'the retry backoff never grows' KILLED; MUTANT_CHECK 0 missing; chronos verify: 239 code files match the seal"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
