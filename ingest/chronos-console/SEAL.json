@@ -1,6 +1,6 @@
 {
-  "sealedAt": "2026-12-13T16:31:50.329Z",
-  "node": "v24.22.1",
+  "sealedAt": "2026-12-14T18:43:11.713Z",
+  "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "0f1906cf7d15ce6b41f4ca9d4f4ecf0c8bcf1d626b2e388eaa64c7fe9fbdea16",
     "calibrate_gas.cjs": "77af20a568f07e45448708d0ae747e44596d6060237b9a500bd7f178c46887ac",
@@ -99,7 +99,7 @@
     "lib/indicators.cjs": "4c9782f186f04e41eb793ae8bfade8db28f4adbc5143755111157a072905473c",
     "lib/insights.cjs": "a13827cd8baaabc272fd749a78c3dd5de792d503caa6bdfdd3b144b825ef16a3",
     "lib/installcheck.cjs": "b143752deddd904af51e1bb003d0fb589516d3a8d2e5dd3a1b925fb0b736638c",
-    "lib/integrity.cjs": "340c439dc794286a3bcafb1e9ad9f6fd10127398a2d7a5f221b274d7843b0056",
+    "lib/integrity.cjs": "1c6f5a29e3c8eaf3eb96ae59805d8c3673802a155c7ce918d33d3945f58212cf",
     "lib/journal.cjs": "6bfb1360aa383d946646038a991409e57d5f6330ab8dc0542b505641e44798c1",
     "lib/keyagent.cjs": "4cca82650744d8b739a09e33bdc0b3542bbf0412f439fc6099553f972beccaa8",
     "lib/keystore.cjs": "82132cad1478685d68f18f646b71d469a5fb90f409da52072a680133bb5c9094",
@@ -208,6 +208,7 @@
     "server/functions/vault/index.ts": "e4a2a09e77c9918582e301e7750fec898d3beda03b0d6fdac63019eedc29e015",
     "server/migrations/2026-12-05-ai-monitor.sql": "7ed672ea4f6425ee92ba5e3738898cccc81ac10d3b859adb7e5b21cee41c4b57",
     "server/migrations/2026-12-05-device-login.sql": "42256c1c8eae1e1013760d1044d6c7d588290a05604f0ea6f06717449ec90112",
+    "server/migrations/2026-12-14-project-loop.sql": "6a0a65209219eafe88cdb3c3faa353cb97351633ef4e1aef8f03ffe5a715be80",
     "server/portal-etherscan-footer.html": "950b8e83baed8620aded0a9fe6aa4d09b73e28675d2e3420fcb6e1af8e8f09c2",
     "server/schema.sql": "ebda0101607a1265d2b15ad29292c3cd538a93153436c0059ec63475190bf761",
     "sync/laptop-setup.sh": "323fcd34de8768d87e9a8e03e943dd0281b6353c3adfd8c7941215a697ebf2e2",
@@ -489,6 +490,7 @@
     "server/functions/vault/index.ts",
     "server/migrations/2026-12-05-ai-monitor.sql",
     "server/migrations/2026-12-05-device-login.sql",
+    "server/migrations/2026-12-14-project-loop.sql",
     "server/portal-etherscan-footer.html",
     "server/schema.sql",
     "sync/laptop-setup.sh",
