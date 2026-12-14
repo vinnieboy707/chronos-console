@@ -589,6 +589,18 @@
       "checks": [
         "multicall3"
       ]
+    },
+    "server:beatcadence.test.cjs": {
+      "real": "your project's heartbeats table over HTTPS (PostgREST /rest/v1/heartbeats, upsert on service): the local server keeps the row and answers as it does, over the real fetch",
+      "checks": [
+        "portal-backend"
+      ]
+    },
+    "fetch:beatcadence.test.cjs": {
+      "real": "your project's heartbeats table over HTTPS (the row lib/beat.cjs upserts), reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "portal-backend"
+      ]
     }
   }
 }

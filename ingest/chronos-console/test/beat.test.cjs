@@ -177,8 +177,8 @@ test('the engine writes the beat at the top of every pass, before any work', () 
   assert.ok(loop > 0, 'the daemon loop is found');
   const head = src.slice(loop, loop + 1200);
   assert.match(head, /pass\+\+/, 'every pass counts itself');
-  const at = head.indexOf('await beat.write(');
-  assert.ok(at > 0, 'the pass writes a beat');
+  const at = head.indexOf('.beatPass({ beat, cadence: beatCadence,');
+  assert.ok(at > 0, 'the pass writes a beat through the cadence gate');
   assert.ok(at < head.indexOf('watchdog.beat(false)'), 'the beat comes first, before the watchdog and the scan');
   assert.match(head, /lastBlock: \(S\.res && S\.res\.blockNumber\)/, 'the row carries the last block seen');
 });

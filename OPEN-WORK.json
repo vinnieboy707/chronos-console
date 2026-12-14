@@ -417,6 +417,18 @@
       "proof": "node --test test/backoff.test.cjs: 6 pass 0 fail; measured: start-up tries in the first hour 60 -> 9 (24 h 1440 -> 101); heartbeat posts in 2 failing minutes 240 -> 5; re-inits in 200 failed scans 66 -> 8; eth_calls for one refused 400-call batch 527 -> 33. Targeted run of 20 files (beat, batch, assist, envkeys, realcheck, docs, engine-service, wiring, providers, chain ...): 176 pass 0 fail. Planted bug 'the retry backoff never grows' KILLED; MUTANT_CHECK 0 missing; chronos verify: 239 code files match the seal"
     },
     {
+      "id": "heartbeat-on-change-write-the-row-when-mode-stat",
+      "title": "heartbeat on change: write the row when mode, status, version, paused or block bucket changes, else once a minute",
+      "state": "done",
+      "opened": "2026-12-14T19:51:47.485Z",
+      "next": "add the cadence gate to lib/beat.cjs and the daemon pass; test with a fake clock and a real local PostgREST over the real fetch counted by the call meter; plant one bug",
+      "route": "cell DAEMON-cuts change B on feat/heartbeat-on-change, from A-polling-inventory.md S1/S2 and section 7 rank 4",
+      "progress": [],
+      "estimateMin": 90,
+      "closed": "2026-12-14T19:55:28.219Z",
+      "proof": "node --test test/beatcadence.test.cjs: 3 pass 0 fail; measured on a real local PostgREST over the real fetch, counted by lib/callmeter.cjs: heartbeat posts in 10 min of 0.5 s passes 1200 -> 13 (120/min -> 1.3/min); test/beat.test.cjs 11 pass; targeted run (envkeys, realcheck, docs, engine-service, wiring, providers, vocabulary, phone, roles, console) 0 fail; planted bug 'a mode or pause change waits for the heartbeat minute' KILLED; MUTANT_CHECK 0 missing; chronos verify: code matches the seal"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
