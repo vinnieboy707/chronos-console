@@ -161,5 +161,6 @@ module.exports = { files: [
   'test/beat.test.cjs',
   'test/backoff.test.cjs',
   'test/beatcadence.test.cjs',
+  'test/seqheads.test.cjs',
   'test/solana.test.cjs',
 ] };

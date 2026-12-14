@@ -601,6 +601,19 @@
       "checks": [
         "portal-backend"
       ]
+    },
+    "feed:seqheads.test.cjs": {
+      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL\u2026) through the block feed, its newHeads switched off while Arbitrum's sequencer feed speaks",
+      "checks": [
+        "wss-feed",
+        "sequencer-feed"
+      ]
+    },
+    "fakeSeq": {
+      "real": "Arbitrum's sequencer feed (wss://arb1-feed.arbitrum.io/feed): socket up, its last block and its silence, as lib/seqfeed.cjs reports them",
+      "checks": [
+        "sequencer-feed"
+      ]
     }
   }
 }

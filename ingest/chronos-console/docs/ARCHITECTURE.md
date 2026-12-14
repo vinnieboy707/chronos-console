@@ -52,7 +52,9 @@ through the engine.
   direction, other borrow token), optimises size, measures price impact per leg, applies guardrails, and builds the
   contract call. Produces the profitability indicators.
 - **Engine** (`lib/daemon.cjs`): full scan every interval; between scans the fast lane re-checks the closest loops
-  and every loop through a pool that just moved, on every new block when a websocket feed is up.
+  and every loop through a pool that just moved, on every new block when a websocket feed is up. The block number
+  comes from Arbitrum's free sequencer feed while it speaks; the websocket feeds' newHeads (billed per block) is off
+  then and comes back on the moment the sequencer feed is silent for `CHRONOS_FEED_SILENT_SEC` or drops.
 - **Shadow and live** (`lib/shadow.cjs`, `lib/mode.cjs`, `lib/executor.cjs`): every approved route is simulated as
   your contract's exact call at the scan's block. The engine switches to LIVE only when your promotion rules hold and
   drops back to SHADOW on losses. In LIVE, the executor re-simulates and sends, signed by the configured executor signer:

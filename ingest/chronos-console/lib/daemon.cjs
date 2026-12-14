@@ -56,7 +56,9 @@ const beatStatus = (S) => [S.phase, S.error ? 'error' : 'ok', S.acting || 'prima
 function mergeFeeds(a, b) {
   if (!a) return b;
   if (!b) return a;
-  return { ...a, up: (a.up || 0) + (b.up || 0), feeds: (a.feeds || 0) + (b.feeds || 0), watchingPools: (a.watchingPools || 0) + (b.watchingPools || 0), swaps: (a.swaps || 0) + (b.swaps || 0), sequencer: b };
+  // the newest block either source has seen: while the sequencer feed speaks, the wss feeds' newHeads is off
+  const lastBlock = Math.max(Number(a.lastBlock) || 0, Number(b.lastBlock) || 0) || null;
+  return { ...a, lastBlock, up: (a.up || 0) + (b.up || 0), feeds: (a.feeds || 0) + (b.feeds || 0), watchingPools: (a.watchingPools || 0) + (b.watchingPools || 0), swaps: (a.swaps || 0) + (b.swaps || 0), sequencer: b };
 }
 
 function buildState(S, notifier, extra = {}) {
@@ -410,7 +412,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   let nextHot = 0; S.hot = new Set();
   let nextBudgetNote = 0, nextFastNote = 0;
   // websocket block feed: with one or more wss:// urls set, the fast lane runs on every new block instead of a timer
-  const { BlockFeed, wssUrls } = require('./blockfeed.cjs');
+  const { BlockFeed, wssUrls } = require('./blockfeed.cjs'); const BFS = require('./blockfeed.cjs');
   let blockKick = false; const movedPools = new Set();
   // every websocket you set plus the one each node's provider has (the feed policy decides which its plan can carry)
   const wss = [...new Set([...wssUrls(envGet), ...PR.nodeEntries(envGet).map((e) => PR.wssFromRpc(e.url)).filter(Boolean)])];
@@ -476,7 +478,8 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   };
   const seqOn = !S.safe && S.acting !== 'standby' && envGet('CHRONOS_SEQUENCER_FEED') !== 'off' && SF.available();
   const seq = seqOn ? new SF.SeqFeed({ url: envGet('CHRONOS_FEED_URL') || SF.DEFAULT_URL, ...watchOf(S.st), log,
-    onBlock: (n) => { seqBlock = n; },
+    // while the wss feeds' newHeads is off, the sequencer's block is the fast lane's block tick (the same kick newHeads gave)
+    onBlock: (n) => { seqBlock = n; if (feed && !feed.heads) blockKick = true; },
     onSwap: (pools, block, tx, kind) => { for (const p of [].concat(pools)) movedPools.add(p); blockKick = true; seqKick = Date.now(); seqKicks++; seqLastKind = kind; } }).start() : null;
   S.triggerCounts = { feed: 0, watchdog: 0, poke: 0 };
   const seqDriven = !!seq && String(envGet('CHRONOS_SCAN_TRIGGER') || 'feed').toLowerCase() !== 'poll';
@@ -667,6 +670,9 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       const silent = seq.status().silentSec;
       if (seq.sockUp && silent !== null && silent > FEED_SILENT_SEC && !seqQuiet) { seqQuiet = true; log(`sequencer feed silent ${silent} s: the RPC poll carries the scans until it speaks again`); }
       if (seq.sockUp && silent !== null && silent <= 5 && seqQuiet) { seqQuiet = false; log('sequencer feed is speaking again: it is the scan trigger'); }
+      // the block number: from the sequencer feed while it speaks (newHeads off on every wss feed, billed per block),
+      // from newHeads again the moment it goes silent or drops (lib/blockfeed.cjs steerHeads)
+      if (feed) BFS.steerHeads(feed, seq, { limitSec: FEED_SILENT_SEC, quiet: seqQuiet });
     }
     S.relay = relayOn ? { publisher: relayPub.status(), listener: relayIn ? relayIn.status() : null } : null;
     S.paused = LS.control.isPaused(DATA);
@@ -929,4 +935,4 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   await unpinStatus('stopped on request · start it again: chronos service start');
   return finish(0);
 }
-module.exports = { portalDetail, runDaemon, EXIT_SETUP, EXIT_RESTART, DATA, nodeEntries, choosePrimary, governInterval };
+module.exports = { portalDetail, runDaemon, EXIT_SETUP, EXIT_RESTART, DATA, nodeEntries, choosePrimary, governInterval, mergeFeeds };
