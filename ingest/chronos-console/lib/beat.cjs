@@ -57,8 +57,15 @@ function rowFor({ service, mode, pass, lastBlock, version, detail = {}, now = Da
 /**
  * One writer per engine. `get` reads a setting (envGet), `sync` is the device-signed queue used only when no service key
  * is set: that route has no shared secret but reaches the table only when its flush runs, so it is the fallback.
+ * `mirror` (optional) is handed every row this writer is asked to write (lib/loop.cjs: the project loop's heartbeat);
+ * it is never awaited, and nothing it does or throws can change what write() answers.
  */
-function createBeat({ get = () => undefined, service, version, fetchImpl = globalThis.fetch, log = () => {}, sync = null, timeoutMs = 4000 } = {}) {
+function createBeat({ get = () => undefined, service, version, fetchImpl = globalThis.fetch, log = () => {}, sync = null, timeoutMs = 4000, mirror = null } = {}) {
+  function mirrored(row) {
+    if (typeof mirror !== 'function') return;
+    const STRICT = require('./strict.cjs');
+    try { Promise.resolve(mirror(row)).catch((e) => STRICT.noteSuppressed('beat:mirror', e)); } catch (e) { STRICT.noteSuppressed('beat:mirror', e); } // the mirror never reaches the heartbeat
+  }
   async function post(row) {
     const { key: k, name } = keyOf(get);
     if (!k) return { ok: false, why: NO_KEY };
@@ -84,6 +91,7 @@ function createBeat({ get = () => undefined, service, version, fetchImpl = globa
   async function write({ pass, mode, lastBlock, detail, now } = {}) {
     const row = rowFor({ service, version, pass, mode, lastBlock, detail, now });
     if (!row.service) return { ok: false, queued: false, why: 'no service name was given' };
+    mirrored(row);
     let r;
     try { r = await post(row); } catch (e) { r = { ok: false, why: why(e) }; }
     if (r.ok) return r;

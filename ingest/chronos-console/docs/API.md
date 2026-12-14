@@ -27,8 +27,8 @@ columns the portal changes.
 | --- | --- | --- | --- |
 | `/functions/v1/release` | GET | anyone (no secrets) | `?f=go.sh`, `?f=device.cjs`: the installer and device helper of the newest release |
 | `/functions/v1/release` | POST | `enroll`: anyone proving its key; others: an enrolled device, signed | `enroll`, `status`, `latest`, `executor_offer`, `executors`, `download`, `publish` |
-| `/functions/v1/ingest` | POST | an approved device, signed | `{table, rows}` for the tables below; `pool_moves` rows are also broadcast on Realtime topic `chronos-pool-moves` (the price-move relay) |
-| `/functions/v1/decisions` | POST | an approved device, signed | `list`, `ack` |
+| `/functions/v1/ingest` | POST | an approved device, signed | `{table, rows}` for the tables below; `pool_moves` rows are also broadcast on Realtime topic `chronos-pool-moves` (the price-move relay). `{loop: 'event', rows}` (1 to 100) writes each row through `loop_event_write` as project `chronos` (never taken from the body) and answers one result per row |
+| `/functions/v1/decisions` | POST | an approved device, signed | `list`, `ack`, `instructions`, `close` |
 | `/functions/v1/insights` | POST | an approved device, signed | `{}` → the 24 h path to profit across your engines (closest routes, what stops them), the road to mainnet step by step, engines the watchdog reports silent, and `chain`: the policies, competitors, venues and chain signals (indicators with verdicts) from every engine's studied trades |
 | `/functions/v1/alerts` | POST | an approved device, signed | one alert as JSON (the default for `CHRONOS_ALERT_WEBHOOK_URL` and `CHRONOS_WEBHOOK_URL`); escalations, errors, money made or lost and the verify-real test are kept in `reports` (kind `alert`), the rest answered `{kept:false}` |
 | `/functions/v1/vault` | POST | an approved device, signed | `{name, secret}` for `resend_api_key` or `alert_email` only, written to Supabase Vault through `chronos_set_secret`; the value is never logged or returned |

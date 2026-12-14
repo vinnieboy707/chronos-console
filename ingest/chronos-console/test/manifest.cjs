@@ -154,6 +154,7 @@ module.exports = { files: [
   'test/sentinel.test.cjs',
   'test/liqpolicy.test.cjs',
   'test/loops.test.cjs',
+  'test/loop.test.cjs',
   'test/loginpolicy.test.cjs',
   'test/sources.test.cjs',
   'test/beat.test.cjs',
