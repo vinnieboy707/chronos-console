@@ -43,8 +43,8 @@ the way the hand-typed ones did — two of them had already gone stale before an
 <!-- GENERATED:counts -->
 | Count | Value | Where it comes from |
 | --- | --- | --- |
-| Tests | 1071 in 160 files | `test/manifest.cjs` |
-| Planted bugs | 323 | `test/mutate.cjs` |
+| Tests | 1074 in 161 files | `test/manifest.cjs` |
+| Planted bugs | 324 | `test/mutate.cjs` |
 | Verify-real checks | 28 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
 | Environment names | 57 | `lib/envkeys.cjs` |
