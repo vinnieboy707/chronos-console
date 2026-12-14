@@ -35,6 +35,8 @@ const ENV_KEYS = [
   { key: 'CHRONOS_INIT_BACKOFF_MAX_SEC', kind: 'advanced', def: '900', what: 'start-up: the longest wait between two connection tries (15 min; a judgment value)' },
   { key: 'CHRONOS_BEAT_BACKOFF_SEC', kind: 'advanced', def: '5', what: 'heartbeat: seconds before the next write after a failed one; doubles per failure up to CHRONOS_BEAT_BACKOFF_MAX_SEC, the passes in between report the failure without calling' },
   { key: 'CHRONOS_BEAT_BACKOFF_MAX_SEC', kind: 'advanced', def: '120', what: 'heartbeat: the longest wait between two failed writes (2 min, inside the 3 min a standby waits and the 5 min stale limit)' },
+  { key: 'CHRONOS_BEAT_MIN_SEC', kind: 'advanced', def: '60', what: 'heartbeat: an unchanged engine writes its row at most once per this many seconds (1-120); a change of mode, status, version, paused flag or block bucket writes at once' },
+  { key: 'CHRONOS_BEAT_BLOCK_BUCKET', kind: 'advanced', def: '1200', what: 'heartbeat: blocks per bucket; a new bucket counts as a change (1200 blocks are about 5 minutes on Arbitrum One)' },
   { key: 'CHRONOS_REINIT_MAX_EVERY', kind: 'advanced', def: '48', what: 'failed scans in a row re-initialise the chain connection at 3, 6, 12, 24 …: the gap doubles up to this many failed scans (a judgment value)' },
   { key: 'CHRONOS_BATCH_SPLIT_MAX', kind: 'advanced', def: '32', what: 'extra requests one refused Multicall3 batch may spend on its halves and single calls; calls left after that are failed (never a number) and the next batch is smaller' },
   // where things are

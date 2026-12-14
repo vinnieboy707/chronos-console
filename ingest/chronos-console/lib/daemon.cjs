@@ -49,6 +49,9 @@ const EPstart = (get) => (readExecPolicy(get).policy.CHRONOS_MODE === 'shadow' ?
 const redactMsg = (e) => require('./safety.cjs').redact(String((e && e.message) || e));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** what the heartbeat's status is: the phase, an error or not, the role acting and a held SHADOW (a change writes a row) */
+const beatStatus = (S) => [S.phase, S.error ? 'error' : 'ok', S.acting || 'primary', S.safe ? 'shadow-held' : 'normal'].join('/');
+
 /** the two block sources as one status: the wss node feeds plus the free sequencer feed */
 function mergeFeeds(a, b) {
   if (!a) return b;
@@ -170,6 +173,8 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   // leaves the service, the mode, the pass number, the last block and the time. It writes straight to the project with
   // the service key and falls back to the device-signed queue; a failed write is logged and the pass carries on.
   const beat = require('./beat.cjs').createBeat({ get: envGet, service: 'chronos-engine@' + DV.engineName(), version: require('../package.json').version, log, sync });
+  // on change, else once a minute (CHRONOS_BEAT_MIN_SEC): the readers allow 5 min, the database watchdog 15 min
+  const beatCadence = require('./beat.cjs').cadenceFromEnv(envGet);
   // The first row is written before every gate (integrity, config, providers). A start that is blocked or that dies
   // while it sets up used to leave no row at all: the promise in docs/ARCHITECTURE.md is that a crash or a killed
   // process still leaves the service, the mode, the pass and the time, and that promise only holds if the row is first.
@@ -650,8 +655,10 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   while (!stop) {
     // The heartbeat is the first thing in the pass: if the scan, a chain call or the process itself dies, the row still
     // says which service, mode, pass, block and time it had reached. A failed write is logged, never fatal (lib/beat.cjs).
+    // It is written when the mode, status, version, paused flag or block bucket changed, else once per minimum gap, so a
+    // pass that follows a gap of at least the minimum still writes first and a dying engine's last state is recorded.
     pass++;
-    { const beatRes = await beat.write({ pass, mode: S.mode && S.mode.mode, lastBlock: (S.res && S.res.blockNumber) || (S.feedStatus && S.feedStatus.lastBlock) || null, detail: portalDetail(S, DATA) });
+    { const beatRes = await require('./beat.cjs').beatPass({ beat, cadence: beatCadence, pass, mode: S.mode && S.mode.mode, status: beatStatus(S), paused: LS.control.isPaused(DATA), lastBlock: (S.res && S.res.blockNumber) || (S.feedStatus && S.feedStatus.lastBlock) || null, detail: () => portalDetail(S, DATA) });
       if (!beatRes.ok && !beatRes.skipped) log(`heartbeat not written${beatRes.queued ? ' (queued on the signed route)' : ''}: ${beatRes.why}${beatRes.retryInMs ? ` · next try in ${Math.round(beatRes.retryInMs / 1000)} s` : ''}`); }
     if (watchdog) watchdog.beat(false); S.spend = spend.today(); S.watchdog = watchdog ? watchdog.status() : { on: false };
     S.feedStatus = mergeFeeds(feed ? feed.status() : null, seq ? seq.status() : null);

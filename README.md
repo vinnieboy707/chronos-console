@@ -69,11 +69,11 @@ Checked 2 December 2026 against this tree, not from memory:
 <!-- GENERATED:counts -->
 | Count | Value | Where it comes from |
 | --- | --- | --- |
-| Tests | 1069 in 159 files | `test/manifest.cjs` |
-| Planted bugs | 321 | `test/mutate.cjs` |
+| Tests | 1072 in 160 files | `test/manifest.cjs` |
+| Planted bugs | 322 | `test/mutate.cjs` |
 | Verify-real checks | 28 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
-| Environment names | 55 | `lib/envkeys.cjs` |
+| Environment names | 57 | `lib/envkeys.cjs` |
 | Required numbers | 10 | `lib/config.cjs` |
 | Venues | 12 | `venues.json` |
 | Sealed code files | 239 | `lib/integrity.cjs` |
