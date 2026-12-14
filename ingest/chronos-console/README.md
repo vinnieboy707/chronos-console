@@ -347,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1044 tests in 157 files; 317 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1059 tests in 158 files; 319 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -435,6 +435,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/company.test.cjs` | 13 | The company: departments report from real state; the VP runs experiments toward profit one at a time, verifies each |
 | `test/batch.test.cjs` | 2 | Batching + block pinning against a local chain. Proves: one scan = one block, batched requests return exactly what |
 | `test/apipace.test.cjs` | 4 | ApiPacer: compress + batch + offset. No network: fake clock. |
+| `test/daycap.test.cjs` | 12 | The per-host daily call cap (lib/daycap.cjs): count, refusal, UTC rollover and the setting, on a fake clock; then the |
 | `test/allowwatch.test.cjs` | 10 | lib/allowwatch.cjs: the Dromos diff — pure logic, no chain (the chain read-back is proven by the live check). |
 | `test/foresight.test.cjs` | 10 | Foresight enforcement: 10 steps, truth, ease, pre-resolve, fastest-safe. |
 | `test/realized.test.cjs` | 3 | Realized profit is read from receipts of YOUR contract (the real Drive ChronosFlashArb bytecode is used here). |
@@ -499,7 +500,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/pages.test.cjs` | 13 | The page inventory and the enterprise page audit: every page must be defined by a real file, every requirement must |
 | `test/telemetry.test.cjs` | 10 | The record's proof: it stores names and timings, never a value; it attributes a call only to a host that can use one |
 | `test/callmeter.test.cjs` | 9 | The call meter's proof: it counts by host and stores nothing else (a URL with ?apikey=... never reaches calls.json or |
-| `test/timeline.test.cjs` | 13 | The timeline is a claim about order, so every test here is an order test: the change-set sequence, the clock, and |
+| `test/timeline.test.cjs` | 16 | The timeline is a claim about order, so every test here is an order test: the change-set sequence, the clock, and |
 | `test/inbox.test.cjs` | 17 |  |
 | `test/sentinel.test.cjs` | 16 | The sentinel proposes and never acts. These tests hold it to that: a review finds what was injected, the same line |
 | `test/liqpolicy.test.cjs` | 13 | The contested-liquidation policy's proof: bounded parameters, the protocol's own close factor, a bid that never gives |

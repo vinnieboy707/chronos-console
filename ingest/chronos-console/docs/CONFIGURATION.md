@@ -256,6 +256,9 @@ generated from the same lists.
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `CHRONOS_API_JITTER_MS` | 75 | deterministic jitter added to every pacer gap (ms, 0-2000) |
+| `CHRONOS_ETHERSCAN_DAY_CAP` | 80000 | calls a UTC day to api.etherscan.io before every further call is refused until 00:00 UTC (80% of the free tier's 100,000; 0 refuses every call) |
+| `CHRONOS_BLOCKSCOUT_DAY_CAP` | 80000 | calls a UTC day to api.blockscout.com before every further call is refused until 00:00 UTC (80% of 100,000 credits, one credit a call assumed) |
+| `CHRONOS_BLOCKSCOUT_INSTANCE_DAY_CAP` | 10000 | calls a UTC day to each Blockscout instance host (arbitrum., base., optimism.blockscout.com); no daily figure is published, so the default is a conservative choice |
 | `CHRONOS_API_GAP_MULT` | 1 | multiplier on every pacer gap (1-5; raise it when a provider throttles you) |
 | `SCAN_CONCURRENCY` | 6 | parallel chain reads during market discovery |
 | `SCAN_PARALLEL` | 64 | parallel quote calls during a scan (the resolver halves it under load) |

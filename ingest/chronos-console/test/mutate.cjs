@@ -287,6 +287,8 @@ const M=[
  ['test/manifest.cjs',"  'test/venues.test.cjs',","",'a test file silently drops out of the one run list',['test/strict.test.cjs']],
  ['lib/allowwatch.cjs',"fee: 'v2', venueKind: 'v2' })","fee: 0, venueKind: 'v2' })",'a V2 factory is asked for fee 0 (the flip blocks on the wrong want)',['test/allowwatch.test.cjs']],
  ['lib/apipace.cjs',"    this.nextAt.set(hostOf(url), this.now() + this.gapForUrl(url));\n  }","  }",'the per-host gap is never enforced (429s and bursts come back)',['test/apipace.test.cjs']],
+ ['lib/daycap.cjs',"if (row.used >= lim.cap) {","if (row.used > lim.cap) {",'one call past the daily cap goes out (off by one at the cap)',['test/daycap.test.cjs']],
+ ['lib/timeline.cjs',"command: 'chronos watch-logs',","command: 'chronos logwatch',",'the 30-minute log review is scheduled as a command the CLI does not have',['test/timeline.test.cjs']],
  ['lib/handoffreport.cjs',"  const hit = secretHit(text);","  const hit = null;",'a handoff file that holds a secret is uploaded anyway',['test/handoffreport.test.cjs']],
  ['lib/foresight.cjs',"state: !c.needs.length ? 'connected' : set.length === c.needs.length ? 'set' : 'missing',","state: 'set',",'a connection with no key is reported as set',['test/foresight.test.cjs']],
  ['lib/autopilot.cjs',"return ['Registry audit', bad.length ? 'warn' : 'ok',","return ['Registry audit', 'ok',",'a mismatched registry pool is reported as ok',['test/autopilot.test.cjs']],

@@ -132,3 +132,62 @@ test('the schedule is soonest-first and the text names every phase', () => {
   for (const p of T.PHASES) assert.match(text, new RegExp(`\\b${p.id}\\b`));
   assert.match(text, /ordering: none/);
 });
+
+// Every command the timeline names must be one the CLI dispatches. bin/chronos.cjs is read as text, never run: its
+// top-level `case '<name>':` labels are the commands that exist. The logwatch line once scheduled a command nobody
+// dispatches, so the device cron would have printed "unknown command" every 30 minutes and the review never ran.
+const CLI = fs.readFileSync(path.join(__dirname, '..', 'bin', 'chronos.cjs'), 'utf8');
+function dispatched(text) {
+  const out = new Set();
+  // the top-level switch is indented four spaces; nested switches inside a command are deeper and are not commands
+  for (const line of text.split('\n')) {
+    if (!/^ {4}case '/.test(line)) continue;
+    for (const m of line.matchAll(/case '([a-z0-9][a-z0-9-]*)'\s*:/g)) out.add(m[1]);
+  }
+  return out;
+}
+// `chronos <sub>` and `node bin/chronos.cjs <sub>`, wherever they appear in a command string
+function namedCommands(cmd) {
+  const out = [];
+  for (const m of String(cmd).matchAll(/(?:^|[\s&;|])(?:chronos|node bin\/chronos\.cjs)\s+([a-z0-9][a-z0-9-]*)(?:\s+([a-z0-9][a-z0-9-]*))?/g)) out.push({ sub: m[1], arg: m[2] || null });
+  return out;
+}
+function unknownCommands(entries, cases, tiers) {
+  const bad = [];
+  for (const e of entries) {
+    for (const n of namedCommands(e.command)) {
+      if (!cases.has(n.sub)) bad.push(`${e.id}: "${e.command}" names "${n.sub}", which bin/chronos.cjs does not dispatch`);
+      else if (n.sub === 'report' && n.arg && !tiers.includes(n.arg) && !['due', 'schedule'].includes(n.arg)) bad.push(`${e.id}: "chronos report ${n.arg}" is not a report tier`);
+    }
+  }
+  return bad;
+}
+
+test('the CLI dispatch list is read from bin/chronos.cjs, not assumed', () => {
+  const cases = dispatched(CLI);
+  assert.ok(cases.size > 40, `expected the full command list, found ${cases.size}`);
+  for (const known of ['watch-logs', 'report', 'monitor', 'unlock', 'seal']) assert.ok(cases.has(known), `${known} is dispatched`);
+  assert.ok(!cases.has('logwatch'), 'there is no logwatch command; the review is watch-logs');
+});
+
+test('every command on the clock, off the clock and in the change-set is one the CLI dispatches', () => {
+  const cases = dispatched(CLI);
+  const tiers = R.TIERS.map((t) => t.id);
+  const all = [...T.DAILY, ...T.UNSCHEDULED, ...T.PHASES];
+  // every clock entry names at least one chronos command, so the check below cannot pass by finding nothing
+  for (const d of T.DAILY) assert.ok(namedCommands(d.command).length >= 1, `${d.id}: names no chronos command`);
+  assert.deepStrictEqual(unknownCommands(all, cases, tiers), []);
+  assert.strictEqual(T.DAILY.find((d) => d.id === 'logwatch').command, 'chronos watch-logs');
+});
+
+test('the command check refuses a command the CLI does not dispatch, and a report tier that does not exist', () => {
+  const cases = dispatched(CLI);
+  const tiers = R.TIERS.map((t) => t.id);
+  const daily = clone(T.DAILY);
+  daily.find((d) => d.id === 'logwatch').command = 'chronos logwatch';
+  daily.find((d) => d.id === 'brief').command = 'chronos report monthly';
+  const bad = unknownCommands(daily, cases, tiers);
+  assert.strictEqual(bad.length, 2, bad.join('\n'));
+  assert.match(bad[0], /logwatch.*does not dispatch/);
+  assert.match(bad[1], /report monthly.*not a report tier/);
+});
