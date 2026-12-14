@@ -149,6 +149,7 @@ module.exports = { files: [
   'test/activate.test.cjs',
   'test/pages.test.cjs',
   'test/telemetry.test.cjs',
+  'test/callmeter.test.cjs',
   'test/timeline.test.cjs',
   'test/inbox.test.cjs',
   'test/sentinel.test.cjs',

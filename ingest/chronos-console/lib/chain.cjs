@@ -88,11 +88,16 @@ function meter(provider, url, get, opts = {}) {
   const PR = require('./providers.cjs'); const id = PR.identify(url).id; const cost = PR.P.infura.cost;
   const m = provider.meter = { posts: 0, calls: 0, credits: 0 };
   const pacer = opts.pacer || null; // shared ApiPacer: every RPC post waits its host's gap (Alchemy 250 ms)
+  // the process-wide call meter (lib/callmeter.cjs) gets the same post, by host only; it never throws into this send
+  const CM = require('./callmeter.cjs'); const host = CM.hostOf(url);
   const send = provider._send.bind(provider);
   provider._send = async (payload) => {
     const list = Array.isArray(payload) ? payload : [payload];
     m.posts++; m.calls += list.length;
-    if (id === 'infura') for (const p of list) m.credits += cost[p.method] || (/^trace_/.test(p.method) ? cost.trace : 80);
+    let credits = 0;
+    if (id === 'infura') for (const p of list) credits += cost[p.method] || (/^trace_/.test(p.method) ? cost.trace : 80);
+    m.credits += credits;
+    CM.count(host, { posts: 1, calls: list.length, credits, kind: 'rpc' });
     if (pacer) await pacer.pace(String(url));
     return send(payload);
   };
