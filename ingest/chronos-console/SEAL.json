@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-14T21:53:33.029Z",
+  "sealedAt": "2026-12-14T22:10:16.666Z",
   "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "1a7611f1760e7682e0e9ca2788b74cca9b2ed44f7ddbd1ff48e1f1a4de4e6970",
@@ -193,7 +193,7 @@
     "lib/vpaudit.cjs": "c5b086f127260b66a890408eed8c60acf32b410a25bdec5ca465f8ad284bbf3f",
     "lib/walletbridge.cjs": "820777ac7e67b2e20e85c5beb2bc9648c6cc336a8088f6a2d21106cb2978723e",
     "lib/watchdog.cjs": "8daadd0dccfd5d5c1cb149411c5fcf223679e87607bccee7a62ceec0f2f28aa8",
-    "lib/webhook.cjs": "352d17aa9d8f11e7803866beadd28de798039c43e8e34436396f3e62e39f3492",
+    "lib/webhook.cjs": "e05a56f8cb6e6c74c42996c43b033f5533b01ad83dbdc396cc2efefdf7f98f8e",
     "measure.cjs": "e425b8509e6ed92903c47bef164b310a2ef2d84f488a0c24dc64cd00a635b2c1",
     "package-lock.json": "a1980917932ac2b030ac17a42bc2b547e6c65b677ffdc2364f96ad3e1e9753a5",
     "package.json": "ba5a351a79d890a634f90ae5466c51e32b62ec74be5c75a70a4f35d9657dc44e",
@@ -703,6 +703,7 @@
     "test/waits.test.cjs",
     "test/walletbridge.test.cjs",
     "test/watchdog.test.cjs",
+    "test/webhookonce.test.cjs",
     "test/wiring.test.cjs",
     "test/witness.test.cjs",
     "tools/bundle_functions.cjs",

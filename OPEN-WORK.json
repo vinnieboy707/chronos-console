@@ -489,6 +489,18 @@
       "proof": "test/syncbatch.test.cjs 8/8 pass (one REAL: real fetch to a local signed ingest function that takes batches and applies a batch_id once; 2 min of passes 62 -> 13 requests, rows 62 -> 62; a lost answer retried with the same batch_id is applied once); fake clock + call meter, relay on for one hour: Edge Function calls 1872 -> 360, rows 1872 -> 1872; sync/backoff/realcheck/envkeys/docs/engine-service/relay/server 55/55 pass; mutants 4/4 killed; chronos test 1111 tests, 1104 pass, 0 fail, 0 cancelled, 7 skipped; chronos verify matches the seal"
     },
     {
+      "id": "webhook-idempotency-one-event-id-per-alert-one-r",
+      "title": "Webhook idempotency: one event_id per alert, one retry with the same key, receivers apply it once",
+      "state": "done",
+      "opened": "2026-12-14T21:56:57.816Z",
+      "next": "lib/webhook.cjs event_id in signed body + idempotency-key header + one retry; tooling/lib/webhooks.mjs eventIdOf/createOnce; fake + REAL tests; mutants",
+      "route": "cell SUPABASE-triggers on feat/supabase-triggers; evidence cells/B-existing-skills-and-hooks.md 3 and 5 point 10",
+      "progress": [],
+      "estimateMin": 45,
+      "closed": "2026-12-14T22:10:16.807Z",
+      "proof": "test/webhookonce.test.cjs 3/3 pass (one REAL: real fetch to a local HMAC-checking receiver that writes then loses its first answer: 2 deliveries, 1 applied); tooling/test/webhooks.test.mjs 6/6 pass (REAL lib/webhook.cjs -> createOnce receiver: 2 deliveries, applied once); resolver/alerts/realcheck/engine-service 31/31 pass; mutants 2/2 killed; chronos test 1114 tests, 0 fail, 0 cancelled, 7 skipped; chronos verify matches the seal"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

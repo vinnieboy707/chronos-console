@@ -56,6 +56,8 @@ const M=[
  ['lib/sync.cjs',"for (const t of r.tokens || []) if (t.verified) out.push","for (const t of r.tokens || []) out.push",'unverified token balance sent to the cloud',['test/sync.test.cjs']],
  ['lib/sync.cjs',"/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co\\/functions\\/v1\\/ingest$/i.test(u || '')","/^https:\\/\\//i.test(u || '')",'sync accepts any https host',['test/sync.test.cjs']],
  ['lib/sync.cjs',"while (pending() > maxQueue)","while (false)",'sync queue grows without bound',['test/sync.test.cjs']],
+ ['lib/webhook.cjs',"r = await attempt(body); attempts = 2;","r = await attempt(make(crypto.randomBytes(16).toString('hex'))); attempts = 2;",'a webhook retry carries a new event_id: a receiver applies a redelivered event twice',['test/webhookonce.test.cjs']],
+ ['lib/webhook.cjs',"if (r.error || retryable(r.status)) {","if (false) {",'a webhook delivery that got no answer is never sent again',['test/webhookonce.test.cjs']],
  ['lib/sync.cjs',"if (!held) held = take();","held = take() || held;",'a failed sync batch is rebuilt with a new id on retry: its rows are lost or a redelivered batch is applied twice',['test/syncbatch.test.cjs']],
  ['lib/sync.cjs',"if (now < nextTry || now < nextWindow || !pending())","if (now < nextTry || !pending())",'sync rows leave every engine pass again: the 10 s batch window is gone',['test/syncbatch.test.cjs']],
  ['lib/sync.cjs',"nextTry = now + bo.next();","nextTry = now;",'a failed sync request is retried at once, every pass, with no backoff',['test/syncbatch.test.cjs','test/sync.test.cjs']],

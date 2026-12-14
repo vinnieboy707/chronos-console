@@ -691,6 +691,24 @@
       "checks": [
         "device-service"
       ]
+    },
+    "fakeHookReceiver": {
+      "real": "your alert webhook (CHRONOS_ALERT_WEBHOOK_URL, by default your project's alerts function, which keeps each event_id once after the server commit is deployed); the same file sends the real fetch to a local receiver that checks the HMAC and loses its first answer",
+      "checks": [
+        "alert-webhook"
+      ]
+    },
+    "server:webhookonce.test.cjs": {
+      "real": "your alert webhook over HTTPS: the local receiver checks the HMAC signature and keeps each event_id, as a receiver built on tooling/lib/webhooks.mjs createOnce does",
+      "checks": [
+        "alert-webhook"
+      ]
+    },
+    "fetch:webhookonce.test.cjs": {
+      "real": "your alert webhook, reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "alert-webhook"
+      ]
     }
   }
 }
