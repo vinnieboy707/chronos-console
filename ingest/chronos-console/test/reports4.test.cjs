@@ -32,8 +32,13 @@ test('geniechat.followups: three questions, the same three for the same state, a
 });
 
 test('foresight.unknowns: what is missing is named as missing, not filled with a guess', () => {
-  const u = F.unknowns({});
-  assert.deepStrictEqual(u, ['no RPC url set: nothing authenticated can run', 'SUPABASE_URL missing: handoff filing is blocked']);
+  // unknowns() reads process.env first, so the machine running the suite must not decide the answer
+  const NAMES = ['ARB_RPC_URL', 'ALCHEMY_RPC_URL', 'SUPABASE_URL', 'ETHERSCAN_API_KEY'];
+  const saved = Object.fromEntries(NAMES.map((k) => [k, process.env[k]]));
+  for (const k of NAMES) delete process.env[k];
+  let u;
+  try { u = F.unknowns({}); } finally { for (const k of NAMES) if (saved[k] !== undefined) process.env[k] = saved[k]; }
+  assert.deepStrictEqual(u, ['no RPC url set: nothing authenticated can run', 'SUPABASE_URL missing: handoff filing is blocked', 'no Etherscan key: competitor research falls back to public endpoints']);
   assert.ok(u.every((x) => /no |missing/.test(x)), 'every line says what is absent');
 });
 

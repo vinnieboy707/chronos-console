@@ -78,7 +78,10 @@ test('a speech engine that never exits is cut off: one hung line cannot wedge th
   const child = new EventEmitter(); let killed = 0; child.kill = () => { killed++; };
   const b = { bin: 'say', args: (x) => [x], name: 'fake' };
   const t0 = Date.now();
-  const r = await V.speak(b, 'a long line', () => child, 50).done;
+  // the cut-off timer is unref'd so it never holds a real process open; a real child keeps the loop alive, this fake
+  // does not, so the test holds it for the wait instead
+  const hold = setInterval(() => {}, 1000);
+  const r = await V.speak(b, 'a long line', () => child, 50).done.finally(() => clearInterval(hold));
   assert.strictEqual(r, 'failed');
   assert.ok(killed >= 1, 'the hung child was killed');
   assert.ok(Date.now() - t0 < 2000, 'bounded, not waiting for a child that never exits');
