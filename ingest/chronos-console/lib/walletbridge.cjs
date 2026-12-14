@@ -137,15 +137,31 @@ class MetaMaskSigner extends ethers.AbstractSigner {
     for (let i = 0; i < 120; i++) { // MetaMask sends through its own node: wait until ours sees it
       const r = await this.provider.getTransaction(hash).catch(() => null);
       if (r) {
-        if (ethers.getAddress(r.from) !== this.account) throw new Error(`${hash} was sent from ${r.from}, not ${this.account}`);
-        const want = t.to ? ethers.getAddress(t.to) : null, got = r.to ? ethers.getAddress(r.to) : null; // null = a deployment
-        if (want !== got) throw new Error(`${hash} went to ${got || 'a new contract'}, not ${want || 'a new contract'}`);
-        if (t.data && r.data && r.data.toLowerCase() !== String(t.data).toLowerCase()) throw new Error(`${hash} carries different data than Chronos prepared`);
+        // a mismatch also ends the bridge: the page shows why, and every later request through it is refused
+        try { this.checkSent(hash, t, r); } catch (e) { if (typeof this.bridge.finish === 'function') this.bridge.finish(`${e.message}. Chronos stopped: nothing after it is sent.`); throw e; }
         return r;
       }
       await new Promise((z) => setTimeout(z, 1000));
     }
     throw new Error(`${hash} was approved in MetaMask but your node has not seen it after 2 minutes; check it on arbiscan.io before trying again`);
+  }
+  /**
+   * MetaMask sends the transaction itself, so what reached the chain is compared with what Chronos prepared and you
+   * approved in the terminal: sender, destination, data and ETH value. Each refusal names its check, what Chronos
+   * prepared and what was sent. A field your node does not report counts as a mismatch (unknown is not a match).
+   */
+  checkSent(hash, t, r) {
+    if (ethers.getAddress(r.from) !== this.account) throw new Error(`sender check: ${hash} was sent from ${r.from}, not ${this.account}`);
+    const want = t.to ? ethers.getAddress(t.to) : null, got = r.to ? ethers.getAddress(r.to) : null; // null = a deployment
+    if (want !== got) throw new Error(`destination check: ${hash} went to ${got || 'a new contract'}, not ${want || 'a new contract'}`);
+    // data check: none prepared means none may be sent (a plain ETH transfer must not become a contract call)
+    if (r.data === undefined || r.data === null) throw new Error(`data check: your node returned no data for ${hash}; Chronos prepared ${t.data ? 'a call' : 'no data'} and cannot confirm what MetaMask sent`);
+    const sentData = String(r.data).toLowerCase(), prepData = String(t.data || '0x').toLowerCase();
+    const show = (d) => `${d.slice(0, 10)}${d.length > 10 ? '…' : ''} (${(d.length - 2) / 2} bytes)`;
+    if (sentData !== prepData) throw new Error(`data check: ${hash} carries different data than Chronos prepared: sent ${show(sentData)}, prepared ${show(prepData)}`);
+    // value check: MetaMask must send exactly the ETH value Chronos prepared, in wei
+    if (r.value === undefined || r.value === null) throw new Error(`value check: your node returned no ETH value for ${hash}; Chronos prepared ${BigInt(t.value || 0)} wei and cannot confirm what MetaMask sent`);
+    if (BigInt(r.value) !== BigInt(t.value || 0)) throw new Error(`value check: ${hash} sends ${BigInt(r.value)} wei, not the ${BigInt(t.value || 0)} wei Chronos prepared`);
   }
   async signTransaction() { throw new Error('MetaMask sends transactions itself; Chronos never holds a signed transaction'); }
   async signMessage() { throw new Error('not used'); }

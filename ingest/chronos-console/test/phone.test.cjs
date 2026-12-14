@@ -70,3 +70,42 @@ test('a blocked engine is not "reaching your portal", even with a fresh heartbea
   assert.match(c.todo, /code differs from its seal/);
   assert.doesNotMatch(c.fixed || '', /accepted/);
 });
+
+// the read-only 24/7 checks of lib/termuxcheck.cjs, replayed from test/termuxcheck-fixtures.cjs phones
+const F = require('./termuxcheck-fixtures.cjs');
+const withPhone = (name, o = {}) => { const r = rig({ online: true, ...o }); r.d.termux = F.depsFrom(F.PHONES[name]); return r; };
+
+test('a badly set up phone: every missing 24/7 condition is a line with its one-line fix (none is assumed)', async () => {
+  const cs = await PH.checkPhone(withPhone('a12_xiaomi_bad').d);
+  assert.strictEqual(by(cs, 'Termux:Boot app installed').ok, false);
+  assert.strictEqual(by(cs, 'boot script takes the wake lock').ok, false);
+  assert.deepStrictEqual([by(cs, 'engine saved in PM2').ok, /pm2 save$/.test(by(cs, 'engine saved in PM2').todo)], [false, true]);
+  assert.deepStrictEqual([by(cs, 'engine not crash-looping').ok, /120 restart/.test(by(cs, 'engine not crash-looping').todo)], [false, true]);
+  assert.strictEqual(by(cs, 'phantom process killer').ok, false); assert.match(by(cs, 'phantom process killer').todo, /USB debugging: adb shell .*max_phantom_processes 2147483647/);
+  assert.strictEqual(by(cs, 'Termux, Termux:Boot and Termux:API from one source').ok, false); assert.match(by(cs, 'Termux, Termux:Boot').todo, /F-Droid/);
+});
+
+test('a good phone: met conditions pass; what Android hides from Termux is "check by hand", never claimed', async () => {
+  const cs = await PH.checkPhone(withPhone('a13_samsung_good').d);
+  for (const n of ['Termux:Boot app installed', 'boot script takes the wake lock', 'engine saved in PM2', 'engine not crash-looping', 'phantom process killer']) assert.strictEqual(by(cs, n).ok, true, n);
+  const b = by(cs, 'battery'); assert.strictEqual(b.ok, false); assert.strictEqual(b.manual, true, 'opened but not readable: by hand');
+  const v = by(cs, 'samsung background killer'); assert.strictEqual(v.ok, false); assert.strictEqual(v.manual, true); assert.match(v.todo, /Never sleeping apps/);
+});
+
+test('the battery setting counts only when read back; the wake lock only when termux-wake-lock exits 0', async () => {
+  let asked = 0; const r = withPhone('a13_readable'); r.d.ask = async () => { asked++; return true; };
+  const cs = await PH.checkPhone(r.d);
+  assert.deepStrictEqual([by(cs, 'battery').ok, asked], [true, 0], 'on the Doze allowlist: read back, nothing to open');
+  assert.strictEqual(by(cs, 'boot script takes the wake lock').ok, false, 'not executable (0600)');
+  const f = withPhone('a13_samsung_good'); f.d.run = () => 1;
+  const w = await PH.checkPhone(f.d);
+  assert.strictEqual(by(w, 'wake lock held').ok, false); assert.match(by(w, 'wake lock held').todo, /exited 1/);
+});
+
+test('without a Termux reader the 24/7 checks are reported as not run, never as passed', async () => {
+  const cs = await PH.checkPhone(rig({ online: true }).d);
+  assert.strictEqual(by(cs, 'phone 24/7 checks').ok, false); assert.match(by(cs, 'phone 24/7 checks').todo, /not run/);
+  const lap = await PH.checkPhone(withPhone('laptop').d);
+  assert.strictEqual(by(lap, 'phone 24/7 checks: running inside Termux').ok, false);
+  assert.strictEqual(PH.HOOK_START, require('../lib/termuxcheck.cjs').HOOK_START, 'both look for the same ~/.bashrc hook');
+});

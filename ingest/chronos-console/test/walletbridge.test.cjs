@@ -134,3 +134,102 @@ test('the MetaMask signer refuses a transaction that differs from the one Chrono
   const s2 = new B.MetaMaskSigner(fakeBridge, p2, account);
   await assert.rejects(s2.sendTransaction({ to, data: '0x' }), /was sent from/);
 });
+
+test('the MetaMask signer refuses a different ETH value or data, names the check, and accepts exactly what Chronos prepared', async () => {
+  const account = ethers.getAddress('0x' + '11'.repeat(20)); const to = ethers.getAddress('0x' + '22'.repeat(20));
+  const hash = '0x' + 'cd'.repeat(32); const finished = [];
+  const fakeBridge = { request: async () => hash, finish: (m) => finished.push(m) };
+  const send = (sent, tx) => new B.MetaMaskSigner(fakeBridge, { getTransaction: async () => ({ from: account, to, ...sent }) }, account).sendTransaction({ to, ...tx });
+  // value check: same account, destination and data, but MetaMask sent another ETH value (more, or less)
+  await assert.rejects(send({ data: '0x', value: 5n }, { data: '0x', value: 0n }), /^Error: value check: 0x(cd){32} sends 5 wei, not the 0 wei Chronos prepared$/);
+  await assert.rejects(send({ data: '0x', value: 1n }, { data: '0x', value: 2n }), /value check: .* sends 1 wei, not the 2 wei Chronos prepared/);
+  await assert.rejects(send({ data: '0x', value: 1n }, { data: '0x' }), /value check: .* sends 1 wei, not the 0 wei/, 'no value prepared means 0 wei');
+  // a node that reports no value cannot confirm it: refused, not taken as 0
+  await assert.rejects(send({ data: '0x' }, { data: '0x', value: 0n }), /value check: your node returned no ETH value/);
+  // data check: a plain transfer must not become a contract call, and a call must carry exactly the prepared data
+  await assert.rejects(send({ data: '0xa9059cbb' + '00'.repeat(64), value: 1n }, { value: 1n }), /data check: .* sent 0xa9059cbb… \(68 bytes\), prepared 0x \(0 bytes\)/);
+  await assert.rejects(send({ data: '0x12345678', value: 0n }, { data: '0x12345679', value: 0n }), /data check: .*different data/);
+  await assert.rejects(send({ value: 0n }, { data: '0x12345678', value: 0n }), /data check: your node returned no data/);
+  assert.strictEqual(finished.length, 7, 'every refusal also ends the bridge');
+  assert.match(finished[0], /^value check: .* Chronos stopped: nothing after it is sent\.$/);
+  // exactly what was prepared is accepted (a refusal-only signer would block every payout)
+  assert.strictEqual((await send({ data: '0x', value: 7n }, { data: '0x', value: 7n })).value, 7n, 'the value it prepared is accepted');
+  assert.strictEqual((await send({ data: '0x', value: 7n }, { value: '0x7' })).value, 7n, 'a value prepared as hex is the same value');
+  assert.strictEqual((await send({ data: '0xABCDEF01', value: 0n }, { data: '0xabcdef01' })).data, '0xABCDEF01', 'data compared without regard to hex case');
+  assert.strictEqual(finished.length, 7, 'an accepted transaction does not end the bridge');
+});
+
+test('after a value mismatch the bridge itself refuses every later step and tells the page why', async () => {
+  const bridge = B.startBridge({ log: () => {} }); await bounded(bridge.listening, 5000, 'the bridge to start listening');
+  const base = new URL(bridge.url); const root = `${base.protocol}//${base.host}`;
+  const post = (p, b) => fetch(bridge.url + p, { method: 'POST', headers: { 'content-type': 'application/json', origin: root }, body: JSON.stringify(b) });
+  const account = ethers.getAddress('0x' + '11'.repeat(20)); const to = ethers.getAddress('0x' + '22'.repeat(20)); const hash = '0x' + 'ef'.repeat(32);
+  assert.strictEqual((await post('hello', { account, chainId: 42161 })).status, 200);
+  await bounded(bridge.bridgeReady, 5000, 'the wallet to connect');
+  // the node sees the transaction MetaMask sent: 1 ETH instead of the 0 Chronos prepared
+  const provider = { getTransaction: async (h) => (h === hash ? { from: account, to, data: '0x', value: 10n ** 18n } : null) };
+  try {
+    const p = new B.MetaMaskSigner(bridge, provider, account).label('Withdraw', 'payout step 1 of 1').sendTransaction({ to, data: '0x', value: 0n }).then(() => null, (e) => e);
+    const next = await (await fetch(bridge.url + 'next')).json();
+    assert.strictEqual(next.title, 'Withdraw'); assert.strictEqual(next.tx.value, '0x0', 'the page was asked for 0 wei');
+    await post('result', { id: next.id, hash });
+    const err = await bounded(p, 5000, 'the value check');
+    assert.ok(err instanceof Error); assert.match(err.message, /^value check: .* sends 1000000000000000000 wei, not the 0 wei Chronos prepared$/);
+    const after = await (await fetch(bridge.url + 'next')).json();
+    assert.strictEqual(after.done, true); assert.match(after.message, /value check: .* Chronos stopped: nothing after it is sent\./, 'the page shows why it stopped');
+    const later = bridge.request({ title: 'Transfer', tx: { to, value: 0n } });
+    await assert.rejects(bounded(later, 2000, 'a later step'), /value check: .* Chronos stopped/);
+  } finally { bridge.close(); }
+});
+
+// Without a browser (the tests above skip where Chromium cannot start): the same bridge protocol the page speaks, with
+// the transactions sent on a local chain, so the sender, destination, data and value checks run on real transactions.
+async function headlessPage(bridge, g, account, tamper = (tx) => tx) {
+  const base = new URL(bridge.url); const root = `${base.protocol}//${base.host}`;
+  const post = (p, b) => fetch(bridge.url + p, { method: 'POST', headers: { 'content-type': 'application/json', origin: root }, body: JSON.stringify(b) });
+  assert.strictEqual((await post('hello', { account, chainId: 42161 })).status, 200);
+  await bounded(bridge.bridgeReady, 5000, 'the wallet to connect');
+  let stop = false; const sent = [];
+  let failed = null; // an error in the stand-in page is kept and raised by end(), never left unhandled
+  const loop = (async () => {
+    let last = null;
+    while (!stop) {
+      const r = await (await fetch(bridge.url + 'next')).json();
+      if (r.done) return;
+      if (!r.id || r.id === last) { await new Promise((z) => setTimeout(z, 50)); continue; }
+      last = r.id; const tx = tamper({ ...r.tx, from: account }); sent.push(tx);
+      await post('result', { id: r.id, hash: await g.request({ method: 'eth_sendTransaction', params: [tx] }) });
+    }
+  })().catch((e) => { failed = e; });
+  return { sent, end: async () => { stop = true; await bounded(loop, 5000, 'the stand-in page to stop'); if (failed) throw failed; } };
+}
+
+test('without a browser: a real deploy, a setup step and an ETH transfer pass the checks on a local chain; a changed value is refused', async () => {
+  const { g, provider, account } = await chain();
+  const bridge = B.startBridge({ log: () => {} }); await bounded(bridge.listening, 5000, 'the bridge to start listening');
+  const page = await headlessPage(bridge, g, account);
+  const dest = ethers.Wallet.createRandom().address;
+  try {
+    const signer = new B.MetaMaskSigner(bridge, provider, account);
+    const art = D.loadArtifact(D.ARTIFACT_V2);
+    const deploying = D.deployContract(signer, art, '0x794a61358D6845594F94dc1DB02A252b5b4814aD', 8_000_000n, () => {}, '0xBA12222222228d8Ba445958a75a0704d566BF2C8', null, null);
+    const d = await bounded(deploying, 20000, 'the deploy');
+    assert.strictEqual(await new ethers.Contract(d.address, art.abi, provider).owner(), account, 'the account that approved owns it');
+    const router = '0xE592427A0AEce92De3Edee1F18E0157C05861564';
+    const setup = D.sendAll(signer, [{ id: 'router:uni', title: 'setRouter', why: 'test', tx: D.txFor({ fn: 'setRouter', args: [router, true] }, d.address) }], [200000n], () => {});
+    await bounded(setup, 20000, 'the setup step');
+    const r = await bounded(signer.sendTransaction({ to: dest, value: 12345n }), 20000, 'an ETH transfer');
+    assert.strictEqual(r.value, 12345n); await r.wait(); assert.strictEqual(await provider.getBalance(dest), 12345n, 'the prepared value arrived, no more');
+    assert.strictEqual(page.sent.length, 3);
+  } finally { await page.end(); bridge.close(); } // a failed assertion must not leave the stand-in page polling
+
+  // the same, with a wallet that sends 1 wei more than Chronos prepared: refused by the value check, and the bridge stops
+  const bridge2 = B.startBridge({ log: () => {} }); await bounded(bridge2.listening, 5000, 'the bridge to start listening');
+  const bad = await headlessPage(bridge2, g, account, (tx) => ({ ...tx, value: '0x' + (BigInt(tx.value) + 1n).toString(16) }));
+  try {
+    const s2 = new B.MetaMaskSigner(bridge2, provider, account);
+    await assert.rejects(bounded(s2.sendTransaction({ to: dest, value: 100n }), 20000, 'the tampered transfer'), /^Error: value check: 0x[0-9a-f]{64} sends 101 wei, not the 100 wei Chronos prepared$/);
+    await assert.rejects(bounded(s2.sendTransaction({ to: dest, value: 100n }), 2000, 'a later step'), /value check: .* Chronos stopped: nothing after it is sent/);
+    assert.strictEqual(bad.sent.length, 1, 'nothing after the refused one reached the wallet');
+  } finally { await bad.end(); bridge2.close(); }
+});
