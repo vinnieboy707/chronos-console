@@ -91,7 +91,7 @@ test('sync: a device that is not enrolled yet sends nothing and keeps its rows u
 
 test('sync: rows the database refuses are found, set aside and counted; they never hold up the rest', async () => {
   const dir = tmp();
-  const { s, reqs, url } = await server((n, h, b) => { const j = JSON.parse(b); return j.rows.some((r) => r.outcome === 'bogus') ? { status: 422, json: { error: 'violates check constraint' } } : { status: 200, json: { ok: true } }; });
+  const { s, reqs, url } = await server((n, h, b) => { const j = JSON.parse(b); if (!j.table) return { status: 400, json: { error: 'unknown table' } }; return j.rows.some((r) => r.outcome === 'bogus') ? { status: 422, json: { error: 'violates check constraint' } } : { status: 200, json: { ok: true } }; });
   try {
     const sync = SYNC.createSync({ url, dataDir: dir });
     for (let i = 0; i < 7; i++) sync.enqueue('agent_events', { ts: new Date().toISOString(), agent: 'x', severity: 'info', source: 's', message: 'm' + i, outcome: i === 3 ? 'bogus' : 'none' });

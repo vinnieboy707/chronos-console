@@ -477,6 +477,18 @@
       "proof": "test/decisionpush.test.cjs 7/7 pass (one REAL: platform WebSocket to a local Realtime/Phoenix server + real fetch to a signed local decisions function: 5 calls for 2 decisions incl. one missed push caught on reconnect); fake clock + call meter: decisions calls 120/h -> 12/h while a proposal waits, decided at 30 min 10 s: 63 -> 9 calls, applied after 20 s -> 0 s; agents/relay/realcheck/engine-service/vocabulary 45/45 pass; mutants 4/4 killed; chronos verify: 241 code files + 7 libraries match the seal"
     },
     {
+      "id": "sync-batches-one-signed-edge-function-request-pe",
+      "title": "Sync batches: one signed Edge Function request per 10 s window instead of one per table per pass",
+      "state": "done",
+      "opened": "2026-12-14T21:46:52.045Z",
+      "next": "lib/sync.cjs window + held batch with batch_id + backoff.cjs; fallback for an ingest function without batches; fake + REAL tests; mutants",
+      "route": "cell SUPABASE-triggers on feat/supabase-triggers; evidence cells/A-polling-inventory.md 2b S2-S4, 7 row 5",
+      "progress": [],
+      "estimateMin": 90,
+      "closed": "2026-12-14T21:53:33.187Z",
+      "proof": "test/syncbatch.test.cjs 8/8 pass (one REAL: real fetch to a local signed ingest function that takes batches and applies a batch_id once; 2 min of passes 62 -> 13 requests, rows 62 -> 62; a lost answer retried with the same batch_id is applied once); fake clock + call meter, relay on for one hour: Edge Function calls 1872 -> 360, rows 1872 -> 1872; sync/backoff/realcheck/envkeys/docs/engine-service/relay/server 55/55 pass; mutants 4/4 killed; chronos test 1111 tests, 1104 pass, 0 fail, 0 cancelled, 7 skipped; chronos verify matches the seal"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

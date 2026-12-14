@@ -285,6 +285,9 @@ generated from the same lists.
 | `CHRONOS_INIT_BACKOFF_MAX_SEC` | 900 | start-up: the longest wait between two connection tries (15 min; a judgment value) |
 | `CHRONOS_BEAT_BACKOFF_SEC` | 5 | heartbeat: seconds before the next write after a failed one; doubles per failure up to CHRONOS_BEAT_BACKOFF_MAX_SEC, the passes in between report the failure without calling |
 | `CHRONOS_BEAT_BACKOFF_MAX_SEC` | 120 | heartbeat: the longest wait between two failed writes (2 min, inside the 3 min a standby waits and the 5 min stale limit) |
+| `CHRONOS_SYNC_BATCH_SEC` | 10 | portal sync: rows wait this many seconds and leave as one signed request with every table in it (was one request per table every pass); 0 sends every pass, one request per table, as before (a judgment value; 300 at the most) |
+| `CHRONOS_SYNC_BACKOFF_SEC` | 5 | portal sync: seconds before the next try after a failed request; the batch is kept and sent again unchanged, the wait doubles per failure (with 20% jitter) up to CHRONOS_SYNC_BACKOFF_MAX_SEC |
+| `CHRONOS_SYNC_BACKOFF_MAX_SEC` | 300 | portal sync: the longest wait between two failed requests (5 min; a judgment value) |
 | `CHRONOS_BEAT_MIN_SEC` | 60 | heartbeat: an unchanged engine writes its row at most once per this many seconds (1-120); a change of mode, status, version, paused flag or block bucket writes at once |
 | `CHRONOS_BEAT_BLOCK_BUCKET` | 1200 | heartbeat: blocks per bucket; a new bucket counts as a change (1200 blocks are about 5 minutes on Arbitrum One) |
 | `CHRONOS_REINIT_MAX_EVERY` | 48 | failed scans in a row re-initialise the chain connection at 3, 6, 12, 24 …: the gap doubles up to this many failed scans (a judgment value) |

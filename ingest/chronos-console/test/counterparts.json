@@ -673,6 +673,24 @@
       "checks": [
         "device-service"
       ]
+    },
+    "fakeIngest": {
+      "real": "your project's ingest function (device-signed, server/functions/ingest/index.ts): one request per window with every table in it, or one per table where the deployed function predates batches; the same file sends the real fetch to a local function that checks the signature and applies a batch_id once",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "server:syncbatch.test.cjs": {
+      "real": "your project's ingest function over HTTPS: the local server checks the device signature, takes batches and applies a batch_id once, as server/functions/ingest/index.ts does after the server commit is deployed",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fetch:syncbatch.test.cjs": {
+      "real": "your project's ingest function over HTTPS (device-signed), reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "device-service"
+      ]
     }
   }
 }

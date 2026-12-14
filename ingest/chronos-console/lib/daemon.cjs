@@ -170,7 +170,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     S.device = d;
     if (d.status !== 'approved') { log(`portal: this engine waits for approval · pairing code ${d.code}`); await notifier.send({ id: 'device', title: 'Approve this Chronos engine', text: `In your portal → Devices, approve pairing code ${d.code}`, minIntervalMs: 0 }); }
   }).catch((e) => log('portal: release service not reachable (' + redactMsg(e) + '); the engine runs anyway'));
-  const sync = SYNC.createSync({ url: envGet('CHRONOS_SYNC_URL'), dataDir: DATA, log });
+  const sync = SYNC.createSync({ url: envGet('CHRONOS_SYNC_URL'), dataDir: DATA, log, windowMs: SYNC.batchMs(envGet), backoff: require('./backoff.cjs').fromEnv(envGet, 'sync') }); // one signed request per 10 s window
   // The heartbeat (lib/beat.cjs): one row at the top of every pass, before any work, so a crash or a hung scan still
   // leaves the service, the mode, the pass number, the last block and the time. It writes straight to the project with
   // the service key and falls back to the device-signed queue; a failed write is logged and the pass carries on.

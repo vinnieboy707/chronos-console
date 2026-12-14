@@ -96,6 +96,7 @@ module.exports = { files: [
   'test/realized.test.cjs',
   'test/execution.test.cjs',
   'test/sync.test.cjs',
+  'test/syncbatch.test.cjs',
   'test/agents.test.cjs',
   'test/deploy.test.cjs',
   'test/payout.test.cjs',
