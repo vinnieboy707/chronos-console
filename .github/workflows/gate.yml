@@ -35,6 +35,9 @@ jobs:
       - name: Install console deps
         run: npm ci
         working-directory: ingest/chronos-console
+      - name: Trim the runtime libraries to the sealed set (what install.sh does after npm ci)
+        run: sh vendor/trim-deps.sh node_modules
+        working-directory: ingest/chronos-console
       - name: Production dependency audit (the runtime tree must stay clean)
         run: npm audit --omit=dev --audit-level=low
         working-directory: ingest/chronos-console

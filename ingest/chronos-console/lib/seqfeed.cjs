@@ -218,8 +218,11 @@ class SeqFeed {
   _retry(e) {
     if (this.stopped || this.retrying) return;
     this.sockUp = false; this.fails++; this.why = redact(String((e && (e.shortMessage || e.message)) || e)).slice(0, 80);
-    try { if (this.sock) this.sock.close(); } catch (_) { /* closing */ }
-    this.sock = null; this.retrying = true;
+    // forget the socket and mark the retry before close(): closing a socket that is still connecting fires its error and
+    // close events synchronously (Node 22's built-in WebSocket), and with this.sock still set they re-entered here until
+    // the stack ran out and the engine died
+    const s = this.sock; this.sock = null; this.retrying = true;
+    try { if (s) s.close(); } catch (_) { /* closing */ }
     const wait = Math.min(this.maxBackoffMs, 1000 * 2 ** Math.min(this.fails - 1, 5));
     this.log(`sequencer feed down (${this.why}); retry in ${Math.round(wait / 1000)} s — the RPC block poll carries the scans meanwhile`);
     setTimeout(() => { this.retrying = false; this._open(); }, wait).unref?.();

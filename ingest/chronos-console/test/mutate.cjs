@@ -127,7 +127,7 @@ const M=[
  ['lib/integrity.cjs',", 'contract/ChronosFlashArbV2.json', 'contract/ChronosFlashArbV2.sol'","",'contract v2 shipped unsealed',['test/deploy.test.cjs']],
  ['lib/sync.cjs',"      if (!permanent(e)) throw e;","      throw e;",'one refused row blocks everything queued behind it',['test/sync.test.cjs']],
  ['lib/vocab.cjs',"const outcome = OUTCOMES.includes(row.outcome) ? row.outcome : 'none';","const outcome = row.outcome;",'sends outcomes the database refuses',['test/sync.test.cjs']],
- ['lib/phone.cjs',"else if (s.status === 'online') add('engine running', true,","else if (true) add('engine running', true,",'a stopped engine reported as running',['test/phone.test.cjs']],
+ ['lib/phone.cjs',"else if (s.status === 'online' && !s.foreign) add('engine running', true,","else if (true) add('engine running', true,",'a stopped engine reported as running',['test/phone.test.cjs']],
  ['lib/phone.cjs',"const rest = a >= 0 && b > a ? t.slice(0, a) + t.slice(b + HOOK_END.length).replace(/^\\n/, '') : t;","const rest = t;",'the Termux hook written again on every run',['test/phone.test.cjs']],
  ['lib/autoupdate.cjs',"  if (busy) return { install: false, why: 'a trade is in flight; trying again next hour' };\n","",'updates while a trade is in flight',['test/autoupdate.test.cjs']],
  ['lib/autoupdate.cjs',"if ((env('CHRONOS_AUTO_UPDATE') || 'on') === 'off')","if (false)",'installs although automatic updates are off',['test/autoupdate.test.cjs']],
