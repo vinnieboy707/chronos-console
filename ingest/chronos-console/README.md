@@ -13,7 +13,7 @@ this order: MetaMask (if you chose it), your encrypted keystore (`data/keystore/
 asks for one hidden for that run and offers to keep it encrypted. A signing key is never written in plaintext.
 
 <!-- GENERATED:version -->
-Version **2.9.99**.
+Version **2.9.100**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·
@@ -347,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1035 tests in 156 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1082 tests in 160 files; 349 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -383,7 +383,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/v2engine.test.cjs` | 12 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
 | `test/mainnet.test.cjs` | 5 | chronos mainnet: the right next step for every state, nothing skipped, nothing repeated, contract v2 offered only |
 | `test/autoupdate.test.cjs` | 3 | Automatic updates: installed on the phone when a newer release is published, never while a trade is in flight, |
-| `test/phone.test.cjs` | 4 | chronos phone: a stopped engine is started, the restart-on-open hook is written once (and updated, never |
+| `test/phone.test.cjs` | 8 | chronos phone: a stopped engine is started, the restart-on-open hook is written once (and updated, never |
+| `test/termuxcheck.test.cjs` | 14 | lib/termuxcheck.cjs, no phone needed: every command output is replayed from test/termuxcheck-fixtures.cjs (and test/fixtures/termux-recorded/ once a phone run is recorded there) |
 | `test/envkeys.test.cjs` | 4 | Every environment variable the code reads is documented exactly once: your settings (lib/catalog.cjs), the |
 | `test/executoraddr.test.cjs` | 3 | The signing address comes from .env or from this device's executor keystore (addresses are public: read without the |
 | `test/server.test.cjs` | 8 | Nothing the code sends, reads or writes has nowhere to land: every table and column the engine sends is accepted |
@@ -400,6 +401,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/keys.test.cjs` | 7 | chronos keys: every wallet address and key in one sitting, in order; what is already on this device imported first |
 | `test/keystore.test.cjs` | 7 | Persistence without plaintext: the owner key kept in the standard Ethereum keystore (scrypt + AES, unlocked by your |
 | `test/keyagent.test.cjs` | 7 | Your executor key on this phone (2.9.11): the encrypted keystore, the key agent (a real detached process started |
+| `test/socketPath.test.cjs` | 14 | lib/socketPath.cjs: the short, owner-only key agent socket path (the "listen EINVAL" fix on agent.sock, first in |
 | `test/emailreport.test.cjs` | 3 | The daily report email (2.9.12): steps left from today to $100,000, the road with who acts, the profit ladder with |
 | `test/drivepull.test.cjs` | 3 | The Drive key pull (2.9.12): rclone's error is explained in words with its fix instead of "error"; harmless problems |
 | `test/dataapis.test.cjs` | 2 | 1inch and Etherscan API keys (2.9.13): set at a hidden prompt with chronos set, checked live, never saved when the |
@@ -423,7 +425,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/roles.test.cjs` | 4 | Device roles: the primary works, standbys back it up, exactly one device sends, a silent primary is replaced by |
 | `test/spend.test.cjs` | 4 |  |
 | `test/watchdog.test.cjs` | 4 |  |
-| `test/walletbridge.test.cjs` | 4 | MetaMask signing (lib/walletbridge.cjs): the real page, driven in a real browser (Chromium) where available, with a |
+| `test/walletbridge.test.cjs` | 7 | MetaMask signing (lib/walletbridge.cjs): the real page, driven in a real browser (Chromium) where available, with a |
 | `test/releasegate.test.cjs` | 7 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
 | `test/rehearse.test.cjs` | 8 | chronos rehearse: the install and the upgrade a device performs, run on the archives themselves. The archive is |
 | `test/cycles.test.cjs` | 28 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
@@ -434,6 +436,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/resolver.test.cjs` | 9 | Incident resolver: researched resolutions in order, each verified, never repeated; the AI agent may only pick |
 | `test/company.test.cjs` | 13 | The company: departments report from real state; the VP runs experiments toward profit one at a time, verifies each |
 | `test/batch.test.cjs` | 2 | Batching + block pinning against a local chain. Proves: one scan = one block, batched requests return exactly what |
+| `test/dexquotes.test.cjs` | 7 | The engine's exact DEX quotes (lib/chain.cjs makeQuoter through lib/batch.cjs's Batcher) held against raw eth_call |
+| `test/dexquotes.real.test.cjs` | 5 | Real counterpart of test/dexquotes.test.cjs: the engine's quoter (lib/chain.cjs makeQuoter through lib/batch.cjs) |
 | `test/apipace.test.cjs` | 4 | ApiPacer: compress + batch + offset. No network: fake clock. |
 | `test/allowwatch.test.cjs` | 10 | lib/allowwatch.cjs: the Dromos diff — pure logic, no chain (the chain read-back is proven by the live check). |
 | `test/foresight.test.cjs` | 10 | Foresight enforcement: 10 steps, truth, ease, pre-resolve, fastest-safe. |

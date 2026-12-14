@@ -252,9 +252,22 @@
       "checks": [
         "contract-v2-probe"
       ]
+    },
+    "dexquotes-arbitrum-42161-2026-11-27.json": {
+      "real": "the real Uniswap v3 / Sushi v3 QuoterV2 and Uniswap v2 / Sushi v2 Router02 contracts in venues.json on Arbitrum One (recorded eth_call replies; test/dexquotes.real.test.cjs sends the same calldata through the engine quoter live)",
+      "checks": [
+        "real-quote",
+        "venues-real"
+      ]
     }
   },
   "fakes": {
+    "server:socketPath.test.cjs": {
+      "real": "the key agent socket on your phone (lib/keyagent.cjs through lib/socketPath.cjs), probed by chronos verify-real: unlocked and answering at the path the engine computes",
+      "checks": [
+        "executor-agent"
+      ]
+    },
     "fetch:genie_chat.test.cjs": {
       "real": "the AI providers (OpenRouter, OpenAI, Gemini, Anthropic) and your Supabase reports table with its Resend trigger",
       "checks": [
