@@ -4,7 +4,10 @@
 // service, the mode, the pass number, the last block and the time. A start blocked by the seal writes pass 0 and says
 // which phase it reached. A BOOT row is fresh by design, so it is never read as a live engine: judge() marks it NOT
 // RUNNING, and the readers that act on a row (chronos beat, chronos phone, the log review, the device roles) skip it.
-// A failed write is logged and the loop carries on; this module never throws at its caller.
+// A failed write is logged and the loop carries on; this module never throws at its caller. A failed write backs off
+// (lib/backoff.cjs, CHRONOS_BEAT_BACKOFF_SEC doubling to CHRONOS_BEAT_BACKOFF_MAX_SEC, default 5 s to 2 min, under the
+// 5 min stale limit): the passes in between report the failure without calling, so a 401 or a dead project is not
+// asked again on every loop pass. With no key at all the signed queue is the route, so that case never backs off.
 const TABLE = 'heartbeats';
 // The project the release service is served from (lib/device.cjs BUILTIN_RELEASE). A key is never built into code.
 const DEFAULT_PROJECT = 'https://cgahfflzotplqsanetbb.supabase.co';
@@ -58,7 +61,11 @@ function rowFor({ service, mode, pass, lastBlock, version, detail = {}, now = Da
  * One writer per engine. `get` reads a setting (envGet), `sync` is the device-signed queue used only when no service key
  * is set: that route has no shared secret but reaches the table only when its flush runs, so it is the fallback.
  */
-function createBeat({ get = () => undefined, service, version, fetchImpl = globalThis.fetch, log = () => {}, sync = null, timeoutMs = 4000 } = {}) {
+function createBeat({ get = () => undefined, service, version, fetchImpl = globalThis.fetch, log = () => {}, sync = null, timeoutMs = 4000, backoff = undefined, clock = Date.now } = {}) {
+  const BO = require('./backoff.cjs');
+  // backoff: a Backoff, false for none (every pass tries), or left out for the settings' values
+  const hold = backoff === false ? null : backoff || BO.fromEnv(get, 'beat');
+  let holdUntil = 0, lastWhy = null;
   async function post(row) {
     const { key: k, name } = keyOf(get);
     if (!k) return { ok: false, why: NO_KEY };
@@ -82,11 +89,15 @@ function createBeat({ get = () => undefined, service, version, fetchImpl = globa
 
   /** Write this pass. Always resolves; the caller logs `why` and does the work anyway. */
   async function write({ pass, mode, lastBlock, detail, now } = {}) {
-    const row = rowFor({ service, version, pass, mode, lastBlock, detail, now });
+    const t = Number.isFinite(now) ? now : clock();
+    const row = rowFor({ service, version, pass, mode, lastBlock, detail, now: t });
     if (!row.service) return { ok: false, queued: false, why: 'no service name was given' };
+    if (hold && t < holdUntil) return { ok: false, queued: false, skipped: true, why: `backing off after ${hold.failures} failed write(s) (${lastWhy}); next try in ${BO.say(holdUntil - t)}` };
     let r;
     try { r = await post(row); } catch (e) { r = { ok: false, why: why(e) }; }
-    if (r.ok) return r;
+    if (r.ok) { if (hold) hold.reset(); holdUntil = 0; lastWhy = null; return r; }
+    // a write that reached nothing waits before the next try; no key at all is not a failure to retry
+    if (hold && r.why !== NO_KEY) { const ms = hold.next(); holdUntil = t + ms; lastWhy = r.why; r = { ...r, retryInMs: ms }; }
     if (sync && typeof sync.enqueue === 'function') {
       try { sync.enqueue('heartbeats', row); return { ok: false, queued: true, why: r.why }; } catch (e) { return { ok: false, queued: false, why: `${r.why}; the signed queue refused it too: ${why(e)}` }; }
     }

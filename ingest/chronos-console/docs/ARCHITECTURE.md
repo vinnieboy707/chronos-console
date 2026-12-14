@@ -123,6 +123,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/autopilot.cjs` | chronos autopilot: does every step that does not need you, in order, checks each one, and ends with a report |
 | `lib/autoseal.cjs` | Staggered change-set publisher: seal → gate (cached when inputs are unchanged) → commit TRACKED changes only. |
 | `lib/autoupdate.cjs` | Automatic updates on the phone. When your release service has a newer release (published only by a device you |
+| `lib/backoff.cjs` | Capped exponential backoff with jitter, for the engine's retry loops: the start-up connection, the heartbeat writer |
 | `lib/balances.cjs` | Balances, shown only when they are verified by a second, independent source: |
 | `lib/basis.cjs` | Cross-system basis: what a dYdX v4 perpetual is priced at against Arbitrum spot. |
 | `lib/batch.cjs` | Read-only call batching. Many eth_calls are packed into one Multicall3.aggregate3 eth_call, so a scan costs a |
@@ -257,6 +258,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/solpolicy.cjs` | The policy a Solana route must pass before anyone may act on it, and the measurement each number comes from. |
 | `lib/sources.cjs` | SOURCES — the registry of outside material this console has actually read, and the audit that says what each claim |
 | `lib/spend.cjs` | The daily spending cap you approved: one ledger for every cost that a profit does not pay back, per UTC day. |
+| `lib/startup.cjs` | The engine's start-up connection loop (lib/daemon.cjs): a dead node or no network is retried, never fatal. Each |
 | `lib/statusreport.cjs` | STATUS REPORT — the full-disclosure document: where the code is, what it achieved, how complete each part is, what it |
 | `lib/strict.cjs` | Strict-mode safety net: every silent failure class gets one fail-closed helper. |
 | `lib/success.cjs` | Building on success, with the same care as handling failure. Every cycle the VP spends one pass on problems |

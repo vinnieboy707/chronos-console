@@ -159,5 +159,6 @@ module.exports = { files: [
   'test/loginpolicy.test.cjs',
   'test/sources.test.cjs',
   'test/beat.test.cjs',
+  'test/backoff.test.cjs',
   'test/solana.test.cjs',
 ] };

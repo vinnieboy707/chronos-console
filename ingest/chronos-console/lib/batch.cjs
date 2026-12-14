@@ -3,11 +3,15 @@
 // handful of RPC round-trips instead of thousands. Every call in a batcher is pinned to ONE block: all quotes in a
 // scan describe the same market state, so a spread can never be manufactured by mixing quotes from different blocks.
 // If Multicall3 is missing or a whole batch fails (for example a node gas cap), each call is retried on its own at
-// the same block. A call that reverts is reported as failed, never as a number.
+// the same block. A call that reverts is reported as failed, never as a number. A refused batch is split in halves, but
+// each refused batch may spend at most splitMax extra requests (CHRONOS_BATCH_SPLIT_MAX, default 32, a judgment value):
+// a node that refuses every size is not asked ~400 times in one scan. Calls left when that budget is spent are failed
+// (never a number), and the batch size learned for the next scan is already smaller, so the fallback is gradual.
 const { ethers } = require('ethers');
 
 const MULTICALL3 = (process.env.CHRONOS_MULTICALL || '0xcA11bde05977b3631167028862bE2a173976CA11');
 const MC = new ethers.Interface(['function aggregate3((address target, bool allowFailure, bytes callData)[] calls) payable returns ((bool success, bytes returnData)[] returnData)']);
+const SPLIT_MAX = (() => { const n = Number(process.env.CHRONOS_BATCH_SPLIT_MAX); return Number.isFinite(n) && n >= 0 ? n : 32; })();
 const NETWORK_RE = /timeout|ECONN|ENOTFOUND|EAI_AGAIN|socket|network|503|502|429|rate|SERVER_ERROR|fetch failed/i;
 
 function limiter(n) {
@@ -40,8 +44,9 @@ class Batcher {
    * @param o.multicall false disables batching (individual calls, same block pinning)
    */
   /** o.maxSize: the size grows toward it while full batches succeed (fewer billed calls per scan); o.onSize(n) remembers it */
-  constructor(provider, { blockTag = 'latest', size = 100, maxSize = null, onSize = null, multicall = true, concurrency = 8, stats, address = MULTICALL3 } = {}) {
-    this.address = address; this.p = provider; this.blockTag = blockTag; this.size = size; this.multicall = multicall;
+  /** o.splitMax: extra requests one refused batch may spend on its halves and single calls (Infinity: no cap) */
+  constructor(provider, { blockTag = 'latest', size = 100, maxSize = null, onSize = null, multicall = true, concurrency = 8, stats, address = MULTICALL3, splitMax = SPLIT_MAX } = {}) {
+    this.address = address; this.p = provider; this.blockTag = blockTag; this.size = size; this.multicall = multicall; this.splitMax = splitMax;
     this.maxSize = maxSize || size; this.onSize = onSize;
     this.lim = limiter(concurrency); this.q = []; this.timer = null;
     this.stats = stats || { batches: 0, calls: 0, fallbacks: 0, rpc: 0 };
@@ -66,10 +71,13 @@ class Batcher {
     if (!items.length) return;
     if (this.q.length) this.timer = setImmediate(() => this._flush());
     if (!this.multicall) { for (const it of items) this.lim(() => this._one(it.target, it.data)).then(it.resolve, (e) => it.resolve({ ok: false, data: '0x' })); return; } // _one never rejects; the reject arm is a never-again guard so a limiter failure can never leave a quote hanging
-    this.lim(() => this._multi(items));
+    this.lim(() => this._multi(items, { left: this.splitMax }));
   }
-  /** one aggregate3 eth_call for these items; refused → halves (still multicalls), never call-by-call above 10 */
-  async _multi(items) {
+  /** calls the split budget could not reach: failed, never a number */
+  _unanswered(items) { this.stats.unanswered = (this.stats.unanswered || 0) + items.length; for (const it of items) it.resolve({ ok: false, data: '0x' }); }
+  /** one aggregate3 eth_call for these items; refused → halves (still multicalls), never call-by-call above 10; the
+   * halves and single calls of one refused batch share one budget of extra requests */
+  async _multi(items, budget = { left: this.splitMax }) {
     this.stats.batches++; this.stats.rpc++;
     const data = MC.encodeFunctionData('aggregate3', [items.map((it) => ({ target: it.target, allowFailure: true, callData: it.data }))]);
     try {
@@ -84,9 +92,15 @@ class Batcher {
       // two half-size multicalls at the same block (call by call only below 10 calls)
       this.stats.fallbacks++;
       this.size = Math.max(10, Math.floor(Math.min(this.size, items.length) / 2)); this.maxSize = Math.max(this.size, Math.floor(this.maxSize * 0.8)); if (this.onSize) this.onSize(this.size);
-      if (items.length <= 10) { await Promise.all(items.map(async (it) => it.resolve(await this._one(it.target, it.data)))); return; }
+      if (items.length <= 10) {
+        if (budget.left < items.length) return this._unanswered(items);
+        budget.left -= items.length;
+        await Promise.all(items.map(async (it) => it.resolve(await this._one(it.target, it.data)))); return;
+      }
+      if (budget.left < 2) return this._unanswered(items);
+      budget.left -= 2;
       const h = Math.ceil(items.length / 2);
-      await Promise.all([this._multi(items.slice(0, h)), this._multi(items.slice(h))]);
+      await Promise.all([this._multi(items.slice(0, h), budget), this._multi(items.slice(h), budget)]);
     }
   }
 }
@@ -95,4 +109,4 @@ async function multicallAvailable(provider, address = MULTICALL3) {
   try { return (await provider.getCode(address)) !== '0x'; } catch (_) { return false; }
 }
 
-module.exports = { Batcher, MULTICALL3, multicallAvailable, limiter };
+module.exports = { Batcher, MULTICALL3, multicallAvailable, limiter, SPLIT_MAX };

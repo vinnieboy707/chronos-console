@@ -252,27 +252,32 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   // the scanning node is the one whose plan has the most room (CHRONOS_PRIMARY_NODE overrides): a free metered plan
   // (Infura credits, SwiftNodes 250k a month) is kept for backup roles while an unmetered node is set
   { const pick = choosePrimary(envGet, S.cfg); if (pick) { S.cfg = { ...S.cfg, rpcUrl: pick.url, rpcEnvKey: pick.key, rpcBatchMax: PR.batchMax(pick.url, envGet) }; log(`scanning with ${pick.key} (${pick.profile.name}${pick.profile.plan ? ' ' + pick.profile.plan : ''}): ${pick.why}`); } }
-  // start-up with retry: a dead node or no network is retried every 60 s, never fatal
-  while (!S.st && !stop) {
-    try { S.st = await live.init(S.cfg, (k, st, d) => { if (st === 'fail') log(`init ${k} failed ${d || ''}`); }); }
-    catch (e) {
+  // start-up with retry: a dead node or no network is retried, never fatal. Each failed try moves to your next https
+  // node (round-robin, so a dead node is skipped on the next try) and waits a capped exponential backoff with jitter
+  // (CHRONOS_INIT_BACKOFF_SEC doubling to CHRONOS_INIT_BACKOFF_MAX_SEC, lib/backoff.cjs), reset on success
+  const initBackoff = require('./backoff.cjs').fromEnv(envGet, 'init');
+  const { say } = require('./backoff.cjs');
+  const up = await require('./startup.cjs').startWithBackoff({
+    init: (cfg) => live.init(cfg, (k, st, d) => { if (st === 'fail') log(`init ${k} failed ${d || ''}`); }),
+    cfg: () => S.cfg, backoff: initBackoff, stopped: () => stop, log,
+    wait: async (ms) => { const until = Date.now() + ms; while (!stop && Date.now() < until) await sleep(Math.min(1000, until - Date.now())); },
+    onFail: async (e, ms) => {
       S.phase = 'error'; S.error = redact(e.shortMessage || e.message); publish();
-      await notifier.send({ id: 'init', title: 'Chronos engine cannot start', text: `${S.error} · it retries every 60 s on your next node`, level: 'error', minIntervalMs: 3600000 });
-      await notifier.status({ title: 'Chronos · cannot reach the chain yet', text: `${S.error}\nretrying every 60 s · fix: a working ARB_RPC_URL (chronos setup)` }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
+      await notifier.send({ id: 'init', title: 'Chronos engine cannot start', text: `${S.error} · it retries on your next node in ${say(ms)} (the wait doubles up to ${say(initBackoff.maxMs)})`, level: 'error', minIntervalMs: 3600000 });
+      await notifier.status({ title: 'Chronos · cannot reach the chain yet', text: `${S.error}\nnext try in ${say(ms)} · fix: a working ARB_RPC_URL (chronos setup)` }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
       log('init error ' + S.error);
-      // a node that is rate-limited or out of quota ("exceeded maximum retry limit", 429) fails every retry: try your
-      // next node instead of the same one, round-robin over every https node you set
-      try {
-        const nodes = PR.nodeEntries(envGet).filter((n) => /^https:\/\//.test(n.url));
-        if (nodes.length > 1) {
-          const i = nodes.findIndex((n) => n.url === S.cfg.rpcUrl); const next = nodes[(i + 1) % nodes.length];
-          S.cfg = { ...S.cfg, rpcUrl: next.url, rpcEnvKey: next.key, rpcBatchMax: PR.batchMax(next.url, envGet) };
-          log(`start-up: switching to ${next.key} for the next try`);
-        }
-      } catch (_) { /* keep the same node */ }
-      for (let i = 0; i < 60 && !stop; i++) await sleep(1000);
-    }
-  }
+    },
+    // a node that is rate-limited or out of quota ("exceeded maximum retry limit", 429) fails every retry: try your
+    // next node instead of the same one, round-robin over every https node you set
+    rotate: () => {
+      const nodes = PR.nodeEntries(envGet).filter((n) => /^https:\/\//.test(n.url));
+      if (nodes.length < 2) return null;
+      const i = nodes.findIndex((n) => n.url === S.cfg.rpcUrl); const next = nodes[(i + 1) % nodes.length];
+      S.cfg = { ...S.cfg, rpcUrl: next.url, rpcEnvKey: next.key, rpcBatchMax: PR.batchMax(next.url, envGet) };
+      return next.key;
+    },
+  });
+  S.st = up.st;
   if (stop) { S.phase = 'stopped'; publish(); return finish(0); }
   S.phase = 'running'; S.error = null;
   log(`running: ${S.st.markets.length} pools · Multicall3 ${S.st.multicall ? 'on' : 'off'} · every ${S.interval}s`);
@@ -647,7 +652,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     // says which service, mode, pass, block and time it had reached. A failed write is logged, never fatal (lib/beat.cjs).
     pass++;
     { const beatRes = await beat.write({ pass, mode: S.mode && S.mode.mode, lastBlock: (S.res && S.res.blockNumber) || (S.feedStatus && S.feedStatus.lastBlock) || null, detail: portalDetail(S, DATA) });
-      if (!beatRes.ok) log(`heartbeat not written${beatRes.queued ? ' (queued on the signed route)' : ''}: ${beatRes.why}`); }
+      if (!beatRes.ok && !beatRes.skipped) log(`heartbeat not written${beatRes.queued ? ' (queued on the signed route)' : ''}: ${beatRes.why}${beatRes.retryInMs ? ` · next try in ${Math.round(beatRes.retryInMs / 1000)} s` : ''}`); }
     if (watchdog) watchdog.beat(false); S.spend = spend.today(); S.watchdog = watchdog ? watchdog.status() : { on: false };
     S.feedStatus = mergeFeeds(feed ? feed.status() : null, seq ? seq.status() : null);
     if (seq) {
@@ -756,8 +761,8 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         if (pn && pool.nodes.length === 1) pool.failed(pn, e);
         S.consecutiveErrors++; S.session.error(); S.error = redact(e.shortMessage || e.message); log('scan error ' + S.error);
         // pre-coded resolution: re-initialise, then back off, then alert (never spin on a dead node)
-        const a = RM.scanFailure(S.consecutiveErrors, S.baseInterval);
-        if (a.reinit) { try { if (watchdog) watchdog.grace(INIT_GRACE_SEC); S.st = await live.init(S.cfg, () => {}); if (executor) executor.rebind(S.st.provider); log('auto-fix: chain connection re-initialised after ' + S.consecutiveErrors + ' failed scans'); agents.event('remedy', 'warn', 'scan-error', 're-initialised the chain connection', { action: 'reinit', outcome: 'done' }); } catch (e2) { log('auto-fix: re-initialise failed ' + redact(e2.shortMessage || e2.message)); } }
+        const a = RM.scanFailure(S.consecutiveErrors, S.baseInterval, { maxEvery: envGet('CHRONOS_REINIT_MAX_EVERY') });
+        if (a.reinit) { try { if (watchdog) watchdog.grace(INIT_GRACE_SEC); S.st = await live.init(S.cfg, () => {}); if (executor) executor.rebind(S.st.provider); log('auto-fix: chain connection re-initialised after ' + S.consecutiveErrors + ' failed scans · next re-initialise after ' + a.nextReinit); agents.event('remedy', 'warn', 'scan-error', 're-initialised the chain connection', { action: 'reinit', outcome: 'done' }); } catch (e2) { log('auto-fix: re-initialise failed ' + redact(e2.shortMessage || e2.message) + ' · next try after ' + a.nextReinit + ' failed scans'); } }
         if (a.interval !== S.interval) { S.interval = a.interval; log(`auto-fix: backing off, next scan in ${S.interval} s`); }
         if (a.alert) await notifier.send({ id: 'scan-errors', title: 'Chronos: scans keep failing', text: `${S.consecutiveErrors} in a row: ${S.error}. Run: chronos assist`, level: 'error' });
       }
