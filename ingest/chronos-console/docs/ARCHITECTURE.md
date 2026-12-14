@@ -131,6 +131,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/blockscout.cjs` | Blockscout: an index of Arbitrum One that Chronos does not run and your node providers do not feed, so it is the |
 | `lib/build.cjs` | chronos build: the archive a device installs, made from the sealed sources. |
 | `lib/cadence.cjs` | The real gap between scans and, when a gap is long, what the engine was waiting on or failing at in between — read-only from the log it wrote, never a send and never a guess. |
+| `lib/callmeter.cjs` | CALL METER: how many external calls this process really makes, per provider host. RPC posts come from lib/chain.cjs |
 | `lib/capabilities.cjs` | What each key unlocks. "built here" = the console uses it now. Otherwise the key makes your own services |
 | `lib/capability.cjs` | Can this codebase use the contract it deploys? |
 | `lib/catalog.cjs` | Every key and setting the setup screen knows about: what it is for, whether it is secret, how it is checked. |

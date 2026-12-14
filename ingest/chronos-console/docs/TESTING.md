@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1038 tests in 156 files; 318 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1047 tests in 157 files; 319 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -213,6 +213,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/activate.test.cjs` | 18 | Every claim the activation ramp makes, proved without a chain, a key or a terminal: the order, the preflights, the |
 | `test/pages.test.cjs` | 13 | The page inventory and the enterprise page audit: every page must be defined by a real file, every requirement must |
 | `test/telemetry.test.cjs` | 10 | The record's proof: it stores names and timings, never a value; it attributes a call only to a host that can use one |
+| `test/callmeter.test.cjs` | 9 | The call meter's proof: it counts by host and stores nothing else (a URL with ?apikey=... never reaches calls.json or |
 | `test/timeline.test.cjs` | 13 | The timeline is a claim about order, so every test here is an order test: the change-set sequence, the clock, and |
 | `test/inbox.test.cjs` | 17 |  |
 | `test/sentinel.test.cjs` | 16 | The sentinel proposes and never acts. These tests hold it to that: a review finds what was injected, the same line |
