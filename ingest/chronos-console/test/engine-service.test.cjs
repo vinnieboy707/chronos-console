@@ -38,6 +38,18 @@ async function devchain() {
   });
   return { proc: p, env: JSON.parse(line) };
 }
+// a local-chain test must not depend on any outside host (test/loopback-only.cjs): every connection the engine opens to
+// a host that is not this machine is refused at once, and the host is written to a log the failure message names
+const LOOPBACK_ONLY = path.join(__dirname, 'loopback-only.cjs');
+function loopbackOnly(env, dir) {
+  const log = path.join(dir, 'outside-hosts.log');
+  return { ...env, NODE_OPTIONS: [env.NODE_OPTIONS, `--require ${JSON.stringify(LOOPBACK_ONLY)}`].filter(Boolean).join(' '), CHRONOS_TEST_OUTSIDE_LOG: log };
+}
+function outsideHosts(env) {
+  const n = {};
+  try { for (const l of fs.readFileSync(env.CHRONOS_TEST_OUTSIDE_LOG, 'utf8').split('\n').filter(Boolean)) n[l] = (n[l] || 0) + 1; } catch (_) { /* none asked */ }
+  return Object.entries(n).map(([h, c]) => `${h} x${c}`).join(', ') || 'none';
+}
 function fakeNotifyBin(dir) {
   const bin = path.join(dir, 'fakebin'); fs.mkdirSync(bin, { recursive: true });
   // one notification per log line (multi-line content is joined with spaces)
@@ -102,10 +114,13 @@ test('engine end to end: scans, signs state, alerts, obeys scan-now / pause / st
   // hermetic: live provider keys in this shell must not leak into the test daemon (it would scan mainnet
   // instead of the local devchain and time out waiting for deliberate spreads)
   for (const k of Object.keys(env)) if (/^(ARB_RPC_URL|RPC_URL|ARBITRUM_RPC_URL|ALCHEMY_RPC_URL|ARB_PRIVATE_RPC|ALCHEMY_API_KEY|INFURA_API_KEY|SWIFTNODES_API_KEY|GETBLOCK_API_KEY|DRPC_|ANKR_|CHAINSTACK_|GETBLOCK_|ARBITRUM_WSS_URL|ARB_WSS_URL|ALCHEMY_WSS_URL|CHRONOS_WS|CHRONOS_SYNC_URL|CHRONOS_RELEASE_BASE)/.test(k)) delete env[k];
+  Object.assign(env, loopbackOnly(env, tmp)); // the sequencer feed, the portal database and the daily real checks would otherwise go to the internet
   const eng = spawn(NODE, [path.join(copy, 'bin', 'chronos.cjs'), 'daemon'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let out = ''; eng.stdout.on('data', (d) => { out += d; }); eng.stderr.on('data', (d) => { out += d; });
+  // an engine that died is a failure now, with its own last words, not a two-minute wait on a state file it left behind
+  const living = () => { if (eng.exitCode !== null || eng.signalCode !== null) throw new Error(`the engine exited (${eng.exitCode !== null ? 'code ' + eng.exitCode : eng.signalCode}); outside hosts it asked for: ${outsideHosts(env)}\n${out.slice(-3000)}`); };
   try {
-    const st1 = await until(() => { const s = LS.read(dataDir); return s.ok && s.state.res && s.state.profit ? s.state : null; }, 120000, 'first scan and its profit check'); // the profit check follows the scan in the same loop
+    const st1 = await until(() => { living(); const s = LS.read(dataDir); return s.ok && s.state.res && s.state.profit ? s.state : null; }, 120000, 'first scan and its profit check'); // the profit check follows the scan in the same loop
     assert.strictEqual(st1.phase, 'running');
     assert.strictEqual(st1.res.quotesPinnedToBlock, st1.res.blockNumber, 'every quote of the scan is pinned to its block');
     assert.ok(st1.multicall, 'Multicall3 found on the test chain');
@@ -161,7 +176,7 @@ test('service: PM2 install starts the engine, sets boot start, reports status, u
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'svc-'));
   const home = path.join(tmp, 'home'); fs.mkdirSync(path.join(home, '.termux', 'boot'), { recursive: true });
   const dataDir = path.join(tmp, 'data');
-  const env = { ...process.env, ...dc.env, HOME: home, PM2_HOME: path.join(tmp, 'pm2'), CHRONOS_DATA_DIR: dataDir, TUI_REFRESH_SEC: '300' };
+  const env = loopbackOnly({ ...process.env, ...dc.env, HOME: home, PM2_HOME: path.join(tmp, 'pm2'), CHRONOS_DATA_DIR: dataDir, TUI_REFRESH_SEC: '300' }, tmp);
   const chronos = (...a) => spawnSync(NODE, [path.join(copy, 'bin', 'chronos.cjs'), ...a], { env, encoding: 'utf8', timeout: 120000 });
   try {
     const ins = chronos('service', 'install');
