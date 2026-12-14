@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-14T19:15:20.997Z",
+  "sealedAt": "2026-12-14T20:21:07.732Z",
   "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "74153962df2922a0d3f090b101fb95a58d5058ba62fc451393a737cd199594bd",
@@ -155,7 +155,7 @@
     "lib/scan.cjs": "3fb9d22177a9b5e3abe91effce848ac441336afc5381f27f90242ebedce4a357",
     "lib/scancost.cjs": "fe5d38b30802f86a9b409646c80e68209bdaef160859fdfe9c0c55664c625027",
     "lib/sentinel.cjs": "374963e9d849af7016b9e278077b58849fec41b658685f49c8a0d49e2ea3e939",
-    "lib/seqfeed.cjs": "8934e9f2f823aca516f4247df155955ff96a8e35c9c5f59c503f2e2f5a4ca459",
+    "lib/seqfeed.cjs": "74ad2516c1ee0d1d0b8ea2cf69c2fde602ad5f633c401bbaf4433b54db861864",
     "lib/service.cjs": "d1a7ecef04332739cd7841ae331c2d75ddc4b476b16ea169eab64f1aee578d39",
     "lib/session.cjs": "8b303a7ff6e2ef8c4387964aab5a72c5541edba773964955a5db9416e522d88d",
     "lib/sessioncmd.cjs": "31f9f18dd18dff2ecacf507572ce66d80c40529c0a6f0257508494fc7dd0ad3a",
@@ -600,6 +600,7 @@
     "test/loginpolicy.test.cjs",
     "test/logs.test.cjs",
     "test/logwatch.test.cjs",
+    "test/loopback-only.cjs",
     "test/loops.test.cjs",
     "test/mainnet.test.cjs",
     "test/manifest.cjs",

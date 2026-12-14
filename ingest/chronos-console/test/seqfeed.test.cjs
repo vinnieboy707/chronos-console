@@ -153,3 +153,50 @@ test('a socket that fires its error inside close() is retried once, never re-ent
   assert.strictEqual(lines.filter((l) => /sequencer feed down/.test(l)).length, 1, 'one retry is scheduled');
   feed.stop();
 });
+
+// restart-feed is what lib/team.cjs asks for while the feed is down, so a reconnect is usually already queued when it
+// runs. The queued one must be cancelled: before, its timer fired after restart() and opened a second socket, and the
+// socket restart() had opened stayed connected with nobody reading it. This stand-in echoes error inside close(), as
+// the platform socket (undici) does for a socket that failed while connecting; the test after it is the real socket.
+function fakeFailingSocket() {
+  return { closes: 0, close() { this.closes++; if (this.onerror) this.onerror({ message: 'Connection was closed before it was established.' }); } };
+}
+
+test('restart while a reconnect is queued opens exactly one socket; stop leaves nothing queued', async () => {
+  const socks = []; const lines = [];
+  const feed = new SF.SeqFeed({ connect: () => { const s = fakeFailingSocket(); socks.push(s); return s; }, log: (l) => lines.push(l), maxBackoffMs: 20 }).start();
+  socks[0].onerror({ message: 'Connection was closed before it was established.' });
+  assert.strictEqual(feed.status().failed, 1, 'one failure counted');
+  assert.strictEqual(lines.filter((l) => /sequencer feed down/.test(l)).length, 1, 'one reconnect queued');
+  feed.restart();
+  assert.strictEqual(socks.length, 2, 'restart opens one new socket');
+  assert.strictEqual(feed.status().failed, 0, 'restart starts the count again');
+  await new Promise((r) => setTimeout(r, 150)); // well past the 20 ms the queued reconnect waited
+  assert.strictEqual(socks.length, 2, 'the reconnect queued before restart did not open a second socket');
+  assert.strictEqual(feed.sock, socks[1], 'the socket restart opened is the one the feed reads');
+  feed.stop();
+  assert.strictEqual(socks[1].closes, 1, 'stop closes the live socket once');
+  assert.strictEqual(feed.status().failed, 0, 'the error a closing socket echoes is not a new failure');
+  await new Promise((r) => setTimeout(r, 50));
+  assert.strictEqual(socks.length, 2, 'nothing opens after stop');
+});
+
+test('the real platform socket against a local port that drops the connection: the feed fails, backs off, stops cleanly, and the process lives', { skip: typeof WebSocket === 'function' ? false : 'no platform WebSocket in this runtime' }, async () => {
+  const net = require('net');
+  let conns = 0;
+  const srv = net.createServer((c) => { conns++; c.destroy(); });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const lines = [];
+  const feed = new SF.SeqFeed({ url: `ws://127.0.0.1:${srv.address().port}/feed`, log: (l) => lines.push(l), maxBackoffMs: 1000 }).start();
+  try {
+    const end = Date.now() + 5000;
+    while (feed.status().failed < 2 && Date.now() < end) await new Promise((r) => setTimeout(r, 50));
+    assert.ok(feed.status().failed >= 2, `the feed failed and retried (${feed.status().failed} failure(s))`);
+    assert.ok(feed.status().failed < 10, 'a handful of failures in five seconds, not one per stack frame');
+    assert.match(lines[0], /sequencer feed down/);
+    feed.stop();
+    const before = conns;
+    await new Promise((r) => setTimeout(r, 1500)); // longer than the longest queued wait
+    assert.strictEqual(conns, before, 'after stop, no queued reconnect reaches the server');
+  } finally { feed.stop(); srv.close(); }
+});
