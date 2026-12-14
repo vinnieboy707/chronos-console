@@ -97,13 +97,14 @@
       "factory": "0x1F98431c8aD98523631AE4a59f267346ea31F984",
       "quoter": "0x61fFE014bA17989E743c5F6cB21bF9697530B21e",
       "router": "0xE592427A0AEce92De3Edee1F18E0157C05861564",
+      "router02": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
       "fees": [
         100,
         500,
         3000,
         10000
       ],
-      "source": "router+quoter from_your_files; factory recall"
+      "source": "router+quoter from_your_files; factory recall. 2026-12-14: router02 is SwapRouter02, the router chronos-arb-contracts script/Deploy.s.sol allowlists for ChronosFlashArbV4 (SWAP_ROUTER02). On a V4 contract a router leg here is Dex.UniV3Router (7-field, no deadline) to router02; `router` (SwapRouter V1, 8-field with deadline) stays for V2 and V3 contracts."
     },
     {
       "id": "pancake_v3",

@@ -238,10 +238,10 @@ const CHECKS = {
       const C = require('./chain.cjs');
       if (pool.toLowerCase() !== C.AAVE_POOL.toLowerCase()) return { status: FAIL, detail: 'contract POOL() is not the real Aave pool' };
       const info = await require('./contractinfo.cjs').read(p, a);
-      if (info.kind === 2 && info.vault && info.vault !== require('./live.cjs').BALANCER_VAULT.toLowerCase()) return { status: FAIL, detail: `contract v2 borrows from ${info.vault}, not the Balancer V2 vault` };
+      if ((info.kind === 2 || info.kind === 3) && info.vault && info.vault !== require('./live.cjs').BALANCER_VAULT.toLowerCase()) return { status: FAIL, detail: `contract v2 borrows from ${info.vault}, not the Balancer V2 vault` };
       // the zero-fee lenders are the edge: with none wired every loan pays Aave's 5 bps ($0.50 per $1,000), more than a
       // typical Arbitrum arbitrage earns (all 865 samples on 2026-11-25 paid it). Said loudly, not as a pass.
-      const L = require('./live.cjs'); const zero = info.kind === 2 ? [info.vault && 'Balancer', info.morpho && L.MORPHO && info.morpho === L.MORPHO.toLowerCase() && 'Morpho', info.v4 && L.UNI_V4 && info.v4 === L.UNI_V4.toLowerCase() && 'Uniswap V4'].filter(Boolean) : [];
+      const L = require('./live.cjs'); const zero = (info.kind === 2 || info.kind === 3) ? [info.vault && 'Balancer', info.morpho && L.MORPHO && info.morpho === L.MORPHO.toLowerCase() && 'Morpho', info.v4 && L.UNI_V4 && info.v4 === L.UNI_V4.toLowerCase() && 'Uniswap V4'].filter(Boolean) : [];
       if (!zero.length) return { status: FAIL, detail: `contract v${info.kind} has no zero-fee lender (Balancer, Morpho, Uniswap V4): every loan pays Aave 5 bps. ${info.kind === 1 ? 'Deploy contract v2.3: chronos deploy --v2' : 'Redeploy v2.3 with them: chronos deploy --v2'}` };
       return { status: PASS, detail: `contract v${info.kind} · zero-fee lenders: ${zero.join(', ')} · Aave pool wired · owner ${owner.slice(0, 8)}… · ${paused ? 'PAUSED' : 'not paused'}` };
     },

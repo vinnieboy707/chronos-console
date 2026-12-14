@@ -192,6 +192,10 @@ test('live executor: KMS-signed, re-simulated, tip from surplus, recorded, verif
     assert.ok(Math.abs(r.profitUsd - 9.5) < 1e-9 && r.netUsd > 0.35, 'profit from the Arbitrage event, net of the gas actually paid');
     const tx = await w.bp.getTransaction(r.txHash);
     assert.strictEqual(tx.from, from); assert.ok(tx.maxPriorityFeePerGas > 0n, 'priority fee bid from the surplus');
+    // the bid is EXEC_TIP_SHARE_BPS of the gross profit (9.5 USDC here, WETH at $2,000), at least EXEC_TIP_MIN_GWEI per gas
+    const tipUsd = Number(tx.maxPriorityFeePerGas * tx.gasLimit) / 1e18 * 2000;
+    assert.ok(Math.abs(tipUsd - (9.5 * policy.EXEC_TIP_SHARE_BPS) / 10000) < 0.01, `tip $${tipUsd} is ${policy.EXEC_TIP_SHARE_BPS} bps of the $9.5 gross`);
+    assert.ok(tx.maxPriorityFeePerGas >= BigInt(Math.round(policy.EXEC_TIP_MIN_GWEI * 1e9)), 'never below the minimum bid');
     // the on-chain minimum covers this send's own worst-case gas and bid plus the floor, so a trade that lands can
     // never net below the floor even if the market moves between the simulation and inclusion
     const sent = require('../lib/shadow.cjs').IFACE.parseTransaction({ data: tx.data });

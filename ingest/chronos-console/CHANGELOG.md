@@ -1,3 +1,16 @@
+## 2.11.1 — 2026-12-14T19:55:00Z
+The console now speaks ChronosFlashArbV4's call format, and its bid, sizes and route cooldown follow what winning Arbitrum bots do.
+
+**V4 match.** `lib/contractinfo.cjs` read V4's `version()` "4.0.0" as an old v2 contract, so the console built the 5-field leg and no call could match V4's 7-field `Leg`. `kindFor` now maps 3.x and 4.x to the V3 tuple, and `routerSplit` marks a 4.x contract, where `Dex.UniV3Router` (0) is SwapRouter02's 7-field call and the 8-field call with a deadline is `Dex.UniV3RouterLegacy` (6). On V4, a Uniswap V3 router leg goes to SwapRouter02 (`router02` in `venues.json`), and Pancake V3 and Sushi V3 router legs go as Dex 6; the shadow preflight checks a Dex 6 router like any other. The scanner and `realcheck` treat a V3/V4 contract like V2 for its zero-fee lenders, its leg limit and V2-pair maths, instead of falling back to Aave's fee. `test/v4match.test.cjs` pins the encoding against the real `venues.json` and reads the `Dex` enum and `Leg` struct from `chronos-arb-contracts/src/ChronosFlashArbV4.sol`.
+
+**Sizes stop at the contract's own cap.** `contractinfo.read` now reads `maxLoan` for WETH, USDC, USDC.e, USDT0, WBTC, DAI and ARB. The scan's size ladder stops at that cap and tries the cap itself, and an asset with a cap of 0 is never borrowed. Before, the ladder ran to $25,000 against V4's 5,000 USDC and 2 WETH, and every size above the cap was quoted and then refused by the preflight. `test/sizecap.test.cjs`.
+
+**Bid.** `EXEC_TIP_SHARE_BPS` is now a share of the trade's gross profit (default 1000, 10%), not of the surplus above the floor (was 5000), and `EXEC_TIP_MIN_GWEI` (0.0002) keeps a send from bidding zero. The bid is still capped at the surplus above your floor and at today's gas-loss room. Measured on Arbitrum blocks of 14 Dec: winners bid a median 1.8% of gross, up to 20% on their largest hits, over a flat 0.020 gwei base fee, and a larger bid barely moved them up the block. `test/execution.test.cjs` checks the bid on the local chain.
+
+**Route cooldown** 30 s → 3 s (`EXEC_ROUTE_COOLDOWN_SEC`): openings on one pool recur within seconds.
+
+The study behind these numbers is the Dec 14 race study. Nothing here sends a transaction or changes a deployed contract; your own `.env` values still win over these defaults.
+
 ## 2.11.0 — 2026-12-14T19:00:00Z
 Four fixes from the 2.9.20 branch are ported onto this line. Each one was checked against 2.9.99 first, and only what 2.9.99 lacked is added.
 

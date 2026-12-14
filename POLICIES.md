@@ -89,12 +89,13 @@ numbers) plus `SIZE_LADDER_USD` (one list). Missing or non-numeric ⇒ refuse to
 | Key | Default | Bounds |
 |---|---|---|
 | `CHRONOS_MODE` | `auto` | `auto` \| `shadow` |
-| `EXEC_TIP_SHARE_BPS` | 5000 | 0–9000 |
+| `EXEC_TIP_SHARE_BPS` | 1000 | 0–9000 |
+| `EXEC_TIP_MIN_GWEI` | 0.0002 | 0–1 |
 | `EXEC_MAX_GAS_UNITS` | 1,500,000 | 200,000–5,000,000 |
 | `MAX_DAILY_GAS_USD` | 5 | 0.1–1000 |
 | `MAX_CONSECUTIVE_REVERTS` | 3 | 1–20 |
 | `EXEC_MIN_GAS_ETH` | 0.002 | 0.0001–1 |
-| `EXEC_ROUTE_COOLDOWN_SEC` | 30 | 0–3600 |
+| `EXEC_ROUTE_COOLDOWN_SEC` | 3 | 0–3600 |
 | `PROMOTE_MIN_WINS` | 5 | 1–1000 |
 | `PROMOTE_MIN_WIN_RATE_BPS` | 6000 | 1000–10000 |
 | `GUARD_MIN_SENDS` | 5 | 1–100 |

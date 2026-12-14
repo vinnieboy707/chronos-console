@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.11.0**.
+Version **2.11.1**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -82,12 +82,13 @@ only through an approval you grant in the portal.
 | Policy | Default | Allowed | What it does |
 | --- | --- | --- | --- |
 | `CHRONOS_MODE` | auto | auto / shadow | auto: switch to live by the rules below; shadow: never send |
-| `EXEC_TIP_SHARE_BPS` | 5000 | 0 – 9000 | share of the surplus above your floor bid as priority fee (Arbitrum orders each 125 ms round by priority fee) |
+| `EXEC_TIP_SHARE_BPS` | 1000 | 0 – 9000 | share of the trade's gross profit bid as priority fee (Arbitrum orders each 125 ms round by priority fee). 2026-12-14 block study: winners bid a median 1.8% of gross and up to 20% on their largest hits, and a larger bid barely moved them up the block |
+| `EXEC_TIP_MIN_GWEI` | 0.0002 | 0 – 1 | smallest priority fee per gas a send bids, so it never ties at zero against a rival that tips (winners bid +0.0001 to +0.015 gwei over the base fee) |
 | `EXEC_MAX_GAS_UNITS` | 1500000 | 200000 – 5000000 | gas limit cap per transaction |
 | `MAX_DAILY_GAS_USD` | 5 | 0.1 – 1000 | gas you may lose to reverted transactions per UTC day; every send is sized so even a revert stays inside it, and reaching it switches back to shadow |
 | `MAX_CONSECUTIVE_REVERTS` | 3 | 1 – 20 | reverted transactions in a row that switch back to shadow |
 | `EXEC_MIN_GAS_ETH` | 0.002 | 0.0001 – 1 | executor ETH below this switches back to shadow (it cannot pay gas) |
-| `EXEC_ROUTE_COOLDOWN_SEC` | 30 | 0 – 3600 | wait before sending the same route again |
+| `EXEC_ROUTE_COOLDOWN_SEC` | 3 | 0 – 3600 | wait before sending the same route again (openings on one pool recur within seconds; 3 s is twelve 250 ms blocks) |
 | `PROMOTE_MIN_WINS` | 5 | 1 – 1000 | shadow wins in the last 24 h needed before live |
 | `PROMOTE_MIN_WIN_RATE_BPS` | 6000 | 1000 – 10000 | share of shadow runs that must win before live |
 | `GUARD_MIN_SENDS` | 5 | 1 – 100 | profit guard: after this many live sends in a UTC day, a realized net ≤ $0 switches back to shadow until the next day |

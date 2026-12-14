@@ -5,7 +5,7 @@
 const E = require('./engine.cjs');
 const CY = require('./cycles.cjs');
 const CB = require('./costbreak.cjs');
-const { legMode, blocked } = require('./contractinfo.cjs');
+const { legMode, blocked, flashKind } = require('./contractinfo.cjs');
 const { limiter } = require('./batch.cjs');
 const GATES = require('./gates.cjs');
 
@@ -25,7 +25,7 @@ async function runScan(cfg, deps) {
   const gasUsdFor = (n, kinds = null, lender = null) => E.gasCostUsd({ gasPriceWei: deps.gasPriceWei, gasUnits: (kinds && G[`${lender || 'aave_v3'}|${kinds.join(',')}`]) || G[String(n)] || (cfg.GAS_UNITS_ASSUMED * n) / 2, ethUsd: deps.ethUsd });
   const gasUsd = gasUsdFor(2);
   // the longest route: your setting, never more than the deployed contract accepts (read from it; 4 when unknown)
-  const contractLegs = (deps.contract && deps.contract.kind === 2 && deps.contract.maxLegs) || cfg.MAX_LEGS || 4;
+  const contractLegs = (flashKind(deps.contract) && deps.contract.maxLegs) || cfg.MAX_LEGS || 4;
   const maxLegs = Math.max(2, Math.min(contractLegs, num(cfg.SCAN_MAX_LEGS, 4)));
   const isStart = (a) => { const x = byAddr.get(a); return !!(x && x.flashEnabled && x.price8 && x.price8 > 0n && x.decimals !== null); };
   const alt = deps.altFlash || null; // { id, feeBps, available: Map(asset → raw amount) } read from the chain this scan
@@ -34,7 +34,7 @@ async function runScan(cfg, deps) {
   // really pay: using Aave's 5 bps for a route that a zero-fee lender the contract is wired to can fund it with hides up
   // to 5 bps of edge before a single quote is spent, and a lender the contract cannot call must not screen a route in.
   const usableLenders = (a) => {
-    const k = deps.contract && deps.contract.kind === 2 ? deps.contract : null;
+    const k = flashKind(deps.contract) ? deps.contract : null;
     if (!k) return [];
     const holds = (l) => !!(l && l.available && l.available.get(a) > 0n);
     return [holds(alt) && k.vault === alt.vault ? alt : null,
@@ -55,7 +55,7 @@ async function runScan(cfg, deps) {
   // made every simulated V2 leg 1 bps optimistic, and the minOut and minProfit built from it 1 bps optimistic too.
   // This is the contract's arithmetic on the reserves this scan read, so the simulation equals the receipt.
   const quoteLeg = (m, tin, tout, amt) => {
-    if (deps.contract && deps.contract.kind === 2 && legMode(deps.contract, m) === 'pair') {
+    if (flashKind(deps.contract) && legMode(deps.contract, m) === 'pair') {
       const measured = deps.v2Fees ? deps.v2Fees[m.venueId] : undefined;
       const st = deps.states ? deps.states.get(m.id) : null;
       if (Number.isFinite(measured) && st && st.r0 > 0n && st.r1 > 0n) {
@@ -153,14 +153,20 @@ async function runScan(cfg, deps) {
     try {
       // the lender: Balancer when the deployed contract can borrow from it (v2, same vault), it is cheaper and it holds
       // this asset; otherwise Aave. Sizes are capped by the chosen lender's liquidity.
-      const sizes = cfg.SIZE_LADDER_USD.map((u) => E.usdToAsset(u, r.asset.price8, r.asset.decimals)).filter((a) => a > 0n);
+      // the ladder never goes past the deployed contract's own loan cap for this asset (maxLoan, read with the contract):
+      // a size above it fails the preflight's 'amount within maxLoan' check, so quoting it only wastes the scan. A rung
+      // cut by the cap is replaced by the cap itself, so the largest size the contract accepts is still tried.
+      const contractCap = deps.contract && deps.contract.maxLoan ? deps.contract.maxLoan[String(r.borrow).toLowerCase()] : undefined;
+      if (contractCap === 0n) return null; // the contract does not lend this asset
+      const ladderAll = cfg.SIZE_LADDER_USD.map((u) => E.usdToAsset(u, r.asset.price8, r.asset.decimals)).filter((a) => a > 0n);
+      const sizes = contractCap === undefined ? ladderAll : [...new Set([...ladderAll.filter((a) => a <= contractCap), ...(ladderAll.some((a) => a > contractCap) ? [contractCap] : [])])].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
       const fits = (cap) => sizes.filter((a) => cap === null || cap === undefined || a <= cap);
       // the lender: zero fee first. Uniswap V4, Morpho Blue or Balancer when the deployed contract borrows from that
       // exact one, it is cheaper than Aave and holds enough of this asset; the cheapest first, then the one holding more.
       // Aave (5 bps) only when none of them can lend the size.
-      const usable = [altFor(r.borrow) && deps.contract && deps.contract.kind === 2 && deps.contract.vault && alt.vault === deps.contract.vault ? alt : null,
-        deps.morphoFlash && deps.morphoFlash.available.get(r.borrow) > 0n && deps.contract && deps.contract.kind === 2 && deps.contract.morpho === deps.morphoFlash.vault ? deps.morphoFlash : null,
-        deps.v4Flash && deps.v4Flash.available.get(r.borrow) > 0n && deps.contract && deps.contract.kind === 2 && deps.contract.v4 === deps.v4Flash.vault ? deps.v4Flash : null]
+      const usable = [altFor(r.borrow) && flashKind(deps.contract) && deps.contract.vault && alt.vault === deps.contract.vault ? alt : null,
+        deps.morphoFlash && deps.morphoFlash.available.get(r.borrow) > 0n && flashKind(deps.contract) && deps.contract.morpho === deps.morphoFlash.vault ? deps.morphoFlash : null,
+        deps.v4Flash && deps.v4Flash.available.get(r.borrow) > 0n && flashKind(deps.contract) && deps.contract.v4 === deps.v4Flash.vault ? deps.v4Flash : null]
         .filter((l) => l && l.feeBps < deps.premiumBps && fits(l.available.get(r.borrow)).length)
         .sort((x, y) => x.feeBps - y.feeBps || (y.available.get(r.borrow) > x.available.get(r.borrow) ? 1 : -1));
       const bal = usable[0] || null;
@@ -216,7 +222,7 @@ async function runScan(cfg, deps) {
       const altOut = a && a.available.get(r.borrow) >= best.amount ? (() => {
         const fee = E.flashPremium(best.amount, a.feeBps);
         const feeUsd = E.assetToUsd(fee, r.asset.price8, r.asset.decimals);
-        return { provider: a.id, feeBps: a.feeBps, feeUsd, netUsd: netUsd + premiumUsd - feeUsd, needsContractChange: !(deps.contract && deps.contract.kind === 2 && (a.id === 'morpho_blue' ? deps.contract.morpho : a.id === 'uniswap_v4' ? deps.contract.v4 : deps.contract.vault) === a.vault) };
+        return { provider: a.id, feeBps: a.feeBps, feeUsd, netUsd: netUsd + premiumUsd - feeUsd, needsContractChange: !(flashKind(deps.contract) && (a.id === 'morpho_blue' ? deps.contract.morpho : a.id === 'uniswap_v4' ? deps.contract.v4 : deps.contract.vault) === a.vault) };
       })() : null;
       const syms = r.path.map(sym);
       const lk = CY.loopKey(r.edges);
