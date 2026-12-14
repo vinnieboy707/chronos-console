@@ -49,11 +49,16 @@ const EPstart = (get) => (readExecPolicy(get).policy.CHRONOS_MODE === 'shadow' ?
 const redactMsg = (e) => require('./safety.cjs').redact(String((e && e.message) || e));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** what the heartbeat's status is: the phase, an error or not, the role acting and a held SHADOW (a change writes a row) */
+const beatStatus = (S) => [S.phase, S.error ? 'error' : 'ok', S.acting || 'primary', S.safe ? 'shadow-held' : 'normal'].join('/');
+
 /** the two block sources as one status: the wss node feeds plus the free sequencer feed */
 function mergeFeeds(a, b) {
   if (!a) return b;
   if (!b) return a;
-  return { ...a, up: (a.up || 0) + (b.up || 0), feeds: (a.feeds || 0) + (b.feeds || 0), watchingPools: (a.watchingPools || 0) + (b.watchingPools || 0), swaps: (a.swaps || 0) + (b.swaps || 0), sequencer: b };
+  // the newest block either source has seen: while the sequencer feed speaks, the wss feeds' newHeads is off
+  const lastBlock = Math.max(Number(a.lastBlock) || 0, Number(b.lastBlock) || 0) || null;
+  return { ...a, lastBlock, up: (a.up || 0) + (b.up || 0), feeds: (a.feeds || 0) + (b.feeds || 0), watchingPools: (a.watchingPools || 0) + (b.watchingPools || 0), swaps: (a.swaps || 0) + (b.swaps || 0), sequencer: b };
 }
 
 function buildState(S, notifier, extra = {}) {
@@ -170,6 +175,8 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   // leaves the service, the mode, the pass number, the last block and the time. It writes straight to the project with
   // the service key and falls back to the device-signed queue; a failed write is logged and the pass carries on.
   const beat = require('./beat.cjs').createBeat({ get: envGet, service: 'chronos-engine@' + DV.engineName(), version: require('../package.json').version, log, sync });
+  // on change, else once a minute (CHRONOS_BEAT_MIN_SEC): the readers allow 5 min, the database watchdog 15 min
+  const beatCadence = require('./beat.cjs').cadenceFromEnv(envGet);
   // The first row is written before every gate (integrity, config, providers). A start that is blocked or that dies
   // while it sets up used to leave no row at all: the promise in docs/ARCHITECTURE.md is that a crash or a killed
   // process still leaves the service, the mode, the pass and the time, and that promise only holds if the row is first.
@@ -377,6 +384,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         const px = pxFor(c.runParams.asset, deps.gasPriceWei); if (!px) continue;
         const sh = await SH.run({ provider: S.st.provider, contract: contract.address, executor: who, cand: { ...c, routeKey: routeKey(c) }, aave: aaveFor(c.runParams.asset), px, floorUsd: S.cfg.MIN_NET_PROFIT_USD, blockTag: res.blockNumber });
         if (sh.ok && sh.gas) gasDesk.learn((c.legs || []).map((l) => l.kind), (c.flash && c.flash.provider) || 'aave_v3', sh.gas); // measured gas of this route type
+        if (!sh.ok) live.noteLegRevert(sh.error); // PoolNotAllowed: the contract's allowlist is not the cached copy, read it again
         S.shadowRuns.push(sh); sync.enqueue('shadow_runs', SYNC.MAP.shadow(sh)); agents.requirements(sh); c.shadow = { win: sh.win, stage: sh.stage, netUsd: sh.netUsd ?? null, error: sh.error || null };
         try { fs.appendFileSync(path.join(DATA, 'shadow.jsonl'), JSON.stringify(sh) + '\n', { mode: 0o600 }); } catch (_) { /* in memory still */ }
       }
@@ -387,7 +395,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       if (executor && win && S.mode.mode === 'LIVE' && sendOk.ok) { // only the acting primary, in touch with your database, ever sends
         const px = pxFor(win.runParams.asset, deps.gasPriceWei);
         const r = await executor.execute({ cand: { ...win, routeKey: routeKey(win) }, aave: aaveFor(win.runParams.asset), px });
-        S.lastExec = { at: Date.now(), ...r };
+        S.lastExec = { at: Date.now(), ...r }; live.noteLegRevert(r.reason || r.error);
         // a LIVE engine that cannot send must never look healthy: 3 send failures in a row that are not the market
         // (the executor erred, or no node took the transaction) alert you at once
         if (r.sent) S.execInfraFails = 0;
@@ -405,7 +413,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   let nextHot = 0; S.hot = new Set();
   let nextBudgetNote = 0, nextFastNote = 0;
   // websocket block feed: with one or more wss:// urls set, the fast lane runs on every new block instead of a timer
-  const { BlockFeed, wssUrls } = require('./blockfeed.cjs');
+  const { BlockFeed, wssUrls } = require('./blockfeed.cjs'); const BFS = require('./blockfeed.cjs');
   let blockKick = false; const movedPools = new Set();
   // every websocket you set plus the one each node's provider has (the feed policy decides which its plan can carry)
   const wss = [...new Set([...wssUrls(envGet), ...PR.nodeEntries(envGet).map((e) => PR.wssFromRpc(e.url)).filter(Boolean)])];
@@ -471,7 +479,8 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   };
   const seqOn = !S.safe && S.acting !== 'standby' && envGet('CHRONOS_SEQUENCER_FEED') !== 'off' && SF.available();
   const seq = seqOn ? new SF.SeqFeed({ url: envGet('CHRONOS_FEED_URL') || SF.DEFAULT_URL, ...watchOf(S.st), log,
-    onBlock: (n) => { seqBlock = n; },
+    // while the wss feeds' newHeads is off, the sequencer's block is the fast lane's block tick (the same kick newHeads gave)
+    onBlock: (n) => { seqBlock = n; if (feed && !feed.heads) blockKick = true; },
     onSwap: (pools, block, tx, kind) => { for (const p of [].concat(pools)) movedPools.add(p); blockKick = true; seqKick = Date.now(); seqKicks++; seqLastKind = kind; } }).start() : null;
   S.triggerCounts = { feed: 0, watchdog: 0, poke: 0 };
   const seqDriven = !!seq && String(envGet('CHRONOS_SCAN_TRIGGER') || 'feed').toLowerCase() !== 'poll';
@@ -486,15 +495,12 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const webhook = require('./webhook.cjs').createWebhook({ url: require('./hookurl.cjs').effective(envGet, 'CHRONOS_ALERT_WEBHOOK_URL'), secret: envGet('CHRONOS_ALERT_WEBHOOK_SECRET'), version: require('../package.json').version, log });
   // which contract you deployed (v1/v2), its Balancer vault and the factories it allows: read hourly, used to build
   // only calls that contract accepts (lib/contractinfo.cjs). Unknown → v1 calls.
-  let cInfo = null, cInfoAt = 0;
+  let cInfo = null;
   const contractInfo = async () => {
     if (!contract || !S.st || !S.st.provider) return null;
-    if (cInfo && Date.now() - cInfoAt < 3600000) return cInfo;
     try {
-      const factories = [...new Set(S.st.markets.map((m) => m.factory).filter(Boolean))];
-      const curvePools = S.st.markets.filter((m) => m.kind === 'curve').map((m) => m.address);
-      cInfo = await require('./contractinfo.cjs').read(S.st.provider, contract.address, factories, 'latest', curvePools); cInfoAt = Date.now();
-      S.contractInfo = { kind: cInfo.kind, vault: cInfo.vault, v4: cInfo.v4 || null, factoriesAllowed: Object.values(cInfo.factories).filter((f) => f.allowed).length, curvePoolsAllowed: Object.values(cInfo.curvePools || {}).filter(Boolean).length };
+      cInfo = await live.contractInfo(S.st.provider, contract.address, S.st.markets); // live.snapshot's copy: hourly, and again on an allowlist event or revert
+      if (cInfo) S.contractInfo = { kind: cInfo.kind, vault: cInfo.vault, v4: cInfo.v4 || null, factoriesAllowed: Object.values(cInfo.factories).filter((f) => f.allowed).length, curvePoolsAllowed: Object.values(cInfo.curvePools || {}).filter(Boolean).length };
     } catch (e) { log('contract info: ' + redact(e.shortMessage || e.message)); }
     return cInfo;
   };
@@ -650,8 +656,10 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   while (!stop) {
     // The heartbeat is the first thing in the pass: if the scan, a chain call or the process itself dies, the row still
     // says which service, mode, pass, block and time it had reached. A failed write is logged, never fatal (lib/beat.cjs).
+    // It is written when the mode, status, version, paused flag or block bucket changed, else once per minimum gap, so a
+    // pass that follows a gap of at least the minimum still writes first and a dying engine's last state is recorded.
     pass++;
-    { const beatRes = await beat.write({ pass, mode: S.mode && S.mode.mode, lastBlock: (S.res && S.res.blockNumber) || (S.feedStatus && S.feedStatus.lastBlock) || null, detail: portalDetail(S, DATA) });
+    { const beatRes = await require('./beat.cjs').beatPass({ beat, cadence: beatCadence, pass, mode: S.mode && S.mode.mode, status: beatStatus(S), paused: LS.control.isPaused(DATA), lastBlock: (S.res && S.res.blockNumber) || (S.feedStatus && S.feedStatus.lastBlock) || null, detail: () => portalDetail(S, DATA) });
       if (!beatRes.ok && !beatRes.skipped) log(`heartbeat not written${beatRes.queued ? ' (queued on the signed route)' : ''}: ${beatRes.why}${beatRes.retryInMs ? ` · next try in ${Math.round(beatRes.retryInMs / 1000)} s` : ''}`); }
     if (watchdog) watchdog.beat(false); S.spend = spend.today(); S.watchdog = watchdog ? watchdog.status() : { on: false };
     S.feedStatus = mergeFeeds(feed ? feed.status() : null, seq ? seq.status() : null);
@@ -660,6 +668,9 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       const silent = seq.status().silentSec;
       if (seq.sockUp && silent !== null && silent > FEED_SILENT_SEC && !seqQuiet) { seqQuiet = true; log(`sequencer feed silent ${silent} s: the RPC poll carries the scans until it speaks again`); }
       if (seq.sockUp && silent !== null && silent <= 5 && seqQuiet) { seqQuiet = false; log('sequencer feed is speaking again: it is the scan trigger'); }
+      // the block number: from the sequencer feed while it speaks (newHeads off on every wss feed, billed per block),
+      // from newHeads again the moment it goes silent or drops (lib/blockfeed.cjs steerHeads)
+      if (feed) BFS.steerHeads(feed, seq, { limitSec: FEED_SILENT_SEC, quiet: seqQuiet });
     }
     S.relay = relayOn ? { publisher: relayPub.status(), listener: relayIn ? relayIn.status() : null } : null;
     S.paused = LS.control.isPaused(DATA);
@@ -922,4 +933,4 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   await unpinStatus('stopped on request · start it again: chronos service start');
   return finish(0);
 }
-module.exports = { portalDetail, runDaemon, EXIT_SETUP, EXIT_RESTART, DATA, nodeEntries, choosePrimary, governInterval };
+module.exports = { portalDetail, runDaemon, EXIT_SETUP, EXIT_RESTART, DATA, nodeEntries, choosePrimary, governInterval, mergeFeeds };

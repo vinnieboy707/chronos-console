@@ -8,10 +8,16 @@
 // (lib/backoff.cjs, CHRONOS_BEAT_BACKOFF_SEC doubling to CHRONOS_BEAT_BACKOFF_MAX_SEC, default 5 s to 2 min, under the
 // 5 min stale limit): the passes in between report the failure without calling, so a 401 or a dead project is not
 // asked again on every loop pass. With no key at all the signed queue is the route, so that case never backs off.
+// Cadence (beatPass): a pass writes the row when the mode, the status, the version, the paused flag or the block
+// bucket changed, and otherwise at most once per CHRONOS_BEAT_MIN_SEC (default 60 s, capped at 120 s: the readers
+// treat a row as stale after 5 min, the database watchdog after 15 min, and a standby counts a primary as live for
+// 3 min). The gate is checked at the top of the pass, so a pass that follows a gap of at least the minimum still
+// writes first, before any work, and a dying engine's last state is still recorded.
 const TABLE = 'heartbeats';
 // The project the release service is served from (lib/device.cjs BUILTIN_RELEASE). A key is never built into code.
 const DEFAULT_PROJECT = 'https://cgahfflzotplqsanetbb.supabase.co';
 const DEFAULT_STALE_MIN = 5;
+const BEAT_MIN_SEC = 60, BEAT_MAX_SEC = 120, BLOCK_BUCKET = 1200; // 1200 blocks ≈ 5 min of Arbitrum blocks
 
 // Supabase's new key system: a secret key (`sb_secret_…`) is not a JWT, so it travels on the `apikey` header. The two
 // legacy names still work, in this order, so a device that has not rotated yet keeps its row. The value is never logged.
@@ -104,7 +110,52 @@ function createBeat({ get = () => undefined, service, version, fetchImpl = globa
     return { ...r, queued: false };
   }
 
-  return { write, service };
+  return { write, service, version };
+}
+
+/**
+ * The cadence gate: check() says whether this pass is due and why; done() records a row that reached the table or the
+ * signed queue. minMs: the longest an unchanged row is left · bucket: blocks per bucket (a new bucket is a change)
+ */
+function createCadence({ minMs = BEAT_MIN_SEC * 1000, bucket = BLOCK_BUCKET } = {}) {
+  let last = null; // { fields, at }
+  const keyOf = ({ mode, status, version, paused, block }) => ({
+    mode: String(mode || 'unknown'), status: String(status || ''), version: version || null, paused: !!paused,
+    block: Number.isFinite(block) && bucket > 0 ? Math.floor(block / bucket) : null,
+  });
+  function check(state = {}) {
+    const now = Number.isFinite(state.now) ? state.now : Date.now();
+    const fields = keyOf(state);
+    if (!last) return { due: true, why: 'first row', fields, now };
+    const changed = Object.keys(fields).filter((k) => fields[k] !== last.fields[k]);
+    if (changed.length) return { due: true, why: 'changed: ' + changed.join(', '), fields, now };
+    if (now - last.at >= minMs) return { due: true, why: `unchanged for ${Math.round((now - last.at) / 1000)} s`, fields, now };
+    return { due: false, why: 'unchanged', fields, now };
+  }
+  function done(d) { if (d && d.fields) last = { fields: d.fields, at: d.now }; }
+  return { check, done, minMs, bucket, get last() { return last; } };
+}
+
+/** the gate's settings: CHRONOS_BEAT_MIN_SEC (default 60, 1-120) and CHRONOS_BEAT_BLOCK_BUCKET (default 1200 blocks) */
+function cadenceFromEnv(get) {
+  const safe = (f) => { try { return f(); } catch (_) { return undefined; } };
+  const n = (v, d) => { const x = Number(v); return v !== undefined && v !== null && v !== '' && Number.isFinite(x) && x > 0 ? x : d; };
+  const minSec = Math.min(BEAT_MAX_SEC, n(safe(() => get('CHRONOS_BEAT_MIN_SEC')), BEAT_MIN_SEC));
+  return createCadence({ minMs: minSec * 1000, bucket: Math.floor(n(safe(() => get('CHRONOS_BEAT_BLOCK_BUCKET')), BLOCK_BUCKET)) });
+}
+
+/**
+ * One loop pass's heartbeat: the gate, then the write when due. detail may be a function, so the row's detail is only
+ * built for a row that is written. Resolves { ok, skipped, written, why, due }; never throws.
+ */
+async function beatPass({ beat, cadence, pass, mode, status, paused, lastBlock, detail, now = Date.now() }) {
+  const d = cadence.check({ mode, status, paused, version: beat.version || null, block: lastBlock, now });
+  if (!d.due) return { ok: true, skipped: true, written: false, why: 'unchanged since the last row (written at most once per ' + Math.round(cadence.minMs / 1000) + ' s)' };
+  let det = {};
+  try { det = typeof detail === 'function' ? detail() : (detail || {}); } catch (e) { det = { detailError: why(e) }; }
+  const r = await beat.write({ pass, mode, lastBlock, detail: { ...det, beat: d.why }, now });
+  if (r.ok || r.queued) cadence.done(d);
+  return { ...r, written: !!(r.ok || r.queued), due: d.why };
 }
 
 /** The newest row the project holds: `{ ok, row, at, ageMin, why }`. Read-only, key in a header only. */
@@ -181,4 +232,4 @@ function judge({ ageMin, thresholdMin = DEFAULT_STALE_MIN, row = null } = {}) {
   };
 }
 
-module.exports = { createBeat, readNewest, judge, isLive, refused, keyOf, headersFor, KEY_NAMES, DEFAULT_PROJECT, DEFAULT_STALE_MIN };
+module.exports = { createBeat, createCadence, cadenceFromEnv, beatPass, BEAT_MIN_SEC, BEAT_MAX_SEC, BLOCK_BUCKET, readNewest, judge, isLive, refused, keyOf, headersFor, KEY_NAMES, DEFAULT_PROJECT, DEFAULT_STALE_MIN };

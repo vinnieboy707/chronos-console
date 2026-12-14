@@ -589,6 +589,38 @@
       "checks": [
         "multicall3"
       ]
+    },
+    "server:beatcadence.test.cjs": {
+      "real": "your project's heartbeats table over HTTPS (PostgREST /rest/v1/heartbeats, upsert on service): the local server keeps the row and answers as it does, over the real fetch",
+      "checks": [
+        "portal-backend"
+      ]
+    },
+    "fetch:beatcadence.test.cjs": {
+      "real": "your project's heartbeats table over HTTPS (the row lib/beat.cjs upserts), reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "portal-backend"
+      ]
+    },
+    "feed:seqheads.test.cjs": {
+      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL\u2026) through the block feed, its newHeads switched off while Arbitrum's sequencer feed speaks",
+      "checks": [
+        "wss-feed",
+        "sequencer-feed"
+      ]
+    },
+    "fakeSeq": {
+      "real": "Arbitrum's sequencer feed (wss://arb1-feed.arbitrum.io/feed): socket up, its last block and its silence, as lib/seqfeed.cjs reports them",
+      "checks": [
+        "sequencer-feed"
+      ]
+    },
+    "fakeAllowlistNode": {
+      "real": "your RPC node answering the deployed ChronosFlashArbV2's allowlist getters (VAULT, MORPHO, V4, MAX_LEGS, version, allowedFactories, v2FeeBps, v3Lookup, allowedCurvePools) and eth_getLogs for its FactorySet, V3LookupSet and CurvePoolSet events; the same file runs live.snapshot against the real ChronosFlashArbV2 bytecode on the local EVM over HTTP, every call counted, and the live contract on Arbitrum One when ARB_RPC_URL is set",
+      "checks": [
+        "contract-deployed",
+        "rpc-is-arbitrum"
+      ]
     }
   }
 }

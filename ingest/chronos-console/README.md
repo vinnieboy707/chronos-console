@@ -347,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1070 tests in 160 files; 323 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1088 tests in 163 files; 328 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -381,6 +381,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/chain.test.cjs` | 5 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against stand-in contracts on a local chain, |
 | `test/realcheck.test.cjs` | 10 | Every stand-in has a real counterpart (test/counterparts.json → lib/realcheck.cjs), the contract v2 probe works |
 | `test/v2engine.test.cjs` | 12 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
+| `test/allowcache.test.cjs` | 12 | The deployed contract's allowlists are read once per TTL and shared (lib/live.cjs contractInfo), not once per block: |
 | `test/mainnet.test.cjs` | 5 | chronos mainnet: the right next step for every state, nothing skipped, nothing repeated, contract v2 offered only |
 | `test/autoupdate.test.cjs` | 3 | Automatic updates: installed on the phone when a newer release is published, never while a trade is in flight, |
 | `test/phone.test.cjs` | 4 | chronos phone: a stopped engine is started, the restart-on-open hook is written once (and updated, never |
@@ -509,6 +510,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/sources.test.cjs` | 13 | The registry's proof: every claim cites a source in the registry, every anchor exists and still carries its token, |
 | `test/beat.test.cjs` | 11 | The heartbeat's proof (lib/beat.cjs): one pass writes one row with service, mode, pass, last block and time before |
 | `test/backoff.test.cjs` | 6 | Change A of the daemon cuts: the retry loops back off instead of storming. Proves, on a fake clock: the backoff |
+| `test/beatcadence.test.cjs` | 3 | Change B of the daemon cuts: the heartbeat row is written when the mode, the status, the version, the paused flag or |
+| `test/seqheads.test.cjs` | 3 | Change C of the daemon cuts: the block number comes from Arbitrum's free sequencer feed while it speaks. newHeads (one |
 | `test/solana.test.cjs` | 13 | Solana, read-only: a profit that clears its fees, a loss that does not, and a fetch that fails. Every number the scan |
 | `test/reportflush.test.cjs` | 2 | A test file's results reach the runner even when the runner is busy as the file ends (test/isolate.cjs). |
 <!-- /GENERATED:tests -->

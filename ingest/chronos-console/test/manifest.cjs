@@ -33,6 +33,7 @@ module.exports = { files: [
   'test/chain.test.cjs',
   'test/realcheck.test.cjs',
   'test/v2engine.test.cjs',
+  'test/allowcache.test.cjs',
   'test/mainnet.test.cjs',
   'test/autoupdate.test.cjs',
   'test/phone.test.cjs',
@@ -160,6 +161,8 @@ module.exports = { files: [
   'test/sources.test.cjs',
   'test/beat.test.cjs',
   'test/backoff.test.cjs',
+  'test/beatcadence.test.cjs',
+  'test/seqheads.test.cjs',
   'test/solana.test.cjs',
   'test/reportflush.test.cjs',
 ] };
