@@ -441,6 +441,18 @@
       "proof": "node --test test/seqheads.test.cjs: 3 pass 0 fail (3 runs); measured on the wire, real WebSocket against the local EVM steered by a real SeqFeed: newHeads frames for 6 blocks 6 -> 0 while the sequencer feed speaks, back when silent or dropped; planted bug 'newHeads stays off after the sequencer feed goes silent' KILLED; MUTANT_CHECK 0 missing; full suite on feat/blocknum-from-seqfeed (chronos test): tests 1075, pass 1069, fail 0, cancelled 0, skipped 6; chronos verify: 239 code files match the seal"
     },
     {
+      "id": "allowlist-cache-live-snapshot-reads-the-contract",
+      "title": "Allowlist cache: live.snapshot reads the contract allowlists once per TTL, not once per block",
+      "state": "done",
+      "opened": "2026-12-14T19:44:17.261Z",
+      "next": "edit lib/live.cjs (shared cache, FactorySet/V3LookupSet/CurvePoolSet log check, PoolNotAllowed revert note), wire lib/daemon.cjs contractInfo() to it, unit + EDR counterpart tests, mutant",
+      "route": "cell ALLOWLIST-cache on feat/allowlist-cache; evidence cells/A-polling-inventory.md section 1 point 2",
+      "progress": [],
+      "estimateMin": 90,
+      "closed": "2026-12-14T19:57:15.125Z",
+      "proof": "chronos test: 1075 tests, 1068 pass, 0 fail, 0 cancelled, 7 skipped; REAL allowcache (local EVM, real ChronosFlashArbV2 over HTTP, 12 consecutive blocks): HEAD code 324 RPC calls (27/block) -> 148 (27 first block, then 11/block), contract read 16 calls/block -> 0; mutants 3/3 killed; chronos verify: 237 code files match the seal"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
