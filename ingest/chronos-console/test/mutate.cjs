@@ -28,6 +28,7 @@ const M=[
  ['lib/history.cjs',"crypto.timingSafeEqual(Buffer.from(r.mac, 'hex'), Buffer.from(mac(key, r), 'hex'))","true",'forged history lines accepted',['test/console.test.cjs']],
  ['lib/importer.cjs',"if (!v || /^(your|xxx|changeme|<|\\$\\{)/i.test(v) || /\\s/.test(v)) continue;","if (!v) continue;",'placeholder values imported as keys',['test/setup.test.cjs']],
  ['lib/safety.cjs',".replace(URL_RE, '[rpc-url]')","",'node urls not scrubbed from messages',['test/console.test.cjs']],
+ ['lib/callmeter.cjs',"return host.split('.').map((l) => (TOKEN_LABEL.test(l) ? '*' : l)).join('.');","return raw;",'the call meter stores a whole URL (path, query, key) as the host',['test/callmeter.test.cjs']],
  ['lib/integrity.cjs',"const depsReplaceable = !!(depsDiffer && opts.replaceDeps);","const depsReplaceable = false;",'a replace-deps install hides the library difference it replaces',['test/console.test.cjs']],
  ['lib/integrity.cjs',"const depsAbsent = !!(sd && !c.deps && !opts.allowMissingDeps);","const depsAbsent = false;",'a real install with no libraries is reported as sealed',['test/console.test.cjs']],
  ['lib/integrity.cjs',"const depsDiffer = !!(sd && c.deps && c.deps.digest !== sd);","const depsDiffer = !!(sd && c.deps && c.deps.digest !== sd && !opts.allowMissingDeps);",'--install hides libraries that differ instead of only ones that are absent',['test/console.test.cjs']],

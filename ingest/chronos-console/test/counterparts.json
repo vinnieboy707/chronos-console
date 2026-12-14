@@ -529,6 +529,20 @@
       "checks": [
         "wss-feed"
       ]
+    },
+    "fakeFetchCounter": {
+      "real": "globalThis.fetch to the real hosts the engine calls (Supabase REST and Edge Functions, Etherscan, Blockscout, OpenRouter, Resend), counted by host; the same file also counts a real fetch to a real local HTTP server",
+      "checks": [
+        "portal-backend",
+        "data-apis"
+      ]
+    },
+    "server:callmeter.test.cjs": {
+      "real": "your RPC node and the HTTPS providers the engine calls, counted by host through the real fetch and the real JSON-RPC provider",
+      "checks": [
+        "rpc-is-arbitrum",
+        "portal-backend"
+      ]
     }
   }
 }
