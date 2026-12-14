@@ -36,7 +36,7 @@ function runBounded(bin, args = [], { timeoutMs = 8000, maxOut = 64 * 1024, spaw
       finish({ timedOut: true, signal: 'SIGKILL' });
     }, timeoutMs);
     try { child = spawnImpl(bin, args, { detached: true, stdio: ['ignore', 'pipe', 'pipe'], ...(env ? { env } : {}) }); }
-    catch (e) { return finish({ error: e.code || e.message }); }
+    catch (e) { finish({ error: e.code || e.message }); return; }
     const cap = (cur, d) => (cur.length >= maxOut ? cur : (cur + d).slice(0, maxOut));
     if (child.stdout) child.stdout.on('data', (d) => { out = cap(out, String(d)); });
     if (child.stderr) child.stderr.on('data', (d) => { err = cap(err, String(d)); });

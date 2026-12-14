@@ -38,7 +38,7 @@ test('the scan prices each route with its own measured gas', async () => {
   const cp = (x, ri, ro) => (x * 997n * ro) / (ri * 1000n + x * 997n);
   const deps = (gasUnits) => ({ assets: [{ address: pair[0], symbol: 'A', decimals: pair[0] === A ? 6 : 18, flashEnabled: true, price8: pair[0] === A ? 100000000n : 100000000000n, available: null }, { address: pair[1], symbol: 'B', decimals: pair[1] === A ? 6 : 18, flashEnabled: true, price8: pair[1] === A ? 100000000n : 100000000000n, available: null }],
     ethUsd: 3000, gasPriceWei: 20000000n, premiumBps: 5, markets: P.map((p) => p.m), states, v2Fees: { uni: 30 }, blockNumber: 1, nowSec: 1, gasUnits,
-    quote: async (mk, tin, tout, amt) => { const st = states.get(mk.id); const [ri, ro] = tin === mk.pair[0] ? [st.r0, st.r1] : [st.r1, st.r0]; const o = cp(amt, ri, ro); return o > 0n ? o : null; } });
+    quote: (mk, tin, tout, amt) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { const st = states.get(mk.id); const [ri, ro] = tin === mk.pair[0] ? [st.r0, st.r1] : [st.r1, st.r0]; const o = cp(amt, ri, ro); return o > 0n ? o : null; })()); }); } });
   const CFG = { MIN_NET_PROFIT_USD: -1e9, MAX_SLIPPAGE_BPS: 10000, GAS_CEILING_GWEI: 1, GAS_UNITS_ASSUMED: 900000, SCREEN_SIZE_USD: 1000, SCAN_TOPK: 4, OPT_REFINE_ITERS: 4, SLIPPAGE_PROBE_USD: 10, SIZE_LADDER_USD: [1000, 5000], DEADLINE_SECONDS: 60, MIN_PROFIT_CAPTURE_BPS: 5000 };
   const a = await runScan(CFG, deps({})); const b = await runScan(CFG, deps({ 'aave_v3|v2,v2': 9000000 }));
   assert.ok(a.candidates.length && b.candidates.length);

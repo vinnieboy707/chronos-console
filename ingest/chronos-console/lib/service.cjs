@@ -155,7 +155,7 @@ function install({ envFile } = {}) {
   markStopped(false);
   try { pm2(['delete', NAME]); } catch (_) { /* not running yet */ }
   pm2(['start', conf, '--update-env']); steps.push({ ok: true, msg: `PM2 runs ${NAME} (restarts on crash; stops on setup/integrity problems)` });
-  try { pm2(['save']); steps.push({ ok: true, msg: 'PM2 process list saved' }); } catch (e) { steps.push({ ok: false, msg: 'pm2 save failed' }); }
+  try { pm2(['save']); steps.push({ ok: true, msg: 'PM2 process list saved' }); } catch (_) { steps.push({ ok: false, msg: 'pm2 save failed' }); }
   const b = writeBoot();
   if (b.ok) steps.push({ ok: true, msg: 'starts at phone boot (Termux:Boot)' });
   else steps.push({ ok: false, warn: true, msg: 'boot start not set: install Termux:Boot (F-Droid), open it once, then run: chronos phone' });
@@ -178,11 +178,11 @@ function statusAsync() {
     const bin = onPath('pm2');
     const bs = bootState();
     const base = { pm2: !!bin, pm2Slow: false, installed: false, status: null, restarts: null, uptimeMs: null, boot: bs === 'on', bootState: bs, bootAppReady: fs.existsSync(BOOT_DIR()), wakeLock: !!onPath('termux-wake-lock'), stopped: stopped() };
-    if (!bin) return resolve(base);
+    if (!bin) { resolve(base); return; }
     runBounded(bin, ['jlist'], { timeoutMs: JLIST_TIMEOUT_MS, maxOut: 64 * 1024 * 1024 }).then(({ code, stdout: out, timedOut }) => {
-      if (timedOut) return resolve({ ...base, pm2Slow: true });
-      if (code !== 0) return resolve(base);
-      try { const app = JSON.parse(out.slice(out.indexOf('['))).find((a) => a.name === NAME); if (!app) return resolve(base); resolve({ ...base, installed: true, status: app.pm2_env.status, restarts: app.pm2_env.restart_time, uptimeMs: app.pm2_env.pm_uptime ? Date.now() - app.pm2_env.pm_uptime : null }); } catch (_) { resolve(base); }
+      if (timedOut) { resolve({ ...base, pm2Slow: true }); return; }
+      if (code !== 0) { resolve(base); return; }
+      try { const app = JSON.parse(out.slice(out.indexOf('['))).find((a) => a.name === NAME); if (!app) { resolve(base); return; } resolve({ ...base, installed: true, status: app.pm2_env.status, restarts: app.pm2_env.restart_time, uptimeMs: app.pm2_env.pm_uptime ? Date.now() - app.pm2_env.pm_uptime : null }); } catch (_) { resolve(base); }
     });
   });
 }

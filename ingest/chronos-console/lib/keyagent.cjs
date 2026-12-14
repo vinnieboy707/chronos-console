@@ -130,7 +130,7 @@ async function retireOld(dataDir) {
   let said = 'removed the old key agent socket ' + old;
   if (Buffer.byteLength(old) <= SOCK_MAX) {
     const r = await rawCall(old, { op: 'stop' }, 3000).catch(() => null);
-    if (r && r.stopped) { said = 'stopped the key agent still running at ' + old; for (let i = 0; i < 30 && fs.existsSync(old); i++) await new Promise((res) => setTimeout(res, 100)); }
+    if (r && r.stopped) { said = 'stopped the key agent still running at ' + old; for (let i = 0; i < 30 && fs.existsSync(old); i++) await new Promise((res) => { setTimeout(res, 100); }); }
   }
   try { if (fs.lstatSync(old).isSocket()) fs.unlinkSync(old); } catch (_) { /* gone already */ }
   return said;
@@ -153,8 +153,8 @@ function refuse(tx, { contract, selectors, maxGas = DEFAULT_MAX_GAS, maxTxWei = 
   const gas = BigInt(tx.gasLimit || 0);
   // a missing fee is refused, never read as 0 (0 would pass the cap below for any gas). ethers reads an unset type-2
   // fee as 0, so 0 is refused too: no trade is ever mined at a max fee of 0 on Arbitrum.
-  const feeIn = tx.maxFeePerGas != null ? tx.maxFeePerGas : tx.gasPrice;
-  if (feeIn == null || feeIn === '') return 'no max fee per gas: the per-trade gas cap cannot be checked';
+  const feeIn = tx.maxFeePerGas !== null && tx.maxFeePerGas !== undefined ? tx.maxFeePerGas : tx.gasPrice;
+  if (feeIn === null || feeIn === undefined || feeIn === '') return 'no max fee per gas: the per-trade gas cap cannot be checked';
   const fee = BigInt(feeIn);
   if (fee <= 0n) return 'no max fee per gas: the per-trade gas cap cannot be checked';
   if (gas <= 0n || gas > maxGas) return `gas limit ${gas} is outside 1…${maxGas}`;
@@ -195,7 +195,7 @@ function serve({ dataDir, wallet, contract, maxGas, maxTxWei, log = () => {}, _n
     c.setTimeout(10000, () => c.destroy());
     c.on('error', () => {});
     c.on('data', (d) => {
-      buf += d; if (buf.length > 200000) return c.destroy();
+      buf += d; if (buf.length > 200000) { c.destroy(); return; }
       const i = buf.indexOf('\n'); if (i < 0) return;
       let req; try { req = JSON.parse(buf.slice(0, i)); } catch (_) { req = {}; }
       answer(req).then((r) => c.end(JSON.stringify(r) + '\n'), (e) => c.end(JSON.stringify({ error: String(e.message || e).slice(0, 200) }) + '\n'));
@@ -204,9 +204,9 @@ function serve({ dataDir, wallet, contract, maxGas, maxTxWei, log = () => {}, _n
   const old = process.umask(0o177); // the socket is created 600
   const ready = new Promise((res, rej) => {
     server.once('error', (e) => { process.umask(old); rej(new Error(listenWhy(e, sock))); });
-    try { server.listen(sock, () => { process.umask(old); try { fs.chmodSync(sock, 0o600); } catch (_) {} res(); }); } catch (e) { process.umask(old); rej(new Error(listenWhy(e, sock))); }
+    try { server.listen(sock, () => { process.umask(old); try { fs.chmodSync(sock, 0o600); } catch (_) { /* the umask above already made it 600 */ } res(); }); } catch (e) { process.umask(old); rej(new Error(listenWhy(e, sock))); }
   });
-  function close() { try { server.close(); } catch (_) {} try { if (fs.lstatSync(sock).isSocket()) fs.unlinkSync(sock); } catch (_) {} }
+  function close() { try { server.close(); } catch (_) { /* already closed */ } try { if (fs.lstatSync(sock).isSocket()) fs.unlinkSync(sock); } catch (_) { /* already gone */ } }
   return { ready, close, address: wallet.address, sock };
 }
 
@@ -226,7 +226,7 @@ function rawCall(sock, req, timeoutMs) {
     const fin = (f, v) => { if (done) return; done = true; clearTimeout(t); c.destroy(); f(v); };
     const t = setTimeout(() => fin(reject, new Error('the key agent did not answer within ' + timeoutMs / 1000 + ' s')), timeoutMs);
     c.on('connect', () => c.write(JSON.stringify(req) + '\n'));
-    c.on('data', (d) => { buf += d; const i = buf.indexOf('\n'); if (i < 0) return; let r; try { r = JSON.parse(buf.slice(0, i)); } catch (_) { return fin(reject, new Error('the key agent sent an unreadable answer')); } if (r.error) fin(reject, new Error(r.error)); else fin(resolve, r); });
+    c.on('data', (d) => { buf += d; const i = buf.indexOf('\n'); if (i < 0) return; let r; try { r = JSON.parse(buf.slice(0, i)); } catch (_) { fin(reject, new Error('the key agent sent an unreadable answer')); return; } if (r.error) fin(reject, new Error(r.error)); else fin(resolve, r); });
     c.on('error', (e) => fin(reject, ['ENOENT', 'ECONNREFUSED'].includes(e.code) ? new Error(LOCKED) : e));
     c.on('end', () => fin(reject, new Error('the key agent closed without answering')));
   });
@@ -251,8 +251,8 @@ class AgentSigner extends ethers.AbstractSigner {
     if (s.unsignedHash !== t.unsignedHash) throw new Error('the key agent signed a different transaction than the one Chronos prepared');
     return raw;
   }
-  async signMessage() { throw new Error('the executor key signs trades only'); }
-  async signTypedData() { throw new Error('the executor key signs trades only'); }
+  signMessage() { return Promise.reject(new Error('the executor key signs trades only')); }
+  signTypedData() { return Promise.reject(new Error('the executor key signs trades only')); }
 }
 
 /** start a detached agent: passphrase handed over a pipe (never argv or env). → { ok, address } or { ok:false, why } */
@@ -261,8 +261,8 @@ function start({ dataDir, contract, passphrase, maxTxEth = null, timeoutMs = 120
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [__filename, 'serve', dataDir, contract, String(maxTxEth || '')], { detached: true, stdio: ['pipe', 'pipe', 'ignore'] });
     let out = ''; let done = false;
-    const fin = (r) => { if (done) return; done = true; clearTimeout(t); try { child.stdout.destroy(); } catch (_) {} child.unref(); resolve(r); };
-    const t = setTimeout(() => { try { child.kill('SIGKILL'); } catch (_) {} fin({ ok: false, why: 'the key agent did not start within ' + timeoutMs / 1000 + ' s' }); }, timeoutMs);
+    const fin = (r) => { if (done) return; done = true; clearTimeout(t); try { child.stdout.destroy(); } catch (_) { /* already closed */ } child.unref(); resolve(r); };
+    const t = setTimeout(() => { try { child.kill('SIGKILL'); } catch (_) { /* already gone */ } fin({ ok: false, why: 'the key agent did not start within ' + timeoutMs / 1000 + ' s' }); }, timeoutMs);
     child.stdout.on('data', (d) => { out += d; const i = out.indexOf('\n'); if (i < 0) return; const line = out.slice(0, i); if (line.startsWith('READY ')) fin({ ok: true, address: line.slice(6).trim(), pid: child.pid }); else fin({ ok: false, why: line.replace(/^ERR /, '') }); });
     child.on('exit', (code) => fin({ ok: false, why: `the key agent stopped (exit ${code})` }));
     child.stdin.on('error', () => {});
@@ -275,7 +275,7 @@ async function main(dataDir, contract, maxTxEth) {
   process.title = 'chronos-keyagent';
   process.on('SIGHUP', () => {}); // a closed terminal never locks it
   process.stdout.on('error', () => {});
-  const say = (s) => { try { process.stdout.write(s + '\n'); } catch (_) {} };
+  const say = (s) => { try { process.stdout.write(s + '\n'); } catch (_) { /* the caller closed the pipe */ } };
   let pass = '';
   for await (const chunk of process.stdin) { pass += chunk; if (pass.includes('\n')) break; }
   pass = pass.split('\n')[0];
@@ -296,6 +296,7 @@ async function main(dataDir, contract, maxTxEth) {
   } catch (e) { say('ERR ' + String(e.message || e).slice(0, 200)); process.exit(1); }
 }
 
-if (require.main === module && process.argv[2] === 'serve') main(process.argv[3], process.argv[4], process.argv[5]);
+// a failure outside main's own try (reading the passphrase from stdin) ends the agent with ERR, never an unhandled rejection
+if (require.main === module && process.argv[2] === 'serve') main(process.argv[3], process.argv[4], process.argv[5]).catch((e) => { try { process.stdout.write('ERR ' + String((e && e.message) || e).slice(0, 200) + '\n'); } catch (_) { /* the caller closed the pipe */ } process.exit(1); });
 
 module.exports = { serve, call, status, start, refuse, executeSelectors, AgentSigner, sockOf, sockPlan, checkDir, preflight, blocked, listenWhy, retireOld, SOCK_MAX, logOf, LOCKED, DEFAULT_MAX_TX_WEI, DEFAULT_MAX_GAS, MAX_PER_MIN };

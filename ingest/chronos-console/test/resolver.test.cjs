@@ -13,7 +13,7 @@ const AS = require('../lib/assist.cjs');
 
 function rig({ agent = null } = {}) {
   let t = 1_700_000_000_000; const acts = []; const reports = [];
-  const r = new R.Resolver({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'res-')), act: async (a) => { acts.push(a); return 'did ' + a; }, agent, report: (k, p) => reports.push({ k, ...p }), now: () => t, verifyMs: 1000 });
+  const r = new R.Resolver({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'res-')), act: (a) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { acts.push(a); return 'did ' + a; })()); }); }, agent, report: (k, p) => reports.push({ k, ...p }), now: () => t, verifyMs: 1000 });
   return { r, acts, reports, adv: (ms) => { t += ms; } };
 }
 const scanErr = [{ id: 'scan', msg: 'last scan failed: timeout' }];
@@ -65,7 +65,7 @@ test('a problem that keeps coming back is escalated instead of looping', async (
 
 test('AI agent: only allowlisted, untried actions are accepted; anything else escalates', async () => {
   const calls = [];
-  const agent = async (q) => { calls.push(q); return calls.length === 1 ? { action: 'prune-logs', reason: 'disk pressure in evidence' } : { action: 'rm -rf /', reason: 'x' }; };
+  const agent = (q) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { calls.push(q); return calls.length === 1 ? { action: 'prune-logs', reason: 'disk pressure in evidence' } : { action: 'rm -rf /', reason: 'x' }; })()); }); };
   const { r, acts, reports, adv } = rig({ agent });
   const p = [{ id: 'venues', msg: 'no executable venue passed its on-chain check' }];
   for (let i = 0; i < 10; i++) { await r.tick(p); adv(1001); }
@@ -96,7 +96,7 @@ test('webhook: https only, signed over timestamp.body, redacted, no duplicates w
   const { createWebhook } = require('../lib/webhook.cjs');
   assert.strictEqual(createWebhook({ url: 'http://insecure.example/x' }), null);
   const sent = []; let t = 1_700_000_000_000;
-  const w = createWebhook({ url: 'https://hooks.example/x', secret: 's'.repeat(32), now: () => t, fetchImpl: async (u, o) => { sent.push(o); return { status: 200 }; } });
+  const w = createWebhook({ url: 'https://hooks.example/x', secret: 's'.repeat(32), now: () => t, fetchImpl: (u, o) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { sent.push(o); return { status: 200 }; })()); }); } });
   await w('escalated', { problem: 'nodes-down', why: 'wss://rpc.example/v2/abcdefSECRET123 failed' });
   await w('escalated', { problem: 'nodes-down', why: 'wss://rpc.example/v2/abcdefSECRET123 failed' });
   assert.strictEqual(sent.length, 1, 'duplicate suppressed');
@@ -110,7 +110,7 @@ test('websocket swap events of watched pools reach the engine', async () => {
   const ganache = require('ganache'); const { ethers } = require('ethers');
   const { BlockFeed, SWAP_TOPICS } = require('../lib/blockfeed.cjs');
   const s = ganache.server({ logging: { quiet: true }, chain: { chainId: 42161 }, wallet: { deterministic: true, totalAccounts: 1 } });
-  await new Promise((r) => s.listen(18581, r));
+  await new Promise((r) => { s.listen(18581, r); });
   // a tiny contract whose fallback emits a V2-style Swap event (test only)
   const topic = SWAP_TOPICS[2].slice(2);
   const runtime = '7f' + topic + '60006000a1' + '00';
@@ -120,15 +120,15 @@ test('websocket swap events of watched pools reach the engine', async () => {
   const swaps = [];
   const f = new BlockFeed({ urls: ['ws://127.0.0.1:18581'], onBlock: () => {}, onSwap: (a) => swaps.push(a), pools: [pool] }).start();
   try {
-    for (let i = 0; i < 50 && !f.status().up; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 50 && !f.status().up; i++) await new Promise((r) => { setTimeout(r, 100); });
     await (await w.sendTransaction({ to: pool, data: '0x' })).wait();
-    for (let i = 0; i < 40 && !swaps.length; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 40 && !swaps.length; i++) await new Promise((r) => { setTimeout(r, 100); });
     assert.deepStrictEqual(swaps, [pool]);
     assert.strictEqual(f.status().watchingPools, 1); assert.strictEqual(f.status().swaps, 1);
     assert.match(f.restart(), /1 feed\(s\) reconnecting/);
-    for (let i = 0; i < 50 && !f.status().up; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 50 && !f.status().up; i++) await new Promise((r) => { setTimeout(r, 100); });
     assert.strictEqual(f.status().up, 1, 'reconnected once, cleanly');
-  } finally { f.stop(); await new Promise((r) => setTimeout(r, 200)); await Promise.race([s.close(), new Promise((r) => setTimeout(r, 2000))]); }
+  } finally { f.stop(); await new Promise((r) => { setTimeout(r, 200); }); await Promise.race([s.close(), new Promise((r) => { setTimeout(r, 2000); })]); }
 });
 
 test('assist --fix: allowlisted terminal steps, in order, each verified, stopping at the first that works', async () => {
@@ -140,7 +140,7 @@ test('assist --fix: allowlisted terminal steps, in order, each verified, stoppin
     { name: 'b', when: () => true, run: () => { ran.push('b'); fixedAfter--; return 'ran b'; } },
     { name: 'c', when: () => true, run: () => { ran.push('c'); } },
   ] };
-  const out = []; const res = await fix([{ id: 'engine-down' }, { id: 'no-wss' }], { log: (m) => out.push(m), steps, settleMs: 0, recheck: async () => (fixedAfter > 0 ? [{ id: 'engine-down' }] : []) });
+  const out = []; const res = await fix([{ id: 'engine-down' }, { id: 'no-wss' }], { log: (m) => out.push(m), steps, settleMs: 0, recheck: () => (Promise.resolve(fixedAfter > 0 ? [{ id: 'engine-down' }] : [])) });
   assert.deepStrictEqual(ran, ['a', 'b']);
   assert.deepStrictEqual(res.map((x) => x.resolved), [false, true]);
   assert.match(out.join('\n'), /✗ a · ran a · verified: problem still there[\s\S]*✓ b · ran b · verified: resolved/);

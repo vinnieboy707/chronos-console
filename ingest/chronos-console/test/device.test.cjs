@@ -25,10 +25,10 @@ test('device key: Ed25519, created once at mode 600 in a 700 folder, stable; sig
 test('device download: written only when the sha256 matches the published one', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dev-'));
   const blob = crypto.randomBytes(5000); let served = blob; let sha = crypto.createHash('sha256').update(blob).digest('hex');
-  const srv = http.createServer((q, r) => { let b = ''; q.on('data', (d) => { b += d; }); q.on('end', () => {
-    if (q.method === 'POST') { r.writeHead(200, { 'content-type': 'application/json' }); return r.end(JSON.stringify({ ok: true, url: `http://127.0.0.1:${srv.address().port}/file`, sha256: sha })); }
+  const srv = http.createServer((q, r) => { q.resume(); q.on('end', () => {
+    if (q.method === 'POST') { r.writeHead(200, { 'content-type': 'application/json' }); { r.end(JSON.stringify({ ok: true, url: `http://127.0.0.1:${srv.address().port}/file`, sha256: sha })); return; } }
     r.writeHead(200); r.end(served); }); });
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  await new Promise((r) => { srv.listen(0, '127.0.0.1', r); });
   try {
     const DV = fresh({ CHRONOS_DEVICE_KEY: path.join(dir, 'device.key'), CHRONOS_RELEASE_BASE: `http://127.0.0.1:${srv.address().port}/` });
     const ok = await DV.download('1.1.0', path.join(dir, 'a.tgz'));

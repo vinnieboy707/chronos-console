@@ -37,11 +37,17 @@ async function post(body, headers = {}) {
   if (!r.ok) { const e = new Error(j.error || `HTTP ${r.status}`); e.status = r.status; e.body = j; throw e; }
   return j;
 }
-async function signed(payload) {
+function signed(payload) {
+  return new Promise((resolve) => { resolve(signedNow(payload)); }); // a missing key rejects, as before
+}
+function signedNow(payload) {
   const k = key(); const body = JSON.stringify(payload); const ts = String(Date.now());
   return post(body, { 'x-device-pub': k.pub, 'x-chronos-ts': ts, 'x-chronos-sig': k.sign(`${ts}.${body}`) });
 }
-async function enroll(name = os.hostname()) {
+function enroll(name = os.hostname()) {
+  return new Promise((resolve) => { resolve(enrollNow(name)); });
+}
+function enrollNow(name) {
   const k = key(); const ts = String(Date.now()); const n = String(name).slice(0, 64);
   return post(JSON.stringify({ op: 'enroll', name: n, pubkey: k.pub, ts, sig: k.sign(`enroll.${ts}.${k.pub}.${n}`) }));
 }
@@ -82,8 +88,25 @@ function archiveVersion(file) {
   if (!VER.test(j.version || '')) throw new Error('archive has no valid version');
   return j.version;
 }
-async function publish(file, notes = '') {
+/**
+ * What may never travel inside a release archive (ported from Freebuff's packer rule, 2.9.80): a settings file or ANY
+ * variant of one — setup writes .env.bak-<time> beside the code, and Freebuff's archives 2.9.22–2.9.79 shipped five of
+ * those with live keys — except the *.example templates; the device's own data/, installed node_modules/, a log, a
+ * keystore or key agent file. → the offending entry names (empty when the archive is clean).
+ */
+const KEEP_OUT = /(^|\/)\.env(\.[^/]*)?$|(^|\/)(data|node_modules|keystore)\/|\.log$|(^|\/)[^/]*\.(pem|key|keystore)$|(^|\/)agent\.sock$/;
+function archiveRefusals(entries) {
+  return (entries || []).map((e) => String(e).replace(/^\.\//, '')).filter((e) => e && !/\.example$/.test(e) && KEEP_OUT.test(e.replace(/^chronos-console\//, '')));
+}
+function publish(file, notes = '') {
+  return new Promise((resolve) => { resolve(publishNow(file, notes)); }); // an unreadable archive rejects, as before
+}
+function publishNow(file, notes) {
   const buf = fs.readFileSync(file);
+  // refuse before anything is uploaded: a published archive reaches every approved device
+  const listing = require('child_process').execFileSync('tar', ['-tzf', file], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(Boolean);
+  const bad = archiveRefusals(listing);
+  if (bad.length) throw new Error(`refusing to publish ${file}: it carries ${bad.length} file(s) that must never leave this device (${bad.slice(0, 5).join(', ')}${bad.length > 5 ? ' …' : ''}). Nothing was uploaded. Fix: rebuild the archive without them; if a settings file or key was inside an archive you already shared, rotate those keys`);
   const { execFileSync } = require('child_process');
   const inside = (f) => execFileSync('tar', ['-xzOf', file, 'chronos-console/' + f], { encoding: 'utf8' });
   // the installer and this helper travel with the release, so a new device always gets the matching installer
@@ -97,7 +120,7 @@ async function waitApproved({ name, log = console.log, everyMs = 5000, maxMs = 3
   log('  Approve it in your portal → Devices (check the code matches). Waiting…');
   const end = Date.now() + maxMs;
   while (Date.now() < end) {
-    await new Promise((r) => setTimeout(r, everyMs));
+    await new Promise((r) => { setTimeout(r, everyMs); });
     try { s = await status(); } catch (e) { if (e.status !== 403) throw e; }
     if (s.status === 'approved') return s;
     if (s.status === 'denied' || s.status === 'revoked') throw new Error(`this device was ${s.status} in the portal`);
@@ -105,14 +128,14 @@ async function waitApproved({ name, log = console.log, everyMs = 5000, maxMs = 3
   throw new Error('not approved within 30 minutes; run the command again to keep waiting');
 }
 
-module.exports = { key, enroll, status, latest, download, publish, offerExecutor, executors, engineName, archiveVersion, waitApproved, cmp, BASE, KEYFILE };
+module.exports = { key, enroll, status, latest, download, publish, archiveRefusals, KEEP_OUT, offerExecutor, executors, engineName, archiveVersion, waitApproved, cmp, BASE, KEYFILE };
 
 if (require.main === module) {
   const [cmd, a, b] = process.argv.slice(2);
   const done = (x) => { if (x !== undefined) console.log(typeof x === 'string' ? x : JSON.stringify(x)); };
   const run = {
     enroll: () => enroll(a), status, wait: () => waitApproved({ name: a }).then((s) => `approved · ${s.code}`),
-    name: async () => engineName(),
+    name: () => Promise.resolve(engineName()),
     latest: () => latest(a).then((l) => l || {}), download: () => download(a, b), publish: () => publish(a, b || ''),
   }[cmd];
   if (!run) { console.log('usage: node device.cjs enroll [NAME] | wait [NAME] | name | status | latest [CURRENT] | download VERSION OUT | publish FILE [NOTES]'); process.exit(2); }

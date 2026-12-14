@@ -1,5 +1,6 @@
 'use strict';
-// AI diagnosis of a new engine problem through OpenRouter. Read-only by design: it returns an explanation and a
+// AI diagnosis of a new engine problem through the brain (lib/llm.cjs: free models; the direct OpenRouter path below
+// is kept for tests only, no caller uses it). Read-only by design: it returns an explanation and a
 // suggested fix as text, which is recorded in agent activity. Nothing it says is executed.
 // Off unless OPENROUTER_API_KEY is set; the model is CHRONOS_AGENT_MODEL or the newest Claude Sonnet OpenRouter lists
 // (lib/agentmodel.cjs).

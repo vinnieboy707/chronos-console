@@ -98,7 +98,7 @@ function evaluate(x, R) {
  * One VP cycle on the road to cash. st (persisted by the company): { done: {id: {at, evidence}}, nudged: {id: {first, last, n}} }.
  * notify(level, title, text) · delegate(task) for Chronos's own steps. Returns { list, current, sent: [titles] }.
  */
-async function drive(st, x, R, { notify, delegate = async () => null, localHour, nudgeHours = 3, quietHours = '21-08' }) {
+async function drive(st, x, R, { notify, delegate = () => Promise.resolve(null), localHour, nudgeHours = 3, quietHours = '21-08' }) {
   st.done = st.done || {}; st.nudged = st.nudged || {}; st.since = st.since || x.now; st.current = st.current || null;
   const list = evaluate(x, R); const sent = [];
   const say = (level, title, text) => { notify(level, title, text); sent.push(title); };

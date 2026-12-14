@@ -1,6 +1,7 @@
 'use strict';
 // Read-only chain access. Nothing in this file can sign or send a transaction.
 // If any check fails the scanner reports it and skips that venue/asset. It never substitutes a made-up number.
+const { isAddress } = require('./addr.cjs');
 const fs = require('fs');
 const path = require('path');
 const { ethers } = require('ethers');
@@ -9,6 +10,8 @@ const { Batcher } = require('./batch.cjs');
 const PF = require('./pricefeed.cjs');
 
 const AAVE_POOL = '0x794a61358D6845594F94dc1DB02A252b5b4814aD';
+// Aave address book (https://github.com/aave-dao/aave-address-book/blob/main/src/ts/AaveV3Arbitrum.ts): resolve the Pool from the provider; hardcoded pool is the fallback.
+const AAVE_PROVIDER_ARB = '0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb';
 const ZERO = ethers.ZeroAddress;
 
 const ABI = {
@@ -30,6 +33,29 @@ const ABI = {
   v2Router: ['function factory() view returns (address)', 'function getAmountsOut(uint256,address[]) view returns (uint256[])'],
   // Curve stable pools (StableSwap-NG and legacy plain 2-coin pools): int128 coin indexes; get_dy includes the pool fee
   curve: ['function coins(uint256) view returns (address)', 'function balances(uint256) view returns (uint256)', 'function get_dy(int128,int128,uint256) view returns (uint256)'],
+  // Algebra V1 concentrated-liquidity pools (verified live: WETH/USDC 0xb1026b... on factory 0x1a3c9B...).
+  // globalState word 0 is the Q96 sqrt price like Uniswap V3 slot0; the adaptive fee is unknown at read time,
+  // so marginal rates use fee 0 (an upper bound: never prunes a real route). No verified quoter exists yet,
+  // so Algebra markets are quote-only: discovered and priced for indicators, never quoted or approved.
+  algebraFactory: ['function poolByPair(address,address) view returns (address)'],
+  algebraPool: ['function globalState() view returns (uint160,int24,uint16,uint16,uint16,uint8,uint8,bool)', 'function liquidity() view returns (uint128)'],
+  // Dromos CL (Slipstream fork, factory 0x88a6… verified 2026-11-27 against the Dromos Labs deployment file).
+  // UniV3-style getPool(tokenA, tokenB, fee) but ORDER-SENSITIVE: both orders are tried at validation.
+  // slot0 word 0 is the Q96 sqrt price (verified live: implied WETH/USDT0 price matched the oracle within 2%).
+  // Quotes go through the official MetaQuoter (pool, tokenIn, amountIn, limit) — a different signature from
+  // Uniswap QuoterV2, so Dromos has its own quoter branch (reusing the V3 quoter ABI would silently misquote).
+  dromosFactory: ['function getPool(address,address,uint24) view returns (address)', 'function owner() view returns (address)'],
+  metaquoter: ['function quoteExactInputSingleV3(address pool,address tokenIn,uint256 amountIn,uint160 sqrtPriceLimitX96) returns (uint256 amountOut,uint160 sqrtPriceX96After,uint32 initializedTicksCrossed)'],
+  dromosPool: ['function slot0() view returns (uint160,int24,uint16,uint16,uint16,bool)', 'function liquidity() view returns (uint128)', 'function factory() view returns (address)'],
+  // Ramses V3 (Slipstream family, factory 0xd0019e… verified 2026-11-27 against the official Ramses docs +
+  // on-chain getPool/pool.factory() round-trip). The factory key is an int24 TICK SPACING (10/50/100 mapped to
+  // 0xaF4C/0x3111/0xA9e6, both token orders), not a Uniswap fee — the ABI must say int24 or the selector is
+  // wrong and every call reverts. The official QuoterV2 is NON-view (like Uniswap V3's): it is quoted through
+  // eth_call/Multicall3 simulation, never a send. Quoter code 5823 bytes; Blockscout identifies QuoterV2.sol
+  // (partial source match — disclosed, not hidden). No verified SwapRouter found: router stays null until one is.
+  ramsesFactory: ['function getPool(address,address,int24) view returns (address)'],
+  ramsesQuoter: ['function quoteExactInputSingle((address tokenIn,address tokenOut,uint256 amountIn,int24 tickSpacing,uint160 sqrtPriceLimitX96)) returns (uint256 amountOut,uint160 sqrtPriceX96After,uint32 initializedTicksCrossed,uint256 gasEstimate)'],
+  ramsesPool: ['function slot0() view returns (uint160,int24,uint16,uint16,uint16,bool)', 'function liquidity() view returns (uint128)', 'function factory() view returns (address)'],
 };
 
 function limiter(n) {
@@ -45,7 +71,7 @@ async function retry(fn, tries = 3) {
       last = e;
       const m = String(e && (e.shortMessage || e.message));
       if (/CALL_EXCEPTION|execution reverted|missing revert data/i.test(m)) throw e; // a revert is an answer, not a glitch
-      await new Promise((r) => setTimeout(r, 300 * (i + 1) ** 2));
+      await new Promise((r) => { setTimeout(r, 300 * (i + 1) ** 2); });
     }
   }
   throw last;
@@ -55,11 +81,11 @@ async function retry(fn, tries = 3) {
  * Count what a node really bills: HTTP posts (SwiftNodes bills one per post, a JSON-RPC batch included), calls, and
  * Infura credits / Alchemy compute units by method. provider.meter = { posts, calls, credits } (read before/after a scan for its usage).
  */
-function meter(provider, url, get) {
+function meter(provider, url) {
   const PR = require('./providers.cjs'); const id = PR.identify(url).id; const cost = PR.P.infura.cost;
   const m = provider.meter = { posts: 0, calls: 0, credits: 0 };
   const send = provider._send.bind(provider);
-  provider._send = async (payload) => {
+  provider._send = (payload) => { // ethers awaits it: a throw here reaches the same caller as a rejection
     const list = Array.isArray(payload) ? payload : [payload];
     m.posts++; m.calls += list.length;
     if (id === 'infura') for (const p of list) m.credits += cost[p.method] || (/^trace_/.test(p.method) ? cost.trace : 80);
@@ -71,6 +97,15 @@ function meter(provider, url, get) {
 }
 
 const RPC_REQUEST_TIMEOUT_MS = 45000;
+/**
+ * A provider for one node whose every request gives up after `timeoutMs` (ethers' own default is 5 minutes, the hang
+ * fixed for start-up in 2.10.0). Fixed network, so ethers never starts its detect-network retry loop either. Every
+ * provider built outside connect() and fan.fastProvider() uses this (2.10.1; chronos audit --strict enforces it).
+ */
+function fixedProvider(url, { chainId = 42161, timeoutMs = RPC_REQUEST_TIMEOUT_MS } = {}) {
+  const req = new ethers.FetchRequest(url); req.timeout = timeoutMs;
+  return new ethers.JsonRpcProvider(req, chainId, { staticNetwork: ethers.Network.from(chainId) });
+}
 async function connect(cfg) {
   // the plan's JSON-RPC batch cap (SwiftNodes free: 20 calls; ethers batches up to 100 by default)
   // one request may take RPC_REQUEST_TIMEOUT_MS, not ethers' 5 minutes: on a phone whose network dropped, a 5-minute hang
@@ -142,7 +177,7 @@ async function readAave(provider, lim, poolAddress = AAVE_POOL, batcher, opts = 
 }
 
 /** Confirms each configured venue really is what the config says it is (all venues checked at once). */
-async function validateVenues(provider, venuesCfg, lim) {
+async function validateVenues(provider, venuesCfg) {
   const checks = await Promise.all(venuesCfg.venues.map(async (v) => {
     try {
       const codes = await Promise.all([v.factory, v.quoter, v.router].filter(Boolean).map(async (a) => [a, await retry(() => provider.getCode(a))]));
@@ -159,6 +194,65 @@ async function validateVenues(provider, venuesCfg, lim) {
           } catch (_) { /* not a Curve pool, or not reachable: dropped */ }
         }
         if (!pools.length) return { v, ok: false, why: 'no listed Curve pool holds the coins listed for it' };
+        return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
+      }
+      if (v.kind === 'algebra') {
+        // this Algebra pool version exposes no token0/token1 getters, so each listed pool is proven by the
+        // factory itself: poolByPair of the listed coins (either order) must return exactly that pool.
+        // Liquidity is checked at discovery; the price is read from globalState every scan.
+        const pools = [];
+        const fc = new ethers.Contract(v.factory, ABI.algebraFactory, provider);
+        for (const pl of v.pools || []) {
+          try {
+            const [a, b] = [pl.coins[0], pl.coins[1]];
+            const fwd = await retry(() => fc.poolByPair(a, b));
+            const hit = fwd.toLowerCase() === pl.address.toLowerCase() ? fwd : await retry(() => fc.poolByPair(b, a));
+            if (hit.toLowerCase() === pl.address.toLowerCase()) pools.push(pl);
+          } catch (_) { /* factory unreachable, or the pair maps nowhere: dropped */ }
+        }
+        if (!pools.length) return { v, ok: false, why: 'the Algebra factory does not map the listed coins to the listed pool' };
+        return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
+      }
+      if (v.kind === 'dromos') {
+        // Dromos CL: each listed pool must be returned by the factory's getPool for its coins (either order —
+        // the factory mapping is order-sensitive) AND report that factory from its own factory(). The MetaQuoter
+        // exposes no factory() getter, so it and the router are proven by code presence only; the quoter proves
+        // itself the first time it quotes (a quoter serving another factory's pools returns no match here).
+        const pools = [];
+        const fc = new ethers.Contract(v.factory, ABI.dromosFactory, provider);
+        for (const pl of v.pools || []) {
+          try {
+            const [a, b] = [pl.coins[0], pl.coins[1]]; const fee = Number(pl.fee || 100);
+            const fwd = await retry(() => fc.getPool(a, b, fee));
+            const hit = fwd.toLowerCase() === pl.address.toLowerCase() ? fwd : await retry(() => fc.getPool(b, a, fee));
+            if (hit.toLowerCase() !== pl.address.toLowerCase()) continue;
+            const pc = new ethers.Contract(pl.address, ABI.dromosPool, provider);
+            const back = await retry(() => pc.factory());
+            if (back.toLowerCase() === v.factory.toLowerCase()) pools.push(pl);
+          } catch (_) { /* factory unreachable, pair maps elsewhere, or pool disagrees: dropped */ }
+        }
+        if (!pools.length) return { v, ok: false, why: 'the Dromos factory does not map the listed coins to the listed pool (both orders tried)' };
+        return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
+      }
+      if (v.kind === 'ramses') {
+        // Ramses V3: each listed pool must be returned by the factory's getPool for its coins and tickSpacing
+        // (both orders tried — the real factory maps both) AND report the factory from its own factory().
+        // The entry's `fee` IS the tickSpacing (10/50/100); the quoter takes it explicitly, so it is kept on
+        // the market as tickSpacing while marginals stay fee 0 (same upper-bound policy as Dromos/Algebra).
+        const pools = [];
+        const fc = new ethers.Contract(v.factory, ABI.ramsesFactory, provider);
+        for (const pl of v.pools || []) {
+          try {
+            const [a, b] = [pl.coins[0], pl.coins[1]]; const ts = Number(pl.fee || 0);
+            const fwd = await retry(() => fc.getPool(a, b, ts));
+            const hit = fwd.toLowerCase() === pl.address.toLowerCase() ? fwd : await retry(() => fc.getPool(b, a, ts));
+            if (hit.toLowerCase() !== pl.address.toLowerCase()) continue;
+            const pc = new ethers.Contract(pl.address, ABI.ramsesPool, provider);
+            const back = await retry(() => pc.factory());
+            if (back.toLowerCase() === v.factory.toLowerCase()) pools.push(pl);
+          } catch (_) { /* factory unreachable, pair maps elsewhere, or pool disagrees: dropped */ }
+        }
+        if (!pools.length) return { v, ok: false, why: 'the Ramses factory does not map the listed coins+tickSpacing to the listed pool (both orders tried)' };
         return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
       }
       if (v.kind === 'v3') {
@@ -184,7 +278,9 @@ async function validateVenues(provider, venuesCfg, lim) {
 /** Finds every pool/pair for every token pair on every validated venue. Only pools with liquidity are kept. */
 /** Finds every pool/pair for every token pair on every validated venue (batched). Only pools with liquidity are kept. */
 async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMin, batcher) {
-  const key = tokens.slice().sort().join(',') + '|' + venues.map((v) => v.id + ':' + (v.factory || (v.pools || []).map((p) => p.address).join('+'))).sort().join(',');
+  // the flags are part of the key: a venue that becomes executable (or pair-direct only) must not be served from a
+  // cache written under its old flags, or its pools keep the old executable/ready verdict for cacheMin minutes.
+  const key = tokens.slice().sort().join(',') + '|' + venues.map((v) => `${v.id}:${v.executable ? 1 : 0}:${v.routerUsable === false ? 0 : 1}:${v.factory || (v.pools || []).map((p) => p.address).join('+')}`).sort().join(',');
   if (cacheFile && cacheMin > 0) {
     try {
       const c = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
@@ -205,6 +301,19 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
     if (bals.some((x) => x === 0n)) return; // empty pool
     const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
     curveMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'curve', fee: 0, pair: [tok(coins[0]), tok(coins[1])], coins: [tok(coins[0]), tok(coins[1])], dx: bals.map((x) => String(x / 10000n > 0n ? x / 10000n : 1n)), address: pl.address.toLowerCase(), executable: v.executable, router: null, factory: null });
+  })));
+  // Algebra: listed pools whose two coins are both in the token universe and that hold liquidity right now.
+  // Fees are adaptive per pool, so discovery stores fee 0 and every marginal rate stays an upper bound.
+  const ap = new ethers.Interface(ABI.algebraPool);
+  const algebraMarkets = [];
+  await Promise.all(venues.filter((v) => v.kind === 'algebra').flatMap((v) => (v.pools || []).map(async (pl) => {
+    const coins = pl.coins.map((x) => x.toLowerCase());
+    if (!coins.every((x) => tokSet.has(x))) return;
+    const r = await b.call(pl.address, ap.encodeFunctionData('liquidity'));
+    if (!r.ok) return;
+    try { if (ap.decodeFunctionResult('liquidity', r.data)[0] === 0n) return; } catch (_) { return; }
+    const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
+    algebraMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'algebra', fee: 0, pair: [tok(coins[0]), tok(coins[1])], address: pl.address.toLowerCase(), executable: v.executable, quoter: null, router: null, factory: (v.factory || '').toLowerCase() });
   })));
   for (let i = 0; i < tokens.length; i++) for (let j = i + 1; j < tokens.length; j++) {
     const [a, c] = [tokens[i], tokens[j]];
@@ -232,10 +341,40 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
     } else {
       const r = await b.call(l.address, pr.encodeFunctionData('getReserves'));
       if (r.ok) { try { const [r0, r1] = pr.decodeFunctionResult('getReserves', r.data); if (r0 === 0n || r1 === 0n) return; } catch (_) { /* unusual pair ABI: keep; quotes decide */ } }
-      markets.push({ id: `${l.v.id}:${l.address.slice(0, 8)}`, venueId: l.v.id, kind: 'v2', fee: 0, pair: l.pair, address: l.address.toLowerCase(), executable: l.v.executable, router: l.v.router, factory: l.v.factory.toLowerCase() });
+      markets.push({ id: `${l.v.id}:${l.address.slice(0, 8)}`, venueId: l.v.id, kind: 'v2', fee: 0, pair: l.pair, address: l.address.toLowerCase(), executable: l.v.executable, router: l.v.router, routerUsable: l.v.routerUsable !== false, factory: l.v.factory.toLowerCase() });
     }
   }));
-  markets.push(...curveMarkets);
+      // Dromos CL: listed pools whose coins are both in the token universe, that hold liquidity right now and
+    // whose factory round-trips (the factory mapping is order-sensitive, so discovery does not depend on it —
+    // validation already proved each pool). Fees are dynamic per pool, so discovery stores fee 0 and every
+    // marginal rate stays an upper bound (same policy as Algebra).
+    const dp = new ethers.Interface(ABI.dromosPool);
+    const dromosMarkets = [];
+    await Promise.all(venues.filter((v) => v.kind === 'dromos').flatMap((v) => (v.pools || []).map(async (pl) => {
+      const coins = pl.coins.map((x) => x.toLowerCase());
+      if (!coins.every((x) => tokSet.has(x))) return;
+      const r = await b.call(pl.address, dp.encodeFunctionData('liquidity'));
+      if (!r.ok) return;
+      try { if (dp.decodeFunctionResult('liquidity', r.data)[0] === 0n) return; } catch (_) { return; }
+      const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
+      dromosMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'dromos', fee: 0, tickSpacing: Number(pl.fee || 0), pair: [tok(coins[0]), tok(coins[1])], address: pl.address.toLowerCase(), executable: v.executable, quoter: v.quoter, router: v.router, factory: (v.factory || '').toLowerCase() });
+    })));
+    // Ramses V3: listed pools whose coins are both in the token universe, that hold liquidity right now.
+    // The quoter needs the tickSpacing explicitly, so the market carries tickSpacing (from the entry fee)
+    // while fee stays 0 for marginals. Zero-liquidity pools are dropped here — the two empty Ramses pools
+    // (ts 10/50, verified 0 liq on 2026-11-27) vanish from discovery until liquidity returns, automatically.
+    const rp = new ethers.Interface(ABI.ramsesPool);
+    const ramsesMarkets = [];
+    await Promise.all(venues.filter((v) => v.kind === 'ramses').flatMap((v) => (v.pools || []).map(async (pl) => {
+      const coins = pl.coins.map((x) => x.toLowerCase());
+      if (!coins.every((x) => tokSet.has(x))) return;
+      const r = await b.call(pl.address, rp.encodeFunctionData('liquidity'));
+      if (!r.ok) return;
+      try { if (rp.decodeFunctionResult('liquidity', r.data)[0] === 0n) return; } catch (_) { return; }
+      const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
+      ramsesMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'ramses', fee: 0, tickSpacing: Number(pl.fee || 0), pair: [tok(coins[0]), tok(coins[1])], address: pl.address.toLowerCase(), executable: v.executable, quoter: v.quoter, router: v.router || null, factory: (v.factory || '').toLowerCase() });
+    })));
+    markets.push(...curveMarkets, ...algebraMarkets, ...dromosMarkets, ...ramsesMarkets);
   markets.sort((x, y) => (x.id < y.id ? -1 : 1));
   if (cacheFile && cacheMin > 0) {
     try { fs.mkdirSync(path.dirname(cacheFile), { recursive: true }); fs.writeFileSync(cacheFile, JSON.stringify({ key, at: Date.now(), markets })); } catch (_) { /* cache is optional */ }
@@ -255,6 +394,9 @@ function makeQuoter(provider, counter, batcher) {
     const k = `${market.id}|${tokenIn}|${tokenOut}|${amountIn}`;
     if (cache.has(k)) { counter.cached = (counter.cached || 0) + 1; return cache.get(k); }
     const p = (async () => {
+      // Algebra has no verified quoter: its markets are priced for indicators but never quoted.
+      // Returning null before counting keeps them out of screening without touching quote stats.
+      if (market.kind === 'algebra') return null;
       counter.n++;
       try {
         if (market.kind === 'curve') {
@@ -265,11 +407,36 @@ function makeQuoter(provider, counter, batcher) {
           const out = BigInt(cv.decodeFunctionResult('get_dy', r.data)[0]);
           return out > 0n ? out : null;
         }
+        if (market.kind === 'ramses') {
+          // the official QuoterV2 is NON-view: it simulates the swap, so it is quoted through eth_call /
+          // Multicall3 like Uniswap V3's quoter (which the batcher already handles). Tuple params, tickSpacing
+          // (not fee), four returns — first is amountOut. A quoter serving another factory's pools answers a
+          // different pool or reverts: either way the engine treats it as no quote.
+          const rq = new ethers.Interface(ABI.ramsesQuoter);
+          const r = await b.call(market.quoter, rq.encodeFunctionData('quoteExactInputSingle', [[tokenIn, tokenOut, amountIn, market.tickSpacing || 0, 0]]));
+          if (!r.ok) { counter.fail++; return null; }
+          try {
+            const out = BigInt(rq.decodeFunctionResult('quoteExactInputSingle', r.data)[0]);
+            return out > 0n ? out : null;
+          } catch (_) { counter.fail++; return null; }
+        }
         if (market.kind === 'v3') {
           const r = await b.call(market.quoter, q2.encodeFunctionData('quoteExactInputSingle', [{ tokenIn, tokenOut, amountIn, fee: market.fee, sqrtPriceLimitX96: 0 }]));
           if (!r.ok) { counter.fail++; return null; }
           const out = BigInt(q2.decodeFunctionResult('quoteExactInputSingle', r.data)[0]);
           return out > 0n ? out : null;
+        }
+        if (market.kind === 'dromos') {
+          // the official MetaQuoter quotes one POOL (not one pair+fee): pool address first, no fee argument.
+          // A quoter serving another factory's pools answers a different pool or reverts: either way the
+          // engine treats it as no quote (validateVenues already pinned quoter code + factory round-trip).
+          const mq = new ethers.Interface(ABI.metaquoter);
+          const r = await b.call(market.quoter, mq.encodeFunctionData('quoteExactInputSingleV3', [market.address, tokenIn, amountIn, 0]));
+          if (!r.ok) { counter.fail++; return null; }
+          try {
+            const out = BigInt(mq.decodeFunctionResult('quoteExactInputSingleV3', r.data)[0]);
+            return out > 0n ? out : null;
+          } catch (_) { counter.fail++; return null; }
         }
         const r = await b.call(market.router, v2.encodeFunctionData('getAmountsOut', [amountIn, [tokenIn, tokenOut]]));
         if (!r.ok) { counter.fail++; return null; }
@@ -283,4 +450,14 @@ function makeQuoter(provider, counter, batcher) {
   };
 }
 
-module.exports = { RPC_REQUEST_TIMEOUT_MS, AAVE_POOL, ABI, limiter, retry, connect, meter, readAave, validateVenues, discoverMarkets, makeQuoter };
+/** Resolve the Aave V3 Pool via its PoolAddressesProvider (docs recommend provider over hardcoding); falls back to AAVE_POOL when the provider is unreachable. */
+async function resolveAavePool(provider, providerAddr = AAVE_PROVIDER_ARB) {
+  try {
+    const c = new ethers.Contract(providerAddr, ['function getPool() view returns (address)'], provider);
+    const p = await retry(() => c.getPool());
+    if (isAddress(p) && p !== ethers.ZeroAddress) return p;
+  } catch (_) { /* fallback below */ }
+  return AAVE_POOL;
+}
+
+module.exports = { RPC_REQUEST_TIMEOUT_MS, fixedProvider, AAVE_POOL, AAVE_PROVIDER_ARB, resolveAavePool, ABI, limiter, retry, connect, meter, readAave, validateVenues, discoverMarkets, makeQuoter };

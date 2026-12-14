@@ -73,7 +73,7 @@
       ]
     },
     "MockFeed": {
-      "real": "the Chainlink feeds behind the Aave oracle (ETH/USD, USDC/USD \u2026), discovered through getSourceOfAsset",
+      "real": "the Chainlink feeds behind the Aave oracle (ETH/USD, USDC/USD …), discovered through getSourceOfAsset",
       "checks": [
         "price-feeds-live"
       ]
@@ -100,6 +100,59 @@
       "real": "the routers and LPs that call UniswapV3Pool.mint / swap / burn on Arbitrum One (their logs drive the local state)",
       "checks": [
         "poolmath-real"
+      ]
+    },
+    "MockAlgebraFactory": {
+      "real": "AlgebraFactory 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B (poolByPair maps the listed coins to the listed pool)",
+      "checks": [
+        "venues-real"
+      ]
+    },
+    "MockAlgebraPool": {
+      "real": "Algebra V1 WETH/USDC pool 0xb1026b8E7276e7Ac75410F1fcbbe21796E8F2526 on AlgebraFactory 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B (quote-only: no verified quoter)",
+      "checks": [
+        "venues-real",
+        "cl-quotes-real"
+      ]
+    },
+    "MockDromosFactory": {
+      "real": "Dromos CLFactory 0x88a60ee77392577c355C0acb2A8d476D5a4EC03a on Arbitrum One",
+      "checks": [
+        "venues-real"
+      ]
+    },
+    "MockDromosPool": {
+      "real": "the real Dromos CL pools that factory returns",
+      "checks": [
+        "venues-real",
+        "cl-quotes-real"
+      ]
+    },
+    "MockMetaQuoter": {
+      "real": "the official Dromos MetaQuoter 0x1DDfeC5058180C207F55BB77D95AcDd0d8227868",
+      "checks": [
+        "venues-real",
+        "cl-quotes-real"
+      ]
+    },
+    "MockRamsesFactory": {
+      "real": "Ramses V3 factory 0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b on Arbitrum One",
+      "checks": [
+        "venues-real"
+      ]
+    },
+    "MockRamsesPool": {
+      "real": "the real Ramses V3 pools that factory returns",
+      "checks": [
+        "venues-real",
+        "cl-quotes-real"
+      ]
+    },
+    "MockRamsesQuoter": {
+      "real": "the official Ramses QuoterV2 0x00d4FeA3Dd90C4480992f9c7Ea13b8a6A8F7E124",
+      "checks": [
+        "venues-real",
+        "cl-quotes-real"
       ]
     }
   },
@@ -132,7 +185,7 @@
       ]
     },
     "arb-0xd3248f.json": {
-      "real": "the live Arbitrum One chain: transaction 0xd3248f32\u2026b00f (block 528,356,999) as read by chronos research (lib/research.cjs run, on the phone as primary device every RESEARCH_EVERY_MIN), through your node and re-readable on Blockscout",
+      "real": "the live Arbitrum One chain: transaction 0xd3248f32…b00f (block 528,356,999) as read by chronos research (lib/research.cjs run, on the phone as primary device every RESEARCH_EVERY_MIN), through your node and re-readable on Blockscout",
       "checks": [
         "rpc-is-arbitrum",
         "blockscout-witness"
@@ -241,7 +294,7 @@
       ]
     },
     "study-etherscan.json": {
-      "real": "api.etherscan.io (V2, chainid 42161) answering chronos study: the real winner 0xd3248f\u2026 (receipt, transaction, block, pool factories) re-read live; the synthetic swaps, block times, oracle rounds and txlist in the fixture stand in for live Etherscan answers",
+      "real": "api.etherscan.io (V2, chainid 42161) answering chronos study: the real winner 0xd3248f… (receipt, transaction, block, pool factories) re-read live; the synthetic swaps, block times, oracle rounds and txlist in the fixture stand in for live Etherscan answers",
       "checks": [
         "study-source"
       ]
@@ -363,9 +416,10 @@
       ]
     },
     "fetch:vpbrain.test.cjs": {
-      "real": "OpenRouter and Anthropic with your keys (every key in the rotation), the allowlisted documentation hosts and arbitrum.blockscout.com",
+      "real": "OpenRouter (its live model list and free models, every key in the rotation) and Anthropic with your keys, the allowlisted documentation hosts and arbitrum.blockscout.com",
       "checks": [
         "ai-agent",
+        "ai-openrouter-free",
         "blockscout-witness"
       ]
     },
@@ -376,9 +430,10 @@
       ]
     },
     "fetch:spend.test.cjs": {
-      "real": "OpenRouter chat completions (your AI key and model): each real call is counted against the daily cap",
+      "real": "OpenRouter chat completions on the paid model with its live list price: each real paid call is counted against the daily cap",
       "checks": [
-        "ai-agent"
+        "ai-agent",
+        "ai-paid-price"
       ]
     },
     "fakeChain": {
@@ -412,7 +467,7 @@
       ]
     },
     "server:blockfeed.test.cjs": {
-      "real": "your real websocket nodes (ARBITRUM_WSS_URL\u2026) through the block feed",
+      "real": "your real websocket nodes (ARBITRUM_WSS_URL…) through the block feed",
       "checks": [
         "wss-feed"
       ]
@@ -472,9 +527,10 @@
       ]
     },
     "fakeNode": {
-      "real": "your RPC nodes (ARB_RPC_URL\u2026), each through the fast-fail client",
+      "real": "your Arbitrum One, Base and Ethereum mainnet nodes (ARB_RPC_URL…, BASE_RPC_URL, ETH_RPC_URL, or the public fallbacks) answering chronos balances",
       "checks": [
-        "burst-nodes"
+        "balance-nodes",
+        "rpc-is-arbitrum"
       ]
     },
     "server:fan.test.cjs": {
@@ -525,9 +581,10 @@
       ]
     },
     "fetch:pricefeed.test.cjs": {
-      "real": "OpenRouter chat completions and its generation endpoint (your AI key): the cost OpenRouter reports for each real call is what is recorded against the daily cap",
+      "real": "OpenRouter's live model list (prices), chat completions and its generation endpoint, and Anthropic's messages API: what each real paid call cost is what is recorded against the daily cap",
       "checks": [
-        "ai-agent"
+        "ai-agent",
+        "ai-paid-price"
       ]
     },
     "fakeDrive": {
@@ -542,6 +599,135 @@
       "checks": [
         "rpc-is-arbitrum",
         "backup-nodes"
+      ]
+    },
+    "fakeAi": {
+      "real": "OpenRouter (its live model list, free :free models and paid models with their live prices, usage.cost), Groq's OpenAI-compatible API, Gemini's OpenAI-compatible API and model list, and Anthropic's messages API, with your keys",
+      "checks": [
+        "ai-openrouter-free",
+        "ai-groq",
+        "ai-gemini",
+        "ai-paid-price"
+      ]
+    },
+    "fetch:aifree.test.cjs": {
+      "real": "the same AI providers as fakeAi: a real model list read and a tiny free completion per free provider; the live price of each paid model",
+      "checks": [
+        "ai-openrouter-free",
+        "ai-groq",
+        "ai-gemini",
+        "ai-paid-price"
+      ]
+    },
+    "fakeAI": {
+      "real": "the free-first AI brain behind your agent team (lib/llm.cjs Brain.ask through lib/agentteam.cjs brainAdapter): Groq, Gemini and OpenRouter free models with your keys, paid models only within CHRONOS_AI_PAID_DAILY_USD",
+      "checks": [
+        "ai-agent",
+        "ai-openrouter-free",
+        "ai-groq",
+        "ai-gemini"
+      ]
+    },
+    "fakeBrain": {
+      "real": "the free-first AI brain behind your agent team (lib/llm.cjs Brain.ask through lib/agentteam.cjs brainAdapter): Groq, Gemini and OpenRouter free models with your keys, paid models only within CHRONOS_AI_PAID_DAILY_USD",
+      "checks": [
+        "ai-agent",
+        "ai-openrouter-free",
+        "ai-groq",
+        "ai-gemini"
+      ]
+    },
+    "fakeSupabase": {
+      "real": "your Supabase database behind the portal function (agent_chat, portal_auth, portal_sessions, portal_failures, approvals, heartbeats, reports, devices); the stand-in refuses any column or value server/schema.sql does not define",
+      "checks": [
+        "portal-deployed"
+      ]
+    },
+    "fakeDeno": {
+      "real": "the Supabase Edge Runtime (Deno) that runs server/pending/functions/portal (deployed with --no-verify-jwt)",
+      "checks": [
+        "portal-deployed"
+      ]
+    },
+    "fakePortalSync": {
+      "real": "your engine calling the deployed portal function, signed with this device's approved key (lib/sync.cjs call)",
+      "checks": [
+        "portal-deployed"
+      ]
+    },
+    "server:portal.test.cjs": {
+      "real": "your deployed portal function at https://<project>.supabase.co/functions/v1/portal, and the Supabase REST API refusing signed-out visitors",
+      "checks": [
+        "portal-deployed"
+      ]
+    },
+    "fetch:portal.test.cjs": {
+      "real": "the HTTPS round trip from your engine to the deployed portal function",
+      "checks": [
+        "portal-deployed"
+      ]
+    },
+    "fakeEngineState": {
+      "real": "your running engine: its signed data/live/state.json and its answers on the local chat channel (lib/chatbridge.cjs)",
+      "checks": [
+        "chat-engine"
+      ]
+    },
+    "server:cloud.test.cjs": {
+      "real": "your Supabase release service (the cloud bootstrap's enroll, latest and download, sha256 included)",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fakeNodeDist": {
+      "real": "nodejs.org/dist/latest-v22.x (SHASUMS256.txt and the Linux x64 / arm64 tarballs the cloud bootstrap installs)",
+      "checks": [
+        "node-dist"
+      ]
+    },
+    "fakeAllowlist": {
+      "real": "the allowlist getters (allowedRouters, allowedFactories, v2FeeBps, v3Lookup) of your deployed ChronosFlashArb on Arbitrum One",
+      "checks": [
+        "allowlist-read"
+      ]
+    },
+    "fetch:oneinch.test.cjs": {
+      "real": "api.1inch.com /swap/v6.1/42161/liquidity-sources and /tokens (the 1inch slow loop)",
+      "checks": [
+        "oneinch-sources"
+      ]
+    },
+    "fakeReleaseService": {
+      "real": "your release service (the Supabase release function your devices update from)",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fakePortal": {
+      "real": "your Supabase project (qpjbikkfkpzywyzanrgv) REST endpoint, asked as a signed-out visitor",
+      "checks": [
+        "portal-grants"
+      ]
+    },
+    "server:grants.test.cjs": {
+      "real": "your Supabase project REST endpoint (the same server the fakePortal stand-in plays)",
+      "checks": [
+        "portal-grants"
+      ]
+    },
+    "fetch:strictaudit.test.cjs": {
+      "real": "api.etherscan.io (V2), OpenRouter's generation endpoint, Google's metadata server and your Arbitrum node, each answering within its timeout",
+      "checks": [
+        "aave-liquidation-sources",
+        "ai-agent",
+        "kms-signer",
+        "rpc-is-arbitrum"
+      ]
+    },
+    "server:walletbalances.test.cjs": {
+      "real": "the same nodes as fakeNode: each answers as its own chain (42161, 8453, 1) with a current block",
+      "checks": [
+        "balance-nodes"
       ]
     }
   }

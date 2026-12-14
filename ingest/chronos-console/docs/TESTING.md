@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.10.0**.
+Version **2.10.1**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -26,17 +26,19 @@ Version **2.10.0**.
 ## Suite
 
 <!-- GENERATED:tests -->
-**399 tests in 68 files; 398 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**523 tests in 85 files; 445 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
 | `test/wiring.test.cjs` | 5 | No component without an input or an output: every module is used by something and provides something; every |
-| `test/engine.test.cjs` | 14 | Engine math and decisions: flash premium, sizing, guardrails, run parameters, and the synthetic-pool scan pipeline. |
-| `test/chain.test.cjs` | 2 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against mock contracts on a local chain, |
+| `test/engine.test.cjs` | 15 | Engine math and decisions: flash premium, sizing, guardrails, run parameters, and the synthetic-pool scan pipeline. |
+| `test/chain.test.cjs` | 4 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against stand-in contracts on a local chain, |
 | `test/realcheck.test.cjs` | 5 | Every stand-in has a real counterpart (test/counterparts.json → lib/realcheck.cjs), the contract v2 probe works |
-| `test/v2engine.test.cjs` | 7 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
+| `test/v2engine.test.cjs` | 12 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
 | `test/mainnet.test.cjs` | 4 | chronos mainnet: the right next step for every state, nothing skipped, nothing repeated, contract v2 offered only |
 | `test/autoupdate.test.cjs` | 3 | Automatic updates: installed on the phone when a newer release is published, never while a trade is in flight, |
+| `test/cloud.test.cjs` | 9 | Chronos on a free cloud server: deploy/cloud/bootstrap.sh run for real in this sandbox (system changes in --dry-run; |
+| `test/walletbalances.test.cjs` | 4 | chronos balances (lib/walletbalances.cjs): addresses from your settings and keystores, ETH and main tokens on Arbitrum One, |
 | `test/phone.test.cjs` | 15 | chronos phone and the phone section of chronos doctor. Every termux-* call is bounded and kills its whole process |
 | `test/envkeys.test.cjs` | 3 | Every environment variable the code reads is documented exactly once: your settings (lib/catalog.cjs), the |
 | `test/server.test.cjs` | 6 | Nothing the code sends, reads or writes has nowhere to land: every table and column the engine sends is accepted |
@@ -52,7 +54,7 @@ Version **2.10.0**.
 | `test/keystore.test.cjs` | 6 | Persistence without plaintext: the owner key kept in the standard Ethereum keystore (scrypt + AES, unlocked by your |
 | `test/keyagent.test.cjs` | 12 | Your executor key on this phone (2.9.11): the encrypted keystore, the key agent (a real detached process started |
 | `test/emailreport.test.cjs` | 3 | The daily report email (2.9.12): steps left from today to $100,000, the road with who acts, the profit ladder with |
-| `test/drivepull.test.cjs` | 3 | The Drive key pull (2.9.12): rclone's error is explained in words with its fix instead of "error"; harmless problems |
+| `test/drivepull.test.cjs` | 4 | The Drive key pull (2.9.12): rclone's error is explained in words with its fix instead of "error"; harmless problems |
 | `test/envbackup.test.cjs` | 8 | Encrypted .env backups on Drive per device (lib/envbackup.cjs, tui/envbackup.cjs): refusals, merge, YES, modes, auto. |
 | `test/dataapis.test.cjs` | 2 | 1inch and Etherscan API keys (2.9.13): set at a hidden prompt with chronos set, checked live, never saved when the |
 | `test/witness.test.cjs` | 2 | The independent-witness check (2.9.15): Blockscout first, Etherscan V2 (your key) when Blockscout does not answer. |
@@ -63,7 +65,9 @@ Version **2.10.0**.
 | `test/fan.test.cjs` | 8 | Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node |
 | `test/providers.test.cjs` | 21 | Node providers: each plan's documented limits (Infura and SwiftNodes docs, sources in lib/providers.cjs and |
 | `test/vpaudit.test.cjs` | 5 | The VP's audit: your checks, then Blockscout as the independent witness (chain head, your contract, every wallet, |
-| `test/vpbrain.test.cjs` | 5 | The VP's brain, mind, archive and analyst. Real counterparts: chronos verify-real 'ai-agent' (your AI keys and model |
+| `test/vpbrain.test.cjs` | 5 | The VP's brain, mind, archive and analyst. Real counterparts: chronos verify-real 'ai-agent' and 'ai-openrouter-free' |
+| `test/agentteam.test.cjs` | 11 | The owner's agent team (lib/agentteam.cjs): standing agents idle at no cost, spawning inside hard limits (depth, |
+| `test/aifree.test.cjs` | 7 | The AI brain's free-first routing, paid escalation, live pricing and daily cap (lib/llm.cjs). The providers here are |
 | `test/team.test.cjs` | 3 | The VP's standing team: seven agents, triggers on real state, allowlisted skills, a report each cycle, the VP's |
 | `test/tempo.test.cjs` | 1 | Tempo: up when a scan measures something to win, down after quiet scans, inside every limit. Real counterpart: the |
 | `test/gas.test.cjs` | 3 | The gas specialist: per route type (lender + pool kinds) from measured shadow gas, the executor's sends left and |
@@ -73,12 +77,13 @@ Version **2.10.0**.
 | `test/roles.test.cjs` | 3 | Device roles: the primary works, standbys back it up, exactly one device sends, a silent primary is replaced by |
 | `test/spend.test.cjs` | 4 |  |
 | `test/watchdog.test.cjs` | 4 |  |
-| `test/walletbridge.test.cjs` | 16 | MetaMask signing (lib/walletbridge.cjs, tui/owner.cjs): the real page, driven in a real browser (Chromium) where |
-| `test/releasegate.test.cjs` | 2 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
+| `test/walletbridge.test.cjs` | 16 | global document, window -- the functions passed to page.evaluate / waitForFunction run inside the browser |
+| `test/releasegate.test.cjs` | 4 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
+| `test/strictaudit.test.cjs` | 6 | The strict audit (chronos audit --strict, release gate step `strict`): each security check is proven to catch planted |
 | `test/pricefeed.test.cjs` | 9 | No price is guessed (docs/PRICES.md). Every Aave oracle price is checked against the Chainlink feed behind it, at |
 | `test/install.test.cjs` | 1 | Install step 1 (2.9.23): `chronos verify --install` checks the code against the seal; the libraries are replaced from |
 | `test/pricepolicy.test.cjs` | 3 | Policy: no hard-coded prices (docs/PRICES.md). lib/pricepolicy.cjs finds every numeric literal near a price-like name |
-| `test/cycles.test.cjs` | 21 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
+| `test/cycles.test.cjs` | 30 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
 | `test/poolmath.test.cjs` | 7 | Local pool-state engine (lib/poolmath.cjs). Three kinds of reference: |
 | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
 | `test/research.test.cjs` | 8 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
@@ -91,13 +96,25 @@ Version **2.10.0**.
 | `test/execution.test.cjs` | 8 | Shadow test → automatic live execution, end to end, with your real ChronosFlashArb bytecode on a local chain and a |
 | `test/sync.test.cjs` | 8 | Engine to portal sync: device-signed requests, offline queue, retries, and only allowlisted fields leave the device. |
 | `test/agents.test.cjs` | 9 | Agents inside the engine: watchdog restarts, tuner proposals through approvals, and changes applied only within policy. |
-| `test/deploy.test.cjs` | 8 | chronos deploy, end to end on a local test chain (synthetic chain, test only): the real `chronos deploy` code path |
+| `test/deploy.test.cjs` | 9 | chronos deploy, end to end on a local test chain (synthetic chain, test only): the real `chronos deploy` code path |
 | `test/payout.test.cjs` | 2 | chronos payout end to end on a local test chain (synthetic chain, test only): your real contract artifact, deployed |
 | `test/device.test.cjs` | 2 | This device's key and private-release downloads (a local stand-in plays the release function; test only). |
 | `test/console.test.cjs` | 20 | Console rendering + policy checks. Synthetic state is used ONLY inside these tests. |
 | `test/setup.test.cjs` | 6 | chronos setup and chronos set: key import, validation, hidden secret entry, and safe .env edits. |
 | `test/engine-service.test.cjs` | 4 | The 24/7 engine end to end, against a local test chain (synthetic data, test only): |
 | `test/autopilot.test.cjs` | 1 | Autopilot end to end in a fake phone home (synthetic test data only): keys pulled from "Drive" (fake rclone), |
+| `test/portal.test.cjs` | 15 | Your agent from Termux and from any browser: the portal function (server/pending/functions/portal/index.ts, run here as it |
+| `test/oneinch.test.cjs` | 7 | 1inch slow loop (lib/oneinch.cjs): the routable-source diff against venues.json, the fee-on-transfer list, and the |
+| `test/vocabulary.test.cjs` | 5 | docs/VOCABULARY.md is the vocabulary index of core terms (ported from Freebuff's root VOCABULARY.md, 2.9.80). It is |
+| `test/packguard.test.cjs` | 2 | chronos publish refuses a release archive that carries anything private (ported from Freebuff 2.9.80's packer rule). |
+| `test/gcpguard.test.cjs` | 10 | cloud/gcp-setup.sh refuses a settings file that carries a credential — a node url, an API key, a webhook secret — |
+| `test/grants.test.cjs` | 2 | Portal grants (ported from Freebuff 2.9.72–2.9.75): server/schema.sql revokes anon on every table and view it |
+| `test/portguards.test.cjs` | 3 | Guards for the Freebuff harvest (2.10.1): what was deliberately NOT brought over stays out, and the reliability fixes |
+| `test/allowwatch.test.cjs` | 0 | lib/allowwatch.cjs: the Dromos diff — pure logic, no chain (the chain read-back is proven by the live check). |
+| `test/costbreak.test.cjs` | 7 |  |
+| `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |
+| `test/ranking.test.cjs` | 7 | Path-to-profit ranking: the route worth watching is the one whose spread has the fewest basis points left to widen |
+| `test/setupcost.test.cjs` | 2 | (ported from Freebuff 2.9.x; measured against the V2 artifact this console deploys) |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

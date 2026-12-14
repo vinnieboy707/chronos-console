@@ -34,7 +34,7 @@ function fakeSpeech() {
   return { said, speak, finish: () => finish && finish() };
 }
 function fakeKeys() { const e = new EventEmitter(); e.isTTY = true; e.setRawMode = () => {}; e.resume = () => {}; e.pause = () => {}; e.setEncoding = () => {}; e.press = (k) => e.emit('data', k); return e; }
-const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+const tick = (ms = 20) => new Promise((r) => { setTimeout(r, ms); });
 
 test('the narrator: reads what you have not heard, pause cuts off and re-reads that line, quit keeps your place', async () => {
   const dir = tmp(); const c = new N.Commentary(dir); for (const x of ['one', 'two', 'three']) c.say(x);

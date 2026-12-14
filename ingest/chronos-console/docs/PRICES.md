@@ -7,7 +7,7 @@ value that cannot be read live is unknown (null), never zero.
 |---|---|---|
 | Token and ETH prices | Aave V3 oracle `getAssetPrice`, checked against the Chainlink feed behind it (`lib/pricefeed.cjs`) | the asset is refused: `price8` 0n, never borrowed, never valued in USD (it may still be a middle leg of a route) |
 | Gas price | `eth_gasPrice` / the block's base fee; a receipt's own `gasPrice` / `effectiveGasPrice` | gas is unknown: never profitable, never settled, payout refuses |
-| AI cost | OpenRouter's own report (`usage.cost`, else `GET /api/v1/generation?id=`) | recorded at `CHRONOS_AI_CALL_USD` (also the reservation before each call; Anthropic reports no cost) |
+| AI cost (paid models only; free models cost nothing) | the paid model's price in OpenRouter's live model list (`GET /api/v1/models` `pricing`; Anthropic's model priced from its `anthropic/…` entry); what a call cost: OpenRouter's own report (`usage.cost`, else `GET /api/v1/generation?id=`), else the tokens used × the live price | the paid call is refused (fail closed): no reservation or cost is ever a fixed amount |
 
 ## Price feed check
 

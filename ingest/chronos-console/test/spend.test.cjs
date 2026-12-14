@@ -39,14 +39,19 @@ test('an unknown worst case counts as over the cap (fail closed)', () => {
   assert.ok(!s.allow('gas-loss', NaN).ok); assert.ok(!s.allow('gas-loss', undefined).ok);
 });
 
-test('AI calls: counted against the cap, refused before any request once it is reached', async () => {
+test('paid AI calls: counted against the cap at the live price, refused before any request once it is reached', async () => {
   let posts = 0;
-  const fetchImpl = async () => { posts++; return { ok: true, json: async () => ({ choices: [{ message: { content: '{"a":1}' } }] }) }; };
+  const list = { data: [{ id: 'x/y', context_length: 100000, pricing: { prompt: '0', completion: '0.00001', request: '0.01' } }] };
+  const fetchImpl = (u) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
+    if (u === 'https://openrouter.ai/api/v1/models') return { ok: true, status: 200, json: () => Promise.resolve(list) };
+    posts++; return { ok: true, status: 200, json: () => (Promise.resolve({ choices: [{ message: { content: '{"a":1}' } }], usage: { cost: 0.02 } })) };
+  })()); }); };
   const spend = new Spend({ dataDir: tmp(), cap: 0.05 });
-  const b = new Brain({ get: (k) => (k === 'OPENROUTER_API_KEY' ? 'sk-or-v1-' + 'a'.repeat(64) : undefined), orModel: 'x/y', fetchImpl, spend, callUsd: 0.02 });
+  const b = new Brain({ get: (k) => ({ OPENROUTER_API_KEY: 'sk-or-v1-' + 'a'.repeat(64), CHRONOS_AI_PAID_DAILY_USD: '5' })[k], orModel: 'x/y', fetchImpl, spend });
   assert.ok(b.ready, 'the stand-in key loads as an OpenRouter key');
-  await b.chat({ system: 's', user: 'u' }); await b.chat({ system: 's', user: 'u' });
-  await assert.rejects(b.chat({ system: 's', user: 'u' }), /CHRONOS_DAILY_SPEND_CAP_USD/);
+  const ask = () => b.ask({ task: 'code', messages: [{ role: 'user', content: 'u' }], json: true });
+  await ask(); await ask(); // worst case 800 × 0.00001 + 0.01 = $0.018 each; recorded at the reported $0.02
+  await assert.rejects(ask(), /CHRONOS_DAILY_SPEND_CAP_USD/);
   assert.strictEqual(posts, 2, 'the third call was never sent');
   assert.strictEqual(spend.today().byKind.ai, 0.04);
 });

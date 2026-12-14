@@ -113,15 +113,27 @@ class Agents {
       if (t - p.createdAt > DAY) { delete this.st.proposals[ref]; continue; } // expired unanswered
       if (p.action.key === action.key && p.action.value === action.value) return null; // already asked
     }
-    const bad = action.type === 'set_env' ? validChange(action.key, action.value) : 'unknown action';
+    const bad = action.type === 'set_env' ? validChange(action.key, action.value) : action.type === 'owner_review' ? null : 'unknown action';
     if (bad) { this.event(agent, 'warning', 'proposal', `not proposed: ${bad}`, { outcome: 'none' }); return null; }
     const ref = crypto.randomBytes(16).toString('hex');
     this.st.proposals[ref] = { agent, kind, title, action, createdAt: t };
     this.save();
-    if (this.sync && this.sync.enabled) this.sync.enqueue('approvals', { ref, agent, kind, title, detail: { change: `${action.key}: ${action.from} → ${action.value}`, why } });
+    if (this.sync && this.sync.enabled) this.sync.enqueue('approvals', { ref, agent, kind, title, detail: action.type === 'owner_review' ? { change: `review (${action.kind}): ${title}`, why, patch: !!action.patch } : { change: `${action.key}: ${action.from} → ${action.value}`, why } });
     this.event(agent, 'info', 'proposal', `waiting for your approval: ${title}`, { outcome: 'escalated' });
     this.notify({ id: 'agent:prop:' + ref, title: 'Chronos needs your approval', text: title, minIntervalMs: 0 });
     return ref;
+  }
+
+  /**
+   * An agent-team proposal (lib/agentteam.cjs): money, keys, a contract, a deploy, a limit or a code change. The action
+   * (title, summary, patch) is stored here; the approval carries only its reference. An approval never makes an agent
+   * do it: no agent has a tool that signs, sends, deploys or edits code, so the owner (or the VP) carries it out.
+   */
+  proposeReview({ agent, kind, title, summary = '', patch = null }) {
+    const KINDS = require('./vocab.cjs').APPROVAL_KINDS;
+    if (!KINDS.includes(kind) || !title) { this.event(agent, 'warning', 'proposal', `not proposed: ${!title ? 'no title' : 'unknown kind ' + kind}`, { outcome: 'none' }); return null; }
+    const digest = crypto.createHash('sha256').update(JSON.stringify([kind, title, summary, patch])).digest('hex').slice(0, 24);
+    return this.propose({ agent, kind, title: redact(title).slice(0, 160), action: { type: 'owner_review', key: 'review:' + digest, value: '', kind, summary: redact(summary).slice(0, 1500), patch: patch ? redact(patch).slice(0, 20000) : null }, why: redact(summary).slice(0, 600) });
   }
 
   /** Pull your decisions and apply approved ones. Only proposals this engine made are acted on. */
@@ -150,6 +162,7 @@ class Agents {
   }
 
   apply(action) {
+    if (action.type === 'owner_review') return 'approved: no agent carries this out (none can sign, send, deploy or edit code); do it yourself or hand it to the VP';
     if (action.type !== 'set_env') return 'not applied: unknown action';
     const bad = validChange(action.key, action.value);
     if (bad) return 'not applied: ' + bad;

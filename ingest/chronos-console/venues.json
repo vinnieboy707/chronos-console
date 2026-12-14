@@ -57,10 +57,132 @@
     {
       "id": "camelot_v2",
       "kind": "v2",
-      "executable": false,
+      "executable": true,
+      "routerUsable": false,
       "factory": "0x6EcCab422D763aC031210895C81787E87B43A652",
       "router": "0xc873fEcbd354f5A56E00E710B90EF4201db2448d",
-      "source": "router from_your_files; factory recall. Not executable: Camelot's swap function takes a referrer argument the Drive contract does not send"
+      "source": "Executable pool-direct, never through its router: Camelot's swapExactTokensForTokens takes a referrer argument the contract does not send. Verified on Arbitrum One 2026-11-29: factory.getPair(WETH, USDC) = 0x54B26fAf…732c; that pair's factory() returns this factory; router.factory() returns this factory; swap fee measured from the router's own getAmountsOut against the pair's reserves = 30 bps at 0.001 and 0.1 WETH, so setFactory(factory, true, 30+1) lets the contract compute the pair output. Pairs are standard UniswapV2 (token0/token1/getReserves/swap). Before the owner allowlists the factory every Camelot route reports AWAITING_ALLOWLIST with the exact call; after it, legs are Dex.V2Pair swaps on the pair itself"
+    },
+    {
+      "id": "algebra_v1",
+      "kind": "algebra",
+      "executable": false,
+      "factory": "0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B",
+      "pools": [
+        {
+          "address": "0xB1026b8e7276e7AC75410F1fcbbe21796e8f7526",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "name": "WETH/USDC (Algebra V1)"
+        }
+      ],
+      "source": "Verified on Arbitrum One 2026-11-27: factory source is AlgebraFactory (Etherscan chain 42161); factory.poolByPair(WETH, USDC) returns this pool (the pool itself exposes no token getters on this Algebra version, so the factory mapping is the proof); liquidity is non-zero. No verified Algebra quoter exists, so quote-only: priced for indicators, never quoted or approved — exactly like camelot_v2"
+    },
+    {
+      "id": "dromos_v3",
+      "kind": "dromos",
+      "executable": true,
+      "routerUsable": false,
+      "factory": "0x88a60ee77392577c355C0acb2A8d476D5a4EC03a",
+      "quoter": "0x1dDfeC5058180C207F55BB77D95AcDd0d8227868",
+      "router": "0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418",
+      "pools": [
+        {
+          "address": "0x30c83aaECC7ceAbea96b881a62729A1DF366eFd5",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "fee": 100,
+          "name": "WETH/USDC (Dromos CL)"
+        },
+        {
+          "address": "0x7Ce41882Fa62c0E8e9f00B4fE52550460383bBeb",
+          "coins": [
+            "0xf97f4df75117a78c1A5a0DBb814Af92458539FB4",
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1"
+          ],
+          "fee": 100,
+          "name": "LINK/WETH (Dromos CL)"
+        },
+        {
+          "address": "0x951a73d70A22179710a41668898F58F671345E9a",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9"
+          ],
+          "fee": 100,
+          "name": "WETH/USDT0 (Dromos CL)"
+        },
+        {
+          "address": "0xBdF6749254C8760B42F38b9985BaAf1CeCF17617",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0x912CE59144191C1204E64559FE8253a0e49E6548"
+          ],
+          "fee": 100,
+          "name": "WETH/ARB (Dromos CL)"
+        },
+        {
+          "address": "0x16d55D1dE665028f7EF5001819318abB7cC57EE3",
+          "coins": [
+            "0x0c880f6761F1af8d9Aa9C466984b80DAb9a8c9e8",
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1"
+          ],
+          "fee": 100,
+          "name": "PENDLE/WETH (Dromos CL)"
+        },
+        {
+          "address": "0x37B89d176Dcc3b8cf59a6CaffF3EaCD80F88cD5C",
+          "coins": [
+            "0x5979D7b546E38E414F7E9822514be443A4800529",
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1"
+          ],
+          "fee": 1,
+          "name": "wstETH/WETH (Dromos CL)"
+        }
+      ],
+      "source": "Verified on Arbitrum One 2026-11-27: Arbiscan labels 0x88a6 'Dromos: CL Factory' (verified source, contract name CLFactory); Dromos Labs official repo metadex-slipstream-public/deployment-addresses/cl-arbitrum.json lists it as clFactory (with clPoolImplementation 0x1642634C matching the EIP-1167 implementation extracted on-chain from pool 0x30c83a); factory.getPool returns each listed pool and each pool's factory() returns the factory; liquidity non-zero on all three; live quote test via official metaquoter passed ($10 WETH -> $9.9977 USDC, $10 USDC -> $9.9936 WETH at latest block). 2026-11-28: +3 pools (WETH/ARB ts100, PENDLE/WETH ts100, wstETH/WETH ts1) — factory getPool round-trip, factory() back-pointer, non-zero liquidity and live slot0 all verified on-chain; startup validation re-checks every pool. Pool-direct only: 2026-11-29 the pool 0x30c83a… was found to be a 45-byte EIP-1167 proxy to implementation 0x1642634C8CB1C9f1B84c9a1a08534F8c3F4E89f8 (24,315 bytes), whose code contains uniswapV3SwapCallback(int256,int256,bytes) — the callback this contract implements — plus slot0/liquidity/factory/tickSpacing/swap. So a Dromos leg is Dex.V3Pool with the leg's fee carrying the tick spacing (v3Lookup mode 1), exactly like Uniswap V3; its V3-style SwapRouter cannot be called by the contract's UniV2 router leg, so routerUsable is false and no setRouter is sent. Owner must setFactory(factory, true, 0) and setV3Lookup(factory, 1) before it trades; until then every Dromos route reports AWAITING_ALLOWLIST with those calls"
+    },
+    {
+      "id": "ramses_v3",
+      "kind": "ramses",
+      "executable": false,
+      "factory": "0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b",
+      "quoter": "0x00d4FeA3Dd90C4480992f9c7Ea13b8a6A8F7E124",
+      "router": "0x4730e03EB4a58A5e20244062D5f9A99bCf5770a6",
+      "pools": [
+        {
+          "address": "0xaF4CD193243908589E4E586629d24c7DF1964146",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "fee": 10,
+          "name": "WETH/USDC (Ramses V3, tickSpacing 10)"
+        },
+        {
+          "address": "0x3111cb840f7354885d9152971BC795c762E87038",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "fee": 50,
+          "name": "WETH/USDC (Ramses V3, tickSpacing 50)"
+        },
+        {
+          "address": "0xA9e604D04b959b973E306103DD4C5312BF2c7f9E",
+          "coins": [
+            "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+          ],
+          "fee": 100,
+          "name": "WETH/USDC (Ramses V3, tickSpacing 100)"
+        }
+      ],
+      "source": "Verified on Arbitrum One 2026-11-27: official Ramses docs list factory 0xd0019e (code 3423 bytes, non-proxy) and quoter 0x00d4FeA3 (code 5823 bytes, Blockscout identifies QuoterV2.sol, partial source match); factory.getPool(int24 tickSpacing) maps each listed pool both token orders and each pool's factory() returns the factory (10/50/100 -> 0xaF4C/0x3111/0xA9e6); pool slot0 prices oracle-fair. fee here is the Ramses tickSpacing (quoter takes tickSpacing, not a Uniswap fee). SwapRouter hunt 2026-11-28 (ramses.xyz/docs/contract-addresses): 0x4730e03E…5770a6 holds code (8052 bytes) and matches the V3 SwapRouter interface (exactInputSingle with tickSpacing; two rival doc pages list dead addresses 0x2eBd…/0x76D9… with NO code — not those). V3-style router: our contract's UniV2 router-leg path (swapExactTokensForTokens) cannot call it — executable runs pool-direct (legMode pool, v3Lookup 1), router recorded for reference. CURRENT STATE: ts10/ts50 pools hold ZERO liquidity, ts100 holds dust — the engine discovers nothing tradeable today and quotes stay evidence-only. Quote-only until liquidity returns AND the contract allowlists factory+router (owner YES): priced for indicators, never approved"
     },
     {
       "id": "uniswap_v2",

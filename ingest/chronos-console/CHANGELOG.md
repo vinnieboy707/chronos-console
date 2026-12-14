@@ -1,3 +1,120 @@
+## 2.10.1 — 2026-12-07
+
+- Portal held until you deploy it: the portal function is in `server/pending/functions/portal/` and its tables in `server/pending/portal.sql`. The shipped server therefore equals what is deployed, and the release gate passes without loosening its check. To turn the portal on, say YES and then:
+  1. run `server/pending/portal.sql`, then `server/pending/anon-default-privileges.sql`, in the Supabase SQL editor;
+  2. move both into `server/schema.sql` and `server/functions/`;
+  3. deploy the function and run `release-check --record-deployed`.
+  Until then, `chronos chat` works and the portal real check reports "not deployed yet".
+One release that brings together seven pieces of work: free AI first, your own agent team, a chat and private portal,
+Chronos on a free cloud server, the Freebuff port, a strict code audit, two fixes from 7 Dec, a balances command and a
+security update of the shipped libraries.
+
+### What you must do
+1. **Deploy the server part (needs a deploy; until then `chronos release-check` fails its `server` step, as it should):**
+   1. In the Supabase SQL editor, run the new section of `server/schema.sql` (tables `agent_chat`, `portal_auth`,
+      `portal_sessions`, `portal_failures`, each with row-level security and no public read).
+   2. Run `server/pending/anon-default-privileges.sql` (revokes anon on every table and sequence and from the default
+      privileges). Later fold it into `server/schema.sql`.
+   3. `supabase functions deploy portal --no-verify-jwt` (the new `portal` function).
+   4. `chronos release-check --record-deployed`, then `chronos verify-real` (`portal-deployed`, `portal-grants`).
+2. **Set your portal passcode** on your primary device: `chronos set CHRONOS_PORTAL_PASSCODE`. Supabase serves the
+   page as HTML only on a custom domain (Project Settings → Custom Domains); `chronos chat` works without one.
+3. **Free AI keys (optional, recommended):** `chronos set GROQ_API_KEY` and/or `chronos set GEMINI_API_KEY`. Paid AI
+   stays off until you set `CHRONOS_AI_PAID_DAILY_USD` above 0. `chronos ai` shows each provider and its fix.
+4. **Optional:** `chronos set ETH_RPC_URL https://…` (your own Ethereum node for `chronos balances`; a public node is
+   used otherwise). To run the engine on a free Oracle Cloud server: `chronos cloud script` (see Operations).
+5. Removed setting: `CHRONOS_AI_CALL_USD` (no AI cost is a fixed amount any more). You may delete it from your `.env`.
+
+### AI: free models first
+- Every AI call goes to free open models first: Groq (`GROQ_API_KEY`), Google Gemini (`GEMINI_API_KEY`) and
+  OpenRouter's free models (`:free`, listed price 0), chosen live from each provider's model list. Chat and summaries
+  are free only. Code and contract-audit work escalates to a paid model only when no free answer passed its check and
+  the new daily cap `CHRONOS_AI_PAID_DAILY_USD` (default 0: nothing paid) allows it. `CHRONOS_AI_MODE`: free-only,
+  free-first (default) or paid.
+- A paid call is reserved at its worst case at the live list price and recorded at the provider's reported cost (else
+  tokens × live price). No live price: the paid call is refused. A rate-limited model rests for its `Retry-After`.
+- `chronos ai`: today's free calls, paid spend against the cap, each provider's state and last error with its fix.
+  `chronos assist` now asks the brain (free) instead of OpenRouter's paid model.
+
+### Your agent team
+- `vip` (your assistant) and five standing agents (ops, profit-hunter, coder, contract-auditor, navigator) run inside
+  the engine on every role. They stay idle and make no AI call until you send a message. An agent may spawn helpers
+  (file-picker, researcher, planner, reviewer) inside hard limits: depth 3, 12 live agents, no tool its parent lacks,
+  idle helpers retire (`CHRONOS_TEAM_SPAWN_TTL_MIN`), and a daily AI budget per agent and for the team.
+- Tools are read-only. Code patches and anything with money, keys, contracts, deploys or limits go to your approval
+  queue as proposals; no agent carries one out. `chronos agents` shows the team, its budget and recent work.
+- The team uses the free-first brain above: chat stays free, and the budget counts the provider's real token use
+  when it reports one.
+
+### Chat from Termux and your private portal (needs the deploy above)
+- `chronos chat` talks to your team through the running engine (`/agents`, `/status`, `/thread`, `/help`, `/quit`),
+  wrapped to a phone screen. With no engine running, the team opens read-only and says so: only the engine writes the
+  team's file.
+- The `portal` page: Chat, Status, Approvals (the same approval rows the `decisions` function reads) and Team. Sign in
+  with your passcode (the engine stores only a salted hash); 2-hour `HttpOnly; Secure; SameSite=Strict` sessions; 15
+  minutes lockout after wrong passcodes; strict nonce CSP; no keys in the page. Your acting primary engine answers
+  within 10 s (3 s while the page is open), one HTTP call per check (`CHRONOS_PORTAL_POLL_SEC`).
+
+### Run Chronos on a free cloud server
+- `deploy/cloud/bootstrap.sh` (shipped in the release) turns a fresh Oracle Cloud Always Free VM into your always-on
+  primary engine; your phones stand by and take over within 10 minutes if it goes silent. It checks Node.js and the
+  release by sha256, runs as a non-root user under PM2 with a systemd unit, opens no port and never touches a secret.
+- `chronos cloud script` prints it, `chronos cloud check` runs 14 checks on the server, `chronos status` is short for
+  `chronos service status`. Automatic updates also install on such a server.
+
+### More of the market, clearer reasons (from Freebuff's line)
+- Camelot V2 pairs and Dromos CL pools are tradeable venues; Algebra V1 and Ramses V3 are quote-only. A route waiting on
+  an owner call says `AWAITING_ALLOWLIST: … (setFactory(…))` instead of "no adapter".
+- Screening uses the loan fee you will actually pay (a zero-fee lender wired to your contract is not charged Aave's
+  5 bps); pair-direct V2 legs are simulated with your contract's own formula and stored fee.
+- Every route carries its costs in bps (pool fee, impact, loan, gas) and `chronos scan` prints them. An unpriced cost is
+  unknown, never zero. "Closest route" is the fewest bps still to close.
+- Shadow preflight checks a Camelot factory's stored fee, a Dromos lookup mode and each Curve leg's coin indexes, and
+  prints the exact owner call.
+- New commands: `chronos watch-allow [N]` (read-only allowlist diff), `chronos oneinch` (1inch's routable sources
+  against `venues.json`, and its fee-on-transfer list, which start-up now leaves out of the scan; setting
+  `ONEINCH_EVERY_MIN`), `chronos version`. `chronos deploy --v2` sends `setV3Lookup` for Dromos, `--owner 0x…` pins the
+  owning account, `--plan` prices a fresh deploy's setup calls.
+- `venues.json` is read fail-closed: a broken file names itself and where it broke; duplicate ids are refused.
+- On SIGTERM the engine exits within 5 s even when a node call hangs.
+- `docs/VOCABULARY.md`: the 27 core terms, kept true by a test.
+
+### New: `chronos balances`
+- Read-only: ETH and the main tokens (WETH, USDC, USDT/USDT0, DAI, ARB, WBTC, cbETH, cbBTC …, by network) held by your
+  owner, executor and contract, and `PAYOUT_WALLET_ADDRESS` / `TAX_RESERVE_VAULT` when set, on Arbitrum One, Base and
+  Ethereum mainnet. Each address is marked as a wallet, an EIP-7702 smart account (with its delegate) or a contract.
+  Addresses come from your settings and keystores (the owner from its keystore, else your contract's `owner()`).
+  Nodes: `ARB_RPC_URL` (then `ALCHEMY_RPC_URL`, `ARBITRUM_RPC_URL`), `BASE_RPC_URL`, the new `ETH_RPC_URL`, each with a
+  public fallback. Every request gives up after 45 s, one network failing never stops the others, and no price is shown.
+  New real check `balance-nodes`.
+
+### Security and reliability
+- **Shipped libraries:** `ws` is now 8.23.1 (was 8.21.0, high advisory GHSA-37g9-w4hg-h9qr) through an npm override;
+  `vendor/deps.tgz` is rebuilt by `vendor/build-deps.sh`. `npm audit` on the shipped (runtime) libraries: 0.
+- **Strict code audit** (`chronos audit --strict`, release gate step `strict`, 12 steps): strict ESLint, a TypeScript
+  parse of the server functions and security checks, in seconds with no network. The tree passes at 0 errors with no
+  rule weakened. ESLint and TypeScript stay on the build machine; without them the step fails closed.
+- Requests that could hang for 5 minutes now give up on time: the second-node trade broadcast, `chronos verify-real`'s
+  backup-node check, `chronos nodes`, `chronos watch-allow`, the payout's second node, the OpenRouter and Anthropic key
+  tests, every Etherscan call, the OpenRouter cost lookup, the KMS metadata token and the portal page's own requests
+  (node providers are built by `chain.fixedProvider`, 45 s per request).
+- The VP's page fetch refuses redirects (they could leave its host allowlist); the key agent reports ERR instead of an
+  unhandled rejection; `chronos assist` no longer builds a shell command from a program name.
+- `chronos publish` refuses an archive carrying any `.env` variant (except `*.example`), `data/`, `node_modules/`, a
+  log or a key file. `cloud/gcp-setup.sh` checks setting values as well as names, and now also refuses
+  `CHRONOS_PORTAL_PASSCODE`.
+- A test about Dromos lookup modes checked nothing (a bare regular expression is always true); it now checks the text.
+
+### Fixes from 7 Dec (H8S8)
+- `chronos deploy`: "insufficient funds" printed ethers' raw JSON. It now says how much ETH the owner wallet holds on
+  Arbitrum One, how much the step needs and how much to send, from the node's own figures, and that nothing was sent.
+- Drive env pull: a failed pull showed Chronos's own rclone command line. Chronos now reads rclone's log (cleared at
+  the start of each pull) and shows rclone's real reason, else what its exit code means.
+
+### Not in this release
+- Contract V3 (`--v3` is refused). A 5 s timeout for the ingest function's Realtime broadcast is proposed for the next
+  server deploy.
+
 ## 2.10.0 — 2026-12-06
 Start-up no longer hangs on a node that stopped answering. Each node request now gives up after 45 s instead of ethers'
 5 minutes, so a dropped connection moves start-up to your next node within about a minute. A batch that times out is

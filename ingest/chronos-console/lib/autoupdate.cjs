@@ -3,16 +3,18 @@
 // allowed to publish, signed by it, sha256-checked on download), the engine runs the same installer as
 // `chronos update` (go.sh) in the background: it downloads and verifies the archive, installs it over this one keeping
 // your .env and data/, reseals the code and restarts the engine. Contract changes are never part of an update (they
-// need chronos deploy and your YES). Off with CHRONOS_AUTO_UPDATE=off (then you are only notified). Not on the cloud
-// engine (it is installed from your Cloud Storage bucket by gcp-setup.sh): there you are notified.
+// need chronos deploy and your YES). Off with CHRONOS_AUTO_UPDATE=off (then you are only notified). Also on a cloud
+// server set up by deploy/cloud/bootstrap.sh (it leaves ~/.chronos/cloud-vm; installed from your release service like a
+// phone, lib/cloud.cjs). Not on the Google Cloud engine (installed from your Cloud Storage bucket by gcp-setup.sh):
+// there you are notified.
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 
 /** → { install: boolean, why } */
-function decide({ env, termux, busy, lastTried, version }) {
+function decide({ env, termux, cloudVm = false, busy, lastTried, version }) {
   if ((env('CHRONOS_AUTO_UPDATE') || 'on') === 'off') return { install: false, why: 'automatic updates are off (CHRONOS_AUTO_UPDATE=off)' };
-  if (!termux) return { install: false, why: 'this engine is not on your phone (the cloud engine updates when you run gcp-setup.sh again)' };
+  if (!termux && !cloudVm) return { install: false, why: 'this engine is not on your phone (the cloud engine updates when you run gcp-setup.sh again)' };
   if (busy) return { install: false, why: 'a trade is in flight; trying again next hour' };
   if (lastTried === version) return { install: false, why: 'an automatic install of this version already ran; if it did not finish, run chronos update' };
   return { install: true, why: '' };

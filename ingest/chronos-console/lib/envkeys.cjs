@@ -15,6 +15,7 @@ const ENV_KEYS = [
   { key: 'CHRONOS_BALANCER_VAULT', kind: 'advanced', def: 'the Balancer V2 vault', what: '"off" ignores Balancer flash loans; an address overrides the vault' },
   { key: 'CHRONOS_PROBE_DUMP_WETH', kind: 'advanced', def: '300', what: 'WETH the contract v2 probe sells inside its eth_call to make its own price gap' },
   { key: 'CHRONOS_PROBE_GAS', kind: 'advanced', def: '300000000', what: 'gas limit of the contract v2 probe eth_call (lower it if your RPC caps eth_call gas)' },
+  { key: 'CHRONOS_AI_CALL_USD', kind: 'advanced', def: '', what: 'retired in 2.10.1 (a fixed amount per AI call): read only so chronos ai can tell you to remove it; paid AI is reserved at its live price within CHRONOS_AI_PAID_DAILY_USD' },
   { key: 'CHRONOS_PORTAL_SUPABASE_URL', kind: 'advanced', def: 'your Supabase project', what: 'portal database the portal-backend real check asks' },
   { key: 'CHRONOS_PORTAL_PUBLISHABLE_KEY', kind: 'advanced', def: 'the portal\'s publishable key', what: 'public key the portal-backend real check uses (row-level security, not secrecy, protects data)' },
   { key: 'CHRONOS_BLOCKSCOUT_URL', kind: 'advanced', def: 'https://arbitrum.blockscout.com', what: 'second, independent source that confirms wallet balances before they are shown ("off": only a second RPC confirms)' },

@@ -18,7 +18,7 @@ const TERMINAL = {
   ],
   'device-unenrolled': [{ name: 'create this device\'s key and ask to join (chronos device)', run: async () => { const d = await require('../lib/device.cjs').enroll(require('os').hostname()); return `pairing code ${d.code}: approve it in the portal`; }, when: () => true }],
 };
-function hasCmd(c) { try { require('child_process').execFileSync('sh', ['-c', `command -v ${c}`], { stdio: 'ignore' }); return true; } catch (_) { return false; } }
+function hasCmd(c) { try { require('child_process').execFileSync('sh', ['-c', 'command -v "$1"', 'sh', c], { stdio: 'ignore' }) /* the name is an argument, never shell text */; return true; } catch (_) { return false; } }
 
 /** runs the allowlisted terminal resolutions for the findings, verifying each with a fresh check */
 async function fix(found, { log, recheck, steps = TERMINAL, settleMs = 15000 }) {
@@ -31,7 +31,7 @@ async function fix(found, { log, recheck, steps = TERMINAL, settleMs = 15000 }) 
       let ok = false; try { ok = await st.when(); } catch (_) { ok = false; }
       if (!ok) continue;
       let evidence; try { evidence = String(await st.run()); } catch (e) { evidence = 'failed: ' + redact(e.message).slice(0, 120); }
-      await new Promise((r) => setTimeout(r, settleMs));
+      await new Promise((r) => { setTimeout(r, settleMs); });
       const still = (await recheck()).some((x) => x.id === f.id);
       log(`  ${still ? '✗' : '✓'} ${st.name} · ${evidence} · verified: ${still ? 'problem still there' : 'resolved'}`);
       done.push({ problem: f.id, step: st.name, resolved: !still });
@@ -75,8 +75,11 @@ async function runAssist({ question = '', log = say, facts = null, diagnoser = u
   let diag = diagnoser;
   if (diag === undefined) {
     const get = (k) => (F.env ? F.env(k) : process.env[k]);
-    const am = get('OPENROUTER_API_KEY') ? await require('../lib/agentmodel.cjs').resolve(get, require('../lib/live.cjs').DATA).catch(() => null) : null;
-    diag = require('../lib/agentllm.cjs').createDiagnoser({ apiKey: get('OPENROUTER_API_KEY'), model: am && am.model });
+    // the brain (lib/llm.cjs): free models only for a diagnosis (task summary); never a paid call from here
+    const DATA = require('../lib/live.cjs').DATA; const LLM = require('../lib/llm.cjs');
+    const am = LLM.OR_KEYS.some((k) => get(k)) ? await require('../lib/agentmodel.cjs').resolve(get, DATA).catch(() => null) : null;
+    const brain = new LLM.Brain({ get, orModel: am && am.model, dataDir: DATA });
+    diag = brain.ready ? require('../lib/agentllm.cjs').createDiagnoser({ chat: (q) => brain.chat({ ...q, task: 'summary' }) }) : null;
   }
   if (diag && (found.length || question)) {
     try {
@@ -85,7 +88,7 @@ async function runAssist({ question = '', log = say, facts = null, diagnoser = u
       log(`     cause  ${d.cause}`);
       log(`     fix    ${d.fix}\n`);
     } catch (e) { log(`  AI diagnosis unavailable: ${redact(e.message).slice(0, 100)}\n`); }
-  } else if (!diag) log('  For a plain-language AI diagnosis too, set OPENROUTER_API_KEY (chronos set OPENROUTER_API_KEY; the model is chosen for you unless you set CHRONOS_AGENT_MODEL).\n');
+  } else if (!diag) log('  For a plain-language AI diagnosis too, set a free AI key: chronos set GROQ_API_KEY (or GEMINI_API_KEY, or OPENROUTER_API_KEY for its free models).\n');
   return found.some((x) => !x.auto) ? 1 : 0;
 }
 

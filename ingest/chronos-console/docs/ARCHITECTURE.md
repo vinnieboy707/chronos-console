@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.10.0**.
+Version **2.10.1**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -79,7 +79,10 @@ through the engine.
 | `pancake_v3` | v3 | yes | `0x1b81D678ffb9C0263b24A97847620C99d213eB14` | `0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865` |
 | `sushi_v3` | v3 | yes | `0x8A21F6768C1f8075791D08546Dadf6daA0bE820c` | `0x1af415a1EbA07a4986a52B6f2e7dE7003D82231e` |
 | `sushi_v2` | v2 | yes | `0x1b02dA8Cb0d097eB8D57A175b88c7D8b47997506` | `0xc35DADB65012eC5796536bD9864eD8773aBc74C4` |
-| `camelot_v2` | v2 | quote only | `0xc873fEcbd354f5A56E00E710B90EF4201db2448d` | `0x6EcCab422D763aC031210895C81787E87B43A652` |
+| `camelot_v2` | v2 | yes | `0xc873fEcbd354f5A56E00E710B90EF4201db2448d` | `0x6EcCab422D763aC031210895C81787E87B43A652` |
+| `algebra_v1` | algebra | quote only | — | `0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B` |
+| `dromos_v3` | dromos | yes | `0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418` | `0x88a60ee77392577c355C0acb2A8d476D5a4EC03a` |
+| `ramses_v3` | ramses | quote only | `0x4730e03EB4a58A5e20244062D5f9A99bCf5770a6` | `0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b` |
 | `uniswap_v2` | v2 | yes | `0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24` | `0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9` |
 | `pancake_v2` | v2 | yes | `0x8cFe327CEc66d1C090Dd72bd0FF11d690C33a2Eb` | `0x02a84c1b3BBD7401a5f7fa98a384EBC70bB5749E` |
 | `curve_stable` | curve | yes, through contract v2.3+ (each pool allowlisted) | — (direct pool swaps) | 4 listed pools |
@@ -105,9 +108,12 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | --- | --- |
 | `bin/chronos.cjs` | chronos — one command for the whole console. |
 | `lib/actions.cjs` | Things only you can do, with exact steps. Where the console can see the result itself it checks automatically; |
-| `lib/agentllm.cjs` | AI diagnosis of a new engine problem through OpenRouter. Read-only by design: it returns an explanation and a |
+| `lib/addr.cjs` | The one 0x-address pattern. This module exists because 22 files each carried their own copy, which is how a rule |
+| `lib/agentllm.cjs` | AI diagnosis of a new engine problem through the brain (lib/llm.cjs: free models; the direct OpenRouter path below |
 | `lib/agentmodel.cjs` | Which OpenRouter model the AI agent uses. CHRONOS_AGENT_MODEL if you set one; otherwise the newest Claude Sonnet |
 | `lib/agents.cjs` | Agents that run inside the engine. What each may do on its own, and what waits for you: |
+| `lib/agentteam.cjs` | The owner's personal agent team: 'vip' (your assistant) and five standing sub-agents (ops, profit-hunter, coder, |
+| `lib/allowwatch.cjs` | Allowlist watcher (read-only, never sends): what your deployed contract allows versus what your |
 | `lib/assist.cjs` | chronos assist: a help agent you can run at any time. It checks this device and its engine, maps what it finds to |
 | `lib/audit.cjs` | Registry audit as a function: is each pool in src/registry.ts the exchange, pair and fee tier it claims? |
 | `lib/autopilot.cjs` | chronos autopilot: does every step that does not need you, in order, checks each one, and ends with a report |
@@ -120,10 +126,13 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/catalog.cjs` | Every key and setting the setup screen knows about: what it is for, whether it is secret, how it is checked. |
 | `lib/chain.cjs` | Read-only chain access. Nothing in this file can sign or send a transaction. |
 | `lib/chainsignals.cjs` | Chain signals: what successful flash-loan arbitrage on Arbitrum One has in common, measured from real transactions |
+| `lib/chatbridge.cjs` | Your personal agent, reachable from Termux (chronos chat) and from your private portal page. This is the engine side |
+| `lib/cloud.cjs` | Chronos on a free cloud server (Oracle Cloud Always Free): `chronos cloud script` prints deploy/cloud/bootstrap.sh |
 | `lib/cloudpack.cjs` | chronos cloud-pack: the settings file for the Google Cloud engine. It carries your scanner settings, limits and |
 | `lib/company.cjs` | The company: AI departments that report to a VP, who reports to you (the owner). |
 | `lib/config.cjs` | Loads .env (read-only, never printed) and validates every number the scanner uses. |
 | `lib/contractinfo.cjs` | Which contract is deployed at your address, read from the chain: v1 (ChronosFlashArb: Aave + routers) or v2 |
+| `lib/costbreak.cjs` | Where a route's cost actually goes, in bps of the trade size. The scan used to print a flash-loan column that is |
 | `lib/cycles.cjs` | Cycle finder. Pure math on pool state read from the chain at the scan's block: no network, no clock, no randomness. |
 | `lib/daemon.cjs` | chronos daemon: the 24/7 engine. Scans on a fixed interval, keeps the measurement session, verifies realized |
 | `lib/deploy.cjs` | chronos deploy: puts YOUR ChronosFlashArb on Arbitrum One and sets it up for the engine, from this phone. |
@@ -139,9 +148,11 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/etherscan.cjs` | Etherscan API V2 on Arbitrum One (chainid 42161), with your ETHERSCAN_API_KEY: a second independent witness of the |
 | `lib/execpolicy.cjs` | Execution policy: every limit the live executor and the automatic shadow ↔ live switch obey. Values come from |
 | `lib/executor.cjs` | Live executor. Sends ChronosFlashArb.execute(...) only when, at that moment: |
+| `lib/failclosed.cjs` | Fail-closed JSON helpers (ported from Freebuff's lib/strict.cjs helpers, 2.9.21): a parse error names the file and |
 | `lib/fan.cjs` | Burst mode (2.9.13): every read a scan makes is spread over all your nodes at once, as fast as they answer. |
 | `lib/fixers.cjs` | Automatic fixes for the checklist. Every fix keeps a backup and checks its own result; if anything is uncertain |
 | `lib/gas.cjs` | The gas specialist. On Arbitrum gas is paid in ETH only (no other token can pay it), and a flash loan needs no |
+| `lib/grants.cjs` | What server/schema.sql promises about privileges and what the deployed database actually does: every table and every |
 | `lib/handoff.cjs` | The executor hand-off between your engines. The cloud engine holds the Cloud KMS HSM key; it derives its address |
 | `lib/health.cjs` | "Fail loudly until running smoothly": every problem the console can see, in one list. |
 | `lib/history.cjs` | Scan history with a per-install HMAC on every line, so nothing typed or pasted into the file by hand can show up |
@@ -157,7 +168,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/liquidations.cjs` | chronos liquidations (2.9.18): a read-only measurement of Aave V3 liquidations on Arbitrum One and Base, before |
 | `lib/live.cjs` | Glue between the chain and the engine. Read-only: nothing here can sign or send. |
 | `lib/livestate.cjs` | The background engine publishes its state here; the dashboard follows it. Every write is HMAC-signed with the |
-| `lib/llm.cjs` | The VP's AI brain: every AI key you set, used in turn, each one the fallback of the others. |
+| `lib/llm.cjs` | The VP's AI brain: free open models first, a paid model only for hard work and only inside the cap you set. |
 | `lib/milestones.cjs` | The road to cash, driven by the VP. Eight milestones in order (each is the version it unlocks in the version map, |
 | `lib/mind.cjs` | The VP's honeycomb mind-state: what the company knows right now, one cell per topic (a blocker, a route, a pool, a |
 | `lib/mirror.cjs` | Every failure, mirrored. When a route fails, the price gap that made it lose points the other way: the same pools in |
@@ -166,6 +177,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/narrate.cjs` | Live commentary (2.9.17): the engine explains what it is doing, in plain words, as it happens, and `chronos narrate` |
 | `lib/nodepool.cjs` | Every Arbitrum node you set works, staggered. Each scan goes to the node with the most room that is free right now: |
 | `lib/notify.cjs` | Alerts that reach you without the dashboard open: an Android notification (Termux:API) and/or your webhook |
+| `lib/oneinch.cjs` | 1inch as a slow-loop helper only: the routable-source diff against venues.json and the fee-on-transfer token list, |
 | `lib/payout.cjs` | chronos payout: moves the profit your contract holds to your wallets, Policy T1 applied. |
 | `lib/phone.cjs` | `chronos phone`: keeps the engine running on an Android phone, checked and fixed in one go, then lists what is left. |
 | `lib/policies.cjs` | Your policy baseline (POLICIES_AND_PROCEDURES_FLASHLOAN_ARB.md, POLICY_P0.md) as live checks. |
@@ -190,6 +202,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/settingswatch.cjs` | One workspace on every device (sync/workspace-sync.sh): when your .env changes because you edited it on another |
 | `lib/shadow.cjs` | Shadow test: your contract's exact call against real chain state, with nothing sent. |
 | `lib/spend.cjs` | The daily spending cap you approved: one ledger for every cost that a profit does not pay back, per UTC day. |
+| `lib/strictaudit.cjs` | Strict code audit (chronos audit --strict, release gate step `strict`): a strict ESLint pass over lib/ bin/ tui/ test/ |
 | `lib/study.cjs` | chronos study (2.9.19 cell K): a read-only historical study of the arbitrage that landed on Arbitrum One, through |
 | `lib/success.cjs` | Building on success, with the same care as handling failure. Every cycle the VP spends one pass on problems |
 | `lib/sync.cjs` | Engine -> Supabase sync. One-way, signed, and never in the way of trading: a failure here is logged and |
@@ -199,16 +212,19 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/thresholds.cjs` | GO thresholds and scan interval from .env (interval: TUI_REFRESH_SEC, else MEASURE_INTERVAL_SEC, else 20 s). |
 | `lib/tokens.cjs` | Token discovery: which tokens to look for pools between, beyond Aave's own reserves. |
 | `lib/v2probe.cjs` | Contract v2's real-protocol probe (source: the contract project's test/ForkProbe.sol). Sent as ONE eth_call with no |
+| `lib/venues.cjs` | One fail-closed loader for venues.json, the file the owner edits by hand. |
 | `lib/vocab.cjs` | The words your database accepts (its CHECK constraints). The engine only sends these: agents.event() maps a severity |
 | `lib/voice.cjs` | The voice for chronos narrate (2.9.17): the text-to-speech already on your device, free and offline-capable. |
-| `lib/vpagent.cjs` | The VP's analyst: an AI agent (lib/llm.cjs: every AI key in turn) that works a question to a decision with real |
+| `lib/vpagent.cjs` | The VP's analyst: an AI agent (lib/llm.cjs: free models first, task chat) that works a question to a decision with real |
 | `lib/vpaudit.cjs` | The VP's audit after every task it completes (a setting applied or verified, a delegation done, a milestone gained or |
+| `lib/walletbalances.cjs` | chronos balances: read-only. ETH and the main tokens held by your owner wallet, your executor, your contract (and |
 | `lib/walletbridge.cjs` | MetaMask (or any browser wallet) as your owner wallet, without your private key ever leaving the wallet. |
 | `lib/watchdog.cjs` | The hang watchdog. The engine's main loop calls beat() on every pass. A separate thread (worker_threads) watches |
 | `lib/webhook.cjs` | Alert webhook: incidents, resolution attempts, verifications and escalations are POSTed as JSON to the https url you |
 | `tui/ansi.cjs` | Minimal ANSI toolkit: colour (truecolor with 256-colour fallback), width-safe truncation and padding. |
 | `tui/app.cjs` | Chronos console: a full-screen terminal dashboard over the read-only scanner. |
 | `tui/assist.cjs` | `chronos assist ["question"]`: the help agent on the command line. Checks this device and its engine, lists every |
+| `tui/chat.cjs` | chronos chat: talk to your personal agent from Termux. Through the running engine (lib/chatbridge.cjs, the local |
 | `tui/deploy.cjs` | `chronos deploy` screen. All reads are live; every transaction is listed with its gas estimate and worst-case cost |
 | `tui/envbackup.cjs` | chronos env backup \| restore: your .env encrypted on Google Drive (the commands; lib/envbackup.cjs does the work). |
 | `tui/executorkey.cjs` | `chronos executor import \| unlock \| lock \| status` (2.9.11): your own operator key signs trades on this phone. |
@@ -228,6 +244,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `go.sh` | Chronos in one command, on any device you approve: |
 | `install.sh` | Chronos console installer for Termux (also works on Linux/macOS). Offline: the one runtime library (ethers and |
 | `cloud/gcp-setup.sh` | Chronos on Google Cloud in one script. Run it in Google Cloud Shell (shell.cloud.google.com), which is already |
+| `deploy/cloud/bootstrap.sh` | Chronos on a free cloud server: one script for a fresh Oracle Cloud Always Free VM (Ubuntu 22.04 or 24.04, Ampere A1 or E2.1.Micro), as its cloud-init script or run once by hand with sudo. Safe to run again. |
 | `scan.cjs` | One read-only scan: real on-chain quotes, real Aave premium, real oracle prices. Sends nothing. |
 | `measure.cjs` | Measurement run: scan for a fixed window, count distinct opportunity episodes (one per cycle), print GO / NO-GO. |
 | `registry_audit.cjs` | Checks every pool in your src/registry.ts against the chain: is it really the exchange, pair and fee tier it claims? |

@@ -138,7 +138,7 @@ async function ownerConnect(d) {
   if (!ow) { d.log('✗ MetaMask connection test failed: nothing was sent.'); return 1; }
   d.log(`✓ MetaMask works for owner actions: ${ow.account} on Arbitrum One${(d.get('CHRONOS_FLASH_ARB_ADDRESS') || '') ? ' is your contract\'s owner' : ''}. Nothing was sent.`);
   ow.bridge.finish('Connection test passed: MetaMask is connected as your owner on Arbitrum One. Nothing was sent. You can close this page.');
-  await new Promise((z) => setTimeout(z, d.lingerMs === undefined ? 3000 : d.lingerMs));
+  await new Promise((z) => { setTimeout(z, d.lingerMs === undefined ? 3000 : d.lingerMs); });
   ow.bridge.close();
   return 0;
 }

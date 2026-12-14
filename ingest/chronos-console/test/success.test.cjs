@@ -47,9 +47,9 @@ test('every profit and success policy is in one place, with whether it holds', (
   assert.ok(S.policyLines(x()).some((l) => /! Payouts to your wallet not set/.test(l)));
 });
 
-test('two successes for every failure: real events only, and a success push when short', async () => {
+test('two successes for every failure: real events only, and a success push when short', () => {
   const st = {}; const tasks = [];
-  const delegate = async (k) => { tasks.push(k); return 'ok'; };
+  const delegate = (k) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { tasks.push(k); return 'ok'; })()); }); };
   const at = (h, o = {}) => x({ now: 1e12 + h * H, day: 'd1', ...o });
   S.balance(st, at(0, { incidents: { open: [{ problem: 'rpc slow' }] }, realcheck: { results: [{ id: 'a', status: 'pass' }] } }), { delegate });
   assert.deepStrictEqual([st.ledger.dayFailures, st.ledger.daySuccesses], [0, 0], 'what is already there when first seen is a baseline');

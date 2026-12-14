@@ -247,13 +247,6 @@
   {
    "file": "lib/daemon.cjs",
    "role": "fallback",
-   "name": "CHRONOS_AI_CALL_USD",
-   "value": "0\\.02",
-   "reason": "owner setting CHRONOS_AI_CALL_USD: the reservation made before an AI call (the real cost OpenRouter reports is what is recorded)"
-  },
-  {
-   "file": "lib/daemon.cjs",
-   "role": "fallback",
    "name": "netUsd",
    "value": "0",
    "reason": "display only: alert text for a trade's net"
@@ -411,13 +404,6 @@
    "name": "price8",
    "value": "0n",
    "reason": "\"not priced\" zero: an oracle read that failed this scan leaves the asset unpriced (never borrowed or valued)"
-  },
-  {
-   "file": "lib/llm.cjs",
-   "role": "value",
-   "name": "callUsd",
-   "value": "0\\.02",
-   "reason": "CHRONOS_AI_CALL_USD's default reservation per AI call (the cost recorded is OpenRouter's own report)"
   },
   {
    "file": "lib/llm.cjs",
@@ -667,13 +653,6 @@
   {
    "file": "lib/spend.cjs",
    "role": "value",
-   "name": "DEFAULT_AI_CALL_USD",
-   "value": "0\\.02",
-   "reason": "owner setting CHRONOS_AI_CALL_USD: its documented default reservation"
-  },
-  {
-   "file": "lib/spend.cjs",
-   "role": "value",
    "name": "usd",
    "value": "0",
    "reason": "a record with no amount records nothing (allow() treats an unknown worst case as over the cap)"
@@ -824,6 +803,41 @@
    "name": "CHRONOS_DAILY_SPEND_CAP_USD",
    "value": "5",
    "reason": "display only: names the documented default when the setting is unset"
+  },
+  {
+   "file": "lib/llm.cjs",
+   "role": "value",
+   "name": "usd",
+   "value": "0",
+   "reason": "the AI ledger's running total at the start of a UTC day: nothing paid yet"
+  },
+  {
+   "file": "lib/llm.cjs",
+   "role": "fallback",
+   "name": "usd",
+   "value": "0",
+   "reason": "the AI ledger never adds a negative or non-number cost; an unknown paid cost never reaches it (lib/llm.cjs _record falls back to the worst case at the live price)"
+  },
+  {
+   "file": "lib/llm.cjs",
+   "role": "value",
+   "name": "costUsd",
+   "value": "0",
+   "reason": "a key's running AI cost at start-up / a free model's call: zero unless the provider reports a charge (then that report is recorded)"
+  },
+  {
+   "file": "lib/costbreak.cjs",
+   "role": "value",
+   "name": "netUsd",
+   "value": "4",
+   "reason": "display only: decimals a net dollar amount is rounded to (ported cost breakdown, Freebuff 2.9.24)"
+  },
+  {
+   "file": "lib/money.cjs",
+   "role": "value",
+   "name": "grossUsd",
+   "value": "4",
+   "reason": "display only: decimals for a dollar amount (the dead-route line, ported from Freebuff 2.9.65)"
   }
  ]
 }

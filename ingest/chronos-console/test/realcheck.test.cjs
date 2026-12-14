@@ -120,12 +120,12 @@ test('portal check: refused or empty passes; readable rows, a missing table or n
   let mode = 'refuse';
   const srv = http.createServer((q, r) => {
     const t = q.url.split('/rest/v1/')[1].split('?')[0];
-    if (mode === 'leak' && t === 'payouts') { r.writeHead(200); return r.end('[{"amount_usd":1}]'); }
-    if (mode === 'missing' && t === 'reports') { r.writeHead(404); return r.end('{"code":"PGRST205","message":"Could not find the table"}'); }
-    if (t === 'heartbeats') { r.writeHead(200); return r.end('[]'); }
+    if (mode === 'leak' && t === 'payouts') { r.writeHead(200); { r.end('[{"amount_usd":1}]'); return; } }
+    if (mode === 'missing' && t === 'reports') { r.writeHead(404); { r.end('{"code":"PGRST205","message":"Could not find the table"}'); return; } }
+    if (t === 'heartbeats') { r.writeHead(200); { r.end('[]'); return; } }
     r.writeHead(401); r.end('{"code":"42501","message":"permission denied for table ' + t + '"}');
   });
-  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  await new Promise((ok) => { srv.listen(0, '127.0.0.1', ok); });
   process.env.CHRONOS_PORTAL_SUPABASE_URL = 'http://127.0.0.1:' + srv.address().port;
   try {
     const run = () => RC.CHECKS['portal-backend'].run({});

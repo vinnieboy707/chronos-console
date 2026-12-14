@@ -223,7 +223,7 @@ async function checkPhone(d) {
   return out;
 }
 
-function realDeps({ ask = async () => false } = {}) {
+function realDeps({ ask = () => Promise.resolve(false) } = {}) {
   const live = require('./live.cjs');
   const { onPath, runBounded } = require('./notify.cjs');
   const run = (cmd, args, o = {}) => runBounded(onPath(cmd) || cmd, args, o);

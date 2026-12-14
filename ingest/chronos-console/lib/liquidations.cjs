@@ -35,14 +35,15 @@ const IF = new ethers.Interface([
   'function ADDRESSES_PROVIDER() view returns (address)', 'function getPriceOracle() view returns (address)',
   'function getAssetPrice(address) view returns (uint256)', 'function decimals() view returns (uint8)', 'function symbol() view returns (string)',
 ]);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 class EtherscanV2 {
-  constructor(key, chainId, { fetchImpl = fetch, gapMs = 350 } = {}) { this.key = key; this.chainId = chainId; this.fetch = fetchImpl; this.gapMs = gapMs; this.calls = 0; this.label = 'Etherscan API V2'; }
+  constructor(key, chainId, { fetchImpl = fetch, gapMs = 350, timeoutMs = 30000 } = {}) { this.key = key; this.chainId = chainId; this.fetch = fetchImpl; this.gapMs = gapMs; this.timeoutMs = timeoutMs; this.calls = 0; this.label = 'Etherscan API V2'; }
   async get(params) {
     if (this.calls++) await sleep(this.gapMs); // the free plan: 3 calls a second
     const q = new URLSearchParams({ chainid: String(this.chainId), ...params, apikey: this.key });
-    const r = await this.fetch('https://api.etherscan.io/v2/api?' + q.toString(), { headers: { accept: 'application/json' } });
+    // every call gives up after timeoutMs: an Etherscan that stops answering used to hold the study for minutes (2.10.1)
+    const r = await this.fetch('https://api.etherscan.io/v2/api?' + q.toString(), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(this.timeoutMs) });
     if (!r.ok) throw new Error(`Etherscan HTTP ${r.status}`);
     const j = await r.json();
     const said = String((j && ((j.error && j.error.message) || j.result || j.message)) || '');

@@ -115,6 +115,7 @@ test('security: node urls, api keys and 32-byte hex never reach the screen', () 
 test('security: a token symbol cannot inject terminal escape codes', () => {
   const evil = 'USDC\x1b[2J\x1b]0;pwned\x07‮DSU';
   const c = clean(evil, 12);
+  // eslint-disable-next-line no-control-regex -- the test proves no control character reaches the terminal
   assert.doesNotMatch(c, /[\x00-\x1f‮]/);
   assert.ok([...c].length <= 12);
 });

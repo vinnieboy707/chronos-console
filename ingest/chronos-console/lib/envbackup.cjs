@@ -117,7 +117,7 @@ const sharedOnly = (entries) => Object.fromEntries(Object.entries(entries).filte
 
 // ── Drive (rclone "gdrive:") ────────────────────────────────────────────────────────────────────────────────────
 const T = { list: 60000, mkdir: 60000, copy: 60000, upload: 120000, download: 120000 };
-function run(bin, args, timeout) { return new Promise((res) => execFile(bin, args, { timeout, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => res({ err, stdout: String(stdout || ''), stderr: String(stderr || '') }))); }
+function run(bin, args, timeout) { return new Promise((res) => { execFile(bin, args, { timeout, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => res({ err, stdout: String(stdout || ''), stderr: String(stderr || '') })); }); }
 /** rclone's failure in words with its fix (lib/drivepull.cjs explain(), worded for backups) */
 function why(r, ms, doing) {
   if (r.err && (r.err.killed || r.err.signal === 'SIGTERM')) return `Drive did not answer within ${Math.round(ms / 1000)} s while ${doing}. Fix: check the connection, then run the command again (nothing on Drive was replaced)`;
@@ -274,9 +274,9 @@ function watch(o = {}) {
     } catch (e) { log('env backup: skipped this time: ' + require('./safety.cjs').redact(e.message).slice(0, 160)); }
     finally { s.busy = false; }
   }
-  const timer = o.manual ? null : setInterval(() => { tick(); }, everyMs);
+  const timer = o.manual ? null : setInterval(() => { void tick(); }, everyMs); // tick() catches its own errors
   if (timer && timer.unref) timer.unref();
-  if (!o.manual) setTimeout(() => { tick(); }, 1000).unref?.();
+  if (!o.manual) setTimeout(() => { void tick(); }, 1000).unref?.();
   return { tick, stop: () => timer && clearInterval(timer), status: () => ({ backups: s.backups, last: s.last, pending: !!s.pendingMac, fails: s.fails }) };
 }
 

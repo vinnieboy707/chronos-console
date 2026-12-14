@@ -46,7 +46,7 @@ async function runPayout({ planOnly = false, ask = null, log = say, sync = null 
   if (!weth || !weth.price8 || !weth.priceLive) { log(`No live ETH price from the Aave oracle${weth && weth.priceRefused ? ` (${weth.priceRefused})` : ''}: not paying out (gas could not be valued).`); return 2; }
   const tokens = st.usable.map((a) => ({ address: ethers.getAddress(a.address), symbol: a.symbol, decimals: a.decimals, price8: a.price8 }));
   const second = get('ARB_RPC_URL_2') || get('ARBITRUM_RPC_URL');
-  const secondary = second && second !== get('ARB_RPC_URL') ? new ethers.JsonRpcProvider(second, 42161, { staticNetwork: ethers.Network.from(42161) }) : null;
+  const secondary = second && second !== get('ARB_RPC_URL') ? require('../lib/chain.cjs').fixedProvider(second) : null;
   const bs = get('CHRONOS_BLOCKSCOUT_URL'); const bsUrl = bs === 'off' ? null : bs && /^https:\/\//.test(bs) ? bs : 'https://arbitrum.blockscout.com';
 
   // owner key: your encrypted keystore (passphrase), else .env, else typed hidden (lib/keystore.cjs, tui/owner.cjs)

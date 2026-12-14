@@ -26,7 +26,7 @@ function modules() {
   for (const dir of ['bin', 'lib', 'tui']) {
     for (const f of fs.readdirSync(path.join(ROOT, dir)).filter((x) => x.endsWith('.cjs')).sort()) out.push({ file: `${dir}/${f}`, purpose: header(`${dir}/${f}`) });
   }
-  for (const f of ['go.sh', 'install.sh', 'cloud/gcp-setup.sh', 'scan.cjs', 'measure.cjs', 'registry_audit.cjs', 'calibrate_gas.cjs']) {
+  for (const f of ['go.sh', 'install.sh', 'cloud/gcp-setup.sh', 'deploy/cloud/bootstrap.sh', 'scan.cjs', 'measure.cjs', 'registry_audit.cjs', 'calibrate_gas.cjs']) {
     if (fs.existsSync(path.join(ROOT, f))) out.push({ file: f, purpose: f.endsWith('.sh') ? (read(f).split('\n').find((l) => /^# \S/.test(l)) || '').replace(/^#\s*/, '') || null : header(f) });
   }
   return out;

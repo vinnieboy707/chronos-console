@@ -113,8 +113,12 @@ test('the alerts route writes only columns and a kind the reports table accepts,
 test('every server function is called by the engine (no dead routes), and the insights route reads only views and tables that exist', () => {
   const fns = fs.readdirSync(path.join(ROOT, 'server', 'functions')).filter((f) => fs.existsSync(path.join(ROOT, 'server', 'functions', f, 'index.ts')));
   assert.deepStrictEqual(fns.sort(), ['alerts', 'decisions', 'ingest', 'insights', 'release', 'vault']);
+  // 2.10.1: the portal is shipped but held in server/pending until the owner deploys it (shipped server == deployed)
+  const pending = fs.readdirSync(path.join(ROOT, 'server', 'pending', 'functions'));
+  assert.deepStrictEqual(pending, ['portal']);
+  fns.push(...pending);
   const src = ['lib', 'tui', 'bin'].flatMap((d) => fs.readdirSync(path.join(ROOT, d)).filter((f) => f.endsWith('.cjs')).map((f) => read(`${d}/${f}`))).join('\n');
-  const callers = { alerts: /\/alerts'\)/, decisions: /sync\.call\('decisions'/, ingest: /\/ingest'\)/, insights: /sync\.call\('insights'/, release: /\/release'/, vault: /\.call\('vault'/ };
+  const callers = { alerts: /\/alerts'\)/, decisions: /sync\.call\('decisions'/, ingest: /\/ingest'\)/, insights: /sync\.call\('insights'/, portal: /sync\.call\('portal'/, release: /\/release'/, vault: /\.call\('vault'/ };
   for (const f of fns) assert.match(src, callers[f], `nothing in the engine calls the ${f} route`);
   const s = schema(); const all = { ...s.tables, ...s.views };
   const ins = read('server/functions/insights/index.ts');
@@ -124,4 +128,5 @@ test('every server function is called by the engine (no dead routes), and the in
   assert.ok(!read('server/functions/ingest/index.ts').match(/route_stats: \{ cols: \[[^\]]*'device'/), 'the engine cannot choose the device');
   for (const t of ['chain_trades', 'pool_moves']) assert.ok(!read('server/functions/ingest/index.ts').match(new RegExp(`${t}: \\{ cols: \\[[^\\]]*'device'`)), `${t}: the engine cannot choose the device`);
   assert.strictEqual(read('server/functions/insights/auth.ts'), read('server/functions/ingest/auth.ts'), 'insights checks devices exactly as ingest does');
+  assert.strictEqual(read('server/pending/functions/portal/auth.ts'), read('server/functions/ingest/auth.ts'), 'portal checks devices exactly as ingest does');
 });

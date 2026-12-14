@@ -22,7 +22,7 @@ const SOURCES = {
   swiftnodes: [
     'https://swiftnodes.io/arbitrum-rpc (endpoints, chain 42161)',
     'https://swiftnodes.io/docs/method-support (Arbitrum method matrix, tested 2026-11-01)',
-    'http://swiftnodes.io/docs/rate-limits (plans, 429 behaviour, batch and eth_getLogs limits)',
+    'https://swiftnodes.io/docs/rate-limits (plans, 429 behaviour, batch and eth_getLogs limits)',
     'https://swiftnodes.io/docs/websocket (connections, messages per second, 30-minute idle close)',
     'https://swiftnodes.io/arbitrum-rpc/websocket (subscriptions: newHeads, logs; free = newHeads only)',
     'https://swiftnodes.io/docs/methods/batch (a batch counts as one request)',

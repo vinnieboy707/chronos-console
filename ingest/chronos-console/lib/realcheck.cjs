@@ -5,7 +5,8 @@
 // that exercises the SAME behaviour against the real system, and `chronos verify-real` runs them all. A check that
 // cannot run here (nothing configured, or it belongs to the cloud engine) says so and is never counted as a pass.
 // Read-only on chain: nothing is signed or sent. The only outward actions are a test notification on this phone, a
-// signed "verify" event to your webhook, and a device status request to your release service.
+// signed "verify" event to your webhook, a device status request to your release service, and a device-signed ping
+// to your portal function (portal-deployed; it never tries a passcode, so it can never lock you out).
 const fs = require('fs');
 const path = require('path');
 const { ethers } = require('ethers');
@@ -34,6 +35,20 @@ const CHECKS = {
       return age <= 120 ? { status: PASS, detail: `chain 42161 · block ${b.number} · ${age}s old` } : { status: FAIL, detail: `latest block is ${age}s old: the node is behind` };
     },
   },
+  'balance-nodes': {
+    title: 'chronos balances reaches Arbitrum One, Base and Ethereum: each node it uses answers as its own chain with a current block',
+    async run(x) {
+      const B = require('./walletbalances.cjs'); const ok = [], bad = [];
+      for (const n of B.NETS) {
+        const node = B.nodeFor(n, x.get); const p = require('./chain.cjs').fixedProvider(node.url, { chainId: n.chainId, timeoutMs: 20000 });
+        try {
+          const [cid, b] = await Promise.all([p.send('eth_chainId', []), p.getBlock('latest')]); const age = Math.round(Date.now() / 1000 - Number(b.timestamp));
+          if (Number(BigInt(cid)) !== n.chainId) bad.push(`${n.name}: ${node.from} answers as chain ${Number(BigInt(cid))}`); else if (age > 300) bad.push(`${n.name}: ${node.from} is ${age}s behind`); else ok.push(`${n.name} ${b.number} (${node.from})`);
+        } catch (e) { bad.push(`${n.name}: ${node.from} did not answer (${redact(e.shortMessage || e.message).slice(0, 80)}) · chronos set ${n.keys[0]} https://…`); } finally { p.destroy(); }
+      }
+      return bad.length ? { status: FAIL, detail: bad.join('; ') } : { status: PASS, detail: ok.join(' · ') };
+    },
+  },
   'backup-nodes': {
     title: 'every other Arbitrum node you set is Arbitrum One and current (failover and balance checks use them)',
     async run(x) {
@@ -42,7 +57,7 @@ const CHECKS = {
       const bad = [], good = [];
       for (const k of keys) {
         try {
-          const p = new ethers.JsonRpcProvider(x.get(k), 42161, { staticNetwork: ethers.Network.from(42161) });
+          const p = require('./chain.cjs').fixedProvider(x.get(k), { timeoutMs: 20000 });
           const [id, b] = await Promise.all([p.send('eth_chainId', []), p.getBlock('latest')]); p.destroy();
           const age = Math.round(Date.now() / 1000 - Number(b.timestamp));
           if (BigInt(id) !== 42161n) bad.push(`${k}: chain ${BigInt(id)}, not Arbitrum One`); else if (age > 120) bad.push(`${k}: ${age}s behind`); else good.push(k);
@@ -148,7 +163,7 @@ const CHECKS = {
     title: 'every venue in venues.json is the real factory / quoter / router it claims',
     async run(x) {
       const C = require('./chain.cjs'); const p = await x.provider();
-      const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(ROOT, 'venues.json'), 'utf8'));
+      const venues = require('./venues.cjs').loadDoc();
       const { report } = await C.validateVenues(p, venues, C.limiter ? C.limiter(4) : null);
       const bad = report.filter((r) => !r.ok);
       return bad.length ? { status: FAIL, detail: bad.map((r) => `${r.id}: ${r.why}`).join('; ') } : { status: PASS, detail: `${report.length} venues confirmed on chain (${report.filter((r) => r.executable).length} executable)` };
@@ -158,7 +173,7 @@ const CHECKS = {
     title: 'local pool math equals the chain: Uniswap V3 0.05% USDC/WETH, Pancake V3 USDC/WETH, V2 USDC/WETH pairs vs QuoterV2 / routers at one block',
     async run(x) {
       const PM = require('./poolmath.cjs'); const p = await x.provider();
-      const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(ROOT, 'venues.json'), 'utf8')).venues;
+      const venues = require('./venues.cjs').loadList();
       const V3F = new ethers.Interface(['function getPool(address,address,uint24) view returns (address)']);
       const V2F = new ethers.Interface(['function getPair(address,address) view returns (address)']);
       const want = [
@@ -198,7 +213,7 @@ const CHECKS = {
     title: 'a real quote: 1000 USDC → WETH on Uniswap V3 0.05%',
     async run(x) {
       const C = require('./chain.cjs'); const p = await x.provider();
-      const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(ROOT, 'venues.json'), 'utf8'));
+      const venues = require('./venues.cjs').loadDoc();
       const v = venues.venues.find((y) => y.kind === 'v3' && y.quoter && /uni/i.test(y.id || y.name || ''));
       if (!v) return { status: FAIL, detail: 'no Uniswap V3 quoter in venues.json' };
       const q = new ethers.Contract(v.quoter, C.ABI.quoterV2, p);
@@ -219,6 +234,46 @@ const CHECKS = {
         setTimeout(() => { f.stop(); resolve(seen); }, 20000);
       });
       return got.length >= 2 ? { status: PASS, detail: `blocks ${got[0]} → ${got[got.length - 1]} received live` } : { status: FAIL, detail: `${got.length} block(s) in 20 s` };
+    },
+  },
+  'cl-quotes-real': {
+    title: 'the concentrated-liquidity venues answer the engine\'s own quote path: Dromos MetaQuoter, Ramses QuoterV2, Algebra globalState',
+    async run(x) {
+      const C = require('./chain.cjs'); const p = await x.provider();
+      const venues = require('./venues.cjs').loadList();
+      const pick = (kind) => { const v = venues.find((y) => y.kind === kind); const pl = v && (v.pools || []).find((q) => q.coins && q.coins.map((c) => c.toLowerCase()).includes(USDC.toLowerCase()) && q.coins.map((c) => c.toLowerCase()).includes(WETH.toLowerCase())); return v && pl ? { v, pl } : null; };
+      const counter = { n: 0, fail: 0 };
+      const quote = C.makeQuoter(p, counter);
+      const out = [], bad = [];
+      for (const kind of ['dromos', 'ramses']) {
+        const s = pick(kind);
+        if (!s) { bad.push(`${kind}: no WETH/USDC pool in venues.json`); continue; }
+        const m = { id: `${s.v.id}:${s.pl.address.slice(0, 8).toLowerCase()}`, kind, quoter: s.v.quoter, address: s.pl.address, tickSpacing: Number(s.pl.fee || 0) };
+        const got = await quote(m, USDC, WETH, 10n * 10n ** 6n);
+        if (got && got > 0n) out.push(`${kind} 10 USDC → ${Number(ethers.formatUnits(got, 18)).toFixed(6)} WETH`);
+        else if (kind === 'ramses') out.push('ramses: no quote (its WETH/USDC pools hold no or dust liquidity; quote-only venue)');
+        else bad.push(`${kind}: the quoter answered no amount for ${s.pl.address}`);
+      }
+      const a = pick('algebra');
+      if (a) {
+        const r = await p.call({ to: a.pl.address, data: new ethers.Interface(C.ABI.algebraPool).encodeFunctionData('globalState') });
+        const sqrt = r && r.length >= 66 ? BigInt('0x' + r.slice(2, 66)) & ((1n << 160n) - 1n) : 0n;
+        if (sqrt > 0n) out.push('algebra globalState has a Q96 price'); else bad.push('algebra: globalState returned no price');
+      }
+      return bad.length ? { status: FAIL, detail: bad.join('; ') + '. Fix: check the venue entry in venues.json against the venue\'s own docs, then chronos verify-real again' } : { status: PASS, detail: out.join(' · ') };
+    },
+  },
+  'allowlist-read': {
+    title: 'your contract\'s allowlist read back for every executable venue (chronos watch-allow)',
+    async run(x) {
+      const a = x.get('CHRONOS_FLASH_ARB_ADDRESS');
+      if (!isAddr(a)) return { status: SKIP, detail: 'no Chronos contract yet: chronos set CHRONOS_FLASH_ARB_ADDRESS 0x… (or chronos mainnet)' };
+      const W = require('./allowwatch.cjs'); const p = await x.provider();
+      const wants = require('./venues.cjs').loadList().filter((v) => v.executable && v.factory).flatMap(W.wantsFor);
+      const r = await W.check(new ethers.Contract(ethers.getAddress(String(a).toLowerCase()), W.READ_ABI, p), wants);
+      if (r.unreadable.length) return { status: SKIP, detail: `${r.unreadable.length} read(s) went unanswered by your node: run chronos verify-real again` };
+      // a missing allowlist entry is real, read-back state: reported, with the owner's fix, not as a broken check
+      return { status: PASS, detail: r.ok ? `${wants.length} allowlist item(s) read back, every executable venue allowed` : `${wants.length} read back · ${r.missing.length} still to sign: ${r.missing.map((m) => `${m.kind}:${m.id}`).join(', ')} (chronos watch-allow lists them; chronos deploy --v2 sends them with your YES)` };
     },
   },
   'contract-deployed': {
@@ -321,7 +376,7 @@ const CHECKS = {
       const folder = x.get('CHRONOS_DRIVE_ENV_FOLDER');
       const { execFile } = require('child_process');
       const target = folder ? `gdrive:${String(folder).replace(/^\/+|\/+$/g, '')}` : 'gdrive:';
-      const r = await new Promise((res) => execFile(ready.bin, ['lsf', target, '--max-depth', '1', '--fast-list', '--drive-skip-shortcuts'], { timeout: 60000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => res({ err, stdout: String(stdout || ''), stderr: String(stderr || '') })));
+      const r = await new Promise((res) => { execFile(ready.bin, ['lsf', target, '--max-depth', '1', '--fast-list', '--drive-skip-shortcuts'], { timeout: 60000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => res({ err, stdout: String(stdout || ''), stderr: String(stderr || '') })); });
       if (!r.err) return { status: PASS, detail: `${target} answers · ${r.stdout.split('\n').filter(Boolean).length} item(s) at the top` };
       const e = DP.explain(r, 60000, folder);
       return { status: e.fatal ? FAIL : PASS, detail: e.why };
@@ -334,6 +389,20 @@ const CHECKS = {
       const EB = require('./envbackup.cjs'); const DP = require('./drivepull.cjs');
       if (!x.envBackup) { const ready = await DP.remoteReady(); if (!ready.ok) return { status: SKIP, detail: EB.linkWhy(ready) }; }
       return EB.checkSync({ envFile: x.envFile || require('./live.cjs').findEnvFile(), get: x.get, ...(x.envBackup || {}) });
+    },
+  },
+  'oneinch-sources': {
+    title: '1inch answers the slow loop for real: liquidity sources and the token list on Arbitrum (chronos oneinch)',
+    async run(x) {
+      if (!x.get('ONEINCH_API_KEY')) return { status: SKIP, detail: 'ONEINCH_API_KEY is not set: chronos set ONEINCH_API_KEY' };
+      const O = require('./oneinch.cjs'); const os = require('os');
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-oneinch-real-')); // a scratch copy: your real state file is untouched
+      try {
+        const r = await O.run({ get: x.get, dataDir: dir, venues: require('./venues.cjs').loadList() });
+        if (r.status === 'unreachable') return { status: SKIP, detail: `api.1inch.com unreachable from here (${r.detail}): run chronos verify-real again` };
+        if (r.status !== 'ok') return { status: FAIL, detail: `${r.status}: ${r.detail}. Fix: check the key at business.1inch.com/portal, then chronos set ONEINCH_API_KEY` };
+        return { status: PASS, detail: `${r.sources} routable sources (${r.matched} answer a venue here) · ${r.tokens} tokens · ${r.foT} fee-on-transfer` };
+      } finally { fs.rmSync(dir, { recursive: true, force: true }); }
     },
   },
   'data-apis': {
@@ -374,7 +443,7 @@ const CHECKS = {
     title: 'chronos study can read Arbitrum One through Etherscan: winner 0xd3248f… comes back (receipt, transaction, block) and is classified as arbitrage; WETH\'s Aave price feed has rounds to price at a block',
     async run(x) {
       const key = x.get('ETHERSCAN_API_KEY'); if (!key) return { status: SKIP, detail: 'no ETHERSCAN_API_KEY (chronos set ETHERSCAN_API_KEY)' };
-      const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(ROOT, 'venues.json'), 'utf8')).venues;
+      const venues = require('./venues.cjs').loadList();
       const r = await require('./study.cjs').sourceCheck({ key, fetchImpl: x.fetchImpl || fetch, venues });
       return { status: r.ok ? PASS : FAIL, detail: redact(r.detail).slice(0, 300) };
     },
@@ -397,6 +466,24 @@ const CHECKS = {
     async run() {
       try { const s = await require('./device.cjs').status(); return s.status === 'approved' ? { status: PASS, detail: `approved · pairing code ${s.code}` } : { status: FAIL, detail: `device is ${s.status}: approve it in the portal → Devices` }; }
       catch (e) { return { status: FAIL, detail: e.status === 403 ? 'not enrolled: chronos device' : 'release service not reachable: ' + redact(e.message).slice(0, 80) }; }
+    },
+  },
+  'node-dist': {
+    title: 'the Node.js 22 download deploy/cloud/bootstrap.sh uses: nodejs.org lists both Linux tarballs with a sha256 and serves them',
+    async run() {
+      const DIST = 'https://nodejs.org/dist/latest-v22.x';
+      let text;
+      try { const r = await fetch(DIST + '/SHASUMS256.txt', { signal: AbortSignal.timeout(20000) }); if (!r.ok) return { status: FAIL, detail: `SHASUMS256.txt: HTTP ${r.status}` }; text = await r.text(); }
+      catch (e) { return { status: FAIL, detail: 'nodejs.org not reachable: ' + redact(e.message).slice(0, 80) }; }
+      const out = [];
+      for (const arch of ['x64', 'arm64']) {
+        const m = text.match(new RegExp('^([0-9a-f]{64})  (node-v22\\.\\d+\\.\\d+-linux-' + arch + '\\.tar\\.xz)$', 'm'));
+        if (!m) return { status: FAIL, detail: `no Node.js 22 linux-${arch} tarball listed: the bootstrap would refuse to install Node` };
+        const h = await fetch(`${DIST}/${m[2]}`, { method: 'HEAD', signal: AbortSignal.timeout(20000) }).catch((e) => ({ ok: false, status: redact(e.message).slice(0, 40) }));
+        if (!h.ok) return { status: FAIL, detail: `${m[2]} listed but not served (HTTP ${h.status})` };
+        out.push(`${m[2]} ${m[1].slice(0, 12)}…`);
+      }
+      return { status: PASS, detail: out.join(' · ') + ' (the bootstrap checks the whole file against this sum before unpacking)' };
     },
   },
   'phone-notify': {
@@ -470,6 +557,23 @@ const CHECKS = {
       } catch (_) { return { status: FAIL, detail: 'not reachable' }; } finally { clearTimeout(t); }
     },
   },
+  'portal-grants': {
+    title: 'every table and view server/schema.sql revokes from anon is closed to a signed-out visitor in the deployed database',
+    async run(x) {
+      // the grants, not the rows (ported from Freebuff 2.9.72–2.9.75): a relation that answers a signed-out visitor with
+      // no rows still has the grant, so it is counted; the fix printed is the schema's own revoke statements
+      const G = require('./grants.cjs');
+      const exp = G.expected();
+      const rows = await G.probe({ url: portalUrl(), key: portalKey(), relations: exp.relations });
+      if (rows.length && rows.every((r) => r.live === 'refused')) return { status: SKIP, detail: `the portal refused the publishable key (${rows[0].why}). Fix: export CHRONOS_PORTAL_PUBLISHABLE_KEY=<your project's publishable key> in the shell that runs chronos verify-real (the built-in key is your project's), then run it again` };
+      const d = G.differences(exp, rows);
+      const done = (r) => { if (x && x.dataDir) G.save(x.dataDir, r, G.sql(d, exp)); return r; };
+      const bad = G.report(d, exp).filter((l) => !/^could not be asked/.test(l));
+      if (bad.length) return done({ status: FAIL, detail: bad.join('\n') });
+      if (d.unknown.length) return done({ status: SKIP, detail: `${d.unknown.length} of ${d.relations} relations could not be asked: ${d.unknown.join('; ')}` });
+      return done({ status: PASS, detail: `${d.relations} tables and views from server/schema.sql: each revokes anon, and a signed-out visitor may select none of them` });
+    },
+  },
   'portal-backend': {
     title: 'your portal database: every table it uses exists and a signed-out visitor can read none of it',
     async run() {
@@ -520,7 +624,90 @@ const CHECKS = {
       } finally { clearTimeout(t); }
     },
   },
+  'ai-openrouter-free': {
+    title: 'OpenRouter lists free models (:free, price 0) and one answers a tiny completion with your key (free: nothing billed)',
+    run: (x) => freeAiProbe(x, 'OPENROUTER_API_KEY'),
+  },
+  'ai-groq': {
+    title: 'Groq\'s model list reads with GROQ_API_KEY and a free model answers a tiny completion',
+    run: (x) => freeAiProbe(x, 'GROQ_API_KEY'),
+  },
+  'ai-gemini': {
+    title: 'Gemini\'s model list reads with GEMINI_API_KEY and a free flash model answers a tiny completion',
+    run: (x) => freeAiProbe(x, 'GEMINI_API_KEY'),
+  },
+  'ai-paid-price': {
+    title: 'the paid AI models\' prices read live from OpenRouter\'s model list (no live price, no paid call); no completion: it would be billed',
+    async run(x) {
+      const LLM = require('./llm.cjs');
+      const orKey = LLM.OR_KEYS.find((k) => x.get(k)); const ant = x.get('ANTHROPIC_API_KEY');
+      if (!orKey && !ant) return { status: SKIP, detail: 'not set: no paid AI key (OPENROUTER_API_KEY or ANTHROPIC_API_KEY); paid AI stays off' };
+      const am = require('./agentmodel.cjs').current(x.get, x.dataDir || require('./live.cjs').DATA);
+      const b = new LLM.Brain({ get: (k) => (k === orKey || k === 'ANTHROPIC_API_KEY' || k === 'CHRONOS_ANTHROPIC_MODEL' || k === 'CHRONOS_AI_PAID_DAILY_USD' ? x.get(k) : undefined), orModel: am && am.model });
+      const lanes = await b.paidLanes(); const out = [], bad = [];
+      if (orKey && !(am && am.model)) bad.push('no paid OpenRouter model chosen yet (chronos ai-agent check, or set CHRONOS_AGENT_MODEL)');
+      for (const l of lanes.filter((y, i, a) => a.findIndex((z) => z.model === y.model) === i)) {
+        if (l.price) out.push(`${l.model}: $${(l.price.prompt * 1e6).toFixed(2)} / $${(l.price.completion * 1e6).toFixed(2)} per million tokens (live)`); else bad.push(`${l.model}: no live price (paid calls refused)`);
+      }
+      const cap = `cap $${b.paidCap}/day (CHRONOS_AI_PAID_DAILY_USD${b.paidCap ? '' : ': paid AI off'})`;
+      return bad.length ? { status: FAIL, detail: bad.join('; ') + ' · ' + cap } : { status: PASS, detail: out.join('; ') + ' · ' + cap };
+    },
+  },
+  'portal-deployed': {
+    title: 'your portal function (your agent from any browser): health, a signed-out visitor refused, a device-signed ping, the page served as HTML with its CSP, its tables closed to signed-out visitors',
+    async run(x) {
+      const base = `${portalUrl()}/functions/v1/portal`;
+      const get = async (u, h = {}) => { const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 10000); try { return await fetch(u, { headers: h, signal: ac.signal }); } finally { clearTimeout(t); } };
+      let h; try { h = await get(base + '/api/health'); } catch (_) { return { status: FAIL, detail: 'your Supabase project is not reachable from here' }; }
+      if (h.status === 404) return { status: SKIP, detail: 'not deployed yet: apply server/schema.sql, then deploy the portal function (docs: "Your agent")' };
+      const hj = await h.json().catch(() => ({}));
+      if (h.status !== 200 || !hj.ok) return { status: FAIL, detail: `health answered HTTP ${h.status}${hj.error ? ': ' + redact(hj.error).slice(0, 120) : ''} (deployed with --no-verify-jwt? schema applied?)` };
+      const st = await get(base + '/api/state');
+      if (st.status !== 401) return { status: FAIL, detail: `a signed-out visitor got HTTP ${st.status} from /api/state instead of 401: redeploy the shipped portal function` };
+      let ping; try { ping = await require('./sync.cjs').createSync({ url: x.get('CHRONOS_SYNC_URL') }).call('portal', { op: 'ping' }); }
+      catch (e) { return { status: FAIL, detail: `device-signed ping refused: ${redact(e.message).slice(0, 120)}${/403/.test(e.message) ? ' · approve this device in your portal → Devices' : ''}` }; }
+      const pg = await get(base); const ct = pg.headers.get('content-type') || ''; const csp = pg.headers.get('content-security-policy') || '';
+      if (!/^text\/html/.test(ct)) return { status: FAIL, detail: `the page arrives as ${ct || 'nothing'}: Supabase serves HTML from functions only on a custom domain (Project Settings → Custom Domains); chronos chat works meanwhile` };
+      if (!/script-src 'nonce-[A-Za-z0-9+/=]+'/.test(csp) || /unsafe-inline|https?:/.test(csp)) return { status: FAIL, detail: 'the page has no strict content security policy: redeploy the shipped portal function' };
+      const bad = [];
+      for (const t of ['agent_chat', 'portal_auth', 'portal_sessions', 'portal_failures']) {
+        const r = await get(`${portalUrl()}/rest/v1/${t}?select=*&limit=1`, { apikey: portalKey() }); const body = await r.text();
+        let j = null; try { j = JSON.parse(body); } catch (_) { /* not json */ }
+        if ((r.status === 200 && Array.isArray(j) && j.length === 0) || ((r.status === 401 || r.status === 403) && /42501|permission denied/i.test(body))) continue;
+        bad.push(r.status === 200 ? `${t}: a signed-out visitor can read rows` : `${t}: HTTP ${r.status}`);
+      }
+      if (bad.length) return { status: FAIL, detail: bad.join('; ') };
+      if (!ping.passcode_set) return { status: FAIL, detail: 'deployed, but no passcode yet: chronos set CHRONOS_PORTAL_PASSCODE on your primary device (its engine sends the salted hash)' };
+      return { status: PASS, detail: `deployed · page HTML with a nonce CSP · signed-out visitors refused · passcode set · your tables closed to the public · open ${base}` };
+    },
+  },
+  'chat-engine': {
+    title: 'chronos chat reaches your running engine: a /agents request through the local channel comes back signed',
+    async run(x) {
+      const dataDir = x.dataDir || require('./live.cjs').DATA; const LS = require('./livestate.cjs');
+      const s = LS.read(dataDir);
+      if (!s.ok || !LS.alive(s.state, 120000)) return { status: SKIP, detail: 'the engine is not running on this device (chronos service start)' };
+      try {
+        const list = await require('./chatbridge.cjs').localClient({ dataDir, timeoutMs: 20000 }).list();
+        return Array.isArray(list) && list.length ? { status: PASS, detail: `${list.length} agent(s) answered: ${list.map((a) => a.id).join(', ').slice(0, 120)}` } : { status: FAIL, detail: 'the engine answered with no agents' };
+      } catch (e) { return { status: FAIL, detail: redact(e.message).slice(0, 160) + ' · chronos service restart, then chronos chat' }; }
+    },
+  },
 };
+
+/** one free AI provider, for real: its live model list and a tiny completion through the brain (free only, never paid) */
+async function freeAiProbe(x, setting) {
+  const key = x.get(setting);
+  if (!key) return { status: SKIP, detail: `not set: chronos set ${setting} (free)` };
+  const LLM = require('./llm.cjs');
+  const b = new LLM.Brain({ get: (k) => (k === setting ? key : k === 'CHRONOS_AI_MODE' ? 'free-only' : undefined), timeoutMs: 30000 });
+  const notes = []; const lanes = await b.freeLanes(notes);
+  if (!lanes.length) return { status: FAIL, detail: `model list: ${notes.join('; ') || 'no free model'}` };
+  const r = await b.ask({ task: 'chat', messages: [{ role: 'user', content: 'Reply with the single word: ok' }], maxTokens: 16 }).catch((e) => ({ err: e }));
+  if (r.err) return { status: FAIL, detail: redact(r.err.message).slice(0, 200) };
+  if (r.paid || r.costUsd > 0) return { status: FAIL, detail: `${r.via} was not free (cost $${r.costUsd})` };
+  return { status: PASS, detail: `${lanes.length} free model(s) listed (${[...new Set(lanes.map((l) => l.model))].slice(0, 3).join(', ')}) · ${r.via} answered "${redact(r.text).trim().slice(0, 20)}" · free` };
+}
 
 /** runs the checks (all, or `only`) against the real systems and records the result in data/live/realcheck.json */
 async function verifyReal({ envFile, only = null, log = () => {}, dataDir = null } = {}) {

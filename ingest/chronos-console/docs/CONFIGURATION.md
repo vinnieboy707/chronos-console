@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.10.0**.
+Version **2.10.1**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -52,6 +52,7 @@ Version **2.10.0**.
 | `DEAD_LOSS_PCT` | 1 – 50 | 5 | a route losing more than this % of its size at screening is a dead pool (benched, never shortlisted), not a missing price gap |
 | `DEPTH_BENCH_HOURS` | 0.25 – 72 | 6 | hours a pool that failed the depth check stays out of routing before it is tried again |
 | `RESEARCH_EVERY_MIN` | 10 – 1440 | 60 | minutes between competitor research runs on your primary device (flash loans and own-capital arbitrage from the chain, pooled in chain_trades) |
+| `ONEINCH_EVERY_MIN` | 60 – 10080 (whole) | 720 | minutes between 1inch slow-loop runs on your primary device (routable sources against venues.json, and the fee-on-transfer list); 60 is the floor, because 1inch REST is a slow helper and never a per-block or per-scan call |
 | `RESEARCH_SWAP_BLOCKS` | 0 – 20000 | 600 | how many of the newest blocks research reads every swap from to find own-capital arbitrage (600 ≈ 2.5 min; 0 = flash loans only). Larger reads more logs from your node |
 | `SCAN_QUOTE_CYCLES` | 10 – 5000 (whole) | 400 | cycles that pass the price screen and get real quotes each scan |
 
@@ -123,19 +124,28 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `ARB_WSS_URL` | Connection | second websocket url (another provider) for a redundant block feed | tested (live where the service allows) |
 | `ALCHEMY_WSS_URL` | Connection | Alchemy websocket url for a redundant block feed | tested (live where the service allows) |
 | `ARBITRUM_WSS_URL_2` | Connection | another websocket url for a redundant block feed | tested (live where the service allows) |
-| `OPENROUTER_API_KEY` | AI | OpenRouter key for AI agents (the only setting the AI agent needs: the model is chosen for you) | tested (live where the service allows) |
+| `OPENROUTER_API_KEY` | AI | OpenRouter key for AI agents: its free models (ids ending :free, chosen live) for every task; its paid model only for code and contract-audit within CHRONOS_AI_PAID_DAILY_USD | tested (live where the service allows) |
 | `OPENROUTER_API_KEY_2` | AI | another OpenRouter key: used in turn with the others, each the fallback of the rest | tested (live where the service allows) |
 | `OPENROUTER_API_KEY_3` | AI | another OpenRouter key (fallback in the rotation) | tested (live where the service allows) |
 | `OPENROUTER_API_KEY_4` | AI | another OpenRouter key (fallback in the rotation) | tested (live where the service allows) |
 | `OPENROUTER_API_KEY_5` | AI | another OpenRouter key (fallback in the rotation) | tested (live where the service allows) |
-| `ANTHROPIC_API_KEY` | AI | Anthropic API key: Claude directly, in the same rotation as your OpenRouter keys | tested (live where the service allows) |
+| `ANTHROPIC_API_KEY` | AI | Anthropic API key: Claude directly, paid, used only for code and contract-audit work within CHRONOS_AI_PAID_DAILY_USD (its price is read live from OpenRouter's model list; no live price, no call) | tested (live where the service allows) |
+| `GROQ_API_KEY` | AI | Groq API key (free tier, open models such as Llama, Qwen, DeepSeek): tried first for every AI task | tested (live where the service allows) |
+| `GEMINI_API_KEY` | AI | Google Gemini API key from AI Studio (free tier, flash models): tried after Groq for every AI task | tested (live where the service allows) |
 | `CHRONOS_ANTHROPIC_MODEL` | AI | Claude model for ANTHROPIC_API_KEY (default claude-sonnet-5-5) | tested (live where the service allows) |
 | `CHRONOS_OWNER_SIGNER` | Safety | how owner actions (deploy, setup, payouts) are signed: metamask (you approve each one in MetaMask on a local page; the key never leaves MetaMask; the connected account must be your contract's owner on chain; test it with chronos owner connect) or keystore (default: your encrypted keystore passphrase). One run: add --metamask | tested (live where the service allows) |
 | `CHRONOS_DAILY_SPEND_CAP_USD` | Safety | most a day (UTC) may cost in things no profit pays back: reverted trades' gas, AI calls (default 5). Anything that could go over it waits until the next day; trades that fit keep running | tested (live where the service allows) |
 | `CHRONOS_WATCHDOG_STALL_SEC` | Safety | seconds the engine's loop may go without a sign of life before the watchdog restarts it (default 300, at least 60; off to turn it off) | tested (live where the service allows) |
-| `CHRONOS_AI_CALL_USD` | AI | what one AI call is counted as against the daily spending cap (default 0.02 dollars) | tested (live where the service allows) |
+| `CHRONOS_AI_PAID_DAILY_USD` | AI | most paid AI may cost a UTC day, in dollars (default 0: never pay). Paid models are used only for code and contract-audit work when the free answers failed; each paid call's worst case at the live price must fit. Also inside CHRONOS_DAILY_SPEND_CAP_USD | tested (live where the service allows) |
+| `CHRONOS_AI_MODE` | AI | free-only (never a paid model) · free-first (default: free models first; code and contract-audit may escalate to paid within CHRONOS_AI_PAID_DAILY_USD) · paid (code and contract-audit try the paid model first, still within the cap). Chat and summaries are always free | tested (live where the service allows) |
 | `CHRONOS_VP_AI_MAX_PER_DAY` | AI | most AI analyses the VP may run a day (default 12; 0 turns the analyst off) | tested (live where the service allows) |
 | `CHRONOS_VP_AI_MIN_GAP_MIN` | AI | minutes between two AI analyses (default 60) | tested (live where the service allows) |
+| `CHRONOS_TEAM` | AI | your agent team (vip and its standing agents, lib/agentteam.cjs) inside the engine: on (default) or off. Idle costs nothing: it only calls the AI when you ask | tested (live where the service allows) |
+| `CHRONOS_TEAM_AI_CALLS_DAY` | AI | most AI calls your whole agent team may make a UTC day (default 40; 0 stops it) | tested (live where the service allows) |
+| `CHRONOS_TEAM_AI_TOKENS_DAY` | AI | most estimated AI tokens your agent team may use a UTC day (default 150000) | tested (live where the service allows) |
+| `CHRONOS_AGENT_AI_CALLS_DAY` | AI | most AI calls one team agent may make a UTC day (default 15) | tested (live where the service allows) |
+| `CHRONOS_AGENT_AI_TOKENS_DAY` | AI | most estimated AI tokens one team agent may use a UTC day (default 50000) | tested (live where the service allows) |
+| `CHRONOS_TEAM_SPAWN_TTL_MIN` | AI | minutes an idle agent your team spawned lives before it retires (default 30; the standing team never retires) | tested (live where the service allows) |
 | `CHRONOS_MIND_MAX_CELLS` | AI | most cells the honeycomb mind may hold (default 120; it grows by 15 per open task up to this) | tested (live where the service allows) |
 | `CHRONOS_RELAY` | Connection | price-move relay through your Supabase: share the pools your node sees move and re-quote the ones other engines saw move (default on; off to stop) | tested (live where the service allows) |
 | `CHRONOS_MORPHO` | Connection | Morpho Blue address that research reads for fee-free flash loans (default: Arbitrum One's 0x6c247b1F…8F5e; off to skip) | tested (live where the service allows) |
@@ -184,6 +194,7 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `ONEINCH_API_KEY` | Data services | your 1inch Business API key (business.1inch.com/portal; one key covers every 1inch API): routing, prices and liquidity sources on Arbitrum. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
 | `ETHERSCAN_API_KEY` | Data services | your Etherscan API key (etherscan.io/myapikey; API V2 covers Arbitrum One with chainid=42161): competitor trades, contract and pool lookups, receipts. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
 | `BASE_RPC_URL` | Data services | a Base node (https://…, any provider) for chronos liquidations: Base is read from it when your Etherscan plan does not cover Base (the free plan does not). Unset: Base's public https://mainnet.base.org (rate limited, best effort). Tested: it must answer as Base (8453) | tested (live where the service allows) |
+| `ETH_RPC_URL` | Data services | an Ethereum mainnet node (https://…, any provider) for chronos balances. Unset: the public https://ethereum-rpc.publicnode.com (rate limited, best effort). Tested: it must answer as Ethereum (1) | tested (live where the service allows) |
 | `GETBLOCK_API_KEY` | Connection | your GetBlock API key: the access token of an Arbitrum One endpoint in your GetBlock dashboard (create the endpoint for Arbitrum mainnet; the key is the long string after the host). Tested against Arbitrum One at GETBLOCK_REGION | tested (live where the service allows) |
 | `GETBLOCK_REGION` | Connection | where your GetBlock endpoint was created: us-east-1 (New York, default), eu-central-1 (Frankfurt) or ap-southeast-1 (Singapore) | tested (live where the service allows) |
 | `GETBLOCK_ARB_URL` | Connection | your GetBlock Arbitrum One endpoint (https://shared.<region>.getblock.io/<access token>/, from your GetBlock dashboard; paced inside GETBLOCK_PLAN) | tested (live where the service allows) |
@@ -208,6 +219,8 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `CHRONOS_VOICE_RATE` | Voice | speaking speed for chronos narrate (1.0 normal, 1.2 a bit faster) | tested (live where the service allows) |
 | `CHRONOS_VOICE_PITCH` | Voice | voice pitch for chronos narrate (1.0 normal) | tested (live where the service allows) |
 | `CHRONOS_NARRATE_SCAN_SEC` | Voice | seconds between routine scan reports in the commentary (anything notable is said at once) | tested (live where the service allows) |
+| `CHRONOS_PORTAL_PASSCODE` | Portal | the passcode of your private portal page (your agent from any browser): 12 to 128 characters, at least 4 different ones. Your acting primary engine sends only a salted PBKDF2 hash to your portal function; changing it signs every browser out | tested (live where the service allows) |
+| `CHRONOS_PORTAL_POLL_SEC` | Portal | seconds between your primary engine's checks for new portal messages while no portal page is open (default 10; every 3 s while one is open). One HTTP call each, no AI call | tested (live where the service allows) |
 | `CHRONOS_PORTAL_URL` | Alerts | your portal page (https://…): the buttons in the daily report email open it | tested (live where the service allows) |
 | `CHRONOS_SCAN_MODE` | Connection | burst (default): every scan read spread over all your nodes at once, a rate limit fails over at once; paced: one node per scan inside each plan's pace | tested (live where the service allows) |
 | `CHRONOS_BURST_NODES` | Connection | free (default): burst only nodes whose plan refuses past its limit (no bill); all: every node, even ones that may bill per request | tested (live where the service allows) |
@@ -243,6 +256,7 @@ generated from the same lists.
 | `CHRONOS_BALANCER_VAULT` | the Balancer V2 vault | "off" ignores Balancer flash loans; an address overrides the vault |
 | `CHRONOS_PROBE_DUMP_WETH` | 300 | WETH the contract v2 probe sells inside its eth_call to make its own price gap |
 | `CHRONOS_PROBE_GAS` | 300000000 | gas limit of the contract v2 probe eth_call (lower it if your RPC caps eth_call gas) |
+| `CHRONOS_AI_CALL_USD` | — | retired in 2.10.1 (a fixed amount per AI call): read only so chronos ai can tell you to remove it; paid AI is reserved at its live price within CHRONOS_AI_PAID_DAILY_USD |
 | `CHRONOS_PORTAL_SUPABASE_URL` | your Supabase project | portal database the portal-backend real check asks |
 | `CHRONOS_PORTAL_PUBLISHABLE_KEY` | the portal's publishable key | public key the portal-backend real check uses (row-level security, not secrecy, protects data) |
 | `CHRONOS_BLOCKSCOUT_URL` | https://arbitrum.blockscout.com | second, independent source that confirms wallet balances before they are shown ("off": only a second RPC confirms) |

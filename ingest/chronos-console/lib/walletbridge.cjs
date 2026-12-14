@@ -38,8 +38,10 @@ code{font-size:12.5px;word-break:break-all}.ok{color:#6fcf97}.err{color:#ff7b72}
 <div class="card"><div class="q">Log</div><ul id="log"></ul></div></main>
 <script nonce="${nonce}">
 const T=${JSON.stringify(token)}, CH=${JSON.stringify(ARBITRUM)}, RDNS=${JSON.stringify(METAMASK_RDNS)}, GIVEUP=${Number(o.giveUpMs)};
+// strict-allow: weak-random — a tab id to tell two open pages apart, not a secret: the URL token is crypto.randomBytes
 const PID=Math.random().toString(36).slice(2)+Date.now().toString(36); const $=(i)=>document.getElementById(i);
 const log=(s,c)=>{const li=document.createElement('li');li.textContent=s;if(c)li.className=c;$('log').prepend(li);};
+// strict-allow: no-timeout — the page posts to this loopback bridge only (same origin, checked by the server)
 const post=(p,b)=>fetch('/'+T+'/'+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});
 const code=(x)=>{const n=x&&x.data&&x.data.originalError&&x.data.originalError.code; return n!==undefined&&n!==null?n:(x&&x.code);}; // MetaMask Mobile nests the real code under -32603
 const said=(x)=>{const c=code(x); if(c===4001)return 'You rejected it in MetaMask.'; if(c===-32002)return 'MetaMask already has a request waiting: open MetaMask and answer it first.'; if(c===4100)return 'MetaMask has not connected this page: press Connect again.'; return (x&&x.message)||String(x);};
@@ -67,7 +69,9 @@ async function connect(){W=pick(); if(!W){$('cs').textContent=found.length?'Meta
  catch(x){$('go').disabled=false;$('cs').textContent=said(x);$('cs').className='err';}}
 $('go').onclick=connect;
 // a reload of this page resumes a run that is already connected (MetaMask answers eth_requestAccounts without asking again)
+// strict-allow: no-timeout — the page asks this loopback bridge for the run's state once on load; nothing remote
 fetch('/'+T+'/state').then((r)=>r.json()).then((s)=>{if(s&&s.connected&&!s.done)setTimeout(connect,300);}).catch(()=>{});
+// strict-allow: no-timeout — the page's long-poll to this loopback bridge waits on purpose; GIVEUP below ends it
 async function poll(){let fails=0, since=0; for(;;){let r; try{r=await (await fetch('/'+T+'/next')).json(); fails=0;}catch(_){if(!fails)since=Date.now(); fails++;
   if(Date.now()-since>=GIVEUP){$('step').hidden=true; log('Chronos is no longer answering (the run ended or the terminal closed). Nothing more is sent from this page; you can close it.','err'); return;} await new Promise(z=>setTimeout(z,500));continue;}
  if(r.done){$('step').hidden=true;stopped=true;log(r.message||'Finished. You can close this page.',r.failed?'err':'ok');return;}
@@ -173,7 +177,7 @@ function startBridge({ host = '127.0.0.1', port = 0, log = () => {}, timeoutMs =
       // the same port on ::1 too, so "localhost" answers whichever loopback the browser tries first. No IPv6 here is
       // fine (nobody can listen there either); the port already taken on ::1 is not: another program would receive
       // the browser's visit to "localhost", so the bridge refuses to start.
-      if (host !== '127.0.0.1' || !v6Host) return res();
+      if (host !== '127.0.0.1' || !v6Host) { res(); return; }
       const s6 = http.createServer(handler); servers.push(s6);
       s6.once('error', (e) => { if (e && e.code === 'EADDRINUSE') { server.close(); rej(new Error(`another program already listens on [${v6Host}]:${bound}, where "localhost" may lead: the MetaMask page was not started (nothing was sent). Run again, or set CHRONOS_WALLET_BRIDGE_PORT to a free port`)); } else res(); });
       s6.listen(bound, v6Host, () => { s6.unref(); res(); });
@@ -221,7 +225,7 @@ function startBridge({ host = '127.0.0.1', port = 0, log = () => {}, timeoutMs =
 class MetaMaskSigner extends ethers.AbstractSigner {
   constructor(bridge, provider, account) { super(provider); this.bridge = bridge; this.account = account; this.titles = []; }
   connect(provider) { return new MetaMaskSigner(this.bridge, provider, this.account); }
-  async getAddress() { return this.account; }
+  getAddress() { return Promise.resolve(this.account); }
   /** the next transaction's title and reason on the page (what you are approving and why) */
   label(title, why) { this.titles.push({ title, why }); return this; }
   async sendTransaction(tx) {
@@ -248,13 +252,13 @@ class MetaMaskSigner extends ethers.AbstractSigner {
         if (BigInt(r.value || 0) !== BigInt(t.value || 0)) throw stop(`${hash} sends ${ethers.formatEther(r.value || 0)} ETH, not the ${ethers.formatEther(t.value || 0)} ETH Chronos prepared`);
         return r;
       }
-      await new Promise((z) => setTimeout(z, 1000));
+      await new Promise((z) => { setTimeout(z, 1000); });
     }
     throw new Error(`${hash} was approved in MetaMask but your node has not seen it after 2 minutes; check it on arbiscan.io before trying again`);
   }
-  async signTransaction() { throw new Error('MetaMask sends transactions itself; Chronos never holds a signed transaction'); }
-  async signMessage() { throw new Error('not used'); }
-  async signTypedData() { throw new Error('not used'); }
+  signTransaction() { return Promise.reject(new Error('MetaMask sends transactions itself; Chronos never holds a signed transaction')); }
+  signMessage() { return Promise.reject(new Error('not used')); }
+  signTypedData() { return Promise.reject(new Error('not used')); }
 }
 
 /** open the link in the default browser where possible (desktop xdg-open/open); else print it */

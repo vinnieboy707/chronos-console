@@ -40,10 +40,10 @@ const IF = new ethers.Interface([
   'function getSourceOfAsset(address) view returns (address)', 'function getAssetPrice(address) view returns (uint256)', 'function decimals() view returns (uint8)',
   'function aggregator() view returns (address)', 'function ASSET_TO_USD_AGGREGATOR() view returns (address)', 'function getPriceCap() view returns (int256)', 'function latestAnswer() view returns (int256)',
 ]);
-const realSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const realSleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const hexN = (h) => (h === null || h === undefined ? null : Number(BigInt(h)));
 const med = (xs) => { const s = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
-const scrub = (s) => redact(String(s == null ? '' : s).replace(/apikey=[^&\s]*/gi, 'apikey=[redacted]'));
+const scrub = (s) => redact(String(s ?? '').replace(/apikey=[^&\s]*/gi, 'apikey=[redacted]'));
 
 // ---- stops: every limit or refusal ends the run cleanly, with its fix ----
 const FIX = {

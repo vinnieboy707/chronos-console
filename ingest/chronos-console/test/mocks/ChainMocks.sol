@@ -47,6 +47,22 @@ contract MockV3Factory {
     function feeAmountTickSpacing(uint24 f) external pure returns (int24) { return f == 500 ? int24(10) : f == 3000 ? int24(60) : f == 100 ? int24(1) : int24(200); }
 }
 contract MockV3Pool { uint128 public liquidity; constructor(uint128 l) { liquidity = l; } }
+// The real Algebra pool exposes no token getters, so validation proves the pool through the factory
+// (poolByPair); the pool itself only needs liquidity (discovery) and globalState word 0, the Q96 sqrt
+// price in the same layout as Uniswap V3 slot0 (marginal rates).
+contract MockAlgebraPool {
+    uint128 public liquidity;
+    uint160 public price;
+    constructor(uint128 l, uint160 p) { liquidity = l; price = p; }
+    function globalState() external view returns (uint160,int24,uint16,uint16,uint16,uint8,uint8,bool) {
+        return (price, 0, 0, 0, 0, 0, 0, true);
+    }
+}
+contract MockAlgebraFactory {
+    mapping(bytes32 => address) pools;
+    function setPool(address a, address b, address p) external { pools[keccak256(abi.encode(a, b))] = p; pools[keccak256(abi.encode(b, a))] = p; }
+    function poolByPair(address a, address b) external view returns (address) { return pools[keccak256(abi.encode(a, b))]; }
+}
 contract MockQuoter {
     struct P { address tokenIn; address tokenOut; uint256 amountIn; uint24 fee; uint160 sqrtPriceLimitX96; }
     address public factory; mapping(bytes32 => uint256) public rate;
@@ -59,6 +75,61 @@ contract MockQuoter {
         }
         require(p.amountIn != 7, "this revert message is deliberately long so that its encoded bytes are longer than a real quote result");
         uint256 r = rate[keccak256(abi.encode(p.tokenIn, p.tokenOut, p.fee))]; require(r != 0, "no rate");
+        return (p.amountIn * r / 1e18, 0, 0, 0);
+    }
+}
+// Dromos CL (Slipstream fork): the factory mapping is order-sensitive, so only the exact stored order
+// resolves — the engine tries both. Pools are minimal proxies here; only slot0 word 0 (Q96 sqrt price),
+// liquidity and factory() matter to the scanner.
+contract MockDromosFactory {
+    mapping(bytes32 => address) pools;
+    function setPool(address a, address b, uint24 f, address p) external { pools[keccak256(abi.encode(a, b, f))] = p; }
+    function getPool(address a, address b, uint24 f) external view returns (address) { return pools[keccak256(abi.encode(a, b, f))]; }
+    function owner() external view returns (address) { return address(this); }
+}
+contract MockDromosPool {
+    uint128 public liquidity;
+    uint160 public price;
+    address public factory;
+    constructor(uint128 l, uint160 p, address f) { liquidity = l; price = p; factory = f; }
+    function slot0() external view returns (uint160,int24,uint16,uint16,uint16,bool) {
+        return (price, 0, 0, 0, 0, true);
+    }
+}
+// The official MetaQuoter quotes one pool (not one pair+fee): a quoter serving another factory's pools
+// answers a different pool or reverts, and the engine treats both as no quote.
+contract MockMetaQuoter {
+    mapping(bytes32 => uint256) public rate;
+    function setRate(address pool, address tokenIn, uint256 r) external { rate[keccak256(abi.encode(pool, tokenIn))] = r; }
+    function quoteExactInputSingleV3(address pool, address tokenIn, uint256 amountIn, uint160) external returns (uint256 amountOut, uint160 s, uint32 t) {
+        uint256 r = rate[keccak256(abi.encode(pool, tokenIn))]; require(r != 0, "no rate");
+        return (amountIn * r / 1e18, 0, 0);
+    }
+}
+// Ramses V3: the factory key is an int24 TICK SPACING (not a Uniswap fee) — the ABI must say int24 or the
+// selector is wrong and every call reverts. The real factory maps both token orders; the stand-in stores the exact
+// order only (stricter than real) so the test proves the engine tries both. The official QuoterV2 is NON-view
+// (it simulates the swap): the stand-in mirrors that, proving the batcher path handles non-view quoters.
+contract MockRamsesFactory {
+    mapping(bytes32 => address) pools;
+    function setPool(address a, address b, int24 ts, address p) external { pools[keccak256(abi.encode(a, b, ts))] = p; }
+    function getPool(address a, address b, int24 ts) external view returns (address) { return pools[keccak256(abi.encode(a, b, ts))]; }
+}
+contract MockRamsesPool {
+    uint128 public liquidity;
+    uint160 public price;
+    address public factory;
+    constructor(uint128 l, uint160 p, address f) { liquidity = l; price = p; factory = f; }
+    function slot0() external view returns (uint160,int24,uint16,uint16,uint16,bool) {
+        return (price, 0, 0, 0, 0, true);
+    }
+}
+contract MockRamsesQuoter {
+    struct Quote { address tokenIn; address tokenOut; uint256 amountIn; int24 tickSpacing; uint160 sqrtPriceLimitX96; }
+    mapping(bytes32 => uint256) public rate;
+    function setRate(address tokenIn, address tokenOut, int24 ts, uint256 r) external { rate[keccak256(abi.encode(tokenIn, tokenOut, ts))] = r; }
+    function quoteExactInputSingle(Quote memory p) external returns (uint256 amountOut, uint160 s, uint32 t, uint256 g) {
+        uint256 r = rate[keccak256(abi.encode(p.tokenIn, p.tokenOut, p.tickSpacing))]; require(r != 0, "no rate");
         return (p.amountIn * r / 1e18, 0, 0, 0);
     }
 }

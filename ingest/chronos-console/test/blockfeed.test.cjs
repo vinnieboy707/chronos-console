@@ -6,10 +6,10 @@ const assert = require('node:assert');
 const ganache = require('ganache');
 const { BlockFeed, wssUrls } = require('../lib/blockfeed.cjs');
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 async function node(chainId, port) {
   const s = ganache.server({ logging: { quiet: true }, chain: { chainId }, wallet: { deterministic: true, totalAccounts: 1 } });
-  await new Promise((r) => s.listen(port, r));
+  await new Promise((r) => { s.listen(port, r); });
   const mine = () => s.provider.request({ method: 'evm_mine', params: [] });
   return { s, mine, url: `ws://127.0.0.1:${port}` };
 }
@@ -46,7 +46,7 @@ test('a feed that fails or is closed while still connecting never ends the engin
   const net = require('net');
   const socks = new Set();
   const hang = net.createServer((sock) => { socks.add(sock); sock.on('error', () => {}); }); // accepts, never answers the handshake
-  await new Promise((r) => hang.listen(18564, r));
+  await new Promise((r) => { hang.listen(18564, r); });
   const crashes = []; const h = (e) => crashes.push(e);
   process.on('uncaughtException', h); process.on('unhandledRejection', h);
   const logs = [];

@@ -72,6 +72,7 @@ async function secret(label, hint = '') {
   const echo = () => { const n = [...v].length; out.write('\r\x1b[K' + paint('› ', { fg: T.gold }) + paint('•'.repeat(Math.min(n, cols() - 16)) + (n > cols() - 16 ? '…' : ''), { fg: T.text }) + paint(n ? `  ${n} chars` : '  paste or type · enter to finish · esc to cancel', { fg: T.faint })); };
   echo();
   const r = await keys((d) => {
+    // eslint-disable-next-line no-control-regex -- ANSI escape sequences from the terminal
     for (const ch of d.replace(/\x1b\[200~|\x1b\[201~/g, '')) {
       if (ch === '\u0003' || ch === '\x1b') return { v: null };
       if (ch === '\r' || ch === '\n') { if (v.length) return { v }; continue; }
@@ -92,6 +93,7 @@ async function input(label, { def = '', check = () => null, hint = '' } = {}) {
     const echo = () => out.write('\r\x1b[K' + paint('› ', { fg: T.gold }) + v + (v ? '' : paint(def ? `${def}  (enter keeps this)` : '', { fg: T.faint })));
     echo();
     const r = await keys((d) => {
+      // eslint-disable-next-line no-control-regex -- ANSI escape sequences from the terminal
       for (const ch of d.replace(/\x1b\[200~|\x1b\[201~/g, '')) {
         if (ch === '\u0003' || ch === '\x1b') return { v: null };
         if (ch === '\r' || ch === '\n') return { v: v || def };

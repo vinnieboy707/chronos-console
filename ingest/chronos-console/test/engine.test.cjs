@@ -21,12 +21,12 @@ function world({ poolA, poolB, gasPriceWei = 20000000n, premiumBps = 5, flags = 
   // poolX = {usdc: reserve (6dp), weth: reserve (18dp), feeBps}
   const mk = (id, p, exec) => ({ id, venueId: id, kind: 'v3', fee: p.feeBps * 100, pair: [USDC, WETH].sort(), address: id, executable: exec, router: '0x' + '11'.repeat(20), p });
   const markets = [mk('A', poolA, flags.execA ?? true), mk('B', poolB, flags.execB ?? true)];
-  const quote = async (m, tin, tout, amt) => {
+  const quote = (m, tin, tout, amt) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
     const inIsUsdc = tin === USDC;
     const rIn = inIsUsdc ? m.p.usdc : m.p.weth, rOut = inIsUsdc ? m.p.weth : m.p.usdc;
     const out = cp(amt, rIn, rOut, m.p.feeBps);
     return out > 0n ? out : null;
-  };
+  })()); }); };
   return { assets: [asset(USDC, 'USDC', 6, P8[USDC]), asset(WETH, 'WETH', 18, P8[WETH])], ethUsd: 2000, gasPriceWei, premiumBps, markets, quote, blockNumber: 1, nowSec: 1700000000 };
 }
 const CFG = { MIN_NET_PROFIT_USD: 0.35, MAX_SLIPPAGE_BPS: 35, GAS_CEILING_GWEI: 0.05, GAS_UNITS_ASSUMED: 900000, SCREEN_SIZE_USD: 1000, SCAN_TOPK: 10, OPT_REFINE_ITERS: 24, MIN_PROFIT_CAPTURE_BPS: 5000, SLIPPAGE_PROBE_USD: 10, DEADLINE_SECONDS: 120, SIZE_LADDER_USD: [200, 500, 1000, 2500, 5000, 10000, 25000, 50000] };
@@ -48,7 +48,7 @@ test('optimizer finds the true best size on two constant-product pools (vs brute
   // Pool A cheap WETH (1900), pool B dear WETH (2100), 30 bps fees, deep pools.
   const A = { usdc: U(19_000_000), weth: E18(10_000), feeBps: 30 }, B = { usdc: U(21_000_000), weth: E18(10_000), feeBps: 30 };
   const evalFn = (amt) => E.evaluateRoundTrip({ amount: amt, premiumBps: 5, gasCostAsset: U(0.1),
-    quoteBuy: async (a) => cp(a, A.usdc, A.weth, 30), quoteSell: async (a) => cp(a, B.weth, B.usdc, 30) });
+    quoteBuy: (a) => Promise.resolve(cp(a, A.usdc, A.weth, 30)), quoteSell: (a) => Promise.resolve(cp(a, B.weth, B.usdc, 30)) });
   const ladder = [200, 500, 1000, 2500, 5000, 10000, 25000, 50000].map((u) => U(u));
   const found = await E.optimizeSize(evalFn, ladder, 40);
   let bruteBest = null;
@@ -101,7 +101,7 @@ test('guardrails: gas gate, non-executable venue, profit floor and impact cap ea
 
 test('failed quotes never turn into profit', async () => {
   const A = { usdc: U(19_000_000), weth: E18(10_000), feeBps: 5 }, B = { usdc: U(20_000_000), weth: E18(10_000), feeBps: 5 };
-  const d = world({ poolA: A, poolB: B }); d.quote = async () => null;
+  const d = world({ poolA: A, poolB: B }); d.quote = () => Promise.resolve(null);
   const res = await runScan(CFG, d);
   assert.strictEqual(res.candidates.length, 0); assert.strictEqual(res.approved, 0);
 });
@@ -123,6 +123,26 @@ test('run params encode against the Drive contract ABI and respect its rules', a
   assert.ok(BigInt(rp.minProfit) <= BigInt(top.contractProfit));               // never asks for more than the quote shows
   assert.ok(BigInt(rp.legs[1].minOut) >= BigInt(rp.amount) + BigInt(top.premium) + BigInt(rp.minProfit));
   assert.ok(rp.deadline === 1700000000 + CFG.DEADLINE_SECONDS);
+});
+
+test('after the owner allows them, Camelot and Dromos legs are pool/pair-direct and encode for the artifact (no router)', () => {
+  const camF = '0x' + 'a1'.repeat(20), camPair = '0x' + 'a2'.repeat(20), camR = '0x' + 'a3'.repeat(20);
+  const droF = '0x' + 'b1'.repeat(20), droPool = '0x' + 'b2'.repeat(20), droR = '0x' + 'b3'.repeat(20);
+  const contract = { kind: 2, maxLegs: 5, factories: { [camF]: { allowed: true, v2FeeBps: 31 }, [droF]: { allowed: true, v2FeeBps: 0, lookup: 1 } }, curvePools: {} };
+  const cam = { id: 'camelot_v2:x', venueId: 'camelot_v2', kind: 'v2', pair: [USDC, WETH].sort(), address: camPair, router: camR, routerUsable: false, factory: camF, executable: true, routeReady: true };
+  const dro = { id: 'dromos_v3:x', venueId: 'dromos_v3', kind: 'dromos', tickSpacing: 100, pair: [USDC, WETH].sort(), address: droPool, router: droR, routerUsable: false, factory: droF, executable: true, routeReady: true };
+  const amount = 1_000_000n;
+  const cand = { gasUsd: 0.01, premium: 0n, contractProfit: 3_000n, outs: [2_000n * 10n ** 15n, 1_003_000n], out1: 2_000n * 10n ** 15n, out2: 1_003_000n };
+  const route = { markets: [cam, dro], path: [USDC, WETH, USDC], buy: cam, sell: dro };
+  const rp = E.buildRunParams({ asset: USDC, tokenB: WETH, amount, cand, route, cfg: { ...CFG, MAX_SLIPPAGE_BPS: 50 }, assetPrice8: 100000000n, decimals: 6, nowSec: 1, contract, v2Fees: { camelot_v2: 30, dromos_v3: 0 } });
+  assert.deepStrictEqual(rp.legs.map((l) => [l.v2dex, l.target]), [[3, camPair], [2, droPool]], 'pair-direct then pool-direct');
+  assert.strictEqual(rp.legs[0].target.includes('a3'), false, 'Camelot router is never a leg');
+  assert.strictEqual(rp.legs[0].fee, 30, 'Camelot leg carries the measured fee for the preflight');
+  assert.strictEqual(rp.legs[0].kind, 'v2');
+  assert.strictEqual(rp.legs[1].fee, 100, 'Dromos leg carries the tick spacing');
+  assert.strictEqual(rp.legs[1].kind, 'dromos');
+  const iface = new ethers.Interface(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'contract_abi.json'), 'utf8')));
+  assert.ok(iface.encodeFunctionData('execute', [rp.asset, rp.amount, rp.minProfit, rp.deadline, rp.legs]).startsWith(iface.getFunction('execute').selector));
 });
 
 test('Uniswap QuoterV2 selector matches the one already used in your own scripts (0xc6a5026a)', () => {

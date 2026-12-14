@@ -42,7 +42,7 @@ function speak(b, text, run = spawn, { deadlineMs } = {}) {
   const killAll = () => { try { process.kill(-child.pid, 'SIGKILL'); } catch (_) { try { child && child.kill('SIGKILL'); } catch (__) { /* gone */ } } };
   const done = new Promise((resolve) => {
     const end = (r) => { clearTimeout(timer); resolve(r); };
-    try { child = run(b.bin, b.args(line), { stdio: 'ignore', detached: true }); } catch (_) { return resolve('failed'); }
+    try { child = run(b.bin, b.args(line), { stdio: 'ignore', detached: true }); } catch (_) { resolve('failed'); return; }
     timer = setTimeout(() => { killAll(); end('timeout'); }, limit);
     child.on('error', () => end('failed'));
     child.on('exit', (code) => end(stopped ? 'stopped' : code === 0 ? 'done' : 'failed'));

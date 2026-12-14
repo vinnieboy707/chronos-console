@@ -22,11 +22,11 @@ function liqLog({ tx, debt = 1000n * 10n ** 6n, seized = 525n * 10n ** 15n, liqu
 const REFUSAL = 'Free API access is not supported for this chain. Please upgrade your api plan for full chain coverage. https://etherscan.io/apis';
 function fakeEtherscan({ liqs, atlasTx = [], big = false, refuse = [], down = [] }) {
   const seen = [];
-  const f = async (url) => {
+  const f = (url) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
     const q = Object.fromEntries(new URL(url).searchParams); seen.push(q);
-    if (refuse.includes(Number(q.chainid))) return { ok: true, status: 200, json: async () => ({ status: '0', message: 'NOTOK', result: REFUSAL }) }; // what the free plan answers on Base
-    if (down.includes(Number(q.chainid))) return { ok: false, status: 503, json: async () => ({}) };
-    const ok = (result) => ({ ok: true, status: 200, json: async () => (q.module === 'proxy' ? { jsonrpc: '2.0', id: 1, result } : { status: result.length ? '1' : '0', message: result.length ? 'OK' : 'No records found', result }) });
+    if (refuse.includes(Number(q.chainid))) return { ok: true, status: 200, json: () => (Promise.resolve({ status: '0', message: 'NOTOK', result: REFUSAL })) }; // what the free plan answers on Base
+    if (down.includes(Number(q.chainid))) return { ok: false, status: 503, json: () => (Promise.resolve({})) };
+    const ok = (result) => ({ ok: true, status: 200, json: () => (Promise.resolve(q.module === 'proxy' ? { jsonrpc: '2.0', id: 1, result } : { status: result.length ? '1' : '0', message: result.length ? 'OK' : 'No records found', result })) });
     if (q.module === 'proxy' && q.action === 'eth_blockNumber') return ok('0x' + (10_000_000).toString(16));
     if (q.module === 'proxy' && q.action === 'eth_call') {
       const fn = IF.parseTransaction({ data: q.data }).name; const to = q.to.toLowerCase();
@@ -42,8 +42,8 @@ function fakeEtherscan({ liqs, atlasTx = [], big = false, refuse = [], down = []
       if (big && span > 1000) return ok(Array.from({ length: 1000 }, () => liqs[0])); // a full page: the range must be split
       return ok(liqs.filter(() => true));
     }
-    return { ok: false, status: 400, json: async () => ({}) };
-  };
+    return { ok: false, status: 400, json: () => (Promise.resolve({})) };
+  })()); }); };
   f.seen = seen; return f;
 }
 
@@ -63,7 +63,7 @@ test('liquidations: bonus, gas and kept from each LiquidationCall, the auction s
 test('a range that fills a page is split until every log is read; no key = refused before any call', async () => {
   const liqs = [liqLog({ tx: '0x' + '03'.repeat(32) })];
   const f = fakeEtherscan({ liqs, big: true });
-  const c = await L.measureChain(new L.EtherscanV2('K'.repeat(34), 42161, { fetchImpl: f, gapMs: 0 }), L.CHAINS.arbitrum, 0.01, () => {});
+  await L.measureChain(new L.EtherscanV2('K'.repeat(34), 42161, { fetchImpl: f, gapMs: 0 }), L.CHAINS.arbitrum, 0.01, () => {});
   const logCalls = f.seen.filter((q) => q.module === 'logs' && q.address.toLowerCase() === L.CHAINS.arbitrum.pool.toLowerCase());
   assert.ok(logCalls.length > 3, 'split into smaller ranges'); assert.ok(logCalls.every((q) => Number(q.toBlock) >= Number(q.fromBlock)));
   await assert.rejects(L.run({ key: '', fetchImpl: f }), /no ETHERSCAN_API_KEY/);
@@ -87,9 +87,9 @@ function baseLiq(tx, block) {
 /** a Base JSON-RPC node: refuses eth_getLogs over `limit` blocks, can hang over `hangOver` blocks, rate-limits the first `rate` calls */
 function fakeBaseNode({ liqs = [], atlasTx = [], limit = 500, hangOver = Infinity, rate = 0, chainId = 8453, provider = BASE.provider, l1Fee = 10n ** 13n }) {
   const seen = []; let n = 0;
-  const f = async (url, init) => {
+  const f = (url, init) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
     const q = JSON.parse(init.body); seen.push(q); n++;
-    const res = (o, status = 200) => ({ ok: status === 200, status, json: async () => ({ jsonrpc: '2.0', id: q.id, ...o }) });
+    const res = (o, status = 200) => ({ ok: status === 200, status, json: () => (Promise.resolve({ jsonrpc: '2.0', id: q.id, ...o })) });
     if (n <= rate) return res({ error: { code: -32016, message: 'over rate limit' } }, 429);
     const [a] = q.params || [];
     switch (q.method) {
@@ -98,7 +98,7 @@ function fakeBaseNode({ liqs = [], atlasTx = [], limit = 500, hangOver = Infinit
       case 'eth_call': return res({ result: callAnswer(a.to, a.data, provider) });
       case 'eth_getLogs': {
         const from = Number(BigInt(a.fromBlock)), to = Number(BigInt(a.toBlock)); const span = to - from + 1;
-        if (span > hangOver) return new Promise((_, rej) => init.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+        if (span > hangOver) return new Promise((_, rej) => { init.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))); });
         if (span > limit) return res({ error: { code: -32000, message: `block range too large: max ${limit} blocks` } });
         return res({ result: liqs.filter((l) => l.address.toLowerCase() === a.address.toLowerCase() && Number(BigInt(l.blockNumber)) >= from && Number(BigInt(l.blockNumber)) <= to) });
       }
@@ -109,7 +109,7 @@ function fakeBaseNode({ liqs = [], atlasTx = [], limit = 500, hangOver = Infinit
       case 'eth_getBlockByNumber': return res({ result: { number: a, timestamp: '0x' + AT(Number(BigInt(a))).toString(16) } });
       default: return res({ error: { code: -32601, message: 'method not found: ' + q.method } });
     }
-  };
+  })()); }); };
   f.seen = seen; return f;
 }
 /** sends Etherscan urls to one stand-in and everything else (the Base node) to the other */
@@ -171,7 +171,7 @@ test('a wrong pool address stops the measurement; Base unreachable on both paths
   const es = fakeEtherscan({ liqs: [liqLog({ tx: '0x' + '05'.repeat(32) })], refuse: [8453] });
   const bad = await L.run({ key: 'K'.repeat(34), days: 0.01, chains: ['base'], fetchImpl: route(es, fakeBaseNode({ provider: '0x' + '99'.repeat(20) })), gapMs: 0, rpcOpts: fast });
   assert.match(bad.chains[0].error, /wrong pool address/); assert.strictEqual(bad.chains[0].fix, null);
-  const down = async () => { throw new Error('getaddrinfo ENOTFOUND mainnet.base.org'); };
+  const down = () => { return new Promise(($resolveAsync) => { $resolveAsync((() => { throw new Error('getaddrinfo ENOTFOUND mainnet.base.org'); })()); }); };
   const r = await L.run({ key: 'K'.repeat(34), days: 1, chains: ['arbitrum', 'base'], fetchImpl: route(es, down), gapMs: 0, rpcOpts: fast });
   assert.ok(!r.chains[0].error, 'Arbitrum measured'); assert.strictEqual(r.chains[0].events.length, 1);
   const b = r.chains[1]; assert.strictEqual(b.etherscanRefused, true); assert.match(b.error, /free plan does not cover Base · Base's public node \(mainnet\.base\.org\): not reachable/); assert.strictEqual(b.fix, L.BASE_FIX);
@@ -189,7 +189,7 @@ test('verify-real aave-liquidation-sources: Arbitrum through Etherscan decides; 
   let r = await chk.run(x(route(es, fakeBaseNode({}))));
   assert.strictEqual(r.status, RC.PASS); assert.deepStrictEqual(r.parts, [{ chain: 'Arbitrum One', status: 'pass' }, { chain: 'Base', status: 'pass' }]);
   assert.match(r.detail, /Base pool answers \(provider 0xe20fCB…\) through Base's public node \(mainnet\.base\.org\) \(Etherscan's free plan refuses Base\)/);
-  r = await chk.run(x(route(es, async () => { throw new Error('ENOTFOUND'); })));
+  r = await chk.run(x(route(es, () => { return new Promise(($resolveAsync) => { $resolveAsync((() => { throw new Error('ENOTFOUND'); })()); }); })));
   assert.strictEqual(r.status, RC.PASS, 'Arbitrum passed: the check rests on it'); assert.deepStrictEqual(r.parts.map((p) => p.status), ['pass', 'not run'], 'Base is not counted as a pass');
   assert.match(r.detail, /Base: not run \(Etherscan: free plan does not cover Base/); assert.match(r.detail, /fix: chronos set BASE_RPC_URL .*upgrade your Etherscan plan/);
   r = await chk.run(x(route(fakeEtherscan({ liqs: [], refuse: [8453], down: [42161] }), fakeBaseNode({}))));

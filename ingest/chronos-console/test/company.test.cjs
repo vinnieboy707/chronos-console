@@ -14,7 +14,7 @@ function rig({ reportAt = '07:30', start = Date.parse('2026-11-24T20:00:00Z') } 
   let t = start; const env = { MIN_NET_PROFIT_USD: '0.35' }; const applied = []; const alerts = []; const journal = []; const delegated = [];
   const c = new Company({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'co-')), now: () => t, reportAt, verifyMs: 2 * H, minGapMs: 2 * H,
     applyEnv: (k, v) => { env[k] = String(v); applied.push([k, String(v)]); return 'applied'; },
-    delegate: async (task) => { delegated.push(task); return 'done ' + task; },
+    delegate: (task) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { delegated.push(task); return 'done ' + task; })()); }); },
     alert: (level, title) => alerts.push({ level, title }), report: (kind, e) => journal.push({ kind, ...e }) });
   return { c, env, applied, alerts, journal, delegated, adv: (ms) => { t += ms; }, now: () => t };
 }
@@ -134,8 +134,8 @@ test('SRE runs the real checks once a day; a failed real check is in the report 
 
 test('after every completed task the VP audits (your checks + Blockscout) and reassesses the next step; never skipped, at most one per 30 min', async () => {
   const r = rig(); const calls = [];
-  r.c.delegate = async (task, extra) => { r.delegated.push(task); if (task !== 'audit') return 'done ' + task;
-    calls.push(extra.after); return { checks: [{ id: 'chain-head', status: 'pass', detail: 'ok' }, { id: 'profits-confirmed', status: calls.length === 1 ? 'fail' : 'pass', detail: 'x' }], pass: 1, fail: calls.length === 1 ? 1 : 0, line: 'Audit after … NEXT step 2 (yours): Contract v2 deployed' }; };
+  r.c.delegate = (task, extra) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { r.delegated.push(task); if (task !== 'audit') return 'done ' + task;
+    calls.push(extra.after); return { checks: [{ id: 'chain-head', status: 'pass', detail: 'ok' }, { id: 'profits-confirmed', status: calls.length === 1 ? 'fail' : 'pass', detail: 'x' }], pass: 1, fail: calls.length === 1 ? 1 : 0, line: 'Audit after … NEXT step 2 (yours): Contract v2 deployed' }; })()); }); };
   const o = await r.c.tick(base());
   assert.strictEqual(calls.length, 1, 'the delegations of this cycle queued one audit');
   assert.ok(calls[0].includes('verify-real') && calls[0].includes('research'), 'it names what it audits after');
@@ -155,7 +155,7 @@ test('after every completed task the VP audits (your checks + Blockscout) and re
 
 test('work finished inside the audit gap is kept and audited once the gap ends, even if nothing else happens', async () => {
   const r = rig(); const calls = [];
-  r.c.delegate = async (task, extra) => { if (task === 'audit') { calls.push(extra.after); return { checks: [], pass: 0, fail: 0, line: 'ok' }; } return 'done ' + task; };
+  r.c.delegate = (task, extra) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { if (task === 'audit') { calls.push(extra.after); return { checks: [], pass: 0, fail: 0, line: 'ok' }; } return 'done ' + task; })()); }); };
   r.c.st.lastAuditAt = r.now(); r.c.st.lastDecisionAt = r.now(); // an audit just ran; no VP change due
   await r.c.tick(base()); // research, build request, real checks: done inside the gap
   assert.strictEqual(calls.length, 0, 'not audited inside the gap');
@@ -169,11 +169,11 @@ test('after a failing audit the VP opens a fix cell; the cell works, self-checks
   const { Mind } = require('../lib/mind.cjs');
   let t = Date.parse('2026-11-24T20:00:00Z'); const mind = new Mind({ now: () => t }); let fail = true; const asked = [];
   const c = new Company({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'co-')), now: () => t, mind, applyEnv: () => 'applied', alert: () => {}, report: () => {},
-    delegate: async (task, extra) => {
+    delegate: (task, extra) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
       if (task === 'audit') return { checks: [{ id: 'multicall3', status: fail ? 'fail' : 'pass', detail: 'node refused' }], pass: fail ? 0 : 1, fail: fail ? 1 : 0, line: 'audit', next: { step: fail ? 0 : 2, owner: fail ? 'chronos' : 'you', title: 'x', todo: 'y' } };
       if (task === 'analyse') { asked.push(extra.question); return { answer: { cause: 'The node caps eth_call gas below the batch', evidence: ['multicall3 fail: node refused'], next: [{ step: `lower QUOTE_BATCH_MAX to ${200 - 50 * asked.length}`, owner: 'chronos', profitEffect: 'quotes work again' }], confidence: 'medium' }, used: ['run_check'], via: 'K' }; } // a new fix each attempt
       return 'done';
-    } });
+    })()); }); } });
   const o1 = await c.tick(base());
   assert.deepStrictEqual(o1.cells.opened, ['fix:multicall3']); assert.deepStrictEqual(o1.cells.submitted, ['fix:multicall3'], 'worked, passed its own check, submitted');
   assert.match(asked[0], /Your task \(cell fix:multicall3\)/);

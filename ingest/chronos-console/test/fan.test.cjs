@@ -9,7 +9,7 @@ const FAN = require('../lib/fan.cjs');
 
 function fakeNode(key, behave = 'ok') {
   const n = { key, url: `https://${key}.example/rpc`, hits: 0 };
-  n.provider = { _send: async (payload) => {
+  n.provider = { _send: (payload) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
     n.hits++; const list = Array.isArray(payload) ? payload : [payload];
     const mode = typeof behave === 'function' ? behave(n.hits) : behave;
     if (mode === '429') throw Object.assign(new Error('server response 429 Too Many Requests'), { info: { responseStatus: '429 Too Many Requests' } });
@@ -17,7 +17,7 @@ function fakeNode(key, behave = 'ok') {
     if (mode === 'timeout') throw Object.assign(new Error('request timeout'), { code: 'TIMEOUT' });
     if (mode === 'json-limit') return list.map((p) => ({ jsonrpc: '2.0', id: p.id, error: { code: -32005, message: 'limit exceeded' } }));
     return list.map((p) => ({ jsonrpc: '2.0', id: p.id, result: p.method === 'eth_chainId' ? '0xa4b1' : '0x' + (1000 + n.hits).toString(16) }));
-  } };
+  })()); }); } };
   return n;
 }
 const fanOf = (nodes, now = () => 1e12) => new FAN.FanProvider(nodes, { now, make: () => { throw new Error('not used'); } });
@@ -80,7 +80,7 @@ test('the real fast-fail client: one 429 is one attempt (ethers alone retries th
   const http = require('http');
   let hits = 0;
   const srv = http.createServer((req, res) => { hits++; if (req.url === '/hang') return; res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '1' }); res.end('{"error":"Rate limited"}'); });
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port;
+  await new Promise((r) => { srv.listen(0, '127.0.0.1', r); }); const port = srv.address().port;
   try {
     const p = FAN.fastProvider(`http://127.0.0.1:${port}/rpc`, { timeoutMs: 400 });
     p._getConnection().allowInsecureAuthentication = true;
@@ -110,7 +110,7 @@ test('Alchemy in burst mode: free joins (refused past its allowance, never bille
   assert.deepStrictEqual(h.map((x) => [x.key, x.cmd, x.plans.join()]), [['ALCHEMY_RPC_URL', 'chronos set ALCHEMY_PLAN', 'free,payg,enterprise']]);
   assert.deepStrictEqual(FAN.planHints([{ key: 'X', url: 'https://my-node.example/rpc' }], plan(undefined)), [], 'an unknown provider has no plan setting to suggest');
   // the fan's batch size follows the smallest member cap: SwiftNodes free 20 (Alchemy sets none)
-  const fan = new FAN.FanProvider(free.members.map((e) => ({ ...e, provider: { _send: async () => [] } })), { get: plan('free') });
+  const fan = new FAN.FanProvider(free.members.map((e) => ({ ...e, provider: { _send: () => Promise.resolve([]) } })), { get: plan('free') });
   assert.strictEqual(fan._getOption('batchMaxCount'), 20);
 });
 
@@ -118,10 +118,10 @@ test('the real fast-fail client against Alchemy\'s documented refusals: 403 "Mon
   const http = require('http');
   // answers in the shapes Alchemy's error reference gives (HTTP 403 / -32600 and HTTP 429 / 429)
   const srv = http.createServer((req, res) => {
-    if (req.url === '/month') { res.writeHead(403, { 'content-type': 'application/json' }); return res.end('{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"Monthly capacity limit exceeded."}}'); }
+    if (req.url === '/month') { res.writeHead(403, { 'content-type': 'application/json' }); { res.end('{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"Monthly capacity limit exceeded."}}'); return; } }
     res.writeHead(429, { 'content-type': 'application/json', 'retry-after': '1' }); res.end('{"jsonrpc":"2.0","id":1,"error":{"code":429,"message":"Your app has exceeded its compute units per second capacity."}}');
   });
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port;
+  await new Promise((r) => { srv.listen(0, '127.0.0.1', r); }); const port = srv.address().port;
   try {
     const t = Date.UTC(2026, 10, 27, 12, 0, 0);
     const mk = (path) => { const p = FAN.fastProvider(`http://127.0.0.1:${port}${path}`, { timeoutMs: 1000 }); p._getConnection().allowInsecureAuthentication = true; return p; };

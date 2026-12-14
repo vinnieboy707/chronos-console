@@ -1,6 +1,6 @@
 {
   "name": "chronos-console",
-  "version": "2.10.0",
+  "version": "2.10.1",
   "private": true,
   "description": "Read-only flash-loan opportunity console for Arbitrum One: live terminal dashboard, scanner, optimizer, policies, measurement gate. Sends no transactions.",
   "bin": {
@@ -20,5 +20,8 @@
   "devDependencies": {
     "ganache": "7.9.2",
     "solc": "0.8.24"
+  },
+  "overrides": {
+    "ws": "8.23.1"
   }
 }

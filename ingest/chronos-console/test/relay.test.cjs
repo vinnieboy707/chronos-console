@@ -50,7 +50,7 @@ test('relay listener: joins, takes pools, caps per minute, reconnects', async ()
   assert.strictEqual(got[got.length - 1], P(9));
   // the connection drops: it is retried with back-off, the join is sent again
   ws.h.close(); assert.strictEqual(l.status().up, false); assert.strictEqual(l.status().fails, 1);
-  await new Promise((r) => setTimeout(r, 1100));
+  await new Promise((r) => { setTimeout(r, 1100); });
   assert.strictEqual(sockets.length, 2); sockets[1].h.open(); assert.strictEqual(sockets[1].sent[0].event, 'phx_join');
   l.stop();
   assert.strictEqual(new RL.Listener({ url: null, onPools: () => {} }).start().status().why, 'relay not configured');

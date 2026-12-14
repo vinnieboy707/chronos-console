@@ -27,7 +27,7 @@ async function retryNetwork(fn, tries = 3) {
     try { return await fn(); } catch (e) {
       last = e;
       if (!NETWORK_RE.test(String(e && (e.shortMessage || e.message)))) throw e;
-      await new Promise((r) => setTimeout(r, 250 * (i + 1) ** 2));
+      await new Promise((r) => { setTimeout(r, 250 * (i + 1) ** 2); });
     }
   }
   throw last;

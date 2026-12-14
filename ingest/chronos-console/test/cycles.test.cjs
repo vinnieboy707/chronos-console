@@ -51,6 +51,28 @@ test('V2 fee read from one real quote against reserves: never overstated', () =>
   assert.strictEqual(CY.v2FeeFromQuote({ amountIn: 0n, amountOut: 1n, reserveIn: 1n, reserveOut: 2n }), null);
 });
 
+test('a V2 pair leg simulated at the fee the contract stores is the output the pair will pay', () => {
+  for (const measured of [25, 30]) {
+    const stored = CY.contractFee(measured);
+    assert.strictEqual(stored, measured + 1, 'deploy.v2Factories stores the measured fee plus one');
+    const rIn = 20000n * 10n ** 6n, rOut = 10n * 10n ** 18n, x = 1000n * 10n ** 6n;
+    // what the contract asks for, and what the pair pays for the same input at its real fee
+    const asked = CY.v2Out({ amountIn: x, reserveIn: rIn, reserveOut: rOut, feeBps: stored });
+    const best = cp(x, rIn, rOut, measured);
+    assert.ok(asked > 0n && asked < best, `asks ${asked}, the pair's own best is ${best}: never more, or the swap reverts`);
+    // the pair's requirement for that output at its real fee, rounded up as the pair does, fits the amountIn the
+    // contract transfers: so the pair accepts the swap and pays exactly `asked` — the number the engine now simulates
+    const den = BigInt(10000 - measured) * (rOut - asked);
+    const required = (asked * rIn * 10000n + den - 1n) / den;
+    assert.ok(required <= x, `the pair needs ${required} of the ${x} transferred`);
+    // and the gap it keeps is the donation this simulation now prices in: one bps of the leg
+    const donationBps = (Number(x - required) / Number(x)) * 1e4;
+    assert.ok(donationBps > 0.9 && donationBps < 1.2, `donation ${donationBps.toFixed(3)} bps of the leg`);
+  }
+  assert.strictEqual(CY.contractFee(9999), 9999, 'never past 9999, whatever the measurement');
+  assert.strictEqual(CY.v2Out({ amountIn: 1n, reserveIn: 0n, reserveOut: 1n, feeBps: 30 }), 0n, 'no reserve, no output');
+});
+
 test('the free screen never drops a cycle that is profitable at any size (exact pool math, random pools, 2-5 legs)', () => {
   let profitable = 0;
   for (let trial = 0; trial < 25; trial++) {
@@ -91,7 +113,7 @@ function triangle({ alt = null } = {}) {
     mk('a', ARB, USDC, 40_000_000n * 10n ** 18n, 20_000_000n * 10n ** 6n),
   ];
   const states = new Map(P.map((p) => [p.m.id, p.s]));
-  const quote = async (m, tin, tout, amt) => { const s = states.get(m.id); const [rIn, rOut] = tin === m.pair[0] ? [s.r0, s.r1] : [s.r1, s.r0]; const o = cp(amt, rIn, rOut, 30); return o > 0n ? o : null; };
+  const quote = (m, tin, tout, amt) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { const s = states.get(m.id); const [rIn, rOut] = tin === m.pair[0] ? [s.r0, s.r1] : [s.r1, s.r0]; const o = cp(amt, rIn, rOut, 30); return o > 0n ? o : null; })()); }); };
   const asset = (address, symbol, decimals, price8) => ({ address, symbol, decimals, flashEnabled: true, price8, available: null, notes: [] });
   return { assets: [asset(USDC, 'USDC', 6, 100000000n), asset(WETH, 'WETH', 18, 200000000000n), asset(ARB, 'ARB', 18, 50000000n)], ethUsd: 2000, gasPriceWei: 10000000n, premiumBps: 5,
     markets: P.map((p) => p.m), states, v2Fees: { uni: 30 }, quote, blockNumber: 7, nowSec: 1700000000, altFlash: alt };
@@ -135,7 +157,7 @@ test('3-leg cycle: found by prices, flipped both ways, quoted, sized, approved, 
 test('a fairly priced triangle: every cycle is dropped by prices, no quote is spent', async () => {
   const w = triangle();
   const s = w.states.get('w'); w.states.set('w', { r0: s.r0, r1: (s.r1 * 10000n) / 10100n }); // pair is (WETH, ARB): remove the 1 % ARB richness
-  let quotes = 0; const q = w.quote; w.quote = async (...a) => { quotes++; return q(...a); };
+  let quotes = 0; const q = w.quote; w.quote = (...a) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { quotes++; return q(...a); })()); }); };
   const res = await runScan(CFG, w);
   assert.strictEqual(res.indicators.cycles.pricesAllow, 0);
   assert.strictEqual(quotes, 0);
@@ -195,8 +217,10 @@ test('depth check: a pool with a real-looking price but nothing behind it is ben
   assert.ok(bench.has('w'), 'the drained pool was benched'); assert.ok(bench.get('w').fillPct < 5);
   assert.ok(first.indicators.benchedPools.some((b) => b.market === 'w'), 'you are shown which pool and why');
   assert.ok(!bench.has('u') && !bench.has('a'), 'healthy pools are never benched');
-  const w2 = triangle(); w2.quote = w.quote; w2.deadPools = bench;
+  const quoted2 = new Set();
+  const w2 = triangle(); w2.quote = (m, ...a) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { quoted2.add(m.id); return w.quote(m, ...a); })()); }); }; w2.deadPools = bench;
   const second = await runScan(CFG, w2);
+  assert.ok(!quoted2.has('w'), 'a benched pool costs no quote at all: its routes are never built');
   assert.ok(second.candidates.every((c) => !c.legs.some((l) => l.market === 'w')), 'no route through the benched pool is quoted');
   bench.get('w').until = Date.now() - 1; const w3 = triangle(); w3.deadPools = bench; await runScan(CFG, w3);
   assert.ok(!bench.has('w'), 'after its bench time the pool is tried again');
@@ -210,9 +234,23 @@ test('depth check, each guard on its own: the probe benches a drained pool witho
   await runScan(cfg, w);
   assert.ok(bench.has('w') && bench.get('w').at !== 'screen', 'the depth probe itself benched the drained pool');
   // a benched pool takes no quote at all on the next scan (not just: no route through it wins)
-  const asked = []; const w2 = triangle(); const q2 = w2.quote; w2.quote = async (m, tin, tout, amt) => { asked.push(m.id); return q2(m, tin, tout, amt); }; w2.deadPools = bench;
+  const asked = []; const w2 = triangle(); const q2 = w2.quote; w2.quote = (m, tin, tout, amt) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { asked.push(m.id); return q2(m, tin, tout, amt); })()); }); }; w2.deadPools = bench;
   await runScan(cfg, w2);
   assert.ok(!asked.includes('w'), 'the benched pool was never quoted');
+});
+
+test('depth probe benches a pool whose price holds at size but not under the tiny probe', async () => {
+  // the probe is the only path that catches this: at the screening size the route looks healthy, so nothing benches
+  // it there. Before this test, removing the probe's bench write was invisible (found by the full 281-mutant run).
+  const w = triangle(); const q = w.quote;
+  const usdOf = (tin, amt) => (tin === WETH ? Number(amt) / 1e18 * 2000 : tin === ARB ? Number(amt) / 1e18 * 0.5 : Number(amt) / 1e6);
+  w.quote = async (m, tin, tout, amt) => { const o = await q(m, tin, tout, amt); return m.id === 'w' && o && usdOf(tin, amt) < 50 ? o / 100n : o; };
+  const bench = new Map(); w.deadPools = bench;
+  const res = await runScan(CFG, w);
+  assert.ok(bench.has('w'), 'the tiny probe benched the pool');
+  assert.strictEqual(bench.get('w').at, undefined, 'benched by the depth probe, not by the screen path');
+  assert.ok(bench.get('w').fillPct < 5);
+  assert.ok(res.indicators.benchedPools.some((b) => b.market === 'w'), 'you are shown which pool and why');
 });
 
 test('contract v2 legs: direct pool / pair swaps where the contract allows the factory, routers elsewhere', () => {
@@ -228,6 +266,39 @@ test('contract v2 legs: direct pool / pair swaps where the contract allows the f
     'V3 pool of an allowed V3 factory, V2 pair of an allowed V2 factory; unallowed factory → router; a V2 market under a factory marked V3 → router');
   assert.strictEqual(p.source, 1); assert.strictEqual(p.v, 2);
   assert.ok(BigInt(p.legs[3].minOut) >= 1000n * 10n ** 6n + BigInt(p.minProfit), 'last leg repays the loan plus minProfit');
+});
+
+test('a pair-direct V2 leg is quoted at the stored fee, so the simulation is what the pair pays', async () => {
+  const F = '0x' + 'f2'.repeat(20);
+  const mk = (id, venueId, a, b, ra, rb) => { const [t0, t1] = [a, b].sort(); return { m: { id, venueId, kind: 'v2', fee: 0, pair: [t0, t1], address: id, executable: true, factory: F, router: '0x' + 'ab'.repeat(20) }, s: a === t0 ? { r0: ra, r1: rb } : { r0: rb, r1: ra } }; };
+  // USDC/WETH on two pools of one allowlisted factory, 1 % apart: USDC → WETH → USDC
+  // deep enough that the 1 % gap survives the screen size: the point of the test is the fee, not the depth
+  const P = [mk('p1', 'ua', USDC, WETH, 2000000n * 10n ** 6n, 1000n * 10n ** 18n), mk('p2', 'ub', USDC, WETH, 2000000n * 10n ** 6n, (1000n * 10n ** 18n * 101n) / 100n)];
+  const states = new Map(P.map((p) => [p.m.id, p.s]));
+  const asset = (address, symbol, decimals, price8) => ({ address, symbol, decimals, flashEnabled: true, price8, available: null, notes: [] });
+  const deps = {
+    assets: [asset(USDC, 'USDC', 6, 100000000n), asset(WETH, 'WETH', 18, 200000000000n)], ethUsd: 2000, gasPriceWei: 10000000n, premiumBps: 5,
+    markets: P.map((p) => p.m), states, v2Fees: { ua: 30, ub: 30 },
+    // the venue's own quote is the pair's maths at its REAL fee (30 bps); the contract stores 31
+    quote: (m, tin, tout, amt) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { const s = states.get(m.id); const [rIn, rOut] = tin === m.pair[0] ? [s.r0, s.r1] : [s.r1, s.r0]; const o = cp(amt, rIn, rOut, 30); return o > 0n ? o : null; })()); }); },
+    contract: { kind: 2, maxLegs: 4, factories: { [F]: { allowed: true, v2FeeBps: 31 } }, vault: null },
+    blockNumber: 7, nowSec: 1700000000,
+  };
+  const res = await runScan(CFG, deps);
+  const c = res.candidates.find((x) => x.legsCount === 2 && x.approved);
+  assert.ok(c, 'the mispriced pair was found and approved: ' + JSON.stringify(res.candidates.map((x) => [x.path.join('→'), x.approved])));
+  let amt = BigInt(c.quote.amount);
+  for (let i = 0; i < c.legsCount; i++) {
+    const m = deps.markets.find((x) => x.id === c.legs[i].market);
+    const s = states.get(m.id); const tin = c.pathAddr[i];
+    const [rIn, rOut] = tin === m.pair[0] ? [s.r0, s.r1] : [s.r1, s.r0];
+    const paid = CY.v2Out({ amountIn: amt, reserveIn: rIn, reserveOut: rOut, feeBps: 31 });
+    assert.strictEqual(String(c.quote.outs[i]), paid.toString(), `leg ${i + 1} simulates exactly what the pair pays`);
+    assert.notStrictEqual(String(c.quote.outs[i]), cp(amt, rIn, rOut, 30).toString(), `leg ${i + 1} is not the pair's own best output`);
+    amt = paid;
+  }
+  // minProfit and every minOut are built from these outputs, so they carry the contract's fee, not the venue's
+  assert.ok(BigInt(c.runParams.minProfit) > 0n && c.runParams.legs.every((l) => BigInt(l.minOut) > 0n));
 });
 
 test('fast re-check: only the cycles asked for are quoted', async () => {
@@ -276,7 +347,7 @@ test('broken pools (drained or abandoned, impossible price) are left out of rout
   const CY2 = require('../lib/cycles.cjs');
   // as seen live (block 527586794): eight ezETH/WETH pools near 1.04 WETH per ezETH and one V2 pair at a "gap" of 1.6e16 bps
   const WETH = '0x82af49447d8a07e3bd95bd0d56f35241523fbab1', EZ = '0x2416092f143378750bb29b79ed961ab195cceea5', USDC = '0xaf88d065e77c8cc2239327c5edb3a432268e5831';
-  const [t0, t1] = EZ < WETH ? [EZ, WETH] : [WETH, EZ]; // pools order tokens by address
+  const [t0] = EZ < WETH ? [EZ, WETH] : [WETH, EZ]; // pools order tokens by address
   const v2 = (id, rEz, rWe) => ({ m: { id, kind: 'v2', venueId: 'uniswap_v2', pair: [EZ, WETH] }, st: t0 === EZ ? { r0: rEz, r1: rWe } : { r0: rWe, r1: rEz } });
   const pools = [v2('good1', 1000n * 10n ** 18n, 1040n * 10n ** 18n), v2('good2', 500n * 10n ** 18n, 521n * 10n ** 18n), v2('real-gap', 800n * 10n ** 18n, 836n * 10n ** 18n), v2('dead', 1n, 10n ** 18n)];
   const markets = pools.map((p) => p.m); const states = new Map(pools.map((p) => [p.m.id, p.st]));
@@ -299,7 +370,7 @@ test('a drained pool with an impossible price is never quoted; the real 1% trian
   // as seen live: a second WETH/ARB pool, drained, priced a billion times off. Without the filter it is the "best" edge.
   const pair = [WETH, ARB].sort(); const dead = { id: 'dead', venueId: 'uni', kind: 'v2', fee: 0, pair, address: 'dead', executable: true, router: '0x' + 'de'.repeat(20) };
   w.markets.push(dead); w.states.set('dead', pair[0] === WETH ? { r0: 1n, r1: 10n ** 27n } : { r0: 10n ** 27n, r1: 1n });
-  const quoted = new Set(); const q = w.quote; w.quote = async (m, ...a) => { quoted.add(m.id); return m.id === 'dead' ? 1n : q(m, ...a); };
+  const quoted = new Set(); const q = w.quote; w.quote = (m, ...a) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { quoted.add(m.id); return m.id === 'dead' ? 1n : q(m, ...a); })()); }); };
   const res = await runScan(CFG, w);
   assert.ok(!quoted.has('dead'), 'no quote spent on the drained pool');
   assert.strictEqual(res.indicators.brokenPools.length, 1); assert.strictEqual(res.indicators.brokenPools[0].market, 'dead');
@@ -331,7 +402,7 @@ test('depth floor (2.9.12): a thin V2 pair is left out before any quote; the rea
   const pair = [WETH, ARB].sort(); const thin = { id: 'thin', venueId: 'uni', kind: 'v2', fee: 0, pair, address: 'thin', executable: true, router: '0x' + 'ab'.repeat(20) };
   const wethR = 5n * 10n ** 16n, arbR = 206n * 10n ** 18n; // 0.05 WETH ($100) / 206 ARB ($103)
   w.markets.push(thin); w.states.set('thin', pair[0] === WETH ? { r0: wethR, r1: arbR } : { r0: arbR, r1: wethR });
-  const quoted = new Set(); const q = w.quote; w.quote = async (m, ...a) => { quoted.add(m.id); return q(m, ...a); };
+  const quoted = new Set(); const q = w.quote; w.quote = (m, ...a) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { quoted.add(m.id); return q(m, ...a); })()); }); };
   const res = await runScan(CFG, w);
   assert.ok(!quoted.has('thin'), 'no quote spent on the thin pair'); assert.strictEqual(res.indicators.thinPools, 1); assert.strictEqual(res.indicators.depthMinUsd, 1000);
   assert.ok(res.candidates[0].approved, 'the real triangle is still found and approved');
@@ -348,7 +419,7 @@ test('dead pools at screening (2.9.12): a route losing over 5% never takes a sho
   const set = (m, a, ra, rb) => w.states.set(m.id, m.pair[0] === a ? { r0: ra, r1: rb } : { r0: rb, r1: ra });
   set(xu, X, 10n ** 24n, 1_100_000n * 10n ** 6n); // 1 X = $1.10 on paper
   set(xw, X, 10n ** 24n, 500n * 10n ** 18n); // 1 X = 0.0005 WETH = $1.00
-  const q = w.quote; w.quote = async (m, tin, tout, amt) => (m.id === 'xu' && tin === X ? (amt * 11n) / 10n ** 15n : q(m, tin, tout, amt)); // 1% of the price
+  const q = w.quote; w.quote = (m, tin, tout, amt) => (Promise.resolve(m.id === 'xu' && tin === X ? (amt * 11n) / 10n ** 15n : q(m, tin, tout, amt))); // 1% of the price
   const bench = new Map(); w.deadPools = bench; let saved = null; w.saveBench = (m) => { saved = new Map(m); };
   const res = await runScan(CFG, w);
   assert.ok(res.indicators.deadRoutes >= 1, 'the dead route was seen'); assert.ok(bench.has('xu'), 'its culprit leg is benched'); assert.strictEqual(bench.get('xu').at, 'screen');
@@ -366,4 +437,111 @@ test('the bench outlives a restart: saved and loaded, expired entries dropped (d
   const r = spawnSync(process.execPath, ['-e', code], { env: { ...process.env, CHRONOS_DATA_DIR: dir }, encoding: 'utf8' });
   assert.strictEqual(r.status, 0, r.stderr); assert.deepStrictEqual(JSON.parse(r.stdout), ['a']);
   assert.strictEqual((fs.statSync(path.join(dir, 'live', 'deadpools.json')).mode & 0o777).toString(8), '600');
+});
+
+test('a pool with no oracle price and no sibling quorum is kept for quoting but tagged unrefereed', () => {
+  const CY2 = require('../lib/cycles.cjs');
+  const A = '0x' + '11'.repeat(20), B = '0x' + '22'.repeat(20), C = '0x' + '33'.repeat(20), D = '0x' + '44'.repeat(20);
+  const st = () => ({ r0: 1000n * 10n ** 18n, r1: 1000n * 10n ** 18n });
+  const solo = { id: 'solo', kind: 'v2', venueId: 'uniswap_v2', pair: [A, B] };
+  // three pools on one pair: each has two siblings, so the median referees them
+  const q1 = { id: 'q1', kind: 'v2', venueId: 'uniswap_v2', pair: [C, D] };
+  const q2 = { id: 'q2', kind: 'v2', venueId: 'uniswap_v2', pair: [C, D] };
+  const q3 = { id: 'q3', kind: 'v2', venueId: 'uniswap_v2', pair: [C, D] };
+  const states = new Map([['solo', st()], ['q1', st()], ['q2', st()], ['q3', st()]]);
+  const r = CY2.saneMarkets([solo, q1, q2, q3], states, null, new Map(), 2000);
+  assert.deepStrictEqual(r.keep.map((m) => m.id).sort(), ['q1', 'q2', 'q3', 'solo'], 'kept: a missing price never hides a route');
+  assert.deepStrictEqual(r.unrefereed, ['solo'], 'only the pool nobody vouches for is tagged');
+  // with oracle prices for the pair, nothing is unrefereed
+  const usd = new Map([[A, 1 / 1e18], [B, 1 / 1e18]]);
+  assert.deepStrictEqual(CY2.saneMarkets([solo], new Map([['solo', st()]]), null, usd, 2000).unrefereed, []);
+});
+
+test('a cycle the contract cannot trade is never ranked: excluded with its reason, research still sees it', async () => {
+  const w = triangle();
+  // a second USDC/WETH pool, 1% off: its own 2-leg cycle is real, executable and oracle-priced
+  const u2 = { id: 'u2', venueId: 'uni', kind: 'v2', fee: 0, pair: [USDC, WETH].sort(), address: 'u2', executable: true, router: '0x' + 'ee'.repeat(20) };
+  w.markets.push(u2);
+  const s = w.states.get('u'); w.states.set('u2', { r0: s.r0, r1: (s.r1 * 101n) / 100n });
+  // the ARB/USDC pool has no adapter on the contract
+  w.markets.find((m) => m.id === 'a').executable = false;
+  const res = await runScan(CFG, w);
+  const ranked = res.indicators.bestEdges, out = res.indicators.excludedEdges;
+  assert.ok(ranked.length >= 1, 'something rankable remains');
+  assert.ok(ranked.every((e) => e.sendable.every(Boolean) && e.priced.every(Boolean) && !e.excluded), 'ranked edges are fully executable and vouched');
+  assert.ok(ranked.some((e) => e.venues.includes('u2')), 'the real u/u2 cycle is ranked');
+  assert.ok(out.some((e) => e.venues.includes('a') && /venue not executable: uni/.test(e.excluded)), 'the triangle through the dead adapter is excluded with its reason');
+  assert.deepStrictEqual(ranked[0].pathAddr[0], ranked[0].pathAddr[ranked[0].pathAddr.length - 1], 'ranked paths carry addresses, and close the loop');
+});
+
+test('algebra marginal rate: Q96 sqrt price like V3, adaptive fee treated as zero (upper bound)', () => {
+  const A = T[0], B = T[1]; // A < B, so t0 = A
+  const price = BigInt(Math.floor(Math.sqrt(5e8) * 2 ** 96)); // 5e8 raw B per raw A
+  const st = new Map();
+  const mk = (fee) => ({ id: 'alg:x', venueId: 'alg', kind: 'algebra', fee, pair: [A, B] });
+  st.set('alg:x', { sqrtPriceX96: price });
+  const fwd = CY.rate(mk(0), A, st.get('alg:x'));
+  const back = CY.rate(mk(0), B, st.get('alg:x'));
+  assert.ok(Math.abs(fwd - 5e8) / 5e8 < 1e-9, 'token0 -> token1 is the pool price, got ' + fwd);
+  assert.ok(Math.abs(back - 1 / 5e8) / (1 / 5e8) < 1e-9, 'token1 -> token0 is the reciprocal, got ' + back);
+  assert.strictEqual(CY.rate(mk(3000), A, st.get('alg:x')), fwd, 'a nonzero recorded fee is ignored: the bound stays an upper bound');
+  const v3 = { id: 'v3:x', venueId: 'v3', kind: 'v3', fee: 0, pair: [A, B] };
+  assert.strictEqual(CY.rate(mk(0), A, st.get('alg:x')), CY.rate(v3, A, { sqrtPriceX96: price }), 'same maths as a zero-fee V3 pool');
+  assert.strictEqual(CY.rate(mk(0), A, undefined), Infinity, 'no state: no price, never a number');
+});
+
+test('Camelot: pair-direct only (its router is never a leg), and a supported venue that is not allowlisted says AWAITING_ALLOWLIST, not "no adapter"', () => {
+  const { legMode, blocked } = require('../lib/contractinfo.cjs');
+  const { decide } = require('../lib/engine.cjs');
+  const router = '0x' + 'cc'.repeat(20), factory = '0x' + 'dd'.repeat(20), pair = '0x' + 'ab'.repeat(20);
+  const m = { id: 'camelot_v2:1', venueId: 'camelot_v2', kind: 'v2', fee: 0, pair: [USDC, WETH].sort(), address: pair, router, routerUsable: false, factory, executable: true };
+  const no = { kind: 2, factories: { [factory]: { allowed: false, v2FeeBps: 0 } }, curvePools: {} };
+  assert.strictEqual(legMode(no, m), 'none', 'no router leg for a router the contract cannot call');
+  const b = blocked(no, m, { camelot_v2: 30 });
+  assert.match(b.call, /setFactory\(0xdddd/i); assert.match(b.call, /30 bps/, 'the measured fee is named');
+  const yes = { kind: 2, factories: { [factory]: { allowed: true, v2FeeBps: 31 } }, curvePools: {} };
+  assert.strictEqual(legMode(yes, m), 'pair', 'pair-direct once the factory is allowed with a fee');
+  assert.strictEqual(blocked(yes, m, { camelot_v2: 30 }), null);
+  const cfg = { GAS_CEILING_GWEI: 100, MAX_LEGS: 5, MIN_NET_PROFIT_USD: 0.01, FLOOR_GAS_MULT: 2, MAX_SLIPPAGE_BPS: 100 };
+  const cand = { netUsd: 1, gasUsd: 0.01, impacts: [0, 0], amount: 1n };
+  const waiting = decide({ cand, cfg, gasGwei: 0.1, assetUsd: null, route: { markets: [{ ...m, routeReady: false, pending: b }], path: [USDC, WETH, USDC] }, availableLiquidity: null, flashEnabled: true });
+  assert.strictEqual(waiting.approved, false);
+  assert.ok(waiting.reasons.some((r) => /AWAITING_ALLOWLIST: camelot_v2 \(setFactory/.test(r)), waiting.reasons.join(' | '));
+  assert.ok(!waiting.reasons.some((r) => r.startsWith('NOT_EXECUTABLE')), 'the adapter exists; only the allowlist is missing');
+  const dead = decide({ cand, cfg, gasGwei: 0.1, assetUsd: null, route: { markets: [{ ...m, executable: false, routeReady: false, pending: null }], path: [USDC, WETH, USDC] }, availableLiquidity: null, flashEnabled: true });
+  assert.ok(dead.reasons.some((r) => /^NOT_EXECUTABLE: contract has no adapter for camelot_v2/.test(r)), 'a venue with no adapter is still NOT_EXECUTABLE');
+  const allowed = decide({ cand, cfg, gasGwei: 0.1, assetUsd: null, route: { markets: [{ ...m, routeReady: true, pending: null }], path: [USDC, WETH, USDC] }, availableLiquidity: null, flashEnabled: true });
+  assert.strictEqual(allowed.approved, true, allowed.reasons.join(' | '));
+});
+
+// ── 2.10.1: screening and ranking against the deployed contract (ported profit core from Freebuff 2.9.20–2.9.31) ──
+const thinGap = (opts) => { const w = triangle(opts); const s = w.states.get('w'); const k = s.r0 > s.r1 ? 'r0' : 'r1'; s[k] = s[k] * 1009260n / 1010000n; return w; };
+test('screening uses the cheapest lender the contract can call: a zero-fee route is screened in, Aave-only is not', async () => {
+  const V = '0x' + 'ba'.repeat(20);
+  const avail = (w) => new Map(w.assets.map((a) => [a.address, 10n ** 40n]));
+  const contract = { kind: 2, vault: V, morpho: null, v4: null, maxLegs: 5, factories: {}, curvePools: {} };
+  const aaveOnly = thinGap(); aaveOnly.contract = contract;
+  const zero = thinGap(); zero.contract = contract; zero.altFlash = { id: 'balancer_v2', vault: V, feeBps: 0 }; zero.altFlash.available = avail(zero);
+  const a = await runScan(CFG, aaveOnly), z = await runScan(CFG, zero);
+  assert.ok(z.routesScreened > a.routesScreened, `a 2 bps gap passes the screen only when the 0 bps lender is counted (${z.routesScreened} vs ${a.routesScreened})`);
+  // a lender the contract is not wired to never screens a route in
+  const foreign = thinGap(); foreign.contract = contract; foreign.altFlash = { id: 'balancer_v2', vault: '0x' + 'ee'.repeat(20), feeBps: 0 }; foreign.altFlash.available = avail(foreign);
+  assert.strictEqual((await runScan(CFG, foreign)).routesScreened, a.routesScreened);
+});
+
+test('a leg the contract has not allowlisted is excluded from the ranking with the owner call, and is never approved', async () => {
+  const CI = require('../lib/contractinfo.cjs');
+  const w = triangle(); const F = '0x' + 'fa'.repeat(20);
+  for (const m of w.markets) { m.factory = F; m.routerUsable = false; } // pair-direct only: needs the factory allowlisted
+  w.contract = { kind: 2, vault: null, factories: { [F]: { allowed: false, v2FeeBps: 0, lookup: null } }, curvePools: {} };
+  const res = await runScan(CFG, w);
+  assert.strictEqual(res.indicators.bestEdges.length, 0, 'nothing ranked as sendable');
+  assert.ok(res.indicators.excludedEdges.some((e) => /venue awaiting allowlist: uni \(setFactory\(/.test(e.excluded)), JSON.stringify(res.indicators.excludedEdges[0]));
+  assert.ok(res.candidates.every((c) => !c.approved));
+  // CL venues: the factory must also resolve pools by tick spacing, and the missing call is named
+  const cl = { kind: 'dromos', factory: F, address: '0x' + '01'.repeat(20), router: '0x' + '02'.repeat(20), routerUsable: false };
+  const info = (lookup) => ({ kind: 2, factories: { [F]: { allowed: true, v2FeeBps: 0, lookup } }, curvePools: {} });
+  assert.strictEqual(CI.legMode(info(0), cl), 'none');
+  assert.deepStrictEqual(CI.blocked(info(0), cl), { call: `setV3Lookup(${F}, 1)`, why: 'CL pools must resolve by tick spacing' });
+  assert.strictEqual(CI.legMode(info(1), cl), 'pool');
 });

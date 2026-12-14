@@ -48,13 +48,13 @@ function fakeKms({ protectionLevel = 'HSM', highS = 'alternate', otherKeySigns =
       res.statusCode = 404; res.end('{}');
     });
   });
-  return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ srv, seen, address: ethers.computeAddress(sk.publicKey), endpoint: `http://127.0.0.1:${srv.address().port}/v1/`, tokenUrl: `http://127.0.0.1:${srv.address().port}/token` })));
+  return new Promise((r) => { srv.listen(0, '127.0.0.1', () => r({ srv, seen, address: ethers.computeAddress(sk.publicKey), endpoint: `http://127.0.0.1:${srv.address().port}/v1/`, tokenUrl: `http://127.0.0.1:${srv.address().port}/token` })); });
 }
 
 test('KMS signer: address from the HSM public key, low-s signatures that recover to it, metadata-server auth', async () => {
   const k = await fakeKms();
   try {
-    const s = new KmsSigner(KEY, null, { endpoint: k.endpoint, token: async () => 'test-token' });
+    const s = new KmsSigner(KEY, null, { endpoint: k.endpoint, token: () => Promise.resolve('test-token') });
     assert.strictEqual(await s.getAddress(), k.address);
     for (let i = 0; i < 4; i++) { // half of these come back high-s from "KMS"
       const d = ethers.keccak256(ethers.toUtf8Bytes('chronos ' + i));
@@ -76,9 +76,9 @@ test('KMS signer: address from the HSM public key, low-s signatures that recover
     assert.throws(() => parseDer(Buffer.from('3006020100020100', 'hex')), /malformed/);
   } finally { k.srv.close(); }
   const soft = await fakeKms({ protectionLevel: 'SOFTWARE' });
-  try { await assert.rejects(new KmsSigner(KEY, null, { endpoint: soft.endpoint, token: async () => 'test-token' }).getAddress(), /must be HSM/); } finally { soft.srv.close(); }
+  try { await assert.rejects(new KmsSigner(KEY, null, { endpoint: soft.endpoint, token: () => Promise.resolve('test-token') }).getAddress(), /must be HSM/); } finally { soft.srv.close(); }
   const wrong = await fakeKms({ otherKeySigns: true });
-  try { await assert.rejects(new KmsSigner(KEY, null, { endpoint: wrong.endpoint, token: async () => 'test-token' }).signDigest(ethers.keccak256('0x01')), /does not recover/); } finally { wrong.srv.close(); }
+  try { await assert.rejects(new KmsSigner(KEY, null, { endpoint: wrong.endpoint, token: () => Promise.resolve('test-token') }).signDigest(ethers.keccak256('0x01')), /does not recover/); } finally { wrong.srv.close(); }
 });
 
 // ---------------------------------------------------------------- your contract on a local chain
@@ -164,7 +164,7 @@ test('live executor: KMS-signed, re-simulated, tip from surplus, recorded, verif
   const kms = await fakeKms();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'exec-'));
   try {
-    const signer = new KmsSigner(KEY, w.bp, { endpoint: kms.endpoint, token: async () => 'test-token' });
+    const signer = new KmsSigner(KEY, w.bp, { endpoint: kms.endpoint, token: () => Promise.resolve('test-token') });
     const from = await signer.getAddress();
     const { policy } = readExecPolicy((k) => ({ MAX_DAILY_GAS_USD: '50' })[k]);
     const mk = (cfg) => new Executor({ provider: w.bp, signer, contract: w.A, policy, cfg: { MIN_NET_PROFIT_USD: 0.35, GAS_CEILING_GWEI: 100, DEADLINE_SECONDS: 120, ...cfg }, dataDir: dir });
@@ -261,17 +261,17 @@ test('balances: shown only when a second independent source agrees; disagreement
   assert.ok(b.rows[0].eth.verified && b.rows[0].eth.amount > 0);
   assert.deepStrictEqual(b.rows[0].tokens.map((t) => [t.symbol, t.verified, t.amount]), [['USDC', true, 1234]]);
   // a second source that disagrees: unverified, and the number is withheld
-  const liar = new Proxy(second, { get: (t, k) => (k === 'getBalance' ? async () => 1n : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
+  const liar = new Proxy(second, { get: (t, k) => (k === 'getBalance' ? () => Promise.resolve(1n) : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
   b = await BAL.verifiedBalances({ primary: w.bp, secondary: liar, accounts: [{ label: 'payout wallet', address: holder }], tokens });
   assert.strictEqual(b.rows[0].eth.verified, false); assert.strictEqual(b.rows[0].eth.amount, null);
   // the explorer as the second source (Blockscout API shape)
   const bal = await w.bp.getBalance(holder);
   const srv = http.createServer((req, res) => {
-    if (req.url === `/api/v2/addresses/${holder}`) return res.end(JSON.stringify({ hash: holder, coin_balance: bal.toString() }));
-    if (req.url === `/api/v2/addresses/${holder}/token-balances`) return res.end(JSON.stringify([{ token: { address_hash: w.U, decimals: '6', symbol: 'USDC' }, value: '1234000000', token_id: null }]));
+    if (req.url === `/api/v2/addresses/${holder}`) { res.end(JSON.stringify({ hash: holder, coin_balance: bal.toString() })); return; }
+    if (req.url === `/api/v2/addresses/${holder}/token-balances`) { res.end(JSON.stringify([{ token: { address_hash: w.U, decimals: '6', symbol: 'USDC' }, value: '1234000000', token_id: null }])); return; }
     res.statusCode = 404; res.end('{}');
   });
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  await new Promise((r) => { srv.listen(0, '127.0.0.1', r); });
   try {
     b = await BAL.verifiedBalances({ primary: w.bp, blockscoutUrl: `http://127.0.0.1:${srv.address().port}`, accounts: [{ label: 'payout wallet', address: holder }], tokens });
     assert.strictEqual(b.source, 'Blockscout explorer'); assert.ok(b.rows[0].eth.verified); assert.strictEqual(b.rows[0].tokens[0].amount, 1234);
@@ -280,7 +280,7 @@ test('balances: shown only when a second independent source agrees; disagreement
   assert.match(b.why, /no second source/); assert.strictEqual(b.rows[0].eth.amount, null);
   assert.ok(b.rows[0].tokens.length && b.rows[0].tokens.every((t) => !t.verified && t.amount === null), 'one source alone never shows a token balance');
   // a second node that disagrees on a token balance: that token shows no number
-  const tokenLiar = new Proxy(second, { get: (t, k) => (k === 'call' ? async (tx) => (String(tx.data || '').startsWith('0x70a08231') ? ethers.toBeHex(1n, 32) : t.call(tx)) : k === 'send' ? async (m, p) => (m === 'eth_call' && String((p[0] || {}).data || '').startsWith('0x70a08231') ? ethers.toBeHex(1n, 32) : t.send(m, p)) : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
+  const tokenLiar = new Proxy(second, { get: (t, k) => (k === 'call' ? (tx) => (Promise.resolve(String(tx.data || '').startsWith('0x70a08231') ? ethers.toBeHex(1n, 32) : t.call(tx))) : k === 'send' ? (m, p) => (Promise.resolve(m === 'eth_call' && String((p[0] || {}).data || '').startsWith('0x70a08231') ? ethers.toBeHex(1n, 32) : t.send(m, p))) : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
   b = await BAL.verifiedBalances({ primary: w.bp, secondary: tokenLiar, accounts: [{ label: 'payout wallet', address: holder }], tokens });
   assert.ok(b.rows[0].eth.verified, 'ETH still agrees');
   assert.deepStrictEqual(b.rows[0].tokens.map((t) => [t.symbol, t.verified, t.amount]), [['USDC', false, null]]);

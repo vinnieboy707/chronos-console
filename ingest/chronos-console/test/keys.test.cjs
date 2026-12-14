@@ -29,9 +29,9 @@ function rig(env, { wssOk = true, answers = {} } = {}) {
   return { e, out, runs, saved, d: {
     get: (k) => e[k] || '', log: (s) => out.push(s),
     run: (a) => { runs.push(a.join(' ')); if (a[0] === 'set' && answers[a[1]]) { e[a[1]] = answers[a[1]]; return 0; } return 1; },
-    testWss: async (u) => (wssOk ? { ok: true, msg: 'connected · Arbitrum One (42161)' } : { ok: false, msg: 'no answer in 8 s' }),
+    testWss: (_u) => (Promise.resolve(wssOk ? { ok: true, msg: 'connected · Arbitrum One (42161)' } : { ok: false, msg: 'no answer in 8 s' })),
     save: (k, v) => { e[k] = v; saved.push(k); },
-    importFirst: async () => { e.TAX_RESERVE_VAULT = A(1); return { files: 3, imported: [{ key: 'TAX_RESERVE_VAULT' }], failed: [], conflicts: [] }; },
+    importFirst: () => { return new Promise(($resolveAsync) => { $resolveAsync((() => { e.TAX_RESERVE_VAULT = A(1); return { files: 3, imported: [{ key: 'TAX_RESERVE_VAULT' }], failed: [], conflicts: [] }; })()); }); },
   } };
 }
 

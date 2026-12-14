@@ -9,7 +9,7 @@ const { ethers } = require('ethers');
 
 const N = BigInt('0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141'); // secp256k1 group order
 const KEY_RE = /^projects\/[a-z0-9-]+\/locations\/[a-z0-9-]+\/keyRings\/[A-Za-z0-9_-]+\/cryptoKeys\/[A-Za-z0-9_-]+\/cryptoKeyVersions\/\d+$/;
-const METADATA_TOKEN = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token';
+const METADATA_TOKEN = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token'; // strict-allow: plain-http — Google's metadata server answers only on http, inside the VM
 
 /** DER ECDSA signature → { r, s } (SEQUENCE { INTEGER r, INTEGER s }). */
 function parseDer(buf) {
@@ -102,8 +102,8 @@ function metadataToken(fetchImpl) {
   return async () => {
     if (cached && Date.now() < cached.until) return cached.token;
     const url = process.env.CHRONOS_METADATA_TOKEN_URL || METADATA_TOKEN;
-    if (!endpointOk(url) && !url.startsWith('http://metadata.google.internal/')) throw new Error('metadata url refused');
-    const r = await fetchImpl(url, { headers: { 'Metadata-Flavor': 'Google' } });
+    if (!endpointOk(url) && !url.startsWith('http://metadata.google.internal/')) throw new Error('metadata url refused'); // strict-allow: plain-http — the same metadata server, never a remote host
+    const r = await fetchImpl(url, { headers: { 'Metadata-Flavor': 'Google' }, signal: AbortSignal.timeout(10000) }); // off Google Cloud the name may never answer
     if (!r.ok) throw new Error(`no Google credentials on this machine (metadata server ${r.status}); the KMS signer runs on the Google Cloud VM`);
     const j = await r.json();
     cached = { token: j.access_token, until: Date.now() + Math.max(0, (Number(j.expires_in) || 300) - 60) * 1000 };

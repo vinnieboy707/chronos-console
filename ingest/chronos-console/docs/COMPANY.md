@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.10.0**.
+Version **2.10.1**.
 <!-- /GENERATED:version -->
 
 Chronos runs as a small company of AI agents. You own it. A VP runs it day to day. Departments do the work and report
@@ -106,6 +106,51 @@ Settings the VP may change while it holds full control (each execution-policy ke
 Every cycle each department assesses its area from real state and reports green, amber or red with its figures. Risk
 can veto any change while it is red. Trading and risk verify every change the VP makes. The site reliability
 department runs the incident resolver ([Operations → Automatic resolution](OPERATIONS.md#automatic-resolution)).
+
+## Your agent team
+
+Your own assistant, `vip`, lives inside the engine with a standing team (`lib/agentteam.cjs`). They start with the
+engine on every device and role and stand by idle. An idle agent makes no AI call: the team calls the AI only when you
+send a message (portal chat or Termux), and nothing polls. `chronos agents` shows the team, the AI budget used today
+and recent work. `chronos agents history [thread]` shows a conversation, and `chronos agents proposal REF` shows a
+proposal in full, with its patch.
+
+| Agent | Task class | Does | Tools |
+| --- | --- | --- | --- |
+| vip | chat | answers your questions about Chronos: status, navigation, what to do next; hands work to the team | every read-only tool, propose, spawn_agents |
+| ops | chat | health and uptime; explains alerts and their fix | status, logs, docs_search, settings, propose |
+| profit-hunter | summary | reads study, research and liquidation results; proposes what to try next | status, results, docs_search, propose, spawn_agents (researcher) |
+| coder | code | plans code changes as patches; never applies them | code_search, read_file, docs_search, logs, propose, spawn_agents (file-picker, planner, reviewer) |
+| contract-auditor | contract-audit | reviews the Solidity in `contract/` and `contracts/` for risks | code_search, read_file (contracts only), docs_search, propose |
+| navigator | chat | explains commands and screens | docs_search, code_search, read_file, status |
+
+Each agent is a declarative definition with the same shape as Codebuff's: id, display name, task class (in place of a
+model: the AI interface picks the model for the class), toolNames, spawnableAgents and instructions. An agent with the
+spawn_agents tool may spawn the agents its definition lists (file-picker, researcher, planner, reviewer), or a new agent
+from a definition it writes. Start a message with `@coder` (or any agent's id) to speak to that agent directly.
+
+Hard limits, enforced in code (no prompt, setting or AI answer lifts them):
+
+- Depth: at most 3 (vip is 0, the standing team 1). At most 12 agents live at once.
+- A spawned agent never has a tool its parent lacks, and may not spawn anything its parent may not.
+- An idle spawned agent retires after `CHRONOS_TEAM_SPAWN_TTL_MIN` minutes (default 30), and its children retire with
+  it. The standing team never retires.
+- AI budget per UTC day: `CHRONOS_AGENT_AI_CALLS_DAY` and `CHRONOS_AGENT_AI_TOKENS_DAY` per agent (default 15 calls,
+  50,000 tokens), `CHRONOS_TEAM_AI_CALLS_DAY` and `CHRONOS_TEAM_AI_TOKENS_DAY` for the team (default 40 calls,
+  150,000 tokens). Tokens are estimated at 4 characters each, and a call is refused when its prompt plus its longest
+  answer could pass the budget. Paid AI also counts against your daily spending cap (`CHRONOS_DAILY_SPEND_CAP_USD`).
+  At a limit the reply names the setting.
+- Tools are read-only: engine status, the redacted log, the docs, a code search and file reader over the shipped code
+  only (never `.env`, `data/` or a secret-named file), your study, research, liquidation and real-check results, and
+  your settings with every secret shown only as "set". The one acting tool is `propose`. It puts money, keys, contract,
+  deploy, limit, code and setting changes in your approval queue (Approvals). The approval carries only a reference;
+  the action and any patch stay on the device. Approving one makes no agent act. You, or the VP, carry it out.
+- No tool signs, sends, deploys, writes `.env` or edits code. A request for any other tool is refused and logged in
+  agent activity.
+
+The team's state (agents, budgets, conversations, recent work, proposals) is kept in `data/agentteam.json` (mode 600)
+and survives restarts. The standing team always comes from the code, and a saved spawned agent that no longer passes
+every limit is dropped when the file loads. `CHRONOS_TEAM=off` turns the team off.
 
 ## What reaches you
 

@@ -20,9 +20,9 @@ test('each failed route is paired with its quoted mirror; kinds are success, lea
   assert.deepStrictEqual(M.mirrors(scan({ netUsd: NaN }, { netUsd: 3, approved: true }), 1), [], 'unquoted: nothing claimed');
 });
 
-test('a mirror that pays fires the success webhook and a notification, once per route every 6 hours', async () => {
+test('a mirror that pays fires the success webhook and a notification, once per route every 6 hours', () => {
   const st = {}; const told = []; const hooks = [];
-  const webhook = async (kind, p) => { hooks.push([kind, p]); };
+  const webhook = (kind, p) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { hooks.push([kind, p]); })()); }); };
   const run = (now) => M.capitalize(st, scan({ netUsd: -2.25 }, { netUsd: 1.5, approved: true }), 1, { now, notify: (l, t, x) => told.push([l, t, x]), webhook });
   let r = run(1e12);
   assert.deepStrictEqual(r.fired, ['R']);

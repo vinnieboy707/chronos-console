@@ -3,7 +3,6 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { ethers } = require('ethers');
 const { parseEnvFile } = require('./config.cjs');
 const { clean, redact } = require('./safety.cjs');
 
@@ -18,8 +17,8 @@ async function probeNodes(envFile, timeoutMs = 6000) {
     if (!/^https?:\/\//.test(url)) { out.push({ key: k, ok: false, detail: 'not an http(s) url (websocket or other); not probed' }); continue; }
     const t0 = Date.now();
     try {
-      const p = new ethers.JsonRpcProvider(url, 42161, { staticNetwork: ethers.Network.from(42161) }); // fixed: no detect-network retry loop on a dead url
-      const r = await Promise.race([Promise.all([p.send('eth_chainId', []), p.send('eth_blockNumber', [])]), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), timeoutMs))]);
+      const p = require('./chain.cjs').fixedProvider(url, { timeoutMs }); // fixed network, and each request gives up at the same timeout as the race below
+      const r = await Promise.race([Promise.all([p.send('eth_chainId', []), p.send('eth_blockNumber', [])]), new Promise((_, rej) => { setTimeout(() => rej(new Error('timeout')), timeoutMs); })]);
       const chain = Number(BigInt(r[0]));
       out.push({ key: k, ok: chain === 42161, chain, block: Number(BigInt(r[1])), ms: Date.now() - t0, detail: chain === 42161 ? 'Arbitrum One' : `chain ${chain} (not Arbitrum One)` });
       p.destroy();

@@ -1,0 +1,11 @@
+{
+ "_about": "Reviewed exceptions to chronos audit --strict for files that cannot carry an inline strict-allow comment without changing what is deployed (server functions are fingerprinted in server/DEPLOYED.json). Each entry: file, rule, the exact text on the finding's line, and why. An entry that matches nothing, or has no reason, fails the audit.",
+ "allow": [
+  {
+   "file": "server/functions/ingest/index.ts",
+   "rule": "no-timeout",
+   "contains": "await fetch(`${base}/realtime/v1/api/broadcast`",
+   "reason": "Supabase's own Realtime endpoint inside the same project, called from an edge function whose wall-clock limit ends the request; its failure is caught (broadcast: false). Proposed for the next server deploy (owner): add signal: AbortSignal.timeout(5000)."
+  }
+ ]
+}

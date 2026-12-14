@@ -11,7 +11,7 @@ trades are signed by an HSM key in Google Cloud KMS that cannot be exported, and
 from your `.env` if you keep one there, otherwise asks for it hidden for that run only; Chronos never writes it.
 
 <!-- GENERATED:version -->
-Version **2.10.0**.
+Version **2.10.1**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·
@@ -190,6 +190,58 @@ device) and the portal accepts them only from devices you approved under *Device
 
 What is synced: profitable opportunities, shadow runs, mode changes, receipt-verified executions (and reverts), a 30-second heartbeat, and only balances a second source confirmed. Requests are HMAC-signed over timestamp + body (60 s window). The signing key and `.env` never leave the device.
 
+## Your agent: chronos chat and your private portal page
+
+Your personal agent answers you from two places. Both reach the same agent team inside your engine.
+
+**From Termux: `chronos chat`.** Type a question and press enter. The commands are `/agents` (who is on your team),
+`/status` (what the engine is doing now), `/thread payouts` (switch to a conversation called payouts; `/thread` alone
+shows the current one), `/help` and `/quit` (Ctrl-D works too). The lines are wrapped to your screen width, so it
+reads well on a phone. It talks to the running engine through the same control-file channel the dashboard keys use
+(`data/live/chat/`). The engine signs each answer with this install's key. If the engine is not running, or gives no
+answer within 90 s, your team is opened in the terminal read-only (`/agents` and thread history work; questions
+need the engine, the only process that writes the team's file) and it tells you so. Run `chronos service start`.
+
+**From any browser: your portal page.** One private page with Chat, Status (every engine's heartbeat, mode, version,
+role and the last alerts), Approvals (approve or deny what your agents propose) and Team.
+
+1. Set a passcode on your primary device. Run `chronos set CHRONOS_PORTAL_PASSCODE` and type it at the hidden
+   prompt. It needs 12 to 128 characters with at least 4 different ones. The engine restarts and sends your portal
+   function a salted PBKDF2-SHA256 hash of the passcode. The passcode itself never leaves the device. Changing the
+   passcode signs every browser out.
+2. On your phone, open `https://<your project>.supabase.co/functions/v1/portal` (or the same path on your custom
+   domain, see below). Bookmark it or add it to your home screen. Enter the passcode.
+3. Ask anything. Your acting primary engine picks the message up within 10 s, or within 3 s while the page is open,
+   and the reply appears on the page. Each check for new messages is one HTTP call. The AI is called only when there
+   is a real message. Set the idle pace with `CHRONOS_PORTAL_POLL_SEC` (3 to 300 s).
+
+How it is protected:
+- **Session.** You get a 2-hour session cookie (`HttpOnly; Secure; SameSite=Strict`, `__Host-` prefix). The server
+  keeps only a hash of it.
+- **Lockout.** 5 wrong passcodes from one address in 15 minutes lock that address for 15 minutes. 20 from anywhere
+  lock everyone. `chronos chat` always works during a lockout.
+- **Page.** No key of any kind is sent to the page. It loads no third-party script, and a strict content security
+  policy with a fresh nonce applies to every load.
+- **Requests.** Each request must carry the page's own header and a JSON body, so another site cannot post for you.
+- **Approvals.** An approval changes the same `approvals` row the `decisions` function hands to your engine. The
+  action itself waits on your engine, as always.
+- **Tables.** The new tables (`agent_chat`, `portal_auth`, `portal_sessions`, `portal_failures`) have row-level
+  security on, and a signed-out visitor can read none of them. `chronos verify-real` checks this
+  (`portal-deployed`).
+
+**Deploying it (once, by you).** Apply the schema first, then deploy the function:
+1. In the Supabase SQL editor of your project, run the new section of `server/schema.sql` that starts at
+   "your personal agent: chat and the private portal page".
+2. Deploy the function: `supabase functions deploy portal --no-verify-jwt --project-ref <your project>`. The flag is
+   needed because a browser carries no Supabase token; the page has its own passcode sessions, and the engine signs
+   with its device key.
+3. Record what is deployed: `node bin/chronos.cjs release-check --record-deployed`.
+4. Run `chronos verify-real`. Until the deploy, `portal-deployed` reports "not deployed yet" (not run, never a pass).
+
+Supabase serves HTML from a function only on a custom domain. On the plain `<project>.supabase.co` address, the page
+arrives as text, and `portal-deployed` says so. Add a custom domain to your project (Project Settings → Custom
+Domains) and open the page there. The API behind it and `chronos chat` work either way.
+
 ## Balances: only externally verified
 Executor, contract, payout wallet and tax reserve balances (ETH and every flash-loanable token) are read at one
 block from your node and confirmed by an independent source: `ARB_RPC_URL_2` (a node from another provider, same
@@ -307,7 +359,10 @@ Blockscout on 2026-11-23. A 3-leg route was run through your real contract bytec
 | `pancake_v3` | v3 | yes | `0x1b81D678ffb9C0263b24A97847620C99d213eB14` | `0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865` |
 | `sushi_v3` | v3 | yes | `0x8A21F6768C1f8075791D08546Dadf6daA0bE820c` | `0x1af415a1EbA07a4986a52B6f2e7dE7003D82231e` |
 | `sushi_v2` | v2 | yes | `0x1b02dA8Cb0d097eB8D57A175b88c7D8b47997506` | `0xc35DADB65012eC5796536bD9864eD8773aBc74C4` |
-| `camelot_v2` | v2 | quote only | `0xc873fEcbd354f5A56E00E710B90EF4201db2448d` | `0x6EcCab422D763aC031210895C81787E87B43A652` |
+| `camelot_v2` | v2 | yes | `0xc873fEcbd354f5A56E00E710B90EF4201db2448d` | `0x6EcCab422D763aC031210895C81787E87B43A652` |
+| `algebra_v1` | algebra | quote only | — | `0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B` |
+| `dromos_v3` | dromos | yes | `0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418` | `0x88a60ee77392577c355C0acb2A8d476D5a4EC03a` |
+| `ramses_v3` | ramses | quote only | `0x4730e03EB4a58A5e20244062D5f9A99bCf5770a6` | `0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b` |
 | `uniswap_v2` | v2 | yes | `0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24` | `0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9` |
 | `pancake_v2` | v2 | yes | `0x8cFe327CEc66d1C090Dd72bd0FF11d690C33a2Eb` | `0x02a84c1b3BBD7401a5f7fa98a384EBC70bB5749E` |
 | `curve_stable` | curve | yes, through contract v2.3+ (each pool allowlisted) | — (direct pool swaps) | 4 listed pools |
@@ -323,17 +378,19 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**399 tests in 68 files; 398 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**523 tests in 85 files; 445 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
 | `test/wiring.test.cjs` | 5 | No component without an input or an output: every module is used by something and provides something; every |
-| `test/engine.test.cjs` | 14 | Engine math and decisions: flash premium, sizing, guardrails, run parameters, and the synthetic-pool scan pipeline. |
-| `test/chain.test.cjs` | 2 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against mock contracts on a local chain, |
+| `test/engine.test.cjs` | 15 | Engine math and decisions: flash premium, sizing, guardrails, run parameters, and the synthetic-pool scan pipeline. |
+| `test/chain.test.cjs` | 4 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against stand-in contracts on a local chain, |
 | `test/realcheck.test.cjs` | 5 | Every stand-in has a real counterpart (test/counterparts.json → lib/realcheck.cjs), the contract v2 probe works |
-| `test/v2engine.test.cjs` | 7 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
+| `test/v2engine.test.cjs` | 12 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
 | `test/mainnet.test.cjs` | 4 | chronos mainnet: the right next step for every state, nothing skipped, nothing repeated, contract v2 offered only |
 | `test/autoupdate.test.cjs` | 3 | Automatic updates: installed on the phone when a newer release is published, never while a trade is in flight, |
+| `test/cloud.test.cjs` | 9 | Chronos on a free cloud server: deploy/cloud/bootstrap.sh run for real in this sandbox (system changes in --dry-run; |
+| `test/walletbalances.test.cjs` | 4 | chronos balances (lib/walletbalances.cjs): addresses from your settings and keystores, ETH and main tokens on Arbitrum One, |
 | `test/phone.test.cjs` | 15 | chronos phone and the phone section of chronos doctor. Every termux-* call is bounded and kills its whole process |
 | `test/envkeys.test.cjs` | 3 | Every environment variable the code reads is documented exactly once: your settings (lib/catalog.cjs), the |
 | `test/server.test.cjs` | 6 | Nothing the code sends, reads or writes has nowhere to land: every table and column the engine sends is accepted |
@@ -349,7 +406,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/keystore.test.cjs` | 6 | Persistence without plaintext: the owner key kept in the standard Ethereum keystore (scrypt + AES, unlocked by your |
 | `test/keyagent.test.cjs` | 12 | Your executor key on this phone (2.9.11): the encrypted keystore, the key agent (a real detached process started |
 | `test/emailreport.test.cjs` | 3 | The daily report email (2.9.12): steps left from today to $100,000, the road with who acts, the profit ladder with |
-| `test/drivepull.test.cjs` | 3 | The Drive key pull (2.9.12): rclone's error is explained in words with its fix instead of "error"; harmless problems |
+| `test/drivepull.test.cjs` | 4 | The Drive key pull (2.9.12): rclone's error is explained in words with its fix instead of "error"; harmless problems |
 | `test/envbackup.test.cjs` | 8 | Encrypted .env backups on Drive per device (lib/envbackup.cjs, tui/envbackup.cjs): refusals, merge, YES, modes, auto. |
 | `test/dataapis.test.cjs` | 2 | 1inch and Etherscan API keys (2.9.13): set at a hidden prompt with chronos set, checked live, never saved when the |
 | `test/witness.test.cjs` | 2 | The independent-witness check (2.9.15): Blockscout first, Etherscan V2 (your key) when Blockscout does not answer. |
@@ -360,7 +417,9 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/fan.test.cjs` | 8 | Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node |
 | `test/providers.test.cjs` | 21 | Node providers: each plan's documented limits (Infura and SwiftNodes docs, sources in lib/providers.cjs and |
 | `test/vpaudit.test.cjs` | 5 | The VP's audit: your checks, then Blockscout as the independent witness (chain head, your contract, every wallet, |
-| `test/vpbrain.test.cjs` | 5 | The VP's brain, mind, archive and analyst. Real counterparts: chronos verify-real 'ai-agent' (your AI keys and model |
+| `test/vpbrain.test.cjs` | 5 | The VP's brain, mind, archive and analyst. Real counterparts: chronos verify-real 'ai-agent' and 'ai-openrouter-free' |
+| `test/agentteam.test.cjs` | 11 | The owner's agent team (lib/agentteam.cjs): standing agents idle at no cost, spawning inside hard limits (depth, |
+| `test/aifree.test.cjs` | 7 | The AI brain's free-first routing, paid escalation, live pricing and daily cap (lib/llm.cjs). The providers here are |
 | `test/team.test.cjs` | 3 | The VP's standing team: seven agents, triggers on real state, allowlisted skills, a report each cycle, the VP's |
 | `test/tempo.test.cjs` | 1 | Tempo: up when a scan measures something to win, down after quiet scans, inside every limit. Real counterpart: the |
 | `test/gas.test.cjs` | 3 | The gas specialist: per route type (lender + pool kinds) from measured shadow gas, the executor's sends left and |
@@ -370,12 +429,13 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/roles.test.cjs` | 3 | Device roles: the primary works, standbys back it up, exactly one device sends, a silent primary is replaced by |
 | `test/spend.test.cjs` | 4 |  |
 | `test/watchdog.test.cjs` | 4 |  |
-| `test/walletbridge.test.cjs` | 16 | MetaMask signing (lib/walletbridge.cjs, tui/owner.cjs): the real page, driven in a real browser (Chromium) where |
-| `test/releasegate.test.cjs` | 2 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
+| `test/walletbridge.test.cjs` | 16 | global document, window -- the functions passed to page.evaluate / waitForFunction run inside the browser |
+| `test/releasegate.test.cjs` | 4 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
+| `test/strictaudit.test.cjs` | 6 | The strict audit (chronos audit --strict, release gate step `strict`): each security check is proven to catch planted |
 | `test/pricefeed.test.cjs` | 9 | No price is guessed (docs/PRICES.md). Every Aave oracle price is checked against the Chainlink feed behind it, at |
 | `test/install.test.cjs` | 1 | Install step 1 (2.9.23): `chronos verify --install` checks the code against the seal; the libraries are replaced from |
 | `test/pricepolicy.test.cjs` | 3 | Policy: no hard-coded prices (docs/PRICES.md). lib/pricepolicy.cjs finds every numeric literal near a price-like name |
-| `test/cycles.test.cjs` | 21 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
+| `test/cycles.test.cjs` | 30 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
 | `test/poolmath.test.cjs` | 7 | Local pool-state engine (lib/poolmath.cjs). Three kinds of reference: |
 | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
 | `test/research.test.cjs` | 8 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
@@ -388,13 +448,25 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/execution.test.cjs` | 8 | Shadow test → automatic live execution, end to end, with your real ChronosFlashArb bytecode on a local chain and a |
 | `test/sync.test.cjs` | 8 | Engine to portal sync: device-signed requests, offline queue, retries, and only allowlisted fields leave the device. |
 | `test/agents.test.cjs` | 9 | Agents inside the engine: watchdog restarts, tuner proposals through approvals, and changes applied only within policy. |
-| `test/deploy.test.cjs` | 8 | chronos deploy, end to end on a local test chain (synthetic chain, test only): the real `chronos deploy` code path |
+| `test/deploy.test.cjs` | 9 | chronos deploy, end to end on a local test chain (synthetic chain, test only): the real `chronos deploy` code path |
 | `test/payout.test.cjs` | 2 | chronos payout end to end on a local test chain (synthetic chain, test only): your real contract artifact, deployed |
 | `test/device.test.cjs` | 2 | This device's key and private-release downloads (a local stand-in plays the release function; test only). |
 | `test/console.test.cjs` | 20 | Console rendering + policy checks. Synthetic state is used ONLY inside these tests. |
 | `test/setup.test.cjs` | 6 | chronos setup and chronos set: key import, validation, hidden secret entry, and safe .env edits. |
 | `test/engine-service.test.cjs` | 4 | The 24/7 engine end to end, against a local test chain (synthetic data, test only): |
 | `test/autopilot.test.cjs` | 1 | Autopilot end to end in a fake phone home (synthetic test data only): keys pulled from "Drive" (fake rclone), |
+| `test/portal.test.cjs` | 15 | Your agent from Termux and from any browser: the portal function (server/pending/functions/portal/index.ts, run here as it |
+| `test/oneinch.test.cjs` | 7 | 1inch slow loop (lib/oneinch.cjs): the routable-source diff against venues.json, the fee-on-transfer list, and the |
+| `test/vocabulary.test.cjs` | 5 | docs/VOCABULARY.md is the vocabulary index of core terms (ported from Freebuff's root VOCABULARY.md, 2.9.80). It is |
+| `test/packguard.test.cjs` | 2 | chronos publish refuses a release archive that carries anything private (ported from Freebuff 2.9.80's packer rule). |
+| `test/gcpguard.test.cjs` | 10 | cloud/gcp-setup.sh refuses a settings file that carries a credential — a node url, an API key, a webhook secret — |
+| `test/grants.test.cjs` | 2 | Portal grants (ported from Freebuff 2.9.72–2.9.75): server/schema.sql revokes anon on every table and view it |
+| `test/portguards.test.cjs` | 3 | Guards for the Freebuff harvest (2.10.1): what was deliberately NOT brought over stays out, and the reliability fixes |
+| `test/allowwatch.test.cjs` | 0 | lib/allowwatch.cjs: the Dromos diff — pure logic, no chain (the chain read-back is proven by the live check). |
+| `test/costbreak.test.cjs` | 7 |  |
+| `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |
+| `test/ranking.test.cjs` | 7 | Path-to-profit ranking: the route worth watching is the one whose spread has the fewest basis points left to widen |
+| `test/setupcost.test.cjs` | 2 | (ported from Freebuff 2.9.x; measured against the V2 artifact this console deploys) |
 <!-- /GENERATED:tests -->
 
 ---

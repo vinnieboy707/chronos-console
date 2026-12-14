@@ -1,8 +1,8 @@
 'use strict';
 // The daily spending cap you approved: one ledger for every cost that a profit does not pay back, per UTC day.
 //   gas-loss   gas of a trade that reverted on-chain (a successful trade's gas is paid from its own profit)
-//   ai         AI analyst calls: CHRONOS_AI_CALL_USD (default $0.02) is the reservation checked before a call; what is
-//              recorded is the cost OpenRouter reports (Anthropic reports none: recorded at the reservation)
+//   ai         paid AI calls (lib/llm.cjs): the worst case at the live price is checked before a call; what is recorded
+//              is the cost OpenRouter reports, else the tokens used × the live price. Free models cost nothing here.
 //   other      anything else that charges per use
 // Before any of these is spent, allow(kind, worstCaseUsd) answers yes only if today's total plus that worst case stays
 // within CHRONOS_DAILY_SPEND_CAP_USD (default $5). At the cap that kind of spending stops for the rest of the UTC day
@@ -11,7 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const DEFAULT_CAP_USD = 5, DEFAULT_AI_CALL_USD = 0.02;
+const DEFAULT_CAP_USD = 5;
 const KINDS = ['gas-loss', 'ai', 'other'];
 const utcDay = (t) => new Date(t).toISOString().slice(0, 10);
 const num = (v, d) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : d; };
@@ -45,4 +45,4 @@ class Spend {
   today() { this._roll(); return { day: this.st.day, cap: this.cap, total: +this.st.total.toFixed(6), room: +this.room().toFixed(6), byKind: { ...this.st.byKind }, refused: this.st.refused }; }
 }
 
-module.exports = { Spend, KINDS, DEFAULT_CAP_USD, DEFAULT_AI_CALL_USD };
+module.exports = { Spend, KINDS, DEFAULT_CAP_USD };

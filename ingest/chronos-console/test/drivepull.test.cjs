@@ -11,12 +11,12 @@ const DP = require('../lib/drivepull.cjs');
 
 function fakeRclone({ code = 0, stderr = '', killed = false, files = {} } = {}) {
   const calls = [];
-  const runImpl = async (bin, args) => {
+  const runImpl = (bin, args) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
     calls.push(args); const dir = args[2];
     for (const [rel, body] of Object.entries(files)) { const f = path.join(dir, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, body); }
     const err = code || killed ? Object.assign(new Error(killed ? 'Command failed: killed' : `Command failed: rclone copy (exit ${code})`), { code, killed, signal: killed ? 'SIGTERM' : null }) : null;
     return { err, stdout: '', stderr };
-  };
+  })()); }); };
   return { runImpl, calls };
 }
 
@@ -65,4 +65,19 @@ test('2.9.18: ordered --filter rules (exclusions first, then the env patterns, t
   } finally { DP.cleanup(r.dir); }
   const warn = await DP.pullEnvFiles({ runImpl: fakeRclone({ code: 1, stderr: '2026/11/26 ERROR : Using --filter is recommended instead of both --include and --exclude as the order they are parsed in is indeterminate' }).runImpl });
   try { assert.strictEqual(warn.fatal, false); assert.match(warn.why, /filter order/); } finally { DP.cleanup(warn.dir); }
+});
+
+test('2.10.1: an rclone failure shows rclone\'s own reason from its log, never Chronos\'s command line', () => {
+  const D = require('../lib/drivepull.cjs');
+  const cmd = 'Command failed: rclone copy gdrive: /x --log-level ERROR --filter - **/node_modules/** --filter + .env --filter - **';
+  // the H8S8 case (Dec 7): stderr empty because rclone logs to --log-file; Node's message holds only the command line
+  const a = D.explain({ stderr: '', logText: '', err: Object.assign(new Error(cmd), { code: 1 }) }, 240000);
+  assert.doesNotMatch(a.why, /--filter|node_modules/);
+  assert.match(a.why, /syntax or usage error/);
+  const b = D.explain({ stderr: '', logText: '2026/12/07 01:04:10 ERROR : Failed to create file system for "gdrive:": didn\'t find section in config file', err: Object.assign(new Error(cmd), { code: 1 }) }, 240000);
+  assert.match(b.why, /didn't find section in config file/);
+  assert.doesNotMatch(b.why, /--filter/);
+  // a verbose log starts with rclone's own parameters, which contain "--log-level ERROR": that line is not the reason
+  const c = D.explain({ stderr: '', logText: '2026/12/07 01:04:09 DEBUG : rclone: Version "v1.68.2" starting with parameters ["rclone" "copy" "--log-level" "ERROR" "--filter" "- **"]', err: Object.assign(new Error(cmd), { code: 7 }) }, 240000);
+  assert.doesNotMatch(c.why, /--filter|parameters/); assert.match(c.why, /fatal error/);
 });

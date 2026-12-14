@@ -13,20 +13,27 @@ const INCLUDE = ['.env', '.env.*', '*.env', '*.env.txt', '*ENV SECRETS*', '**/en
 const EXCLUDE = ['**/node_modules/**', '**/.git/**', '**/*.example', '**/*.example.*'];
 
 function run(bin, args, timeout) {
-  return new Promise((resolve) => execFile(bin, args, { timeout, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => resolve({ err, stdout: String(stdout || ''), stderr: String(stderr || '') })));
+  return new Promise((resolve) => { execFile(bin, args, { timeout, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => resolve({ err, stdout: String(stdout || ''), stderr: String(stderr || '') })); });
 }
 // flags for every Drive copy: list the Drive in one pass (much faster on a big Drive), stay under Google's request
 // limits, download files Google flags as "abusive" (it refuses them otherwise), skip broken shortcuts
 const COMMON = ['--fast-list', '--tpslimit', '8', '--drive-acknowledge-abuse', '--drive-skip-shortcuts', '--drive-skip-dangling-shortcuts', '--drive-export-formats', 'txt', '--ignore-case', '--stats', '0'];
 
+/** rclone's documented exit codes, for when its log says nothing */
+const EXIT = { 1: 'syntax or usage error (rclone too old for these flags? pkg upgrade rclone)', 2: 'error not otherwise categorised', 3: 'directory not found', 4: 'file not found', 5: 'temporary error (it retries on the next update)', 6: 'less serious errors', 7: 'fatal error (sign-in or permissions)', 8: 'transfer limit exceeded', 9: 'no files transferred' };
+/** the last lines this run wrote to rclone's log (it is truncated at the start of each pull) */
+function readLogTail() { try { return fs.readFileSync(logTo(), 'utf8').split(/\r?\n/).slice(-40).join('\n'); } catch (_) { return ''; } }
 /**
  * What went wrong, in words, with the fix (rclone's own last error line is kept, secrets removed). Harmless problems
  * (two files with the same name, a Google file that cannot be exported) are not failures: everything else arrived.
  */
 function explain(r, timeoutMs, folder = null) {
-  const all = `${r.stderr}\n${r.err ? r.err.message : ''}`;
-  const pick = (t) => (String(t || '').split(/\r?\n/).filter((l) => /ERROR|Failed|error/i.test(l)).pop() || '').replace(/^.*?(ERROR|Failed)/, '$1');
-  const last = pick(r.stderr) || pick(r.err && r.err.message); // rclone's own line first, Node's wrapper only if there is none
+  // rclone writes its errors to --log-file, not stderr (2.10.1: the alert used to show Chronos's own command line,
+  // "ERROR --filter - **/node_modules/** …", because "--log-level ERROR" matched). Read rclone's log; never the command.
+  const logText = r.logText !== null && r.logText !== undefined ? r.logText : readLogTail();
+  const all = `${r.stderr || ''}\n${logText}\n${r.err && r.err.code !== null && r.err.code !== undefined ? 'exit ' + r.err.code : ''}`;
+  const pick = (t) => (String(t || '').split(/\r?\n/).filter((l) => /ERROR|Failed|error/i.test(l) && !/--filter|--log-level/.test(l)).pop() || '').replace(/^.*?(ERROR|Failed)/, '$1');
+  const last = pick(r.stderr) || pick(logText) || EXIT[r.err && r.err.code] || ''; // rclone's own words, else what its exit code means
   // anything that looks like a credential is cut out before it is shown (key=…, token=…, long opaque strings)
   const detail = require('./safety.cjs').redact(last).replace(/\b(key|token|secret|password|access_token|refresh_token)\s*[=:]\s*\S+/gi, '$1=…').replace(/\b[A-Za-z0-9_\-]{24,}\b/g, '…').slice(0, 160);
   if (r.err && (r.err.killed || r.err.signal === 'SIGTERM')) return { fatal: true, why: `Drive took over ${Math.round(timeoutMs / 60000)} min to list (a large Drive). Fix: chronos set CHRONOS_DRIVE_ENV_FOLDER "<the Drive folder that holds your env files>"` };
@@ -59,6 +66,7 @@ async function pullEnvFiles({ remote = 'gdrive:', timeoutMs = 240000, folder = p
   if (!ready.ok) return { ok: false, skipped: true, why: ready.why, files: [] };
   const dir = path.join(os.homedir(), '.chronos', `drive_pull_${Date.now()}`);
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  try { fs.writeFileSync(logTo(), '', { mode: 0o600 }); } catch (_) { /* best effort */ }
   const args = ['copy', remoteWith(remote, folder), dir, ...COMMON, '--max-size', '512k', '--retries', '2', '--low-level-retries', '3', '--log-file', logTo(), '--log-level', 'ERROR'];
   args.push(...filters(EXCLUDE, INCLUDE));
   const r = await (runImpl || run)(ready.bin, args, timeoutMs);

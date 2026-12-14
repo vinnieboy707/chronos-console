@@ -13,11 +13,13 @@
 //   3b. setFactory(factory, true, fee) for every executable venue's factory: V3 factories with fee 0, V2 factories with
 //       their swap fee measured on-chain and rounded UP (a fee set too low makes every pair swap revert; too high only
 //       keeps a little less). A v1 address in .env is kept as CHRONOS_FLASH_ARB_V1_ADDRESS (withdraw from it any time).
+// contract v3 (ChronosFlashArbV3) is prepared in Freebuff's line and is not shipped here: --v3 is refused.
 // Your owner key is read from .env (if you keep one there) or typed hidden; it is never written or shown.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { ethers } = require('ethers');
+const CY = require('./cycles.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const ARTIFACT = path.join(ROOT, 'contract', 'ChronosFlashArb.json');
@@ -26,8 +28,9 @@ const IFACE = new ethers.Interface([
   'function owner() view returns (address)', 'function POOL() view returns (address)', 'function MAX_LEGS() view returns (uint8)',
   'function operators(address) view returns (bool)', 'function allowedRouters(address) view returns (bool)', 'function maxLoan(address) view returns (uint256)',
   'function setOperator(address,bool)', 'function setRouter(address,bool)', 'function setMaxLoan(address,uint256)',
-  'function VAULT() view returns (address)', 'function allowedFactories(address) view returns (bool)', 'function v2FeeBps(address) view returns (uint16)',
-  'function setFactory(address,bool,uint16)',
+  'function VAULT() view returns (address)',   'function allowedFactories(address) view returns (bool)', 'function v2FeeBps(address) view returns (uint16)',
+  'function setFactory(address,bool,uint16)', 'function v3Lookup(address) view returns (uint8)',
+  'function setV3Lookup(address,uint8)',
   'function allowedCurvePools(address) view returns (bool)', 'function setCurvePool(address,bool)',
 ]);
 const DEPLOY_POLICY = [
@@ -47,12 +50,19 @@ function readDeployPolicy(get) {
 
 /** The shipped build of your Drive contract; refuses to load if the bytecode does not match its recorded hash. */
 function loadArtifact(file = ARTIFACT) {
-  const a = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const a = require('./failclosed.cjs').mustReadJson(file, 'contract artifact');
+  if (!a || typeof a.bytecode !== 'string' || !a.bytecode.startsWith('0x')) throw new Error(`contract artifact ${file} has no bytecode; reinstall`);
   const sha = crypto.createHash('sha256').update(a.bytecode).digest('hex');
   if (sha !== a.bytecodeSha256) throw new Error('contract artifact bytecode does not match its recorded sha256; reinstall');
   const src = path.join(path.dirname(file), path.basename(a.source || ''));
   if (fs.existsSync(src) && crypto.createHash('sha256').update(fs.readFileSync(src, 'utf8')).digest('hex') !== a.sourceSha256) throw new Error('contract source does not match the artifact; reinstall');
   return a;
+}
+
+/** The artifact this run sends: v1 by default, v2 with --v2 (--v3 is refused here). Each is hash-checked above. */
+function artifactFor({ v2 = false, v3 = false } = {}) {
+  if (v3) throw new Error('contract v3 is not part of this console (it is prepared, reviewed by the owner, and not deployed). Fix: deploy with --v2');
+  return loadArtifact(v2 ? ARTIFACT_V2 : ARTIFACT);
 }
 
 const call = async (provider, to, fn, args = []) => IFACE.decodeFunctionResult(fn, await provider.call({ to, data: IFACE.encodeFunctionData(fn, args) }))[0];
@@ -66,8 +76,9 @@ function capFor({ maxUsd, headroomPct, decimals, price8 }) {
 
 /**
  * What is already in place on-chain, and what still has to be sent. Pure reads.
- * a: { provider, owner, aavePool, contract (or null), executor (or null), routers[], assets[{address,symbol,decimals,price8}],
- *      maxLadderUsd, headroomPct, topUpEth }
+ * a: { provider, owner, ownerPinned (--owner was passed), label (the artifact's name, for the note), aavePool,
+ *      contract (or null), executor (or null), routers[], assets[{address,symbol,decimals,price8}], maxLadderUsd,
+ *      headroomPct, topUpEth }
  */
 async function plan(a) {
   const { provider, owner, aavePool } = a;
@@ -79,12 +90,19 @@ async function plan(a) {
     try { [o, p, legs] = await Promise.all([call(provider, out.contract, 'owner'), call(provider, out.contract, 'POOL'), call(provider, out.contract, 'MAX_LEGS')]); }
     catch (_) { throw new Error(`${out.contract} is not a ChronosFlashArb (owner/POOL/MAX_LEGS unreadable). Remove CHRONOS_FLASH_ARB_ADDRESS from .env to deploy yours (nothing was sent).`); }
     if (![4, 5].includes(Number(legs))) throw new Error(`${out.contract} is not this ChronosFlashArb build (MAX_LEGS ${legs})`); // v1/v2: 4 · v2.2: 5
-    if (o.toLowerCase() !== owner.toLowerCase()) throw new Error(`${out.contract} is owned by ${o}, not by the wallet you unlocked (${owner}). Use that wallet's key.`);
-    if (p.toLowerCase() !== aavePool.toLowerCase()) throw new Error(`${out.contract} borrows from ${p}, not the Aave V3 pool ${aavePool}.`);
-    if (a.v2) {
-      let vault = null; try { vault = await call(provider, out.contract, 'VAULT'); } catch (_) { /* v1 */ }
-      if (vault === null) { out.notes.push(`${out.contract} is contract v1; a new v2 is deployed and v1 stays yours at CHRONOS_FLASH_ARB_V1_ADDRESS`); out.replaces = out.contract; out.contract = null; out.deploy = true; }
-      else if (vault.toLowerCase() !== a.v2.vault.toLowerCase()) throw new Error(`${out.contract} borrows from Balancer vault ${vault}, not ${a.v2.vault}.`);
+    if (o.toLowerCase() !== owner.toLowerCase()) {
+      // the address in .env belongs to another account: it is never configured. Without --owner that is an error (the
+      // key does not match); with --owner the pinned owner deploys a new contract and the other one is left as it is.
+      if (!a.ownerPinned) throw new Error(`${out.contract} is owned by ${o}, not by the wallet you unlocked (${owner}). Use that wallet's key (or pass --owner ${owner} to deploy a new one from it).`);
+      out.notes.push(`${out.contract} is owned by ${o}, not by your owner ${owner} (--owner): it is left exactly as it is, and a new ${a.label || 'contract'} is deployed from ${owner}`);
+      out.contract = null; out.deploy = true;
+    } else {
+      if (p.toLowerCase() !== aavePool.toLowerCase()) throw new Error(`${out.contract} borrows from ${p}, not the Aave V3 pool ${aavePool}.`);
+      if (a.v2) {
+        let vault = null; try { vault = await call(provider, out.contract, 'VAULT'); } catch (_) { /* no VAULT(): contract v1 */ }
+        if (vault === null) { out.notes.push(`${out.contract} is contract v1; a new v2 is deployed and v1 stays yours at CHRONOS_FLASH_ARB_V1_ADDRESS`); out.replaces = out.contract; out.contract = null; out.deploy = true; }
+        else if (vault.toLowerCase() !== a.v2.vault.toLowerCase()) throw new Error(`${out.contract} borrows from Balancer vault ${vault}, not ${a.v2.vault}.`);
+      }
     }
   } else out.deploy = true;
 
@@ -102,6 +120,12 @@ async function plan(a) {
     const [ok, fee] = has ? await Promise.all([call(provider, c, 'allowedFactories', [f.address]), call(provider, c, 'v2FeeBps', [f.address])]) : [false, 0n];
     if (ok && Number(fee) === f.fee) out.kept.push(`${f.id} factory already allowed${f.fee ? ` (fee ${f.fee} bps)` : ''}`);
     else out.steps.push({ id: 'factory:' + f.id, title: `setFactory(${f.address}, true, ${f.fee})`, why: f.fee ? `${f.id} pairs swapped directly; fee ${f.fee} bps (measured on-chain, rounded up)${ok ? `, was ${fee}` : ''}` : `${f.id} pools swapped directly`, fn: 'setFactory', args: [f.address, true, f.fee] });
+  }
+  // CL factories must ALSO resolve pools by tick spacing (mode 1), or pool-direct legs revert at lookup
+  for (const l of (a.v2 && a.v2.lookups) || []) {
+    let cur = null; try { cur = has ? Number(await call(provider, c, 'v3Lookup', [l.address])) : null; } catch (_) { cur = null; }
+    if (cur === l.mode) out.kept.push(`${l.id} factory lookup already mode ${l.mode}`);
+    else out.steps.push({ id: 'lookup:' + l.id, title: `setV3Lookup(${l.address}, ${l.mode})`, why: `${l.id} pools resolve by tick spacing (mode ${l.mode})`, fn: 'setV3Lookup', args: [l.address, l.mode] });
   }
   // v2.3: the Curve stable pools that passed their on-chain check (coins at their indexes) and are in the token universe
   for (const p of (a.v2 && a.v2.curvePools) || []) {
@@ -128,6 +152,36 @@ async function plan(a) {
 function txFor(step, contract) {
   if (step.to) return { to: step.to, value: step.value };
   return { to: contract, data: IFACE.encodeFunctionData(step.fn, step.args) };
+}
+
+/**
+ * Gas one setup call of a FRESH deploy takes, in gas units, measured by running the shipped artifact's own setters on the
+ * local EVM (test/setupcost.test.cjs re-measures all six and fails if any number here has drifted). `--plan` needs a
+ * table because a fresh deploy has no contract address yet: every one of these calls goes to an address that does not
+ * exist, so eth_estimateGas would price an empty account at 21,000 and understate the bill by an order of magnitude.
+ * setFactory is the expensive one: it writes three slots (allowed, fee, and the code check), the others two.
+ */
+const SETUP_GAS = { setOperator: 47941n, setRouter: 48216n, setFactory: 71006n, setV3Lookup: 48326n, setCurvePool: 47705n, setMaxLoan: 47845n };
+
+/**
+ * Cost of the setup steps for a fresh deploy: SETUP_GAS × 1.2 (the same 20 % the live price adds over the node's
+ * estimate) at the chain's maxFeePerGas right now, plus any real ETH a step sends (the executor top-up). Nothing is
+ * sent, and once the contract exists the exact per-call estimate replaces this table.
+ */
+async function priceFreshSetup(provider, steps, ethPrice8) {
+  const fee = await provider.getFeeData();
+  const maxFee = fee.maxFeePerGas || fee.gasPrice;
+  if (!maxFee) throw new Error('the node returned no fee data; not sending');
+  const usd = (wei) => (ethPrice8 ? Number((wei * BigInt(ethPrice8)) / 10n ** 18n) / 1e8 : null);
+  let gasTotal = 0n, value = 0n; const each = [], rows = [];
+  for (const s of steps) {
+    if (s.to) { const g = 21000n; each.push(g); gasTotal += g; value += s.value || 0n; rows.push({ step: s, gas: g }); continue; }
+    if (!SETUP_GAS[s.fn]) throw new Error(`no measured gas for ${s.fn}: refusing to show a total that cannot be stood behind`);
+    const limit = (SETUP_GAS[s.fn] * 120n) / 100n;
+    each.push(limit); gasTotal += limit; rows.push({ step: s, gas: limit });
+  }
+  const worstWei = gasTotal * maxFee;
+  return { each, rows, gasTotal, maxFee, value, worstWei, worstUsd: usd(worstWei + value) };
 }
 
 /** Gas and cost for a list of tx requests, from the chain right now. ethUsd from the Aave oracle (USD × 1e8). */
@@ -197,17 +251,49 @@ async function deployContract(wallet, art, aavePool, gasLimit, record, vault = n
 
 /**
  * contract v2 factory settings from the venues that passed their on-chain check: V3 factories fee 0; V2 factories their
- * swap fee measured from a real quote (cycles.v2FeeFromQuote never overstates, so +1 never understates). A V2 venue
+ * swap fee measured from a real quote, stored as cycles.contractFee (the measurement floors, so the stored fee is one
+ * bps high: the contract then asks slightly less than the pair owes rather than more, which would revert). The engine
+ * simulates pair-direct legs at that same stored fee, so its output and the contract's are one number. A V2 venue
  * whose fee could not be measured is left out (its pairs still trade through its router).
  */
 function v2Factories(venues, okIds, v2Fees) {
   const out = [], skipped = [];
   for (const v of venues.filter((x) => okIds.has(x.id) && x.executable && x.factory)) {
     if (v.kind === 'v3') out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: 0 });
-    else if (Number.isFinite(v2Fees[v.id])) out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: Math.min(9999, v2Fees[v.id] + 1) });
+    // CL venues (dromos/ramses) trade pool-direct: fee 0 like V3, plus a v3Lookup mode 1 step (see v2Lookups)
+    else if (v.kind === 'dromos' || v.kind === 'ramses') out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: 0 });
+    else if (Number.isFinite(v2Fees[v.id])) out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: CY.contractFee(v2Fees[v.id]) });
     else skipped.push(v.id);
   }
   return { factories: out, skipped };
 }
+/** V3 lookup modes for executable CL venues: the contract finds pools by tick spacing (mode 1). */
+function v2Lookups(venues, okIds) {
+  const out = [];
+  for (const v of venues.filter((x) => okIds.has(x.id) && x.executable && x.factory)) {
+    if (v.kind === 'dromos' || v.kind === 'ramses') out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), mode: 1 });
+  }
+  return out;
+}
 
-module.exports = { plan, txFor, price, sendAll, deployContract, ctorArgs, loadArtifact, capFor, readDeployPolicy, v2Factories, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2 };
+/**
+ * A send that failed, in words with the fix (2.10.1). Before this, "insufficient funds" printed ethers' raw JSON.
+ * Only ETH amounts the node itself reported are used (have/want, in wei); nothing is priced here.
+ */
+function explainSendError(e) {
+  const msg = String((e && (e.shortMessage || e.message)) || e || '');
+  const raw = JSON.stringify((e && e.info) || {}) + ' ' + msg;
+  if ((e && e.code === 'INSUFFICIENT_FUNDS') || /insufficient funds/i.test(raw)) {
+    const m = raw.match(/have (\d+) want (\d+)/);
+    const from = e && e.transaction && e.transaction.from;
+    const who = from ? `your owner wallet ${from}` : 'your owner wallet';
+    if (m) {
+      const have = BigInt(m[1]), want = BigInt(m[2]), short = want > have ? want - have : 0n;
+      return `${who} holds ${ethers.formatEther(have)} ETH on Arbitrum One; this step needs ${ethers.formatEther(want)} ETH (the executor's gas top-up plus this transaction's fee). Fix: send at least ${ethers.formatEther(short)} ETH, a little more for fee changes, on Arbitrum One (not Ethereum mainnet) to ${from || 'your owner wallet'}, then run chronos deploy again. Nothing was sent.`;
+    }
+    return `${who} does not hold enough ETH on Arbitrum One for this step. Fix: send ETH on Arbitrum One to it, then run chronos deploy again (chronos deploy --plan shows each step and its amount). Nothing was sent.`;
+  }
+  return null;
+}
+
+module.exports = { explainSendError, plan, txFor, price, priceFreshSetup, SETUP_GAS, sendAll, deployContract, ctorArgs, loadArtifact, artifactFor, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2 };

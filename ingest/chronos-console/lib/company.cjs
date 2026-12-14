@@ -180,7 +180,7 @@ function vpQuality(r, cell) {
 
 class Company {
   /** applyEnv(key, value) → string · delegate(task) → Promise<string> · alert(level, title, text) · report(kind, payload) */
-  constructor({ dataDir, applyEnv, delegate = async () => 'not available', alert = () => {}, report = () => {}, now = () => Date.now(), verifyMs = VP_CHARTER.cadence.verifyMs, minGapMs = VP_CHARTER.cadence.decideEveryMs, reportAt = '07:30', tz = 'America/Los_Angeles', narrate = null, mind = null }) {
+  constructor({ dataDir, applyEnv, delegate = () => Promise.resolve('not available'), alert = () => {}, report = () => {}, now = () => Date.now(), verifyMs = VP_CHARTER.cadence.verifyMs, minGapMs = VP_CHARTER.cadence.decideEveryMs, reportAt = '07:30', tz = 'America/Los_Angeles', narrate = null, mind = null }) {
     Object.assign(this, { dataDir, applyEnv, delegate, alert, report, now, verifyMs, minGapMs, reportAt, tz, narrate, mind });
     this.dir = path.join(dataDir, 'company'); this.file = path.join(this.dir, 'state.json');
     try { this.st = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch (_) { this.st = { authority: 'full', profitAt: null, tried: {}, pending: null, alerted: {}, lastReportDay: null, decisions: [], delegations: {} }; }
@@ -323,7 +323,7 @@ class Company {
       const env = x.env || (() => undefined); const gap = (Number(env('CHRONOS_VP_AUDIT_MIN')) || VP_CHARTER.cadence.auditMinGapMs / 60000) * 60000;
       if (this.st.auditQueue.length && t - (this.st.lastAuditAt || 0) >= gap) {
         const after = this.st.auditQueue; this.st.auditQueue = []; this.st.lastAuditAt = t;
-        let a; try { a = await this.delegate('audit', { reports: R, after, road: (out.road && out.road.list) || [] }); } catch (e) { a = null; }
+        let a; try { a = await this.delegate('audit', { reports: R, after, road: (out.road && out.road.list) || [] }); } catch (_) { a = null; /* no delegate answer: the audit goes on without it */ }
         if (a && typeof a === 'object' && Array.isArray(a.checks)) {
           out.audit = this.lastAudit = a;
           this.journal('verification', { by: 'vp', change: 'audit after ' + after.slice(0, 3).join(', '), outcome: a.fail ? 'needs attention' : 'clean', why: a.line, checks: a.checks });
@@ -410,7 +410,7 @@ class Company {
       : `The next step to real profit is "${a.next.title}": ${a.next.todo}. What exactly should Chronos do now, and why?`;
     const qk = q.slice(0, 160); if (ai.asked[qk] && t - ai.asked[qk] < 6 * HOUR) return null;
     ai.n += 1; ai.lastAt = t; ai.asked[qk] = t; for (const k of Object.keys(ai.asked)) if (t - ai.asked[k] > 24 * HOUR) delete ai.asked[k];
-    let r; try { r = await this.delegate('analyse', { question: q }); } catch (e) { r = null; }
+    let r; try { r = await this.delegate('analyse', { question: q }); } catch (_) { r = null; /* no delegate answer: said below */ }
     if (!r || !r.answer) { this.journal('analysis', { by: 'analyst', question: q, outcome: 'no answer', why: String((r && r.why) || 'analyst unavailable').slice(0, 200) }); return null; }
     this.journal('analysis', { by: 'analyst', question: q, answer: r.answer, via: r.via, tools: r.used });
     if (this.mind) this.mind.observe('analysis', cell ? cell.key : 'next-step', `${r.answer.cause} → ${(r.answer.next[0] || {}).step || 'no step'} (AI analysis, ${r.answer.confidence} confidence)`, 2, { task: cell ? cell.key : null });

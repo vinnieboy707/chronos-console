@@ -58,7 +58,7 @@ test('importer finds keys in env files on the device, ignores placeholders, repo
   assert.ok(!result.CARSXE_API_KEY, '.example files skipped');
 });
 
-test('capabilities: report what comes online when keys and settings are present', async () => {
+test('capabilities: report what comes online when keys and settings are present', () => {
   const env = {};
   const get = (k) => env[k];
   const awake = () => new Set(CAP.evaluate(get, false).filter((c) => c.awake).map((c) => c.name));

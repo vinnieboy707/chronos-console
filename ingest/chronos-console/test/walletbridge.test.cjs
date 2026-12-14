@@ -1,4 +1,5 @@
 'use strict';
+/* global document, window -- the functions passed to page.evaluate / waitForFunction run inside the browser */
 // MetaMask signing (lib/walletbridge.cjs, tui/owner.cjs): the real page, driven in a real browser (Chromium) where
 // available, with a stand-in wallet (fakeWallet: EIP-1193 + EIP-6963, behaving as MetaMask documents it) that sends
 // through a local chain set to Arbitrum One's chain id. The real counterpart is MetaMask itself on your phone and
@@ -67,7 +68,7 @@ function walletState(g, account) {
       if (s.reject) return { error: { code: 4001, message: 'User rejected the request.' } };
       if (s.hang) return new Promise(() => {});
       s.sent.push(tx);
-      const { chainId, ...rest } = tx; // ganache takes no chainId field; MetaMask checked it above
+      const { chainId: _chainId, ...rest } = tx; // ganache takes no chainId field; MetaMask checked it above
       return { result: await g.request({ method: 'eth_sendTransaction', params: [{ ...rest, from: s.account }] }) };
     }
     return { error: { code: -32601, message: 'unsupported ' + method } };
@@ -286,7 +287,7 @@ test('the bridge refuses every request without its secret link, from another hos
 
 test('a connection is refused until the account passes the owner check; a reconnect as another account stops the run; the same account resumes', async () => {
   const owner = ethers.getAddress('0x' + '11'.repeat(20)), other = ethers.getAddress('0x' + '44'.repeat(20));
-  const bridge = B.startBridge({ log: () => {}, checkAccount: async (a) => (a === owner ? null : `${a} is not the owner`) }); await bridge.listening;
+  const bridge = B.startBridge({ log: () => {}, checkAccount: (a) => (Promise.resolve(a === owner ? null : `${a} is not the owner`)) }); await bridge.listening;
   const root = `http://127.0.0.1:${bridge.port}`; const u = bridge.urlFor('127.0.0.1');
   const hello = (account, pid) => fetch(u + 'hello', { method: 'POST', headers: { 'content-type': 'application/json', origin: root }, body: JSON.stringify({ account, chainId: 42161, pid }) });
   const r = await hello(other, 'a'); assert.strictEqual(r.status, 403); assert.match((await r.json()).error, /is not the owner/);
@@ -321,8 +322,8 @@ test('no answer from the page: "nothing was sent" only when the step never reach
 
 test('the MetaMask signer refuses a transaction that differs from the one Chronos prepared, or is on another chain', async () => {
   const account = ethers.getAddress('0x' + '11'.repeat(20)); const to = ethers.getAddress('0x' + '22'.repeat(20));
-  const asked = []; const fakeBridge = { request: async (s) => { asked.push(s); return '0x' + 'cd'.repeat(32); }, stop() { fakeBridge.stopped = true; } };
-  const prov = (r, fee = null) => ({ getTransaction: async () => r, ...(fee ? { getFeeData: async () => fee } : {}) });
+  const asked = []; const fakeBridge = { request: (s) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { asked.push(s); return '0x' + 'cd'.repeat(32); })()); }); }, stop() { fakeBridge.stopped = true; } };
+  const prov = (r, fee = null) => ({ getTransaction: () => Promise.resolve(r), ...(fee ? { getFeeData: () => Promise.resolve(fee) } : {}) });
   await assert.rejects(new B.MetaMaskSigner(fakeBridge, prov({ from: account, to: '0x' + '99'.repeat(20), data: '0x', value: 0n }), account).sendTransaction({ to, data: '0x' }), /went to/);
   await assert.rejects(new B.MetaMaskSigner(fakeBridge, prov({ from: '0x' + '44'.repeat(20), to, data: '0x', value: 0n }), account).sendTransaction({ to, data: '0x' }), /was sent from/);
   await assert.rejects(new B.MetaMaskSigner(fakeBridge, prov({ from: account, to, data: '0x', value: 5n }), account).sendTransaction({ to, data: '0x', value: 1n }), /sends 0\.000000000000000005 ETH, not/);
@@ -342,20 +343,20 @@ test('the owner check reads owner() of the real contract bytecode on chain and f
   assert.strictEqual(await O.ownerCheck(provider, contract)(accounts[0]), null, 'the owner may sign');
   assert.match(await O.ownerCheck(provider, contract)(accounts[1]), new RegExp(`owner\\(\\) on Arbitrum One is ${accounts[0]}`));
   assert.match(await O.ownerCheck(provider, accounts[2])(accounts[0]), /there is no contract at/, 'an address without code: refused');
-  assert.match(await O.ownerCheck({ getCode: async () => { throw new Error('node down'); } }, contract)(accounts[0]), /could not read owner\(\).*nothing was sent/);
+  assert.match(await O.ownerCheck({ getCode: () => { return new Promise(($resolveAsync) => { $resolveAsync((() => { throw new Error('node down'); })()); }); } }, contract)(accounts[0]), /could not read owner\(\).*nothing was sent/);
   assert.strictEqual(await O.ownerCheck(provider, null)(accounts[1]), null, 'no contract yet: the deployer becomes the owner');
   // chronos owner status: the owner on chain, and a keystore that is not the owner is called out
   const out = []; const get = (k) => ({ CHRONOS_FLASH_ARB_ADDRESS: contract, CHRONOS_OWNER_SIGNER: 'metamask' }[k]);
-  assert.strictEqual(await O.ownerStatus({ get, provider: async () => provider, dataDir: require('os').tmpdir() + '/no-such-chronos-dir', log: (s) => out.push(s) }), 0);
+  assert.strictEqual(await O.ownerStatus({ get, provider: () => Promise.resolve(provider), dataDir: require('os').tmpdir() + '/no-such-chronos-dir', log: (s) => out.push(s) }), 0);
   assert.ok(out.some((l) => l.includes(`owner() on Arbitrum One: ${accounts[0]}`)) && out.some((l) => /chronos owner connect/.test(l)));
-  assert.strictEqual(await O.ownerStatus({ get: (k) => (k === 'CHRONOS_FLASH_ARB_ADDRESS' ? accounts[2] : ''), provider: async () => provider, dataDir: '/nonexistent', log: () => {} }), 1);
+  assert.strictEqual(await O.ownerStatus({ get: (k) => (k === 'CHRONOS_FLASH_ARB_ADDRESS' ? accounts[2] : ''), provider: () => Promise.resolve(provider), dataDir: '/nonexistent', log: () => {} }), 1);
 });
 
 test('on the phone: the localhost link goes to the MetaMask app and the clipboard (bounded), which is emptied once MetaMask connects; the port setting is checked', async () => {
   const handed = []; let cleared = 0; const out = [];
-  const d = { get: (k) => (k === 'CHRONOS_FLASH_ARB_ADDRESS' ? '' : undefined), provider: null, log: (s) => out.push(s), termux: true, handToApp: async (u) => { handed.push(u); return { opened: true, copied: true }; }, clearClipboard: async () => { cleared++; } };
+  const d = { get: (k) => (k === 'CHRONOS_FLASH_ARB_ADDRESS' ? '' : undefined), provider: null, log: (s) => out.push(s), termux: true, handToApp: (u) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { handed.push(u); return { opened: true, copied: true }; })()); }); }, clearClipboard: () => { return new Promise(($resolveAsync) => { $resolveAsync((() => { cleared++; })()); }); } };
   const pw = O.metamaskWallet(d);
-  for (let i = 0; i < 50 && !handed.length; i++) await new Promise((z) => setTimeout(z, 20));
+  for (let i = 0; i < 50 && !handed.length; i++) await new Promise((z) => { setTimeout(z, 20); });
   assert.strictEqual(handed.length, 1); assert.match(handed[0], /^http:\/\/localhost:\d+\/[0-9a-f]{36}\/$/);
   assert.ok(out.some((l) => l.includes(handed[0]) && /MetaMask was asked to open/.test(l)));
   const port = new URL(handed[0]).port; const origin = `http://localhost:${port}`;
@@ -363,12 +364,12 @@ test('on the phone: the localhost link goes to the MetaMask app and the clipboar
   assert.strictEqual(r.status, 200);
   const ow = await pw; assert.strictEqual(ow.from, 'metamask'); assert.strictEqual(cleared, 1); ow.bridge.close();
   // the default hand-off: every Termux command through the bounded runner (a missing Termux:API app cannot hang it)
-  const calls = []; const run = async (bin, args, o) => { calls.push([bin, args, o]); return { code: 0, stdout: '', stderr: '', timedOut: false, error: null }; };
+  const calls = []; const run = (bin, args, o) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { calls.push([bin, args, o]); return { code: 0, stdout: '', stderr: '', timedOut: false, error: null }; })()); }); };
   const onPath = (b) => '/bin/' + b;
   assert.deepStrictEqual(await O.handToMetaMaskApp('http://localhost:1/x/', { run, onPath }), { opened: true, copied: true });
   assert.deepStrictEqual(calls[0], ['/bin/termux-clipboard-set', ['http://localhost:1/x/'], { timeoutMs: 3000 }]);
   assert.ok(calls[1][0] === '/bin/am' && calls[1][1].includes('io.metamask') && calls[1][1].includes('http://localhost:1/x/') && calls[1][2].timeoutMs > 0);
-  const hung = async () => ({ code: null, timedOut: true, signal: 'SIGKILL', stdout: '', stderr: '' });
+  const hung = () => (Promise.resolve({ code: null, timedOut: true, signal: 'SIGKILL', stdout: '', stderr: '' }));
   assert.deepStrictEqual(await O.handToMetaMaskApp('http://localhost:1/x/', { run: hung, onPath }), { opened: false, copied: false }, 'a command that hit its deadline counts as not done');
   assert.deepStrictEqual(await O.handToMetaMaskApp('http://localhost:1/x/', { run, onPath: () => null }), { opened: false, copied: false }, 'no Termux:API: nothing is run');
   calls.length = 0; await O.clearClipboard({ run, onPath }); assert.deepStrictEqual(calls[0], ['/bin/termux-clipboard-set', [], { timeoutMs: 3000 }]);
@@ -394,9 +395,9 @@ test('the bridge does not start when another program holds its second loopback p
 
 test('the bridge does not start when another program holds its port on ::1', async (t) => {
   const s = await squat('::1');
-  if (!s) return t.skip('no IPv6 loopback here (then nothing can listen there either); the IPv4 test above proves the rule');
+  if (!s) { t.skip('no IPv6 loopback here (then nothing can listen there either); the IPv4 test above proves the rule'); return; }
   const port = s.address().port;
-  if (!(await freeOn('127.0.0.1', port))) { s.close(); return t.skip('port taken on 127.0.0.1 too'); }
+  if (!(await freeOn('127.0.0.1', port))) { s.close(); { t.skip('port taken on 127.0.0.1 too'); return; } }
   const bridge = B.startBridge({ log: () => {}, port });
   await assert.rejects(bridge.listening, /another program already listens on \[::1\]/);
   s.close();

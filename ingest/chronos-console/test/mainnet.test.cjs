@@ -9,9 +9,9 @@ const A = (n) => '0x' + String(n).repeat(40);
 function rig({ env = {}, device = { status: 'approved', code: 'ABCD-EFGH' }, v2probe = 'pass', kinds = {}, onRun = () => 0, onPhone = true } = {}) {
   const e = { ...env }; const calls = []; const out = [];
   const d = {
-    version: '2.4.0', onPhone, get: (k) => e[k] || '', log: (s) => out.push(s), device: async () => device,
+    version: '2.4.0', onPhone, get: (k) => e[k] || '', log: (s) => out.push(s), device: () => Promise.resolve(device),
     realcheck: () => ({ results: [{ id: 'contract-v2-probe', status: v2probe, detail: '' }, { id: 'rpc-is-arbitrum', status: 'pass' }] }),
-    contractKind: async (a) => kinds[a] ?? null,
+    contractKind: (a) => Promise.resolve(kinds[a] ?? null),
     run: (args) => { calls.push(args.join(' ')); return onRun(args, e, kinds); },
   };
   return { d, e, calls, out };

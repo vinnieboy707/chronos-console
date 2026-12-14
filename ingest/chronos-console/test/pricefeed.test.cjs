@@ -155,7 +155,7 @@ test('realized profit: a receipt without a gas price, or an asset without a live
   assert.strictEqual(ev.topics[0], TOPIC);
   const rec = (gasPrice) => ({ status: 1, blockNumber: 5, gasUsed: 100000n, gasPrice, effectiveGasPrice: gasPrice, logs: [{ address: K, topics: ev.topics, data: ev.data }] });
   const receipts = { ['0x' + '1'.repeat(64)]: rec(10000000n), ['0x' + '2'.repeat(64)]: rec(null) };
-  const provider = { getTransactionReceipt: async (h) => receipts[h] || null };
+  const provider = { getTransactionReceipt: (h) => Promise.resolve(receipts[h] || null) };
   const assets = [{ address: U, symbol: 'USDC', decimals: 6, price8: 100000000n, priceLive: true }, { address: W, symbol: 'WETH', decimals: 18, price8: 200000000000n, priceLive: true }];
   const ok = await verifyRealized({ provider, contract: K, hashes: ['0x' + '1'.repeat(64)], assets, wethAddress: W, taxBps: 3000 });
   assert.strictEqual(ok.unpriced, 0); assert.strictEqual(ok.profiting, true); assert.ok(ok.totalGasUsd > 0);
@@ -167,7 +167,7 @@ test('realized profit: a receipt without a gas price, or an asset without a live
   const noEth = await verifyRealized({ provider, contract: K, hashes: ['0x' + '1'.repeat(64)], assets: refused, wethAddress: W, taxBps: 3000 });
   assert.strictEqual(noEth.unpriced, 1); assert.strictEqual(noEth.profiting, false);
   // a reverted trade of yours with no gas price: an unpriced loss, and the executor keeps it pending (never settled at $0)
-  const rv = await verifyRealized({ provider: { getTransactionReceipt: async () => ({ ...rec(null), status: 0 }) }, contract: K, hashes: ['0x' + '3'.repeat(64)], assets, wethAddress: W, taxBps: 3000, tradeHashes: ['0x' + '3'.repeat(64)] });
+  const rv = await verifyRealized({ provider: { getTransactionReceipt: () => (Promise.resolve({ ...rec(null), status: 0 })) }, contract: K, hashes: ['0x' + '3'.repeat(64)], assets, wethAddress: W, taxBps: 3000, tradeHashes: ['0x' + '3'.repeat(64)] });
   assert.strictEqual(rv.unpriced, 1); assert.strictEqual(rv.receipts['0x' + '3'.repeat(64)].gasUsd, null);
   const { Executor } = require('../lib/executor.cjs');
   const ex = new Executor({ provider: {}, signer: {}, contract: K, policy: {}, cfg: {}, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pf-ex-')) });
@@ -181,8 +181,8 @@ test('realized profit: a receipt without a gas price, or an asset without a live
 test('payout: no gas price on a receipt, or no live ETH price, refuses instead of computing', async () => {
   const PO = require('../lib/payout.cjs');
   const h = '0x' + '4'.repeat(64);
-  await assert.rejects(PO.gasSince({ getTransactionReceipt: async () => ({ blockNumber: 9, gasUsed: 21000n, gasPrice: null }) }, [h], 0), /no gas price/);
-  const g = await PO.gasSince({ getTransactionReceipt: async () => ({ blockNumber: 9, gasUsed: 21000n, gasPrice: 10n }) }, [h], 0);
+  await assert.rejects(PO.gasSince({ getTransactionReceipt: () => (Promise.resolve({ blockNumber: 9, gasUsed: 21000n, gasPrice: null })) }, [h], 0), /no gas price/);
+  const g = await PO.gasSince({ getTransactionReceipt: () => (Promise.resolve({ blockNumber: 9, gasUsed: 21000n, gasPrice: 10n })) }, [h], 0);
   assert.strictEqual(g.wei, 210000n);
   const rows = [{ symbol: 'USDC', address: '0x' + 'a'.repeat(40), decimals: 6, price8: 100000000n, amount: 10n ** 8n, verified: true }];
   for (const ethPrice8 of [0n, null, undefined, 2000]) assert.throws(() => PO.split({ rows, taxBps: 3000, gasWei: 10n ** 15n, ethPrice8 }), /no live ETH price/, String(ethPrice8));
@@ -192,24 +192,29 @@ test('payout: no gas price on a receipt, or no live ETH price, refuses instead o
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'tui', 'payout.cjs'), 'utf8'), /if \(!weth \|\| !weth\.price8 \|\| !weth\.priceLive\)/);
 });
 
-test('AI cost: OpenRouter\'s reported cost is recorded (usage, else the generation endpoint); Anthropic at the reservation', async () => {
+test('AI cost: OpenRouter\'s reported cost is recorded (usage, else the generation endpoint); Anthropic at tokens × the live price; no live price, no call', async () => {
   const { Brain } = require('../lib/llm.cjs'); const { Spend } = require('../lib/spend.cjs');
-  const reply = (body) => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => body });
-  const urls = [];
-  const fetchImpl = async (u, o) => {
+  const reply = (body) => ({ ok: true, status: 200, headers: { get: () => null }, json: () => Promise.resolve(body) });
+  const urls = []; let priced = true;
+  const fetchImpl = (u, o) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
     urls.push(u);
+    if (u === 'https://openrouter.ai/api/v1/models') return reply({ data: priced ? [{ id: 'x/y', pricing: { prompt: '0.000001', completion: '0.000002' } }, { id: 'anthropic/claude-sonnet-5.5', pricing: { prompt: '0.000003', completion: '0.000015' } }] : [] });
     if (u.includes('/generation?id=gen-2')) return reply({ data: { total_cost: 0.0031 } });
-    if (u.includes('anthropic')) return reply({ content: [{ type: 'text', text: '{"a":1}' }] });
+    if (u.includes('anthropic')) return reply({ content: [{ type: 'text', text: '{"a":1}' }], usage: { input_tokens: 1000, output_tokens: 100 } });
     const body = JSON.parse(o.body); assert.deepStrictEqual(body.usage, { include: true }, 'asks OpenRouter to report the cost');
     return reply(urls.filter((x) => x.includes('chat/completions')).length === 1 ? { id: 'gen-1', usage: { cost: 0.00042 }, choices: [{ message: { content: '{"a":1}' } }] } : { id: 'gen-2', choices: [{ message: { content: '{"a":1}' } }] });
-  };
+  })()); }); };
   const spend = new Spend({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pf-ai-')), cap: 5 });
-  const b = new Brain({ get: (k) => ({ OPENROUTER_API_KEY: 'sk-or-v1-' + 'a'.repeat(64) })[k], orModel: 'x/y', fetchImpl, spend, callUsd: 0.02 });
-  const r1 = await b.chat({ system: 's', user: 'u' }); assert.strictEqual(r1.costUsd, 0.00042); assert.strictEqual(r1.costSource, 'reported');
-  const r2 = await b.chat({ system: 's', user: 'u' }); assert.strictEqual(r2.costUsd, 0.0031, 'no usage in the answer: the generation endpoint');
-  assert.ok(Math.abs(spend.today().byKind.ai - 0.00352) < 1e-12, 'the real costs, not 2 × $0.02');
-  const a = new Brain({ get: (k) => ({ ANTHROPIC_API_KEY: 'sk-ant-x' })[k], fetchImpl, spend, callUsd: 0.02 });
-  const r3 = await a.chat({ system: 's', user: 'u' }); assert.strictEqual(r3.costUsd, 0.02); assert.match(r3.costSource, /Anthropic reports no cost/);
+  const code = { task: 'code', messages: [{ role: 'user', content: 'u' }], json: true };
+  const b = new Brain({ get: (k) => ({ OPENROUTER_API_KEY: 'sk-or-v1-' + 'a'.repeat(64), CHRONOS_AI_PAID_DAILY_USD: '1' })[k], orModel: 'x/y', fetchImpl, spend });
+  const r1 = await b.ask(code); assert.strictEqual(r1.costUsd, 0.00042); assert.strictEqual(r1.costSource, 'reported');
+  const r2 = await b.ask(code); assert.strictEqual(r2.costUsd, 0.0031, 'no usage in the answer: the generation endpoint');
+  assert.ok(Math.abs(spend.today().byKind.ai - 0.00352) < 1e-12, 'the real costs, never a fixed amount per call');
+  const a = new Brain({ get: (k) => ({ ANTHROPIC_API_KEY: 'sk-ant-x', CHRONOS_AI_PAID_DAILY_USD: '1' })[k], fetchImpl, spend });
+  const r3 = await a.ask(code); assert.ok(Math.abs(r3.costUsd - 0.0045) < 1e-12, '1000 × 0.000003 + 100 × 0.000015 from the live list'); assert.strictEqual(r3.costSource, 'tokens × live price');
+  priced = false; a.lists = {}; const before = urls.filter((x) => x.includes('anthropic.com')).length;
+  await assert.rejects(a.ask(code), /no live price for claude-sonnet-5-5: paid call refused \(fail closed\)/);
+  assert.strictEqual(urls.filter((x) => x.includes('anthropic.com')).length, before, 'no live price: nothing sent');
 });
 
 test('company: the tax reserve reads POLICY_T1_TAX_BPS (default 3000)', () => {

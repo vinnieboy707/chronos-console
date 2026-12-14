@@ -37,7 +37,7 @@ test('alerts go to your project\'s alerts function unless you set your own url o
 test('the alert webhook signs with this device for your project, with HMAC for your own url', async () => {
   const { createWebhook } = require('../lib/webhook.cjs');
   const seen = [];
-  const fetchImpl = async (url, o) => { seen.push({ url, h: o.headers, body: o.body }); return { status: 200 }; };
+  const fetchImpl = (url, o) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { seen.push({ url, h: o.headers, body: o.body }); return { status: 200 }; })()); }); };
   await createWebhook({ url: OWN, secret: 'ignored-for-own', fetchImpl, minGapMs: 0 })('escalated', { symptom: 'x' });
   assert.ok(verifies(seen[0].h, seen[0].body)); assert.ok(!seen[0].h['x-chronos-signature'], 'no HMAC secret sent to your project');
   await createWebhook({ url: 'https://hooks.example/x', secret: 's3', fetchImpl, minGapMs: 0 })('escalated', { symptom: 'x' });
@@ -46,7 +46,7 @@ test('the alert webhook signs with this device for your project, with HMAC for y
 
 test('phone-style notifications post id and channel, device-signed to your project', async () => {
   const seen = []; const orig = globalThis.fetch;
-  globalThis.fetch = async (url, o) => { seen.push({ url, h: o.headers, body: o.body }); return { ok: true, status: 200 }; };
+  globalThis.fetch = (url, o) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { seen.push({ url, h: o.headers, body: o.body }); return { ok: true, status: 200 }; })()); }); };
   const old = process.env.PATH; process.env.PATH = ''; // no termux-notification here
   try {
     const n = require('../lib/notify.cjs').createNotifier({ webhook: OWN, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'nt-')) });
@@ -63,7 +63,7 @@ test('the AI model: yours, else the newest Claude Sonnet OpenRouter lists (remem
   assert.strictEqual(AM.pick([{ id: 'anthropic/claude-haiku-q', created: 1 }]), 'anthropic/claude-haiku-q');
   assert.strictEqual(AM.pick([{ id: 'openai/x' }]), null);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'am-'));
-  let calls = 0; const fetchImpl = async () => { calls++; return { ok: true, json: async () => list }; };
+  let calls = 0; const fetchImpl = () => { return new Promise(($resolveAsync) => { $resolveAsync((() => { calls++; return { ok: true, json: () => Promise.resolve(list) }; })()); }); };
   assert.deepStrictEqual(await AM.resolve(() => 'me/mine', dir, { fetchImpl }), { model: 'me/mine', chosen: false });
   assert.strictEqual(calls, 0, 'your model: OpenRouter is not asked');
   assert.deepStrictEqual(await AM.resolve(() => '', dir, { fetchImpl }), { model: 'anthropic/claude-sonnet-b', chosen: true });
@@ -71,6 +71,6 @@ test('the AI model: yours, else the newest Claude Sonnet OpenRouter lists (remem
   assert.strictEqual(calls, 1, 'remembered');
   assert.strictEqual(AM.current(() => '', dir, Date.now() + 2 * 86400000), null, 'forgotten after a day');
   const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'am-'));
-  assert.strictEqual(await AM.resolve(() => '', dir2, { fetchImpl: async () => { throw new Error('offline'); } }), null, 'unreachable: off, never a guessed model');
-  assert.strictEqual(await AM.resolve(() => '', dir2, { fetchImpl: async () => ({ ok: false, status: 500 }) }), null);
+  assert.strictEqual(await AM.resolve(() => '', dir2, { fetchImpl: () => { return new Promise(($resolveAsync) => { $resolveAsync((() => { throw new Error('offline'); })()); }); } }), null, 'unreachable: off, never a guessed model');
+  assert.strictEqual(await AM.resolve(() => '', dir2, { fetchImpl: () => (Promise.resolve({ ok: false, status: 500 })) }), null);
 });

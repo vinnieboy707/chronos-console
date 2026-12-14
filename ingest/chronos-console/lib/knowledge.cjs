@@ -69,6 +69,7 @@ function ownSections({ home = require('os').homedir(), roots = [] } = {}) {
   for (const r of roots.filter(Boolean)) {
     for (const f of walkText(r)) {
       let t; try { t = fs.readFileSync(f, 'utf8'); } catch (_) { continue; }
+      // eslint-disable-next-line no-control-regex -- a NUL byte marks a binary file, which is skipped
       if (/\u0000/.test(t)) continue; // binary
       t = scrub(t); const rel = f.startsWith(home) ? '~/' + path.relative(home, f) : f;
       for (let i = 0; i < t.length && i < 60000; i += 1500) out.push({ file: rel, heading: path.basename(f), text: t.slice(i, i + 1500) });

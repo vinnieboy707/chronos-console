@@ -29,7 +29,7 @@ const SYS = require('../lib/system.cjs');
 const V = require('../lib/voice.cjs');
 const ROOT = path.join(__dirname, '..');
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (_) { return false; } };
-const waitFor = async (f, ms = 5000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await new Promise((r) => setTimeout(r, 50)); } return f(); };
+const waitFor = async (f, ms = 5000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await new Promise((r) => { setTimeout(r, 50); }); } return f(); };
 
 /** stand-in termux-* commands (and pm, getprop, device_config, settings, pm2): each logs its call; "hang" ones never answer */
 function fakeTermuxBins(dir, { hang = [], answers = {} } = {}) {
@@ -66,7 +66,7 @@ function fakePhone({ env = { TERMUX_VERSION: '0.118.3', TERMUX_APK_RELEASE: 'F_D
     control: (c) => { svcCalls.push(c); st = { ...st, status: 'online' }; return c; },
   };
   const d = {
-    service, env, home, now, log: () => {}, ask: async () => ask, state: () => state, openBattery: async () => true,
+    service, env, home, now, log: () => {}, ask: () => Promise.resolve(ask), state: () => state, openBattery: () => Promise.resolve(true),
     onPath: (b) => N.onPath(b), run: (b, a, o = {}) => N.runBounded(N.onPath(b) || b, a, { ...o, timeoutMs: tmo || o.timeoutMs }),
     nodeVersion: process.versions.node, execPath: process.execPath, tmpdir: TMP,
   };
@@ -238,7 +238,7 @@ test('the boot script and the watchdog really start a stopped engine; both, and 
   execFileSync(SV.BOOT_FILE(), { env: process.env, timeout: 20000 });
   const hook = path.join(p.fb.dir, 'hook.sh'); fs.writeFileSync(hook, PH.HOOK + '\n');
   execFileSync('sh', [hook], { env: process.env, timeout: 20000 });
-  await new Promise((r) => setTimeout(r, 400));
+  await new Promise((r) => { setTimeout(r, 400); });
   assert.ok(!p.fb.calls().slice(n3).some((c) => /^pm2 (resurrect|start)/.test(c)), 'nothing started it');
   assert.match(wlog(), /stopped on purpose \(chronos service stop\): left stopped/);
   SV.markStopped(false);
@@ -291,7 +291,7 @@ test('a laptop: only PM2 and the portal are checked; nothing phone-only is writt
 });
 
 test('Android\'s phantom process killer: version read (bounded), the fix for 12, 12L/13 and 14+, "unknown" when unreadable', async () => {
-  const at = async (rel, sdk, answers = {}) => PH.phantom(fakePhone({ bins: { answers: { getprop: `case "$1" in ro.build.version.release) echo ${rel};; ro.build.version.sdk) echo ${sdk};; persist.*) echo "${answers.prop || ''}";; esac`, ...(answers.bins || {}) } } }).d);
+  const at = (rel, sdk, answers = {}) => Promise.resolve(PH.phantom(fakePhone({ bins: { answers: { getprop: `case "$1" in ro.build.version.release) echo ${rel};; ro.build.version.sdk) echo ${sdk};; persist.*) echo "${answers.prop || ''}";; esac`, ...(answers.bins || {}) } } }).d));
   const a12 = await at('12', 31); assert.strictEqual(a12.state, 'unknown'); assert.match(a12.fix, /device_config put activity_manager max_phantom_processes 2147483647/);
   assert.strictEqual((await at('12', 31, { bins: { device_config: 'echo null' } })).state, 'todo');
   assert.strictEqual((await at('12', 31, { bins: { device_config: 'echo 2147483647' } })).state, 'ok');
@@ -313,10 +313,10 @@ test('install source, PM2 socket path, slow PM2, storage, temp folder, Termux:Bo
   assert.strictEqual(PH.socketCheck({}, '/data/data/com.termux/files/home').state, 'ok');
   const long = PH.socketCheck({ PM2_HOME: '/data/data/com.termux/files/home/' + 'x'.repeat(90) }, '/h');
   assert.strictEqual(long.state, 'todo'); assert.match(long.detail, /over the 107-byte socket limit/); assert.match(long.fix, /PM2_HOME/);
-  const slow = await SYS.pm2List({ bin: '/x/pm2', run: async () => ({ timedOut: true }) });
+  const slow = await SYS.pm2List({ bin: '/x/pm2', run: () => (Promise.resolve({ timedOut: true })) });
   assert.match(slow.source, /slow: no answer to pm2 jlist in 15 s/); assert.doesNotMatch(slow.source, /daemon not running/); assert.strictEqual(slow.slow, true);
-  assert.match((await SYS.pm2List({ bin: '/x/pm2', run: async () => ({ code: 1, stdout: '' }) })).source, /daemon not running/);
-  let asked = null; await SYS.pm2List({ bin: '/x/pm2', run: async (b, a, o) => { asked = o.timeoutMs; return { code: 0, stdout: '[]' }; } });
+  assert.match((await SYS.pm2List({ bin: '/x/pm2', run: () => (Promise.resolve({ code: 1, stdout: '' })) })).source, /daemon not running/);
+  let asked = null; await SYS.pm2List({ bin: '/x/pm2', run: (b, a, o) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { asked = o.timeoutMs; return { code: 0, stdout: '[]' }; })()); }); } });
   assert.strictEqual(asked, 15000);
   reset();
   const p = fakePhone({ bins: { answers: { pm: 'exit 1' } } }); p.d.tmpdir = path.join(TMP, 'no-such-tmp'); p.d.nodeVersion = '16.20.0';
@@ -362,8 +362,8 @@ test('verify-real phone checks against the stand-ins: pass on a set-up phone, fa
 });
 
 test('voice: engines() is bounded; speak() has a deadline that ends a hung speech command and its children', async () => {
-  assert.strictEqual(await V.engines(() => true, async () => ({ timedOut: true })), null);
-  assert.deepStrictEqual(await V.engines(() => true, async () => ({ code: 0, stdout: '[{"name":"g"}]' })), [{ name: 'g' }]);
+  assert.strictEqual(await V.engines(() => true, () => (Promise.resolve({ timedOut: true }))), null);
+  assert.deepStrictEqual(await V.engines(() => true, () => (Promise.resolve({ code: 0, stdout: '[{"name":"g"}]' }))), [{ name: 'g' }]);
   const dir = fs.mkdtempSync(path.join(TMP, 'tts-')); const pidf = path.join(dir, 'pid');
   const b = { bin: 'sh', args: () => ['-c', `sleep 30 & echo $! > ${pidf}; wait`] };
   const t0 = Date.now(); assert.strictEqual(await V.speak(b, 'hello', spawn, { deadlineMs: 300 }).done, 'timeout');

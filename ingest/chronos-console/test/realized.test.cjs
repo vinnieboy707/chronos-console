@@ -74,10 +74,9 @@ test('contract address and candidate hashes come from your settings and records 
 
 test('CONTRACT_ADDRESS is adopted only when it is a Chronos contract (MAX_LEGS 4, borrows from the Aave pool)', async () => {
   const { adoptLegacy } = require('../lib/realized.cjs');
-  const { ethers } = require('ethers');
   const I = new ethers.Interface(['function MAX_LEGS() view returns (uint8)', 'function POOL() view returns (address)']);
   const AAVE = '0x794a61358D6845594F94dc1DB02A252b5b4814aD';
-  const fake = (legs, pool) => ({ call: async ({ data }) => { if (legs === null) throw new Error('execution reverted'); return data === I.getFunction('MAX_LEGS').selector ? I.encodeFunctionResult('MAX_LEGS', [legs]) : I.encodeFunctionResult('POOL', [pool]); } });
+  const fake = (legs, pool) => ({ call: ({ data }) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { if (legs === null) throw new Error('execution reverted'); return data === I.getFunction('MAX_LEGS').selector ? I.encodeFunctionResult('MAX_LEGS', [legs]) : I.encodeFunctionResult('POOL', [pool]); })()); }); } });
   const other = '0x1cd66cf5fac59f526f8f9732586c4d47a9eb67df';
   const env = (o) => (k) => o[k] || '';
   assert.strictEqual(await adoptLegacy(fake(4, AAVE), env({ CONTRACT_ADDRESS: other }), AAVE), ethers.getAddress(other));

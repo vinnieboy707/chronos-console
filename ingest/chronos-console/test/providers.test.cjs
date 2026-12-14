@@ -138,7 +138,7 @@ test('node pool: every key takes its turn, each inside its plan; a limit cools a
   let t = 1_000_000; const logs = [];
   const fake = (url) => ({ url, meter: { posts: 0, calls: 0, credits: 0 } });
   const e = { ARB_RPC_URL: INF, ARB_RPC_URL_2: SW, ARB_RPC_URL_3: AL };
-  const pool = new NodePool({ entries: PR.nodeEntries(env(e)), get: env(e), connect: async (u) => fake(u), now: () => t, log: (m) => logs.push(m) });
+  const pool = new NodePool({ entries: PR.nodeEntries(env(e)), get: env(e), connect: (u) => Promise.resolve(fake(u)), now: () => t, log: (m) => logs.push(m) });
   const scan = async () => { const p = pool.pick(); if (p.wait) return { wait: p.wait }; const pr = await pool.provider(p.node); const b = pool.snap(p.node); pr.meter.posts += 12; pr.meter.calls += 236; pr.meter.credits += pr.url === INF ? 236 * 80 : 0; pool.done(p.node, b); return p.node.key; };
   const order = []; for (let i = 0; i < 3; i++) { order.push(await scan()); t += 1000; }
   assert.deepStrictEqual(order.sort(), ['ARB_RPC_URL', 'ARB_RPC_URL_2', 'ARB_RPC_URL_3'], 'all three keys used');
@@ -164,12 +164,12 @@ test('multicall packing grows while full batches pass and halves (still batched)
   const { ethers } = require('ethers');
   const MC = new ethers.Interface(['function aggregate3((address target, bool allowFailure, bytes callData)[] calls) payable returns ((bool success, bytes returnData)[] returnData)']);
   let cap = 1000; const sizes = []; let single = 0;
-  const p = { call: async ({ to, data }) => {
+  const p = { call: ({ to, data }) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
     if (to !== '0x' + 'c'.repeat(40)) { single++; return '0x01'; } // a call sent on its own, not through Multicall3
     const calls = MC.decodeFunctionData('aggregate3', data)[0]; sizes.push(calls.length);
     if (calls.length > cap) throw new Error('out of gas: gas cap');
     return MC.encodeFunctionResult('aggregate3', [calls.map(() => [true, '0x01'])]);
-  } };
+  })()); }); } };
   const b = new Batcher(p, { size: 100, maxSize: 400, address: '0x' + 'c'.repeat(40) });
   const run = (n) => Promise.all(Array.from({ length: n }, () => b.call('0x' + '1'.repeat(40), '0x')));
   for (let i = 0; i < 12; i++) await run(400);
@@ -189,9 +189,9 @@ test('registry audit: checksum casing is read anyway, entries without a literal 
   // a pool read through a stand-in contract runner; real counterpart: chronos audit against Arbitrum One
   const { ethers } = require('ethers'); const C = require('../lib/chain.cjs');
   const iface = new ethers.Interface(C.ABI.v3Pool); const T0 = '0x' + '2'.repeat(40), T1 = '0x' + '3'.repeat(40), FAC = '0x' + '4'.repeat(40);
-  const provider = { call: async (tx) => { const fn = iface.parseTransaction({ data: tx.data }); if (!fn) throw new Error('no'); const v = { factory: [FAC], token0: [T0], token1: [T1], fee: [500], liquidity: [10n ** 18n] }[fn.name]; if (!v) return '0x'; return iface.encodeFunctionResult(fn.name, v); }, getNetwork: async () => ({ chainId: 42161n }) };
+  const provider = { call: (tx) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { const fn = iface.parseTransaction({ data: tx.data }); if (!fn) throw new Error('no'); const v = { factory: [FAC], token0: [T0], token1: [T1], fee: [500], liquidity: [10n ** 18n] }[fn.name]; if (!v) return '0x'; return iface.encodeFunctionResult(fn.name, v); })()); }); }, getNetwork: () => (Promise.resolve({ chainId: 42161n })) };
   provider.provider = provider;
-  const rs = await auditRegistry({ ...provider, call: provider.call, resolveName: async (n) => n, _isProvider: true }, f, [{ id: 'uniswapv3', factory: FAC }]).catch((e) => { throw e; });
+  const rs = await auditRegistry({ ...provider, call: provider.call, resolveName: (n) => Promise.resolve(n), _isProvider: true }, f, [{ id: 'uniswapv3', factory: FAC }]).catch((e) => { throw e; });
   assert.strictEqual(rs[1].skipped && /not a literal 0x/.test(rs[1].skipped), true, 'a constant is not a pool to check');
   assert.ok(!rs[0].problems.some((p) => /checksum|not readable/.test(p)), `casing does not make a mismatch (${rs[0].problems.join('; ')})`);
   assert.match(rs[0].notes.join(' '), /correct form 0x/);
@@ -240,7 +240,7 @@ test('registry audit (2.9.12): a venue with no factory (Curve) no longer makes e
     [A('8')]: { factory: [UNI], token0: [T0], token1: [T1], fee: [3000], liquidity: [0n] },
     [A('9')]: { factory: [OTHER], token0: [T0], token1: [T1], getReserves: [1n, 1n, 1] },
   };
-  const call = async (tx) => { const fn = iface.parseTransaction({ data: tx.data }); const v = (pools[tx.to.toLowerCase()] || {})[fn.name]; if (!v) throw Object.assign(new Error('execution reverted'), { code: 'CALL_EXCEPTION' }); return iface.encodeFunctionResult(fn.name, v); };
+  const call = (tx) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { const fn = iface.parseTransaction({ data: tx.data }); const v = (pools[tx.to.toLowerCase()] || {})[fn.name]; if (!v) throw Object.assign(new Error('execution reverted'), { code: 'CALL_EXCEPTION' }); return iface.encodeFunctionResult(fn.name, v); })()); }); };
   const src = `export const R = [
  { exchange: "Uniswap", pair: "A/B", address: "${A('5')}", feeTier: 500 },
  { exchange: "SushiSwap", pair: "A/B", address: "${A('6')}", feeTier: 3000 },
@@ -251,7 +251,7 @@ test('registry audit (2.9.12): a venue with no factory (Curve) no longer makes e
 ];`;
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reg-')), 'registry.ts'); fs.writeFileSync(f, src);
   const venues = [{ id: 'uniswap_v3', factory: UNI }, { id: 'sushi_v2', factory: SUSHI2 }, { id: 'camelot_v3', factory: CAMELOT }, { id: 'curve_stable', kind: 'curve', pools: [{ address: A('e') }] }];
-  const rs = await auditRegistry({ call, resolveName: async (n) => n, getNetwork: async () => ({ chainId: 42161n }), _isProvider: true }, f, venues);
+  const rs = await auditRegistry({ call, resolveName: (n) => Promise.resolve(n), getNetwork: () => (Promise.resolve({ chainId: 42161n })), _isProvider: true }, f, venues);
   const by = rs.map((r) => r.problems);
   assert.deepStrictEqual(by[0], [], 'Uniswap = uniswap_v3; the Curve venue (no factory) no longer breaks the check');
   assert.deepStrictEqual(by[1], [], 'a V2 pair: read with getReserves, no fee tier to compare');
@@ -272,18 +272,18 @@ test('registry audit (2.9.18): the right pool is looked up from the venue factor
     [A('5')]: { factory: [UNI], token0: [WETH], token1: [USDC], fee: [500], liquidity: [10n ** 18n] }, // a WETH/USDC (native) pool
     [TOKEN]: { symbol: ['WBTC'] }, // a token, not a pool
   };
-  const call = async (tx) => {
+  const call = (tx) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
     const fn = iface.parseTransaction({ data: tx.data }); const to = tx.to.toLowerCase();
     if (to === UNI && fn.name === 'getPool') { const [a, b, fee] = fn.args.map(String); const k = [a.toLowerCase(), b.toLowerCase()].sort().join() + fee; return iface.encodeFunctionResult('getPool', [k === [WETH, USDCE].sort().join() + '500' ? REAL_USDCE_POOL : ethers.ZeroAddress]); }
     const v = (answers[to] || {})[fn.name]; if (!v) throw Object.assign(new Error('could not decode result data'), { code: 'BAD_DATA' }); return iface.encodeFunctionResult(fn.name, v);
-  };
+  })()); }); };
   const src = `export const R = [
  { exchange: "UniswapV3", pair: "WETH/USDC", address: "${A('5')}", token0: "${WETH}", token1: "${USDCE}", feeTier: 500 },
  { exchange: "UniswapV3", pair: "WBTC/WETH", address: "${TOKEN}", feeTier: 500 },
  { exchange: "UniswapV3", pair: "X/Y", address: "${A('9')}", feeTier: 500 }
 ];`;
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reg-')), 'registry.ts'); fs.writeFileSync(f, src);
-  const provider = { call, resolveName: async (n) => n, getNetwork: async () => ({ chainId: 42161n }), getCode: async (a) => (a.toLowerCase() === A('9') ? '0x' : '0x6080'), _isProvider: true };
+  const provider = { call, resolveName: (n) => Promise.resolve(n), getNetwork: () => (Promise.resolve({ chainId: 42161n })), getCode: (a) => (Promise.resolve(a.toLowerCase() === A('9') ? '0x' : '0x6080')), _isProvider: true };
   const rs = await auditRegistry(provider, f, [{ id: 'uniswap_v3', kind: 'v3', factory: UNI }, { id: 'curve_stable', kind: 'curve', pools: [] }]);
   assert.match(rs[0].problems[0], /token 0x33333333… not in this pool/);
   assert.strictEqual(rs[0].suggest.address, ethers.getAddress(REAL_USDCE_POOL), 'the WETH/USDC.e pool at fee 500, from the factory'); assert.match(rs[0].suggest.why, /is a .*\/.* pool/);
@@ -340,11 +340,11 @@ test('node keys you set but the engine does not use are named with the reason, n
 test('node pool and meter on Alchemy free: paced from the compute units really billed; a spent month (403) rests the node a day', async () => {
   const { NodePool } = require('../lib/nodepool.cjs'); const C = require('../lib/chain.cjs');
   // chain.meter counts Alchemy compute units by method (a batch is billed call by call)
-  const pr = { _send: async (x) => x }; C.meter(pr, AL, env({}));
+  const pr = { _send: (x) => Promise.resolve(x) }; C.meter(pr, AL, env({}));
   await pr._send([{ method: 'eth_call' }, { method: 'eth_call' }, { method: 'eth_blockNumber' }, { method: 'eth_chainId' }, { method: 'eth_getLogs' }]);
   assert.deepStrictEqual(pr.meter, { posts: 1, calls: 5, credits: 26 + 26 + 10 + 0 + 60 });
   const t = 1_000_000; const e = { ALCHEMY_RPC_URL: AL, ALCHEMY_PLAN: 'free' };
-  const pool = new NodePool({ entries: PR.nodeEntries(env(e)), get: env(e), connect: async (u) => ({ url: u, meter: { posts: 0, calls: 0, credits: 0 } }), now: () => t, log: () => {} });
+  const pool = new NodePool({ entries: PR.nodeEntries(env(e)), get: env(e), connect: (u) => (Promise.resolve({ url: u, meter: { posts: 0, calls: 0, credits: 0 } })), now: () => t, log: () => {} });
   const p = pool.pick(); const prov = await pool.provider(p.node); const b = pool.snap(p.node);
   prov.meter.posts += 12; prov.meter.calls += 236; prov.meter.credits += 236 * 26; pool.done(p.node, b);
   assert.strictEqual(p.node.paceS, 685, 'Alchemy free: 6,136 CU a scan → one scan per 685 s on its own');

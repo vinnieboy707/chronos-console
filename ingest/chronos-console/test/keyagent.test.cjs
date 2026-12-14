@@ -61,23 +61,23 @@ test('the executor key is kept encrypted, separate from the owner key, never in 
   assert.strictEqual(KS.executorAddress(dir), ADDR); assert.strictEqual(KS.ownerAddress(dir), null, 'the owner keystore is untouched');
   assert.throws(() => KS.fileOf(dir, '../x'), /unknown keystore/);
   const said = []; const KY = require('../tui/keys.cjs'); const env = path.join(dir, '.env'); fs.writeFileSync(env, 'CHRONOS_EXECUTOR_ADDRESS=' + ADDR + '\n', { mode: 0o600 });
-  await KY.exportBundle({ envFile: env, dataDir: dir, out: path.join(dir, 'b.enc'), P: { secret: async () => PASS }, log: (s) => said.push(s) });
+  await KY.exportBundle({ envFile: env, dataDir: dir, out: path.join(dir, 'b.enc'), P: { secret: () => Promise.resolve(PASS) }, log: (s) => said.push(s) });
   assert.strictEqual(KS.open(fs.readFileSync(path.join(dir, 'b.enc'), 'utf8'), PASS).ownerJson, null, 'the executor keystore never travels in the bundle');
 });
 
 test('import refuses the owner key and a key for another executor; unlock takes three tries', async () => {
   const dir = tmp(); await KS.saveOwner(dir, PK, PASS, { scryptN: fastN });
-  const log = []; const ans = (xs) => ({ secret: async () => xs.shift(), confirm: async () => false });
+  const log = []; const ans = (xs) => ({ secret: () => Promise.resolve(xs.shift()), confirm: () => Promise.resolve(false) });
   const base = { dataDir: dir, log: (s) => log.push(s), get: () => '', setEnv: () => {} };
   assert.strictEqual(await EK.run({ ...base, sub: 'import', P: ans([PK]) }), 1); assert.match(log.at(-1), /is your OWNER wallet/);
   const other = tmp(); const set = {};
   assert.strictEqual(await EK.run({ ...base, dataDir: other, sub: 'import', P: ans([PK]), get: (k) => (k === 'CHRONOS_EXECUTOR_ADDRESS' ? '0x' + '99'.repeat(20) : '') }), 1); assert.match(log.at(-1), /but your executor is 0x9999/);
-  assert.strictEqual(await EK.run({ ...base, dataDir: other, sub: 'import', P: ans([PK, PASS, PASS]), setEnv: (k, v) => { set[k] = v; }, contractOwner: async () => '0x' + '77'.repeat(20) }), 0);
+  assert.strictEqual(await EK.run({ ...base, dataDir: other, sub: 'import', P: ans([PK, PASS, PASS]), setEnv: (k, v) => { set[k] = v; }, contractOwner: () => Promise.resolve('0x' + '77'.repeat(20)) }), 0);
   assert.strictEqual(KS.executorAddress(other), ADDR); assert.strictEqual(set.CHRONOS_EXECUTOR_ADDRESS, ADDR, 'the executor address is set when it was empty');
-  assert.strictEqual(await EK.run({ ...base, dataDir: tmp(), sub: 'import', P: ans([PK]), contractOwner: async () => ADDR }), 1); assert.match(log.at(-1), /owns your contract/);
+  assert.strictEqual(await EK.run({ ...base, dataDir: tmp(), sub: 'import', P: ans([PK]), contractOwner: () => Promise.resolve(ADDR) }), 1); assert.match(log.at(-1), /owns your contract/);
   // unlock: no contract → refused; wrong passphrases → still locked after three
   assert.strictEqual(await EK.run({ ...base, dataDir: other, sub: 'unlock', P: ans([]) }), 1); assert.match(log.at(-1), /No contract yet/);
-  let tries = 0; const fakeStart = async () => { tries++; return { ok: false, why: 'that passphrase does not open the executor keystore' }; };
+  let tries = 0; const fakeStart = () => { return new Promise(($resolveAsync) => { $resolveAsync((() => { tries++; return { ok: false, why: 'that passphrase does not open the executor keystore' }; })()); }); };
   assert.strictEqual(await EK.run({ ...base, dataDir: other, sub: 'unlock', get: (k) => (k === 'CHRONOS_FLASH_ARB_ADDRESS' ? CONTRACT : ''), P: ans(['a wrong one!', 'b wrong one!', 'c wrong one!']), start: fakeStart }), 1);
   assert.strictEqual(tries, 3); assert.match(log.at(-1), /Three wrong passphrases: still locked/);
 });
@@ -107,7 +107,7 @@ test('the key agent: a real detached process, unlocked over a pipe, socket 600, 
   } finally {
     const said = []; assert.strictEqual(await EK.run({ sub: 'lock', dataDir: dir, log: (x) => said.push(x) }), 0);
   }
-  await new Promise((r) => setTimeout(r, 200));
+  await new Promise((r) => { setTimeout(r, 200); });
   assert.strictEqual(await KA.status(dir), null, 'locked'); assert.ok(!fs.existsSync(KA.sockOf(dir)), 'socket removed');
   await assert.rejects(new KA.AgentSigner(dir).signTransaction(tradeTx()), /executor key is locked/);
 });
@@ -172,7 +172,7 @@ test('live executor signing through the key agent: not ready until operator + ga
     assert.ok(r.netUsd > 0.35);
     assert.ok(ex.signer.connect({}) instanceof KA.AgentSigner, 'after a node failover the rebound signer still signs through the agent');
   } finally { await KA.call(dir, { op: 'stop' }).catch(() => null); }
-  await new Promise((res) => setTimeout(res, 200));
+  await new Promise((res) => { setTimeout(res, 200); });
   ex = mk();
   const held = await ex.readiness(); assert.strictEqual(held.ready, false); assert.match(held.why, /chronos executor unlock/);
   const n0 = await w.bp.getTransactionCount(ADDR);
@@ -216,7 +216,7 @@ test('the socket path always fits: your Termux path, a deep data folder, the fal
 function fakeOldAgent(sock) {
   const seen = [];
   const srv = require('net').createServer((c) => c.on('data', (d) => { const r = JSON.parse(String(d).split('\n')[0]); seen.push(r.op); c.end(JSON.stringify(r.op === 'stop' ? { stopped: true } : { error: 'old' }) + '\n'); if (r.op === 'stop') srv.close(); }));
-  return new Promise((res) => srv.listen(sock, () => res({ seen, srv })));
+  return new Promise((res) => { srv.listen(sock, () => res({ seen, srv })); });
 }
 
 test('a deep data folder (old socket path over 108 bytes) unlocks, signs, reports status and locks; the old socket is cleaned up', async () => {
@@ -228,7 +228,7 @@ test('a deep data folder (old socket path over 108 bytes) unlocks, signs, report
   const said = []; const asked = [];
   const base = { dataDir: dir, log: (s) => said.push(s), get: (k) => (k === 'CHRONOS_FLASH_ARB_ADDRESS' ? CONTRACT : '') };
   try {
-    assert.strictEqual(await EK.run({ ...base, sub: 'unlock', P: { secret: async (q) => { asked.push(q); return PASS; } } }), 0, said.join('\n'));
+    assert.strictEqual(await EK.run({ ...base, sub: 'unlock', P: { secret: (q) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { asked.push(q); return PASS; })()); }); } } }), 0, said.join('\n'));
     assert.strictEqual(asked.length, 1); assert.ok(!said.join('\n').includes('EINVAL'));
     assert.ok(!fs.existsSync(old), 'the old socket was removed');
     const sock = KA.sockOf(dir); assert.ok(Buffer.byteLength(sock) <= KA.SOCK_MAX);
@@ -236,7 +236,7 @@ test('a deep data folder (old socket path over 108 bytes) unlocks, signs, report
     const raw = await new KA.AgentSigner(dir).signTransaction(tradeTx()); assert.strictEqual(ethers.Transaction.from(raw).from, ADDR);
     said.length = 0; assert.strictEqual(await EK.run({ ...base, sub: 'status' }), 0); assert.match(said.join('\n'), /Key agent: unlocked · 1 signed/);
   } finally { assert.strictEqual(await EK.run({ ...base, sub: 'lock' }), 0); }
-  await new Promise((r) => setTimeout(r, 200));
+  await new Promise((r) => { setTimeout(r, 200); });
   assert.strictEqual(await KA.status(dir), null); assert.ok(!fs.existsSync(KA.sockOf(dir)), 'socket removed on lock');
 });
 
@@ -257,7 +257,7 @@ test('the old socket: a live old agent is asked to stop; a file that is not a so
 test('the socket folder is exactly 700 under any umask; open modes, a symlink, a writable parent, another owner are refused before the passphrase', async () => {
   const dir = tmp(); await KS.saveKey(dir, 'executor', PK, PASS, { scryptN: fastN });
   const asked = []; const said = [];
-  const unlock = () => EK.run({ sub: 'unlock', dataDir: dir, log: (s) => said.push(s), get: (k) => (k === 'CHRONOS_FLASH_ARB_ADDRESS' ? CONTRACT : ''), P: { secret: async (q) => { asked.push(q); return null; } }, start: async () => { throw new Error('never started'); } });
+  const unlock = () => EK.run({ sub: 'unlock', dataDir: dir, log: (s) => said.push(s), get: (k) => (k === 'CHRONOS_FLASH_ARB_ADDRESS' ? CONTRACT : ''), P: { secret: (q) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { asked.push(q); return null; })()); }); } }, start: () => { return new Promise(($resolveAsync) => { $resolveAsync((() => { throw new Error('never started'); })()); }); } });
   // umask 222 would leave mkdir's folders 500: they are chmod-ed to 700
   let h = freshHome(); const um = process.umask(0o222);
   try { assert.strictEqual(KA.preflight(dir), null); } finally { process.umask(um); }

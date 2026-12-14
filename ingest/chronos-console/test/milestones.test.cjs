@@ -56,7 +56,7 @@ test('your step is repeated every few hours, outside quiet hours, saying how lon
 });
 
 test('a verified step that stops holding is reported at once and worked on again', async () => {
-  const st = {}; const got = []; const notify = (level, title, text) => got.push({ level, title });
+  const st = {}; const got = []; const notify = (level, title) => got.push({ level, title });
   await M.drive(st, base(), R0(), { notify, localHour: 12 });
   got.length = 0;
   await M.drive(st, base({ lastScanAt: 1e12 - 20 * 60000 }), R0(), { notify, localHour: 12 });
@@ -66,7 +66,7 @@ test('a verified step that stops holding is reported at once and worked on again
 test('Chronos pushes its own steps (real checks failing → verify-real is rerun) and money is a money alert', async () => {
   const tasks = []; const got = [];
   const x = base({ env: { CHRONOS_FLASH_ARB_ADDRESS: A }, contractInfo: { kind: 2, factoriesAllowed: 6 }, realcheck: { results: [{ id: 'contract-deployed', status: 'fail' }] } });
-  await M.drive({}, x, R0(), { notify: (l, t) => got.push(t), delegate: async (k) => tasks.push(k), localHour: 12 });
+  await M.drive({}, x, R0(), { notify: (l, t) => got.push(t), delegate: (k) => Promise.resolve(tasks.push(k)), localHour: 12 });
   assert.deepStrictEqual(tasks, ['verify-real']);
   assert.ok(!got.some((t) => /needs you/.test(t)), 'a step that is Chronos\'s own is not put on you');
   const lv = []; const all = base({ env: { CHRONOS_FLASH_ARB_ADDRESS: A }, contractInfo: { kind: 2, factoriesAllowed: 6 }, realcheck: { at: 't', results: [{ id: 'contract-deployed', status: 'pass' }] }, execInfo: { ready: true, gasEth: 0.01 }, shadowWins: 2 });

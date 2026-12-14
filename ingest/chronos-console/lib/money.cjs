@@ -3,23 +3,44 @@
 // Every figure comes from receipts, the last real scan or the measurement session. Where a time cannot be estimated
 // honestly, it says so instead of guessing.
 const PROFIT = require('./profit.cjs');
+const CB = require('./costbreak.cjs');
 
 const fmt$ = (n, d = 2) => (Number.isFinite(n) ? (n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—');
 const mins = (m) => (m < 1 ? 'under a minute' : m < 60 ? `about ${Math.ceil(m)} min` : m < 48 * 60 ? `about ${(m / 60).toFixed(1)} h` : `about ${(m / 1440).toFixed(1)} days`);
-const SHORT = [[/STANDBY_GAS_WAIT/, 'gas above your ceiling'], [/NOT_EXECUTABLE/, 'venue your contract cannot call'], [/below floor/, 'below your profit floor'], [/impact/, 'price impact above your cap'], [/flash-loanable/, 'asset not flash-loanable'], [/liquidity/, 'more than Aave can lend']];
+const SHORT = [[/STANDBY_GAS_WAIT/, 'gas above your ceiling'], [/NOT_EXECUTABLE/, 'venue your contract cannot call'], [/AWAITING_ALLOWLIST/, 'venue awaiting your allowlist'], [/PRICE_UNKNOWN/, 'no live price'], [/below floor/, 'below your profit floor'], [/impact/, 'price impact above your cap'], [/flash-loanable/, 'asset not flash-loanable'], [/liquidity/, 'more than Aave can lend']];
+
+const GAP = /net \$(-?[\d.]+) below floor \$(-?[\d.]+)/;
+const label = (reason) => { const hit = SHORT.find(([re]) => re.test(reason || '')); return hit ? hit[1] : 'other'; };
+
+/**
+ * The wall a rejected route hit, chosen by shortfall: the reason with the fewest dollars still to close is the one
+ * the market would clear first, so it is the one worth naming. `reasons[0]` is code order — decide() checks the
+ * adapter before the floor — not severity, and it used to explain a dead route as a contract gap.
+ */
+function wall(c) {
+  const rs = (c && c.reasons) || [];
+  let best = null;
+  for (const r of rs) {
+    const m = GAP.exec(r); if (!m) continue;
+    const floor = Number(m[2]);
+    const gap = Math.max(0, floor - (Number.isFinite(c.netUsd) ? c.netUsd : Number(m[1])));
+    if (!best || gap < best.gap) best = { reason: r, gap };
+  }
+  // no dollars to compare (a venue the contract cannot call, a gas ceiling): the first such reason is all there is
+  return best || { reason: rs[0] || '', gap: null };
+}
 
 function rejectionMix(res) {
   const mix = {};
   for (const c of (res && res.candidates) || []) {
     if (c.approved) continue;
-    const hit = SHORT.find(([re]) => re.test(c.reasons[0] || ''));
-    const k = hit ? hit[1] : 'other';
+    const k = label(wall(c).reason);
     mix[k] = (mix[k] || 0) + 1;
   }
   return Object.entries(mix).sort((a, b) => b[1] - a[1]);
 }
 
-function explain(stage, S, sm, ed) {
+function explain(stage, S, sm) {
   const cfg = S.cfg || {};
   const res = S.res;
   const t = S.thresholds || {};
@@ -67,14 +88,29 @@ function explain(stage, S, sm, ed) {
       }
       const mix = rejectionMix(res);
       if (mix.length) why.push('rejected routes: ' + mix.map(([k, n]) => `${n} ${k}`).join(' · '));
-      const c = cands[0];
-      const floor = cfg.MIN_NET_PROFIT_USD;
-      why.push(`closest: ${c.borrowSymbol} → ${c.otherSymbol} at ${fmt$(c.amountUsd, 0)}: gross ${fmt$(c.grossUsd)} − flash fee ${fmt$(c.premiumUsd)} − gas ${fmt$(c.gasUsdAssumed, 3)} = ${fmt$(c.netUsd)}${Number.isFinite(floor) ? ` (floor ${fmt$(floor)}, short by ${fmt$(Math.max(0, floor - c.netUsd))})` : ''}`);
-      const noFee = c.netUsd + c.premiumUsd;
-      if (c.premiumUsd > 0 && Number.isFinite(floor) && noFee >= floor) fix.push(`without the Aave flash fee this route would be ${fmt$(noFee)}: a zero-fee flash source would clear your floor (each one must be verified on-chain first)`);
-      if (mix.length && mix[0][0] === 'gas above your ceiling') fix.push('gas is above GAS_CEILING_GWEI right now: the engine waits and resumes by itself');
-      if (mix.length && mix[0][0] === 'venue your contract cannot call') fix.push('the best spreads are on venues your contract has no adapter for (e.g. Camelot): adding an adapter means a contract change and a new review');
-      fix.push('otherwise only the market can open a bigger spread; the engine keeps watching and alerts you the moment one passes every guardrail');
+      // the route worth watching: fewest bps still to widen against fees and the floor, not the biggest dollar net
+      const c = CB.rankClosest(cands, (x) => (Number.isFinite(x.floorUsd) ? x.floorUsd : cfg.MIN_NET_PROFIT_USD))[0] || cands[0];
+      const floor = Number.isFinite(c.floorUsd) ? c.floorUsd : cfg.MIN_NET_PROFIT_USD;
+      const need = Number.isFinite(c.needBps) ? c.needBps : CB.needBps(c, floor);
+      why.push(`closest: ${c.borrowSymbol} → ${c.otherSymbol} at ${fmt$(c.amountUsd, 0)}: gross ${fmt$(c.grossUsd)} − flash fee ${fmt$(c.premiumUsd)} − gas ${fmt$(c.gasUsdAssumed, 3)} = ${fmt$(c.netUsd)}${Number.isFinite(floor) ? ` (floor ${fmt$(floor)}, short by ${fmt$(Math.max(0, floor - c.netUsd))})` : ''}${Number.isFinite(need) && need > 0 ? ` · needs ${need} bps more` : ''}`);
+      const w = wall(c);
+      // a route whose gross is already negative is not short of a venue or a size: its pools' fees cost more than the gap
+      const dead = Number.isFinite(c.grossUsd) && c.grossUsd <= 0;
+      if (dead) {
+        const bps = Number.isFinite(c.amountUsd) && c.amountUsd > 0 ? (10000 * c.grossUsd) / c.amountUsd : null;
+        why.push(`fees exceed the gap: the closest route's gross is ${fmt$(c.grossUsd, 4)} on ${fmt$(c.amountUsd, 0)}${bps === null ? '' : ` (${bps > 0 ? '' : '−'}${Math.abs(bps).toFixed(1)} bps)`}, so it stays negative at every size and on every venue`);
+        fix.push('nothing to do: the pools cost more in fees than the gap is worth; the engine keeps watching and alerts you the moment a real gap opens');
+      } else {
+        why.push(`nearest wall: ${label(w.reason)}${w.gap === null ? '' : ` — ${fmt$(w.gap)} still to close`}`);
+        const noFee = c.netUsd + c.premiumUsd;
+        if (c.premiumUsd > 0 && Number.isFinite(floor) && noFee >= floor) fix.push(`without the Aave flash fee this route would be ${fmt$(noFee)}: a zero-fee flash source would clear your floor (each one must be verified on-chain first)`);
+        if (/STANDBY_GAS_WAIT/.test(w.reason)) fix.push('gas is above GAS_CEILING_GWEI right now: the engine waits and resumes by itself');
+        const noAdapter = /no adapter for (.+)$/.exec(w.reason);
+        if (noAdapter) fix.push(`the nearest wall is venue coverage: your contract has no adapter for ${noAdapter[1]} — adding one means a contract change and a new review`);
+        const allow = /^AWAITING_ALLOWLIST: (.+)$/.exec(w.reason);
+        if (allow) fix.push(`the adapter exists: your contract's owner must allowlist ${allow[1]} (the shadow preflight prints the exact call)`);
+        fix.push('otherwise only the market can open a bigger spread; the engine keeps watching and alerts you the moment one passes every guardrail');
+      }
       return { why, fix, eta: `cannot be estimated: depends on the market · ${sm.episodes} opportunit${sm.episodes === 1 ? 'y' : 'ies'} in ${sm.scans} scan${sm.scans === 1 ? '' : 's'} so far` };
     }
     case 4: {

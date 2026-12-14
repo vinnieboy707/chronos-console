@@ -16,7 +16,7 @@ const I = require('../lib/integrity.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const NODE = process.execPath;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const until = async (fn, ms, what) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('timed out waiting for ' + what); await sleep(300); } };
 
 function sealedCopy() {
@@ -46,7 +46,7 @@ function fakeNotifyBin(dir) {
 function webhookServer() {
   const got = [];
   const srv = http.createServer((req, res) => { let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => { try { got.push(JSON.parse(b)); } catch (_) { got.push({ bad: b }); } res.end('ok'); }); });
-  return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ srv, got, url: `http://127.0.0.1:${srv.address().port}/hook` })));
+  return new Promise((r) => { srv.listen(0, '127.0.0.1', () => r({ srv, got, url: `http://127.0.0.1:${srv.address().port}/hook` })); });
 }
 
 test('notifier: phone + webhook, redacted, repeats suppressed, hourly cap', async () => {
@@ -110,6 +110,9 @@ test('engine end to end: scans, signs state, alerts, obeys scan-now / pause / st
     assert.ok(st1.profit && st1.profit.current && !st1.profit.profiting, 'quotes never count as profit');
     assert.strictEqual(st1.mode.mode, 'SHADOW', 'nothing is sent without a contract, an executor and proven shadow wins');
     assert.match(st1.exec.why, /no contract address set/);
+    // the owner's agent team starts with the engine, standing by: every agent idle, no AI call made while nobody asks
+    assert.deepStrictEqual(st1.agentTeam.agents.map((a) => a.id), ['vip', 'ops', 'profit-hunter', 'coder', 'contract-auditor', 'navigator']);
+    assert.ok(st1.agentTeam.agents.every((a) => a.status === 'idle' && a.calls === 0)); assert.strictEqual(st1.agentTeam.budget.calls, 0);
     assert.strictEqual(history.load(dataDir).records.length, 1, 'one signed history line per scan');
     await until(() => fs.existsSync(phoneLog) && /Opportunity passed every guardrail/.test(fs.readFileSync(phoneLog, 'utf8')), 20000, 'opportunity alert');
     assert.match(fs.readFileSync(phoneLog, 'utf8'), /Chronos engine running/);

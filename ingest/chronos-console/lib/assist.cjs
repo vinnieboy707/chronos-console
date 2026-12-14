@@ -114,7 +114,7 @@ async function gather() {
   const fileEnv = envFile ? parseEnvFile(envFile) : {};
   const env = (k) => (process.env[k] !== undefined ? process.env[k] : fileEnv[k]);
   const cfg = envFile ? loadConfig(envFile) : { problems: ['no .env found'] };
-  const t = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
+  const t = (p, ms) => Promise.race([p, new Promise((r) => { setTimeout(() => r(null), ms); })]);
   const [device, nodes] = await Promise.all([
     t(require('./device.cjs').status().catch(() => null), 6000),
     envFile ? t(require('./system.cjs').probeNodes(envFile).catch(() => []), 10000) : [],

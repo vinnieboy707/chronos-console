@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.10.0**.
+Version **2.10.1**.
 <!-- /GENERATED:version -->
 
 ## Principles
@@ -49,6 +49,21 @@ shadow-test results, executions from receipts, balances verified by a second sou
 keys, `.env` contents, call data or route internals. Your `.env` goes to your own Google Drive only encrypted (`chronos env backup`), never to the portal. The portal's database uses row-level security so only the owner
 account can read or write.
 
+## Your portal page and chronos chat
+- The portal passcode stays on your device (`CHRONOS_PORTAL_PASSCODE`, `.env` mode 600). Your acting primary engine
+  sends only a salted PBKDF2-SHA256 hash (310,000 rounds), device-signed, to the portal function.
+- Sign-in compares in constant time. 5 wrong passcodes from one address, or 20 from anywhere, within 15 minutes lock
+  sign-in for 15 minutes. Only a hash of each address is kept.
+- The session is a random 256-bit token in a `__Host-` cookie (`HttpOnly; Secure; SameSite=Strict`, 2 hours). The
+  server keeps only its SHA-256. A new passcode ends every session.
+- The page loads no third-party script and carries no key. Its policy is `default-src 'none'`, scripts and styles by
+  per-response nonce only, `connect-src 'self'` and `frame-ancestors 'none'`. Every POST needs the page's own header
+  and a JSON body.
+- Replies pass through `redact()` before they leave the engine. Approving in the portal sets only yes or no on an
+  approval reference; the action stays on the engine, as before.
+- `chronos chat` answers come back as files signed with this install's key, so another program cannot answer in your
+  engine's name.
+
 ## Money
 
 - The contract repays the loan and fee and enforces `minProfit` in the same transaction, or reverts. A revert costs
@@ -59,6 +74,10 @@ account can read or write.
 - No price is hard coded or guessed: every token and ETH price is the Aave oracle's, checked against its Chainlink
   feed at each scan's block (stale, incomplete and fixed-price sources are refused), and an unknown gas cost or price
   is never counted as $0 ([PRICES.md](PRICES.md); the release gate's `prices` step enforces it).
+- The words used for money, readiness and release state are defined once in [VOCABULARY.md](VOCABULARY.md), the
+  vocabulary index of core terms (`test/vocabulary.test.cjs`).
+- `chronos publish` refuses an archive carrying any `.env` variant (except `*.example`), `data/`, `node_modules/`, a
+  log or a key file, before anything is uploaded (`lib/device.cjs` `archiveRefusals`).
 
 ## The VP's authority
 
@@ -84,6 +103,10 @@ touch keys, exceed the gas and loss caps, switch off the profit guard, or run un
   saved with PM2, so it can also start your other saved PM2 apps. The pinned notification's Status button runs
   `chronos service status` and posts it with `termux-notification`.
 - The alert webhook accepts only https urls; payloads are redacted and can be signed with your secret.
+- Your agent team ([Company → Your agent team](COMPANY.md#your-agent-team)) has read-only tools and `propose`, and
+  nothing else. It has no tool that signs, sends, deploys, writes `.env` or edits code. Its file tools see only the
+  shipped code and docs, and secrets reach it only as "set". Depth, count, tool inheritance, lifetime and its AI budget
+  are limits in code. Any request for another tool is refused and logged.
 
 ## Code integrity
 
@@ -103,6 +126,24 @@ files (screenshots, logs, archives, env files).
   your cloud project, not in the build environment (see [Testing](TESTING.md#what-no-test-here-can-reach)).
 - Android may stop Termux when the screen is off, or with its phantom process killer. `chronos phone` sets up the wake
   lock, the watchdog job and boot start, and `chronos doctor` names what only you can turn off (see [Operations](OPERATIONS.md#keeping-the-engine-running-on-your-phone)).
+
+## Strict audit
+
+`chronos audit --strict` (and the release gate's `strict` step) reads the code without running it or touching the
+network, in about 12 seconds:
+
+- **Strict lint** of `lib/ bin/ tui/ test/` and the server functions: undefined and unused names, `===` only, no
+  implicit globals, no empty catch without a comment saying why, no `eval` / `new Function`, consistent returns,
+  `require-await`, no redeclared built-ins or module imports, and no dropped promise from an async function in `lib/`.
+- **TypeScript parse** of every server function.
+- **Security checks:** a secret setting's value logged without `redact()`; a shell command built from a string; a
+  plain `http://` address to a remote host; a node provider or `fetch` with no timeout (every provider outside
+  start-up uses `chain.fixedProvider`, 45 s per request, never ethers' 5 minutes); `Math.random` near anything secret;
+  SQL built by concatenation; and in `server/schema.sql`, every table with row-level security and no write for anon.
+
+An exception is written where it applies, `// strict-allow: <rule> — <why>`, or, for a server function (whose bytes are
+recorded as deployed), in `lib/strictaudit-allow.json`. An exception with no reason, or with nothing left to waive, fails
+the audit.
 
 ## Reporting and rotation
 

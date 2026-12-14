@@ -13,14 +13,14 @@ const MODE = require('../lib/mode.cjs');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'agents-'));
 function fakeSync(decisions = []) {
   const s = { enabled: true, rows: [], calls: [], enqueue(t, r) { s.rows.push([t, r]); },
-    async call(name, payload) { s.calls.push([name, payload]); if (payload.op === 'list') return { ok: true, decisions: s.decisions }; return { ok: true }; }, decisions };
+    call(name, payload) { return new Promise(($resolveAsync) => { $resolveAsync((() => { s.calls.push([name, payload]); if (payload.op === 'list') return { ok: true, decisions: s.decisions }; return { ok: true }; })()); }); }, decisions };
   return s;
 }
 function setup(envText = 'ARB_RPC_URL=https://node.example/key123\nEXEC_TIP_SHARE_BPS=5000\n') {
   const dir = tmp(); const envFile = path.join(dir, '.env'); fs.writeFileSync(envFile, envText, { mode: 0o600 });
   let t = Date.parse('2026-11-23T12:00:00Z');
   const sync = fakeSync(); const notes = [];
-  const a = new Agents({ dataDir: dir, envFile, sync, notify: async (x) => notes.push(x), now: () => t });
+  const a = new Agents({ dataDir: dir, envFile, sync, notify: (x) => Promise.resolve(notes.push(x)), now: () => t });
   return { dir, envFile, sync, a, notes, tick: (ms) => { t += ms; }, now: () => t };
 }
 const today = (sent, reverted) => ({ day: MODE.utcDay(Date.now()), sent, reverted, netUsd: 0, gasUsd: 0, lossGasUsd: 0, consecutiveReverts: 0 });
@@ -71,7 +71,7 @@ test('decisions: approved → written to .env and engine restarts; denied → no
 });
 
 test('decisions: a setting you changed meanwhile, or an expired proposal, is not applied', async () => {
-  const { a, sync, envFile, tick } = setup();
+  const { a, sync, envFile } = setup();
   const { policy } = readExecPolicy(() => undefined);
   const ref = a.tune({ policy, today: today(4, 2) });
   fs.writeFileSync(envFile, 'EXEC_TIP_SHARE_BPS=7000\n', { mode: 0o600 });
@@ -118,7 +118,7 @@ test('AI diagnosis: off without a model; never sends node urls; result recorded,
   assert.strictEqual(createDiagnoser({ apiKey: 'k', model: '' }), null);
   assert.strictEqual(createDiagnoser({ apiKey: '', model: 'a/b' }), null);
   let sent;
-  const fetchImpl = async (u, o) => { sent = JSON.parse(o.body); return { ok: true, json: async () => ({ choices: [{ message: { content: '{"cause":"node rate-limited","fix":"add ARB_RPC_URL_2","confidence":"medium"}' } }] }) }; };
+  const fetchImpl = (u, o) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { sent = JSON.parse(o.body); return { ok: true, json: () => (Promise.resolve({ choices: [{ message: { content: '{"cause":"node rate-limited","fix":"add ARB_RPC_URL_2","confidence":"medium"}' } }] })) }; })()); }); };
   const d = createDiagnoser({ apiKey: 'k', model: 'prov/model-1', fetchImpl, logTail: () => ['call to https://arb.example/SECRETKEY failed'] });
   const { a, sync } = setup();
   a.diagnose = d;
@@ -132,7 +132,7 @@ test('AI diagnosis: off without a model; never sends node urls; result recorded,
 
 test('AI diagnosis through the VP brain (chat): node urls never reach the AI provider either', async () => {
   let sent = '';
-  const chat = async ({ system, user }) => { sent = system + '\n' + user; return { text: '{"cause":"node rate-limited","fix":"add ARB_RPC_URL_2","confidence":"low"}', via: 'test' }; };
+  const chat = ({ system, user }) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { sent = system + '\n' + user; return { text: '{"cause":"node rate-limited","fix":"add ARB_RPC_URL_2","confidence":"low"}', via: 'test' }; })()); }); };
   const d = createDiagnoser({ chat, logTail: () => ['call to https://arb.example/SECRETKEY failed'] });
   const r = await d({ id: 'scan-streak', msg: 'eth_call https://arb.example/SECRETKEY 429' });
   assert.ok(sent.includes('Recent log'), 'the log tail was sent');

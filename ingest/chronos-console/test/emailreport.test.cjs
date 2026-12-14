@@ -30,7 +30,7 @@ test('the report email: steps left, next step with its command, road, ladder, ne
   assert.ok(!/href=/.test(noPortal.html), 'no portal url (or a bad one): no buttons');
 });
 
-test('the company files the HTML with the daily report (the database sends it; the text stays as the fallback)', async () => {
+test('the company files the HTML with the daily report (the database sends it; the text stays as the fallback)', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'lib', 'company.cjs'), 'utf8');
   assert.match(src, /body\.html = em\.html; body\.subject = em\.subject;/);
   const sql = require('fs').readFileSync(require('path').join(__dirname, '..', 'server', 'schema.sql'), 'utf8');

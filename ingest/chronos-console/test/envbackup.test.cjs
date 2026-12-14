@@ -21,7 +21,7 @@ function fakeDrive({ fail = null } = {}) {
   const root = tmp('drive'); const calls = []; const uploads = [];
   const at = (r) => path.join(root, r.replace(/^gdrive:/, ''));
   const remote = (x) => /^gdrive:/.test(x);
-  const runImpl = async (bin, args, timeout) => {
+  const runImpl = (bin, args, timeout) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
     calls.push({ args, timeout }); const [cmd, a, b] = args;
     if (fail && fail.cmd === cmd && (!fail.when || fail.when(args))) {
       const err = Object.assign(new Error(fail.killed ? 'Command failed: killed' : `Command failed: rclone ${cmd}`), { code: fail.code || 1, killed: !!fail.killed, signal: fail.killed ? 'SIGTERM' : null });
@@ -37,14 +37,14 @@ function fakeDrive({ fail = null } = {}) {
     }
     if (cmd === 'copy') { if (!fs.existsSync(at(a))) return nf(); for (const n of fs.readdirSync(at(a))) if (/\.env\.enc(\.prev)?$/.test(n)) fs.copyFileSync(path.join(at(a), n), path.join(b, n)); return { err: null, stdout: '', stderr: '' }; }
     return { err: new Error('unknown command ' + cmd), stdout: '', stderr: '' };
-  };
+  })()); }); };
   return { root, calls, uploads, runImpl, drive: (folder) => EB.createDrive({ folder, runImpl }), file: (n, folder = EB.DEFAULT_FOLDER) => path.join(root, folder, n) };
 }
 function device(name, env, f) {
   const home = tmp('home-' + name); const envFile = path.join(home, 'ws', '.env');
   fs.mkdirSync(path.dirname(envFile), { recursive: true }); fs.writeFileSync(envFile, Object.entries(env).map(([k, v]) => `${k}=${v}`).join('\n') + '\n', { mode: 0o600 });
   const lines = []; const answers = { secrets: [], input: null };
-  const P = { secret: async () => answers.secrets.shift() || null, input: async () => answers.input };
+  const P = { secret: () => Promise.resolve(answers.secrets.shift() || null), input: () => Promise.resolve(answers.input) };
   const E = require('../lib/envfile.cjs');
   const run = (sub, args = []) => UI.run({ sub, args, envFile, home, device: name, P, log: (x) => lines.push(String(x)), tty: true, drive: f.drive(EB.DEFAULT_FOLDER), setEnv: (k, v) => { const d = E.load(envFile); E.set(d, k, v); E.save(d); } });
   return { name, home, envFile, lines, answers, run, env: () => require('../lib/config.cjs').parseEnvFile(envFile) };

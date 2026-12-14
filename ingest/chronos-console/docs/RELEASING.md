@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.10.0**.
+Version **2.10.1**.
 <!-- /GENERATED:version -->
 
 Every change ships through this checklist. Steps 4 and 6 are enforced: the test suite and packaging fail when they
@@ -17,8 +17,11 @@ are skipped.
    and reporting).
 4. **Document it:** add a `## <version> — <date>` entry to `CHANGELOG.md`; update the hand-written parts of `README.md`
    and `docs/` that describe the change; run `chronos docs` to regenerate the reference sections.
-5. **Verify:** `chronos test` (all pass, docs check included) and `node test/mutate.cjs "$PWD"` (every planted bug
-   caught; the source is restored afterwards).
+5. **Verify:** `chronos test` (all pass, docs check included), `node test/mutate.cjs "$PWD"` (every planted bug
+   caught; the source is restored afterwards) and `chronos audit --strict` (strict lint, server TypeScript parse and
+   security checks at zero; the release gate runs it as its `strict` step). ESLint and TypeScript live beside the
+   console on the build machine, never in the shipped libraries:
+   `npm install --prefix ../tools eslint@9 globals typescript@5 typescript-eslint`. Without them the step fails closed.
 6. **Package:** `sh package.sh`. It refuses stray files and stale docs, seals the code, and prints the archive's
    sha256.
 7. **Simulate:** fresh install, upgrade and the one-command path against a local chain.

@@ -43,7 +43,7 @@ const MAP = {
 
 function createSync({ url, dataDir, fetchImpl = globalThis.fetch, log = () => {}, maxQueue = 3000 } = {}) {
   url = url || defaultUrl();
-  const off = (why) => ({ enabled: false, why, enqueue() {}, flush: async () => ({ sent: 0 }), pending: () => 0, call: async () => { throw new Error(why); } });
+  const off = (why) => ({ enabled: false, why, enqueue() {}, flush: () => (Promise.resolve({ sent: 0 })), pending: () => 0, call: () => Promise.reject(new Error(why)) });
   if (!urlOk(url)) return off('CHRONOS_SYNC_URL must be your Supabase function URL (https://<ref>.supabase.co/functions/v1/ingest)');
   // records queue in memory; a device that is not enrolled or approved yet is retried with backoff
   const q = new Map(); // table -> rows

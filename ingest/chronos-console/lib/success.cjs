@@ -67,7 +67,7 @@ function track(st, x, R, { notify }) {
  * the work most likely to produce real ones (competitor research to copy what pays, a fresh scan, the real checks
  * rerun) at most every 2 hours, and says so in the daily report. Counted per day (your local day) and in total.
  */
-function balance(st, x, { wins = [], road = [], delegate = async () => null }) {
+function balance(st, x, { wins = [], road = [], delegate = () => Promise.resolve(null) }) {
   const L = st.ledger = st.ledger || { failures: 0, successes: 0, day: null, dayFailures: 0, daySuccesses: 0, lastPush: 0, seen: {} };
   const day = x.day || new Date(x.now).toISOString().slice(0, 10);
   if (L.day !== day) { L.day = day; L.dayFailures = 0; L.daySuccesses = 0; }

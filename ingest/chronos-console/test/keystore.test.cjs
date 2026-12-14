@@ -34,7 +34,7 @@ test('the settings bundle restores every setting with one passphrase and never c
   const a = tmp(), b = tmp(); const envA = path.join(a, '.env'), envB = path.join(b, '.env');
   fs.writeFileSync(envA, `ARBITRUM_RPC_URL=https://arb-mainnet.g.alchemy.com/v2/k\nTAX_RESERVE_VAULT=0x${'1'.repeat(40)}\nDEPLOYER_PRIVATE_KEY=${PK}\nOPENROUTER_API_KEY=sk-or-abc\n`, { mode: 0o600 });
   await KS.saveOwner(a, PK, 'correct horse battery', { scryptN: fastN });
-  const said = []; const P = (answers) => ({ secret: async () => answers.shift() });
+  const said = []; const P = (answers) => ({ secret: () => Promise.resolve(answers.shift()) });
   const out = path.join(a, 'chronos-keys.enc');
   assert.strictEqual(await KY.exportBundle({ envFile: envA, dataDir: a, out, P: P(['correct horse battery', 'correct horse battery']), log: (s) => said.push(s) }), 0);
   const sealed = fs.readFileSync(out, 'utf8');
@@ -45,7 +45,7 @@ test('the settings bundle restores every setting with one passphrase and never c
   const t = JSON.parse(sealed); t.data = Buffer.from('x' + Buffer.from(t.data, 'base64').toString('latin1').slice(1), 'latin1').toString('base64');
   assert.throws(() => KS.open(JSON.stringify(t), 'correct horse battery'), /wrong passphrase, or the file was changed/, 'a changed bundle is refused');
   fs.writeFileSync(envB, 'OPENROUTER_API_KEY=sk-or-mine\n', { mode: 0o600 });
-  assert.strictEqual(await KY.importBundle({ file: out, envFile: envB, dataDir: b, P: P(['nope nope nope', 'correct horse battery']), log: (s) => said.push(s), test: async (k) => (k === 'TAX_RESERVE_VAULT' ? { ok: true } : null) }), 0);
+  assert.strictEqual(await KY.importBundle({ file: out, envFile: envB, dataDir: b, P: P(['nope nope nope', 'correct horse battery']), log: (s) => said.push(s), test: (k) => (Promise.resolve(k === 'TAX_RESERVE_VAULT' ? { ok: true } : null)) }), 0);
   const envText = fs.readFileSync(envB, 'utf8');
   assert.match(envText, /^ARBITRUM_RPC_URL=https:\/\/arb-mainnet\.g\.alchemy\.com\/v2\/k$/m); assert.match(envText, /^OPENROUTER_API_KEY=sk-or-mine$/m, 'a value already set here is kept');
   assert.ok(!/PRIVATE_KEY/.test(envText)); assert.strictEqual(KS.ownerAddress(b), ADDR, 'owner keystore restored');
@@ -54,13 +54,13 @@ test('the settings bundle restores every setting with one passphrase and never c
 
 test('deploy and payouts ask for the passphrase instead of the key; three wrong ones send nothing', async () => {
   const dir = tmp(); await KS.saveOwner(dir, PK, 'correct horse battery', { scryptN: fastN });
-  const log = []; const ans = (xs) => ({ secret: async () => xs.shift() });
+  const log = []; const ans = (xs) => ({ secret: () => Promise.resolve(xs.shift()) });
   const ok = await ownerWallet({ P: ans(['wrong one here', 'correct horse battery']), get: () => '', provider: null, dataDir: dir, log: (s) => log.push(s), signingKeys: ['DEPLOYER_PRIVATE_KEY'] });
   assert.strictEqual(ok.wallet.address, ADDR); assert.strictEqual(ok.from, 'keystore');
   const no = await ownerWallet({ P: ans(['a wrong one', 'b wrong one', 'c wrong one']), get: () => '', provider: null, dataDir: dir, log: (s) => log.push(s), signingKeys: [] });
   assert.strictEqual(no, null); assert.match(log.at(-1), /Three wrong passphrases: nothing was sent/);
   // no keystore: a typed key, then the offer to keep it encrypted
-  const d2 = tmp(); const P2 = { secret: async (l) => (/private key/.test(l) ? PK : 'correct horse battery'), confirm: async () => true };
+  const d2 = tmp(); const P2 = { secret: (l) => (Promise.resolve(/private key/.test(l) ? PK : 'correct horse battery')), confirm: () => Promise.resolve(true) };
   const typed = await ownerWallet({ P: P2, get: () => '', provider: null, dataDir: d2, log: () => {}, signingKeys: [] });
   assert.strictEqual(typed.from, 'typed'); assert.strictEqual(KS.ownerAddress(d2), ADDR, 'kept encrypted for next time');
 });

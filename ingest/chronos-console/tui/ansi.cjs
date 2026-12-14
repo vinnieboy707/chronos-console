@@ -26,6 +26,7 @@ function paint(s, o = {}) {
 /** Apply a background across a string that already contains colour resets. */
 function withBg(s, hex) { if (NO_COLOR) return s; const b = code(hex, true); return b + String(s).split(RESET).join(RESET + b) + RESET; }
 
+// eslint-disable-next-line no-control-regex -- ANSI escape sequences are what this strips
 const ANSI_RE = /\x1b\[[0-9;?]*[A-Za-z]/g;
 const strip = (s) => String(s).replace(ANSI_RE, '');
 const vlen = (s) => [...strip(s)].length;
@@ -35,6 +36,7 @@ function truncate(s, w) {
   if (w <= 0) return '';
   if (vlen(s) <= w) return s;
   let out = '', n = 0, i = 0;
+  // eslint-disable-next-line no-control-regex -- ANSI escape sequences are what this measures
   const re = /\x1b\[[0-9;?]*[A-Za-z]/y;
   while (i < s.length) {
     re.lastIndex = i; const m = re.exec(s);

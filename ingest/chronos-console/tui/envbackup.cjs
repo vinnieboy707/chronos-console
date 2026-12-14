@@ -20,7 +20,10 @@ function resolveName(from, names) {
  * d: { sub: 'backup' | 'restore', args, envFile, home, device, P, log, drive (tests; else made from the setting),
  *      setEnv(key, value), tty } → exit code
  */
-async function run(d) {
+function run(d) {
+  return new Promise((resolve) => { resolve(runNow(d)); }); // a throw below rejects, as before
+}
+function runNow(d) {
   const log = d.log; const args = d.args || []; const has = (f) => args.includes(f); const opt = (f) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : undefined; };
   const env = d.envFile ? require('../lib/config.cjs').parseEnvFile(d.envFile) : {}; const get = (k) => env[k];
   const device = EB.safeName(d.device || EB.deviceName());

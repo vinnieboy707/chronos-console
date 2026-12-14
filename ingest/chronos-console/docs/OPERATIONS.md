@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.10.0**.
+Version **2.10.1**.
 <!-- /GENERATED:version -->
 
 ## First-time setup, in order
@@ -144,6 +144,69 @@ Sources: [Android-Docs: phantom, cached and empty processes](https://github.com/
 
 `chronos verify-real` checks all of this on the real phone: `termux-api-app`, `phone-watchdog`, `phone-termux` and
 `phone-notify` (bounded, 15 s). It is safe to run `chronos phone` any time, and `chronos mainnet` runs it first.
+
+## Run Chronos on a free cloud server (2.10.1)
+
+An always-on copy of Chronos on an Oracle Cloud **Always Free** VM, as your **primary** engine; your phones become
+**standby** and take over within 10 minutes if the server goes silent (lib/roles.cjs), handing back when it reports
+again. Expected cost: **$0** on Always Free resources. The script is `deploy/cloud/bootstrap.sh`
+(`chronos cloud script` prints it, so you can copy it from a phone).
+
+1. **Account and region.** Sign up at cloud.oracle.com. Always Free compute must be created in your **home region**.
+2. **Create the instance** (Compute → Instances → Create instance):
+   - **Image:** Change image → **Ubuntu** → 24.04 (or 22.04), the build marked "Always Free eligible".
+   - **Shape:** Change shape → **Ampere** → `VM.Standard.A1.Flex` (Always Free: 2 OCPUs and 12 GB in total per
+     tenancy; 1 OCPU / 6 GB is plenty), or **Specialty and previous generation** → `VM.Standard.E2.1.Micro`
+     (AMD, 1/8 OCPU, 1 GB RAM; the script adds 2 GB swap there). "Out of host capacity" means none is free in that
+     availability domain right now: try another one or later.
+   - **Networking:** the default VCN and a public subnet with a public IPv4 address (for your SSH only). Add no
+     ingress rule: Chronos needs no inbound port; the default security list allows SSH (22) only.
+   - **Add SSH keys:** "Paste public keys" with your own public key (on the phone: `pkg install openssh`,
+     `ssh-keygen -t ed25519`, then `cat ~/.ssh/id_ed25519.pub`), or let Oracle generate a pair and download the
+     private key.
+   - **Show advanced options → Management → Initialization script:** "Paste cloud-init script" and paste the whole
+     output of `chronos cloud script` (it starts with `#!/bin/sh`; under Oracle's 32 000-byte limit; it never reboots).
+   - Boot volume: the default (about 47–50 GB) is inside the 200 GB Always Free block storage.
+3. **Approve the server.** Within a few minutes your portal → Devices shows a new device named after the VM with a
+   pairing code. Before you approve, check the code: `ssh ubuntu@<public ip>` (Ubuntu images log in as `ubuntu`) and
+   the login message shows it (or `sudo tail /var/log/cloud-init-output.log`). The script waits up to 30 minutes;
+   if you approve later, run `sudo sh /usr/local/sbin/chronos-bootstrap` (safe to run again: every step checks what
+   is already done).
+4. **What the script does:** Node.js 22 from nodejs.org (the tarball's sha256 is checked against `SHASUMS256.txt`
+   before unpacking) and PM2; a non-root user `chronos`; the newest release from your release service, by the same
+   protocol as `go.sh` (enroll, approve, `latest`, a 120-second link, sha256 checked by `device.cjs` and again by the
+   script against the newest-release answer; a mismatch is refused and nothing is unpacked); `install.sh` with the
+   background engine; `chronos role primary`; the systemd unit `chronos-engine.service` (Type=forking, as `chronos`,
+   `pm2 resurrect` at boot, Restart=always; a `chronos service stop` stays stopped); `~/.chronos/cloud-vm`, so
+   automatic updates install here as on a phone (`CHRONOS_AUTO_UPDATE` stays on); 2 GB `/swapfile` when RAM is
+   under 2 GB; unattended security upgrades. It opens no port and never asks for or writes a secret.
+   `/usr/local/bin/chronos` runs every command as `chronos`, so from your SSH login `chronos status` just works.
+5. **Phones to standby:** on each phone `chronos role standby`.
+6. **Bring your .env over** (the one secure way; nothing goes through chat or a file in the repo): on your phone
+   `chronos env backup --common` (encrypted with your passphrase, to Drive; see "Your .env on every device"); on the
+   server `rclone config` (remote `gdrive`; answer **n** to "Use auto config?" and run the `rclone authorize "drive"`
+   command it prints on a device with a browser), then `chronos env restore --from <phone>` (passphrase hidden, key
+   names only, writes after YES, mode 600) and `chronos service restart`. Without Drive backups:
+   `scp ~/workspaces/chronos-master-workspace/.env ubuntu@<ip>:chronos.env` from the phone, then on the server
+   `sudo install -o chronos -g chronos -m 600 chronos.env /home/chronos/workspaces/chronos-master-workspace/.env && shred -u chronos.env && chronos service restart`.
+7. **Check it:** `chronos status`, `chronos cloud check` (starts after a reboot, engine online and saved for
+   `pm2 resurrect`, heartbeat, role primary, automatic updates, .env present and 600, disk / RAM / swap, NTP clock,
+   every configured node and the release service reachable, no inbound listener, a trade signer, Oracle's idle rule;
+   each problem with its fix), and the server's heartbeat in your portal. To prove reboot survival:
+   `sudo reboot`, wait two minutes, `chronos cloud check`.
+
+**Trades are sent only by the primary.** The server has no signing key unless you put one there yourself
+(`chronos executor import`, then `chronos executor unlock` after each restart, or a Cloud KMS key). Until then it
+scans and reports but sends nothing; `chronos cloud check` warns (`trade signer`). If your executor key stays on a
+phone, keep that phone primary and the server standby (`chronos role` on each).
+
+**Oracle may reclaim idle Always Free instances.** Oracle's rule: over 7 days, the 95th-percentile CPU use is under
+20%, network use under 20% and, on A1 shapes, memory use under 20%. Chronos scans continuously, so it is never idle in
+the usual sense, but a single Node process may stay under 20% CPU on a 2-OCPU A1 VM: watch the instance's metrics in the
+Oracle console (`chronos cloud check` warns when the 15-minute load is under 20% of the cores). A 1-OCPU A1 or the
+E2.1.Micro makes the same work a larger share. Oracle says Always Free resources stay free after an upgrade to Pay As
+You Go; check Oracle's current terms before relying on that. If the server is reclaimed or dies, the first standby
+phone (by name) takes over within 10 minutes; run the steps above on a new VM to get it back.
 
 ## Your executor key on the phone (2.9.11)
 
@@ -386,6 +449,36 @@ pool the transaction swapped in belongs to a venue in venues.json (by factory, o
 says how many of those used only venues our contract can trade. The table "venues the winners use that venues.json
 lacks" is where to look first on a NO-GO. A verdict marked provisional comes from unfinished days.
 
+## AI: free models first (2.10.1)
+
+Every AI call in Chronos goes through one brain (`lib/llm.cjs`). It uses free open models first, the way Freebuff
+stays free, and pays only for hard work and only inside the cap you set.
+
+| Provider | Setting | Tier | Models |
+|---|---|---|---|
+| Groq | `GROQ_API_KEY` | free tier | active chat models from Groq's live model list (Llama, Qwen, DeepSeek …) |
+| Google Gemini | `GEMINI_API_KEY` | free tier (AI Studio key) | flash models from Gemini's live model list |
+| OpenRouter | `OPENROUTER_API_KEY` (… `_5`) | free | ids ending `:free` whose listed price is 0, by context length |
+| OpenRouter | the same keys | paid | `CHRONOS_AGENT_MODEL`, else the newest Claude Sonnet |
+| Anthropic | `ANTHROPIC_API_KEY` | paid | `CHRONOS_ANTHROPIC_MODEL` (default claude-sonnet-5-5) |
+
+- **Chat and summaries** (the VP's analyst, diagnoses, incident picks, `chronos ask`, `chronos assist`) use free models
+  only, always.
+- **Code and contract-audit** work goes free first. It escalates to a paid model only if no free answer passed its
+  check (empty, refused, invalid JSON, invalid patch, or the caller's own check) and the cap allows it.
+- `CHRONOS_AI_PAID_DAILY_USD` (default 0: never pay) is the most paid AI may cost a UTC day. Each paid call's worst
+  case at the price OpenRouter lists right now must fit it and `CHRONOS_DAILY_SPEND_CAP_USD`. No live price: no call.
+- `CHRONOS_AI_MODE`: `free-only` (never paid), `free-first` (default) or `paid` (code and contract-audit try the paid
+  model first, still inside the cap).
+- A rate limit (429) rests that key and model for its `Retry-After` and the call moves to the next free model.
+
+`chronos ai` shows which keys are set and answering, today's free calls, paid spend against the cap and the last
+errors, each with its fix. `chronos verify-real` runs `ai-openrouter-free`, `ai-groq` and `ai-gemini` (a real model
+list and a tiny free completion each) and `ai-paid-price` (the live price of each paid model; no paid completion).
+
+The free tiers are the providers' own: Groq and Gemini keys on a project with billing turned on may be charged by
+that provider. Use AI Studio and Groq keys from free-tier accounts.
+
 ## Automatic resolution
 
 Every problem the engine detects, and every error line in its log, opens an **incident**. For each incident the
@@ -394,7 +487,7 @@ engine:
 1. runs the problem's researched resolutions **in order, one at a time** (table below);
 2. **verifies** each one: it waits, then checks whether the problem is still there, and records the evidence;
 3. **never repeats** a resolution within the same incident;
-4. when the list is used up, lets the **AI agent** (if `OPENROUTER_API_KEY` and `CHRONOS_AGENT_MODEL` are set) pick up
+4. when the list is used up, lets the **AI agent** (any AI key set: free models answer it, see below) pick up
    to two more steps, only from the allowlisted actions not yet tried, verified the same way;
 5. **escalates to you** when nothing is left: phone alert, portal (agent activity), and your webhook, with the exact
    steps;

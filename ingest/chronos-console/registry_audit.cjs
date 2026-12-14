@@ -14,7 +14,7 @@ const { auditRegistry, corrected } = require('./lib/audit.cjs');
   const file = args.find((a) => !a.startsWith('--')) || path.join(live.workspaceDir(live.findEnvFile()), 'src', 'registry.ts');
   const cfg = loadConfig(live.findEnvFile());
   if (!cfg.rpcUrl) { console.error('no RPC url in .env'); process.exit(2); }
-  const venues = JSON.parse(fs.readFileSync(path.join(__dirname, 'venues.json'), 'utf8')).venues;
+  const venues = require('./lib/venues.cjs').loadList(path.join(__dirname, 'venues.json'));
   const provider = await C.connect(cfg);
   const rs = await auditRegistry(provider, file, venues);
   let bad = 0, skipped = 0;

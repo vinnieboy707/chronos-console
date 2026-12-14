@@ -59,10 +59,10 @@ async function devchain() {
   return { proc: p, env: JSON.parse(line), port };
 }
 // runs the real `chronos deploy` code in its own process with scripted answers
-function runDeploy(copy, env, { answer = 'YES', planOnly = false, v2 = false, key = TEST_OWNER_KEY } = {}) {
+function runDeploy(copy, env, { answer = 'YES', planOnly = false, v2 = false, key = TEST_OWNER_KEY, owner = null } = {}) {
   const runner = path.join(copy, 'deploy-runner.cjs');
   fs.writeFileSync(runner, `const { runDeploy } = require('./tui/deploy.cjs');
-runDeploy({ planOnly: ${planOnly}, v2: ${v2}, ask: { secret: async () => { throw new Error('no prompt expected'); }, input: async () => ${JSON.stringify(answer)} }, svc: { restartIfRunning: () => false } })
+runDeploy({ planOnly: ${planOnly}, v2: ${v2}, owner: ${JSON.stringify(owner)}, ask: { secret: async () => { throw new Error('no prompt expected'); }, input: async () => ${JSON.stringify(answer)} }, svc: { restartIfRunning: () => false } })
   .then((c) => process.exit(c)).catch((e) => { console.log('ERROR ' + e.message); process.exit(9); });`);
   const r = spawnSync(NODE, [runner], { cwd: copy, encoding: 'utf8', timeout: 180000, env: { ...process.env, ...env, DEPLOYER_PRIVATE_KEY: key } });
   fs.unlinkSync(runner);
@@ -138,6 +138,14 @@ test('chronos deploy: plan only → refused → deployed and set up → second r
     const empty = ethers.Wallet.createRandom().address;
     r = runDeploy(copy, { ...env, CHRONOS_FLASH_ARB_ADDRESS: empty });
     assert.strictEqual(r.code, 9); assert.match(r.out, /has no contract on Arbitrum One/);
+    // 7. --owner pins the account that must own the contract: a key that is not it sends and writes nothing
+    const pinned = new ethers.Wallet(TEST_OTHER_KEY).address;
+    const envBefore = fs.readFileSync(dc.env.ENV_FILE, 'utf8');
+    r = runDeploy(copy, env, { owner: pinned, key: TEST_OWNER_KEY });
+    assert.strictEqual(r.code, 1, r.out); assert.match(r.out, /not your pinned owner/);
+    assert.strictEqual(fs.readFileSync(dc.env.ENV_FILE, 'utf8'), envBefore, 'nothing written');
+    r = runDeploy(copy, env, { owner: 'not-an-address' });
+    assert.strictEqual(r.code, 2); assert.match(r.out, /is not an address\. Nothing was sent/);
   } finally { dc.proc.kill(); provider.destroy(); }
 });
 
@@ -195,18 +203,32 @@ test('integrity: every contract, artifact, probe, cloud script and server file i
 });
 
 test('every shipped contract can be priced and deployed with the same constructor arguments (the deploy screen once priced v2.2 with 2)', async () => {
-  const { ethers } = require('ethers'); const Dp = require('../lib/deploy.cjs');
+  const { ethers: E } = require('ethers'); const Dp = require('../lib/deploy.cjs');
   const A = '0x' + '11'.repeat(20), V = '0x' + '22'.repeat(20), M = '0x' + '33'.repeat(20), P4 = '0x' + '44'.repeat(20);
   for (const f of [Dp.ARTIFACT, Dp.ARTIFACT_V2]) {
     const art = Dp.loadArtifact(f);
     const n = art.abi.find((x) => x.type === 'constructor').inputs.length;
     const args = Dp.ctorArgs(art, A, { vault: V, morpho: M, v4: P4 });
     assert.strictEqual(args.length, n, `${path.basename(f)}: one argument per constructor input`);
-    const tx = await new ethers.ContractFactory(art.abi, art.bytecode).getDeployTransaction(...args); // the price shown before YES
+    const tx = await new E.ContractFactory(art.abi, art.bytecode).getDeployTransaction(...args); // the price shown before YES
     assert.ok(tx.data.startsWith(art.bytecode), 'the priced transaction deploys exactly this bytecode');
   }
   const v2 = Dp.loadArtifact(Dp.ARTIFACT_V2);
-  assert.deepStrictEqual(Dp.ctorArgs(v2, A, {}).slice(1), Array(v2.abi.find((x) => x.type === 'constructor').inputs.length - 1).fill(ethers.ZeroAddress), 'unset lenders are the zero address ("not used")');
+  assert.deepStrictEqual(Dp.ctorArgs(v2, A, {}).slice(1), Array(v2.abi.find((x) => x.type === 'constructor').inputs.length - 1).fill(E.ZeroAddress), 'unset lenders are the zero address ("not used")');
   const five = { abi: [{ type: 'constructor', inputs: [1, 2, 3, 4, 5].map((i) => ({ name: 'a' + i, type: 'address' })) }] };
   assert.throws(() => Dp.ctorArgs(five, A), /takes 5 arguments/, 'an unknown constructor is refused, never guessed');
+});
+
+test('2.10.1: "insufficient funds" says how much ETH is short and where to send it, not raw JSON', () => {
+  const { explainSendError } = require('../lib/deploy.cjs');
+  // the shape ethers 6.17 threw on H8S8 on 7 Dec (owner held 0.0000101513 ETH; the gas top-up step wanted ~0.005)
+  const e = Object.assign(new Error('insufficient funds'), { code: 'INSUFFICIENT_FUNDS', transaction: { from: '0xbdf5cC5F73e81E5BE2d495f04BAc1A864372407a', value: '0x11c0c473e2b5ea' },
+    info: { error: { code: -32000, message: 'failed with 50000643 gas: insufficient funds for gas * price + value: address 0xbdf5cC5F73e81E5BE2d495f04BAc1A864372407a have 10151361084800 want 4997024594441706' } } });
+  const t = explainSendError(e);
+  assert.match(t, /holds 0\.0000101513610848 ETH/);
+  assert.match(t, /needs 0\.004997024594441706 ETH/);
+  assert.match(t, /send at least 0\.004986873233356906 ETH/);
+  assert.match(t, /Arbitrum One \(not Ethereum mainnet\) to 0xbdf5cC5F73e81E5BE2d495f04BAc1A864372407a/);
+  assert.doesNotMatch(t, /jsonrpc|payload|eth_estimateGas/);
+  assert.equal(explainSendError(new Error('nonce too low')), null, 'other errors keep their own message');
 });

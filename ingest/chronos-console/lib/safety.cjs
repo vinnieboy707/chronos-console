@@ -8,11 +8,11 @@ const KEYISH_RE = /\b[A-Za-z0-9_-]{32,}\b/g;              // long API-key-like t
 const HEX64_RE = /\b0x[0-9a-fA-F]{64}\b/g;               // 32-byte hex (could be a private key)
 
 function redact(msg) {
-  return String(msg == null ? '' : msg).replace(URL_RE, '[rpc-url]').replace(HEX64_RE, '0x[64-hex]').replace(KEYISH_RE, '[redacted]');
+  return String(msg ?? '').replace(URL_RE, '[rpc-url]').replace(HEX64_RE, '0x[64-hex]').replace(KEYISH_RE, '[redacted]');
 }
 function clean(s, max = 40) {
   // eslint-disable-next-line no-control-regex
-  const t = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g, '').trim();
+  const t = String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g, '').trim();
   return [...t].slice(0, max).join('');
 }
 /**

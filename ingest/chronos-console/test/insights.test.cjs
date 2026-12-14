@@ -47,8 +47,8 @@ test('the insights answer becomes plain lines: road to mainnet, closest route, w
 
 test('the insights call is signed by this device and never throws into the engine', async () => {
   let asked = null;
-  const ok = await I.fetchInsights({ enabled: true, call: async (n, b) => { asked = [n, b]; return { ok: true, routes: [] }; } });
+  const ok = await I.fetchInsights({ enabled: true, call: (n, b) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { asked = [n, b]; return { ok: true, routes: [] }; })()); }); } });
   assert.deepStrictEqual(asked, ['insights', {}]); assert.ok(ok.fetchedAt);
-  assert.strictEqual(await I.fetchInsights({ enabled: true, call: async () => { throw new Error('HTTP 403'); } }), null);
+  assert.strictEqual(await I.fetchInsights({ enabled: true, call: () => { return new Promise(($resolveAsync) => { $resolveAsync((() => { throw new Error('HTTP 403'); })()); }); } }), null);
   assert.strictEqual(await I.fetchInsights({ enabled: false }), null);
 });

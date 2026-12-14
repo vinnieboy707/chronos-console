@@ -7,7 +7,7 @@ const { parseEnvFile, REQUIRED_NUMBERS, REQUIRED_LISTS } = require('./config.cjs
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
 const shortAddr = (a) => (ADDR.test(a || '') ? a.slice(0, 6) + '…' + a.slice(-4) : null);
 
-function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: rz }) {
+function evaluatePolicies({ envFile, cfg, lastRes, integrity, realized: rz }) {
   const env = envFile ? parseEnvFile(envFile) : {};
   const val = (k) => (process.env[k] !== undefined ? process.env[k] : env[k]);
   const P = [];
@@ -32,7 +32,7 @@ function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: 
       const mode = fs.statSync(envFile).mode & 0o777;
       s0 = (mode & 0o077) === 0 ? 'PASS' : 'FAIL';
       s0d = `.env permissions ${mode.toString(8).padStart(3, '0')}` + (s0 === 'FAIL' ? ` · fix: chmod 600 ${envFile}` : '');
-    } catch (e) { s0 = 'FAIL'; s0d = 'cannot stat .env'; }
+    } catch (_) { s0 = 'FAIL'; s0d = 'cannot stat .env'; }
   }
   if (integrity) add('INT', 'Code integrity', 'console code matches its seal; edits, missing or extra files block start-up', [],
     integrity.ok ? 'PASS' : 'FAIL', integrity.ok ? `${integrity.count} files${integrity.depsSealed ? ` + ${integrity.depsCount} libraries` : ''} match the seal from ${String(integrity.sealedAt).slice(0, 10)}` : !integrity.sealed ? 'not sealed yet · run: chronos seal' : `changed: ${[...integrity.changed, ...integrity.missing, ...integrity.added].slice(0, 4).join(', ')}${integrity.deps ? ' · ' + integrity.deps : ''}`);
@@ -60,7 +60,7 @@ const PARAM_HELP = { ...REQUIRED_NUMBERS, ...REQUIRED_LISTS,
   GO_MIN_DISTINCT_BLOCKS: 'GO needs opportunities in this many different blocks', GO_MIN_USD_PER_DAY: 'GO needs this projected $/day (upper bound)',
   HURDLE_BPS: 'your hurdle rate (shown for reference)', MIN_TRADE_USD: 'smallest trade (reference)', FLASH_LOAN_BORROW_USD: 'legacy borrow size (reference)' };
 
-function listParameters({ envFile, cfg }) {
+function listParameters({ envFile }) {
   const env = envFile ? parseEnvFile(envFile) : {};
   return Object.entries(PARAM_HELP).map(([k, help]) => {
     const v = process.env[k] !== undefined ? process.env[k] : env[k];

@@ -15,21 +15,21 @@ function world({ creator = O, sends = null, txs = null } = {}) {
     [X]: { is_contract: false, coin_balance: '5000000000000000', block_number_balance_updated_at: 1000 }, [O]: { is_contract: false, coin_balance: '5000000000000000', block_number_balance_updated_at: 1000 },
     [P]: { is_contract: false, coin_balance: '7', block_number_balance_updated_at: 1000 } };
   const tx = txs || { [H1]: { hash: H1, status: 'ok', result: 'success', block_number: 990, from: { hash: X }, to: { hash: C }, fee: { value: '1000' } } };
-  const fetchImpl = async (u) => {
+  const fetchImpl = (u) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
     const url = new URL(u); const p = url.pathname;
     let body = null;
     if (p === '/api/v2/blocks') body = { items: [{ height: 1010 }] };
     else if (/^\/api\/v2\/addresses\/0x[0-9a-f]{40}\/transactions$/.test(p)) body = { items: sends || [{ hash: H1, status: 'ok', block_number: 990, from: { hash: X }, to: { hash: C }, fee: { value: '1000' } }] };
     else if (/^\/api\/v2\/addresses\//.test(p)) body = addr[p.split('/').pop().toLowerCase()] || null;
     else if (/^\/api\/v2\/transactions\//.test(p)) body = tx[p.split('/').pop()] || null;
-    return body ? { ok: true, status: 200, json: async () => body } : { ok: false, status: 404, json: async () => ({}) };
-  };
+    return body ? { ok: true, status: 200, json: () => Promise.resolve(body) } : { ok: false, status: 404, json: () => (Promise.resolve({})) };
+  })()); }); };
   return new Blockscout('https://bs.example', { fetchImpl });
 }
-const node = (bal = {}) => ({ getBlockNumber: async () => 1008, getBalance: async (a) => BigInt(bal[a.toLowerCase()] ?? { [X]: '5000000000000000', [O]: '5000000000000000', [P]: '7' }[a.toLowerCase()] ?? 0) });
+const node = (bal = {}) => ({ getBlockNumber: () => Promise.resolve(1008), getBalance: (a) => Promise.resolve(BigInt(bal[a.toLowerCase()] ?? { [X]: '5000000000000000', [O]: '5000000000000000', [P]: '7' }[a.toLowerCase()] ?? 0)) });
 const env = (o) => (k) => ({ CHRONOS_FLASH_ARB_ADDRESS: C, CHRONOS_EXECUTOR_ADDRESS: X, PAYOUT_WALLET_ADDRESS: P, ...o })[k];
 const road = [{ step: 1, id: 'engine', title: 'engine', done: true, owner: 'chronos' }, { step: 2, id: 'contract-v2', title: 'Contract v2 deployed and yours', done: false, owner: 'you', todo: 'chronos mainnet' }];
-const rc = (fail = []) => async () => ({ results: [{ id: 'rpc-is-arbitrum', status: 'pass' }, ...fail.map((id) => ({ id, status: 'fail' }))] });
+const rc = (fail = []) => () => (Promise.resolve({ results: [{ id: 'rpc-is-arbitrum', status: 'pass' }, ...fail.map((id) => ({ id, status: 'fail' }))] }));
 
 test('a healthy system: every check passes and the next step is the road\'s', async () => {
   const a = await audit({ get: env({}), provider: node(), bs: world(), owner: O, realized: { executions: [{ txHash: H1, netUsd: 1.2 }] }, verifyReal: rc(), road, after: ['research'] });
@@ -55,7 +55,7 @@ test('the executor sending anywhere but your contract fails loudly; a contract n
 });
 
 test('node and Blockscout disagree on a balance, or the node lags: shown as a warning with both numbers', async () => {
-  const a = await audit({ get: env({}), provider: { getBlockNumber: async () => 900, getBalance: async () => 1n }, bs: world(), owner: O, verifyReal: rc(), road });
+  const a = await audit({ get: env({}), provider: { getBlockNumber: () => Promise.resolve(900), getBalance: () => Promise.resolve(1n) }, bs: world(), owner: O, verifyReal: rc(), road });
   assert.match(a.checks.find((c) => c.id === 'chain-head').detail, /110 blocks behind/);
   assert.match(a.checks.find((c) => c.id === 'wallets').detail, /node 0\.00000 ETH vs Blockscout 0\.00500 ETH/);
 });

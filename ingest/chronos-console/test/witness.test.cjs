@@ -9,8 +9,8 @@ const { CHECKS } = require('../lib/realcheck.cjs');
 const C = '0x31837899Aa8e17a5EF802A17e86149216545D076';
 
 function fakeExplorer({ bsHead = null, bsDown = false, esHead = null, code = '0x6080' } = {}) {
-  return async (url) => {
-    const j = (o, st = 200) => ({ ok: st < 300, status: st, json: async () => o });
+  return (url) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
+    const j = (o, st = 200) => ({ ok: st < 300, status: st, json: () => Promise.resolve(o) });
     if (url.includes('blockscout')) {
       if (bsDown) return j({ message: 'API key required' }, 401);
       if (url.includes('/api/v2/blocks')) return j({ items: [{ height: bsHead }] });
@@ -21,9 +21,9 @@ function fakeExplorer({ bsHead = null, bsDown = false, esHead = null, code = '0x
       if (url.includes('eth_getCode')) return j({ jsonrpc: '2.0', id: 1, result: code });
     }
     return j({}, 404);
-  };
+  })()); }); };
 }
-const ctx = (mine, fetchImpl, env = {}) => ({ get: (k) => ({ CHRONOS_FLASH_ARB_ADDRESS: C, ...env })[k], provider: async () => ({ getBlockNumber: async () => mine }), fetchImpl });
+const ctx = (mine, fetchImpl, env = {}) => ({ get: (k) => ({ CHRONOS_FLASH_ARB_ADDRESS: C, ...env })[k], provider: () => (Promise.resolve({ getBlockNumber: () => Promise.resolve(mine) })), fetchImpl });
 const run = (x) => CHECKS['blockscout-witness'].run(x);
 
 test('Blockscout indexing behind your node is normal (it failed verify-real before 2.9.15); your node behind fails', async () => {

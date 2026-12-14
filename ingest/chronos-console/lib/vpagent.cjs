@@ -1,5 +1,5 @@
 'use strict';
-// The VP's analyst: an AI agent (lib/llm.cjs: every AI key in turn) that works a question to a decision with real
+// The VP's analyst: an AI agent (lib/llm.cjs: free models first, task chat) that works a question to a decision with real
 // evidence. It reads the honeycomb mind-state (lib/mind.cjs), searches the documentation archive (lib/knowledge.cjs:
 // the Chronos docs, the chain/protocol/Blockscout/provider references, your workspace, your Drive documents, your MCP
 // configurations), the engine's error log, the last audit, and asks Blockscout and allowlisted web pages. Then it
@@ -33,10 +33,10 @@ function createAnalyst(d) {
   const fetchImpl = d.fetchImpl || globalThis.fetch;
   const wrap = (label, text) => `<data source="${label}">\n${String(text).slice(0, 6000)}\n</data>`;
   const tools = {
-    search_docs: async (t) => d.archive.search(String(t.query || ''), 4).map((r) => wrap(`${r.file} § ${r.heading}`, r.text)).join('\n') || 'no matching documentation',
-    read_log: async (t) => wrap('engine log (redacted)', d.logTail().slice(-Math.min(200, Number(t.lines) || 80)).map(redact).join('\n')),
-    mind: async (t) => wrap('mind-state', d.mind.context(String(t.query || ''), 30).join('\n')),
-    audit: async () => { const a = d.lastAudit(); return a ? wrap('last audit', `${a.line}\n${a.checks.map((c) => `${c.status} ${c.id}: ${c.detail}`).join('\n')}`) : 'no audit yet'; },
+    search_docs: (t) => Promise.resolve(d.archive.search(String(t.query || ''), 4).map((r) => wrap(`${r.file} § ${r.heading}`, r.text)).join('\n') || 'no matching documentation'),
+    read_log: (t) => Promise.resolve(wrap('engine log (redacted)', d.logTail().slice(-Math.min(200, Number(t.lines) || 80)).map(redact).join('\n'))),
+    mind: (t) => Promise.resolve(wrap('mind-state', d.mind.context(String(t.query || ''), 30).join('\n'))),
+    audit: () => new Promise((resolve) => { const a = d.lastAudit(); resolve(a ? wrap('last audit', `${a.line}\n${a.checks.map((c) => `${c.status} ${c.id}: ${c.detail}`).join('\n')}`) : 'no audit yet'); }),
     blockscout: async (t) => {
       if (!d.bs) return 'Blockscout is off';
       if (t.kind === 'head') return `Blockscout head ${await d.bs.head()}`;
@@ -48,11 +48,11 @@ function createAnalyst(d) {
       let u; try { u = new URL(String(t.url)); } catch (_) { return 'refused: not a url'; }
       if (u.protocol !== 'https:' || !HOSTS.includes(u.hostname)) return `refused: ${u.hostname} is not on the allowlist (${HOSTS.join(', ')})`;
       const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 15000);
-      try { const r = await fetchImpl(u.toString(), { signal: ac.signal, headers: { accept: 'text/html,text/plain,application/json' } }); const txt = (await r.text()).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); return wrap(u.toString(), txt); } finally { clearTimeout(timer); }
+      try { const r = await fetchImpl(u.toString(), { signal: ac.signal, redirect: 'error', headers: { accept: 'text/html,text/plain,application/json' } }); /* a redirect could leave the allowlist: refused */ const txt = (await r.text()).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); return wrap(u.toString(), txt); } finally { clearTimeout(timer); }
     },
     run_check: async (t) => (d.checks.includes(t.id) ? wrap('real check ' + t.id, JSON.stringify(await d.runCheck(t.id))) : `refused: unknown check (known: ${d.checks.join(', ')})`),
     action: async (t) => (d.actions.includes(t.name) ? `action ${t.name}: ${await d.act(t.name)}` : `refused: not an allowed action (allowed: ${d.actions.join(', ')})`),
-    propose: async (t) => d.propose(String(t.key || ''), String(t.value ?? ''), String(t.why || '').slice(0, 200)),
+    propose: (t) => Promise.resolve(d.propose(String(t.key || ''), String(t.value ?? ''), String(t.why || '').slice(0, 200))),
   };
 
   /** question → { answer, used: [tool names], via } */

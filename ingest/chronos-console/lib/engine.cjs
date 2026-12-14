@@ -42,8 +42,8 @@ async function evaluateCycle({ amount, legs, premiumBps, gasCostAsset }) {
 }
 
 /** One round trip: borrow `amount`, buy on market 1, sell on market 2 (a 2-leg cycle). */
-async function evaluateRoundTrip({ amount, quoteBuy, quoteSell, premiumBps, gasCostAsset }) {
-  return evaluateCycle({ amount, legs: [quoteBuy, quoteSell], premiumBps, gasCostAsset });
+function evaluateRoundTrip({ amount, quoteBuy, quoteSell, premiumBps, gasCostAsset }) {
+  return new Promise((resolve) => { resolve(evaluateCycle({ amount, legs: [quoteBuy, quoteSell], premiumBps, gasCostAsset })); });
 }
 
 /**
@@ -109,12 +109,15 @@ function floorUsd(cfg, gasUsd) {
  * Guardrails. This function only ever says yes or no; it never loosens a limit.
  * Every limit comes from cfg (which comes from .env).
  */
-function decide({ cand, cfg, gasGwei, assetUsd, route, availableLiquidity, flashEnabled }) {
+function decide({ cand, cfg, gasGwei, route, availableLiquidity, flashEnabled }) {
   const reasons = [];
   if (!flashEnabled) reasons.push('asset not flash-loanable on Aave right now');
   if (gasGwei > cfg.GAS_CEILING_GWEI) reasons.push(`STANDBY_GAS_WAIT: gas ${gasGwei.toFixed(4)} gwei > ceiling ${cfg.GAS_CEILING_GWEI}`);
   const ms = route.markets || [route.buy, route.sell];
   if (ms.some((m) => !m.executable)) reasons.push('NOT_EXECUTABLE: contract has no adapter for ' + [...new Set(ms.filter((m) => !m.executable).map((m) => m.venueId))].join(', '));
+  // the adapter exists, the owner has just not allowlisted what it needs yet: a different problem, with its own fix
+  const wait = ms.filter((m) => m.executable && m.routeReady === false);
+  if (wait.length) reasons.push('AWAITING_ALLOWLIST: ' + wait.map((m) => `${m.venueId} (${(m.pending && m.pending.call) || 'owner allowlist'})`).join(', '));
   if (ms.length > (cfg.MAX_LEGS || 4)) reasons.push(`${ms.length} legs > contract MAX_LEGS ${cfg.MAX_LEGS || 4}`);
   // an unknown gas cost or net (no live price) is never profitable
   if (!Number.isFinite(cand.netUsd) || !(Number.isFinite(cand.gasUsd) && cand.gasUsd >= 0)) reasons.push('PRICE_UNKNOWN: gas or net could not be priced from live feeds');
@@ -134,7 +137,10 @@ function decide({ cand, cfg, gasGwei, assetUsd, route, availableLiquidity, flash
  * Dex.CurvePool (4) on an allowlisted pool, its coin indexes packed in `fee` as (i << 8) | j; each other leg is a direct pool/pair swap when the
  * contract allows that market's factory as that kind, otherwise the venue's router (contractinfo.legMode).
  */
-function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, decimals, nowSec, contract = null, source = 0 }) {
+function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, decimals, nowSec, contract = null, source = 0, v2Fees = null }) {
+  // ChronosFlashArbV3 (prepared in Freebuff's line, not deployed) takes a different leg tuple; this build only encodes
+  // v1/v2 legs, so a V3 contract is refused rather than sent calldata it would misread.
+  if (contract && contract.kind === 3) throw new Error('your contract answers version 3.x (ChronosFlashArbV3): this console encodes v1/v2 legs only. Fix: point CHRONOS_FLASH_ARB_ADDRESS at your V2 contract, or install a console that encodes V3 legs');
   const slip = BigInt(Math.floor(cfg.MAX_SLIPPAGE_BPS));
   const floorAsset = usdToAsset(floorUsd(cfg, cand.gasUsd), assetPrice8, decimals);
   let minProfit = (cand.contractProfit * BigInt(Math.floor(cfg.MIN_PROFIT_CAPTURE_BPS))) / BPS;
@@ -153,10 +159,15 @@ function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, 
     if (i === markets.length - 1 && minOut < mustReturn) minOut = mustReturn;
     const leg = { dex: m.kind === 'v3' ? 0 : 1, router: m.router, tokenOut: path[i + 1], fee: m.fee || 0, minOut: minOut.toString() }; // enum Dex { UniV3, UniV2 } in v1
     if (v2) {
+      leg.kind = m.kind; // for the shadow preflight's venue-specific checks; never encoded on chain
       const mode = legMode(contract, m); // v2 enum Dex { UniV3Router, UniV2Router, V3Pool, V2Pair }
       if (mode === 'curve') { const ci = m.coins.indexOf(path[i]), cj = m.coins.indexOf(path[i + 1]); Object.assign(leg, { v2dex: 4, target: m.address, fee: (ci << 8) | cj }); }
       else if (mode === 'none') throw new Error(`no way for your contract to trade on ${m.id}`); // never sent: decide() refuses such routes first
-      else Object.assign(leg, mode === 'pool' ? { v2dex: 2, target: m.address, factory: m.factory } : mode === 'pair' ? { v2dex: 3, target: m.address, factory: m.factory } : { v2dex: leg.dex, target: m.router });
+      // pool-direct on a CL venue (dromos/ramses): the leg fee carries the tick spacing (v3Lookup mode 1)
+      else if (mode === 'pool' && (m.kind === 'dromos' || m.kind === 'ramses')) Object.assign(leg, { v2dex: 2, target: m.address, factory: m.factory, fee: m.tickSpacing || 0 });
+      // a direct V2 pair carries the scanner's measured fee so preflight can compare it with the owner's setting
+      else if (mode === 'pair') Object.assign(leg, { v2dex: 3, target: m.address, factory: m.factory, fee: v2Fees && Number.isFinite(v2Fees[m.venueId]) ? v2Fees[m.venueId] : (m.fee || 0) });
+      else Object.assign(leg, mode === 'pool' ? { v2dex: 2, target: m.address, factory: m.factory } : { v2dex: leg.dex, target: m.router });
     }
     return leg;
   });

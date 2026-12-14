@@ -126,7 +126,7 @@ test('own capital: an ordinary one-pool swap is not arbitrage, and a wrap (Depos
   // a user wraps 1 ETH, then sells it in one pool for USDC: one pool, never a swapCycles candidate, and a trade
   const one = [transfer(USDC, POOL1, EOA, 2000n * 10n ** 6n), transfer(R.WETH, EOA, POOL1, 10n ** 18n), swapV3(POOL1)];
   assert.strictEqual(pools(one), 1);
-  const provider = { getLogs: async () => one.map((l) => ({ ...l, transactionHash: '0xb1', blockNumber: 7, transactionIndex: 3 })) };
+  const provider = { getLogs: () => Promise.resolve(one.map((l) => ({ ...l, transactionHash: '0xb1', blockNumber: 7, transactionIndex: 3 }))) };
   assert.deepStrictEqual(await R.swapCycles(provider, { from: 7, to: 7 }), [], 'one pool: not a candidate');
   // the contract wraps 1 ETH of its own and cycles it through two pools, ending with 0.999 WETH: a loss, not a win
   for (const wrap of [transfer(R.WETH, '0x' + '0'.repeat(40), C, 10n ** 18n), { address: R.WETH, topics: [R.T.deposit, topic(C)], data: ethers.toBeHex(10n ** 18n, 32) }]) {
@@ -144,7 +144,7 @@ test('Uniswap V4: a PoolManager Swap log is a swap, its pool is the poolId, and 
   assert.ok(R.isSwap(v4(idA)));
   assert.strictEqual(R.poolOf(v4(idA)), 'v4:' + idA);
   assert.ok(!R.isSwap({ ...v4(idA), address: A('4') }), 'the same event from another contract is not a V4 swap');
-  const provider = { getLogs: async ({ topics }) => { assert.ok(topics[0].includes(R.T.v4Swap), 'swapCycles asks for V4 swaps'); return [v4(idA), v4(idB)].map((l) => ({ ...l, transactionHash: '0xc1', blockNumber: 9, transactionIndex: 4 })); } };
+  const provider = { getLogs: ({ topics }) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { assert.ok(topics[0].includes(R.T.v4Swap), 'swapCycles asks for V4 swaps'); return [v4(idA), v4(idB)].map((l) => ({ ...l, transactionHash: '0xc1', blockNumber: 9, transactionIndex: 4 })); })()); }); } };
   assert.deepStrictEqual(await R.swapCycles(provider, { from: 9, to: 9 }), [{ source: 'own capital', tx: '0xc1', block: 9, index: 4, receiver: null }]);
   // a V4 cycle (USDC → WETH in pool A, WETH → USDC in pool B), settled with the PoolManager, kept 0.02 USDC
   const logs = [transfer(USDC, C, PM, U6(26.5)), v4(idA), v4(idB), transfer(USDC, PM, C, U6(26.52))];

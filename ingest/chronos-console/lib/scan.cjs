@@ -4,6 +4,8 @@
 // profitability indicators. Takes its data through `deps`, so tests can feed synthetic pools and production feeds the chain.
 const E = require('./engine.cjs');
 const CY = require('./cycles.cjs');
+const CB = require('./costbreak.cjs');
+const { legMode, blocked } = require('./contractinfo.cjs');
 const { limiter } = require('./batch.cjs');
 
 const jsonSafe = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'bigint' ? v.toString() : v)));
@@ -27,8 +29,43 @@ async function runScan(cfg, deps) {
   const isStart = (a) => { const x = byAddr.get(a); return !!(x && x.flashEnabled && x.price8 && x.price8 > 0n && x.decimals !== null); };
   const alt = deps.altFlash || null; // { id, feeBps, available: Map(asset → raw amount) } read from the chain this scan
   const altFor = (a) => (alt && alt.available && alt.available.get(a) > 0n ? alt : null);
-  const cheapestBps = (a) => Math.min(deps.premiumBps, altFor(a) ? alt.feeBps : Infinity);
+  // The lenders the deployed contract can actually borrow from, cheapest first. Screening a cycle needs the fee it would
+  // really pay: using Aave's 5 bps for a route that a zero-fee lender the contract is wired to can fund it with hides up
+  // to 5 bps of edge before a single quote is spent, and a lender the contract cannot call must not screen a route in.
+  const usableLenders = (a) => {
+    const k = deps.contract && deps.contract.kind === 2 ? deps.contract : null;
+    if (!k) return [];
+    const holds = (l) => !!(l && l.available && l.available.get(a) > 0n);
+    return [holds(alt) && k.vault === alt.vault ? alt : null,
+      holds(deps.morphoFlash) && k.morpho === deps.morphoFlash.vault ? deps.morphoFlash : null,
+      holds(deps.v4Flash) && k.v4 === deps.v4Flash.vault ? deps.v4Flash : null]
+      .filter(Boolean).sort((x, y) => x.feeBps - y.feeBps);
+  };
+  const cheapestBps = (a) => { const l = usableLenders(a)[0]; return Math.min(deps.premiumBps, l ? l.feeBps : Infinity); };
   const thr = (a) => 1 + cheapestBps(a) / 1e4;
+  // what the deployed contract can call this block: the adapter exists AND the owner has allowlisted the factory,
+  // pool or router it needs (contractinfo.legMode). Without a contract read, non-Curve venues keep their static
+  // adapter flag and Curve has no path (it has no router).
+  const routeReadyNow = (m) => (deps.contract ? legMode(deps.contract, m) !== 'none' : !!m.executable && m.kind !== 'curve');
+  const whyPending = (m) => (routeReadyNow(m) ? null : blocked(deps.contract, m, deps.v2Fees));
+  // A pair-direct V2 leg is paid what the deployed contract's own formula asks for at v2FeeBps[factory] — the measured
+  // fee plus one (cycles.contractFee) — not what the pair would pay at its real fee: the contract pays the pair the
+  // whole amountIn and asks for that output, so the pair keeps the difference. Quoting the pair's own best output here
+  // made every simulated V2 leg 1 bps optimistic, and the minOut and minProfit built from it 1 bps optimistic too.
+  // This is the contract's arithmetic on the reserves this scan read, so the simulation equals the receipt.
+  const quoteLeg = (m, tin, tout, amt) => {
+    if (deps.contract && deps.contract.kind === 2 && legMode(deps.contract, m) === 'pair') {
+      const measured = deps.v2Fees ? deps.v2Fees[m.venueId] : undefined;
+      const st = deps.states ? deps.states.get(m.id) : null;
+      if (Number.isFinite(measured) && st && st.r0 > 0n && st.r1 > 0n) {
+        const t0 = m.pair[0] < m.pair[1] ? m.pair[0] : m.pair[1]; // the pair orders tokens by address, like the pool
+        const [rIn, rOut] = tin === t0 ? [st.r0, st.r1] : [st.r1, st.r0];
+        const out = CY.v2Out({ amountIn: amt, reserveIn: rIn, reserveOut: rOut, feeBps: CY.contractFee(measured) });
+        return Promise.resolve(out > 0n ? out : null);
+      }
+    }
+    return deps.quote(m, tin, tout, amt);
+  };
 
   // 1. every cycle the pools' marginal prices allow (no quotes spent; see cycles.cjs for why this never hides a profit)
   // 0. pools with an impossible price (drained, abandoned) are left out of routing, spreads and indicators: they only
@@ -42,6 +79,8 @@ async function runScan(cfg, deps) {
   const bench = deps.deadPools instanceof Map ? deps.deadPools : new Map(); const nowMs = Date.now();
   for (const [id, b] of bench) if (b.until <= nowMs) bench.delete(id);
   deps = { ...deps, allMarkets: deps.markets, markets: sane.keep.filter((m) => !bench.has(m.id)) };
+  // pool prices no oracle or sibling quorum vouches for: kept for quoting, never ranked as opportunities
+  const unref = new Set(sane.unrefereed || []);
   const graph = CY.buildGraph(deps.markets, deps.states || null, deps.v2Fees || null);
   const starts = [...byAddr.keys()].filter(isStart);
   const found = CY.findCycles({ graph, starts, thr, maxLegs, perPair: num(cfg.SCAN_PER_PAIR, 2), limit: num(cfg.SCAN_MAX_CYCLES, 5000) });
@@ -67,9 +106,10 @@ async function runScan(cfg, deps) {
     return { idx, c, asset, borrow: c.start, path, markets: c.edges.map((e) => e.m), edges: c.edges, n: c.edges.length };
   });
 
+
   const mkEval = (r, premiumBps, lender = 'aave_v3') => {
     const gasAsset = E.usdToAsset(gasUsdFor(r.n, r.markets.map((m) => m.kind), lender), r.asset.price8, r.asset.decimals);
-    return (amount) => E.evaluateCycle({ amount, premiumBps, gasCostAsset: gasAsset, legs: r.edges.map((e) => (a) => deps.quote(e.m, e.tin, e.tout, a)) });
+    return (amount) => E.evaluateCycle({ amount, premiumBps, gasCostAsset: gasAsset, legs: r.edges.map((e) => (a) => quoteLeg(e.m, e.tin, e.tout, a)) });
   };
 
   // 3. real quotes at one size for every route (concurrent; the batcher packs them at the scan's block)
@@ -134,25 +174,40 @@ async function runScan(cfg, deps) {
       // price impact per leg against a small probe pushed through the same legs
       const probe = E.usdToAsset(cfg.SLIPPAGE_PROBE_USD, r.asset.price8, r.asset.decimals);
       const impacts = [];
+      const probeCost = []; // per-leg pool fee in bps, measured: a tiny probe against the pool's own marginal price
       let pin = probe;
       for (let i = 0; i < r.n; i++) {
-        const pout = pin ? await deps.quote(r.edges[i].m, r.edges[i].tin, r.edges[i].tout, pin) : null;
+        const pout = pin ? await quoteLeg(r.edges[i].m, r.edges[i].tin, r.edges[i].tout, pin) : null;
         // depth check: a tiny probe should get about the pool's own price. Under half of it means the pool has a
         // price but almost nothing behind it (drained, abandoned): benched for DEPTH_BENCH_HOURS (default 6) so it
         // stops taking the scan's quotes. Unknown price (rate not finite) is never benched.
         const er = r.edges[i].r;
+        let got = null;
         if (pin && pout !== null && pout !== undefined && Number.isFinite(er) && er > 0) {
-          const got = Number(pout) / Number(pin) / er; // 0n out counts as 0% filled (it used to skip the bench)
+          got = Number(pout) / Number(pin) / er; // 0n out counts as 0% filled (it used to skip the bench)
           if (got < num(cfg.DEPTH_MIN_FILL, 0.5)) bench.set(r.edges[i].m.id, { until: Date.now() + num(cfg.DEPTH_BENCH_HOURS, 6) * 3600000, fillPct: Math.round(got * 1000) / 10, pair: [sym(r.edges[i].tin), sym(r.edges[i].tout)], venue: r.edges[i].m.venueId });
         }
+        // the pool's own charge at this leg: what a tiny probe keeps against the marginal price (its impact is tiny)
+        probeCost.push(Number.isFinite(got) ? Math.max(0, (1 - got) * 1e4) : null);
         impacts.push(pout ? E.impactBps({ amountIn: best.ins[i], amountOut: best.outs[i], probeIn: pin, probeOut: pout }) : null);
         pin = pout || null;
       }
       const netUsd = E.assetToUsd(best.net, r.asset.price8, r.asset.decimals);
       const premiumUsd = E.assetToUsd(best.premium, r.asset.price8, r.asset.decimals);
-      const cand = { ...best, netUsd, gasUsd: routeGasUsd, impacts, impact1: impacts[0], impact2: impacts[r.n - 1] }; // gasUsd: the floor is 2× this route's gas
+      // where the cost actually is: pool fees and impact (measured), the loan fee actually chosen (often 0), and gas.
+      // The fee per leg comes from the same model the cycle graph prices with (V3 tier, or the measured V2/Curve fee for
+      // that venue); the probe is only a fallback, and only when it is plausible — an implausible probe is reported as
+      // unknown rather than published as a cost.
+      const metaFee = (m) => (m.kind === 'v3' ? (Number(m.fee) || 0) / 100
+        : ['algebra', 'dromos', 'ramses'].includes(m.kind) ? null
+        : deps.v2Fees && deps.v2Fees[m.venueId] !== null && deps.v2Fees[m.venueId] !== undefined ? Number(deps.v2Fees[m.venueId]) : null);
+      const costs = CB.decompose({
+        amountUsd: E.assetToUsd(best.amount, r.asset.price8, r.asset.decimals), netUsd, gasUsd: routeGasUsd, loanBps: feeBps,
+        legs: r.edges.map((e, i) => ({ feeBps: metaFee(e.m) ?? (Number.isFinite(probeCost[i]) && probeCost[i] < 200 ? probeCost[i] : null), impactBps: impacts[i] })),
+      });
+      const cand = { ...best, netUsd, gasUsd: routeGasUsd, impacts, costs, impact1: impacts[0], impact2: impacts[r.n - 1] }; // gasUsd: the floor is 2× this route's gas
       // a Curve pool is tradeable only through a v2.3+ contract that allowlists it (there is no router path)
-      const ex = (m) => (m.kind !== 'curve' ? m : { ...m, executable: !!(m.executable && deps.contract && deps.contract.kind === 2 && deps.contract.curvePools && deps.contract.curvePools[m.address]) });
+      const ex = (m) => { const routeReady = routeReadyNow(m); return { ...m, routeReady, pending: routeReady ? null : blocked(deps.contract, m, deps.v2Fees) }; };
       const rms = r.markets.map(ex);
       const route = { markets: rms, path: r.path, buy: rms[0], sell: rms[r.n - 1] };
       const decision = E.decide({ cand, cfg: { ...cfg, MAX_LEGS: contractLegs }, gasGwei, assetUsd: null, route, availableLiquidity: lendable, flashEnabled: useBal ? true : r.asset.flashEnabled });
@@ -170,16 +225,19 @@ async function runScan(cfg, deps) {
         borrowSymbol: syms[0], otherSymbol: syms.slice(1, -1).join('→'),
         buyOn: r.markets[0].id, sellOn: r.markets[r.n - 1].id,
         legsCount: r.n, path: syms, pathAddr: r.path,
-        legs: r.edges.map((e, i) => ({ market: e.m.id, venue: e.m.venueId, kind: e.m.kind, from: syms[i], to: syms[i + 1], fee: e.m.fee || 0, impactBps: impacts[i], executable: !!e.m.executable })),
+        legs: r.edges.map((e, i) => ({ market: e.m.id, venue: e.m.venueId, kind: e.m.kind, from: syms[i], to: syms[i + 1], fee: e.m.fee || 0, probeCostBps: Number.isFinite(probeCost[i]) ? Math.round(probeCost[i] * 100) / 100 : null, impactBps: impacts[i], sendable: !!rms[i].executable, routeReady: rms[i].routeReady, pending: rms[i].pending })),
+        costs,
+        breakEvenBps: costs.totalBps, shortBps: costs.shortBps, mustFall: costs.mustFall,
         spotEdgeBps: Number.isFinite(r.c.spot) ? Math.round((r.c.spot / thr(r.borrow) - 1) * 1e5) / 10 : null,
         key: CY.keyOf(r.c), cycleKey: lk.key, loopPath: loopSyms, flip: r.c.flip || null, flipOf: r.c.flipOf || null,
         amountUsd: E.assetToUsd(best.amount, r.asset.price8, r.asset.decimals),
         grossUsd: E.assetToUsd(best.gross, r.asset.price8, r.asset.decimals),
+        floorUsd: E.floorUsd(cfg, routeGasUsd),
         premiumUsd, gasUsdAssumed: routeGasUsd, netUsd, impact1: impacts[0], impact2: impacts[r.n - 1], impacts,
         flash: useBal ? { provider: bal.id, feeBps: bal.feeBps, vault: bal.vault, available: String(lendable) } : { provider: 'aave_v3', feeBps: deps.premiumBps }, alt: altOut,
         quote: { amount: best.amount, outs: best.outs, out1: best.out1, out2: best.out2, premium: best.premium, contractProfit: best.contractProfit, net: best.net },
       };
-      if (decision.approved) out.runParams = E.buildRunParams({ asset: r.borrow, tokenB: r.path[1], amount: best.amount, cand, route, cfg, assetPrice8: r.asset.price8, decimals: r.asset.decimals, nowSec: deps.nowSec, contract: deps.contract || null, source: !useBal ? 0 : bal.id === 'uniswap_v4' ? 3 : bal.id === 'morpho_blue' ? 2 : 1 });
+      if (decision.approved) out.runParams = E.buildRunParams({ asset: r.borrow, tokenB: r.path[1], amount: best.amount, cand, route, cfg, assetPrice8: r.asset.price8, decimals: r.asset.decimals, nowSec: deps.nowSec, contract: deps.contract || null, source: !useBal ? 0 : bal.id === 'uniswap_v4' ? 3 : bal.id === 'morpho_blue' ? 2 : 1, v2Fees: deps.v2Fees || null });
       return out;
     } finally { progress('optimise', ++optDone, top.length); }
   })));
@@ -187,12 +245,41 @@ async function runScan(cfg, deps) {
   candidates.sort((a, b) => b.netUsd - a.netUsd || (a.borrowSymbol + a.buyOn + a.sellOn + a.path.join() < b.borrowSymbol + b.buyOn + b.sellOn + b.path.join() ? -1 : 1));
 
   if (deps.done) deps.done();
+  // headline ranking: only cycles the deployed contract can trade, through prices an oracle or a sibling
+  // quorum vouches for. The rest stay visible in excludedEdges with the reason, as research evidence — never
+  // as ranked opportunities. Nothing here changes quoting or screening: no route is hidden from the engine.
+  const edgeRow = (c, excluded) => {
+    const addrs = [c.start, ...c.edges.map((e) => e.tout)];
+    const row = {
+      path: addrs.map(sym), pathAddr: addrs, venues: c.edges.map((e) => e.m.id),
+      sendable: c.edges.map((e) => routeReadyNow(e.m)), priced: c.edges.map((e) => !unref.has(e.m.id)),
+      edgeBps: Number.isFinite(c.spot) ? Math.round((c.spot / thr(c.start) - 1) * 1e5) / 10 : null,
+    };
+    if (excluded) row.excluded = excluded;
+    return row;
+  };
+  const rankedEdges = [], excludedEdges = [];
+  for (const c of base) {
+    const badVenue = c.edges.find((e) => !routeReadyNow(e.m));
+    const badPrice = !badVenue && c.edges.find((e) => unref.has(e.m.id));
+    if (badVenue || badPrice) {
+      if (excludedEdges.length < 10) {
+        const why = badVenue
+          ? (!badVenue.m.executable ? 'venue not executable: ' + badVenue.m.venueId
+            : `venue awaiting allowlist: ${badVenue.m.venueId}${whyPending(badVenue.m) ? ` (${whyPending(badVenue.m).call})` : ''}`)
+          : 'unrefereed pool price: ' + badPrice.m.id;
+        excludedEdges.push(edgeRow(c, why));
+      }
+    } else if (rankedEdges.length < 10) rankedEdges.push(edgeRow(c));
+    if (rankedEdges.length >= 10 && excludedEdges.length >= 10) break;
+  }
   const gasGate = gasGwei > cfg.GAS_CEILING_GWEI;
   // profitability indicators: every one from this scan's block (or the previous scan for the price moves)
   const usdOf = (a, raw) => { const x = byAddr.get(a); return x && x.price8 ? E.assetToUsd(raw, x.price8, x.decimals) : null; };
   const indicators = {
     cycles: { checked: found.checked, pricesAllow: found.passed, nearMiss10bps: found.nearMiss, quoted: routes.length, flipsQuoted: flips.length, positiveAtScreenSize: screened.filter((x) => x.screenNetUsd > 0).length, optimised: candidates.length, approved: candidates.filter((c) => c.approved).length, byLegs: [2, 3, 4].map((n) => ({ legs: n, pricesAllow: found.cycles.filter((c) => c.edges.length === n).length })) },
-    bestEdges: base.slice(0, 10).map((c) => ({ path: [c.start, ...c.edges.map((e) => e.tout)].map(sym), venues: c.edges.map((e) => e.m.id), edgeBps: Number.isFinite(c.spot) ? Math.round((c.spot / thr(c.start) - 1) * 1e5) / 10 : null })),
+    bestEdges: rankedEdges,
+    excludedEdges,
     brokenPools: sane.broken.slice(0, 5).map((x) => ({ ...x, pair: x.pair.map(sym) })),
     thinPools: (sane.thin || []).length, depthMinUsd, deadRoutes,
     benchedPools: [...bench].slice(0, 10).map(([market, b]) => ({ market, venue: b.venue, pair: b.pair, fillPct: b.fillPct, untilIso: new Date(b.until).toISOString() })),
@@ -201,7 +288,16 @@ async function runScan(cfg, deps) {
     // every pair's price this block (the direction model's input: lib/direction.cjs)
     prices: deps.states ? CY.pairPrices(deps.markets, deps.states).map((x) => ({ key: x.pair.join('|'), pair: x.pair.map(sym), p: x.p, pools: x.pools })) : [],
     movedPools: deps.states && deps.prevStates ? CY.moves(deps.markets, deps.states, deps.prevStates).length : null,
-    breakEven: { gasUsdByLegs: [2, 3, 4].map((n) => ({ legs: n, gasUsd: gasUsdFor(n) })), flashFeeBps: { aave_v3: deps.premiumBps, ...(alt ? { [alt.id]: alt.feeBps } : {}) }, gasGwei, gasCeilingGwei: cfg.GAS_CEILING_GWEI, minNetUsd: cfg.MIN_NET_PROFIT_USD },
+    breakEven: { gasUsdByLegs: [2, 3, 4].map((n) => ({ legs: n, gasUsd: gasUsdFor(n) })), flashFeeBps: { aave_v3: deps.premiumBps, ...(alt ? { [alt.id]: alt.feeBps } : {}), ...(deps.morphoFlash ? { [deps.morphoFlash.id || 'morpho_blue']: deps.morphoFlash.feeBps } : {}), ...(deps.v4Flash ? { [deps.v4Flash.id || 'uniswap_v4']: deps.v4Flash.feeBps } : {}) }, gasGwei, gasCeilingGwei: cfg.GAS_CEILING_GWEI, minNetUsd: cfg.MIN_NET_PROFIT_USD },
+    // the answer to "which cost has to fall": averaged over every optimised route, and which cost dominates each one
+    costModel: (() => {
+      const cs = candidates.map((c) => c.costs).filter(Boolean);
+      if (!cs.length) return null;
+      const avg = (k) => Math.round((cs.reduce((s, c) => s + (Number(c[k]) || 0), 0) / cs.length) * 100) / 100;
+      const tally = {};
+      for (const c of cs) if (c.mustFall) tally[c.mustFall.cost] = (tally[c.mustFall.cost] || 0) + 1;
+      return { routes: cs.length, avgFeeBps: avg('feeBps'), avgImpactBps: avg('impactBps'), avgLoanBps: avg('loanBps'), avgGasBps: avg('gasBps'), avgTotalBps: avg('totalBps'), avgShortBps: avg('shortBps'), mustFall: Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([cost, n]) => ({ cost, n })) };
+    })(),
     flashLiquidity: starts.map((a) => ({ symbol: sym(a), aaveUsd: byAddr.get(a).available !== null ? usdOf(a, byAddr.get(a).available) : null, altUsd: altFor(a) ? usdOf(a, alt.available.get(a)) : null })).sort((x, y) => (y.aaveUsd || 0) - (x.aaveUsd || 0)),
     // before the filters: raw gaps at the screen size, and what each filter blocked (with the best it would have netted)
     raw: { screenSizeUsd: cfg.SCREEN_SIZE_USD, grossPositive: screened.filter((x) => x.screenGrossUsd > 0).length, beatsFlashFee: screened.filter((x) => x.screenGrossUsd > 0 && x.screenNetUsd + gasUsdFor(x.r.n) > 0).length, bestGrossUsd: screened.length ? Math.max(...screened.map((x) => x.screenGrossUsd)) : null },
@@ -226,7 +322,7 @@ async function runScan(cfg, deps) {
     quotes: deps.counter ? { unique: deps.counter.n, failed: deps.counter.fail, reused: deps.counter.cached || 0 } : null,
     status: gasGate ? 'STANDBY_GAS_WAIT' : 'SCANNED',
     gasGwei, gasCostUsdAssumed: gasUsd, premiumBps: deps.premiumBps,
-    marketsFound: deps.allMarkets.length, marketsUsable: deps.markets.length, brokenPools: sane.broken.length, routesEnumerated: routes.length, routesScreened: screened.length, optimised: candidates.length,
+    marketsFound: deps.allMarkets.length, marketsUsable: deps.markets.length, brokenPools: sane.broken.length, routesEnumerated: routes.length, routesScreened: screened.length, routesDead: deadRoutes, optimised: candidates.length,
     approved: candidates.filter((c) => c.approved).length,
     candidates, indicators, hot: base.slice(0, num(cfg.HOT_CYCLES, 40)).map(CY.keyOf), tookMs: Date.now() - t0,
   });

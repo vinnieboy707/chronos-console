@@ -24,7 +24,7 @@ class BlockFeed {
   constructor({ urls, onBlock, onSwap = null, pools = [], log = () => {}, connect = null, maxBackoffMs = 30000, policy = null }) {
     Object.assign(this, { urls, onBlock, onSwap, log, maxBackoffMs });
     this.pools = pools.map((a) => a.toLowerCase()); this.swaps = 0;
-    this.connect = connect || ((u) => new ethers.WebSocketProvider(u, 42161, { staticNetwork: ethers.Network.from(42161) }));
+    this.connect = connect || ((u) => new ethers.WebSocketProvider(u, 42161, { staticNetwork: ethers.Network.from(42161) })); // strict-allow: no-timeout — a subscription, not a request: a dropped socket emits close/error and _retry reopens it; scans never wait on it
     const pol = (u) => { try { return policy ? policy(u) : { use: true, logs: true, why: null }; } catch (_) { return { use: true, logs: true, why: null }; } };
     this.skipped = [];
     this.last = 0; this.stopped = false;
@@ -48,7 +48,7 @@ class BlockFeed {
   _open(c) {
     if (this.stopped) return;
     let p;
-    try { p = this.connect(c.u); } catch (e) { return this._retry(c, e); }
+    try { p = this.connect(c.u); } catch (e) { this._retry(c, e); return; }
     c.p = p;
     // listen for the socket's errors at once, before anything is awaited: a socket that fails or is closed while still
     // connecting ("WebSocket was closed before the connection was established") emits an error that, unheard, ends

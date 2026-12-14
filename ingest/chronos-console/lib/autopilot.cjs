@@ -30,7 +30,7 @@ const { readThresholds } = require('./thresholds.cjs');
 
 const DATA = live.DATA;
 const DRIVE_SHARED = ['_.ENV SECRETS .txt', 'Passwords.docx', 'Computer Environment.docx', 'CoinbaseWalletBackups (folder: sharing a folder shares everything in it)'];
-const timeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`${what} timed out`)), ms))]);
+const timeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => { setTimeout(() => rej(new Error(`${what} timed out`)), ms); })]);
 
 async function runAutopilot({ service = true, drive = true, firstScan = true, out = process.stdout } = {}) {
   // the portal accepts data only from approved devices: say so if this one is not (5 s at most; offline is fine)
@@ -39,7 +39,7 @@ async function runAutopilot({ service = true, drive = true, firstScan = true, ou
   if (!fs.existsSync(DV.KEYFILE)) deviceTodo = 'Enroll this device for the portal: chronos device';
   else {
     try {
-      const st = await Promise.race([DV.status(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000).unref())]);
+      const st = await Promise.race([DV.status(), new Promise((_, rej) => { setTimeout(() => rej(new Error('timeout')), 5000).unref(); })]);
       if (st.status !== 'approved') deviceTodo = `Approve this device in your portal → Devices (pairing code ${st.code}); until then the portal gets no data from it`;
     } catch (e) { deviceTodo = e.status === 403 && /unknown/.test(e.message) ? 'Enroll this device for the portal: chronos device' : 'Portal: device status unknown (offline?): chronos device'; }
   }
@@ -146,7 +146,7 @@ async function runAutopilot({ service = true, drive = true, firstScan = true, ou
       const regFile = path.join(ws, 'src', 'registry.ts');
       if (!fs.existsSync(regFile)) return ['Registry audit', 'skip', 'no src/registry.ts next to your .env'];
       try {
-        const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(live.ROOT, 'venues.json'), 'utf8')).venues;
+        const venues = require('./venues.cjs').loadList();
         const ar = await timeout(auditRegistry(provider, regFile, venues), 90000, 'registry audit');
         fs.writeFileSync(path.join(DATA, 'registry_audit.json'), JSON.stringify({ at: new Date().toISOString(), results: ar }, null, 2));
         const bad = ar.filter((x) => x.problems.length); const skipped = ar.filter((x) => x.skipped).length; const cased = ar.filter((x) => (x.notes || []).length).length;
@@ -193,7 +193,7 @@ async function runAutopilot({ service = true, drive = true, firstScan = true, ou
     let res = null;
     if (svcOk) {
       const until = Date.now() + 180000;
-      while (Date.now() < until && !res) { const s = LS.read(DATA); if (s.ok && s.state.res && s.state.lastScanAt > Date.now() - 300000) res = s.state.res; else await new Promise((r) => setTimeout(r, 2000)); }
+      while (Date.now() < until && !res) { const s = LS.read(DATA); if (s.ok && s.state.res && s.state.lastScanAt > Date.now() - 300000) res = s.state.res; else await new Promise((r) => { setTimeout(r, 2000); }); }
       if (!res) { const s = LS.read(DATA); rec('First scan', 'warn', s.ok ? `engine is ${s.state.phase}${s.state.error ? ': ' + s.state.error : ''}` : 'no engine state yet; check: chronos service logs'); }
     } else {
       try { const st = await timeout(live.init(cfg), 180000, 'start-up'); res = await timeout(runScan(cfg, await live.snapshot(cfg, st)), 180000, 'scan'); } catch (e) { rec('First scan', 'warn', e.shortMessage || e.message); }

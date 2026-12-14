@@ -1,8 +1,9 @@
 'use strict';
 // Shadow test: your contract's exact call against real chain state, with nothing sent.
 //  preflight() checks every requirement ChronosFlashArb and the flash-loan provider impose for this exact call.
-//  simulate()  runs execute(asset, amount, minProfit, deadline, legs) as an eth_call from your executor and returns
-//              the profit the contract itself computes (its return value) or the contract's own error, decoded.
+//  simulate()  runs execute(...) as an eth_call from your executor and returns the profit the contract itself computes
+//              (its return value) or the contract's own error, decoded. v1: execute(asset, amount, minProfit, deadline,
+//              5-field legs) · v2: + source and a direct-swap leg · v3: refused (prepared, not deployed).
 // A "shadow win" is a simulation that succeeds with net profit (after the flash fee, which the contract pays, and
 // gas at the live price) at or above your floor. Shadow wins are what can switch live execution on.
 const fs = require('fs');
@@ -12,7 +13,9 @@ const { ethers } = require('ethers');
 const IFACE = new ethers.Interface(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'contract_abi.json'), 'utf8')));
 // contract v2 (ChronosFlashArbV2): execute(source, asset, amount, minProfit, deadline, legs[dex, target, tokenOut, fee, minOut])
 const IFACE2 = new ethers.Interface(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'contracts', 'v2', 'ChronosFlashArbV2.json'), 'utf8')).abi);
-const ifaceFor = (p) => (p && p.v === 2 ? IFACE2 : IFACE);
+// a v3 params object (ChronosFlashArbV3, not deployed) must never fall through to the v1 ABI: refused, not misencoded
+const ifaceFor = (p) => { if (p && p.v === 3) throw new Error('v3 params cannot be encoded by this console (v1/v2 only)'); return p && p.v === 2 ? IFACE2 : IFACE; };
+const CURVE_COINS = ['function coins(uint256) view returns (address)'];
 
 function revertData(e) {
   for (const d of [e && e.data, e && e.info && e.info.error && e.info.error.data, e && e.error && e.error.data]) {
@@ -24,12 +27,16 @@ function revertData(e) {
 /** The contract's own error (Unprofitable, Slippage, NotOperator, …) with its arguments, or the node's message. */
 function decodeError(e) {
   const d = revertData(e);
-  if (d && d.length >= 10) for (const I of [IFACE2, IFACE]) { try { const x = I.parseError(d); if (x) return `${x.name}(${x.args.map(String).join(', ')})`; } catch (_) { /* not this contract's */ } }
+  const ifaces = [IFACE2, IFACE];
+  if (d && d.length >= 10) for (const I of ifaces) { try { const x = I.parseError(d); if (x) return `${x.name}(${x.args.map(String).join(', ')})`; } catch (_) { /* not this contract's */ } }
   return String((e && (e.shortMessage || e.message)) || e).split('\n')[0].slice(0, 160);
 }
-const encodeExecute = (p) => (p.v === 2
-  ? IFACE2.encodeFunctionData('execute', [p.source || 0, p.asset, p.amount, p.minProfit, p.deadline, p.legs.map((l) => [l.v2dex, l.target, l.tokenOut, l.fee, l.minOut])])
-  : IFACE.encodeFunctionData('execute', [p.asset, p.amount, p.minProfit, p.deadline, p.legs.map((l) => [l.dex, l.router, l.tokenOut, l.fee, l.minOut])]));
+/** The exact calldata, v1 and v2 byte-for-byte as before; a v3 params object is refused (V3 is not deployed). */
+const encodeExecute = (p) => (p.v === 3
+  ? (() => { throw new Error('v3 params cannot be encoded by this console (v1/v2 only)'); })()
+  : p.v === 2
+    ? IFACE2.encodeFunctionData('execute', [p.source || 0, p.asset, p.amount, p.minProfit, p.deadline, p.legs.map((l) => [l.v2dex, l.target, l.tokenOut, l.fee, l.minOut])])
+    : IFACE.encodeFunctionData('execute', [p.asset, p.amount, p.minProfit, p.deadline, p.legs.map((l) => [l.dex, l.router, l.tokenOut, l.fee, l.minOut])]));
 
 /**
  * Every requirement for this exact call, read at one block.
@@ -37,23 +44,47 @@ const encodeExecute = (p) => (p.v === 2
  */
 async function preflight({ provider, contract, executor, params, aave, flash = null, blockTag = 'latest' }) {
   const v2 = params.v === 2;
+  const v3 = params.v === 3;
   const c = new ethers.Contract(contract, ifaceFor(params), provider);
   const o = { blockTag };
-  const routerLegs = params.legs.filter((l) => !v2 || l.v2dex === 0 || l.v2dex === 1);
-  const routers = [...new Set(routerLegs.map((l) => ethers.getAddress(v2 ? l.target : l.router)))];
-  const factories = v2 ? [...new Set(params.legs.filter((l) => l.v2dex >= 2).map((l) => ethers.getAddress(l.factory)))] : [];
-  const balancer = v2 && Number(params.source) === 1;
-  const morpho = v2 && Number(params.source) === 2;
+  // v3 router legs are dex 0 (UniV3Router) and 1 (UniV2Router) and name the router in `target`; a v3 leg has no `router`
+  // field at all. Every other v3 leg is pool-, pair-, Curve- or V4-direct and needs no router allowlist.
+  const routerLegs = params.legs.filter((l) => (v3 ? l.dex === 0 || l.dex === 1 : !v2 || l.v2dex === 0 || l.v2dex === 1));
+  const routers = [...new Set(routerLegs.map((l) => ethers.getAddress(v3 || v2 ? l.target : l.router)))];
+  // direct legs: a Curve leg (v2dex 4) has a pool but no factory; the others name the factory their pool/pair belongs to.
+  // v3 legs carry no factory field (the contract resolves the pool from its own allowlist), so there is nothing to check here.
+  const direct = v2 ? params.legs.filter((l) => l.v2dex === 2 || l.v2dex === 3) : [];
+  const curvePools = v2 ? [...new Set(params.legs.filter((l) => l.v2dex === 4).map((l) => ethers.getAddress(l.target)))] : [];
+  const factories = [...new Set(direct.map((l) => ethers.getAddress(l.factory)))];
+  // v3's Source enum: 0 Aave, 1 Balancer, 2 Morpho Blue, 3 Uniswap V4. A v3 leg set must be checked against the lender the
+  // call actually names, not against Aave by default.
+  const source = Number(params.source) || 0;
+  const balancer = (v2 || v3) && source === 1;
+  const morpho = (v2 || v3) && source === 2;
+  const v4loan = v3 && source === 3;
   const [code, block, paused, isOp, cap, pool, maxLegs, vault, ...rest] = await Promise.all([
-    provider.getCode(contract, blockTag), provider.getBlock(blockTag), c.paused(o), c.operators(executor, o), c.maxLoan(params.asset, o), c.POOL(o), c.MAX_LEGS(o), v2 ? c.VAULT(o) : null,
-    ...routers.map((r) => c.allowedRouters(r, o)), ...factories.map((f) => c.allowedFactories(f, o)),
+    provider.getCode(contract, blockTag), provider.getBlock(blockTag), c.paused(o), c.operators(executor, o), c.maxLoan(params.asset, o), c.POOL(o), c.MAX_LEGS(o), v2 || v3 ? c.VAULT(o) : null,
+    ...routers.map((r) => c.allowedRouters(r, o)),
+    ...factories.flatMap((f) => [c.allowedFactories(f, o), c.v2FeeBps(f, o), c.v3Lookup(f, o).catch(() => 0)]),
+    ...curvePools.map((p) => c.allowedCurvePools(p, o).catch(() => false)),
   ]);
-  const allowed = rest.slice(0, routers.length), factoryOk = rest.slice(routers.length);
+  const allowed = rest.slice(0, routers.length);
+  const fstate = rest.slice(routers.length, routers.length + factories.length * 3);
+  const curveAllowed = rest.slice(routers.length + factories.length * 3);
+  const factoryOk = factories.map((_, i) => !!fstate[i * 3]);
+  const factoryFee = factories.map((_, i) => Number(fstate[i * 3 + 1]));
+  const factoryLookup = factories.map((_, i) => Number(fstate[i * 3 + 2]));
   const amount = BigInt(params.amount);
   const morphoOf = morpho ? await c.MORPHO(o).catch(() => null) : null;
+  const v4Of = v4loan ? await c.V4(o).catch(() => null) : null;
+  // A V4 loan holds the PoolManager's unlock, which is not reentrant, so a V4 swap leg under it is refused with NestedV4.
+  const nestedV4 = v4loan && params.legs.some((l) => l.dex === 5);
   const lender = morpho
     ? [{ name: 'contract borrows from this Morpho Blue', ok: !!morphoOf && !!flash && String(morphoOf).toLowerCase() === String(flash.vault).toLowerCase() },
       { name: 'Morpho Blue holds enough to lend', ok: !!flash && (flash.available === null || flash.available === undefined || amount <= BigInt(flash.available)) }]
+    : v4loan
+    ? [{ name: 'contract has the Uniswap V4 PoolManager this loan uses', ok: !!v4Of && v4Of !== ethers.ZeroAddress && (!flash || !flash.vault || String(v4Of).toLowerCase() === String(flash.vault).toLowerCase()) },
+      { name: 'no Uniswap V4 swap leg under a V4 loan (unlock is not reentrant: NestedV4)', ok: !nestedV4 }]
     : balancer
     ? [{ name: 'contract borrows from this Balancer vault', ok: !!vault && !!flash && String(vault).toLowerCase() === String(flash.vault).toLowerCase() },
       { name: 'Balancer has the liquidity to lend', ok: !!flash && (flash.available === null || flash.available === undefined || amount <= BigInt(flash.available)) }]
@@ -66,12 +97,60 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
     { name: 'executor is an operator', ok: !!isOp, fix: `owner: setOperator(${executor}, true)` },
     { name: 'every router allowed', ok: allowed.every(Boolean), fix: routers.filter((_, i) => !allowed[i]).map((r) => `owner: setRouter(${r}, true)`).join('; ') },
     ...(v2 ? [{ name: 'every pool/pair factory allowed', ok: factoryOk.every(Boolean), fix: factories.filter((_, i) => !factoryOk[i]).map((f) => `owner: setFactory(${f}, true, fee)`).join('; ') }] : []),
+    ...(curvePools.length ? [{ name: 'every Curve pool allowed', ok: curveAllowed.every(Boolean), fix: curvePools.filter((_, i) => !curveAllowed[i]).map((p) => `owner: setCurvePool(${p}, true)`).join('; ') }] : []),
     { name: 'amount within maxLoan for the asset', ok: amount <= cap, fix: `owner: setMaxLoan(${params.asset}, ≥ ${amount})` },
     { name: 'legs within MAX_LEGS', ok: params.legs.length <= Number(maxLegs) },
     { name: 'minProfit above zero (reverts instead of losing)', ok: BigInt(params.minProfit) > 0n },
     { name: 'deadline in the future', ok: Number(params.deadline) > Number(block.timestamp) },
     ...lender,
   ];
+  // Camelot-style V2 pairs: the contract swaps with the fee the owner stored for the factory, not the leg's.
+  // The leg carries the fee the scanner measured (when it had one), so a mismatch is caught here with the exact call.
+  const at = (f) => factories.indexOf(f);
+  for (const f of new Set(direct.filter((l) => l.v2dex === 3).map((l) => ethers.getAddress(l.factory)))) {
+    const leg = direct.find((l) => l.v2dex === 3 && ethers.getAddress(l.factory) === f);
+    const measured = Number(leg.fee) > 0 ? Number(leg.fee) : null;
+    const fee = factoryFee[at(f)];
+    checks.push({
+      name: measured ? `V2 pair factory fee is the measured ${measured} bps` : 'V2 pair factory fee is set to the measured bps',
+      ok: fee > 0 && (measured === null || fee === measured || fee === measured + 1), // deploy sets measured + 1 so the contract never understates
+      fix: `owner: setFactory(${f}, true, ${measured === null ? '<measured bps>' : Math.min(9999, measured + 1)})`,
+    });
+  }
+  // Dromos/Ramses CL pools: the contract resolves the pool by tick spacing only in lookup mode 1, and a CL factory
+  // must carry fee 0 (the fee lives inside the pool). Without both, a pool-direct leg cannot be simulated.
+  for (const f of new Set(direct.filter((l) => l.v2dex === 2 && (l.kind === 'dromos' || l.kind === 'ramses')).map((l) => ethers.getAddress(l.factory)))) {
+    const leg = direct.find((l) => l.v2dex === 2 && (l.kind === 'dromos' || l.kind === 'ramses') && ethers.getAddress(l.factory) === f);
+    const fee = factoryFee[at(f)], lookup = factoryLookup[at(f)];
+    const fix = [];
+    if (fee !== 0) fix.push(`setFactory(${f}, true, 0)`);
+    if (lookup !== 1) fix.push(`setV3Lookup(${f}, 1)`);
+    checks.push({
+      name: `${leg.kind === 'ramses' ? 'Ramses' : 'Dromos'} CL factory: fee 0 and lookup mode 1 (tick spacing)`,
+      ok: fee === 0 && lookup === 1,
+      fix: fix.length ? 'owner: ' + fix.join(' + ') : undefined,
+    });
+  }
+  // Curve legs: fee packs the pool's coin indexes as (i << 8) | j. They must name this leg's tokenIn and tokenOut;
+  // otherwise exchange() trades the wrong coins (or the contract reverts PoolNotAllowed).
+  for (let n = 0; n < params.legs.length; n++) {
+    const leg = params.legs[n];
+    if (!v2 || leg.v2dex !== 4) continue;
+    const tokenIn = n ? params.legs[n - 1].tokenOut : params.asset;
+    const i = Number(leg.fee) >> 8, j = Number(leg.fee) & 0xff;
+    let ok = false, fix = null;
+    try {
+      const p = new ethers.Contract(leg.target, CURVE_COINS, provider);
+      const [ci, cj] = await Promise.all([p.coins(i, o), p.coins(j, o)]);
+      ok = i !== j && ci.toLowerCase() === String(tokenIn).toLowerCase() && cj.toLowerCase() === String(leg.tokenOut).toLowerCase();
+      if (!ok) { // find the indexes this pool actually uses, for the exact leg fee
+        const find = async (addr) => { for (let k = 0; k < 8; k++) { try { if ((await p.coins(k, o)).toLowerCase() === String(addr).toLowerCase()) return k; } catch (_) { return null; } } return null; };
+        const [a, b] = await Promise.all([find(tokenIn), find(leg.tokenOut)]);
+        fix = a !== null && b !== null ? `leg fee = ${(a << 8) | b} (coin index ${a} -> ${b})` : "rebuild the Curve leg with this pool's coin indexes";
+      }
+    } catch (_) { fix = "rebuild the Curve leg with this pool's coin indexes"; }
+    checks.push({ name: `Curve leg ${n + 1} fee indexes point at tokenIn and tokenOut`, ok, fix: fix || undefined });
+  }
   return { ok: checks.every((x) => x.ok), checks, block: Number(block.number), timestamp: Number(block.timestamp) };
 }
 

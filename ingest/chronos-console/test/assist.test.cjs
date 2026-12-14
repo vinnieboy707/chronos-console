@@ -77,6 +77,6 @@ test('questions are answered from the guide, and the agent screen shows the auto
   assert.match(txt, /Contract not deployed/); assert.match(txt, /automatic {4}stays in shadow/); assert.match(txt, /you can {2}chronos deploy/);
   assert.match(txt, /No routes approved for hours/, 'the question is matched to the guide');
   assert.strictEqual(code, 0, 'every finding here has an automatic part');
-  const ai = []; await require('../tui/assist.cjs').runAssist({ facts: { ...healthy, env: envOf({}) }, diagnoser: async () => ({ model: 'm/x', confidence: 'low', cause: 'c', fix: 'f' }), log: (m) => ai.push(m) });
+  const ai = []; await require('../tui/assist.cjs').runAssist({ facts: { ...healthy, env: envOf({}) }, diagnoser: () => (Promise.resolve({ model: 'm/x', confidence: 'low', cause: 'c', fix: 'f' })), log: (m) => ai.push(m) });
   assert.match(ai.join('\n'), /AI diagnosis \(m\/x, low confidence; advice only/);
 });

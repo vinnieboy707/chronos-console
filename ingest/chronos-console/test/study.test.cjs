@@ -34,13 +34,13 @@ function fakeEtherscanStudy({ synth = 1500, refuseAt = null, refuseWith = null, 
   const swaps = [...synthSwaps(synth, dayFrom, dayTo), ...FX.receipt.logs.filter((l) => R.SWAPS[l.topics[0]])];
   const rounds = FX.synthetic.rounds.map(([b, v], i) => ({ address: FX.aave.wethAggregator.toLowerCase(), topics: [S.ANSWER_UPDATED, ethers.toBeHex(BigInt(v), 32), ethers.toBeHex(i + 1, 32)], data: '0x', blockNumber: '0x' + b.toString(16), transactionHash: '0x' + 'cd'.repeat(32) }));
   const seen = [];
-  const f = async (url, opts = {}) => {
+  const f = (url, opts = {}) => { return new Promise(($resolveAsync) => { $resolveAsync((() => {
     const q = Object.fromEntries(new URL(url).searchParams); seen.push(q);
-    if (hang) return new Promise((_, rej) => opts.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
-    if (rateAlways) return { ok: true, status: 200, json: async () => ({ status: '0', message: 'NOTOK', result: 'Max calls per sec rate limit reached (3/sec)' }) };
-    if (refuseAt !== null && seen.length >= refuseAt) return { ok: true, status: 200, json: async () => ({ status: '0', message: 'NOTOK', result: refuseWith }) };
-    const rpc = (result) => ({ ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: 1, result }) });
-    const api = (result) => ({ ok: true, status: 200, json: async () => (Array.isArray(result) && !result.length ? { status: '0', message: 'No records found', result: [] } : { status: '1', message: 'OK', result }) });
+    if (hang) return new Promise((_, rej) => { opts.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))); });
+    if (rateAlways) return { ok: true, status: 200, json: () => (Promise.resolve({ status: '0', message: 'NOTOK', result: 'Max calls per sec rate limit reached (3/sec)' })) };
+    if (refuseAt !== null && seen.length >= refuseAt) return { ok: true, status: 200, json: () => (Promise.resolve({ status: '0', message: 'NOTOK', result: refuseWith })) };
+    const rpc = (result) => ({ ok: true, status: 200, json: () => (Promise.resolve({ jsonrpc: '2.0', id: 1, result })) });
+    const api = (result) => ({ ok: true, status: 200, json: () => (Promise.resolve(Array.isArray(result) && !result.length ? { status: '0', message: 'No records found', result: [] } : { status: '1', message: 'OK', result })) });
     if (q.module === 'block' && q.action === 'getblocknobytime') return api(String(blockAt(Number(q.timestamp))));
     if (q.module === 'logs') {
       const a = Number(q.fromBlock), b = Number(q.toBlock);
@@ -55,7 +55,7 @@ function fakeEtherscanStudy({ synth = 1500, refuseAt = null, refuseWith = null, 
       if (q.action === 'eth_blockNumber') return rpc('0x' + (FX.blockNumber + 100).toString(16));
       if (q.action === 'eth_call') {
         const fn = IF.parseTransaction({ data: q.data }).name; const to = q.to.toLowerCase(); const enc = (v) => rpc(IF.encodeFunctionResult(fn, [v]));
-        if (fn === 'factory') return FX.factories[to] ? enc(FX.factories[to]) : { ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: 1, error: { code: -32000, message: 'execution reverted' } }) };
+        if (fn === 'factory') return FX.factories[to] ? enc(FX.factories[to]) : { ok: true, status: 200, json: () => (Promise.resolve({ jsonrpc: '2.0', id: 1, error: { code: -32000, message: 'execution reverted' } })) };
         if (fn === 'ADDRESSES_PROVIDER') return enc(FX.synthetic.addressesProvider);
         if (fn === 'getPriceOracle') return enc(FX.aave.oracle);
         if (fn === 'getSourceOfAsset') return enc(IF.parseTransaction({ data: q.data }).args[0].toLowerCase() === R.WETH ? FX.aave.wethSource : ethers.ZeroAddress);
@@ -63,14 +63,14 @@ function fakeEtherscanStudy({ synth = 1500, refuseAt = null, refuseWith = null, 
         if (fn === 'decimals') return enc(18);
         if (fn === 'aggregator' && to === FX.aave.wethSource.toLowerCase()) return enc(FX.aave.wethAggregator);
         if (fn === 'latestAnswer') return enc(BigInt(FX.synthetic.wethPrice8));
-        return { ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: 1, error: { code: -32000, message: 'execution reverted' } }) };
+        return { ok: true, status: 200, json: () => (Promise.resolve({ jsonrpc: '2.0', id: 1, error: { code: -32000, message: 'execution reverted' } })) };
       }
     }
-    return { ok: false, status: 400, json: async () => ({}) };
-  };
+    return { ok: false, status: 400, json: () => (Promise.resolve({})) };
+  })()); }); };
   f.seen = seen; f.dayFrom = dayFrom; f.dayTo = dayTo; return f;
 }
-const opts = (dataDir, f, more = {}) => ({ key: KEY, days: 1, windows: 2, windowBlocks: 172800, budget: 20000, dataDir, venues: VENUES, fetchImpl: f, gapMs: 0, now: NOW, sleep: async () => {}, ...more });
+const opts = (dataDir, f, more = {}) => ({ key: KEY, days: 1, windows: 2, windowBlocks: 172800, budget: 20000, dataDir, venues: VENUES, fetchImpl: f, gapMs: 0, now: NOW, sleep: () => { return new Promise(($resolveAsync) => { $resolveAsync((() => {})()); }); }, ...more });
 
 test('windows: N strata a day, one seeded window in each; the same day and settings draw the same windows', () => {
   const a = S.windowsFor({ from: 1000, to: 346599, windows: 24, windowBlocks: 240, seed: S.seedFor('2026-11-28', 24, 240) });
@@ -154,9 +154,9 @@ test('Etherscan refusals stop cleanly with a fix: the free-plan message, the dai
 
 test('paging: a full page of 1,000 is split until none is; a query timeout splits too; one block over 1,000 is counted, not hidden', async () => {
   const seen = [];
-  const f = async (url) => { const q = Object.fromEntries(new URL(url).searchParams); seen.push([Number(q.fromBlock), Number(q.toBlock)]); const span = Number(q.toBlock) - Number(q.fromBlock);
-    if (span > 400) return { ok: true, status: 200, json: async () => ({ status: '0', message: 'NOTOK', result: 'Query Timeout occured. Please select a smaller result dataset' }) };
-    const a = Number(q.fromBlock), b = Number(q.toBlock); const n = span >= 100 || (a <= 7 && 7 <= b) ? 1000 : 3; return { ok: true, status: 200, json: async () => ({ status: '1', message: 'OK', result: Array.from({ length: n }, () => ({})) }) }; };
+  const f = (url) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { const q = Object.fromEntries(new URL(url).searchParams); seen.push([Number(q.fromBlock), Number(q.toBlock)]); const span = Number(q.toBlock) - Number(q.fromBlock);
+    if (span > 400) return { ok: true, status: 200, json: () => (Promise.resolve({ status: '0', message: 'NOTOK', result: 'Query Timeout occured. Please select a smaller result dataset' })) };
+    const a = Number(q.fromBlock), b = Number(q.toBlock); const n = span >= 100 || (a <= 7 && 7 <= b) ? 1000 : 3; return { ok: true, status: 200, json: () => (Promise.resolve({ status: '1', message: 'OK', result: Array.from({ length: n }, () => ({})) })) }; })()); }); };
   const es = new S.StudyClient(KEY, { fetchImpl: f, gapMs: 0 });
   const logs = await es.logs(undefined, V3, 0, 1000);
   assert.deepStrictEqual(seen[0], [0, 1000], 'asked wide first');
@@ -205,7 +205,7 @@ test('the plan before any call: about 3,200 calls a history day at the defaults,
 test('verify-real study-source runs the study\'s own reader: passes on the recorded winner, fails when it is not classified; a flash loan is told from own capital', async () => {
   const ok = await S.sourceCheck({ key: KEY, fetchImpl: fakeEtherscanStudy(), venues: VENUES });
   assert.strictEqual(ok.ok, true, ok.detail); assert.match(ok.detail, /arbitrage by 0x8a1ba3d5/); assert.match(ok.detail, /2 rounds/);
-  const broken = fakeEtherscanStudy(); const f = async (url, o) => { const q = Object.fromEntries(new URL(url).searchParams); if (q.action === 'eth_getTransactionReceipt') return { ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: 1, result: { ...FX.receipt, logs: FX.receipt.logs.slice(0, 4) } }) }; return broken(url, o); };
+  const broken = fakeEtherscanStudy(); const f = (url, o) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { const q = Object.fromEntries(new URL(url).searchParams); if (q.action === 'eth_getTransactionReceipt') return { ok: true, status: 200, json: () => (Promise.resolve({ jsonrpc: '2.0', id: 1, result: { ...FX.receipt, logs: FX.receipt.logs.slice(0, 4) } })) }; return broken(url, o); })()); }); };
   assert.strictEqual((await S.sourceCheck({ key: KEY, fetchImpl: f, venues: VENUES })).ok, false, 'one swap is not an arbitrage');
   const aave = { address: '0x794a61358d6845594f94dc1db02a252b5b4814ad', topics: [R.T.aaveFlash, pad('0x' + 'ab'.repeat(20)), pad(R.WETH), '0x' + '00'.repeat(32)], data: '0x' };
   assert.deepStrictEqual(S.flashOf([aave]), { lender: 'aave_v3', receiver: '0x' + 'ab'.repeat(20) });

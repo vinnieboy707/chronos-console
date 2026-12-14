@@ -17,7 +17,7 @@ test('eight standing agents, one per angle, every trigger with an allowlisted sk
 
 test('an agent acts on its trigger, reports, and the VP scores it: effective when cleared; backs off, then is taken over when not', async () => {
   let t = 1e9; const st = {}; const team = new Team(st, () => t); const acts = []; const told = [];
-  const d = { act: async (n) => { acts.push(n); return 'done ' + n; }, task: async (n) => { acts.push(n); return 'done ' + n; }, tell: (a, b) => told.push(a) };
+  const d = { act: (n) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { acts.push(n); return 'done ' + n; })()); }); }, task: (n) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { acts.push(n); return 'done ' + n; })()); }); }, tell: (a) => told.push(a) };
   const stale = (now) => fresh({ now, lastScanAt: now - 10 * 60000, research: { at: new Date(now).toISOString() } });
   let r = await team.run(stale(t), assess(stale(t)), d);
   assert.deepStrictEqual(acts, ['scan-now']); assert.strictEqual(r.reports[0].fired[0].trigger, 'scans-stale');
@@ -34,7 +34,7 @@ test('an agent acts on its trigger, reports, and the VP scores it: effective whe
 test('risk stops sending at once on reverts in LIVE and tells you; nothing Chronos may not do is ever done', async () => {
   const st = {}; const team = new Team(st, () => 1e9); const acts = []; const told = [];
   const x = fresh({ now: 1e9, lastScanAt: 1e9, mode: 'LIVE', today: { sent: 3, reverted: 2 }, research: { at: new Date(1e9).toISOString() } });
-  const r = await team.run(x, assess(x), { act: async (n) => { acts.push(n); return 'ok'; }, task: async () => 'ok', tell: (a) => told.push(a) });
+  const r = await team.run(x, assess(x), { act: (n) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { acts.push(n); return 'ok'; })()); }); }, task: () => Promise.resolve('ok'), tell: (a) => told.push(a) });
   assert.deepStrictEqual(acts, ['shadow-only']); assert.ok(told.some((x2) => /Risk: reverts/.test(x2)));
   assert.match(lines(r).join('\n'), /Risk: .*acted: reverts → shadow-only/);
 });

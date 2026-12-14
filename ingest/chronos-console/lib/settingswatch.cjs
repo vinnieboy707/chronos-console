@@ -12,7 +12,7 @@ const LINE = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$/;
 
 /** the file's settings as a stable fingerprint, or { error } */
 function read(file) {
-  let text; try { text = fs.readFileSync(file, 'utf8'); } catch (e) { return { error: 'cannot read the settings file' }; }
+  let text; try { text = fs.readFileSync(file, 'utf8'); } catch (_) { return { error: 'cannot read the settings file' }; }
   const vals = {};
   for (const l of text.split('\n')) { if (/^\s*(#|$)/.test(l)) continue; const m = l.match(LINE); if (!m) return { error: 'a line is not KEY=value' }; vals[m[1]] = m[2].trim(); }
   const missing = REQUIRED.filter((k) => !vals[k]);

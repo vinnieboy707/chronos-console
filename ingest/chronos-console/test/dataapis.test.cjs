@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const C = require('../lib/catalog.cjs');
 
-function fakeFetch(status, body) { const seen = []; const f = async (url, opt) => { seen.push({ url, headers: (opt && opt.headers) || {} }); if (status === 'down') throw new Error('getaddrinfo ENOTFOUND'); return { status, ok: status >= 200 && status < 300, text: async () => body }; }; f.seen = seen; return f; }
+function fakeFetch(status, body) { const seen = []; const f = (url, opt) => { return new Promise(($resolveAsync) => { $resolveAsync((() => { seen.push({ url, headers: (opt && opt.headers) || {} }); if (status === 'down') throw new Error('getaddrinfo ENOTFOUND'); return { status, ok: status >= 200 && status < 300, text: () => Promise.resolve(body) }; })()); }); }; f.seen = seen; return f; }
 const key = (k) => C.SECRETS.find((s) => s.key === k);
 
 test('1inch key: Bearer header on a read-only Arbitrum call; refused key is not saved; offline saves unverified', async (t) => {

@@ -11,7 +11,7 @@ const { ethers } = require('ethers');
 (async () => {
   const port = Number(process.env.DEVCHAIN_PORT || 8545);
   const server = ganache.server({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, miner: { defaultGasPrice: 10000000 }, wallet: { deterministic: true, totalAccounts: 2 } });
-  await new Promise((r) => server.listen(port, r));
+  await new Promise((r) => { server.listen(port, r); });
   const bp = new ethers.JsonRpcProvider(`http://127.0.0.1:${port}`, 42161, { staticNetwork: true });
   const signer = await bp.getSigner(0);
   const src = fs.readFileSync(path.join(__dirname, 'mocks', 'ChainMocks.sol'), 'utf8');
@@ -36,7 +36,7 @@ const { ethers } = require('ethers');
   await tx(v3f.setPool(U, Wt, 500, await pool(), { nonce: nonce++ })); await tx(v3f.setPool(U, Wt, 3000, await pool(), { nonce: nonce++ }));
   await tx(v3f.setPool(Wt, R, 3000, await pool(), { nonce: nonce++ })); await tx(v2f.setPair(U, Wt, await pool(), { nonce: nonce++ })); await tx(v2f.setPair(Wt, R, await pool(), { nonce: nonce++ }));
   // rates: out = in * r / 1e18. USDC->WETH 2000, WETH->USDC 1990 on V3; V2 pays 2008 for WETH. WETH/ARB roughly flat.
-  const set = async (c, ...a) => tx(c.setRate(...a, { nonce: nonce++ }));
+  const set = (c, ...a) => Promise.resolve(tx(c.setRate(...a, { nonce: nonce++ })));
   await set(q, U, Wt, 500, 5n * 10n ** 26n); await set(q, Wt, U, 500, 1990n * 10n ** 6n);
   await set(q, U, Wt, 3000, 4985n * 10n ** 23n); await set(q, Wt, U, 3000, 1994n * 10n ** 6n);
   await set(q, Wt, R, 3000, 4000n * E); await set(q, R, Wt, 3000, 249n * 10n ** 12n);

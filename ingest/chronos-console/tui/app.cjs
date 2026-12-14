@@ -14,7 +14,7 @@ const pol = require('../lib/policies.cjs');
 const sys = require('../lib/system.cjs');
 const { auditRegistry } = require('../lib/audit.cjs');
 const { readRecord } = require('../lib/record.cjs');
-const { redact, clean } = require('../lib/safety.cjs');
+const { redact } = require('../lib/safety.cjs');
 const integrity = require('../lib/integrity.cjs');
 const history = require('../lib/history.cjs');
 const HEALTH = require('../lib/health.cjs');
@@ -834,7 +834,7 @@ function main() {
 
   function saveRoute() {
     const c = profitable(S.res)[S.sel];
-    if (!c) return toast('no route selected');
+    if (!c) { toast('no route selected'); return; }
     const dir = path.join(DATA, 'routes'); fs.mkdirSync(dir, { recursive: true });
     const f = path.join(dir, `route_${S.res.blockNumber}_${S.sel + 1}.json`);
     fs.writeFileSync(f, JSON.stringify(jsonSafe({ note: `quote at block ${S.res.blockNumber}; nothing was sent`, block: S.res.blockNumber, gasGwei: S.res.gasGwei, route: c }), null, 2));
@@ -842,13 +842,13 @@ function main() {
   }
 
   async function runAudit() {
-    if (!S.st) return toast('audit needs a running console');
+    if (!S.st) { toast('audit needs a running console'); return; }
     if (!S.st.provider) { try { S.st.provider = await C.connect(S.cfg); } catch (e) { S.audit = { error: redact(e.shortMessage || e.message) }; return; } }
     const file = path.join(live.workspaceDir(S.envFile), 'src', 'registry.ts');
     if (!fs.existsSync(file)) { S.audit = { error: `no registry at ${file}` }; return; }
     S.auditing = true;
     try {
-      const venues = JSON.parse(fs.readFileSync(process.env.CHRONOS_VENUES_FILE || path.join(live.ROOT, 'venues.json'), 'utf8')).venues;
+      const venues = require('../lib/venues.cjs').loadList();
       S.audit = { results: await auditRegistry(S.st.provider, file, venues) };
       const bad = S.audit.results.filter((r) => r.problems.length).length;
       toast(`registry audit: ${S.audit.results.length} pool${S.audit.results.length === 1 ? '' : 's'}, ${bad} with problems`);
@@ -873,7 +873,7 @@ function main() {
 
   process.stdin.on('data', (k) => {
     if (S.inSetup) return;
-    if (k === '\u0003' || k === 'q') return quit(0);
+    if (k === '\u0003' || k === 'q') { quit(0); return; }
     if (k === 'e') { openSetup(); return; }
     if (S.help) { S.help = false; return; }
     if (k === '?') { S.help = true; return; }
@@ -894,7 +894,7 @@ function main() {
     if (k === '\r' || k === '\n') { if (S.tab === 0) S.tab = 1; S.detail = !S.detail; S.scroll[1] = 0; return; }
     if (k === '\x1b') { S.detail = false; return; }
     if (k === 'p') { if (S.view === 'follow') { LS.control.setPaused(DATA, !S.paused); S.paused = !S.paused; toast(S.paused ? 'engine paused' : 'engine resumed'); } else { S.paused = !S.paused; toast(S.paused ? 'paused' : 'resumed'); } return; }
-    if (k === 's') return saveRoute();
+    if (k === 's') { saveRoute(); return; }
     if (k === 'a') { S.tab = 5; runAudit(); return; } // System tab
     if (k === 'n') { S.nodes = null; sys.probeNodes(S.envFile).then((x) => { S.nodes = x; }); toast('probing nodes'); }
   });

@@ -53,7 +53,7 @@ class Listener {
   stop() { this.stopped = true; clearInterval(this.hb); try { if (this.ws) this.ws.close(); } catch (_) { /* closing */ } }
   _send(o) { try { this.ws.send(JSON.stringify({ ...o, ref: String(++this.ref) })); } catch (_) { /* reconnect handles it */ } }
   _open() {
-    let ws; try { ws = new this.WS(this.url); } catch (e) { return this._retry(e); }
+    let ws; try { ws = new this.WS(this.url); } catch (e) { this._retry(e); return; }
     this.ws = ws;
     const on = (ev, fn) => (typeof ws.on === 'function' ? ws.on(ev, fn) : ws.addEventListener(ev, fn));
     on('open', () => {
