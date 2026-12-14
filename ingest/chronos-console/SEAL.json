@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-14T20:26:40.949Z",
+  "sealedAt": "2026-12-14T20:26:50.666Z",
   "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "1a7611f1760e7682e0e9ca2788b74cca9b2ed44f7ddbd1ff48e1f1a4de4e6970",
@@ -39,7 +39,7 @@
     "lib/basis.cjs": "f17d716c73bef64aae90a98c6a92d665c3dd5b414274a9d3af1bf92f67b8e1b0",
     "lib/batch.cjs": "2c2b79198ec7cb95cae8b4927621317b3dbc6bcdf00593cb054f4591ac6e5b16",
     "lib/beat.cjs": "640632a027445fb9371149468720483b7cc73d4242f4baf17cfa9974c617c3e5",
-    "lib/blockfeed.cjs": "2d2d0ea24f5ac71ea319fc0752da414bb19969caaae6ac5d5cf933fe868cfab1",
+    "lib/blockfeed.cjs": "530e8bf6aef3f7e35c379080bad1971d2ea2fb6515b89a99d7d2a8531a60fb2e",
     "lib/blockscout.cjs": "1022230b30b38bb0ddad88e2c2ea6ca5e6ca67979465a3de1375296918308cdf",
     "lib/build.cjs": "0ae544ba400e91455d363afc6cc988f75627706fd795babd6de489bbc79f1b5d",
     "lib/cadence.cjs": "68389c7970d544c9d16e4b745af8f74115f689de4b1a0406a1034e42d89a4fea",
@@ -60,7 +60,7 @@
     "lib/costbreak.cjs": "590e9b158c868f679c487463a4dff47fb51d3a166d04c214a8a43febc3d81310",
     "lib/cubudget.cjs": "2cdb095aff2010072af242791542508d324af861d4bbb80d1fdd83f0482db406",
     "lib/cycles.cjs": "87af93bfb30597f76e17fb1120be8a6160ed8f849435b1d29fb9d3746f343460",
-    "lib/daemon.cjs": "3f9a883223b06a606a3a118f9b9c77bf72a1bc9e0479724c3bef644e3de7076d",
+    "lib/daemon.cjs": "2f6ff9fbd1fe907b9a7e43396d43c85bfc42b8d84d0dc2a79691eeda1deaf765",
     "lib/daycap.cjs": "2cec9f053ef64fd80ca9abcae59cc58e58047012d0790794bad7b8b426141e6c",
     "lib/deploy.cjs": "754413a92ef100038c5d9c9171472d5d3024cc739609a4494c16e7acf62a884a",
     "lib/device.cjs": "f31ae9d99e4ba1ecfc9ed8adc3a78b031759e57365d227e432e6d57664977fef",
@@ -660,6 +660,7 @@
     "test/scancost.test.cjs",
     "test/sentinel.test.cjs",
     "test/seqfeed.test.cjs",
+    "test/seqheads.test.cjs",
     "test/server.test.cjs",
     "test/session.test.cjs",
     "test/setnames.test.cjs",
