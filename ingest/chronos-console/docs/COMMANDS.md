@@ -24,6 +24,7 @@ first and wait for you to type YES.
 | `chronos status` | write the status report PDF (commit, tests, percentages, remaining work, disclosure) |
 | `chronos report` | the report library: brief (daily), weekly, board (CEO pack) and status; due says what is owed, schedule prints the crontab lines |
 | `chronos journal` | the receipts: every scan, quoted candidate and trade, hash-chained; verify names the exact line if one was edited (summary default, verify, tail N, --json) |
+| `chronos calls` | external calls per provider host in the last hour and the last 24 h, as the engine and the dashboard counted them (RPC posts and calls, Supabase, explorers, AI, mail; hosts only, never a path or a key; --json) |
 | `chronos telemetry` | which credential is being spent, how much of its published allowance, and whether the engine is idle, working, failing or back (--follow, --json, --reset) |
 | `chronos activate` | the domino ramp: each domino's preflight, its trigger, the remedy for every failure it can meet, and a progress gauge (--keep-going, --dry, --json) |
 | `chronos pages` | every page and screen, the ten pages an enterprise owner needs, and the audit prompt that closes the gaps (--json, --prompt, --check) |
@@ -101,7 +102,7 @@ first and wait for you to type YES.
 | `chronos strict` | scrutinise every file in strict mode: the directive first, every relative require resolved to one exact file inside the console, no bare catch or error listener, no generated code (--json; exits 1 on any finding) |
 | `chronos t0 [--sweep]` | the money tier (32 files) file by file: the test that fails when the file is cut, or the named gap and what would close it (--sweep runs every cut) |
 | `chronos phone` | keep the engine running on this phone: starts it, restarts it whenever Termux opens, wake lock, boot start, battery setting, checks it reaches your portal |
-| `chronos beat` | the newest heartbeat row in your portal, its age in minutes; exits 1 when it is older than --stale-min (default 5 minutes). The engine writes that row at the top of every pass. Needs SUPABASE_URL and SUPABASE_SECRET_KEY (the sb_secret_ key; the legacy SUPABASE_SERVICE_KEY still works) |
+| `chronos beat` | the newest heartbeat row in your portal, its age in minutes; exits 1 when it is older than --stale-min (default 5 minutes). The engine writes that row on every change of mode, status or pause, and at least once a minute. Needs SUPABASE_URL and SUPABASE_SECRET_KEY (the sb_secret_ key; the legacy SUPABASE_SERVICE_KEY still works) |
 | `chronos watch-logs` | one review of the logs and the portal: incidents, heartbeat, stuck queue, error lines, stale narration; §15 says every 30 min (—loop) |
 | `chronos mainnet` | every remaining step to trade on Arbitrum One, in order (settings, real checks, contract v2, executor); safe to run again. --yes (or any shell without a terminal) prints the plan: read-only checks run, nothing is asked or sent |
 | `chronos verify-real` | run every test stand-in's real counterpart: your RPC, Multicall3, Aave, venues, a real quote, websocket feed, deployed contract, contract v2 against the real protocols (one eth_call), KMS, release service and its database's grants, phone notification, webhook, AI agent. Sends nothing on chain |

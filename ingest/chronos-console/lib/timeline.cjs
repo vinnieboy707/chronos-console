@@ -64,9 +64,11 @@ const PHASES = [
 
 // The day, as a clock. `every`/`weekday`/`dayOfMonth` + `at` are the schedule; `cron` is the line the device runs and
 // must agree with the sentence beside it. `reads` names an artifact this job consumes, when one job produces it.
+// `command` must name a command bin/chronos.cjs dispatches: test/timeline.test.cjs reads its `case` labels and refuses
+// one it does not (the logwatch line once named a command that exists nowhere; the command is `watch-logs`).
 const DAILY = [
   {
-    id: 'logwatch', every: '30m', cron: '*/30 * * * *', command: 'chronos logwatch',
+    id: 'logwatch', every: '30m', cron: '*/30 * * * *', command: 'chronos watch-logs',
     what: 'reads the narration, the incidents, the daemon ring and the portal heartbeat, and writes one finding — including "nothing to report"',
     why: 'silence must be evidence: a run that finds nothing still leaves a line saying it looked',
     produces: 'data/live/logwatch.json', reads: null, owner: false, tier: null,

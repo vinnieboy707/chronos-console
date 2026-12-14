@@ -65,16 +65,17 @@ test('the row is in the table when the pass crashes mid-work', async () => {
 test('a failed insert is logged and the loop carries on; nothing is thrown at the caller', async () => {
   const lines = [];
   const refused = fakeFetch(() => ({ ok: false, status: 500, json: async () => ({}) }));
-  const beat = B.createBeat({ get, service: 'chronos-engine@test', version: '1.0.0', fetchImpl: refused.fetchImpl, log: (m) => lines.push(m) });
+  const beat = B.createBeat({ get, service: 'chronos-engine@test', version: '1.0.0', fetchImpl: refused.fetchImpl, log: (m) => lines.push(m), backoff: new (require('../lib/backoff.cjs').Backoff)({ baseMs: 5000, maxMs: 120000, jitter: 0 }) });
   const results = [];
-  for (let n = 1; n <= 3; n++) {
-    const r = await beat.write({ pass: n, mode: 'SHADOW', lastBlock: n, now: NOW });
+  // one pass every 3 s; the failed write backs off 5 s, then 10 s (no jitter here), so passes 2 and 4 do not call
+  for (let n = 1; n <= 4; n++) {
+    const r = await beat.write({ pass: n, mode: 'SHADOW', lastBlock: n, now: NOW + (n - 1) * 3000 });
     results.push(r.ok);
     if (!r.ok) lines.push(`pass ${n} carried on: ${r.why}`);
   }
-  assert.deepStrictEqual(results, [false, false, false], 'every pass reported the failure');
-  assert.strictEqual(refused.calls.length, 3, 'every pass still tried');
-  assert.deepStrictEqual(lines, ['pass 1 carried on: HTTP 500', 'pass 2 carried on: HTTP 500', 'pass 3 carried on: HTTP 500']);
+  assert.deepStrictEqual(results, [false, false, false, false], 'every pass reported the failure');
+  assert.strictEqual(refused.calls.length, 2, 'the passes inside the backoff did not call (lib/backoff.cjs)');
+  assert.deepStrictEqual(lines, ['pass 1 carried on: HTTP 500', 'pass 2 carried on: backing off after 1 failed write(s) (HTTP 500); next try in 2 s', 'pass 3 carried on: HTTP 500', 'pass 4 carried on: backing off after 2 failed write(s) (HTTP 500); next try in 7 s']);
 
   const dead = B.createBeat({ get, service: 's', fetchImpl: async () => { throw new Error('network down'); } });
   const r = await dead.write({ pass: 1 });
@@ -176,8 +177,8 @@ test('the engine writes the beat at the top of every pass, before any work', () 
   assert.ok(loop > 0, 'the daemon loop is found');
   const head = src.slice(loop, loop + 1200);
   assert.match(head, /pass\+\+/, 'every pass counts itself');
-  const at = head.indexOf('await beat.write(');
-  assert.ok(at > 0, 'the pass writes a beat');
+  const at = head.indexOf('.beatPass({ beat, cadence: beatCadence,');
+  assert.ok(at > 0, 'the pass writes a beat through the cadence gate');
   assert.ok(at < head.indexOf('watchdog.beat(false)'), 'the beat comes first, before the watchdog and the scan');
   assert.match(head, /lastBlock: \(S\.res && S\.res\.blockNumber\)/, 'the row carries the last block seen');
 });

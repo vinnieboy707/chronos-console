@@ -52,7 +52,9 @@ through the engine.
   direction, other borrow token), optimises size, measures price impact per leg, applies guardrails, and builds the
   contract call. Produces the profitability indicators.
 - **Engine** (`lib/daemon.cjs`): full scan every interval; between scans the fast lane re-checks the closest loops
-  and every loop through a pool that just moved, on every new block when a websocket feed is up.
+  and every loop through a pool that just moved, on every new block when a websocket feed is up. The block number
+  comes from Arbitrum's free sequencer feed while it speaks; the websocket feeds' newHeads (billed per block) is off
+  then and comes back on the moment the sequencer feed is silent for `CHRONOS_FEED_SILENT_SEC` or drops.
 - **Shadow and live** (`lib/shadow.cjs`, `lib/mode.cjs`, `lib/executor.cjs`): every approved route is simulated as
   your contract's exact call at the scan's block. The engine switches to LIVE only when your promotion rules hold and
   drops back to SHADOW on losses. In LIVE, the executor re-simulates and sends, signed by the configured executor signer:
@@ -123,6 +125,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/autopilot.cjs` | chronos autopilot: does every step that does not need you, in order, checks each one, and ends with a report |
 | `lib/autoseal.cjs` | Staggered change-set publisher: seal → gate (cached when inputs are unchanged) → commit TRACKED changes only. |
 | `lib/autoupdate.cjs` | Automatic updates on the phone. When your release service has a newer release (published only by a device you |
+| `lib/backoff.cjs` | Capped exponential backoff with jitter, for the engine's retry loops: the start-up connection, the heartbeat writer |
 | `lib/balances.cjs` | Balances, shown only when they are verified by a second, independent source: |
 | `lib/basis.cjs` | Cross-system basis: what a dYdX v4 perpetual is priced at against Arbitrum spot. |
 | `lib/batch.cjs` | Read-only call batching. Many eth_calls are packed into one Multicall3.aggregate3 eth_call, so a scan costs a |
@@ -131,6 +134,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/blockscout.cjs` | Blockscout: an index of Arbitrum One that Chronos does not run and your node providers do not feed, so it is the |
 | `lib/build.cjs` | chronos build: the archive a device installs, made from the sealed sources. |
 | `lib/cadence.cjs` | The real gap between scans and, when a gap is long, what the engine was waiting on or failing at in between — read-only from the log it wrote, never a send and never a guess. |
+| `lib/callmeter.cjs` | CALL METER: how many external calls this process really makes, per provider host. RPC posts come from lib/chain.cjs |
 | `lib/capabilities.cjs` | What each key unlocks. "built here" = the console uses it now. Otherwise the key makes your own services |
 | `lib/capability.cjs` | Can this codebase use the contract it deploys? |
 | `lib/catalog.cjs` | Every key and setting the setup screen knows about: what it is for, whether it is secret, how it is checked. |
@@ -148,6 +152,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/cubudget.cjs` | A month of provider capacity, spent on purpose. One full scan is roughly 69k Alchemy CU (2,662 calls at 26 CU), so a |
 | `lib/cycles.cjs` | Cycle finder. Pure math on pool state read from the chain at the scan's block: no network, no clock, no randomness. |
 | `lib/daemon.cjs` | chronos daemon: the 24/7 engine. Scans on a fixed interval, keeps the measurement session, verifies realized |
+| `lib/daycap.cjs` | DAY CAP — a per-host limit on calls a UTC day to the data APIs that publish a daily allowance but are not chain nodes. |
 | `lib/deploy.cjs` | chronos deploy: puts YOUR ChronosFlashArb on Arbitrum One and sets it up for the engine, from this phone. |
 | `lib/device.cjs` | This device's identity and your private releases. Node built-ins only: it also runs on a brand-new device before |
 | `lib/direction.cjs` | Which way prices are moving, measured. For every pair the scanner prices (the median across its pools, each block it |
@@ -256,6 +261,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/solpolicy.cjs` | The policy a Solana route must pass before anyone may act on it, and the measurement each number comes from. |
 | `lib/sources.cjs` | SOURCES — the registry of outside material this console has actually read, and the audit that says what each claim |
 | `lib/spend.cjs` | The daily spending cap you approved: one ledger for every cost that a profit does not pay back, per UTC day. |
+| `lib/startup.cjs` | The engine's start-up connection loop (lib/daemon.cjs): a dead node or no network is retried, never fatal. Each |
 | `lib/statusreport.cjs` | STATUS REPORT — the full-disclosure document: where the code is, what it achieved, how complete each part is, what it |
 | `lib/strict.cjs` | Strict-mode safety net: every silent failure class gets one fail-closed helper. |
 | `lib/success.cjs` | Building on success, with the same care as handling failure. Every cycle the VP spends one pass on problems |

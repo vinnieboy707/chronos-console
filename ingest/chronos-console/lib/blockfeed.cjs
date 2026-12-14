@@ -3,6 +3,10 @@
 // first triggers the fast re-check, so a slow or dropped connection costs nothing while another is up. Each
 // connection must prove it is Arbitrum One (chain 42161) before its blocks count. Dropped connections reconnect with
 // backoff. Read-only: nothing here can sign or send. Urls are secrets: they are never logged.
+// newHeads is billed per notification (one per block per connection, ~14,400 an hour on Arbitrum One). While Arbitrum's
+// free sequencer feed (lib/seqfeed.cjs) is speaking it already gives the block number, so the engine turns newHeads off
+// on every connection (useHeads(false), steerHeads) and back on as soon as the sequencer feed goes silent or drops. The
+// Swap-log subscription and the connection itself stay up either way.
 const { ethers } = require('ethers');
 const { redact } = require('./safety.cjs');
 
@@ -27,7 +31,7 @@ class BlockFeed {
     this.connect = connect || ((u) => new ethers.WebSocketProvider(u, 42161, { staticNetwork: ethers.Network.from(42161) }));
     const pol = (u) => { try { return policy ? policy(u) : { use: true, logs: true, why: null }; } catch (_) { return { use: true, logs: true, why: null }; } };
     this.skipped = [];
-    this.last = 0; this.stopped = false;
+    this.last = 0; this.stopped = false; this.heads = true; this.headsSwitches = 0; this.headsWhy = null;
     this.conns = urls.map((u) => ({ u, pol: pol(u) })).filter((x) => { if (!x.pol.use) { this.skipped.push(x.pol.why); log(`block feed: a websocket is not used: ${x.pol.why}`); } return x.pol.use; })
       .map((x, i) => ({ i, u: x.u, logs: x.pol.logs !== false, plan: x.pol.why, p: null, ok: false, blocks: 0, lastAt: 0, fails: 0, why: null }));
   }
@@ -43,8 +47,29 @@ class BlockFeed {
     return `${this.conns.length} feed(s) reconnecting`;
   }
   stop() { this.stopped = true; for (const c of this.conns) { try { if (c.p) c.p.destroy(); } catch (_) { /* closing */ } c.p = null; c.ok = false; } }
+  /** newHeads on (true) or off (false) on every live connection; a connection that opens later follows the switch */
+  useHeads(on, why = null) {
+    on = !!on;
+    if (on === this.heads) return false;
+    this.heads = on; this.headsSwitches++; this.headsWhy = why;
+    for (const c of this.conns) if (c.ok && c.p) { if (on) this._heads(c); else this._unheads(c); }
+    this.log(on ? `block feed: newHeads back on${why ? ` (${why})` : ''}` : `block feed: newHeads off: ${why || 'the sequencer feed gives the block number'}`);
+    return true;
+  }
+  _heads(c) {
+    if (c.onHead) return;
+    c.onHead = (n) => {
+      c.blocks++; c.lastAt = Date.now();
+      if (n > this.last) { this.last = n; try { this.onBlock(n); } catch (_) { /* the engine handles its own errors */ } }
+    };
+    try { c.p.on('block', c.onHead); } catch (_) { c.onHead = null; }
+  }
+  _unheads(c) {
+    const f = c.onHead; c.onHead = null;
+    try { if (f && c.p) c.p.off('block', f); } catch (_) { /* the connection is going away */ }
+  }
   /** what the System tab and the portal show: no urls, only which feed number is up */
-  status() { return { skipped: this.skipped.slice(), feeds: this.conns.length, up: this.conns.filter((c) => c.ok).length, lastBlock: this.last || null, watchingPools: this.onSwap ? this.pools.length : 0, swaps: this.swaps, detail: this.conns.map((c) => ({ feed: c.i + 1, up: c.ok, blocks: c.blocks, lastAt: c.lastAt || null, swaps: c.logs, plan: c.plan || null, why: c.why })) }; }
+  status() { return { skipped: this.skipped.slice(), feeds: this.conns.length, up: this.conns.filter((c) => c.ok).length, lastBlock: this.last || null, newHeads: this.heads, newHeadsSwitches: this.headsSwitches, watchingPools: this.onSwap ? this.pools.length : 0, swaps: this.swaps, detail: this.conns.map((c) => ({ feed: c.i + 1, up: c.ok, blocks: c.blocks, lastAt: c.lastAt || null, swaps: c.logs, plan: c.plan || null, why: c.why })) }; }
   _open(c) {
     if (this.stopped) return;
     let p;
@@ -63,10 +88,8 @@ class BlockFeed {
         if (id !== 42161n) { c.why = `feed ${c.i + 1} is chain ${id}, not Arbitrum One: ignored`; this.log(c.why); c.p = null; try { p.destroy(); } catch (_) { /* closing */ } return; } // wrong chain: never retried
         c.ok = true; c.fails = 0; c.why = null;
         this.log(`block feed ${c.i + 1} connected`);
-        p.on('block', (n) => {
-          c.blocks++; c.lastAt = Date.now();
-          if (n > this.last) { this.last = n; try { this.onBlock(n); } catch (_) { /* the engine handles its own errors */ } }
-        });
+        c.onHead = null;
+        if (this.heads) this._heads(c);
         this._subscribe(c);
       } catch (e) { down(e); }
     })();
@@ -91,4 +114,23 @@ class BlockFeed {
   }
 }
 
-module.exports = { BlockFeed, wssUrls, WSS_KEYS, SWAP_TOPICS };
+/**
+ * Is newHeads needed? No while the sequencer feed is speaking: its socket is up, it has given a block number, it has
+ * been silent at most limitSec, and the engine has not called it quiet (quiet keeps the engine's own hysteresis: it
+ * clears only once the feed speaks again). Yes otherwise, and always when there is no sequencer feed.
+ */
+function headsWanted({ seq = null, limitSec = 30, quiet = false } = {}) {
+  if (!seq || !seq.sockUp || quiet) return true;
+  let st = null; try { st = seq.status(); } catch (_) { return true; }
+  if (!st || !st.lastBlock) return true; // connected but has not spoken yet
+  return !(st.silentSec !== null && st.silentSec <= limitSec);
+}
+
+/** one pass of the engine: newHeads follows the sequencer feed. Returns true when it switched. */
+function steerHeads(feed, seq, o = {}) {
+  if (!feed || typeof feed.useHeads !== 'function') return false;
+  const want = headsWanted({ seq, ...o });
+  return feed.useHeads(want, want ? 'the sequencer feed is silent or down: newHeads gives the block number' : 'the sequencer feed gives the block number');
+}
+
+module.exports = { BlockFeed, wssUrls, headsWanted, steerHeads, WSS_KEYS, SWAP_TOPICS };

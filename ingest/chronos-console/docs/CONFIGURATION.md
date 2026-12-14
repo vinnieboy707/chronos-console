@@ -256,6 +256,9 @@ generated from the same lists.
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `CHRONOS_API_JITTER_MS` | 75 | deterministic jitter added to every pacer gap (ms, 0-2000) |
+| `CHRONOS_ETHERSCAN_DAY_CAP` | 80000 | calls a UTC day to api.etherscan.io before every further call is refused until 00:00 UTC (80% of the free tier's 100,000; 0 refuses every call) |
+| `CHRONOS_BLOCKSCOUT_DAY_CAP` | 80000 | calls a UTC day to api.blockscout.com before every further call is refused until 00:00 UTC (80% of 100,000 credits, one credit a call assumed) |
+| `CHRONOS_BLOCKSCOUT_INSTANCE_DAY_CAP` | 10000 | calls a UTC day to each Blockscout instance host (arbitrum., base., optimism.blockscout.com); no daily figure is published, so the default is a conservative choice |
 | `CHRONOS_API_GAP_MULT` | 1 | multiplier on every pacer gap (1-5; raise it when a provider throttles you) |
 | `SCAN_CONCURRENCY` | 6 | parallel chain reads during market discovery |
 | `SCAN_PARALLEL` | 64 | parallel quote calls during a scan (the resolver halves it under load) |
@@ -278,6 +281,14 @@ generated from the same lists.
 | `CHRONOS_NO_RESTART` | — | any value: chronos set saves without restarting the engine (chronos keys sets it, then restarts once) |
 | `CHRONOS_IMPORT_FROM` | — | extra folders or files (comma-separated) chronos keys and chronos setup search for your keys, e.g. a workspace you copied from another machine |
 | `CHRONOS_NO_AUTO_IMPORT` | — | any value: chronos setup does not look for keys in other files |
+| `CHRONOS_INIT_BACKOFF_SEC` | 15 | start-up: seconds before the first retry on your next node when the engine cannot connect; each failed try doubles it (with 20% jitter) up to CHRONOS_INIT_BACKOFF_MAX_SEC, and a success resets it (a judgment value) |
+| `CHRONOS_INIT_BACKOFF_MAX_SEC` | 900 | start-up: the longest wait between two connection tries (15 min; a judgment value) |
+| `CHRONOS_BEAT_BACKOFF_SEC` | 5 | heartbeat: seconds before the next write after a failed one; doubles per failure up to CHRONOS_BEAT_BACKOFF_MAX_SEC, the passes in between report the failure without calling |
+| `CHRONOS_BEAT_BACKOFF_MAX_SEC` | 120 | heartbeat: the longest wait between two failed writes (2 min, inside the 3 min a standby waits and the 5 min stale limit) |
+| `CHRONOS_BEAT_MIN_SEC` | 60 | heartbeat: an unchanged engine writes its row at most once per this many seconds (1-120); a change of mode, status, version, paused flag or block bucket writes at once |
+| `CHRONOS_BEAT_BLOCK_BUCKET` | 1200 | heartbeat: blocks per bucket; a new bucket counts as a change (1200 blocks are about 5 minutes on Arbitrum One) |
+| `CHRONOS_REINIT_MAX_EVERY` | 48 | failed scans in a row re-initialise the chain connection at 3, 6, 12, 24 …: the gap doubles up to this many failed scans (a judgment value) |
+| `CHRONOS_BATCH_SPLIT_MAX` | 32 | extra requests one refused Multicall3 batch may spend on its halves and single calls; calls left after that are failed (never a number) and the next batch is smaller |
 
 ### Where things are
 

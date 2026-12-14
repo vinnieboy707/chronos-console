@@ -6,6 +6,9 @@
 const ENV_KEYS = [
   // advanced tuning (leave unset unless you have a reason)
   { key: 'CHRONOS_API_JITTER_MS', kind: 'advanced', def: '75', what: 'deterministic jitter added to every pacer gap (ms, 0-2000)' },
+  { key: 'CHRONOS_ETHERSCAN_DAY_CAP', kind: 'advanced', def: '80000', what: 'calls a UTC day to api.etherscan.io before every further call is refused until 00:00 UTC (80% of the free tier\'s 100,000; 0 refuses every call)' },
+  { key: 'CHRONOS_BLOCKSCOUT_DAY_CAP', kind: 'advanced', def: '80000', what: 'calls a UTC day to api.blockscout.com before every further call is refused until 00:00 UTC (80% of 100,000 credits, one credit a call assumed)' },
+  { key: 'CHRONOS_BLOCKSCOUT_INSTANCE_DAY_CAP', kind: 'advanced', def: '10000', what: 'calls a UTC day to each Blockscout instance host (arbitrum., base., optimism.blockscout.com); no daily figure is published, so the default is a conservative choice' },
   { key: 'CHRONOS_API_GAP_MULT', kind: 'advanced', def: '1', what: 'multiplier on every pacer gap (1-5; raise it when a provider throttles you)' },
   { key: 'SCAN_CONCURRENCY', kind: 'advanced', def: '6', what: 'parallel chain reads during market discovery' },
   { key: 'SCAN_PARALLEL', kind: 'advanced', def: '64', what: 'parallel quote calls during a scan (the resolver halves it under load)' },
@@ -28,6 +31,14 @@ const ENV_KEYS = [
   { key: 'CHRONOS_NO_RESTART', kind: 'advanced', def: '', what: 'any value: chronos set saves without restarting the engine (chronos keys sets it, then restarts once)' },
   { key: 'CHRONOS_IMPORT_FROM', kind: 'advanced', def: '', what: 'extra folders or files (comma-separated) chronos keys and chronos setup search for your keys, e.g. a workspace you copied from another machine' },
   { key: 'CHRONOS_NO_AUTO_IMPORT', kind: 'advanced', def: '', what: 'any value: chronos setup does not look for keys in other files' },
+  { key: 'CHRONOS_INIT_BACKOFF_SEC', kind: 'advanced', def: '15', what: 'start-up: seconds before the first retry on your next node when the engine cannot connect; each failed try doubles it (with 20% jitter) up to CHRONOS_INIT_BACKOFF_MAX_SEC, and a success resets it (a judgment value)' },
+  { key: 'CHRONOS_INIT_BACKOFF_MAX_SEC', kind: 'advanced', def: '900', what: 'start-up: the longest wait between two connection tries (15 min; a judgment value)' },
+  { key: 'CHRONOS_BEAT_BACKOFF_SEC', kind: 'advanced', def: '5', what: 'heartbeat: seconds before the next write after a failed one; doubles per failure up to CHRONOS_BEAT_BACKOFF_MAX_SEC, the passes in between report the failure without calling' },
+  { key: 'CHRONOS_BEAT_BACKOFF_MAX_SEC', kind: 'advanced', def: '120', what: 'heartbeat: the longest wait between two failed writes (2 min, inside the 3 min a standby waits and the 5 min stale limit)' },
+  { key: 'CHRONOS_BEAT_MIN_SEC', kind: 'advanced', def: '60', what: 'heartbeat: an unchanged engine writes its row at most once per this many seconds (1-120); a change of mode, status, version, paused flag or block bucket writes at once' },
+  { key: 'CHRONOS_BEAT_BLOCK_BUCKET', kind: 'advanced', def: '1200', what: 'heartbeat: blocks per bucket; a new bucket counts as a change (1200 blocks are about 5 minutes on Arbitrum One)' },
+  { key: 'CHRONOS_REINIT_MAX_EVERY', kind: 'advanced', def: '48', what: 'failed scans in a row re-initialise the chain connection at 3, 6, 12, 24 …: the gap doubles up to this many failed scans (a judgment value)' },
+  { key: 'CHRONOS_BATCH_SPLIT_MAX', kind: 'advanced', def: '32', what: 'extra requests one refused Multicall3 batch may spend on its halves and single calls; calls left after that are failed (never a number) and the next batch is smaller' },
   // where things are
   { key: 'ENV_FILE', kind: 'location', def: 'found automatically', what: 'path of your .env (the service sets it for the engine)' },
   { key: 'CHRONOS_WORKSPACE', kind: 'location', def: 'the folder holding your .env', what: 'workspace folder' },
