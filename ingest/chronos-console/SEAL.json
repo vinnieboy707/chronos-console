@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-14T19:35:40.150Z",
+  "sealedAt": "2026-12-14T23:51:04.985Z",
   "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "74153962df2922a0d3f090b101fb95a58d5058ba62fc451393a737cd199594bd",
@@ -26,7 +26,7 @@
     "lib/addr.cjs": "78b37ded565ed3472712af2fa7b958e4fd1c05d5bcd248f2c8fe24f75f436709",
     "lib/agentllm.cjs": "62122909af736a666034b3171c1ec773eb4d7ea8ca299482393232b53e205559",
     "lib/agentmodel.cjs": "150356e8cdf4f2e39c3eec071a6feb2cb8d139136083e663c673e7301d9f288b",
-    "lib/agents.cjs": "184ebb5677107f1b1492f8c652c722b9655852e552e861ac5339dd5ccc074e80",
+    "lib/agents.cjs": "6e6c027de1780ada7b6ea66d764c07c9d4dac0cc654e25e1b586cb1df8e9c513",
     "lib/allowwatch.cjs": "79d32342651b06fedb15e38f3b88d216fafcba1e0e3e0a5f163c2ea93d19661e",
     "lib/apipace.cjs": "3f22a2b6bf8210764453bcaa94adcd46ca607318fef5c448aaad1759e999ae58",
     "lib/assist.cjs": "7e01e4b1e302154d94105bef695e18889598cc21309fe775877d504c363a3f1c",
@@ -114,7 +114,7 @@
     "lib/loginpolicy.cjs": "ee662efcf05e4b98523d666ca238b627b9220b766f30822a81d46e21b3c4d15e",
     "lib/logs.cjs": "d1e0bd5c70c340c7f19c1c61782c62dc7a91ad638d42163aafebee3fd331bb20",
     "lib/logwatch.cjs": "c3103a931a44d384e1a9e576c621a1c7aa6373fe9efb25b866ae37338b2fef73",
-    "lib/loop.cjs": "3e2f267b08ef3e66016b7da85484397929a1462f5a40edf4627abcc65f237ce8",
+    "lib/loop.cjs": "0b962caf89abda2bb9870cbbe3be0f46bcd3b0267cf0ecbeca6960fbcb85ae62",
     "lib/loops.cjs": "e48c579173ecd4b2cf277f6edbd43198d1b880a3f89b2a42d3addd8eef71f0f4",
     "lib/milestones.cjs": "a4fc6e4e991ef7073eb715042a035b8904816d2559e6dd4adff543580a490c1c",
     "lib/mind.cjs": "fb890b31c64bce5ebefa516adf2cb691e54ebf7788dcaaa59ef6e751b9a74f22",

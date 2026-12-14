@@ -67,7 +67,7 @@ test('the mirror sends through the signed sync client as {loop:"event", rows} on
   assert.ok(!('project' in body.rows[0]), 'the engine never names the project; the route fixes it');
   await m.alert({ id: 'a', title: 'Chronos problem', text: 'x', level: 'warn' });
   assert.strictEqual(sync.calls[1][1].rows[0].kind, 'alert'); assert.strictEqual(sync.calls[1][1].rows[0].severity, 'warn');
-  assert.deepStrictEqual(m.status(), { held: 0, sent: 2, refused: 0, lastErr: null });
+  assert.deepStrictEqual(m.status(), { held: 0, sent: 2, refused: 0, lastErr: null, paused: 0, pausedUntil: null });
 });
 
 test('a failing writer never throws: the rows wait (at most 100) and go out with the next push', async () => {
@@ -252,4 +252,37 @@ test('the daemon mirrors through the one signed client and answers instructions 
   assert.ok(list.includes('restart-feed'));
   for (const a of list) assert.match(d, new RegExp(`case '${a}':`), `${a} has a handler in doAction`);
   assert.ok(!list.includes('restart-engine') && !list.includes('prune-logs'), 'the loop cannot restart the engine or rotate logs');
+});
+
+test('before the loop functions are deployed: the mirror says so once, pauses an hour, and the engine carries on', async () => {
+  // what an ingest function deployed before the loop answers to {loop:'event'} (server/functions/ingest: body.table undefined)
+  let t = Date.parse('2026-12-14T12:00:00Z'); const lines = [];
+  const sync = fakeSync(async () => { throw new Error('HTTP 400 unknown table'); });
+  const m = LOOP.createLoopMirror({ sync, log: (l) => lines.push(l), service: 'chronos-engine@phone', now: () => t });
+  const r1 = await m.heartbeat(passRow(1));
+  assert.strictEqual(r1.ok, false, 'resolves, never throws');
+  for (let p = 2; p <= 12; p++) { t += 300000; const r = await m.heartbeat(passRow(p)); assert.strictEqual(r.ok, false); }
+  assert.strictEqual(sync.calls.length, 1, 'one request, then the hour-long pause');
+  assert.strictEqual(lines.length, 1, 'said once, not once per heartbeat');
+  assert.match(lines[0], /deploy server\/functions\/ingest/);
+  t += 3600000;
+  await m.heartbeat(passRow(13));
+  assert.strictEqual(sync.calls.length, 2, 'it tries again after the hour');
+  assert.strictEqual(lines.length, 1, 'and still does not repeat itself');
+});
+
+test('before the loop functions are deployed: instructions are asked for once an hour, with one line naming the fix', async () => {
+  // what a decisions function deployed before the loop answers to {op:'instructions'}
+  const dir = tmp(); let t = Date.parse('2026-12-14T12:00:00Z'); const lines = [];
+  const sync = fakeSync(async () => { throw new Error('HTTP 400 op must be list or ack'); });
+  const a = new Agents({ dataDir: dir, envFile: null, sync, now: () => t, log: (l) => lines.push(l) });
+  const ran = []; const act = async (n) => { ran.push(n); return 'ok'; };
+  for (let i = 0; i < 30; i++) { assert.deepStrictEqual(await a.pollInstructions({ act, actions: ACTIONS }), []); t += 60000; }
+  assert.strictEqual(sync.calls.length, 1, 'one ask in 30 minutes, not one a minute');
+  assert.deepStrictEqual(ran, [], 'nothing runs');
+  assert.strictEqual(lines.filter((l) => /decisions function does not know the loop yet/.test(l)).length, 1);
+  t += 3600000;
+  await a.pollInstructions({ act, actions: ACTIONS });
+  assert.strictEqual(sync.calls.length, 2, 'asked again after the hour');
+  assert.strictEqual(lines.filter((l) => /decisions function does not know the loop yet/.test(l)).length, 1, 'and said only once');
 });

@@ -59,7 +59,11 @@ function alertEvent({ id, title, text, level } = {}, { mode, now = Date.now() } 
 function createLoopMirror({ sync = null, log = () => {}, service = '', mode = () => null, now = () => Date.now(), pid = process.pid } = {}) {
   const runId = hash(`${service}|${now()}|${pid}`);
   const held = [];
-  let sending = null, sent = 0, refused = 0, lastErr = null;
+  let sending = null, sent = 0, refused = 0, lastErr = null, pausedUntil = 0, paused = 0;
+  // an ingest function deployed before the loop answers 400 "unknown table" to every loop body: say so once, with the fix,
+  // and stop sending for an hour instead of logging one refusal per heartbeat
+  const NOT_DEPLOYED = /^HTTP 400 unknown table\b/;
+  const PAUSE_MS = 60 * 60 * 1000;
   const usable = () => !!(sync && sync.enabled && typeof sync.call === 'function');
 
   async function flushOnce() {
@@ -69,6 +73,12 @@ function createLoopMirror({ sync = null, log = () => {}, service = '', mode = ()
     catch (e) {
       lastErr = why(e);
       // a refusal of the whole request will be refused again: drop it so it cannot hold up the rows behind it
+      if (NOT_DEPLOYED.test(lastErr)) {
+        held.splice(0, rows.length); refused += rows.length;
+        if (!pausedUntil) log('loop: this project\'s ingest function does not take loop events yet (deploy server/functions/ingest, then chronos release-check --record-deployed); loop events pause for 60 min and the engine carries on');
+        pausedUntil = now() + PAUSE_MS;
+        return false;
+      }
       if (/^HTTP (400|409|413|422)\b/.test(lastErr)) { held.splice(0, rows.length); refused += rows.length; log(`loop: ${rows.length} event(s) refused by the ingest route (${lastErr})`); }
       return false;
     }
@@ -86,6 +96,7 @@ function createLoopMirror({ sync = null, log = () => {}, service = '', mode = ()
   function push(ev) {
     try {
       if (!ev || !usable()) return Promise.resolve({ ok: false, why: 'the signed sync route is off' });
+      if (pausedUntil && now() < pausedUntil) { paused++; return Promise.resolve({ ok: false, why: 'paused: the ingest function does not take loop events yet' }); }
       held.push(ev);
       while (held.length > MAX_ROWS) held.shift(); // bounded: the oldest goes first
       if (sending) return sending.then(() => ({ ok: true, queued: true }));
@@ -102,7 +113,7 @@ function createLoopMirror({ sync = null, log = () => {}, service = '', mode = ()
     runId,
     heartbeat(row) { try { return push(heartbeatEvent(row, runId)); } catch (e) { return Promise.resolve({ ok: false, why: why(e) }); } },
     alert(n) { try { return push(alertEvent(n, { mode: mode(), now: now() })); } catch (e) { return Promise.resolve({ ok: false, why: why(e) }); } },
-    status: () => ({ held: held.length, sent, refused, lastErr }),
+    status: () => ({ held: held.length, sent, refused, lastErr, paused, pausedUntil: pausedUntil || null }),
   };
 }
 

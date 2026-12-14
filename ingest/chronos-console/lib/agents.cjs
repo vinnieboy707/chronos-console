@@ -167,7 +167,16 @@ class Agents {
     const handled = this.st.instructions = this.st.instructions || {};
     for (const [id, h] of Object.entries(handled)) if (t - h.at > DAY) delete handled[id];
     let list;
-    try { list = (await this.sync.call('decisions', { op: 'instructions' })).instructions || []; } catch (e) { this.log('instructions unavailable: ' + redact(e.message)); return []; }
+    try { list = (await this.sync.call('decisions', { op: 'instructions' })).instructions || []; }
+    catch (e) {
+      // a decisions function deployed before the loop refuses the op: say so once, with the fix, and ask again in an hour
+      if (/^HTTP 400 op must be list or ack\b/.test(String(e.message))) {
+        if (!this.loopNotDeployedSaid) this.log('instructions: this project\'s decisions function does not know the loop yet (deploy server/functions/decisions); asking again in 60 min');
+        this.loopNotDeployedSaid = true; this.nextInstructions = t + 3600000; return [];
+      }
+      this.log('instructions unavailable: ' + redact(e.message)); return [];
+    }
+    this.loopNotDeployedSaid = false;
     const allowed = new Set(actions);
     const done = [];
     for (const ins of (Array.isArray(list) ? list : []).slice(0, 20)) {
