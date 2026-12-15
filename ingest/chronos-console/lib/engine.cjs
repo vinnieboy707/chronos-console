@@ -98,11 +98,11 @@ function impactBps({ amountIn, amountOut, probeIn, probeOut }) {
 
 /**
  * The profit floor for one route: the larger of MIN_NET_PROFIT_USD (your absolute minimum) and FLOOR_GAS_MULT × the
- * route's own gas cost (default 2: a trade must keep at least twice what it pays in gas). FLOOR_GAS_MULT=0 keeps the
+ * route's own gas cost (default 1.5: a trade must keep at least one and a half times what it pays in gas). FLOOR_GAS_MULT=0 keeps the
  * fixed floor. Competitors on Arbitrum keep $0.06–$1.50 a trade at ~$0.02 gas, so a fixed $0.35 skips most real wins.
  */
 function floorUsd(cfg, gasUsd) {
-  const min = Number(cfg.MIN_NET_PROFIT_USD); const mult = cfg.FLOOR_GAS_MULT === undefined || cfg.FLOOR_GAS_MULT === null ? 2 : Number(cfg.FLOOR_GAS_MULT);
+  const min = Number(cfg.MIN_NET_PROFIT_USD); const mult = cfg.FLOOR_GAS_MULT === undefined || cfg.FLOOR_GAS_MULT === null ? 1.5 : Number(cfg.FLOOR_GAS_MULT);
   const byGas = Number.isFinite(gasUsd) && gasUsd > 0 && mult > 0 ? mult * gasUsd : 0;
   return Math.max(Number.isFinite(min) ? min : 0, byGas);
 }
@@ -128,6 +128,16 @@ function decide({ cand, cfg, gasGwei, assetUsd, route, availableLiquidity, flash
   else imps.forEach((x, i) => { if (x > cfg.MAX_SLIPPAGE_BPS) reasons.push(`leg ${i + 1} impact ${x} bps > cap ${cfg.MAX_SLIPPAGE_BPS}`); });
   if (availableLiquidity !== null && availableLiquidity !== undefined && cand.amount > availableLiquidity) reasons.push('amount exceeds Aave available liquidity');
   return { approved: reasons.length === 0, reasons };
+}
+
+/** SwapRouter02 for a venue, from venues.json (`router02`), or null. Markets built by lib/chain.cjs carry `router`
+ * only, so a V4 contract's router leg looks the 7-field router up here. A bad venues.json throws (lib/venues.cjs). */
+const _r02 = new Map();
+function router02For(venueId) {
+  if (!venueId) return null;
+  const file = require('./venues.cjs').fileOf();
+  if (!_r02.has(file)) _r02.set(file, new Map(require('./venues.cjs').loadList(file).filter((v) => v.router02).map((v) => [v.id, v.router02])));
+  return _r02.get(file).get(venueId) || null;
 }
 
 /** Parameters for ChronosFlashArb.execute(asset, amount, minProfit, deadline, legs). Nothing here is sent. */
@@ -172,6 +182,15 @@ function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, 
       if (mode === 'curve') { const ci = m.coins.indexOf(path[i]), cj = m.coins.indexOf(tokenOut); return { dex: 4, target: m.address, tokenOut, fee: (ci << 8) | cj, tickSpacing: 0, hook: ZERO_ADDRESS, minOut: minOut.toString() }; }
       if (mode === 'pool') return { dex: 2, target: m.address, tokenOut, fee: m.kind === 'dromos' || m.kind === 'ramses' ? m.tickSpacing || 0 : m.fee || 0, tickSpacing: 0, hook: ZERO_ADDRESS, minOut: minOut.toString() };
       if (mode === 'pair') return { dex: 3, target: m.address, tokenOut, fee: v2Fees && Number.isFinite(v2Fees[m.venueId]) ? v2Fees[m.venueId] : m.fee || 0, tickSpacing: 0, hook: ZERO_ADDRESS, minOut: minOut.toString() };
+      // a V3-style router leg. On ChronosFlashArbV4 (routerSplit) Dex 0 is SwapRouter02's 7-field call and Dex 6 the 8-field
+      // call with a deadline that SwapRouter V1 and its forks (Pancake V3, Sushi V3) take, so the venue's router02 is used
+      // when it lists one and its legacy router is sent as Dex 6 otherwise. On ChronosFlashArbV3, Dex 0 is the 8-field call.
+      if (m.kind === 'v3' && contract.routerSplit) {
+        const r02 = m.router02 || router02For(m.venueId);
+        return r02
+          ? { dex: 0, target: r02, tokenOut, fee: m.fee || 0, tickSpacing: 0, hook: ZERO_ADDRESS, minOut: minOut.toString() }
+          : { dex: 6, target: m.router, tokenOut, fee: m.fee || 0, tickSpacing: 0, hook: ZERO_ADDRESS, minOut: minOut.toString() };
+      }
       return { dex: m.kind === 'v3' ? 0 : 1, target: m.router, tokenOut, fee: m.fee || 0, tickSpacing: 0, hook: ZERO_ADDRESS, minOut: minOut.toString() };
     }
     const leg = { dex: m.kind === 'v3' ? 0 : 1, router: m.router, tokenOut: path[i + 1], fee: m.fee || 0, minOut: minOut.toString() }; // enum Dex { UniV3, UniV2 } in v1

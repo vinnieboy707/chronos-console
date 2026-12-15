@@ -6,7 +6,8 @@
 //     passphrase is dropped. Nothing is written in plaintext, nothing is sent anywhere.
 //   · the agent is its own small process, apart from the engine. An engine restart (watchdog, PM2, an update) does
 //     not lock it; a phone restart does (the engine then holds trading and tells you: chronos executor unlock).
-//   · it answers only on a socket file in data/keystore (folder 700, socket 600: only your Termux user can reach it),
+//   · it answers only on a socket file in data/keystore (folder 700, socket 600: only your Termux user can reach it;
+//     when that path is over the Unix socket length limit, a short one in $TMPDIR/chronos-<uid>/, lib/socketPath.cjs),
 //     and it signs only what a trade needs: chain 42161, to YOUR contract (fixed when you unlock), no ETH attached,
 //     the contract's execute() and nothing else, at most 0.05 ETH of worst-case gas each, at most 30 a minute. A
 //     transfer, an approval, a message signature or a call to any other address is refused, even from the engine.
@@ -16,6 +17,7 @@ const fs = require('fs');
 const net = require('net');
 const path = require('path');
 const { ethers } = require('ethers');
+const { resolveSocketPath, listenOwnerOnly } = require('./socketPath.cjs');
 
 const CHAIN_ID = 42161n;
 // Arbitrum's own per-transaction gas limit (its gas limit also carries the L1 data cost, which spikes with L1 fees, so a
@@ -27,7 +29,8 @@ const DEFAULT_MAX_TX_WEI = ethers.parseEther('0.05');
 const MAX_PER_MIN = 30;
 const LOCKED = 'executor key is locked (the key agent is not running on this phone): run chronos executor unlock';
 
-const sockOf = (dataDir) => path.join(dataDir, 'keystore', 'agent.sock');
+// data/keystore/agent.sock, or a short owner-only path when that is over the Unix socket limit (lib/socketPath.cjs)
+const sockOf = (dataDir) => resolveSocketPath(dataDir);
 const logOf = (dataDir) => require('./logs.cjs').logPath(dataDir, 'key-agent');
 
 /** the selectors the agent will sign: the execute() of contract v1 and v2, read from their ABIs */
@@ -54,9 +57,8 @@ function refuse(tx, { contract, selectors, maxGas = DEFAULT_MAX_GAS, maxTxWei = 
 function serve({ dataDir, wallet, contract, maxGas, maxTxWei, log = () => {} }) {
   if (!ethers.isAddress(contract || '')) throw new Error('no contract address: set CHRONOS_FLASH_ARB_ADDRESS first');
   const selectors = executeSelectors();
-  const sock = sockOf(dataDir); const dir = path.dirname(sock);
+  const sock = sockOf(dataDir); const dir = path.join(dataDir, 'keystore'); // the keystore folder stays 700 wherever the socket is
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); fs.chmodSync(dir, 0o700);
-  if (fs.existsSync(sock)) fs.unlinkSync(sock); // a socket left by an agent that is gone (checked by the caller): not a user file
   const recent = []; let signed = 0; const started = Date.now();
   const answer = async (req) => {
     if (req.op === 'address') return { address: wallet.address };
@@ -86,21 +88,9 @@ function serve({ dataDir, wallet, contract, maxGas, maxTxWei, log = () => {} }) 
       answer(req).then((r) => c.end(JSON.stringify(r) + '\n'), (e) => c.end(JSON.stringify({ error: String(e.message || e).slice(0, 200) }) + '\n'));
     });
   });
-  const old = process.umask(0o177); // the socket is created 600
-  const keyReady = new Promise((res, rej) => {
-    server.once('error', rej);
-    server.listen(sock, () => {
-      process.umask(old);
-      // The socket's mode is the whole protection for this signer: if it cannot be narrowed to 0600 the agent must not
-      // come up. Refuse, close the listener and name the path rather than serve a key socket another account can read.
-      try { fs.chmodSync(sock, 0o600); } catch (e) {
-        try { server.close(); } catch (e2) { require('./strict.cjs').noteSuppressed('keyagent:close', e2); }
-        rej(new Error(`cannot restrict the key agent socket to 0600 (${sock}): ${e.message}`));
-        return;
-      }
-      res();
-    });
-  });
+  // socket 600 in a 700 folder of ours, born 600 (umask 177); a stale socket (its agent gone) is removed, a live one, a
+  // user file or another user's socket is refused; a socket that cannot be made 0600 closes the listener and refuses
+  const keyReady = listenOwnerOnly(server, sock);
   function close() {
     try { server.close(); } catch (e) { require('./strict.cjs').noteSuppressed('keyagent:close', e); }
     try { fs.unlinkSync(sock); } catch (e) { require('./strict.cjs').noteSuppressed('keyagent:unlink', e); }

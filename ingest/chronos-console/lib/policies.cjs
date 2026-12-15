@@ -43,7 +43,7 @@ function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: 
     cfg.GAS_CEILING_GWEI === null ? 'MISSING' : gas === null ? 'ENFORCED' : gas > cfg.GAS_CEILING_GWEI ? 'STANDBY' : 'ENFORCED',
     cfg.GAS_CEILING_GWEI === null ? 'not set' : gas === null ? `ceiling ${cfg.GAS_CEILING_GWEI} gwei` : `now ${gas.toFixed(4)} gwei vs ceiling ${cfg.GAS_CEILING_GWEI}`);
   add('PROFIT', 'Profit floor', 'net after flash premium and gas must clear the floor', ['MIN_NET_PROFIT_USD'],
-    cfg.MIN_NET_PROFIT_USD === null ? 'MISSING' : 'ENFORCED', cfg.MIN_NET_PROFIT_USD === null ? 'not set' : `$${cfg.MIN_NET_PROFIT_USD} minimum, or ${cfg.FLOOR_GAS_MULT ?? 2}× the route's gas if larger`);
+    cfg.MIN_NET_PROFIT_USD === null ? 'MISSING' : 'ENFORCED', cfg.MIN_NET_PROFIT_USD === null ? 'not set' : `$${cfg.MIN_NET_PROFIT_USD} minimum, or ${cfg.FLOOR_GAS_MULT ?? 1.5}× the route's gas if larger`);
   add('SLIP', 'Price-impact cap', 'each leg must stay under the impact cap', ['MAX_SLIPPAGE_BPS'],
     cfg.MAX_SLIPPAGE_BPS === null ? 'MISSING' : 'ENFORCED', cfg.MAX_SLIPPAGE_BPS === null ? 'not set' : `${cfg.MAX_SLIPPAGE_BPS} bps per leg`);
   const dd = Number(val('MAX_DAILY_DRAWDOWN_USD'));

@@ -453,6 +453,18 @@
       "proof": "fix/suite-guards on origin/main c824765: chronos test tests 1038, pass 1034, fail 0 apart from this item's own missing estimate (now set), cancelled 0, skipped 3, 85 s. Each piece fails on main and passes here: seqfeed restart with a queued reconnect opened 3 sockets on main (one orphaned), 2 here (test/seqfeed.test.cjs 13/13; 12/13 with main's seqfeed.cjs); bounded() on a never-settling promise is cancelled on main and fails by name here (test/waits.test.cjs cancelled with the unref'd guard, passes with the fix); the engine end-to-end test on main reached cgahfflzotplqsanetbb.supabase.co x97, arb1-feed.arbitrum.io x16, arbitrum.blockscout.com x3 and five public nodes, here every outside connection is refused locally (engine-service 5 pass, 1 skip PM2, 77 s)."
     },
     {
+      "id": "cron-watchdog-decide-whether-the-worker-needs-a-",
+      "title": "Cron watchdog: decide whether the Worker needs a scheduled heartbeat check",
+      "state": "done",
+      "opened": "2026-12-14T20:37:55.367Z",
+      "next": "record the decision: the pg_cron chronos-watchdog already alerts on stale heartbeats; note it in deploy/KIT.md so no duplicate is built",
+      "route": "read server/schema.sql watchdog block, DEPLOYED.json schema fingerprint, lib/roles.cjs and the daemon insights call; no owner step needed for this item",
+      "progress": [],
+      "estimateMin": 30,
+      "closed": "2026-12-14T20:43:17.481Z",
+      "proof": "decision: no Worker cron. pg_cron chronos-watchdog (*/5, server/schema.sql:392-421) already alerts once at 15 min silent and once at recovery via watchdog_state; schema sha256 ebda0101... equals DEPLOYED.json schema (release-check server step: 6 functions + schema, as deployed); roles.cjs takeover rides on the insights call already made (daemon.cjs:742-748), 0 extra requests to remove. deploy/KIT.md documents it. chronos test: tests 1086, pass 1079, fail 0, cancelled 0, skipped 7; release-check --fresh: release gate passed (first run lost 8 console.test.cjs results once, 0 failed; not reproduced in 3 runs)"
+    },
+    {
       "id": "pool-states-the-fast-lane-re-reads-only-the-pool",
       "title": "Pool states: the fast lane re-reads only the pools whose Swap/Sync logs moved, not all ~421 every tick",
       "state": "done",
@@ -511,6 +523,31 @@
       "estimateMin": 60,
       "closed": "2026-12-14T22:18:10.559Z",
       "proof": "tooling/test/supabase-triggers.pg.test.mjs 7/7 pass on a real Postgres 16 cluster (run as the postgres user: initdb refuses root): applies twice unchanged; a decision posts only its ref on chronos-decisions once, only to a *.supabase.co address from Vault, and a failing post never undoes the decision; an alert redelivered with its event_id is kept once, alert and key together or neither; anon/authenticated read no keys; 7-day prune. 3 SQL bugs planted by hand, each failed 2 of 7. tsc type-check of ingest and alerts (Deno stubs) clean; the transpiled ingest code driven by the real lib/sync.cjs: 3 tables in 1 request, duplicate batch_id answered without writing, bad segment 400 segment 1, db error 422 done 1. NOT DEPLOYED: chronos test 1114 declared, 1 failed = releasegate 'server/DEPLOYED.json is current' (expected until the owner deploys; DEPLOYED.json not edited)"
+    },
+    {
+      "id": "suite-loses-the-tail-of-a-test-file-force-exit-d",
+      "title": "Suite loses the tail of a test file: force exit drops a child's unflushed report",
+      "state": "done",
+      "opened": "2026-12-14T22:50:33.190Z",
+      "next": "make the test children's stdout and stderr writes blocking in test/isolate.cjs, add a regression test, then prove three release-check --fresh runs report every declared test",
+      "route": "measured: console.test.cjs child exits through --test-force-exit with 6553 bytes still queued for its stdout socket; reproduced on 5957846 and e52672a",
+      "progress": [],
+      "estimateMin": 60,
+      "closed": "2026-12-14T23:04:18.009Z",
+      "proof": "Cause measured: in a chronos test run on 5957846 the test/console.test.cjs child exited through --test-force-exit (node:internal/test_runner/test:1126 process.exit) with 6553 bytes still queued for its stdout socket (31007 of 37560 written); its last 4 results never reached the runner ('4 of 1062 declared test(s) never reported', 0 failed). Fix: test/isolate.cjs makes a test child's stdout and stderr writes blocking. test/reportflush.test.cjs 2/2 pass; with the fix removed (planted bug 323) 3 of 3 results lost, 5 of 5 runs; MUTANT_ONLY KILLED. Deterministic repro (child on a 16 KB socket, reader paused 3 s): before 0 of 27 console.test.cjs results, child exits unread; after 27 of 27. release-check --fresh 3 runs in a row: release gate passed each time, tests 1064 passed of 1070 declared (6 skipped), all reported."
+    },
+    {
+      "id": "syncbatch-hour-count-fails-when-sync-test-runs-a",
+      "title": "syncbatch hour count fails when sync.test runs at the same time: every test file shares one device key",
+      "state": "done",
+      "opened": "2026-12-15T00:31:22.922Z",
+      "next": "give each test process its own device key in test/isolate.cjs, prove it with a guard test and a planted bug, re-run the paired repro 20 times under load, chronos test and release-check --fresh",
+      "route": "reproduced with node --test syncbatch + sync at concurrency 4 (16 of 20 fail under load); a probe shows sync.test.cjs unlinking the key file both processes use",
+      "progress": [],
+      "estimateMin": 60,
+      "dependsOn": [],
+      "closed": "2026-12-15T00:37:52.243Z",
+      "proof": "paired repro (syncbatch + sync, node --test concurrency 4, 2 CPU-burn procs): before 16 of 20 failed (1563-1871 calls), after 0 of 20 failed (1872 -> 360 every run); planted bug 'every test file shares the runner's device key again' KILLED 1/1; chronos test: 1164 tests, 1150 pass, 0 fail, 0 cancelled, 14 skipped; release-check --fresh: release gate passed (tests 1150 passed)"
     },
     {
       "id": "credential-rotation",
