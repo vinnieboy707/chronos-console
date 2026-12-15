@@ -411,6 +411,21 @@ const M=[
  ['lib/releasegate.cjs',"if (prod.length || s.status !== 0) return { ok: false,","if (false) return { ok: false,",'the release gate passes with a hardcoded price in production code',['test/hardcodedprices.test.cjs']],
  ['lib/releasegate.cjs',"if (!Array.isArray(hits)) return { ok: false, detail: `the price scan did not run","if (!Array.isArray(hits)) return { ok: true, detail: `the price scan did not run",'a price scan that did not run passes the release gate',['test/hardcodedprices.test.cjs']],
  ['lib/realcheck.cjs',"} catch (e) { return { status: FAIL, detail: e.gate ? e.gate.reasons.join('; ').slice(0, 200)","} catch (e) { return { status: PASS, detail: e.gate ? e.gate.reasons.join('; ').slice(0, 200)",'chronos verify-real reports a failing live price gate as a pass',['test/livepricegate.test.cjs']],
+ ['lib/engine.cjs',"const sizeBound = best.amount === maxAmt ? 'ladder-top' : best.amount === minAmt ? 'ladder-bottom' : null;","const sizeBound = null;",'a best size on the ladder top or bottom is not flagged',['test/sizebound.test.cjs']],
+ ['lib/engine.cjs',"imps.every((x) => x !== null && x !== undefined && x <= capBps)","imps.every((x) => x !== null && x !== undefined)",'the in-cap search ignores the impact cap',['test/sizebound.test.cjs']],
+ ['lib/engine.cjs',"for (let k = 0; k < rounds && b - a > 1n; k++) {","for (let k = 0; b - a > 1n; k++) {",'the in-cap search runs past its round limit',['test/sizebound.test.cjs']],
+ ['lib/engine.cjs',"if (im) { good = { res: rm, imps: im }; a = mid; } else b = mid;","if (im) { a = mid; } else b = mid;",'the in-cap search reports the ladder bottom instead of the largest in-cap size',['test/sizebound.test.cjs']],
+ ['lib/scan.cjs',"c.inCapImpactBps = Math.max(...s.impacts);","c.inCapImpactBps = Math.max(...s.impacts); c.amountUsd = c.inCapSizeUsd;",'the in-cap measure resizes the refused route',['test/sizebound.test.cjs']],
+ ['lib/scan.cjs',"c.inCapQuotes = meter.quotes; c.inCapRounds = s.rounds;","c.inCapQuotes = meter.quotes; c.inCapRounds = s.rounds; c.approved = true;",'the in-cap measure approves a refused route',['test/sizebound.test.cjs']],
+ ['lib/scan.cjs',"c.reasons.length && c.reasons.every((x) => IMPACT_ONLY.test(x))","c.reasons.length",'routes refused for other reasons get the in-cap search too',['test/sizebound.test.cjs']],
+ ['lib/scan.cjs',"Math.max(0, Math.min(6, Math.floor(num(cfg.INCAP_SEARCH_ROUNDS","Math.max(0, Math.min(99, Math.floor(num(cfg.INCAP_SEARCH_ROUNDS",'a setting widens the in-cap search past 6 rounds',['test/sizebound.test.cjs']],
+ ['lib/scan.cjs',".sort((a, b) => b.netUsd - a.netUsd).slice(0, capTop);",".sort((a, b) => b.netUsd - a.netUsd);",'every impact-cap refusal is searched, not the top few',['test/sizebound.test.cjs']],
+ ['lib/scan.cjs',"(a) => { if (meter) meter.quotes++; return quoteLeg(","(a) => { return quoteLeg(",'the in-cap search spends quotes it does not count',['test/sizebound.test.cjs']],
+ ['lib/scan.cjs',": ladder.length < sizes.length ? 'lender-liquidity'",": false ? 'lender-liquidity'",'a ladder cut by lender liquidity is reported as the ladder top',['test/sizebound.test.cjs']],
+ ['lib/journal.cjs',"inCapSizeUsd: num(r.inCapSizeUsd),","inCapSizeUsd: null,",'the journal quote row drops the in-cap size',['test/sizebound.test.cjs']],
+ ['lib/scan.cjs',"deps.onlyKeys ? 'fast lane' :","false ? 'fast lane' :",'the in-cap search runs in the fast lane',['test/sizebound.test.cjs']],
+ ['lib/scan.cjs',"candidates.some((c) => c.approved) ? 'an approved route is waiting'","false ? 'an approved route is waiting'",'the in-cap search delays a scan that has an approved route',['test/sizebound.test.cjs']],
+ ['lib/scan.cjs',"catch (e) { inCap.failed++;","catch (e) { throw e; inCap.failed++;",'a failed in-cap measurement aborts the whole scan',['test/sizebound.test.cjs']],
 ];
 let killed=0, ran=0, missing=0;
 // A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and

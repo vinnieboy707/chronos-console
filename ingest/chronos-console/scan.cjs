@@ -43,8 +43,13 @@ const fmt = (n, d = 2) => (n === null || n === undefined ? 'n/a' : Number(n).toF
   console.log('RANK  ROUTE                                         SIZE$     GROSS$   FLASH$    GAS$      NET$   IMPACT  VERDICT');
   res.candidates.slice(0, 15).forEach((c, i) => {
     const route = `${c.borrowSymbol}->${c.otherSymbol} ${c.buyOn.split(':').slice(0, 2).join(':')} -> ${c.sellOn.split(':').slice(0, 2).join(':')}`;
-    console.log(String(i + 1).padStart(3) + '   ' + route.padEnd(44).slice(0, 44) + fmt(c.amountUsd, 0).padStart(9) + fmt(c.grossUsd).padStart(10) + fmt(c.premiumUsd).padStart(9) + fmt(c.gasUsdAssumed, 3).padStart(8) + fmt(c.netUsd).padStart(10) + `  ${c.impact1}/${c.impact2}`.padEnd(9) + (c.approved ? ' APPROVED' : ' rejected: ' + c.reasons[0]));
+    console.log(String(i + 1).padStart(3) + '   ' + route.padEnd(44).slice(0, 44) + fmt(c.amountUsd, 0).padStart(9) + fmt(c.grossUsd).padStart(10) + fmt(c.premiumUsd).padStart(9) + fmt(c.gasUsdAssumed, 3).padStart(8) + fmt(c.netUsd).padStart(10) + `  ${c.impact1}/${c.impact2}`.padEnd(9) + (c.approved ? ' APPROVED' : ' rejected: ' + c.reasons[0]) + (c.sizeBound ? ` [size at ${c.sizeBound}]` : ''));
+    // the in-cap measure beside an impact-cap refusal: measured, never traded (lib/scan.cjs)
+    if (c.inCapSizeUsd !== undefined) console.log('        ' + (c.inCapSizeUsd === null ? `in-cap size: no size inside the ${cfg.MAX_SLIPPAGE_BPS} bps cap from the ladder's smallest size (${c.inCapQuotes} quotes)` : `in-cap size: largest size inside the ${cfg.MAX_SLIPPAGE_BPS} bps cap $${fmt(c.inCapSizeUsd, 0)} → netExpected $${fmt(c.inCapNetUsd)} after gas, worst leg ${c.inCapImpactBps} bps (${c.inCapQuotes} quotes; still refused, not traded)`));
   });
+  const ic = res.indicators && res.indicators.inCap;
+  if (ic && ic.searched) console.log(`\nin-cap size: ${ic.searched} of ${ic.eligible} impact-cap refusals searched, ${ic.found} with a size inside the cap · ${ic.quotes} extra leg quotes this scan (at most ${ic.maxRoutes} routes × ${ic.maxRounds + 1} sizes × legs)`);
+  else if (ic && ic.skipped && ic.eligible) console.log(`\nin-cap size: not run this scan (${ic.skipped}); ${ic.eligible} impact-cap refusal(s) left unmeasured`);
   // where the cost is: fees and impact are the barrier, the loan fee is usually zero. Shown per route in bps of size,
   // with the gap the pools offered (raw) and how far that is from covering the costs.
   const costRows = res.candidates.slice(0, 5).filter((c) => c.costs);

@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.13.0**.
+Version **2.14.0**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1240 tests in 178 files; 409 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1250 tests in 179 files; 424 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -200,6 +200,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/v3legs.test.cjs` | 6 | The V3 contract takes a fixed Leg tuple (dex, target, tokenOut, fee, tickSpacing, hook, minOut). These tests pin the |
 | `test/v4match.test.cjs` | 6 | The console and ChronosFlashArbV4 must agree on every leg before anything can trade. V4 (chronos-arb-contracts |
 | `test/sizecap.test.cjs` | 2 | The scan never sizes a route past the deployed contract's own loan cap (maxLoan). ChronosFlashArbV4 ships with |
+| `test/sizebound.test.cjs` | 10 | Which limit the chosen size sits on, and the in-cap measure: for a route refused ONLY by the impact cap |
 | `test/definitions.test.cjs` | 3 | A definition is enforced only if it says what it covers, what proves it, what not to say, and which check refuses a |
 | `test/plan.test.cjs` | 5 | POLICIES.md §21: a plan is dependency-ordered, longest task first, with a whole-minute estimate on every open item. |
 | `test/contractv3.test.cjs` | 2 | ChronosFlashArbV3 — local proof on the local test EVM chain (chain id 42161, shanghai). Test-only stand-ins: a token, an |

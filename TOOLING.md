@@ -43,11 +43,11 @@ the way the hand-typed ones did — two of them had already gone stale before an
 <!-- GENERATED:counts -->
 | Count | Value | Where it comes from |
 | --- | --- | --- |
-| Tests | 1240 in 178 files | `test/manifest.cjs` |
-| Planted bugs | 409 | `test/mutate.cjs` |
+| Tests | 1250 in 179 files | `test/manifest.cjs` |
+| Planted bugs | 424 | `test/mutate.cjs` |
 | Verify-real checks | 29 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
-| Environment names | 65 | `lib/envkeys.cjs` |
+| Environment names | 67 | `lib/envkeys.cjs` |
 | Required numbers | 10 | `lib/config.cjs` |
 | Venues | 12 | `venues.json` |
 | Sealed code files | 248 | `lib/integrity.cjs` |

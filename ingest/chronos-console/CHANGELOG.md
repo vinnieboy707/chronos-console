@@ -1,3 +1,8 @@
+## 2.14.0 — 2026-12-15T05:15:00Z
+**Size bound and in-cap size, measured only.** Every optimised route now says which limit its chosen size sat on (`sizeBound`: ladder-top, ladder-bottom, contract-cap, lender-liquidity, or null inside the ladder). A route refused only by the price impact cap is searched once more for the largest size inside `MAX_SLIPPAGE_BPS`: `inCapSizeUsd`, `inCapNetUsd` (netExpected after gas) and `inCapImpactBps` (worst leg) on the candidate, the journal quote row and the `chronos scan` report. The route stays refused; decide(), the reasons and the run parameters are unchanged (`test/sizebound.test.cjs`). The search uses the scan's own quotes at its block, the top 3 such routes by net after gas, 6 bisection rounds: at most 3 × 7 × legs extra leg quotes a scan (42 for 2-leg routes); never in the fast lane or while an approved route waits. `test/mutate.cjs` gains 15 planted bugs.
+
+A quote that fails during the in-cap measure ends only that measurement: it is recorded on the route (`inCapError`, node addresses removed) and counted (`inCap.failed`), and the scan and every verdict go on unchanged.
+
 ## 2.13.0 — 2026-12-15T03:50:00Z
 The last two fixes from the 2.9.20 branch are ported onto this line: the block feed retry and stale-feed watchdog, and the live price gate.
 
