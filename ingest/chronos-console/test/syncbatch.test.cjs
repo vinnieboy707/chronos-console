@@ -24,6 +24,21 @@ const URL0 = 'https://abcdefghijklmnop.supabase.co/functions/v1/ingest';
 const P = (n) => '0x' + n.toString(16).padStart(40, '0');
 require('../lib/device.cjs').key(); // this device's key (test copy, test/isolate.cjs)
 
+// The hour below posts thousands of times. test/sync.test.cjs takes its device key away for one test; if two test files
+// shared a key, a post here at that moment failed "not enrolled", backed off and grouped later rows, and the hour counted
+// fewer calls (1,801, not 1,872). test/isolate.cjs gives every process its own key, the runner's own included.
+test('sync batch: every test process has its own device key, never the runner\'s or one set outside the tests', () => {
+  const { execFileSync } = require('child_process');
+  const keyOf = (env) => execFileSync(process.execPath, ['--require', './test/isolate.cjs', '-e', 'process.stdout.write(process.env.CHRONOS_DEVICE_KEY)'], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8' });
+  const mine = process.env.CHRONOS_DEVICE_KEY;
+  const a = keyOf({ ...process.env }); const b = keyOf({ ...process.env });
+  assert.ok(mine && a && b, 'a key path in every process');
+  assert.notStrictEqual(a, mine, 'a file started with this environment (as the runner starts every file) has its own key');
+  assert.notStrictEqual(a, b, 'two files at once: two keys');
+  const outside = path.join(os.homedir(), '.chronos', 'device.key');
+  assert.notStrictEqual(keyOf({ ...process.env, CHRONOS_DEVICE_KEY: outside }), outside, 'a key set outside the tests is never used');
+});
+
 // the ingest function: batches (new) or one table per request (as deployed before this change)
 function fakeIngest({ batches = true, meter = null, answer = null } = {}) {
   const st = { bodies: [], written: [] };
@@ -136,27 +151,29 @@ test('sync batch: limits per request — pool_moves 20 rows, 200 per table, 1,00
 async function hour(windowMs, meter, clock, f) {
   const sync = SYNC.createSync({ url: URL0, dataDir: tmp(), fetchImpl: f.fetch, windowMs });
   const pub = new RL.Publisher({ enqueue: sync.enqueue, now: () => clock.t });
+  const errors = []; // a failed upload backs off and groups the rows after it, so the count is only the count without one
   for (let i = 0; i < 7200; i++) {
     pub.moved(P(1 + (i % 50)), 100 + i);
     if (i % 120 === 0) sync.enqueue('heartbeats', { service: 'e', ts: new Date(clock.t).toISOString() });
     if (i % 600 === 0) sync.enqueue('agent_events', { message: 'tick ' + i });
-    pub.tick(); await sync.flush(clock.t);
+    pub.tick(); const r = await sync.flush(clock.t); if (r.error) errors.push(`pass ${i}: ${r.error}`);
     clock.t += 500;
   }
   const calls = meter.window(CM.DAY_MIN, clock.t).hosts['abcdefghijklmnop.supabase.co'].calls;
   await sync.flush(clock.t + 1e9); // the engine stops: the last window goes too
-  return calls;
+  return { calls, errors };
 }
 test('sync batch: Edge Function calls per hour with the relay on, measured by the call meter: 1,872 → 360 (fake clock)', async (t) => {
   const run = async (windowMs) => {
     const clock = { t: Date.parse('2026-12-14T12:00:00Z') };
     const meter = CM.create({ now: () => clock.t, dataDir: tmp(), log: () => {} });
     const f = fakeIngest({ meter });
-    const calls = await hour(windowMs, meter, clock, f);
-    return { calls, rows: f.written.length };
+    const { calls, errors } = await hour(windowMs, meter, clock, f);
+    return { calls, errors, rows: f.written.length };
   };
   const before = await run(0); const after = await run(SYNC.batchMs(() => undefined));
   t.diagnostic(`measured: Edge Function calls in one hour ${before.calls} → ${after.calls}; rows delivered ${before.rows} → ${after.rows}`);
+  assert.deepStrictEqual([...before.errors, ...after.errors], [], 'no upload failed in either hour (a failure backs off and groups rows, which changes the count)');
   assert.strictEqual(before.calls, 1872, '1,800 relay rows, 60 heartbeats and 12 agent events, each alone (one request per table per pass)');
   assert.strictEqual(after.calls, 360, 'one request per 10 s window');
   assert.strictEqual(after.rows, before.rows, 'nothing lost');
