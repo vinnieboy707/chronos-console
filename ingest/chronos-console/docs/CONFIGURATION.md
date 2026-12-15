@@ -289,6 +289,10 @@ generated from the same lists.
 | `CHRONOS_BEAT_BLOCK_BUCKET` | 1200 | heartbeat: blocks per bucket; a new bucket counts as a change (1200 blocks are about 5 minutes on Arbitrum One) |
 | `CHRONOS_REINIT_MAX_EVERY` | 48 | failed scans in a row re-initialise the chain connection at 3, 6, 12, 24 …: the gap doubles up to this many failed scans (a judgment value) |
 | `CHRONOS_BATCH_SPLIT_MAX` | 32 | extra requests one refused Multicall3 batch may spend on its halves and single calls; calls left after that are failed (never a number) and the next batch is smaller |
+| `CHRONOS_POOLSTATE` | on | on: the fast lane re-reads only the pools whose Swap/Sync logs (or sequencer-feed and relay hints) moved and keeps the last-read state of the rest, while the websocket log stream is up and speaking; off: every tick reads every pool |
+| `CHRONOS_POOLSTATE_FULL_BLOCKS` | 120 | pool states: every pool is read again at least once per this many blocks (120 blocks are about 30 s on Arbitrum One; a judgment value) |
+| `CHRONOS_POOLSTATE_FULL_SEC` | 30 | pool states: every pool is read again at least once per this many seconds, whatever the block count (a judgment value) |
+| `CHRONOS_POOLSTATE_SILENT_SEC` | 20 | pool states: with no Swap/Sync log for this many seconds the log stream counts as silent and every tick reads every pool until it speaks again (a judgment value) |
 
 ### Where things are
 

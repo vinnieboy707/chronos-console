@@ -459,8 +459,13 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const RL = require('./relay.cjs');
   const relayOn = sync.enabled && envGet('CHRONOS_RELAY') !== 'off';
   const relayPub = relayOn ? new RL.Publisher({ enqueue: sync.enqueue }) : null;
-  const relayIn = relayOn && !S.safe ? new RL.Listener({ url: RL.realtimeUrl(envGet('CHRONOS_SYNC_URL') || SYNC.defaultUrl(), envGet('CHRONOS_PORTAL_PUBLISHABLE_KEY') || require('./realcheck.cjs').PORTAL_KEY), onPools: (ps) => { for (const p of ps) movedPools.add(p); blockKick = true; }, log }).start() : null;
-  const feed = wss.length && !S.safe ? new BlockFeed({ urls: wss, onBlock: () => { blockKick = true; }, onSwap: (a, b) => { movedPools.add(a); blockKick = true; if (relayPub) relayPub.moved(a, b); }, pools: S.st.markets.map((m) => m.address), log, policy: (u) => PR.feedPolicy(u, envGet) }).start() : null;
+  // pool states (lib/poolstate.cjs): the fast lane re-reads only the pools whose Swap/Sync logs moved, and every pool on
+  // N blocks / M seconds, a reconnect, a silent or absent log stream, a full scan and a route it would approve
+  const PS = require('./poolstate.cjs');
+  const poolStates = new PS.PoolStates({ ...PS.fromEnv(envGet), log,
+    sources: () => ({ logs: feed ? feed.logStatus() : null, seq: seq ? { up: seq.sockUp, opens: seq.opens } : null, relay: relayIn ? relayIn.status() : null }) });
+  const relayIn = relayOn && !S.safe ? new RL.Listener({ url: RL.realtimeUrl(envGet('CHRONOS_SYNC_URL') || SYNC.defaultUrl(), envGet('CHRONOS_PORTAL_PUBLISHABLE_KEY') || require('./realcheck.cjs').PORTAL_KEY), onPools: (ps) => { for (const p of ps) movedPools.add(p); poolStates.noteHint(ps); blockKick = true; }, log }).start() : null;
+  const feed = wss.length && !S.safe ? new BlockFeed({ urls: wss, onBlock: () => { blockKick = true; }, onSwap: (a, b) => { movedPools.add(a); poolStates.noteLog(a, b); blockKick = true; if (relayPub) relayPub.moved(a, b); }, pools: S.st.markets.map((m) => m.address), log, policy: (u) => PR.feedPolicy(u, envGet) }).start() : null;
   if (!feed) log('no wss:// url set (ARBITRUM_WSS_URL): fast lane runs every ' + HOT_MS + ' ms instead of on every block');
   // the scan trigger: Arbitrum's own sequencer feed (lib/seqfeed.cjs) — free, no key, no quota. A swap in one of your
   // pools is broadcast before the block can be queried, so the scan starts on the event instead of a timer; the RPC
@@ -481,7 +486,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const seq = seqOn ? new SF.SeqFeed({ url: envGet('CHRONOS_FEED_URL') || SF.DEFAULT_URL, ...watchOf(S.st), log,
     // while the wss feeds' newHeads is off, the sequencer's block is the fast lane's block tick (the same kick newHeads gave)
     onBlock: (n) => { seqBlock = n; if (feed && !feed.heads) blockKick = true; },
-    onSwap: (pools, block, tx, kind) => { for (const p of [].concat(pools)) movedPools.add(p); blockKick = true; seqKick = Date.now(); seqKicks++; seqLastKind = kind; } }).start() : null;
+    onSwap: (pools, block, tx, kind) => { for (const p of [].concat(pools)) movedPools.add(p); poolStates.noteHint(pools, block); blockKick = true; seqKick = Date.now(); seqKicks++; seqLastKind = kind; } }).start() : null;
   S.triggerCounts = { feed: 0, watchdog: 0, poke: 0 };
   const seqDriven = !!seq && String(envGet('CHRONOS_SCAN_TRIGGER') || 'feed').toLowerCase() !== 'poll';
   if (seq) log(seqDriven
@@ -709,7 +714,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
           scanProvider = pn ? await pool.provider(pn) : S.st.provider;
           before = pn ? pool.snap(pn) : null; S.scanNode = pn ? pn.key : S.cfg.rpcEnvKey;
         }
-        const deps = await live.snapshot(S.cfg, S.st, scanProvider);
+        const deps = await live.snapshot(S.cfg, S.st, scanProvider, { pools: poolStates, full: 'scan' });
         deps.routePrior = S.routePrior; // chain signals: winners' route shapes quoted first
         deps.contract = await contractInfo();
         let lastProg = 0;
@@ -794,15 +799,23 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       if (!budget.canSpendKind('fast', budget.avg('fast') || 2000)) {
         if (Date.now() >= nextFastNote) { nextFastNote = Date.now() + 600000; const b = budget.status(); log(`fast lane paused: this month's CU is spent (${b.used} of ${b.cap}, ${b.pct}%) · the watchdog scans keep their share · set CHRONOS_CU_BUDGET_MONTH for a bigger plan`); }
       } else try {
-        const deps = await live.snapshot(S.cfg, S.st, bursting() ? fan : undefined);
-        deps.routePrior = S.routePrior; // chain signals: winners' route shapes quoted first
-        deps.contract = await contractInfo();
-        deps.onlyKeys = S.hot;
-        // pools that just traded (streamed over websocket): every cycle through them is re-checked now
-        if (movedPools.size) { deps.movedMarkets = new Set(S.st.markets.filter((m) => movedPools.has(m.address.toLowerCase())).map((m) => m.id)); movedPools.clear(); }
-        const res = await runScan({ ...S.cfg, SCAN_FLIP_TOP: Math.min(S.hot.size, 20) }, deps);
-        budget.spend('fast', (deps.counter.n || 0) * CUB.CU_PER_CALL); S.budget = budget.status();
-        S.hotRes = { at: Date.now(), block: res.blockNumber, approved: res.approved, best: res.candidates[0] ? res.candidates[0].netUsd : null, ms: res.tookMs };
+        const moved = movedPools.size ? new Set(S.st.markets.filter((m) => movedPools.has(m.address.toLowerCase())).map((m) => m.id)) : null; movedPools.clear();
+        const fastScan = async (full) => {
+          const deps = await live.snapshot(S.cfg, S.st, bursting() ? fan : undefined, { pools: poolStates, full });
+          deps.routePrior = S.routePrior; // chain signals: winners' route shapes quoted first
+          deps.contract = await contractInfo();
+          deps.onlyKeys = S.hot;
+          if (moved) deps.movedMarkets = moved; // pools that just traded (streamed over websocket): every cycle through them is re-checked now
+          const res = await runScan({ ...S.cfg, SCAN_FLIP_TOP: Math.min(S.hot.size, 20) }, deps);
+          budget.spend('fast', (deps.counter.n || 0) * CUB.CU_PER_CALL); S.budget = budget.status();
+          return { deps, res };
+        };
+        // a route this tick would approve is decided on a full read: every pool re-read from chain at one new block and
+        // the scan run again; only that scan's approvals are recorded and acted on (lib/poolstate.cjs freshIfApproved)
+        const f = await PS.freshIfApproved({ ...(await fastScan(null)), tracker: poolStates, rerun: () => fastScan('approve') });
+        const { deps, res } = f; S.poolStates = poolStates.status();
+        if (f.requoted) log(`fast lane: a route approved at block ${f.was.block} on kept pool states was decided again on every pool read at block ${res.blockNumber}: ${res.approved ? res.approved + ' still approved' : 'no longer approved'}`);
+        S.hotRes = { at: Date.now(), block: res.blockNumber, approved: res.approved, best: res.candidates[0] ? res.candidates[0].netUsd : null, ms: res.tookMs, poolRead: deps.poolRead };
         if (res.approved) { for (const c of res.candidates) if (c.approved && c.netUsd > 0) sync.enqueue('opportunities', SYNC.MAP.opportunity({ ...c, routeKey: routeKey(c) }, res.blockNumber, Date.now())); await act(res, deps); }
       } catch (e) { log('fast re-check error ' + redact(e.shortMessage || e.message)); }
       try { fs.writeFileSync(path.join(DATA, 'measure_summary.json'), JSON.stringify({ source: 'chronos engine', at: new Date().toISOString(), ...S.session.summary(S.thresholds), edge: S.session.edge() }, null, 2)); } catch (_) { /* optional */ }

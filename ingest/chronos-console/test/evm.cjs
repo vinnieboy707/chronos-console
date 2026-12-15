@@ -245,7 +245,9 @@ function server(opts = {}) {
           const sub = '0x' + (nextId++).toString(16);
           subs.set(sub, kind === 'newHeads' ? { kind } : { kind, filter: (msg.params || [])[1] || {} });
           send({ jsonrpc: '2.0', id, result: sub });
-          if (!timer) { await track(tick()); timer = setInterval(() => track(tick()), 200); timers.set(ws, timer); }
+          // the timer is set before the first tick is awaited: a second subscribe arriving during that await (newHeads and
+          // logs on one socket) would otherwise start a second interval that nothing ever clears
+          if (!timer) { timer = setInterval(() => track(tick()), 200); timers.set(ws, timer); await track(tick()); }
           return;
         }
         if (msg.method === 'eth_unsubscribe') { subs.clear(); if (timer) { clearInterval(timer); timer = null; } send({ jsonrpc: '2.0', id, result: true }); return; }
