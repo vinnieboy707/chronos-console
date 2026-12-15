@@ -11,6 +11,8 @@ The console now speaks ChronosFlashArbV4's call format, and its bid, sizes and r
 
 **Floor and deadline.** The suggested floor is $0.10 (was $0.75) and `FLOOR_GAS_MULT` defaults to 1.5 (was 2). Of 136 winning trades traced on 14 Dec, 56 cleared $0.10 and 5 cleared $0.75. The floor is still a minimum of the trade's net after the flash premium and gas, and it still pays at least one whole send's gas at the gas ceiling (`test/params_floor.test.cjs`). The suggested `DEADLINE_SECONDS` is 3 (was 120; the lower bound is now 2): a send that lands later than three seconds after the block it was priced on trades a stale price.
 
+Two tests that arrived with 2.11.0 follow along: `test/allowcache.test.cjs` counts the seven `maxLoan` reads in each contract read (once per TTL, so seven calls an hour; its REAL run on the V2 bytecode measures 23 calls per read), and `test/decisionpush.test.cjs` starts from the `.env` value it writes rather than the shipped tip default.
+
 The study behind these numbers is the Dec 14 race study. Nothing here sends a transaction or changes a deployed contract; your own `.env` values still win over these defaults.
 
 ## 2.11.0 — 2026-12-14T19:00:00Z
