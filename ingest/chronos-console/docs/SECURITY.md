@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.11.1**.
+Version **2.12.0**.
 <!-- /GENERATED:version -->
 
 ## Principles
@@ -90,7 +90,7 @@ The installed code is sealed with SHA-256 hashes of every code file and of every
 prints the totals it checked:
 
 <!-- GENERATED:seal -->
-**244 code files plus 7 libraries are sealed.**
+**246 code files plus 7 libraries are sealed.**
 <!-- /GENERATED:seal -->
 
 The engine refuses to run, and deploy refuses to send, if the code differs from its seal. Shipped documentation is not hashed, so editing a `.md` page is not

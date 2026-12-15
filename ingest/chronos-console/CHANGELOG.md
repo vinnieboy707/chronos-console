@@ -1,3 +1,14 @@
+## 2.12.0 — 2026-12-15T02:00:00Z
+Chronos now reacts to a swap in one of its pools within about 250 ms, sends without waiting for the receipt, and keeps a record of how each race went. These are the last three of the nine changes from the Dec 14 race study.
+
+**Faster reaction.** A swap the Arbitrum sequencer feed sees in one of your pools may start a fast re-check `CHRONOS_FAST_MIN_GAP_MS` (default 250, 100 to 60000) after the last one started, instead of waiting for `HOT_SCAN_MS` (3000). The fast re-check uses the in-memory pool states and re-reads only the pools that moved (`lib/poolstate.cjs`), and a route it would approve is still decided on a full read at one new block. A block tick and the timer keep `HOT_SCAN_MS`. Full scans keep their 2000 ms feed gap. The gate lives in `lib/fastgate.cjs`. Every fast re-check is still paid from the fast lane's own share of the month's CU budget (`CHRONOS_FAST_BUDGET_PCT`): swap-started re-checks spend that share sooner, never more of the month, and when it is spent the fast lane pauses as before. No budget or cap was raised.
+
+**Faster send.** The executor reads the latest block, the pending nonce and (once) the chain id at the same time, runs the preflight and the fresh simulation at the same time, and keeps its own address after the first read. It returns as soon as one node accepts the signed bytes, so a scan is no longer held for up to 120 s waiting for a receipt. The one-trade-at-a-time hold stays until the receipt work ends, the bytes are broadcast once and never again, and every guard, the bid, the floor and the raised on-chain minimum are unchanged. The final outcome, its single notification and its portal row now come from the executor's `onSettled`. On a stop, a trade already broadcast gets up to 10 s to settle; it is recorded either way and checked on the next start. A preflight that fails now also costs the one simulation call that ran beside it.
+
+**Race telemetry.** Each sent trade writes one line to `data/race.jsonl` (`lib/racetel.cjs`): time from seeing the swap to sending, the block it was sent at and the block and position it landed in, its bid and its outcome. On a revert, one block read lists up to three earlier transactions in that block as possible rivals; the engine cannot prove which one took the route, and a failed read is recorded as unknown, not as none. Status and the portal show a 24 h summary (medians, landed, reverted, lost to a possible rival). The log adds a `swap → fast re-check N ms` line beside `feed → scan`.
+
+Calls before and after were not measured: that needs `chronos calls --json` on the device that runs the engine. Nothing here sends a transaction or changes a deployed contract.
+
 ## 2.11.1 — 2026-12-14T19:55:00Z
 The console now speaks ChronosFlashArbV4's call format, and its bid, sizes and route cooldown follow what winning Arbitrum bots do.
 

@@ -189,7 +189,7 @@ test('the daemon is wired: logs are coverage, the sequencer feed and relay are h
   assert.match(s, /live\.snapshot\(S\.cfg, S\.st, scanProvider, \{ pools: poolStates, full: 'scan' \}\)/);
   assert.match(s, /sources: \(\) => \(\{ logs: feed \? feed\.logStatus\(\) : null, seq: seq \? \{ up: seq\.sockUp, opens: seq\.opens \} : null, relay: relayIn \? relayIn\.status\(\) : null \}\)/);
   const lane = s.slice(s.indexOf('const fastScan = async'), s.indexOf("log('fast re-check error"));
-  const fresh = lane.indexOf('PS.freshIfApproved('), act = lane.indexOf('await act(res, deps)'), opp = lane.indexOf("sync.enqueue('opportunities'");
+  const fresh = lane.indexOf('PS.freshIfApproved('), act = lane.indexOf('await act(res, deps, detectAt)'), opp = lane.indexOf("sync.enqueue('opportunities'");
   assert.ok(fresh > 0 && act > fresh && opp > fresh, 'the fast lane records and acts only on the result freshIfApproved returns');
   assert.match(lane, /rerun: \(\) => fastScan\('approve'\)/);
 });

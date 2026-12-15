@@ -173,8 +173,12 @@ test('live executor signing through the key agent: not ready until operator + ga
     await (await w.arb.setOperator(ADDR, true)).wait();
     await (await w.owner.sendTransaction({ to: ADDR, value: 10n ** 18n })).wait();
     assert.strictEqual((await ex.readiness()).executorReady, true);
-    const r = await withDeadline(ex.execute({ cand: { runParams: w.runParams, routeKey: 'USDC>WETH|a|b' }, aave: w.aave, px: w.px }), CHAIN_WAIT, 'the executor sending its trade');
-    assert.strictEqual(r.sent, true, JSON.stringify(r)); assert.strictEqual(r.status, 'success');
+    const done = []; ex.onSettled = (x) => { done.push(x); };
+    let r = await withDeadline(ex.execute({ cand: { runParams: w.runParams, routeKey: 'USDC>WETH|a|b' }, aave: w.aave, px: w.px }), CHAIN_WAIT, 'the executor sending its trade');
+    assert.strictEqual(r.sent, true, JSON.stringify(r)); assert.strictEqual(r.status, 'sent', 'execute returns once a node accepts the bytes');
+    await withDeadline(ex.whenSettled(), CHAIN_WAIT, 'the trade settling from its receipt');
+    assert.strictEqual(done.length, 1); r = done[0];
+    assert.strictEqual(r.status, 'success', JSON.stringify(r));
     const sent = await withDeadline(w.bp.getTransaction(r.txHash), CHAIN_WAIT, 'reading the trade back');
     assert.strictEqual(sent.from, ADDR, 'signed by your executor key, through the agent');
     assert.ok(r.netUsd > 0.35);
