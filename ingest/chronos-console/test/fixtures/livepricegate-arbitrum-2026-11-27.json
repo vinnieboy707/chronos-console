@@ -1,0 +1,11 @@
+{
+  "provenance": "recorded",
+  "note": "Real Arbitrum One reads, recorded via the Blockscout read_contract API (chain 42161) around 2026-11-27 00:15 UTC. Round ids are placeholders (Blockscout returned them as rounded floats); every other value is exactly as returned. nowSec is the time of the reads. These are a recorded snapshot for tests, NOT live data: the gate must never pass them with provenance 'live'.",
+  "nowSec": 1795738650,
+  "sequencer": { "address": "0xFdB631F5EE196F0ed6FAa767959853A9F217697D", "roundId": "1", "answer": "0", "startedAt": "1779307607", "updatedAt": "1779307607", "answeredInRound": "1" },
+  "feeds": {
+    "ETH/USD": { "address": "0x639Fe6ab55C921f74e7fac1ee960C0B6293ba612", "roundId": "2", "answer": "168797000000", "startedAt": "1795738529", "updatedAt": "1795738541", "answeredInRound": "2" },
+    "USDC/USD": { "address": "0x50834F3163758fcC1Df9973b6e91f0F0F0434aD3", "roundId": "3", "answer": "99987648", "startedAt": "1795738423", "updatedAt": "1795738435", "answeredInRound": "3" }
+  },
+  "observe": { "pool": "0xC6962004f452bE9203591991D15f6b388e09E8D0", "secondsAgos": [1800, 0], "ticks": ["-21670084491631", "-21670448106835"] }
+}

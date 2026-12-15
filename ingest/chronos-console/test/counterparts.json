@@ -273,6 +273,12 @@
         "real-quote",
         "venues-real"
       ]
+    },
+    "livepricegate-arbitrum-2026-11-27.json": {
+      "real": "Chainlink ETH/USD 0x639Fe6ab55C921f74e7fac1ee960C0B6293ba612 and USDC/USD 0x50834F3163758fcC1Df9973b6e91f0F0F0434aD3, the L2 sequencer uptime feed 0xFdB631F5EE196F0ed6FAa767959853A9F217697D, the Uniswap V3 WETH/USDC 0.05% pool 0xC6962004f452bE9203591991D15f6b388e09E8D0 and the Aave oracle's WETH price on Arbitrum One (recorded reads; test/livepricegate.real.test.cjs and chronos verify-real run the same gate live at one block)",
+      "checks": [
+        "live-price-gate"
+      ]
     }
   },
   "fakes": {
@@ -348,6 +354,19 @@
     },
     "feed:blockfeed.test.cjs": {
       "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL)",
+      "checks": [
+        "wss-feed"
+      ]
+    },
+    "feed:blockfeed-resilience.test.cjs": {
+      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL\u2026) through the block feed, its newHeads switched off while Arbitrum's sequencer feed speaks",
+      "checks": [
+        "wss-feed",
+        "sequencer-feed"
+      ]
+    },
+    "fakeFeedProvider": {
+      "real": "an ethers v6 WebSocketProvider on your Arbitrum websocket node (ARBITRUM_WSS_URL\u2026): on() and off() answer with promises that reject when the socket dies mid-call, and a connection can stay open while it stops sending newHeads",
       "checks": [
         "wss-feed"
       ]

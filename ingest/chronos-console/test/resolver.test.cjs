@@ -118,7 +118,7 @@ test('websocket swap events of watched pools reach the engine', async () => {
   const w = new ethers.Wallet('0x4f3edf983ac636a65a842ce7c78d9aa706d3b113bce9c46f30d7d21715b23b1d', new ethers.JsonRpcProvider('http://127.0.0.1:18581', 42161, { staticNetwork: true, cacheTimeout: -1 }));
   const pool = (await (await w.sendTransaction({ data: '0x' + init })).wait()).contractAddress.toLowerCase();
   const swaps = [];
-  const f = new BlockFeed({ urls: ['ws://127.0.0.1:18581'], onBlock: () => {}, onSwap: (a) => swaps.push(a), pools: [pool] }).start();
+  const f = new BlockFeed({ urls: ['ws://127.0.0.1:18581'], onBlock: () => {}, onSwap: (a) => swaps.push(a), pools: [pool], staleMs: 0 }).start();
   try {
     for (let i = 0; i < 50 && !f.status().up; i++) await new Promise((r) => setTimeout(r, 100));
     await (await w.sendTransaction({ to: pool, data: '0x' })).wait();

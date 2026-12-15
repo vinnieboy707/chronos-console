@@ -10,10 +10,12 @@
 //   6. contract       the shipped contract source and bytecode match their recorded hashes; the probe embeds that build
 //   7. server         every server function and the schema shipped are the ones deployed (server/DEPLOYED.json)
 //   8. counterparts   every test stand-in has a real counterpart check (test/counterparts.json)
-//   9. planted-bugs   every planted bug still targets real code (test/mutate.cjs anchors)
-//  10. install        the archive a device gets verifies once its library bundle is unpacked (lib/installcheck.cjs)
-//  11. tests          the full suite passes (chronos test)
-//  12. stable         no file changed while the gate ran
+//   9. hardcoded-prices no USD price literal in production code (lib/scan-hardcoded-prices.cjs); the live price gate itself
+//                     runs in every scan (lib/live.cjs) and in chronos verify-real (live-price-gate), on a real node
+//  10. planted-bugs   every planted bug still targets real code (test/mutate.cjs anchors)
+//  11. install        the archive a device gets verifies once its library bundle is unpacked (lib/installcheck.cjs)
+//  12. tests          the full suite passes (chronos test)
+//  13. stable         no file changed while the gate ran
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -34,6 +36,16 @@ function serverFingerprint() {
     functions[f] = sha(fs.readFileSync(idx, 'utf8') + (fs.existsSync(auth) ? fs.readFileSync(auth, 'utf8') : ''));
   }
   return { schema: sha(read('server/schema.sql')), functions };
+}
+
+/** the hardcoded-prices step on a tree (default this console): lib/scan-hardcoded-prices.cjs, production hits only */
+function hardcodedPrices(root = ROOT) {
+  const s = spawnSync(process.execPath, [path.join(__dirname, 'scan-hardcoded-prices.cjs'), root, '--fail-on=production', '--json'], { cwd: root, encoding: 'utf8', timeout: 120000 });
+  let hits = null; try { hits = JSON.parse(s.stdout || ''); } catch (_) { hits = null; }
+  if (!Array.isArray(hits)) return { ok: false, detail: `the price scan did not run (exit ${s.status}): ${String(s.stderr || '').trim().split('\n').slice(-1)[0]}`, fix: 'node lib/scan-hardcoded-prices.cjs . says why' };
+  const prod = hits.filter((h) => h.class === 'production');
+  if (prod.length || s.status !== 0) return { ok: false, detail: prod.slice(0, 3).map((h) => `${h.file}:${h.line} ${h.name || h.kind} ${h.literal}`).join(' · ') + (prod.length > 3 ? ` (+${prod.length - 3} more)` : '') || `the price scan exited ${s.status}`, fix: 'read the price from the chain at the scan block (the Aave oracle, gated by lib/livePriceGate.cjs), never a constant' };
+  return { ok: true, detail: `0 in production code (${hits.length} in tests, which are stand-ins)` };
 }
 
 const STEPS = [
@@ -78,6 +90,13 @@ const STEPS = [
     if (!ran) return { ok: false, detail: r.status === 0 ? 'the counterpart test did not run (renamed or filtered out)' : 'see test/realcheck.test.cjs', fix: r.status === 0 ? 'keep the test name in lib/releasegate.cjs in step with test/realcheck.test.cjs' : 'register the stand-in in test/counterparts.json with its real check' };
     return { ok: true, detail: 'complete (the test ran and passed)' };
   }],
+  // The 2.9.20 form of this step also ran test/livepricegate.real.test.cjs and failed when it was skipped (no RPC). This
+  // gate runs on every push in CI (.github/workflows/gate.yml), which has no node and no secret, so that form would fail
+  // every run for want of a key rather than for anything in the code. A live read is a real check, not a gate input
+  // (VOCABULARY.md §17): it runs in chronos verify-real (live-price-gate, not run without an RPC, never a pass) and in
+  // every scan, where a failing gate throws PRICE_GATE before any decision. This step keeps what the code alone decides.
+  // Never cached (no INPUTS entry): the scan walks every source file in the tree, not a fixed list.
+  ['hardcoded-prices', 'no hardcoded USD price in production code', () => hardcodedPrices()],
   ['planted-bugs', 'every planted bug targets real code', () => { const r = run(process.execPath, ['test/mutate.cjs', ROOT], { env: { ...process.env, MUTANT_CHECK: '1' } }); const miss = (r.stdout + r.stderr).split('\n').filter((l) => /MISSING|not found/i.test(l)); return r.status === 0 && !miss.length ? { ok: true, detail: 'all anchors present' } : { ok: false, detail: miss.slice(0, 3).join(' · ') || 'see test/mutate.cjs', fix: 'repoint each planted bug at the code it guards' }; }],
   ['install', 'the archive a device gets verifies once its library bundle is unpacked', () => {
     // What 2.9.63 shipped: the seal listed 326 "runtime" packages (ganache's dev tree) while vendor/deps.tgz ships 7,
@@ -217,4 +236,4 @@ function check({ only = null, log = () => {}, fresh = false } = {}) {
 
 function recordDeployed() { const f = serverFingerprint(); fs.writeFileSync(path.join(ROOT, 'server', 'DEPLOYED.json'), JSON.stringify({ note: 'what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration', at: new Date().toISOString(), ...f }, null, 2) + '\n'); return f; }
 
-module.exports = { check, recordDeployed, serverFingerprint, STEPS };
+module.exports = { check, recordDeployed, serverFingerprint, hardcodedPrices, STEPS };

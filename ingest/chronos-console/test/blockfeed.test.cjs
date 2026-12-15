@@ -22,7 +22,7 @@ test('only wss:// urls are used, each once', () => {
 test('block feed: every new block once, from whichever feed is first; a wrong chain is ignored; a dropped feed reconnects', async () => {
   const good = await node(42161, 18561), other = await node(42161, 18562), wrong = await node(1, 18563);
   const seen = []; const logs = [];
-  const f = new BlockFeed({ urls: [good.url, other.url, wrong.url], onBlock: (n) => seen.push(n), log: (m) => logs.push(m), maxBackoffMs: 500 }).start();
+  const f = new BlockFeed({ urls: [good.url, other.url, wrong.url], onBlock: (n) => seen.push(n), log: (m) => logs.push(m), maxBackoffMs: 500, staleMs: 0 }).start();
   try {
     for (let i = 0; i < 60 && f.status().up < 2; i++) await wait(100);
     assert.strictEqual(f.status().up, 2, 'both Arbitrum feeds connected');
@@ -50,7 +50,7 @@ test('a feed that fails or is closed while still connecting never ends the engin
   const crashes = []; const h = (e) => crashes.push(e);
   process.on('uncaughtException', h); process.on('unhandledRejection', h);
   const logs = [];
-  const f = new BlockFeed({ urls: ['ws://127.0.0.1:18564', 'ws://127.0.0.1:18565'], onBlock: () => {}, log: (m) => logs.push(m), maxBackoffMs: 300 }).start();
+  const f = new BlockFeed({ urls: ['ws://127.0.0.1:18564', 'ws://127.0.0.1:18565'], onBlock: () => {}, log: (m) => logs.push(m), maxBackoffMs: 300, staleMs: 0 }).start();
   try {
     await wait(150); f.restart(); // closes a socket that is still connecting: "closed before the connection was established"
     await wait(900); f.restart(); await wait(600);

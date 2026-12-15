@@ -189,6 +189,26 @@ const CHECKS = {
       return flash.length ? { status: PASS, detail: `premium ${a.premiumBps} bps · ${flash.length} flash-loanable reserves priced and with liquidity` } : { status: FAIL, detail: 'no flash-loanable reserve read' };
     },
   },
+  'live-price-gate': {
+    title: 'the live price gate on your RPC: Chainlink ETH/USD and USDC/USD fresh, sequencer up, Uniswap V3 TWAP and the Aave oracle agree',
+    async run(x) {
+      // the scan's own path: lib/live.cjs gateCall through a Multicall3 batcher pinned to one block, and the Aave oracle's
+      // WETH price at that block (pool → addresses provider → price oracle, as lib/chain.cjs readAave resolves it)
+      const PG = require('./livePriceGate.cjs'); const C = require('./chain.cjs'); const B = require('./batch.cjs');
+      const p = await x.provider();
+      const b = await p.getBlock('latest');
+      const batcher = new B.Batcher(p, { blockTag: b.number, multicall: await B.multicallAvailable(p) });
+      const one = async (to, sig, args = []) => { const I = new ethers.Interface([sig]); const fn = I.fragments[0].name; const r = await batcher.call(to, I.encodeFunctionData(fn, args)); if (!r.ok) throw new Error(`Aave ${fn} reverted`); return I.decodeFunctionResult(fn, r.data)[0]; };
+      const ap = await one(C.AAVE_POOL, 'function ADDRESSES_PROVIDER() view returns (address)');
+      const oracle = await one(ap, 'function getPriceOracle() view returns (address)');
+      const weth8 = await one(oracle, 'function getAssetPrice(address) view returns (uint256)', [WETH]);
+      try {
+        const r = await PG.enforce({ call: require('./live.cjs').gateCall(batcher), block: b, aaveEthUsd: Number(weth8) / 1e8 });
+        const eth = r.prices['ETH/USD'];
+        return { status: PASS, detail: `block ${b.number} · ETH $${eth.price} (${eth.ageSec}s old) · TWAP ${r.divergenceBps.toFixed(1)} bps · Aave ${r.aaveDivergenceBps.toFixed(1)} bps from Chainlink` };
+      } catch (e) { return { status: FAIL, detail: e.gate ? e.gate.reasons.join('; ').slice(0, 200) : redact(e.shortMessage || e.message).slice(0, 160) }; }
+    },
+  },
   'venues-real': {
     title: 'every venue in venues.json is the real factory / quoter / router it claims',
     async run(x) {
