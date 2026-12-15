@@ -32,6 +32,27 @@ const TABLES: Record<string, { cols: string[]; conflict?: string; ignoreDuplicat
 const ADDR = /^0x[0-9a-f]{40}$/;
 const KILLERS = ['no price gap','flash-loan fee','gas','below your floor','price impact cap','flash liquidity','venue not executable','gas ceiling','other rule','none'];
 
+// The project loop (server/migrations/2026-12-14-project-loop.sql): {loop:'event', rows} writes each row through the
+// loop_event_write door. The project is always 'chronos': a device signed the request, so a row can never speak for
+// another project, whatever it carries. The door checks the same fields again; these checks name the bad field first.
+const LOOP_PROJECT = 'chronos';
+const LOOP_KINDS = ['heartbeat', 'opportunity', 'shadow_run', 'execution', 'study_result', 'mode_change', 'alert', 'status'];
+const LOOP_SEVERITIES = ['debug', 'info', 'warn', 'error', 'fatal'];
+const LOOP_MODES = ['live', 'shadow', 'mock'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function loopRowProblem(r: any): string | null {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return 'row must be an object';
+  if (typeof r.kind !== 'string' || !LOOP_KINDS.includes(r.kind)) return `kind must be one of ${LOOP_KINDS.join(', ')}`;
+  if (r.severity !== undefined && !LOOP_SEVERITIES.includes(r.severity)) return `severity must be one of ${LOOP_SEVERITIES.join(', ')}`;
+  if (!LOOP_MODES.includes(r.mode)) return `mode must be one of ${LOOP_MODES.join(', ')}`;
+  if (r.subject !== undefined && (typeof r.subject !== 'string' || r.subject.length > 200)) return 'subject must be text of at most 200 characters';
+  if (r.payload !== undefined && (!r.payload || typeof r.payload !== 'object' || Array.isArray(r.payload))) return 'payload must be an object';
+  if (r.payload !== undefined && JSON.stringify(r.payload).length > 8000) return 'payload must be at most 8000 characters as JSON';
+  if (r.correlation_id !== undefined && r.correlation_id !== null && (typeof r.correlation_id !== 'string' || !UUID.test(r.correlation_id))) return 'correlation_id must be a uuid';
+  if (r.idempotency_key !== undefined && r.idempotency_key !== null && (typeof r.idempotency_key !== 'string' || r.idempotency_key.length < 1 || r.idempotency_key.length > 128)) return 'idempotency_key must be 1 to 128 characters';
+  return null;
+}
+
 type Spec = { cols: string[]; conflict?: string; ignoreDuplicates?: boolean };
 type Prepared = { table: string; rows: Record<string, unknown>[]; spec: Spec } | { error: string };
 const KEY = /^[0-9a-f]{24}(\.[0-9]{1,3}[ab]{0,12})?$/;
@@ -73,6 +94,23 @@ Deno.serve(async (req) => {
   const raw = a.raw;
   let body: any;
   try { body = JSON.parse(raw); } catch { return out(400, { error: 'bad json' }); }
+  if (body?.loop !== undefined) {
+    if (body.loop !== 'event') return out(400, { error: "loop must be 'event'" });
+    if (!Array.isArray(body.rows) || body.rows.length === 0 || body.rows.length > 100) return out(400, { error: 'rows 1..100' });
+    const db = service();
+    const results: unknown[] = [];
+    for (const r of body.rows) {
+      const problem = loopRowProblem(r);
+      if (problem) { results.push({ ok: false, code: 'bad_row', why: problem }); continue; }
+      // the device is set here, never by the engine: what a row claims about its sender is overwritten
+      const { data, error } = await db.rpc('loop_event_write', {
+        p_project: LOOP_PROJECT, p_kind: r.kind, p_severity: r.severity ?? 'info', p_mode: r.mode, p_subject: r.subject ?? '',
+        p_payload: { ...(r.payload ?? {}), device: a.device }, p_correlation_id: r.correlation_id ?? null, p_idempotency_key: r.idempotency_key ?? null,
+      });
+      results.push(error ? { ok: false, code: 'rpc_error', why: error.message } : data);
+    }
+    return out(200, { ok: true, results });
+  }
   const isBatch = Array.isArray(body?.batch);
   const segs = isBatch ? body.batch : [body];
   if (isBatch && (segs.length < 1 || segs.length > 20)) return out(400, { error: 'batch 1..20', segment: 0 });

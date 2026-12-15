@@ -8,6 +8,9 @@
 //               you approve it in the portal, and only within the bounds in execpolicy.cjs.
 //   requirements reports only: contract/flash-loan requirement failures with the owner call that fixes them.
 //   diagnosis   reports only: an AI explanation of a new error (agentllm.cjs). It never runs anything.
+//   loop        the project loop's instructions to this engine (pollInstructions): runs one only when its action names
+//               a handler the engine already allowlists (restart_feed → restart-feed), closes it done with what the
+//               handler said, and closes every other refused without running anything.
 // Never possible for any agent: touching the signing key, sending funds, changing contract code, raising a limit
 // without your approval. Approvals carry only a reference; the action is stored here, so the cloud can say yes or
 // no but cannot change what is done.
@@ -51,6 +54,7 @@ class Agents {
     this.nextDecisions = 0;
     this.lastRead = 0; this.reading = false;
     this.dstat = { reads: 0, pushes: 0, catchUps: 0, ignored: 0 };
+    this.nextInstructions = 0;
   }
   /** read the decisions at once, but not more often than every PUSH_GAP_MS */
   readSoon() { this.nextDecisions = Math.min(this.nextDecisions, Math.max(this.now(), this.lastRead + PUSH_GAP_MS)); }
@@ -195,6 +199,55 @@ class Agents {
   async ack(ref, result) {
     try { await this.sync.call('decisions', { op: 'ack', ref, result }); this.st.handled[ref].acked = true; this.save(); return true; }
     catch (e) { this.log('decision ack not sent (sent again on the next read): ' + redact(e.message)); return false; }
+  }
+
+  /**
+   * The project loop (server/migrations/2026-12-14-project-loop.sql): read the open instructions to chronos and close
+   * each one. `act` is the engine's allowlisted handler (the daemon's doAction) and `actions` the names it may run; an
+   * instruction's action is a handler name with underscores (restart_feed → restart-feed). Anything else is closed
+   * refused and nothing is run. Each id is handled once: when its close does not reach the cloud, the close is sent
+   * again next time without running the handler again.
+   */
+  async pollInstructions({ act = null, actions = [] } = {}) {
+    const t = this.now();
+    if (!this.sync || !this.sync.enabled || typeof this.sync.call !== 'function' || t < this.nextInstructions) return [];
+    this.nextInstructions = t + 60000;
+    const handled = this.st.instructions = this.st.instructions || {};
+    for (const [id, h] of Object.entries(handled)) if (t - h.at > DAY) delete handled[id];
+    let list;
+    try { list = (await this.sync.call('decisions', { op: 'instructions' })).instructions || []; }
+    catch (e) {
+      // a decisions function deployed before the loop refuses the op: say so once, with the fix, and ask again in an hour
+      if (/^HTTP 400 op must be list or ack\b/.test(String(e.message))) {
+        if (!this.loopNotDeployedSaid) this.log('instructions: this project\'s decisions function does not know the loop yet (deploy server/functions/decisions); asking again in 60 min');
+        this.loopNotDeployedSaid = true; this.nextInstructions = t + 3600000; return [];
+      }
+      this.log('instructions unavailable: ' + redact(e.message)); return [];
+    }
+    this.loopNotDeployedSaid = false;
+    const allowed = new Set(actions);
+    const done = [];
+    for (const ins of (Array.isArray(list) ? list : []).slice(0, 20)) {
+      const id = Number(ins && ins.id);
+      if (!Number.isSafeInteger(id) || id <= 0) continue;
+      let h = handled[id];
+      if (!h) {
+        const action = String((ins && ins.action) || '');
+        const name = /^[a-z][a-z0-9_]{1,47}$/.test(action) ? action.replace(/_/g, '-') : null;
+        if (!name || !allowed.has(name) || typeof act !== 'function') h = { status: 'refused', result: { why: 'no handler for this action' } };
+        else {
+          try { h = { status: 'done', result: { handler: name, outcome: redact(String(await act(name) ?? '')).slice(0, 300) } }; }
+          catch (e) { h = { status: 'refused', result: { why: 'the handler failed', handler: name, error: redact(e.message || String(e)).slice(0, 300) } }; }
+        }
+        h.at = t; h.action = action.slice(0, 48);
+        handled[id] = h; this.save();
+        this.event('loop', h.status === 'done' ? 'info' : 'warning', 'instruction', `instruction ${id} ${h.action}: ${h.status}${h.result.outcome ? ' · ' + h.result.outcome : h.result.why ? ' · ' + h.result.why : ''}`, { action: h.status === 'done' ? h.result.handler : null, outcome: h.status === 'done' ? 'done' : 'none' });
+      }
+      try { await this.sync.call('decisions', { op: 'close', id, status: h.status, result: h.result }); }
+      catch (e) { this.log(`instruction ${id} not closed yet: ${redact(e.message)}`); continue; }
+      done.push({ id, action: h.action, status: h.status, result: h.result });
+    }
+    return done;
   }
 
   apply(action) {

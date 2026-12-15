@@ -61,6 +61,9 @@ const LOOPS = [
   { id: 'inbox', title: 'email -> card -> steps -> clipboard', purpose: 'a notification becomes an ordered walkthrough with its answers saved, and a money email never yields a clickable link',
     nodes: [{ file: C('lib/inbox.cjs'), role: 'produce', what: 'the recipes, the card and the clipboard payload' }, { file: C('bin/chronos.cjs'), role: 'consume', what: 'chronos inbox --from-json --copy' }, { file: C('test/inbox.test.cjs'), role: 'check', what: 'the untrusted money recipe and the redaction' }],
     artifact: null, inputs: [C('lib/inbox.cjs')], gate: 'commit' },
+  { id: 'projectloop', title: 'heartbeat/alert -> project_events; instruction -> handler -> close', purpose: 'the engine publishes its heartbeats and alerts into the shared loop in its own mode, and closes each instruction it reads: done by an allowlisted handler, or refused with nothing run',
+    nodes: [{ file: C('lib/loop.cjs'), role: 'produce', what: 'mirrors each heartbeat and alert as one project event on the signed ingest route' }, { file: C('server/migrations/2026-12-14-project-loop.sql'), role: 'produce', what: 'the event and instruction streams and their three doors' }, { file: C('lib/agents.cjs'), role: 'consume', what: 'pollInstructions: reads the open instructions and closes each one' }, { file: C('test/loop.test.cjs'), role: 'check', what: 'mode mapping, idempotency, a failing writer, and the refusal of an unknown action' }],
+    artifact: null, inputs: [C('lib/loop.cjs'), C('lib/agents.cjs')], gate: 'commit' },
 ];
 function audit({ root = ROOT, nowMs = Date.now() } = {}) {
   const moments = (() => { try { return fs.readFileSync(path.join(root, 'tooling', 'triggers.mjs'), 'utf8'); } catch (e) { return ''; } })();
