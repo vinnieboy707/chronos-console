@@ -44,7 +44,7 @@ const M=[
  ['lib/profit.cjs',"const current = met[7] ? null : stages.find((s) => !s.met) || null;","const current = stages.find((s) => !s.met) || null;",'verified profit still shows a blocker',['test/console.test.cjs']],
  ['lib/daemon.cjs',"  await unpinStatus('stopped on request · start it again: chronos service start');","",'a stopped engine leaves a stale pinned status on the phone',['test/engine-service.test.cjs']],
  ['lib/executor.cjs',"if (netBeforeTip < floor) return","if (false) return",'live sends below your profit floor',['test/execution.test.cjs']],
- ['lib/executor.cjs',"const tipBudgetUsd = Math.max(0, Math.min(((netBeforeTip - floor) * P.EXEC_TIP_SHARE_BPS) / 10000,","const tipBudgetUsd = Math.max(0, Math.min(((netBeforeTip + floor) * 2 * P.EXEC_TIP_SHARE_BPS) / 10000,",'priority-fee bid eats into the floor',['test/execution.test.cjs']],
+ ['lib/executor.cjs',"const tipBudgetUsd = Math.max(0, Math.min(wantTipUsd, netBeforeTip - floor,","const tipBudgetUsd = Math.max(0, Math.min(wantTipUsd,",'priority-fee bid eats into the floor',['test/execution.test.cjs']],
  ['lib/executor.cjs',"if (!pf.ok) return { sent: false, reason: 'requirement not met: '","if (false) return { sent: false, reason: 'requirement not met: '",'sends without checking the contract requirements',['test/execution.test.cjs']],
  ['lib/kms.cjs',"if (s > N / 2n) s = N - s;","",'high-s KMS signatures not normalized',['test/execution.test.cjs']],
  ['lib/kms.cjs',"if (j.protectionLevel && j.protectionLevel !== 'HSM') throw","if (false) throw",'a software (exportable) key accepted as the executor',['test/execution.test.cjs']],

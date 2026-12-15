@@ -89,12 +89,13 @@ numbers) plus `SIZE_LADDER_USD` (one list). Missing or non-numeric ⇒ refuse to
 | Key | Default | Bounds |
 |---|---|---|
 | `CHRONOS_MODE` | `auto` | `auto` \| `shadow` |
-| `EXEC_TIP_SHARE_BPS` | 5000 | 0–9000 |
+| `EXEC_TIP_SHARE_BPS` | 1000 | 0–9000 |
+| `EXEC_TIP_MIN_GWEI` | 0.0002 | 0–1 |
 | `EXEC_MAX_GAS_UNITS` | 1,500,000 | 200,000–5,000,000 |
 | `MAX_DAILY_GAS_USD` | 5 | 0.1–1000 |
 | `MAX_CONSECUTIVE_REVERTS` | 3 | 1–20 |
 | `EXEC_MIN_GAS_ETH` | 0.002 | 0.0001–1 |
-| `EXEC_ROUTE_COOLDOWN_SEC` | 30 | 0–3600 |
+| `EXEC_ROUTE_COOLDOWN_SEC` | 3 | 0–3600 |
 | `PROMOTE_MIN_WINS` | 5 | 1–1000 |
 | `PROMOTE_MIN_WIN_RATE_BPS` | 6000 | 1000–10000 |
 | `GUARD_MIN_SENDS` | 5 | 1–100 |
@@ -512,18 +513,20 @@ Every action must earn its place. This is not a style preference; it is how the 
 - **A failure is reported the moment it is seen**, with the real output, in the same turn — never summarised into a
   success that was not observed.
 
-## 17 — The floor is arithmetic, not optimism (owner-set 2026-11-30T12:45Z)
+## 17 — The floor is arithmetic, not optimism (owner-set 2026-11-30T12:45Z; floor lowered 2026-12-14 on the owner's approval of the Dec 14 race study)
 
 A route that clears `MIN_NET_PROFIT_USD` must also clear the money it spends before it earns anything:
 
-- **Flash premium is sunk first.** 5 bps of the borrowed size on Aave, read live, not assumed. At `SCREEN_SIZE_USD`
-  of 1,000 that is 0.25 USDC gone before the first swap.
-- **Gas is sunk second**, at `GAS_UNITS_ASSUMED` x the gas price the trade would actually pay, capped by
-  `GAS_CEILING_GWEI`. 900k units at 0.05 gwei is about 0.075 USDC at 1,660 USDC/ETH.
-- **So the floor cannot be below premium + gas.** The setup wizard now offers **0.75 USDC**: that sum with room for
-  slippage and one reverted attempt. The old 0.05 let a route "win" five cents and lose thirty-two.
+- **Flash premium and gas are subtracted before the floor is compared.** The engine's net is gross − premium − gas
+  (`lib/engine.cjs`): 5 bps of the borrowed size on Aave, read live, or 0 from Balancer, Morpho or Uniswap V4; gas at
+  `GAS_UNITS_ASSUMED` (or the measured units) × the gas price the trade would pay, capped by `GAS_CEILING_GWEI`.
+- **The floor itself still pays one whole send's gas at the ceiling.** 900k units at 0.05 gwei is about 0.075 USDC at
+  1,660 USDC/ETH, so the setup wizard offers **0.10 USDC**, and `FLOOR_GAS_MULT` (default 1.5) raises the floor on a
+  route whose own gas is higher.
+- **Why 0.10 and not 0.75 (2026-12-14).** On Arbitrum blocks of 14 Dec, the median winning arbitrage grossed $0.04;
+  56 of 136 traced wins cleared $0.10 and 5 cleared $0.75. A 0.75 floor skipped almost every trade that is being won.
 - **The floor cannot be so high the engine never trades**: it stays under 5% of `SCREEN_SIZE_USD`.
-- **Measured, not guessed.** `test/params_floor.test.cjs` asserts all three properties against the values in
+- **Measured, not guessed.** `test/params_floor.test.cjs` asserts these properties against the values in
   `lib/catalog.cjs`, so changing a suggestion without doing the arithmetic fails the suite.
 - **Sizes are chosen after the floor.** `SIZE_LADDER_USD` picks the size that maximises net *after* those two costs.
 

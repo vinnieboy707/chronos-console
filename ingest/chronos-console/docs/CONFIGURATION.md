@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.11.0**.
+Version **2.11.1**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -30,8 +30,8 @@ Version **2.11.0**.
 
 | Setting | Range | Suggested | What it controls |
 | --- | --- | --- | --- |
-| `MIN_NET_PROFIT_USD` | 0.01 – 10000 | 0.75 | absolute minimum net profit per trade, USD (the floor is this or FLOOR_GAS_MULT × the route's gas, whichever is larger) |
-| `FLOOR_GAS_MULT` | 0 – 20 | 2 | a trade must keep at least this many times its own gas cost (default 2; 0 = fixed floor only) |
+| `MIN_NET_PROFIT_USD` | 0.01 – 10000 | 0.10 | absolute minimum net profit per trade, USD (the floor is this or FLOOR_GAS_MULT × the route's gas, whichever is larger) |
+| `FLOOR_GAS_MULT` | 0 – 20 | 1.5 | a trade must keep at least this many times its own gas cost (default 1.5; 0 = fixed floor only) |
 | `MAX_SLIPPAGE_BPS` | 1 – 500 | 35 | max price impact per leg, basis points |
 | `GAS_CEILING_GWEI` | 0.001 – 10 | 0.05 | gas gate: no trade above this gas price |
 | `GAS_UNITS_ASSUMED` | 100000 – 5000000 | 900000 | gas units for flash loan + 2 swaps (calibrate it) |
@@ -42,7 +42,7 @@ Version **2.11.0**.
 | `OPT_REFINE_ITERS` | 0 – 64 (whole) | 16 | refinement steps after the ladder |
 | `MIN_PROFIT_CAPTURE_BPS` | 0 – 10000 (whole) | 5000 | on-chain minProfit as share of quoted profit |
 | `SLIPPAGE_PROBE_USD` | 0.01 – 10000 | 10 | small probe used to measure price impact |
-| `DEADLINE_SECONDS` | 10 – 3600 (whole) | 120 | deadline in prepared contract calls |
+| `DEADLINE_SECONDS` | 2 – 3600 (whole) | 3 | deadline in prepared contract calls (seconds after the latest block; a late landing wastes gas on a stale price) |
 | `SCAN_MAX_LEGS` | 2 – 5 (whole) | 4 | longest route tried (2 to 5; never more than your deployed contract accepts: v2.1+ takes 5, older 4; 5 costs many more quotes per scan) |
 | `CHRONOS_DISCOVER_TOKENS` | 0 – 200 (whole) | 40 | tokens beyond Aave's reserves to look for pools between (nominated by the public token list, checked on-chain; 0 = off) |
 | `HOT_SCAN_MS` | 0 – 60000 (whole) | 3000 | fast re-check of the closest routes between full scans, in ms (0 = off) |
@@ -82,12 +82,13 @@ only through an approval you grant in the portal.
 | Policy | Default | Allowed | What it does |
 | --- | --- | --- | --- |
 | `CHRONOS_MODE` | auto | auto / shadow | auto: switch to live by the rules below; shadow: never send |
-| `EXEC_TIP_SHARE_BPS` | 5000 | 0 – 9000 | share of the surplus above your floor bid as priority fee (Arbitrum orders each 125 ms round by priority fee) |
+| `EXEC_TIP_SHARE_BPS` | 1000 | 0 – 9000 | share of the trade's gross profit bid as priority fee (Arbitrum orders each 125 ms round by priority fee). 2026-12-14 block study: winners bid a median 1.8% of gross and up to 20% on their largest hits, and a larger bid barely moved them up the block |
+| `EXEC_TIP_MIN_GWEI` | 0.0002 | 0 – 1 | smallest priority fee per gas a send bids, so it never ties at zero against a rival that tips (winners bid +0.0001 to +0.015 gwei over the base fee) |
 | `EXEC_MAX_GAS_UNITS` | 1500000 | 200000 – 5000000 | gas limit cap per transaction |
 | `MAX_DAILY_GAS_USD` | 5 | 0.1 – 1000 | gas you may lose to reverted transactions per UTC day; every send is sized so even a revert stays inside it, and reaching it switches back to shadow |
 | `MAX_CONSECUTIVE_REVERTS` | 3 | 1 – 20 | reverted transactions in a row that switch back to shadow |
 | `EXEC_MIN_GAS_ETH` | 0.002 | 0.0001 – 1 | executor ETH below this switches back to shadow (it cannot pay gas) |
-| `EXEC_ROUTE_COOLDOWN_SEC` | 30 | 0 – 3600 | wait before sending the same route again |
+| `EXEC_ROUTE_COOLDOWN_SEC` | 3 | 0 – 3600 | wait before sending the same route again (openings on one pool recur within seconds; 3 s is twelve 250 ms blocks) |
 | `PROMOTE_MIN_WINS` | 5 | 1 – 1000 | shadow wins in the last 24 h needed before live |
 | `PROMOTE_MIN_WIN_RATE_BPS` | 6000 | 1000 – 10000 | share of shadow runs that must win before live |
 | `GUARD_MIN_SENDS` | 5 | 1 – 100 | profit guard: after this many live sends in a UTC day, a realized net ≤ $0 switches back to shadow until the next day |

@@ -35,6 +35,7 @@ function fakeAllowlistNode(state = {}) {
       case 'v2FeeBps': return enc([f(d.args[0]).fee]);
       case 'v3Lookup': return enc([f(d.args[0]).lookup]);
       case 'allowedCurvePools': return enc([!!s.curve[String(d.args[0]).toLowerCase()]]);
+      case 'maxLoan': return enc([(s.maxLoan || {})[String(d.args[0]).toLowerCase()] || 0n]);
       default: throw new Error('unexpected call ' + d.name);
     }
   };
@@ -50,8 +51,8 @@ function fakeAllowlistNode(state = {}) {
 const ADDR = '0x' + '31'.repeat(20);
 const F1 = '0x' + 'f1'.repeat(20), F2 = '0x' + 'f2'.repeat(20), CURVE = '0x' + 'c0'.repeat(20);
 const MARKETS = [{ id: 'a', kind: 'v3', address: '0x' + 'a1'.repeat(20), factory: F1 }, { id: 'b', kind: 'v2', address: '0x' + 'a2'.repeat(20), factory: F2 }, { id: 'c', kind: 'curve', address: CURVE }];
-// one read of the contract above: VAULT, MORPHO, V4, MAX_LEGS, version, 1 Curve pool, 3 per factory × 2
-const READ_CALLS = 5 + 1 + 3 * 2;
+// one read of the contract above: VAULT, MORPHO, V4, MAX_LEGS, version, one maxLoan per capped asset, 1 Curve pool, 3 per factory × 2
+const READ_CALLS = 5 + CI.CAP_ASSETS.length + 1 + 3 * 2;
 const fresh = () => { const L = require('../lib/live.cjs'); L.resetContractInfo(); return L; };
 const NO_LOGS = { logEveryMs: 1e12 }; // the event look is tested on its own below
 
@@ -294,7 +295,7 @@ test('REAL: live.snapshot on the real ChronosFlashArbV2 over HTTP — RPC calls 
     const before = await run(true);
     const after = await run(false);
     const sum = (a) => a.reduce((x, y) => x + y, 0);
-    const readCalls = 5 + 2 + 3 * 3; // 5 getters, 2 Curve pools, 3 factories × 3 reads
+    const readCalls = 5 + CI.CAP_ASSETS.length + 2 + 3 * 3; // 5 getters, one maxLoan per capped asset, 2 Curve pools, 3 factories × 3 reads
     assert.ok(before.every((x) => x === before[0]), `before: the same cost every block (${before})`);
     assert.ok(after.every((x) => x === after[0]), `after: the same cost every block (${after})`);
     assert.strictEqual(before[0] - after[0], readCalls, `each block stops paying for the contract read: ${before[0]} → ${after[0]} calls`);

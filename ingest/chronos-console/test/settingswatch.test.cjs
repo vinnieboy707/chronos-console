@@ -28,9 +28,9 @@ test('settings watch: applies a real change once after it settles; ignores rewri
   assert.strictEqual(new SettingsWatch({ file: null, onChange: () => {} }).check(), 'none');
 });
 
-test('profit floor: the larger of your minimum and 2× the route\'s gas; 0 keeps the fixed floor', () => {
+test('profit floor: the larger of your minimum and 1.5× the route\'s gas; 0 keeps the fixed floor', () => {
   assert.strictEqual(E.floorUsd({ MIN_NET_PROFIT_USD: 0.05 }, 0.0154), 0.05, 'a $0.015-gas route needs $0.05');
-  assert.ok(Math.abs(E.floorUsd({ MIN_NET_PROFIT_USD: 0.05 }, 0.1) - 0.2) < 1e-12, 'a $0.10-gas route needs $0.20');
+  assert.ok(Math.abs(E.floorUsd({ MIN_NET_PROFIT_USD: 0.05 }, 0.1) - 0.15) < 1e-12, 'a $0.10-gas route needs $0.15');
   assert.strictEqual(E.floorUsd({ MIN_NET_PROFIT_USD: 0.05, FLOOR_GAS_MULT: 0 }, 0.5), 0.05);
   assert.strictEqual(E.floorUsd({ MIN_NET_PROFIT_USD: 0.35, FLOOR_GAS_MULT: 3 }, 0.1), 0.35);
   assert.strictEqual(E.floorUsd({ MIN_NET_PROFIT_USD: 0.05 }, null), 0.05, 'no gas measured: your minimum');
@@ -38,5 +38,5 @@ test('profit floor: the larger of your minimum and 2× the route\'s gas; 0 keeps
   const base = { cfg: { MIN_NET_PROFIT_USD: 0.05, GAS_CEILING_GWEI: 1, MAX_SLIPPAGE_BPS: 35 }, gasGwei: 0.02, route: { markets: [{ executable: true }, { executable: true }] }, availableLiquidity: null, flashEnabled: true };
   const d = (netUsd, gasUsd) => E.decide({ ...base, cand: { netUsd, gasUsd, amount: 1n, impacts: [1, 1] } });
   assert.strictEqual(d(0.06, 0.02).approved, true, '$0.06 net on $0.02 gas: taken (a fixed $0.35 floor skipped it)');
-  assert.strictEqual(d(0.06, 0.04).approved, false); assert.match(d(0.06, 0.04).reasons.join(), /below floor \$0\.0800/);
+  assert.strictEqual(d(0.06, 0.05).approved, false); assert.match(d(0.06, 0.05).reasons.join(), /below floor \$0\.0750/);
 });
