@@ -405,6 +405,42 @@
       "proof": "node --test test/backoff.test.cjs: 6 pass 0 fail; measured: start-up tries in the first hour 60 -> 9 (24 h 1440 -> 101); heartbeat posts in 2 failing minutes 240 -> 5; re-inits in 200 failed scans 66 -> 8; eth_calls for one refused 400-call batch 527 -> 33. Targeted run of 20 files (beat, batch, assist, envkeys, realcheck, docs, engine-service, wiring, providers, chain ...): 176 pass 0 fail. Planted bug 'the retry backoff never grows' KILLED; MUTANT_CHECK 0 missing; chronos verify: 239 code files match the seal"
     },
     {
+      "id": "allowlist-cache-live-snapshot-reads-the-contract",
+      "title": "Allowlist cache: live.snapshot reads the contract allowlists once per TTL, not once per block",
+      "state": "done",
+      "opened": "2026-12-14T19:44:17.261Z",
+      "next": "edit lib/live.cjs (shared cache, FactorySet/V3LookupSet/CurvePoolSet log check, PoolNotAllowed revert note), wire lib/daemon.cjs contractInfo() to it, unit + EDR counterpart tests, mutant",
+      "route": "cell ALLOWLIST-cache on feat/allowlist-cache; evidence cells/A-polling-inventory.md section 1 point 2",
+      "progress": [],
+      "estimateMin": 90,
+      "closed": "2026-12-14T19:57:15.125Z",
+      "proof": "chronos test: 1075 tests, 1068 pass, 0 fail, 0 cancelled, 7 skipped; REAL allowcache (local EVM, real ChronosFlashArbV2 over HTTP, 12 consecutive blocks): HEAD code 324 RPC calls (27/block) -> 148 (27 first block, then 11/block), contract read 16 calls/block -> 0; mutants 3/3 killed; chronos verify: 237 code files match the seal"
+    },
+    {
+      "id": "heartbeat-on-change-write-the-row-when-mode-stat",
+      "title": "heartbeat on change: write the row when mode, status, version, paused or block bucket changes, else once a minute",
+      "state": "done",
+      "opened": "2026-12-14T19:51:47.485Z",
+      "next": "add the cadence gate to lib/beat.cjs and the daemon pass; test with a fake clock and a real local PostgREST over the real fetch counted by the call meter; plant one bug",
+      "route": "cell DAEMON-cuts change B on feat/heartbeat-on-change, from A-polling-inventory.md S1/S2 and section 7 rank 4",
+      "progress": [],
+      "estimateMin": 90,
+      "closed": "2026-12-14T19:55:28.219Z",
+      "proof": "node --test test/beatcadence.test.cjs: 3 pass 0 fail; measured on a real local PostgREST over the real fetch, counted by lib/callmeter.cjs: heartbeat posts in 10 min of 0.5 s passes 1200 -> 13 (120/min -> 1.3/min); test/beat.test.cjs 11 pass; targeted run (envkeys, realcheck, docs, engine-service, wiring, providers, vocabulary, phone, roles, console) 0 fail; planted bug 'a mode or pause change waits for the heartbeat minute' KILLED; MUTANT_CHECK 0 missing; chronos verify: code matches the seal"
+    },
+    {
+      "id": "block-number-from-the-sequencer-feed-newheads-of",
+      "title": "block number from the sequencer feed: newHeads off while it speaks, back on when it goes silent",
+      "state": "done",
+      "opened": "2026-12-14T19:55:59.540Z",
+      "next": "add useHeads/headsWanted/steerHeads to lib/blockfeed.cjs, steer it from the daemon pass, kick the fast lane from the sequencer block while newHeads is off; test with the real WebSocket against the local EVM and a local feed server; plant one bug",
+      "route": "cell DAEMON-cuts change C on feat/blocknum-from-seqfeed, from A-polling-inventory.md W1/W2 and section 7 rank 3",
+      "progress": [],
+      "estimateMin": 120,
+      "closed": "2026-12-14T20:02:32.369Z",
+      "proof": "node --test test/seqheads.test.cjs: 3 pass 0 fail (3 runs); measured on the wire, real WebSocket against the local EVM steered by a real SeqFeed: newHeads frames for 6 blocks 6 -> 0 while the sequencer feed speaks, back when silent or dropped; planted bug 'newHeads stays off after the sequencer feed goes silent' KILLED; MUTANT_CHECK 0 missing; full suite on feat/blocknum-from-seqfeed (chronos test): tests 1075, pass 1069, fail 0, cancelled 0, skipped 6; chronos verify: 239 code files match the seal"
+    },
+    {
       "id": "suite-guards-main-still-lacks-one-feed-socket-on",
       "title": "Suite guards main still lacks: one feed socket on restart, a hermetic engine test, a wait guard that fails by name",
       "state": "done",
@@ -441,54 +477,6 @@
       "proof": "chronos test: 1096 tests, 1089 pass, 0 fail, 0 cancelled, 7 skipped; REAL poolstate (local EVM, pools emitting real Swap/Sync logs over a real websocket, 12 blocks, 13 pools, 2 moving per block): pool reads 156 -> 46, eth_calls 192 -> 82, all RPC calls 324 -> 214 (34% fewer); Multicall3 mode: eth_calls 24 -> 24, calls inside them 192 -> 132; mutants 5/5 killed; chronos verify: 241 code files + 7 libraries match the seal"
     },
     {
-      "id": "suite-loses-the-tail-of-a-test-file-force-exit-d",
-      "title": "Suite loses the tail of a test file: force exit drops a child's unflushed report",
-      "state": "done",
-      "opened": "2026-12-14T22:50:33.190Z",
-      "next": "make the test children's stdout and stderr writes blocking in test/isolate.cjs, add a regression test, then prove three release-check --fresh runs report every declared test",
-      "route": "measured: console.test.cjs child exits through --test-force-exit with 6553 bytes still queued for its stdout socket; reproduced on 5957846 and e52672a",
-      "progress": [],
-      "estimateMin": 60,
-      "closed": "2026-12-14T23:04:18.009Z",
-      "proof": "Cause measured: in a chronos test run on 5957846 the test/console.test.cjs child exited through --test-force-exit (node:internal/test_runner/test:1126 process.exit) with 6553 bytes still queued for its stdout socket (31007 of 37560 written); its last 4 results never reached the runner ('4 of 1062 declared test(s) never reported', 0 failed). Fix: test/isolate.cjs makes a test child's stdout and stderr writes blocking. test/reportflush.test.cjs 2/2 pass; with the fix removed (planted bug 323) 3 of 3 results lost, 5 of 5 runs; MUTANT_ONLY KILLED. Deterministic repro (child on a 16 KB socket, reader paused 3 s): before 0 of 27 console.test.cjs results, child exits unread; after 27 of 27. release-check --fresh 3 runs in a row: release gate passed each time, tests 1064 passed of 1070 declared (6 skipped), all reported."
-    },
-    {
-      "id": "heartbeat-on-change-write-the-row-when-mode-stat",
-      "title": "heartbeat on change: write the row when mode, status, version, paused or block bucket changes, else once a minute",
-      "state": "done",
-      "opened": "2026-12-14T19:51:47.485Z",
-      "next": "add the cadence gate to lib/beat.cjs and the daemon pass; test with a fake clock and a real local PostgREST over the real fetch counted by the call meter; plant one bug",
-      "route": "cell DAEMON-cuts change B on feat/heartbeat-on-change, from A-polling-inventory.md S1/S2 and section 7 rank 4",
-      "progress": [],
-      "estimateMin": 90,
-      "closed": "2026-12-14T19:55:28.219Z",
-      "proof": "node --test test/beatcadence.test.cjs: 3 pass 0 fail; measured on a real local PostgREST over the real fetch, counted by lib/callmeter.cjs: heartbeat posts in 10 min of 0.5 s passes 1200 -> 13 (120/min -> 1.3/min); test/beat.test.cjs 11 pass; targeted run (envkeys, realcheck, docs, engine-service, wiring, providers, vocabulary, phone, roles, console) 0 fail; planted bug 'a mode or pause change waits for the heartbeat minute' KILLED; MUTANT_CHECK 0 missing; chronos verify: code matches the seal"
-    },
-    {
-      "id": "block-number-from-the-sequencer-feed-newheads-of",
-      "title": "block number from the sequencer feed: newHeads off while it speaks, back on when it goes silent",
-      "state": "done",
-      "opened": "2026-12-14T19:55:59.540Z",
-      "next": "add useHeads/headsWanted/steerHeads to lib/blockfeed.cjs, steer it from the daemon pass, kick the fast lane from the sequencer block while newHeads is off; test with the real WebSocket against the local EVM and a local feed server; plant one bug",
-      "route": "cell DAEMON-cuts change C on feat/blocknum-from-seqfeed, from A-polling-inventory.md W1/W2 and section 7 rank 3",
-      "progress": [],
-      "estimateMin": 120,
-      "closed": "2026-12-14T20:02:32.369Z",
-      "proof": "node --test test/seqheads.test.cjs: 3 pass 0 fail (3 runs); measured on the wire, real WebSocket against the local EVM steered by a real SeqFeed: newHeads frames for 6 blocks 6 -> 0 while the sequencer feed speaks, back when silent or dropped; planted bug 'newHeads stays off after the sequencer feed goes silent' KILLED; MUTANT_CHECK 0 missing; full suite on feat/blocknum-from-seqfeed (chronos test): tests 1075, pass 1069, fail 0, cancelled 0, skipped 6; chronos verify: 239 code files match the seal"
-    },
-    {
-      "id": "allowlist-cache-live-snapshot-reads-the-contract",
-      "title": "Allowlist cache: live.snapshot reads the contract allowlists once per TTL, not once per block",
-      "state": "done",
-      "opened": "2026-12-14T19:44:17.261Z",
-      "next": "edit lib/live.cjs (shared cache, FactorySet/V3LookupSet/CurvePoolSet log check, PoolNotAllowed revert note), wire lib/daemon.cjs contractInfo() to it, unit + EDR counterpart tests, mutant",
-      "route": "cell ALLOWLIST-cache on feat/allowlist-cache; evidence cells/A-polling-inventory.md section 1 point 2",
-      "progress": [],
-      "estimateMin": 90,
-      "closed": "2026-12-14T19:57:15.125Z",
-      "proof": "chronos test: 1075 tests, 1068 pass, 0 fail, 0 cancelled, 7 skipped; REAL allowcache (local EVM, real ChronosFlashArbV2 over HTTP, 12 consecutive blocks): HEAD code 324 RPC calls (27/block) -> 148 (27 first block, then 11/block), contract read 16 calls/block -> 0; mutants 3/3 killed; chronos verify: 237 code files match the seal"
-    },
-    {
       "id": "decisions-by-push-supabase-realtime-topic-chrono",
       "title": "Decisions by push: Supabase Realtime topic chronos-decisions replaces the 30 s decisions poll",
       "state": "done",
@@ -523,6 +511,31 @@
       "estimateMin": 45,
       "closed": "2026-12-14T22:10:16.807Z",
       "proof": "test/webhookonce.test.cjs 3/3 pass (one REAL: real fetch to a local HMAC-checking receiver that writes then loses its first answer: 2 deliveries, 1 applied); tooling/test/webhooks.test.mjs 6/6 pass (REAL lib/webhook.cjs -> createOnce receiver: 2 deliveries, applied once); resolver/alerts/realcheck/engine-service 31/31 pass; mutants 2/2 killed; chronos test 1114 tests, 0 fail, 0 cancelled, 7 skipped; chronos verify matches the seal"
+    },
+    {
+      "id": "suite-loses-the-tail-of-a-test-file-force-exit-d",
+      "title": "Suite loses the tail of a test file: force exit drops a child's unflushed report",
+      "state": "done",
+      "opened": "2026-12-14T22:50:33.190Z",
+      "next": "make the test children's stdout and stderr writes blocking in test/isolate.cjs, add a regression test, then prove three release-check --fresh runs report every declared test",
+      "route": "measured: console.test.cjs child exits through --test-force-exit with 6553 bytes still queued for its stdout socket; reproduced on 5957846 and e52672a",
+      "progress": [],
+      "estimateMin": 60,
+      "closed": "2026-12-14T23:04:18.009Z",
+      "proof": "Cause measured: in a chronos test run on 5957846 the test/console.test.cjs child exited through --test-force-exit (node:internal/test_runner/test:1126 process.exit) with 6553 bytes still queued for its stdout socket (31007 of 37560 written); its last 4 results never reached the runner ('4 of 1062 declared test(s) never reported', 0 failed). Fix: test/isolate.cjs makes a test child's stdout and stderr writes blocking. test/reportflush.test.cjs 2/2 pass; with the fix removed (planted bug 323) 3 of 3 results lost, 5 of 5 runs; MUTANT_ONLY KILLED. Deterministic repro (child on a 16 KB socket, reader paused 3 s): before 0 of 27 console.test.cjs results, child exits unread; after 27 of 27. release-check --fresh 3 runs in a row: release gate passed each time, tests 1064 passed of 1070 declared (6 skipped), all reported."
+    },
+    {
+      "id": "syncbatch-hour-count-fails-when-sync-test-runs-a",
+      "title": "syncbatch hour count fails when sync.test runs at the same time: every test file shares one device key",
+      "state": "done",
+      "opened": "2026-12-15T00:31:22.922Z",
+      "next": "give each test process its own device key in test/isolate.cjs, prove it with a guard test and a planted bug, re-run the paired repro 20 times under load, chronos test and release-check --fresh",
+      "route": "reproduced with node --test syncbatch + sync at concurrency 4 (16 of 20 fail under load); a probe shows sync.test.cjs unlinking the key file both processes use",
+      "progress": [],
+      "estimateMin": 60,
+      "dependsOn": [],
+      "closed": "2026-12-15T00:37:52.243Z",
+      "proof": "paired repro (syncbatch + sync, node --test concurrency 4, 2 CPU-burn procs): before 16 of 20 failed (1563-1871 calls), after 0 of 20 failed (1872 -> 360 every run); planted bug 'every test file shares the runner's device key again' KILLED 1/1; chronos test: 1164 tests, 1150 pass, 0 fail, 0 cancelled, 14 skipped; release-check --fresh: release gate passed (tests 1150 passed)"
     },
     {
       "id": "credential-rotation",
