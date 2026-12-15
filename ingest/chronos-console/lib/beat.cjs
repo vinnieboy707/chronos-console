@@ -66,12 +66,19 @@ function rowFor({ service, mode, pass, lastBlock, version, detail = {}, now = Da
 /**
  * One writer per engine. `get` reads a setting (envGet), `sync` is the device-signed queue used only when no service key
  * is set: that route has no shared secret but reaches the table only when its flush runs, so it is the fallback.
+ * `mirror` (optional) is handed every row this writer is asked to write (lib/loop.cjs: the project loop's heartbeat);
+ * it is never awaited, and nothing it does or throws can change what write() answers.
  */
-function createBeat({ get = () => undefined, service, version, fetchImpl = globalThis.fetch, log = () => {}, sync = null, timeoutMs = 4000, backoff = undefined, clock = Date.now } = {}) {
+function createBeat({ get = () => undefined, service, version, fetchImpl = globalThis.fetch, log = () => {}, sync = null, timeoutMs = 4000, backoff = undefined, clock = Date.now, mirror = null } = {}) {
   const BO = require('./backoff.cjs');
   // backoff: a Backoff, false for none (every pass tries), or left out for the settings' values
   const hold = backoff === false ? null : backoff || BO.fromEnv(get, 'beat');
   let holdUntil = 0, lastWhy = null;
+  function mirrored(row) {
+    if (typeof mirror !== 'function') return;
+    const STRICT = require('./strict.cjs');
+    try { Promise.resolve(mirror(row)).catch((e) => STRICT.noteSuppressed('beat:mirror', e)); } catch (e) { STRICT.noteSuppressed('beat:mirror', e); } // the mirror never reaches the heartbeat
+  }
   async function post(row) {
     const { key: k, name } = keyOf(get);
     if (!k) return { ok: false, why: NO_KEY };
@@ -98,6 +105,7 @@ function createBeat({ get = () => undefined, service, version, fetchImpl = globa
     const t = Number.isFinite(now) ? now : clock();
     const row = rowFor({ service, version, pass, mode, lastBlock, detail, now: t });
     if (!row.service) return { ok: false, queued: false, why: 'no service name was given' };
+    mirrored(row); // the project loop hears every pass, also one the database write is backing off from
     if (hold && t < holdUntil) return { ok: false, queued: false, skipped: true, why: `backing off after ${hold.failures} failed write(s) (${lastWhy}); next try in ${BO.say(holdUntil - t)}` };
     let r;
     try { r = await post(row); } catch (e) { r = { ok: false, why: why(e) }; }
