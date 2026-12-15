@@ -4,11 +4,18 @@ import { authentic, out, service } from './auth.ts';
 // here can make the engine do something it did not propose.
 //   {op:'list'}                 -> decided, not yet applied: [{ref, status, decided_at}]
 //   {op:'ack', ref, result}     -> marks it applied (result: short text)
-// The project loop (server/migrations/2026-12-14-project-loop.sql), always for the project 'chronos' and never one the
+// The project loop (server/migrations/2026-12-14-project-loop.sql), always for the signing device's own project
+// (devices.project, 2026-12-15-loop-devices.sql; 'chronos' until the owner assigns it elsewhere) and never one the
 // body names:
-//   {op:'instructions'}                         -> open instructions to chronos: [{id, action, reason, payload, created_at}]
+//   {op:'instructions'}                         -> its open instructions: [{id, action, reason, payload, created_at}]
 //   {op:'close', id, status, result}            -> loop_instruction_close: status 'done' or 'refused', result an object
-const LOOP_PROJECT = 'chronos';
+/** the device's devices.project; before the migration there is no column and every device is 'chronos', as it was */
+async function loopProjectOf(db: any, device: string): Promise<{ project: string } | { error: string }> {
+  const { data, error } = await db.from('devices').select('project').eq('id', device).maybeSingle();
+  if (error) return /project/.test(error.message) && /does not exist|column/i.test(error.message) ? { project: 'chronos' } : { error: error.message };
+  if (!data || typeof data.project !== 'string' || !data.project) return { error: 'this device has no project' };
+  return { project: data.project };
+}
 Deno.serve(async (req) => {
   const a = await authentic(req, 10_000);
   if (a instanceof Response) return a;
@@ -26,17 +33,23 @@ Deno.serve(async (req) => {
     if (error) return out(422, { error: error.message });
     return out(200, { ok: true });
   }
+  let loopProject = '';
+  if (b?.op === 'instructions' || b?.op === 'close') {
+    const lp = await loopProjectOf(db, a.device);
+    if ('error' in lp) return out(503, { error: `the device's project could not be read: ${lp.error}` });
+    loopProject = lp.project;
+  }
   if (b?.op === 'instructions') {
-    const { data, error } = await db.from('project_instructions').select('id,action,reason,payload,created_at').eq('to_project', LOOP_PROJECT).eq('status', 'open').order('created_at', { ascending: true }).limit(20);
+    const { data, error } = await db.from('project_instructions').select('id,action,reason,payload,created_at').eq('to_project', loopProject).eq('status', 'open').order('created_at', { ascending: true }).limit(20);
     if (error) return out(422, { error: error.message });
-    return out(200, { ok: true, instructions: data });
+    return out(200, { ok: true, project: loopProject, instructions: data });
   }
   if (b?.op === 'close') {
     if (!Number.isSafeInteger(b.id) || b.id <= 0) return out(400, { error: 'id must be a positive integer' });
     if (b.status !== 'done' && b.status !== 'refused') return out(400, { error: "status must be 'done' or 'refused'" });
     const result = b.result === undefined ? {} : b.result;
     if (!result || typeof result !== 'object' || Array.isArray(result) || JSON.stringify(result).length > 2000) return out(400, { error: 'result must be an object of at most 2000 characters as JSON' });
-    const { data, error } = await db.rpc('loop_instruction_close', { p_id: b.id, p_project: LOOP_PROJECT, p_status: b.status, p_result: result });
+    const { data, error } = await db.rpc('loop_instruction_close', { p_id: b.id, p_project: loopProject, p_status: b.status, p_result: result });
     if (error) return out(422, { error: error.message });
     if (!data || data.ok !== true) return out(409, { error: (data && data.code) || 'not closed', detail: data });
     return out(200, { ok: true, id: b.id, status: b.status });

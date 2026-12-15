@@ -1,9 +1,9 @@
 // The project loop's later steps on a real Postgres, not read as text: step 3 (server/migrations/2026-12-15-loop-feedback.sql,
-// the timer that opens instructions, emails and expires) and step 4 (2026-12-15-income-ledger.sql, income booked from
-// confirmed executions), applied after step 1 (2026-12-14-project-loop.sql), in filename order, twice. A throwaway
+// the timer that opens instructions, emails and expires), step 4 (2026-12-15-income-ledger.sql, income booked from
+// confirmed executions) and step 5 (2026-12-15-loop-devices.sql, each device speaks for one project), applied after step 1 (2026-12-14-project-loop.sql), in filename order, twice. A throwaway
 // cluster is started in a temp folder.
 //
-// The reports, executions and revenue_entries tables (with their row-level security, policies and grants), the email path (email_log, chronos_email, the chronos_email_report trigger) and is_owner() are taken
+// The reports, executions, revenue_entries and devices tables (with their row-level security, policies and grants), the email path (email_log, chronos_email, the chronos_email_report trigger) and is_owner() are taken
 // from server/schema.sql itself (the deployed baseline), so an alert the loop files is tested against the real trigger
 // that emails it. The only stand-ins are the Supabase pieces a plain Postgres lacks: the anon, authenticated and
 // service_role roles, auth.jwt()/auth.role() and auth.users, the pg_cron job table, the supabase_realtime publication,
@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MIG = join(ROOT, 'ingest/chronos-console/server/migrations');
-const LOOP_FILES = ['2026-12-14-project-loop.sql', '2026-12-15-income-ledger.sql', '2026-12-15-loop-feedback.sql'];
+const LOOP_FILES = ['2026-12-14-project-loop.sql', '2026-12-15-income-ledger.sql', '2026-12-15-loop-devices.sql', '2026-12-15-loop-feedback.sql'];
 const SCHEMA = join(ROOT, 'ingest/chronos-console/server/schema.sql');
 const PG_ROOT = process.env.PG_BIN_ROOT || '/usr/lib/postgresql';
 
@@ -46,7 +46,7 @@ function tableFromSchema(name) {
 }
 // a table's row-level security, policies, revokes and grants, each statement exactly as the baseline writes it
 function accessFromSchema(name) {
-  const re = new RegExp(`^(alter table|create policy \\w+ on|revoke all on|grant [a-z, ]+ on) public\\.${name} .*;$`, 'i');
+  const re = new RegExp(`^(alter table|create policy \\w+ on|revoke all on|grant [a-z, ()_]+ on) public\\.${name} .*;$`, 'i');
   const lines = schema().split('\n').filter((l) => re.test(l));
   assert.ok(lines.length >= 3, `server/schema.sql still sets the access of public.${name}`);
   return lines.join('\n');
@@ -121,6 +121,10 @@ const eventAt = (project, kind, severity, mode, ago, payload = {}) => {
 const feedback = () => json('select public.loop_feedback()');
 const TX = (n) => '0x' + String(n).padStart(64, 'a');
 const OWNER = { role: 'authenticated', app_metadata: { role: 'owner' } };
+const DEV_OLD = '11111111-1111-4111-8111-111111111111';
+const DEV_KEEPER = '22222222-2222-4222-8222-222222222222';
+// what the ingest and decisions functions do for a loop request: read the signing device's project, then call the door
+const projectOf = (id) => one(`select project from public.devices where id = '${id}'`);
 const STRANGER = { role: 'authenticated', app_metadata: {} };
 const open = (project, action) => one(`select count(*) from public.project_instructions where to_project = '${project}' and action = '${action}' and status = 'open'`);
 
@@ -135,7 +139,9 @@ test('project loop steps on a real Postgres', { skip: NO_PG }, async (t) => {
     spawnSync(join(BIN, 'pg_ctl'), ['-D', join(dir, 'data'), '-m', 'immediate', 'stop'], { encoding: 'utf8' });
     rmSync(dir, { recursive: true, force: true });
   });
-  applySql([STANDINS, isOwnerFromSchema(), ...['reports', 'executions', 'revenue_entries'].flatMap((t) => [tableFromSchema(t), accessFromSchema(t)]), emailPathFromSchema(), ''].join('\n'));
+  applySql([STANDINS, isOwnerFromSchema(), ...['reports', 'executions', 'revenue_entries', 'devices'].flatMap((t) => [tableFromSchema(t), accessFromSchema(t)]), emailPathFromSchema(), ''].join('\n'));
+  // a device enrolled before devices.project existed (as server/functions/release op enroll writes it)
+  one(`insert into public.devices (id, name, pubkey, code, status) values ('${DEV_OLD}', 'chronos-engine@laptop', '${'A'.repeat(60)}', 'OLD1-OLD1', 'approved')`);
   // an execution confirmed before the ledger existed: the migration books it when it runs
   one(`insert into public.executions (tx_hash, sent_at, route_key, status, receipt_block, net_usd, profit_usd, gas_usd) values ('${TX(1)}', now() - interval '2 days', 'r1', 'success', 100, 12.5, 13, 0.5)`);
   // the email path's own inputs: a Resend key and the owner's address (stand-in values; the request is only recorded)
@@ -284,5 +290,46 @@ test('project loop steps on a real Postgres', { skip: NO_PG }, async (t) => {
     // the split is a constraint, not a convention
     const bad = psql(`insert into public.income_ledger (business, source, source_ref, mode, currency, amount, tax_rate_bps, tax_reserve, keep) values ('chronos', 'execution', 'y', 'live', 'USD', 10, 3000, 2, 8)`);
     assert.equal(bad.ok, false); assert.match(bad.err, /income_ledger_split/);
+  });
+
+  await t.test('step 5: every device already enrolled is a chronos device; a new one is too until the owner assigns it', () => {
+    assert.equal(projectOf(DEV_OLD), 'chronos');
+    one(`insert into public.devices (id, name, pubkey, code) values ('${DEV_KEEPER}', 'keeper@base-vm', '${'B'.repeat(60)}', 'KEEP-ER01')`);
+    assert.equal(projectOf(DEV_KEEPER), 'chronos');
+    assert.equal(one(`select status from public.devices where id = '${DEV_KEEPER}'`), 'pending');
+  });
+
+  await t.test('step 5: only the owner assigns a device to a project, by its pairing code, and may approve it in one act', () => {
+    assert.equal(json(`select public.loop_device_assign('KEEP-ER01', 'keeper', true)`, { role: 'authenticated', claims: STRANGER }).code, 'not_owner');
+    const anon = psql(`select public.loop_device_assign('KEEP-ER01', 'keeper', true)`, { role: 'anon' });
+    assert.equal(anon.ok, false); assert.match(anon.err, /permission denied/);
+    assert.equal(json(`select public.loop_device_assign('KEEP-ER01', 'nobody', true)`, { role: 'authenticated', claims: OWNER }).code, 'unknown_project');
+    assert.equal(json(`select public.loop_device_assign('NOPE-NOPE', 'keeper', true)`, { role: 'authenticated', claims: OWNER }).code, 'unknown_device');
+    const r = json(`select public.loop_device_assign('KEEP-ER01', 'keeper', true)`, { role: 'authenticated', claims: OWNER });
+    assert.deepEqual([r.ok, r.project, r.status], [true, 'keeper', 'approved']);
+    assert.equal(projectOf(DEV_KEEPER), 'keeper');
+    assert.equal(one(`select decided_at is not null from public.devices where id = '${DEV_KEEPER}'`), 't');
+    // a device can never point at a project that does not exist
+    const fk = psql(`update public.devices set project = 'nobody' where id = '${DEV_KEEPER}'`);
+    assert.equal(fk.ok, false); assert.match(fk.err, /foreign key/);
+    // a denied or revoked device is not moved
+    one(`update public.devices set status = 'revoked' where id = '${DEV_OLD}'`);
+    assert.equal(json(`select public.loop_device_assign('OLD1-OLD1', 'keeper', true)`).code, 'device_revoked');
+    one(`update public.devices set status = 'approved' where id = '${DEV_OLD}'`);
+  });
+
+  await t.test('step 5: a loop event signed by the keeper device lands as keeper, checked against keeper\'s kinds', () => {
+    const asKeeper = (kind) => json(`select public.loop_event_write('${projectOf(DEV_KEEPER)}', '${kind}', 'info', 'shadow', 'from the keeper', '{"device":"${DEV_KEEPER}"}', null, 'k-${kind}')`, { role: 'service_role', claims: { role: 'service_role' } });
+    assert.equal(asKeeper('liquidation_sent').ok, true);
+    assert.equal(asKeeper('heartbeat').ok, true);
+    const refused = asKeeper('opportunity');
+    assert.deepEqual([refused.ok, refused.code], [false, 'kind_not_allowed'], 'a chronos kind from a keeper device is refused');
+    const asChronos = json(`select public.loop_event_write('${projectOf(DEV_OLD)}', 'liquidation_sent', 'info', 'shadow', '', '{}')`);
+    assert.equal(asChronos.code, 'kind_not_allowed', 'and a keeper kind from a chronos device');
+    assert.equal(one(`select count(*) from public.project_events where project = 'keeper' and payload ->> 'device' = '${DEV_KEEPER}'`), '2');
+    // the keeper reads and closes only its own instructions (the decisions function passes the device's project)
+    const ins = json(`select public.loop_instruction_write('keeper', 'owner', 'tune', 'from the owner', '{}')`);
+    assert.equal(json(`select public.loop_instruction_close(${ins.id}, '${projectOf(DEV_OLD)}', 'done', '{}')`).code, 'not_yours');
+    assert.equal(json(`select public.loop_instruction_close(${ins.id}, '${projectOf(DEV_KEEPER)}', 'done', '{}')`).ok, true);
   });
 });

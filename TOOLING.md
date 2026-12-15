@@ -50,7 +50,7 @@ the way the hand-typed ones did — two of them had already gone stale before an
 | Environment names | 65 | `lib/envkeys.cjs` |
 | Required numbers | 10 | `lib/config.cjs` |
 | Venues | 12 | `venues.json` |
-| Sealed code files | 250 | `lib/integrity.cjs` |
+| Sealed code files | 251 | `lib/integrity.cjs` |
 | Sealed libraries | 7 | the lockfile's runtime closure |
 <!-- /GENERATED:counts -->
 
