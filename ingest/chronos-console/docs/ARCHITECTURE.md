@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.99**.
+Version **2.11.0**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -257,6 +257,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/settingswatch.cjs` | One workspace on every device (sync/workspace-sync.sh): when your .env changes because you edited it on another |
 | `lib/shadow.cjs` | Shadow test: your contract's exact call against real chain state, with nothing sent. |
 | `lib/shipready.cjs` | SHIP READY — VOCABULARY.md §26. `ready` is a claim about a release, not a feeling about the tree: every shipped file |
+| `lib/socketPath.cjs` | A short, owner-only Unix socket path for the key agent (the fix for "listen EINVAL" on agent.sock, first in 2.9.20). |
 | `lib/solana.cjs` | Solana, read-only: the net of a SOL/USDC or SOL/USDT round trip across two venues, after the fees it can measure. |
 | `lib/solpolicy.cjs` | The policy a Solana route must pass before anyone may act on it, and the measurement each number comes from. |
 | `lib/sources.cjs` | SOURCES — the registry of outside material this console has actually read, and the audit that says what each claim |
@@ -272,6 +273,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/team.cjs` | The VP's standing team: eight stationary specialists, one per angle, designed by the VP's charter. Every VP cycle |
 | `lib/telemetry.cjs` | TELEMETRY — one append-only record of every credential the console uses, every report it writes and every activation |
 | `lib/tempo.cjs` | Tempo: the engine works harder exactly when there is something to win, and eases off when there is not. |
+| `lib/termuxcheck-real.cjs` | The real counterpart of test/termuxcheck.test.cjs: runs the real commands on a real Termux phone and prints what is missing for |
+| `lib/termuxcheck.cjs` | The 24/7 phone check: reads (never changes) every condition the Chronos engine needs to stay up 24/7 on an Android |
 | `lib/thresholds.cjs` | GO thresholds and scan interval from .env (interval: TUI_REFRESH_SEC, else MEASURE_INTERVAL_SEC, else 20 s). |
 | `lib/timeline.cjs` | TIMELINE — the order of operations, written twice and proved once. |
 | `lib/tokens.cjs` | Token discovery: which tokens to look for pools between, beyond Aave's own reserves. |
