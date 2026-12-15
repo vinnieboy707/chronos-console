@@ -382,3 +382,14 @@ test('the income ledger books only a confirmed fill, live only, 30 % to the tax 
   assert.match(read('lib/payout.cjs'), /\(net8 \* BigInt\(taxBps\) \+ 9999n\) \/ 10000n/);
   assert.match(code, /ceil\(v_amount \* p_tax_rate_bps \/ 10000\.0 \* 1000000\) \/ 1000000/);
 });
+
+// ── step 9: new projects join ────────────────────────────────────────────────────────────────────────────────────
+test('cascade joins through the same door any new project uses, never overwriting a project that exists', () => {
+  const sql = read('server/migrations/2026-12-15-loop-join.sql');
+  assert.match(sql, /r := public\.loop_project_join\('cascade', 'Cascade parcel leads[^']*',\n\s+array\['heartbeat', 'lead_batch', 'parcel_match', 'defect_found', 'alert', 'status'\], null, 24\);/);
+  assert.match(sql, /return jsonb_build_object\('ok', false, 'code', 'exists'/, 'a join never overwrites');
+  assert.doesNotMatch(sql.replace(/--[^\n]*/g, ''), /on conflict \(project\) do update|update public\.loop_projects/);
+  // the IngestionWorker in this repository is a frozen history snapshot, not code that runs: it is not wired, and the docs say so
+  assert.match(read('docs/API.md'), /Its IngestionWorker is not in this repository/);
+  assert.ok(fs.existsSync(path.join(ROOT, '..', '..', 'history', 'hydra-termux', 'versions', 'v2.0.0-2026-10-23-vault', 'arbitrage_engine', 'workers', 'ingestion_worker.py')));
+});

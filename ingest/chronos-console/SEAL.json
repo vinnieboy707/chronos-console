@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-15T06:50:37.165Z",
+  "sealedAt": "2026-12-15T06:53:19.348Z",
   "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "68915208cac873716ca5bedb711f2b17b5d43a36395cbf5a9c2ba833cba85b33",
@@ -103,7 +103,7 @@
     "lib/indicators.cjs": "4c9782f186f04e41eb793ae8bfade8db28f4adbc5143755111157a072905473c",
     "lib/insights.cjs": "a13827cd8baaabc272fd749a78c3dd5de792d503caa6bdfdd3b144b825ef16a3",
     "lib/installcheck.cjs": "b143752deddd904af51e1bb003d0fb589516d3a8d2e5dd3a1b925fb0b736638c",
-    "lib/integrity.cjs": "56b6cb0993a13a976fcd709712f86151550a669b1c5a9e387c20f1388aa4ed0f",
+    "lib/integrity.cjs": "f0ec2d07c8bf8fe4e4ca22770d51f97d335de607c78fb3c9d6abfeb0b9286633",
     "lib/journal.cjs": "6bfb1360aa383d946646038a991409e57d5f6330ab8dc0542b505641e44798c1",
     "lib/keyagent.cjs": "0c38ad676ad9e42ef7ee0b592429fb5e58b6876ca0528c0dc45fd08947e23d44",
     "lib/keystore.cjs": "82132cad1478685d68f18f646b71d469a5fb90f409da52072a680133bb5c9094",
@@ -225,6 +225,7 @@
     "server/migrations/2026-12-15-income-ledger.sql": "b6c340a7496d3686e439f9b514a144193c9ef493652dc932e19ff562b122b6b0",
     "server/migrations/2026-12-15-loop-devices.sql": "7247a69ea1cb0aaa65da6b8e8636b759c453f2142d96a2d72cae8c6be31797c5",
     "server/migrations/2026-12-15-loop-feedback.sql": "9d4b96468fd642aa5546fecf969c7fc9edb65792e3c47d390e64f33d8456af1d",
+    "server/migrations/2026-12-15-loop-join.sql": "ad87919666f0f89299b73dbbb2bd216628eb7da1117704b09de99c256b71ce71",
     "server/portal-etherscan-footer.html": "950b8e83baed8620aded0a9fe6aa4d09b73e28675d2e3420fcb6e1af8e8f09c2",
     "server/schema.sql": "ebda0101607a1265d2b15ad29292c3cd538a93153436c0059ec63475190bf761",
     "sync/laptop-setup.sh": "323fcd34de8768d87e9a8e03e943dd0281b6353c3adfd8c7941215a697ebf2e2",
@@ -523,6 +524,7 @@
     "server/migrations/2026-12-15-income-ledger.sql",
     "server/migrations/2026-12-15-loop-devices.sql",
     "server/migrations/2026-12-15-loop-feedback.sql",
+    "server/migrations/2026-12-15-loop-join.sql",
     "server/portal-etherscan-footer.html",
     "server/schema.sql",
     "sync/laptop-setup.sh",

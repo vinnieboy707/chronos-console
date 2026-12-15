@@ -1,6 +1,7 @@
 // The project loop's later steps on a real Postgres, not read as text: step 3 (server/migrations/2026-12-15-loop-feedback.sql,
 // the timer that opens instructions, emails and expires), step 4 (2026-12-15-income-ledger.sql, income booked from
-// confirmed executions) and step 5 (2026-12-15-loop-devices.sql, each device speaks for one project), applied after step 1 (2026-12-14-project-loop.sql), in filename order, twice. A throwaway
+// confirmed executions), step 5 (2026-12-15-loop-devices.sql, each device speaks for one project) and step 9
+// (2026-12-15-loop-join.sql, a new project joins; cascade is the first), applied after step 1 (2026-12-14-project-loop.sql), in filename order, twice. A throwaway
 // cluster is started in a temp folder.
 //
 // The reports, executions, revenue_entries and devices tables (with their row-level security, policies and grants), the email path (email_log, chronos_email, the chronos_email_report trigger) and is_owner() are taken
@@ -23,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MIG = join(ROOT, 'ingest/chronos-console/server/migrations');
-const LOOP_FILES = ['2026-12-14-project-loop.sql', '2026-12-15-income-ledger.sql', '2026-12-15-loop-devices.sql', '2026-12-15-loop-feedback.sql'];
+const LOOP_FILES = ['2026-12-14-project-loop.sql', '2026-12-15-income-ledger.sql', '2026-12-15-loop-devices.sql', '2026-12-15-loop-feedback.sql', '2026-12-15-loop-join.sql'];
 const SCHEMA = join(ROOT, 'ingest/chronos-console/server/schema.sql');
 const PG_ROOT = process.env.PG_BIN_ROOT || '/usr/lib/postgresql';
 
@@ -331,5 +332,38 @@ test('project loop steps on a real Postgres', { skip: NO_PG }, async (t) => {
     const ins = json(`select public.loop_instruction_write('keeper', 'owner', 'tune', 'from the owner', '{}')`);
     assert.equal(json(`select public.loop_instruction_close(${ins.id}, '${projectOf(DEV_OLD)}', 'done', '{}')`).code, 'not_yours');
     assert.equal(json(`select public.loop_instruction_close(${ins.id}, '${projectOf(DEV_KEEPER)}', 'done', '{}')`).ok, true);
+  });
+
+  await t.test('step 9: cascade joined once, unwatched until it runs on a schedule, with its own kinds', () => {
+    const c = json("select row_to_json(p) from public.loop_projects p where project = 'cascade'");
+    assert.deepEqual(c.kinds, ['heartbeat', 'lead_batch', 'parcel_match', 'defect_found', 'alert', 'status']);
+    assert.equal(c.expected_seconds, null);
+    assert.equal(one("select state from public.loop_health where project = 'cascade'"), 'unwatched');
+    assert.equal(json(`select public.loop_event_write('cascade', 'lead_batch', 'info', 'live', '42 leads', '{"county":"Mendocino","leads":42}', null, 'lb-1')`).ok, true);
+    assert.equal(json(`select public.loop_event_write('cascade', 'opportunity', 'info', 'live', '', '{}')`).code, 'kind_not_allowed');
+    // the file ran twice at the top of this suite; once more changes nothing either
+    const r = applyFile(join(MIG, '2026-12-15-loop-join.sql')); assert.ok(r.ok, r.err);
+    assert.equal(one("select count(*) from public.loop_projects where project = 'cascade'"), '1');
+  });
+
+  await t.test('step 9: any new project joins with one row and one device, and a join never overwrites', () => {
+    const join = (args, opts) => json(`select public.loop_project_join(${args})`, opts);
+    assert.equal(join(`'example', 'An example', array['heartbeat','status'], 600`, { role: 'authenticated', claims: STRANGER }).code, 'not_owner');
+    assert.equal(join(`'Bad Name', 'x', array['status']`).code, 'bad_project');
+    assert.equal(join(`'example', '  ', array['status']`).code, 'no_purpose');
+    assert.equal(join(`'example', 'x', array[]::text[]`).code, 'no_kinds');
+    assert.equal(join(`'example', 'x', array['Status']`).code, 'bad_kind');
+    assert.equal(join(`'example', 'x', array['status'], 600`).code, 'watched_needs_heartbeat', 'a watched project must be allowed heartbeats');
+    const ok = join(`'example', 'An example', array['heartbeat','status'], 600`, { role: 'authenticated', claims: OWNER });
+    assert.deepEqual([ok.ok, ok.duplicate], [true, false]);
+    assert.deepEqual(join(`'example', 'An example', array['heartbeat','status'], 600`).duplicate, true);
+    assert.equal(join(`'example', 'Something else', array['status']`).code, 'exists');
+    assert.equal(join(`'chronos', 'taken over', array['status']`).code, 'exists', 'an existing project is never overwritten');
+    // the one device
+    one(`insert into public.devices (name, pubkey, code) values ('example@box', '${'C'.repeat(60)}', 'EXMP-0001')`);
+    assert.equal(json(`select public.loop_device_assign('EXMP-0001', 'example', true)`, { role: 'authenticated', claims: OWNER }).ok, true);
+    const dev = one("select id from public.devices where code = 'EXMP-0001'");
+    assert.equal(json(`select public.loop_event_write('${projectOf(dev)}', 'heartbeat', 'info', 'shadow', 'first beat', '{}')`).ok, true);
+    assert.equal(one("select state from public.loop_health where project = 'example'"), 'ok');
   });
 });
