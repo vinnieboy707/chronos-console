@@ -347,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1145 tests in 168 files; 366 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1163 tests in 171 files; 376 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -421,6 +421,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/gas.test.cjs` | 3 | The gas specialist: per route type (lender + pool kinds) from measured shadow gas, the executor's sends left and |
 | `test/chainsignals.test.cjs` | 2 | Chain signals: groups, verdicts and the route prior, checked on two real Arbitrum One transactions of one competitor |
 | `test/relay.test.cjs` | 2 | The price-move relay: the publisher batches moved pools into pool_moves rows (at most every 2 s, 500 pools a row), |
+| `test/decisionpush.test.cjs` | 7 | Your decisions reach the engine by a push, not a 30 s poll. A message on Supabase Realtime topic chronos-decisions |
 | `test/settingswatch.test.cjs` | 2 | The synced workspace: a .env changed on another device is applied once, after it settles; identical rewrites and |
 | `test/setnames.test.cjs` | 2 | Every command the console prints must name something the console accepts: a "chronos set <KEY>" in a message or a fix |
 | `test/session.test.cjs` | 2 | chronos session: the every-session hygiene pass is read-only and reports seal, docs, env and tree. |
@@ -447,6 +448,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/realized.test.cjs` | 3 | Realized profit is read from receipts of YOUR contract (the real Drive ChronosFlashArb bytecode is used here). |
 | `test/execution.test.cjs` | 8 | Shadow test → automatic live execution, end to end, with your real ChronosFlashArb bytecode on a local chain and a |
 | `test/sync.test.cjs` | 8 | Engine to portal sync: device-signed requests, offline queue, retries, and only allowlisted fields leave the device. |
+| `test/syncbatch.test.cjs` | 8 | The portal sync sends one signed request per window (CHRONOS_SYNC_BATCH_SEC, 10 s) instead of one per table per |
+| `test/webhookonce.test.cjs` | 3 | A webhook event carries one idempotency key (event_id in the signed body, and the idempotency-key header), and a |
 | `test/agents.test.cjs` | 8 | Agents inside the engine: watchdog restarts, tuner proposals through approvals, and changes applied only within policy. |
 | `test/deploy.test.cjs` | 13 | chronos deploy, end to end on a local test chain (synthetic chain, test only): the real `chronos deploy` code path |
 | `test/payout.test.cjs` | 2 | chronos payout end to end on a local test chain (synthetic chain, test only): your real contract artifact, deployed |

@@ -9,8 +9,13 @@
 // A broadcast is a hint, never a price: the engine re-quotes those pools from the chain itself, only pools already in
 // its own market list are used, and at most 2,000 pools a minute are taken. Rows published by this engine come back
 // through the broadcast too and are simply re-marked (harmless).
+// The same socket carries more topics (topics: [{ topic, onMessage, onJoin }]): the owner's decisions arrive on
+// "chronos-decisions" (lib/agents.cjs decisionHint). Such a message is also a hint: it only makes the engine read the
+// signed decisions function at once, and every (re)join calls onJoin so a message missed while the socket was down is
+// caught by a read on reconnect.
 const PUBLISH_EVERY_MS = 2000, MAX_POOLS_ROW = 500, TAKE_PER_MIN = 2000;
 const TOPIC = 'chronos-pool-moves';
+const DECISIONS_TOPIC = 'chronos-decisions';
 const { ADDR_LOWER: ADDR } = require('./addr.cjs');
 
 /** wss realtime url from the ingest url (https://<ref>.supabase.co/functions/v1/ingest) and the publishable key */
@@ -44,8 +49,10 @@ function poolsOf(msg) {
 
 class Listener {
   /** url: realtimeUrl() · onPools(pools[]) · WS: WebSocket class (Node 22 global, else the ws package) */
-  constructor({ url, onPools, log = () => {}, WS = null, now = () => Date.now() }) {
+  constructor({ url, onPools, log = () => {}, WS = null, now = () => Date.now(), topics = [] }) {
     this.url = url; this.onPools = onPools; this.log = log; this.now = now;
+    // more topics on the same socket: { topic, onMessage(payload), onJoin() }; onJoin runs on every (re)join
+    this.extra = (topics || []).filter((x) => x && typeof x.topic === 'string' && x.topic !== TOPIC).map((x) => ({ ...x, joined: false, joins: 0, msgs: 0 }));
     this.WS = WS || globalThis.WebSocket || (() => { try { return require('ws'); } catch (_) { return null; } })();
     this.ws = null; this.ref = 0; this.up = false; this.fails = 0; this.msgs = 0; this.taken = 0; this.dropped = 0; this.window = { at: 0, n: 0 }; this.stopped = false; this.why = null;
   }
@@ -57,11 +64,22 @@ class Listener {
     this.ws = ws;
     const on = (ev, fn) => (typeof ws.on === 'function' ? ws.on(ev, fn) : ws.addEventListener(ev, fn));
     on('open', () => {
-      this._send({ topic: `realtime:${TOPIC}`, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, private: false } } });
+      const join = (topic) => this._send({ topic: `realtime:${topic}`, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, private: false } } });
+      join(TOPIC); for (const x of this.extra) join(x.topic);
       clearInterval(this.hb); this.hb = setInterval(() => this._send({ topic: 'phoenix', event: 'heartbeat', payload: {} }), 25000); this.hb.unref?.();
     });
     on('message', (ev) => {
       let m; try { m = JSON.parse(typeof ev === 'string' ? ev : ev && ev.data !== undefined ? String(ev.data) : String(ev)); } catch (_) { return; }
+      const x = this.extra.find((e) => m.topic === `realtime:${e.topic}`);
+      if (x) {
+        if (m.event === 'phx_reply') {
+          const ok = m.payload && m.payload.status === 'ok';
+          if (ok && !x.joined) { x.joined = true; x.joins++; try { if (x.onJoin) x.onJoin(); } catch (_) { /* the owner of the topic handles its own errors */ } }
+          return;
+        }
+        if (m.event === 'broadcast' && m.payload) { x.msgs++; try { if (x.onMessage) x.onMessage(m.payload.payload && typeof m.payload.payload === 'object' ? m.payload.payload : m.payload); } catch (_) { /* its own errors */ } }
+        return;
+      }
       if (m.event === 'phx_reply' && m.topic === `realtime:${TOPIC}`) { const ok = m.payload && m.payload.status === 'ok'; if (ok && !this.up) { this.up = true; this.fails = 0; this.why = null; this.log('relay: listening for pool moves'); } else if (!ok) this.why = 'join refused'; return; }
       const pools = poolsOf(m); if (!pools.length) return;
       this.msgs++;
@@ -75,12 +93,16 @@ class Listener {
   }
   _retry(e) {
     if (this.stopped || this.retrying) return;
-    this.up = false; this.fails++; this.why = String((e && e.message) || e).slice(0, 80); clearInterval(this.hb);
+    this.up = false; for (const x of this.extra) x.joined = false; this.fails++; this.why = String((e && e.message) || e).slice(0, 80); clearInterval(this.hb);
     try { if (this.ws) this.ws.close(); } catch (_) { /* closing */ }
     this.retrying = true; const wait = Math.min(60000, 1000 * 2 ** Math.min(this.fails - 1, 6));
     setTimeout(() => { this.retrying = false; this._open(); }, wait).unref?.();
   }
-  status() { return { up: this.up, messages: this.msgs, poolsTaken: this.taken, poolsDropped: this.dropped, fails: this.fails, why: this.why }; }
+  status() {
+    const st = { up: this.up, messages: this.msgs, poolsTaken: this.taken, poolsDropped: this.dropped, fails: this.fails, why: this.why };
+    if (this.extra.length) st.topics = Object.fromEntries(this.extra.map((x) => [x.topic, { joined: x.joined, joins: x.joins, messages: x.msgs }]));
+    return st;
+  }
 }
 
-module.exports = { Publisher, Listener, realtimeUrl, TOPIC, PUBLISH_EVERY_MS, MAX_POOLS_ROW, TAKE_PER_MIN };
+module.exports = { Publisher, Listener, realtimeUrl, TOPIC, DECISIONS_TOPIC, PUBLISH_EVERY_MS, MAX_POOLS_ROW, TAKE_PER_MIN };

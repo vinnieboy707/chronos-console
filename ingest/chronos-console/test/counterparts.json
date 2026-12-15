@@ -661,6 +661,67 @@
         "wss-feed",
         "sequencer-feed"
       ]
+    },
+    "fakeDecisionsSync": {
+      "real": "your project's decisions function (signed list and ack, server/functions/decisions/index.ts); the same file runs the real lib/sync.cjs call over the real fetch to a local function that checks the device signature as the deployed one does",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fakeDecisionSocket": {
+      "real": "Supabase Realtime of your project, topic chronos-decisions (fed by the approvals trigger in server/migrations/2026-12-14-supabase-triggers.sql); the same file runs the real Listener over the platform WebSocket to a local server speaking the Realtime (Phoenix) protocol",
+      "checks": [
+        "relay-realtime"
+      ]
+    },
+    "server:decisionpush.test.cjs": {
+      "real": "your project's decisions function and its Supabase Realtime (topics chronos-pool-moves and chronos-decisions): the local servers answer over the real fetch and the real WebSocket as they do",
+      "checks": [
+        "device-service",
+        "relay-realtime"
+      ]
+    },
+    "fetch:decisionpush.test.cjs": {
+      "real": "your project's decisions function over HTTPS (device-signed), reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fakeIngest": {
+      "real": "your project's ingest function (device-signed, server/functions/ingest/index.ts): one request per window with every table in it, or one per table where the deployed function predates batches; the same file sends the real fetch to a local function that checks the signature and applies a batch_id once",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "server:syncbatch.test.cjs": {
+      "real": "your project's ingest function over HTTPS: the local server checks the device signature, takes batches and applies a batch_id once, as server/functions/ingest/index.ts does after the server commit is deployed",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fetch:syncbatch.test.cjs": {
+      "real": "your project's ingest function over HTTPS (device-signed), reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fakeHookReceiver": {
+      "real": "your alert webhook (CHRONOS_ALERT_WEBHOOK_URL, by default your project's alerts function, which keeps each event_id once after the server commit is deployed); the same file sends the real fetch to a local receiver that checks the HMAC and loses its first answer",
+      "checks": [
+        "alert-webhook"
+      ]
+    },
+    "server:webhookonce.test.cjs": {
+      "real": "your alert webhook over HTTPS: the local receiver checks the HMAC signature and keeps each event_id, as a receiver built on tooling/lib/webhooks.mjs createOnce does",
+      "checks": [
+        "alert-webhook"
+      ]
+    },
+    "fetch:webhookonce.test.cjs": {
+      "real": "your alert webhook, reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "alert-webhook"
+      ]
     }
   }
 }
