@@ -94,6 +94,27 @@ To recreate the database in a new, empty Supabase project, run `server/schema.sq
 six functions from `server/functions/` (ingest, insights, alerts, decisions, release, vault) (Supabase dashboard → Edge Functions, or `supabase functions deploy`), with
 JWT verification off (they check device signatures themselves).
 
+## The project loop
+
+The loop is applied as tracked migrations, in filename order, after `server/schema.sql` (`chronos migrate --print`
+prints them; `deploy/loop-deploy.sh` at the repository root applies them and deploys the functions that changed):
+
+| File | What it adds |
+| --- | --- |
+| `server/migrations/2026-12-14-project-loop.sql` | `loop_projects`, `project_events`, `project_instructions`, the three doors (`loop_event_write`, `loop_instruction_write`, `loop_instruction_close`), the `loop_health` view and the daily prune |
+| `server/migrations/2026-12-15-loop-feedback.sql` | `loop_feedback()`, run by pg_cron every 5 minutes (job `chronos-loop-feedback`) |
+
+`loop_feedback()` reads `loop_health` and opens at most one instruction per project and action, always through
+`loop_instruction_write`: a quiet project that has reported before gets `restart` (for `chronos` the payload names the
+standby that should act, the first by name of those heard in 24 hours, as `lib/roles.cjs` takes over); a project with
+an error event in the last hour gets `investigate`; an instruction left open past its project's
+`instruction_limit_hours` is escalated to `honeycomb` (one `escalate` naming every stuck project) and then expired.
+Each new instruction files one alert in `reports`, which the existing `chronos_email_report` trigger emails through
+`chronos_email` (Resend, key in Vault); a repeat of the same project and action inside 24 hours is filed but not
+emailed. The same action is not opened again for a project while one the loop opened closed inside that project's
+window. The engine answers `restart` only with handlers it already allowlists (`reinit`, then `restart-feed`;
+`lib/agents.cjs` `LOOP_ALIASES`); nothing the loop does can send, sign or change a limit.
+
 ## Checking the live project
 
 `portal/real_check.sql` (in the portal bundle) checks the live database is what the code needs: every table and column

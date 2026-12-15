@@ -81,6 +81,10 @@ function buildState(S, notifier, extra = {}) {
 function portalDetail(S, dataDir) {
   const r = S.res || null; const I = r && r.indicators;
   const out = { lastScan: r ? { block: r.blockNumber, ms: r.tookMs, markets: r.marketsFound, approved: r.approved } : null };
+  // this device's role and what it acts as: the insights function reads detail->>role and detail->>acting so a standby
+  // knows when to take over (lib/roles.cjs decide), and the project loop names the standby that should act on a restart
+  out.role = S.role === 'standby' ? 'standby' : 'primary';
+  out.acting = S.acting === 'standby' ? 'standby' : 'primary';
   // the VP's verified road to cash (your portal's Road to mainnet panel reads it)
   if (S.indicators) out.indicators = { momentum: S.indicators.momentum, forecastUsd: S.indicators.forecastUsd, measured: S.indicators.measured, proven: S.indicators.provenCount, firingSuccess: S.indicators.firingSuccess.length, firingFailure: S.indicators.firingFailure.length, retired: S.indicators.retired.map((r) => r.id) };
   if (Array.isArray(S.road)) out.road = S.road.map(({ step, id, version, title, owner, done, evidence, todo }) => ({ step, id, version, title, owner, done, evidence: evidence ? String(evidence).slice(0, 300) : null, todo: todo ? String(todo).slice(0, 300) : null }));
@@ -185,7 +189,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   // while it sets up used to leave no row at all: the promise in docs/ARCHITECTURE.md is that a crash or a killed
   // process still leaves the service, the mode, the pass and the time, and that promise only holds if the row is first.
   const bootBeat = async (phase, detail = {}) => {
-    const r = await beat.write({ pass: 0, mode: 'BOOT', lastBlock: null, detail: { boot: true, phase, pid: process.pid, ...detail } });
+    const r = await beat.write({ pass: 0, mode: 'BOOT', lastBlock: null, detail: { boot: true, phase, pid: process.pid, role: S.role === 'standby' ? 'standby' : 'primary', acting: S.acting === 'standby' ? 'standby' : 'primary', ...detail } });
     if (!r.ok) log(`heartbeat not written (${phase})${r.queued ? ' (queued on the signed route)' : ''}: ${r.why}`);
     return r;
   };
@@ -902,7 +906,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     await agents.observe({ fresh: r.fresh, resolved: r.resolved, problems: S.problems });
     if (executor && S.mode.mode === 'LIVE') agents.tune({ policy: EP.policy, today: executor.today() });
     await agents.pollDecisions();
-    if (S.acting === 'primary') await agents.pollInstructions({ act: doAction, actions: TEAM_ACTIONS }); // the project loop: one engine answers
+    if (S.acting === 'primary') await agents.pollInstructions({ act: doAction, actions: TEAM_ACTIONS, me: 'chronos-engine@' + DV.engineName() }); // the project loop: one engine answers
     if (!agents.wantRestart) agents.checkStall(S);
     if (agents.wantRestart) { log('agent restart: ' + agents.wantRestart); break; }
     for (const p of r.fresh) if (!p.profit) await notifier.send({ id: 'p:' + p.id, title: 'Chronos problem', text: p.msg, level: 'error' });
