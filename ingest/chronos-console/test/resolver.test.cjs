@@ -108,11 +108,11 @@ test('webhook: https only, signed over timestamp.body, redacted, no duplicates w
 
 test('websocket swap events of watched pools reach the engine', async () => {
   const evm = require('./evm.cjs'); const { ethers } = require('ethers');
-  const { BlockFeed, SWAP_TOPICS } = require('../lib/blockfeed.cjs');
+  const { BlockFeed, LOG_TOPICS } = require('../lib/blockfeed.cjs');
   const s = evm.server({ logging: { quiet: true }, chain: { chainId: 42161 }, wallet: { deterministic: true, totalAccounts: 1 } });
   await new Promise((r) => s.listen(18581, r));
-  // a tiny contract whose fallback emits a V2-style Swap event (test only)
-  const topic = SWAP_TOPICS[2].slice(2);
+  // a tiny contract whose fallback emits a V2 pair's Sync event, the V2 topic the subscription carries (test only)
+  const topic = LOG_TOPICS[2].slice(2);
   const runtime = '7f' + topic + '60006000a1' + '00';
   const init = '60' + (runtime.length / 2).toString(16).padStart(2, '0') + '80600b6000396000f3' + runtime;
   const w = new ethers.Wallet('0x4f3edf983ac636a65a842ce7c78d9aa706d3b113bce9c46f30d7d21715b23b1d', new ethers.JsonRpcProvider('http://127.0.0.1:18581', 42161, { staticNetwork: true, cacheTimeout: -1 }));

@@ -19,6 +19,18 @@ const { POLICY, readExecPolicy } = require('./execpolicy.cjs');
 const { redact } = require('./safety.cjs');
 
 const HOUR = 3600000, DAY = 86400000;
+// your decisions reach the engine by a push (Supabase Realtime topic chronos-decisions, lib/relay.cjs) that makes it
+// read the signed decisions function at once; the read on its own clock is only the fallback for a missed push, a
+// socket that is down, or a project where the push trigger is not deployed yet. Judgment values (no provider publishes
+// a rule for them): CHRONOS_DECISIONS_POLL_SEC, default 300 (it was 30 before the push existed); a push or a reconnect
+// reads at most once every 2 s.
+const DECISIONS_POLL_SEC = 300, PUSH_GAP_MS = 2000;
+const REF = /^[0-9a-f]{32}$/;
+/** the fallback read interval in ms from the settings (seconds), else the default; never below 30 s */
+function decisionsPollMs(get) {
+  let v; try { v = Number(get('CHRONOS_DECISIONS_POLL_SEC')); } catch (_) { v = NaN; }
+  return Math.max(30, Number.isFinite(v) && v > 0 ? v : DECISIONS_POLL_SEC) * 1000;
+}
 const APPLIABLE = new Set(POLICY.map((p) => p.key)); // only execution-policy keys, each checked against its bounds
 
 function validChange(key, value) {
@@ -28,14 +40,32 @@ function validChange(key, value) {
 }
 
 class Agents {
-  constructor({ dataDir, envFile, sync, notify = async () => {}, log = () => {}, diagnose = null, now = () => Date.now() }) {
-    Object.assign(this, { dataDir, envFile, sync, notify, log, diagnose, now });
+  constructor({ dataDir, envFile, sync, notify = async () => {}, log = () => {}, diagnose = null, now = () => Date.now(), pollMs = DECISIONS_POLL_SEC * 1000 }) {
+    Object.assign(this, { dataDir, envFile, sync, notify, log, diagnose, now, pollMs });
     this.file = path.join(dataDir, 'agents', 'state.json');
-    this.st = { proposals: {}, restarts: [], reported: {}, diagnosed: {}, diagDay: null, diagCount: 0 };
+    // handled: ref -> { at, result, acked } for every decision acted on, so a decision listed again (its ack was lost)
+    // is only acknowledged again, never applied a second time
+    this.st = { proposals: {}, handled: {}, restarts: [], reported: {}, diagnosed: {}, diagDay: null, diagCount: 0 };
     try { this.st = { ...this.st, ...JSON.parse(fs.readFileSync(this.file, 'utf8')) }; } catch (_) { /* first run */ }
     this.wantRestart = null;
     this.nextDecisions = 0;
+    this.lastRead = 0; this.reading = false;
+    this.dstat = { reads: 0, pushes: 0, catchUps: 0, ignored: 0 };
   }
+  /** read the decisions at once, but not more often than every PUSH_GAP_MS */
+  readSoon() { this.nextDecisions = Math.min(this.nextDecisions, Math.max(this.now(), this.lastRead + PUSH_GAP_MS)); }
+  /** a push on Realtime topic chronos-decisions: only a ref this engine proposed and still waits on makes it read */
+  decisionHint(payload) {
+    const ref = payload && typeof payload.ref === 'string' ? payload.ref : '';
+    if (!REF.test(ref) || !this.st.proposals[ref]) { this.dstat.ignored++; return false; }
+    this.dstat.pushes++; this.readSoon(); return true;
+  }
+  /** the socket (re)joined the decisions topic: a push sent while it was down is caught by one read now */
+  decisionsCatchUp() {
+    if (!Object.keys(this.st.proposals).length) return false;
+    this.dstat.catchUps++; this.readSoon(); return true;
+  }
+  decisionsStatus() { return { ...this.dstat, pending: Object.keys(this.st.proposals).length, pollSec: Math.round(this.pollMs / 1000), nextReadInSec: Math.max(0, Math.round((this.nextDecisions - this.now()) / 1000)) }; }
   save() {
     try { fs.mkdirSync(path.dirname(this.file), { recursive: true, mode: 0o700 }); fs.writeFileSync(this.file + '.tmp', JSON.stringify(this.st), { mode: 0o600 }); fs.renameSync(this.file + '.tmp', this.file); }
     catch (e) { this.log('agents state not saved: ' + e.message); }
@@ -125,28 +155,46 @@ class Agents {
   }
 
   /** Pull your decisions and apply approved ones. Only proposals this engine made are acted on. */
+  // A decision is a record (R2): each ref is acted on once. Before apply() the proposal is marked `applying` on disk;
+  // a mark found after a crash is never applied again. After it, the ref moves to `handled` with its result, and a
+  // decision listed again (the ack was lost) is only acknowledged again.
   async pollDecisions() {
     const t = this.now();
-    if (!this.sync || !this.sync.enabled || t < this.nextDecisions || !Object.keys(this.st.proposals).length) return [];
-    this.nextDecisions = t + 30000;
-    let list;
-    try { list = (await this.sync.call('decisions', { op: 'list' })).decisions || []; } catch (e) { this.log('decisions unavailable: ' + redact(e.message)); return []; }
-    const done = [];
-    for (const d of list) {
-      const p = this.st.proposals[d.ref];
-      if (!p) continue; // not ours, or already handled: never acted on
-      let result;
-      if (t - p.createdAt > DAY) result = 'expired before the decision reached the engine; not applied';
-      else if (d.status === 'denied') result = 'denied: nothing changed';
-      else if (d.status === 'approved') result = this.apply(p.action);
-      else continue;
-      delete this.st.proposals[d.ref]; this.save();
-      try { await this.sync.call('decisions', { op: 'ack', ref: d.ref, result }); } catch (_) { /* the ref is gone locally; a repeat is ignored */ }
-      this.event(p.agent, 'info', 'decision', `${p.title}: ${result}`, { outcome: /^applied/.test(result) ? 'fixed' : 'none' });
-      done.push({ ref: d.ref, result });
-      if (/^applied/.test(result)) this.wantRestart = 'setting changed';
-    }
-    return done;
+    if (!this.sync || !this.sync.enabled || this.reading || t < this.nextDecisions) return [];
+    const unacked = Object.entries(this.st.handled || {}).filter(([, h]) => !h.acked);
+    if (!Object.keys(this.st.proposals).length && !unacked.length) return [];
+    this.nextDecisions = t + this.pollMs; this.lastRead = t; this.reading = true; this.dstat.reads++;
+    try {
+      let list;
+      try { list = (await this.sync.call('decisions', { op: 'list' })).decisions || []; } catch (e) { this.log('decisions unavailable: ' + redact(e.message)); return []; }
+      const done = [];
+      for (const d of list) {
+        const h = this.st.handled[d.ref];
+        if (h) { if (!h.acked) await this.ack(d.ref, h.result); continue; } // acted on already: never again
+        const p = this.st.proposals[d.ref];
+        if (!p) continue; // not ours: never acted on
+        let result;
+        if (p.applying) result = `not applied again: an earlier apply of this decision was interrupted; check ${p.action.key} in your settings`;
+        else if (t - p.createdAt > DAY) result = 'expired before the decision reached the engine; not applied';
+        else if (d.status === 'denied') result = 'denied: nothing changed';
+        else if (d.status === 'approved') { p.applying = t; this.save(); result = this.apply(p.action); }
+        else continue;
+        delete this.st.proposals[d.ref]; this.st.handled[d.ref] = { at: t, result, acked: false }; this.save();
+        await this.ack(d.ref, result);
+        this.event(p.agent, 'info', 'decision', `${p.title}: ${result}`, { outcome: /^applied/.test(result) ? 'fixed' : 'none' });
+        done.push({ ref: d.ref, result });
+        if (/^applied/.test(result)) this.wantRestart = 'setting changed';
+      }
+      // a handled ref the server no longer lists needs no ack (it was acknowledged); forget it after a week
+      const listed = new Set(list.map((d) => d.ref));
+      for (const [ref, h] of Object.entries(this.st.handled)) { if (!h.acked && !listed.has(ref)) h.acked = true; if (t - h.at > 7 * DAY) delete this.st.handled[ref]; }
+      this.save();
+      return done;
+    } finally { this.reading = false; }
+  }
+  async ack(ref, result) {
+    try { await this.sync.call('decisions', { op: 'ack', ref, result }); this.st.handled[ref].acked = true; this.save(); return true; }
+    catch (e) { this.log('decision ack not sent (sent again on the next read): ' + redact(e.message)); return false; }
   }
 
   apply(action) {
@@ -175,4 +223,4 @@ class Agents {
     } catch (e) { this.log('diagnosis failed: ' + redact(e.message)); }
   }
 }
-module.exports = { Agents, validChange, APPLIABLE };
+module.exports = { Agents, validChange, APPLIABLE, decisionsPollMs, DECISIONS_POLL_SEC, PUSH_GAP_MS };

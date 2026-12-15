@@ -53,6 +53,7 @@ const RULES = [
   ['T3', /^scripts\/check-agent-rules\.mjs$/, 'the agent rule guard'],
   ['T3', /^tooling\/(org|chain-history|deadpool-backtest)\//, 'records, waves and research logs'],
   ['T3', /^org\/reports\//, 'status reports'],
+  ['T3', /^history\//, 'read-only copies of retired repositories; nothing here runs'],
   ['T3', /\.md$/, 'documentation'],
   ['T3', /^HANDOFF-git\.txt$/, 'a handoff note'],
 ];

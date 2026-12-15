@@ -1,6 +1,6 @@
 'use strict';
 // Capped exponential backoff with jitter, for the engine's retry loops: the start-up connection, the heartbeat writer
-// and the chain re-initialisation. A failure waits base, then 2x, 4x ... up to the cap; each wait is spread by a jitter
+// the chain re-initialisation and the sync queue. A failure waits base, then 2x, 4x ... up to the cap; each wait is spread by a jitter
 // share either way so several engines that failed together do not retry in step; a success resets it to the base.
 // The values are judgment values (no provider publishes a retry rule for them): each has a setting, named in
 // docs/CONFIGURATION.md. Pure: no timers here; the caller sleeps for what next() returns. The clock and the random
@@ -10,6 +10,8 @@
 const DEFAULTS = Object.freeze({
   init: Object.freeze({ baseSec: 15, maxSec: 900, read: (get) => [get('CHRONOS_INIT_BACKOFF_SEC'), get('CHRONOS_INIT_BACKOFF_MAX_SEC')] }),
   beat: Object.freeze({ baseSec: 5, maxSec: 120, read: (get) => [get('CHRONOS_BEAT_BACKOFF_SEC'), get('CHRONOS_BEAT_BACKOFF_MAX_SEC')] }),
+  // the signed sync queue (lib/sync.cjs): the same 5 s doubling to 5 min it used before, now with jitter
+  sync: Object.freeze({ baseSec: 5, maxSec: 300, read: (get) => [get('CHRONOS_SYNC_BACKOFF_SEC'), get('CHRONOS_SYNC_BACKOFF_MAX_SEC')] }),
 });
 const JITTER = 0.2;
 

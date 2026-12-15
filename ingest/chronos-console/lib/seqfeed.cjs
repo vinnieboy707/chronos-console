@@ -131,6 +131,7 @@ class SeqFeed {
     this.sock = null; this.sockUp = false; this.stopped = false; this.retrying = false; this.retryTimer = null;
     this.frames = 0; this.txs = 0; this.matched = 0; this.matchedPool = 0; this.matchedRouter = 0; this.kicks = 0; this.fails = 0; this.decodeFails = 0;
     this.lastFrameAt = 0; this.lastBlock = 0; this.openMs = null; this.why = null; this.latency = null;
+    this.opens = 0; // sockets opened so far: a change means it reconnected (lib/poolstate.cjs then reads every pool)
     this.topRouters = new Map();
   }
 
@@ -182,7 +183,7 @@ class SeqFeed {
       source: 'arbitrum sequencer feed', feeds: 1, up: this.sockUp ? 1 : 0, lastBlock: this.lastBlock || null,
       watchingPools: this.pools.size, watchingTokens: this.tokens.size, swaps: this.matched, poolDirect: this.matchedPool, viaRouter: this.matchedRouter,
       topRouters: [...this.topRouters.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a, n]) => `${a.slice(0, 10)}… ${n}`),
-      frames: this.frames, txs: this.txs, kicks: this.kicks,
+      frames: this.frames, txs: this.txs, kicks: this.kicks, opens: this.opens,
       silentSec, openMs: this.openMs, why: this.why, failed: this.fails, decodeFails: this.decodeFails, latency: this.latency,
       detail: [{ feed: 'sequencer', up: this.sockUp, frames: this.frames, txs: this.txs, matched: this.matched, poolDirect: this.matchedPool, viaRouter: this.matchedRouter, silentSec, why: this.why }],
     };
@@ -197,7 +198,7 @@ class SeqFeed {
     try { s.binaryType = 'arraybuffer'; } catch (_) { /* the ws package hands Buffers already */ }
     s.onopen = () => {
       if (this.sock !== s) return;
-      this.sockUp = true; this.fails = 0; this.why = null; this.openMs = Date.now() - t0; this.lastFrameAt = Date.now();
+      this.sockUp = true; this.fails = 0; this.why = null; this.openMs = Date.now() - t0; this.lastFrameAt = Date.now(); this.opens++;
       this.log(`sequencer feed connected (${this.openMs} ms): a swap in one of your ${this.pools.size} pools starts the scan`);
     };
     s.onmessage = (ev) => { if (this.sock === s) this._frame(ev && ev.data); };

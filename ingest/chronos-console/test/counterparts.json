@@ -121,6 +121,20 @@
         "venues-real",
         "real-quote"
       ]
+    },
+    "EvV3Pool": {
+      "real": "the Uniswap, Sushi and PancakeSwap V3 pools the scanner reads (slot0 word 0 is the Q96 square-root price; Swap is the real UniswapV3Pool event), streamed by your Arbitrum websocket node's log subscription",
+      "checks": [
+        "wss-feed",
+        "venues-real"
+      ]
+    },
+    "EvV2Pair": {
+      "real": "the Uniswap, Sushi, Camelot and PancakeSwap V2 pairs the scanner reads (getReserves; Sync on every swap, mint, burn and sync(), as UniswapV2Pair emits it), streamed by your Arbitrum websocket node's log subscription",
+      "checks": [
+        "wss-feed",
+        "venues-real"
+      ]
     }
   },
   "fixtures": {
@@ -252,9 +266,22 @@
       "checks": [
         "contract-v2-probe"
       ]
+    },
+    "dexquotes-arbitrum-42161-2026-11-27.json": {
+      "real": "the real Uniswap v3 / Sushi v3 QuoterV2 and Uniswap v2 / Sushi v2 Router02 contracts in venues.json on Arbitrum One (recorded eth_call replies; test/dexquotes.real.test.cjs sends the same calldata through the engine quoter live)",
+      "checks": [
+        "real-quote",
+        "venues-real"
+      ]
     }
   },
   "fakes": {
+    "server:socketPath.test.cjs": {
+      "real": "the key agent socket on your phone (lib/keyagent.cjs through lib/socketPath.cjs), probed by chronos verify-real: unlocked and answering at the path the engine computes",
+      "checks": [
+        "executor-agent"
+      ]
+    },
     "fetch:genie_chat.test.cjs": {
       "real": "the AI providers (OpenRouter, OpenAI, Gemini, Anthropic) and your Supabase reports table with its Resend trigger",
       "checks": [
@@ -620,6 +647,80 @@
       "checks": [
         "contract-deployed",
         "rpc-is-arbitrum"
+      ]
+    },
+    "feed:poolstate.test.cjs": {
+      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL\u2026) streaming the Swap and Sync logs of your pools to the block feed, which tells lib/poolstate.cjs which pools to read again",
+      "checks": [
+        "wss-feed"
+      ]
+    },
+    "fakeLogStream": {
+      "real": "your Arbitrum websocket node's log subscription (its connections up, its generation, its last log) and Arbitrum's sequencer feed, as lib/blockfeed.cjs and lib/seqfeed.cjs report them; the same file runs the real block feed over a real websocket against pools emitting the real events on the local EVM",
+      "checks": [
+        "wss-feed",
+        "sequencer-feed"
+      ]
+    },
+    "fakeDecisionsSync": {
+      "real": "your project's decisions function (signed list and ack, server/functions/decisions/index.ts); the same file runs the real lib/sync.cjs call over the real fetch to a local function that checks the device signature as the deployed one does",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fakeDecisionSocket": {
+      "real": "Supabase Realtime of your project, topic chronos-decisions (fed by the approvals trigger in server/migrations/2026-12-14-supabase-triggers.sql); the same file runs the real Listener over the platform WebSocket to a local server speaking the Realtime (Phoenix) protocol",
+      "checks": [
+        "relay-realtime"
+      ]
+    },
+    "server:decisionpush.test.cjs": {
+      "real": "your project's decisions function and its Supabase Realtime (topics chronos-pool-moves and chronos-decisions): the local servers answer over the real fetch and the real WebSocket as they do",
+      "checks": [
+        "device-service",
+        "relay-realtime"
+      ]
+    },
+    "fetch:decisionpush.test.cjs": {
+      "real": "your project's decisions function over HTTPS (device-signed), reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fakeIngest": {
+      "real": "your project's ingest function (device-signed, server/functions/ingest/index.ts): one request per window with every table in it, or one per table where the deployed function predates batches; the same file sends the real fetch to a local function that checks the signature and applies a batch_id once",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "server:syncbatch.test.cjs": {
+      "real": "your project's ingest function over HTTPS: the local server checks the device signature, takes batches and applies a batch_id once, as server/functions/ingest/index.ts does after the server commit is deployed",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fetch:syncbatch.test.cjs": {
+      "real": "your project's ingest function over HTTPS (device-signed), reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fakeHookReceiver": {
+      "real": "your alert webhook (CHRONOS_ALERT_WEBHOOK_URL, by default your project's alerts function, which keeps each event_id once after the server commit is deployed); the same file sends the real fetch to a local receiver that checks the HMAC and loses its first answer",
+      "checks": [
+        "alert-webhook"
+      ]
+    },
+    "server:webhookonce.test.cjs": {
+      "real": "your alert webhook over HTTPS: the local receiver checks the HMAC signature and keeps each event_id, as a receiver built on tooling/lib/webhooks.mjs createOnce does",
+      "checks": [
+        "alert-webhook"
+      ]
+    },
+    "fetch:webhookonce.test.cjs": {
+      "real": "your alert webhook, reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "alert-webhook"
       ]
     }
   }
