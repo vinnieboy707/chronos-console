@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1188 tests in 176 files; 378 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1204 tests in 177 files; 379 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -166,7 +166,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/execbackground.test.cjs` | 6 | The live executor's send path without a network: execute() returns as soon as a node accepts the bytes, the receipt is |
 | `test/racetel.test.cjs` | 4 | Race telemetry (lib/racetel.cjs): one line per settled send in data/race.jsonl, read back and summarised. No data |
 | `test/sync.test.cjs` | 8 | Engine to portal sync: device-signed requests, offline queue, retries, and only allowlisted fields leave the device. |
-| `test/syncbatch.test.cjs` | 8 | The portal sync sends one signed request per window (CHRONOS_SYNC_BATCH_SEC, 10 s) instead of one per table per |
+| `test/syncbatch.test.cjs` | 9 | The portal sync sends one signed request per window (CHRONOS_SYNC_BATCH_SEC, 10 s) instead of one per table per |
 | `test/webhookonce.test.cjs` | 3 | A webhook event carries one idempotency key (event_id in the signed body, and the idempotency-key header), and a |
 | `test/agents.test.cjs` | 8 | Agents inside the engine: watchdog restarts, tuner proposals through approvals, and changes applied only within policy. |
 | `test/deploy.test.cjs` | 13 | chronos deploy, end to end on a local test chain (synthetic chain, test only): the real `chronos deploy` code path |
@@ -234,6 +234,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/sentinel.test.cjs` | 16 | The sentinel proposes and never acts. These tests hold it to that: a review finds what was injected, the same line |
 | `test/liqpolicy.test.cjs` | 13 | The contested-liquidation policy's proof: bounded parameters, the protocol's own close factor, a bid that never gives |
 | `test/loops.test.cjs` | 8 | The loop registry's proof: every path it names is a real file, every gate is a real trigger moment, the audit finds |
+| `test/loop.test.cjs` | 15 | The project loop, engine side (lib/loop.cjs, Agents.pollInstructions) and route side (the {loop:'event'} body of |
 | `test/loginpolicy.test.cjs` | 14 | The door's proof: one email, one approved device, one session. These tests drive the decision function with every |
 | `test/sources.test.cjs` | 13 | The registry's proof: every claim cites a source in the registry, every anchor exists and still carries its token, |
 | `test/beat.test.cjs` | 11 | The heartbeat's proof (lib/beat.cjs): one pass writes one row with service, mode, pass, last block and time before |

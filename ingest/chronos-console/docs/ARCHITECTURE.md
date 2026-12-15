@@ -209,6 +209,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/loginpolicy.cjs` | LOGIN POLICY — who may sign in to this tool: exactly one owner email, and a device row in public.devices that says |
 | `lib/logs.cjs` | Every log this device writes, in one place — and read. Before this, six of the eight were write-only: `chronos ask` |
 | `lib/logwatch.cjs` | §15 of POLICIES.md, in code: every 30 minutes an agent reads the engine's narration, its incidents, the daemon's |
+| `lib/loop.cjs` | PROJECT LOOP — the engine's side of server/migrations/2026-12-14-project-loop.sql. Every heartbeat the engine writes |
 | `lib/loops.cjs` | LOOPS — the closed-loop registry: every artifact this repository produces, the consumer that reads it, the checker |
 | `lib/milestones.cjs` | The road to cash, driven by the VP. Eight milestones in order (each is the version it unlocks in the version map, |
 | `lib/mind.cjs` | The VP's honeycomb mind-state: what the company knows right now, one cell per topic (a blocker, a route, a pool, a |

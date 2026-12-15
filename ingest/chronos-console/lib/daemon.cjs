@@ -176,7 +176,11 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   // The heartbeat (lib/beat.cjs): one row at the top of every pass, before any work, so a crash or a hung scan still
   // leaves the service, the mode, the pass number, the last block and the time. It writes straight to the project with
   // the service key and falls back to the device-signed queue; a failed write is logged and the pass carries on.
-  const beat = require('./beat.cjs').createBeat({ get: envGet, service: 'chronos-engine@' + DV.engineName(), version: require('../package.json').version, log, sync });
+  // The project loop (lib/loop.cjs): every heartbeat and every alert sent is mirrored as one project_events row on the
+  // same signed route, in the engine's own mode (never live unless the engine is LIVE); a failed mirror is never fatal.
+  const projectLoop = require('./loop.cjs').createLoopMirror({ sync, log, service: 'chronos-engine@' + DV.engineName(), mode: () => S.mode && S.mode.mode });
+  require('./loop.cjs').mirrorAlerts(notifier, projectLoop);
+  const beat = require('./beat.cjs').createBeat({ get: envGet, service: 'chronos-engine@' + DV.engineName(), version: require('../package.json').version, log, sync, mirror: projectLoop.heartbeat });
   // on change, else once a minute (CHRONOS_BEAT_MIN_SEC): the readers allow 5 min, the database watchdog 15 min
   const beatCadence = require('./beat.cjs').cadenceFromEnv(envGet);
   // The first row is written before every gate (integrity, config, providers). A start that is blocked or that dies
@@ -546,6 +550,8 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     return cInfo;
   };
   const reinit = async () => { if (watchdog) watchdog.grace(INIT_GRACE_SEC); S.st = await live.init(S.cfg, () => {}); if (executor) executor.rebind(S.st.provider); if (feed) feed.setPools(S.st.markets.map((m) => m.address)); if (seq) seq.setWatch(watchOf(S.st)); return `${S.st.markets.length} pools on ${S.cfg.rpcEnvKey || 'your node'}`; };
+  // the handlers a team agent, the analyst and a project-loop instruction may ask for (doAction refuses every other name)
+  const TEAM_ACTIONS = ['web-reference-check', 'reinit', 'failover-node', 'backoff', 'reduce-load', 'fast-lane-off', 'clear-market-cache', 'restart-feed', 'scan-now', 'shadow-only', 'flush-sync'];
   const doAction = async (a) => {
     switch (a) {
       case 'web-reference-check': {
@@ -651,7 +657,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         const RC = require('./realcheck.cjs'); const BS = require('./blockscout.cjs'); const base = BS.baseUrl(envGet);
         const analyst = require('./vpagent.cjs').createAnalyst({ brain: S.brain, archive: kb(), mind, logTail: () => ring, lastAudit: () => S.audit || null, bs: base ? new BS.Blockscout(base) : null,
           checks: Object.keys(RC.CHECKS).filter((k) => k !== 'phone-notify' && k !== 'notify-webhook'), runCheck: async (id) => (await RC.verifyReal({ envFile, dataDir: null, only: [id] })).results[0],
-          actions: ['web-reference-check', 'reinit', 'failover-node', 'backoff', 'reduce-load', 'fast-lane-off', 'clear-market-cache', 'restart-feed', 'scan-now', 'shadow-only', 'flush-sync'], act: doAction,
+          actions: TEAM_ACTIONS, act: doAction,
           propose: (k, v, why) => company.propose(k, v, why) });
         if (!analyst) return { answer: null, why: 'no AI key works (OPENROUTER_API_KEY… / ANTHROPIC_API_KEY)' };
         return analyst(extra.question || 'What is the next step to real profit?');
@@ -941,6 +947,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     await agents.observe({ fresh: r.fresh, resolved: r.resolved, problems: S.problems });
     if (executor && S.mode.mode === 'LIVE') agents.tune({ policy: EP.policy, today: executor.today() });
     await agents.pollDecisions();
+    if (S.acting === 'primary') await agents.pollInstructions({ act: doAction, actions: TEAM_ACTIONS }); // the project loop: one engine answers
     if (!agents.wantRestart) agents.checkStall(S);
     if (agents.wantRestart) { log('agent restart: ' + agents.wantRestart); break; }
     for (const p of r.fresh) if (!p.profit) await notifier.send({ id: 'p:' + p.id, title: 'Chronos problem', text: p.msg, level: 'error' });

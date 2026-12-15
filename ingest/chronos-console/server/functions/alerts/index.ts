@@ -4,6 +4,9 @@ import { authentic, out, service } from './auth.ts';
 // `reports` (kind 'alert'), shown in your portal under "Reports and alerts from your VP". Kept: escalations (Chronos
 // needs you), critical/error alerts, a failure's mirror that pays, money made or lost (profit, executions), and the
 // verify-real test event. The rest (each resolver step, info notices) stays in the engine's own log and agent activity: answered 200 { kept: false }.
+// event_id (lib/webhook.cjs, the same on its retry): the alert and its key are kept in one transaction
+// (chronos_alert_once, 2026-12-14 migration), so a redelivered alert is kept once and answered 200 { duplicate: true }.
+// Until that migration is applied, an alert is kept as before.
 const day = (iso: string) => new Date(iso).toISOString().slice(0, 10);
 const keep = (b: any) => {
   const kind = String(b?.kind || ''), level = String(b?.level || b?.severity || 'info'), id = String(b?.id || '');
@@ -24,6 +27,15 @@ Deno.serve(async (req) => {
   const at = typeof b.at === 'string' && !isNaN(Date.parse(b.at)) ? b.at : new Date().toISOString();
   const body: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(b)) if (JSON.stringify(v ?? null).length <= 4000) body[k] = v;
+  const eid = typeof b.event_id === 'string' && /^[0-9a-f]{32}$/.test(b.event_id) ? b.event_id : null;
+  if (eid) {
+    const critical = b.kind === 'escalated' || /critical|error|fatal/i.test(level);
+    const { data, error } = await service().rpc('chronos_alert_once', { p_device: a.device, p_event_id: eid, p_report: { day: day(at), title, body: { ...body, device: a.device }, critical } });
+    if (!error && data && data.ok) return out(200, { ok: true, kept: true, duplicate: !!data.duplicate });
+    if (!error) return out(400, { error: (data && data.code) || 'not kept' });
+    if (!/PGRST202|Could not find the function/i.test(`${error.code || ''} ${error.message || ''}`)) return out(422, { error: error.message });
+    // chronos_alert_once is not in this database yet: kept as before, without the key
+  }
   const { error } = await service().from('reports').insert({ day: day(at), kind: 'alert', title, body: { ...body, device: a.device }, critical: b.kind === 'escalated' || /critical|error|fatal/i.test(level) });
   if (error) return out(422, { error: error.message });
   return out(200, { ok: true, kept: true });
