@@ -48,6 +48,25 @@ changes chain state. Verifying it reads hashes only.
 
 A refusal is the correct outcome, not a bug: it means the input tree is not safe to hand to a device.
 
+## No scheduled handler in the Worker, on purpose
+
+`deploy/worker.js` has a `fetch` handler only. Do not add a `scheduled()` (cron) heartbeat check to it: that job
+already runs inside the database, where it costs no API call and needs no key in the Worker.
+
+- **What watches heartbeats:** `public.chronos_watchdog()`, scheduled by pg_cron as `chronos-watchdog` every 5 minutes
+  (`ingest/chronos-console/server/schema.sql`, the "watchdog (pg_cron, every 5 minutes)" block). An engine whose
+  newest heartbeat is older than 15 minutes gets ONE critical `reports` row; `public.watchdog_state` keeps it to one
+  for the whole outage, and one "Engine back" row is written at recovery.
+- **Deployed:** the schema that holds it is recorded as applied in `ingest/chronos-console/server/DEPLOYED.json`
+  (the `schema` fingerprint), and `chronos release-check` fails if the file and that record ever differ.
+- **What still stops the alert reaching you:** a critical `reports` row is emailed by the `chronos_email_report`
+  trigger through Resend, and that send is refused until the Resend key is in Supabase Vault. That is the open
+  ledger item `integrations-three-push-paths-are-stopped-email-`; finishing it is the whole fix, not a second watchdog.
+- **The devices do not poll each other for this.** A standby's takeover (`lib/roles.cjs`) reads the `engines` list
+  that comes back in the insights call the engine already makes for route insights and chain signals
+  (`lib/daemon.cjs`, the nearMiss block); it adds no request of its own, and an alert cannot replace it, because a
+  takeover is an action on the device, not a message.
+
 ## Not in the kit
 
 `node_modules/`, `data/`, `.git/`, `.env` files, built `chronos-console-*.tgz` archives, logs and screenshots. The kit is
