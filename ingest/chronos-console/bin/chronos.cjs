@@ -20,6 +20,7 @@ const HELP = `
   chronos status        write the status report PDF (commit, tests, percentages, remaining work, disclosure)
   chronos report        the report library: brief (daily), weekly, board (CEO pack) and status; due says what is owed, schedule prints the crontab lines
   chronos journal       the receipts: every scan, quoted candidate and trade, hash-chained; verify names the exact line if one was edited (summary default, verify, tail N, --json)
+  chronos calls         external calls per provider host in the last hour and the last 24 h, as the engine and the dashboard counted them (RPC posts and calls, Supabase, explorers, AI, mail; hosts only, never a path or a key; --json)
   chronos telemetry     which credential is being spent, how much of its published allowance, and whether the engine is idle, working, failing or back (--follow, --json, --reset)
   chronos activate      the domino ramp: each domino's preflight, its trigger, the remedy for every failure it can meet, and a progress gauge (--keep-going, --dry, --json)
   chronos pages         every page and screen, the ten pages an enterprise owner needs, and the audit prompt that closes the gaps (--json, --prompt, --check)
@@ -99,7 +100,7 @@ const HELP = `
   chronos strict        scrutinise every file in strict mode: the directive first, every relative require resolved to one exact file inside the console, no bare catch or error listener, no generated code (--json; exits 1 on any finding)
   chronos t0 [--sweep]  the money tier (32 files) file by file: the test that fails when the file is cut, or the named gap and what would close it (--sweep runs every cut)
   chronos phone         keep the engine running on this phone: starts it, restarts it whenever Termux opens, wake lock, boot start, battery setting, checks it reaches your portal
-  chronos beat          the newest heartbeat row in your portal, its age in minutes; exits 1 when it is older than --stale-min (default 5 minutes). The engine writes that row at the top of every pass. Needs SUPABASE_URL and SUPABASE_SECRET_KEY (the sb_secret_ key; the legacy SUPABASE_SERVICE_KEY still works)
+  chronos beat          the newest heartbeat row in your portal, its age in minutes; exits 1 when it is older than --stale-min (default 5 minutes). The engine writes that row on every change of mode, status or pause, and at least once a minute. Needs SUPABASE_URL and SUPABASE_SECRET_KEY (the sb_secret_ key; the legacy SUPABASE_SERVICE_KEY still works)
   chronos watch-logs    one review of the logs and the portal: incidents, heartbeat, stuck queue, error lines, stale narration; §15 says every 30 min (—loop)
   chronos mainnet       every remaining step to trade on Arbitrum One, in order (settings, real checks, contract v2, executor); safe to run again. --yes (or any shell without a terminal) prints the plan: read-only checks run, nothing is asked or sent
   chronos verify-real   run every test stand-in's real counterpart: your RPC, Multicall3, Aave, venues, a real quote, websocket feed, deployed contract, contract v2 against the real protocols (one eth_call), KMS, release service and its database's grants, phone notification, webhook, AI agent. Sends nothing on chain
@@ -121,6 +122,8 @@ try {
   const bad = require(path.join(ROOT, 'lib', 'strict.cjs')).findRawKeys(process.env).filter((k) => /WALLET_PRIVATE_KEY|MNEMONIC|SEED_PHRASE|^SEED$/.test(k));
   if (bad.length) throw new Error(`refusing to run: raw signing key in Settings → Secrets / shell: ${bad.join(', ')} — delete it, use the encrypted keystore (chronos owner save / chronos executor import), never a raw key`);
 } catch (e) { if (['deploy', 'payout', 'executor', 'owner'].includes(cmd)) { console.log('✗ ' + String(e.message).slice(0, 220) + ' (nothing was sent)'); process.exit(78); } }
+// the call meter counts every external call of a long-running process by host (data/live/calls.json; chronos calls reads it)
+if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, 'lib', 'callmeter.cjs')).install({ name: cmd === 'daemon' ? 'engine' : 'console' });
 
 (async () => {
   // --chain selects which network the read-only commands look at, and is refused on anything that could send, sign or
@@ -882,7 +885,7 @@ try {
     case 'assist': case 'help-me': { const q = rest.filter((x) => !x.startsWith('--')).join(' '); let code; try { code = await require('../tui/assist.cjs').runAssist({ question: q, doFix: rest.includes('--fix') }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (read-only: nothing was changed)'); code = 1; } process.exit(code); }
     case 'beat': {
       // Read-only: the newest row in public.heartbeats and its age in minutes; exit 1 when it is older than the
-      // threshold. The engine writes that row at the top of every pass (lib/beat.cjs), so a stale row means the engine
+      // threshold. The engine writes that row on every change and at least once a minute (lib/beat.cjs), so a stale row means the engine
       // is not running, or it cannot reach the project. The key name is tried in order there; a 401 prints the one line
       // that names it, says which header carried it, and never prints the value.
       const B = require('../lib/beat.cjs');
@@ -1297,6 +1300,22 @@ try {
         console.log(d.sent ? `  sent: ${d.via.join(', ')} (the document stays on this device)` : `  not sent: ${d.why}`);
       }
       if (rest.includes('--json')) console.log(JSON.stringify({ id: sub, file: r.file, bytes: r.bytes, pages: r.pages, sha256: r.sha256 }, null, 2));
+      return;
+    }
+    case 'calls': {
+      const CM = require('../lib/callmeter.cjs');
+      const r = CM.read({});
+      if (rest.includes('--json')) { console.log(JSON.stringify(r, null, 2)); return; }
+      if (r.missing) { console.log(`  no call record yet: ${r.file} is written once a minute by a running engine (chronos daemon, started by chronos service start) or the dashboard`); return; }
+      if (r.unreadable) { console.log(`  ✗ ${r.file} cannot be read: ${r.unreadable}`); process.exit(1); }
+      console.log('\n  CHRONOS CALLS — external calls per provider host (posts are HTTP requests; calls count each JSON-RPC call in a batch)');
+      for (const p of r.processes) console.log(`  ${String(p.name).padEnd(8)} written ${p.ageMin} min ago · last hour covers ${p.lastHourCoveredMin} of 60 min · last 24 h covers ${p.last24hCoveredMin} of 1440 min`);
+      if (!r.hosts.length) console.log('  no external call counted in the last 24 h');
+      else {
+        console.log(`\n  ${'host'.padEnd(40)}${'1h posts'.padStart(10)}${'1h calls'.padStart(10)}${'24h posts'.padStart(11)}${'24h calls'.padStart(11)}  kind`);
+        for (const h of r.hosts) console.log(`  ${h.host.slice(0, 39).padEnd(40)}${String(h.lastHour.posts).padStart(10)}${String(h.lastHour.calls).padStart(10)}${String(h.last24h.posts).padStart(11)}${String(h.last24h.calls).padStart(11)}  ${h.kinds.join(',')}`);
+      }
+      console.log(`\n  source: ${r.file} · hosts only, never a path, a query or a key.\n`);
       return;
     }
     case 'telemetry': {

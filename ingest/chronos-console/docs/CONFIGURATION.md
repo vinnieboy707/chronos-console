@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.99**.
+Version **2.11.1**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -30,8 +30,8 @@ Version **2.9.99**.
 
 | Setting | Range | Suggested | What it controls |
 | --- | --- | --- | --- |
-| `MIN_NET_PROFIT_USD` | 0.01 – 10000 | 0.75 | absolute minimum net profit per trade, USD (the floor is this or FLOOR_GAS_MULT × the route's gas, whichever is larger) |
-| `FLOOR_GAS_MULT` | 0 – 20 | 2 | a trade must keep at least this many times its own gas cost (default 2; 0 = fixed floor only) |
+| `MIN_NET_PROFIT_USD` | 0.01 – 10000 | 0.10 | absolute minimum net profit per trade, USD (the floor is this or FLOOR_GAS_MULT × the route's gas, whichever is larger) |
+| `FLOOR_GAS_MULT` | 0 – 20 | 1.5 | a trade must keep at least this many times its own gas cost (default 1.5; 0 = fixed floor only) |
 | `MAX_SLIPPAGE_BPS` | 1 – 500 | 35 | max price impact per leg, basis points |
 | `GAS_CEILING_GWEI` | 0.001 – 10 | 0.05 | gas gate: no trade above this gas price |
 | `GAS_UNITS_ASSUMED` | 100000 – 5000000 | 900000 | gas units for flash loan + 2 swaps (calibrate it) |
@@ -42,7 +42,7 @@ Version **2.9.99**.
 | `OPT_REFINE_ITERS` | 0 – 64 (whole) | 16 | refinement steps after the ladder |
 | `MIN_PROFIT_CAPTURE_BPS` | 0 – 10000 (whole) | 5000 | on-chain minProfit as share of quoted profit |
 | `SLIPPAGE_PROBE_USD` | 0.01 – 10000 | 10 | small probe used to measure price impact |
-| `DEADLINE_SECONDS` | 10 – 3600 (whole) | 120 | deadline in prepared contract calls |
+| `DEADLINE_SECONDS` | 2 – 3600 (whole) | 3 | deadline in prepared contract calls (seconds after the latest block; a late landing wastes gas on a stale price) |
 | `SCAN_MAX_LEGS` | 2 – 5 (whole) | 4 | longest route tried (2 to 5; never more than your deployed contract accepts: v2.1+ takes 5, older 4; 5 costs many more quotes per scan) |
 | `CHRONOS_DISCOVER_TOKENS` | 0 – 200 (whole) | 40 | tokens beyond Aave's reserves to look for pools between (nominated by the public token list, checked on-chain; 0 = off) |
 | `HOT_SCAN_MS` | 0 – 60000 (whole) | 3000 | fast re-check of the closest routes between full scans, in ms (0 = off) |
@@ -82,12 +82,13 @@ only through an approval you grant in the portal.
 | Policy | Default | Allowed | What it does |
 | --- | --- | --- | --- |
 | `CHRONOS_MODE` | auto | auto / shadow | auto: switch to live by the rules below; shadow: never send |
-| `EXEC_TIP_SHARE_BPS` | 5000 | 0 – 9000 | share of the surplus above your floor bid as priority fee (Arbitrum orders each 125 ms round by priority fee) |
+| `EXEC_TIP_SHARE_BPS` | 1000 | 0 – 9000 | share of the trade's gross profit bid as priority fee (Arbitrum orders each 125 ms round by priority fee). 2026-12-14 block study: winners bid a median 1.8% of gross and up to 20% on their largest hits, and a larger bid barely moved them up the block |
+| `EXEC_TIP_MIN_GWEI` | 0.0002 | 0 – 1 | smallest priority fee per gas a send bids, so it never ties at zero against a rival that tips (winners bid +0.0001 to +0.015 gwei over the base fee) |
 | `EXEC_MAX_GAS_UNITS` | 1500000 | 200000 – 5000000 | gas limit cap per transaction |
 | `MAX_DAILY_GAS_USD` | 5 | 0.1 – 1000 | gas you may lose to reverted transactions per UTC day; every send is sized so even a revert stays inside it, and reaching it switches back to shadow |
 | `MAX_CONSECUTIVE_REVERTS` | 3 | 1 – 20 | reverted transactions in a row that switch back to shadow |
 | `EXEC_MIN_GAS_ETH` | 0.002 | 0.0001 – 1 | executor ETH below this switches back to shadow (it cannot pay gas) |
-| `EXEC_ROUTE_COOLDOWN_SEC` | 30 | 0 – 3600 | wait before sending the same route again |
+| `EXEC_ROUTE_COOLDOWN_SEC` | 3 | 0 – 3600 | wait before sending the same route again (openings on one pool recur within seconds; 3 s is twelve 250 ms blocks) |
 | `PROMOTE_MIN_WINS` | 5 | 1 – 1000 | shadow wins in the last 24 h needed before live |
 | `PROMOTE_MIN_WIN_RATE_BPS` | 6000 | 1000 – 10000 | share of shadow runs that must win before live |
 | `GUARD_MIN_SENDS` | 5 | 1 – 100 | profit guard: after this many live sends in a UTC day, a realized net ≤ $0 switches back to shadow until the next day |
@@ -256,6 +257,9 @@ generated from the same lists.
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `CHRONOS_API_JITTER_MS` | 75 | deterministic jitter added to every pacer gap (ms, 0-2000) |
+| `CHRONOS_ETHERSCAN_DAY_CAP` | 80000 | calls a UTC day to api.etherscan.io before every further call is refused until 00:00 UTC (80% of the free tier's 100,000; 0 refuses every call) |
+| `CHRONOS_BLOCKSCOUT_DAY_CAP` | 80000 | calls a UTC day to api.blockscout.com before every further call is refused until 00:00 UTC (80% of 100,000 credits, one credit a call assumed) |
+| `CHRONOS_BLOCKSCOUT_INSTANCE_DAY_CAP` | 10000 | calls a UTC day to each Blockscout instance host (arbitrum., base., optimism.blockscout.com); no daily figure is published, so the default is a conservative choice |
 | `CHRONOS_API_GAP_MULT` | 1 | multiplier on every pacer gap (1-5; raise it when a provider throttles you) |
 | `SCAN_CONCURRENCY` | 6 | parallel chain reads during market discovery |
 | `SCAN_PARALLEL` | 64 | parallel quote calls during a scan (the resolver halves it under load) |
@@ -278,6 +282,22 @@ generated from the same lists.
 | `CHRONOS_NO_RESTART` | — | any value: chronos set saves without restarting the engine (chronos keys sets it, then restarts once) |
 | `CHRONOS_IMPORT_FROM` | — | extra folders or files (comma-separated) chronos keys and chronos setup search for your keys, e.g. a workspace you copied from another machine |
 | `CHRONOS_NO_AUTO_IMPORT` | — | any value: chronos setup does not look for keys in other files |
+| `CHRONOS_INIT_BACKOFF_SEC` | 15 | start-up: seconds before the first retry on your next node when the engine cannot connect; each failed try doubles it (with 20% jitter) up to CHRONOS_INIT_BACKOFF_MAX_SEC, and a success resets it (a judgment value) |
+| `CHRONOS_INIT_BACKOFF_MAX_SEC` | 900 | start-up: the longest wait between two connection tries (15 min; a judgment value) |
+| `CHRONOS_BEAT_BACKOFF_SEC` | 5 | heartbeat: seconds before the next write after a failed one; doubles per failure up to CHRONOS_BEAT_BACKOFF_MAX_SEC, the passes in between report the failure without calling |
+| `CHRONOS_BEAT_BACKOFF_MAX_SEC` | 120 | heartbeat: the longest wait between two failed writes (2 min, inside the 3 min a standby waits and the 5 min stale limit) |
+| `CHRONOS_SYNC_BATCH_SEC` | 10 | portal sync: rows wait this many seconds and leave as one signed request with every table in it (was one request per table every pass); 0 sends every pass, one request per table, as before (a judgment value; 300 at the most) |
+| `CHRONOS_SYNC_BACKOFF_SEC` | 5 | portal sync: seconds before the next try after a failed request; the batch is kept and sent again unchanged, the wait doubles per failure (with 20% jitter) up to CHRONOS_SYNC_BACKOFF_MAX_SEC |
+| `CHRONOS_SYNC_BACKOFF_MAX_SEC` | 300 | portal sync: the longest wait between two failed requests (5 min; a judgment value) |
+| `CHRONOS_BEAT_MIN_SEC` | 60 | heartbeat: an unchanged engine writes its row at most once per this many seconds (1-120); a change of mode, status, version, paused flag or block bucket writes at once |
+| `CHRONOS_BEAT_BLOCK_BUCKET` | 1200 | heartbeat: blocks per bucket; a new bucket counts as a change (1200 blocks are about 5 minutes on Arbitrum One) |
+| `CHRONOS_REINIT_MAX_EVERY` | 48 | failed scans in a row re-initialise the chain connection at 3, 6, 12, 24 …: the gap doubles up to this many failed scans (a judgment value) |
+| `CHRONOS_BATCH_SPLIT_MAX` | 32 | extra requests one refused Multicall3 batch may spend on its halves and single calls; calls left after that are failed (never a number) and the next batch is smaller |
+| `CHRONOS_POOLSTATE` | on | on: the fast lane re-reads only the pools whose Swap/Sync logs (or sequencer-feed and relay hints) moved and keeps the last-read state of the rest, while the websocket log stream is up and speaking; off: every tick reads every pool |
+| `CHRONOS_POOLSTATE_FULL_BLOCKS` | 120 | pool states: every pool is read again at least once per this many blocks (120 blocks are about 30 s on Arbitrum One; a judgment value) |
+| `CHRONOS_POOLSTATE_FULL_SEC` | 30 | pool states: every pool is read again at least once per this many seconds, whatever the block count (a judgment value) |
+| `CHRONOS_POOLSTATE_SILENT_SEC` | 20 | pool states: with no Swap/Sync log for this many seconds the log stream counts as silent and every tick reads every pool until it speaks again (a judgment value) |
+| `CHRONOS_DECISIONS_POLL_SEC` | 300 | your decisions reach the engine by a push on Supabase Realtime (topic chronos-decisions) that makes it read them at once; while a proposal waits, it also reads them on its own every this many seconds, for a missed push or a socket that is down (a judgment value; 30 at the least) |
 
 ### Where things are
 

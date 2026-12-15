@@ -121,6 +121,20 @@
         "venues-real",
         "real-quote"
       ]
+    },
+    "EvV3Pool": {
+      "real": "the Uniswap, Sushi and PancakeSwap V3 pools the scanner reads (slot0 word 0 is the Q96 square-root price; Swap is the real UniswapV3Pool event), streamed by your Arbitrum websocket node's log subscription",
+      "checks": [
+        "wss-feed",
+        "venues-real"
+      ]
+    },
+    "EvV2Pair": {
+      "real": "the Uniswap, Sushi, Camelot and PancakeSwap V2 pairs the scanner reads (getReserves; Sync on every swap, mint, burn and sync(), as UniswapV2Pair emits it), streamed by your Arbitrum websocket node's log subscription",
+      "checks": [
+        "wss-feed",
+        "venues-real"
+      ]
     }
   },
   "fixtures": {
@@ -252,9 +266,22 @@
       "checks": [
         "contract-v2-probe"
       ]
+    },
+    "dexquotes-arbitrum-42161-2026-11-27.json": {
+      "real": "the real Uniswap v3 / Sushi v3 QuoterV2 and Uniswap v2 / Sushi v2 Router02 contracts in venues.json on Arbitrum One (recorded eth_call replies; test/dexquotes.real.test.cjs sends the same calldata through the engine quoter live)",
+      "checks": [
+        "real-quote",
+        "venues-real"
+      ]
     }
   },
   "fakes": {
+    "server:socketPath.test.cjs": {
+      "real": "the key agent socket on your phone (lib/keyagent.cjs through lib/socketPath.cjs), probed by chronos verify-real: unlocked and answering at the path the engine computes",
+      "checks": [
+        "executor-agent"
+      ]
+    },
     "fetch:genie_chat.test.cjs": {
       "real": "the AI providers (OpenRouter, OpenAI, Gemini, Anthropic) and your Supabase reports table with its Resend trigger",
       "checks": [
@@ -487,6 +514,18 @@
         "sequencer-feed"
       ]
     },
+    "fakeFailingSocket": {
+      "real": "the platform WebSocket (undici) when the sequencer feed host cannot be reached: close() on a socket that failed while connecting fires error again",
+      "checks": [
+        "sequencer-feed"
+      ]
+    },
+    "server:seqfeed.test.cjs": {
+      "real": "Arbitrum's sequencer feed host, unreachable: a local port that drops every connection, met by the platform WebSocket itself",
+      "checks": [
+        "sequencer-feed"
+      ]
+    },
     "server:fan.test.cjs": {
       "real": "a rate-limited or hung real RPC node",
       "checks": [
@@ -528,6 +567,160 @@
       "real": "your node's wss feed through a provider that allows it",
       "checks": [
         "wss-feed"
+      ]
+    },
+    "fakeFetchCounter": {
+      "real": "globalThis.fetch to the real hosts the engine calls (Supabase REST and Edge Functions, Etherscan, Blockscout, OpenRouter, Resend), counted by host; the same file also counts a real fetch to a real local HTTP server",
+      "checks": [
+        "portal-backend",
+        "data-apis"
+      ]
+    },
+    "server:callmeter.test.cjs": {
+      "real": "your RPC node and the HTTPS providers the engine calls, counted by host through the real fetch and the real JSON-RPC provider",
+      "checks": [
+        "rpc-is-arbitrum",
+        "portal-backend"
+      ]
+    },
+    "fetch:daycap.test.cjs": {
+      "real": "api.etherscan.io (V2), api.blockscout.com and the Blockscout instance hosts, reached through lib/etherscan.cjs, lib/blockscout.cjs and the EtherscanV2 reader in lib/liquidations.cjs, each counted by the daily cap before it calls; the same file sends the real fetch to a real local HTTP server and, with ETHERSCAN_API_KEY or CHRONOS_LIVE_BLOCKSCOUT set, makes one live read of each",
+      "checks": [
+        "blockscout-witness",
+        "aave-liquidation-sources"
+      ]
+    },
+    "server:daycap.test.cjs": {
+      "real": "api.etherscan.io (V2) and the Blockscout hosts the engine reads, behind the per-host daily cap: the local HTTP server answers over the real fetch as they do, and the live Etherscan and Blockscout reads in the same file run when their key or base is set",
+      "checks": [
+        "blockscout-witness",
+        "aave-liquidation-sources"
+      ]
+    },
+    "server:backoff.test.cjs": {
+      "real": "your RPC nodes (ARB_RPC_URL\u2026) refusing and answering at start-up, and your project's heartbeats table over HTTPS (PostgREST): the local servers answer over the real fetch as they do",
+      "checks": [
+        "backup-nodes",
+        "rpc-is-arbitrum",
+        "portal-backend"
+      ]
+    },
+    "fetch:backoff.test.cjs": {
+      "real": "your project's heartbeats table over HTTPS (PostgREST, the row lib/beat.cjs upserts), reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "portal-backend"
+      ]
+    },
+    "fakeCappedNode": {
+      "real": "your RPC node's own eth_call gas cap on a large Multicall3 batch (the real Multicall3 through your node)",
+      "checks": [
+        "multicall3"
+      ]
+    },
+    "server:beatcadence.test.cjs": {
+      "real": "your project's heartbeats table over HTTPS (PostgREST /rest/v1/heartbeats, upsert on service): the local server keeps the row and answers as it does, over the real fetch",
+      "checks": [
+        "portal-backend"
+      ]
+    },
+    "fetch:beatcadence.test.cjs": {
+      "real": "your project's heartbeats table over HTTPS (the row lib/beat.cjs upserts), reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "portal-backend"
+      ]
+    },
+    "feed:seqheads.test.cjs": {
+      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL\u2026) through the block feed, its newHeads switched off while Arbitrum's sequencer feed speaks",
+      "checks": [
+        "wss-feed",
+        "sequencer-feed"
+      ]
+    },
+    "fakeSeq": {
+      "real": "Arbitrum's sequencer feed (wss://arb1-feed.arbitrum.io/feed): socket up, its last block and its silence, as lib/seqfeed.cjs reports them",
+      "checks": [
+        "sequencer-feed"
+      ]
+    },
+    "fakeAllowlistNode": {
+      "real": "your RPC node answering the deployed ChronosFlashArbV2's allowlist getters (VAULT, MORPHO, V4, MAX_LEGS, version, allowedFactories, v2FeeBps, v3Lookup, allowedCurvePools) and eth_getLogs for its FactorySet, V3LookupSet and CurvePoolSet events; the same file runs live.snapshot against the real ChronosFlashArbV2 bytecode on the local EVM over HTTP, every call counted, and the live contract on Arbitrum One when ARB_RPC_URL is set",
+      "checks": [
+        "contract-deployed",
+        "rpc-is-arbitrum"
+      ]
+    },
+    "feed:poolstate.test.cjs": {
+      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL\u2026) streaming the Swap and Sync logs of your pools to the block feed, which tells lib/poolstate.cjs which pools to read again",
+      "checks": [
+        "wss-feed"
+      ]
+    },
+    "fakeLogStream": {
+      "real": "your Arbitrum websocket node's log subscription (its connections up, its generation, its last log) and Arbitrum's sequencer feed, as lib/blockfeed.cjs and lib/seqfeed.cjs report them; the same file runs the real block feed over a real websocket against pools emitting the real events on the local EVM",
+      "checks": [
+        "wss-feed",
+        "sequencer-feed"
+      ]
+    },
+    "fakeDecisionsSync": {
+      "real": "your project's decisions function (signed list and ack, server/functions/decisions/index.ts); the same file runs the real lib/sync.cjs call over the real fetch to a local function that checks the device signature as the deployed one does",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fakeDecisionSocket": {
+      "real": "Supabase Realtime of your project, topic chronos-decisions (fed by the approvals trigger in server/migrations/2026-12-14-supabase-triggers.sql); the same file runs the real Listener over the platform WebSocket to a local server speaking the Realtime (Phoenix) protocol",
+      "checks": [
+        "relay-realtime"
+      ]
+    },
+    "server:decisionpush.test.cjs": {
+      "real": "your project's decisions function and its Supabase Realtime (topics chronos-pool-moves and chronos-decisions): the local servers answer over the real fetch and the real WebSocket as they do",
+      "checks": [
+        "device-service",
+        "relay-realtime"
+      ]
+    },
+    "fetch:decisionpush.test.cjs": {
+      "real": "your project's decisions function over HTTPS (device-signed), reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fakeIngest": {
+      "real": "your project's ingest function (device-signed, server/functions/ingest/index.ts): one request per window with every table in it, or one per table where the deployed function predates batches; the same file sends the real fetch to a local function that checks the signature and applies a batch_id once",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "server:syncbatch.test.cjs": {
+      "real": "your project's ingest function over HTTPS: the local server checks the device signature, takes batches and applies a batch_id once, as server/functions/ingest/index.ts does after the server commit is deployed",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fetch:syncbatch.test.cjs": {
+      "real": "your project's ingest function over HTTPS (device-signed), reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "device-service"
+      ]
+    },
+    "fakeHookReceiver": {
+      "real": "your alert webhook (CHRONOS_ALERT_WEBHOOK_URL, by default your project's alerts function, which keeps each event_id once after the server commit is deployed); the same file sends the real fetch to a local receiver that checks the HMAC and loses its first answer",
+      "checks": [
+        "alert-webhook"
+      ]
+    },
+    "server:webhookonce.test.cjs": {
+      "real": "your alert webhook over HTTPS: the local receiver checks the HMAC signature and keeps each event_id, as a receiver built on tooling/lib/webhooks.mjs createOnce does",
+      "checks": [
+        "alert-webhook"
+      ]
+    },
+    "fetch:webhookonce.test.cjs": {
+      "real": "your alert webhook, reached by the real fetch and counted by the real call meter",
+      "checks": [
+        "alert-webhook"
       ]
     }
   }

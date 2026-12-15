@@ -66,7 +66,8 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
   const o = { blockTag };
   // v3 router legs are dex 0 (UniV3Router) and 1 (UniV2Router) and name the router in `target`; a v3 leg has no `router`
   // field at all. Every other v3 leg is pool-, pair-, Curve- or V4-direct and needs no router allowlist.
-  const routerLegs = params.legs.filter((l) => (v3 ? l.dex === 0 || l.dex === 1 : !v2 || l.v2dex === 0 || l.v2dex === 1));
+  // On ChronosFlashArbV4, Dex 6 (UniV3RouterLegacy) is a router leg too and needs the same allowlist.
+  const routerLegs = params.legs.filter((l) => (v3 ? l.dex === 0 || l.dex === 1 || l.dex === 6 : !v2 || l.v2dex === 0 || l.v2dex === 1));
   const routers = [...new Set(routerLegs.map((l) => ethers.getAddress(v3 || v2 ? l.target : l.router)))];
   // direct legs: a Curve leg (v2dex 4) has a pool but no factory; the others name the factory their pool/pair belongs to.
   // v3 legs carry no factory field (the contract resolves the pool from its own allowlist), so there is nothing to check here.

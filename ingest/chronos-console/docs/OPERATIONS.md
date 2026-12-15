@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.99**.
+Version **2.11.1**.
 <!-- /GENERATED:version -->
 
 ## First-time setup, in order
@@ -56,13 +56,17 @@ legs, venues, gas, kept), and the portal shows its summary.
 
 ## The heartbeat
 
-The engine writes one row to `public.heartbeats` at the top of every loop pass, before the scan and before any chain
-call: the service name, the mode, the pass number, the last block it saw and the time. A crash, a hung scan or a killed
-process therefore still leaves the evidence of the pass it reached. If the row cannot be written, the engine logs the
-reason and the pass carries on; the heartbeat never stops the engine. The row that says a pass started carries the same
-portal fields as before, so the portal panels keep reading it. One pass writes one row, and the row is replaced on
-`service` (`on_conflict=service`): the table holds one row per engine, not a history, and a pass that finds no work still
-writes it.
+The engine writes its row to `public.heartbeats` at the top of a loop pass, before the scan and before any chain call:
+the service name, the mode, the pass number, the last block it saw and the time. It writes when the mode, the status,
+the version, the paused flag or the block bucket (`CHRONOS_BEAT_BLOCK_BUCKET`, 1200 blocks) changed, and otherwise at
+most once per `CHRONOS_BEAT_MIN_SEC` (60 s by default, never more than 120 s), so an idle engine writes about once a
+minute instead of twice a second. The row's `detail.beat` says why it was written. The check runs first in the pass, so
+a pass that follows a gap of at least the minimum still writes before its work, and a change is written before the work
+of the pass that made it: a crash, a hung scan or a killed process therefore still leaves the evidence of what it had
+reached. If the row cannot be written, the engine logs the reason once and waits before the next try (5 s doubling to
+2 min, `CHRONOS_BEAT_BACKOFF_SEC`); the heartbeat never stops the engine. The row carries the same portal fields as
+before, so the portal panels keep reading it. The row is replaced on `service` (`on_conflict=service`): the table holds
+one row per engine, not a history.
 
 - `chronos beat` prints the newest row and its age in minutes, and exits 1 when it is older than 5 minutes. Use
   `--stale-min N` for another threshold and 2 when the row cannot be read at all.

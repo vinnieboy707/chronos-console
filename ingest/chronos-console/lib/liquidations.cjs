@@ -28,9 +28,11 @@ const IF = new ethers.Interface([
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class EtherscanV2 {
-  constructor(key, chainId, { fetchImpl = fetch, gapMs = 350 } = {}) { this.key = key; this.chainId = chainId; this.fetch = fetchImpl; this.gapMs = gapMs; this.calls = 0; }
+  // cap: the per-host daily call counter (lib/daycap.cjs), shared with lib/etherscan.cjs when none is handed in
+  constructor(key, chainId, { fetchImpl = fetch, gapMs = 350, cap = null } = {}) { this.key = key; this.chainId = chainId; this.fetch = fetchImpl; this.gapMs = gapMs; this.calls = 0; this.cap = cap; }
   get via() { return `Etherscan V2 (api.etherscan.io, chainid ${this.chainId})`; }
   async get(params) {
+    (this.cap || require('./daycap.cjs').shared()).take('https://api.etherscan.io/v2/api'); // at the day cap: DayCapError, nothing sent
     if (this.calls++) await sleep(this.gapMs); // the free plan: 3 calls a second
     const q = new URLSearchParams({ chainid: String(this.chainId), ...params, apikey: this.key });
     const r = await this.fetch('https://api.etherscan.io/v2/api?' + q.toString(), { headers: { accept: 'application/json' } });

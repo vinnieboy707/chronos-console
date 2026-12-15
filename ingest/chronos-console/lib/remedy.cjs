@@ -11,20 +11,22 @@ const { redact } = require('./safety.cjs');
 const MIN = 60000;
 // crash loop: this many unclean starts within the window → SHADOW held until it has run cleanly this long
 const CRASH = { starts: 4, windowMs: 10 * MIN, holdMs: 30 * MIN };
-// scan failures in a row: re-initialise at REINIT, back off from BACKOFF, alert you at ALERT
-const SCAN = { REINIT: 3, BACKOFF: 6, ALERT: 10, MAX_INTERVAL_S: 300 };
+// scan failures in a row: re-initialise at REINIT, back off from BACKOFF, alert you at ALERT. The re-initialisation
+// backs off too: at 3, 6, 12, 24, 48 failures (each gap doubles), then every REINIT_MAX_EVERY (a judgment value,
+// CHRONOS_REINIT_MAX_EVERY), so a dead node is not handed a full start-up burst every third failed scan forever
+const SCAN = { REINIT: 3, BACKOFF: 6, ALERT: 10, MAX_INTERVAL_S: 300, REINIT_MAX_EVERY: 48 };
 
 /** id → how it is resolved. auto: what the engine does by itself; you: what only you can do (null when nothing) */
 const REMEDIES = {
   'settings-missing': { auto: null, you: 'chronos setup, then chronos doctor' },
-  'nodes-down': { auto: 're-initialises the chain connection after 3 failed scans, then backs off (up to 5 min between scans) so a dead node is not hammered', you: 'fix the url in chronos setup or add ARB_RPC_URL_2' },
+  'nodes-down': { auto: 're-initialises the chain connection after 3 failed scans (then after 6, 12, 24 … the gap doubling up to 48), then backs off (up to 5 min between scans) so a dead node is not hammered', you: 'fix the url in chronos setup or add ARB_RPC_URL_2' },
   'device-unenrolled': { auto: 'creates this device\'s key and asks to join at engine start', you: 'approve the pairing code in the portal' },
   'device-pending': { auto: 'keeps checking and starts reporting the moment you approve', you: 'portal → Devices → approve' },
   'integrity': { auto: 'refuses to run or send with changed code', you: 'chronos update (reinstalls the verified release) or re-seal a deliberate change' },
   'foreign-files': { auto: 'reports them; never runs them', you: 'move them out of the Chronos folder' },
   'engine-down': { auto: 'the service manager restarts it; a crash loop holds SHADOW instead of spinning', you: 'chronos service install (first time) or chronos service start' },
   'scans-stale': { auto: 'the watchdog restarts a stalled engine (at most 3 times an hour), then stops and alerts you', you: 'chronos service status, then chronos service restart' },
-  'scan-error': { auto: 're-initialises after 3 failures in a row, backs off after 6, alerts you after 10', you: 'read the message; chronos doctor' },
+  'scan-error': { auto: 're-initialises after 3 failures in a row (again at 6, 12, 24 …, the gap doubling up to 48), backs off after 6, alerts you after 10', you: 'read the message; chronos doctor' },
   'no-wss': { auto: 're-checks on a timer instead of every block', you: 'chronos set ARBITRUM_WSS_URL' },
   'no-executor': { auto: 'stays in shadow (tests your contract, sends nothing)', you: 'run cloud/gcp-setup.sh, then set the executor address and KMS key' },
   'no-contract': { auto: 'stays in shadow', you: 'chronos deploy' },
@@ -55,10 +57,20 @@ function onCleanExit(dir) { const s = readStarts(dir); if (s.starts.length) s.st
 /** an uncaught error: recorded so the next start (and chronos assist) can say why */
 function onCrash(dir, err, now = Date.now()) { const s = readStarts(dir); s.lastCrash = { at: now, msg: redact(String((err && (err.stack || err.message)) || err)).split('\n').slice(0, 3).join(' | ').slice(0, 300) }; saveStarts(dir, s); }
 
-/** what to do after `n` scan failures in a row, given the normal interval (seconds) */
-function scanFailure(n, baseInterval) {
+/** the failure counts that re-initialise: REINIT, then each gap doubles (3, 6, 12, 24 …) up to maxEvery between two */
+function reinitAt(n, maxEvery = SCAN.REINIT_MAX_EVERY) {
+  const cap = Math.max(SCAN.REINIT, Math.floor(Number(maxEvery)) || SCAN.REINIT_MAX_EVERY);
+  let at = SCAN.REINIT;
+  while (at < n) at += Math.min(at, cap);
+  return at;
+}
+
+/** what to do after `n` scan failures in a row, given the normal interval (seconds); o.maxEvery caps the re-init gap */
+function scanFailure(n, baseInterval, o = {}) {
+  const next = reinitAt(n, o.maxEvery);
   return {
-    reinit: n === SCAN.REINIT || (n > SCAN.REINIT && (n - SCAN.REINIT) % SCAN.REINIT === 0),
+    reinit: n >= SCAN.REINIT && next === n,
+    nextReinit: next === n ? reinitAt(n + 1, o.maxEvery) : next,
     interval: n >= SCAN.BACKOFF ? Math.min(SCAN.MAX_INTERVAL_S, baseInterval * 2 ** Math.min(6, n - SCAN.BACKOFF + 1)) : baseInterval,
     alert: n === SCAN.ALERT,
   };
@@ -67,4 +79,4 @@ function scanFailure(n, baseInterval) {
 /** safe-mode settings: fewer moving parts, never sends */
 function safeConfig(cfg) { return { ...cfg, DISCOVER_TOKENS: 0, HOT_SCAN_MS: 0, SAFE_MODE: true }; }
 
-module.exports = { REMEDIES, CRASH, SCAN, onStart, onCleanExit, onCrash, scanFailure, safeConfig, readStarts };
+module.exports = { REMEDIES, CRASH, SCAN, onStart, onCleanExit, onCrash, scanFailure, reinitAt, safeConfig, readStarts };

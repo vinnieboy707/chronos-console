@@ -5,20 +5,42 @@
 // Read-only. The engine only builds calls the deployed contract accepts; anything unknown falls back to router legs.
 const { ethers } = require('ethers');
 
-const ABI = ['function version() view returns (string)', 'function VAULT() view returns (address)', 'function MORPHO() view returns (address)', 'function V4() view returns (address)', 'function allowedFactories(address) view returns (bool)', 'function v2FeeBps(address) view returns (uint16)', 'function v3Lookup(address) view returns (uint8)', 'function allowedCurvePools(address) view returns (bool)', 'function MAX_LEGS() view returns (uint8)'];
+const ABI = ['function version() view returns (string)', 'function VAULT() view returns (address)', 'function MORPHO() view returns (address)', 'function V4() view returns (address)', 'function allowedFactories(address) view returns (bool)', 'function v2FeeBps(address) view returns (uint16)', 'function v3Lookup(address) view returns (uint8)', 'function allowedCurvePools(address) view returns (bool)', 'function MAX_LEGS() view returns (uint8)', 'function maxLoan(address) view returns (uint256)'];
+
+// Assets whose per-asset loan cap (maxLoan) is read with the contract, so the scanner never sizes a route past it.
+// WETH and USDC are the two V4's Deploy.s.sol caps (2 WETH, 5,000 USDC); the rest are the other Arbitrum assets a
+// route borrows. A cap of 0 means the contract will not lend that asset at all. An asset not listed is not clamped
+// here and is still refused by the shadow preflight's 'amount within maxLoan' check.
+const CAP_ASSETS = [
+  '0x82af49447d8a07e3bd95bd0d56f35241523fbab1', // WETH
+  '0xaf88d065e77c8cc2239327c5edb3a432268e5831', // USDC
+  '0xff970a61a04b1ca14834a43f5de4533ebddb5cc8', // USDC.e
+  '0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9', // USDT0
+  '0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f', // WBTC
+  '0xda10009cbd5d07dd0cecc66161fc93d7c9000da1', // DAI
+  '0x912ce59144191c1204e64559fe8253a0e49e6548', // ARB
+];
 
 /** → { kind: 1|2, vault: address|null, morpho: address|null, v4: address|null, factories: { lowercased factory: { allowed, v2FeeBps } } } */
 /** → { kind: 1|2|3, … }. kind 3 is ChronosFlashArbV3: same allowlist reads, plus the V4 PoolManager it swaps on. */
-async function read(provider, address, factories = [], blockTag = 'latest', curvePools = []) {
+async function read(provider, address, factories = [], blockTag = 'latest', curvePools = [], capAssets = CAP_ASSETS) {
   const c = new ethers.Contract(address, ABI, provider);
   let vault;
   try { vault = await c.VAULT({ blockTag }); } catch (_) { return { kind: 1, vault: null, factories: {} }; } // v1 has no VAULT()
   let morpho = null; try { const m = await c.MORPHO({ blockTag }); morpho = m === ethers.ZeroAddress ? null : m.toLowerCase(); } catch (_) { morpho = null; } // v2.2+
   let v4 = null; try { const m = await c.V4({ blockTag }); v4 = m === ethers.ZeroAddress ? null : m.toLowerCase(); } catch (_) { v4 = null; } // v2.3+
   let maxLegs = 4; try { maxLegs = Number(await c.MAX_LEGS({ blockTag })); } catch (_) { maxLegs = 4; } // v2.1+: 5
-  // v3 answers version() with "3.x"; a v2 build has no such function, so an older contract stays kind 2
+  // v3 answers version() with "3.x" and v4 with "4.x"; a v2 build has no such function, so an older contract stays kind 2.
+  // V4 (chronos-arb-contracts src/ChronosFlashArbV4.sol) keeps V3's 7-field Leg tuple and enum order, so it is kind 3 here;
+  // what changed is the router leg: in V4 Dex.UniV3Router (0) is SwapRouter02's 7-field call and the 8-field call with a
+  // deadline (SwapRouter V1 and its forks) is Dex.UniV3RouterLegacy (6). routerSplit records that.
   let version = null; try { version = String(await c.version({ blockTag })); } catch (_) { version = null; }
-  const out = { kind: version && /^3\./.test(version) ? 3 : 2, version, vault: vault === ethers.ZeroAddress ? null : vault.toLowerCase(), morpho, v4, maxLegs, factories: {}, curvePools: {} };
+  const major = version ? Number((/^(\d+)\./.exec(version) || [])[1]) : null;
+  const out = { kind: kindFor(version), version, routerSplit: Number.isFinite(major) && major >= 4, vault: vault === ethers.ZeroAddress ? null : vault.toLowerCase(), morpho, v4, maxLegs, factories: {}, curvePools: {}, maxLoan: {} };
+  // per-asset loan caps (every contract since v1 has maxLoan); an unreadable cap is left out, never guessed
+  await Promise.all([...new Set(capAssets.map((x) => x.toLowerCase()))].map(async (x) => {
+    try { out.maxLoan[x] = BigInt(await c.maxLoan(x, { blockTag })); } catch (_) { /* unknown: not clamped, preflight still checks */ }
+  }));
   // Curve pools the owner allowed (v2.3+; an older contract has no allowedCurvePools: none allowed)
   await Promise.all([...new Set(curvePools.map((x) => x.toLowerCase()))].map(async (x) => {
     try { out.curvePools[x] = !!(await c.allowedCurvePools(x, { blockTag })); } catch (_) { out.curvePools[x] = false; }
@@ -32,6 +54,12 @@ async function read(provider, address, factories = [], blockTag = 'latest', curv
   }));
   return out;
 }
+
+/** kind from version(): no version() → 2 (ChronosFlashArbV2); 3.x and 4.x → 3 (same Leg tuple and enum order). */
+function kindFor(version) { return version && /^[34]\./.test(version) ? 3 : 2; }
+
+/** true for every contract that borrows from more than Aave and swaps pool-direct (v2, v3, v4). */
+function flashKind(info) { return !!(info && (info.kind === 2 || info.kind === 3)); }
 
 /** how the contract can trade on this market: a direct pool/pair leg when it allows the market's factory as that
  * kind (V3 factories with fee 0; CL factories — dromos/ramses — with fee 0 AND v3Lookup mode 1, so the leg's fee
@@ -79,4 +107,4 @@ function blocked(info, m, v2Fees = null) {
   return m.router && m.routerUsable !== false ? { call: `setRouter(${m.router}, true)`, why: 'router not allowlisted' } : null;
 }
 
-module.exports = { read, legMode, blocked, ABI };
+module.exports = { read, legMode, blocked, ABI, kindFor, flashKind, CAP_ASSETS };

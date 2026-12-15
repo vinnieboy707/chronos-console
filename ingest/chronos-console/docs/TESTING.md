@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.9.99**.
+Version **2.11.1**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1051 tests in 157 files; 316 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1186 tests in 174 files; 376 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -96,9 +96,12 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/chain.test.cjs` | 5 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against stand-in contracts on a local chain, |
 | `test/realcheck.test.cjs` | 10 | Every stand-in has a real counterpart (test/counterparts.json → lib/realcheck.cjs), the contract v2 probe works |
 | `test/v2engine.test.cjs` | 12 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
+| `test/allowcache.test.cjs` | 12 | The deployed contract's allowlists are read once per TTL and shared (lib/live.cjs contractInfo), not once per block: |
+| `test/poolstate.test.cjs` | 10 | The fast lane re-reads only the pools whose Swap/Sync logs moved (lib/poolstate.cjs), and every pool on N blocks, |
 | `test/mainnet.test.cjs` | 5 | chronos mainnet: the right next step for every state, nothing skipped, nothing repeated, contract v2 offered only |
 | `test/autoupdate.test.cjs` | 3 | Automatic updates: installed on the phone when a newer release is published, never while a trade is in flight, |
-| `test/phone.test.cjs` | 4 | chronos phone: a stopped engine is started, the restart-on-open hook is written once (and updated, never |
+| `test/phone.test.cjs` | 8 | chronos phone: a stopped engine is started, the restart-on-open hook is written once (and updated, never |
+| `test/termuxcheck.test.cjs` | 14 | lib/termuxcheck.cjs, no phone needed: every command output is replayed from test/termuxcheck-fixtures.cjs (and test/fixtures/termux-recorded/ once a phone run is recorded there) |
 | `test/envkeys.test.cjs` | 4 | Every environment variable the code reads is documented exactly once: your settings (lib/catalog.cjs), the |
 | `test/executoraddr.test.cjs` | 3 | The signing address comes from .env or from this device's executor keystore (addresses are public: read without the |
 | `test/server.test.cjs` | 8 | Nothing the code sends, reads or writes has nowhere to land: every table and column the engine sends is accepted |
@@ -115,6 +118,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/keys.test.cjs` | 7 | chronos keys: every wallet address and key in one sitting, in order; what is already on this device imported first |
 | `test/keystore.test.cjs` | 7 | Persistence without plaintext: the owner key kept in the standard Ethereum keystore (scrypt + AES, unlocked by your |
 | `test/keyagent.test.cjs` | 7 | Your executor key on this phone (2.9.11): the encrypted keystore, the key agent (a real detached process started |
+| `test/socketPath.test.cjs` | 14 | lib/socketPath.cjs: the short, owner-only key agent socket path (the "listen EINVAL" fix on agent.sock, first in |
 | `test/emailreport.test.cjs` | 3 | The daily report email (2.9.12): steps left from today to $100,000, the road with who acts, the profit ladder with |
 | `test/drivepull.test.cjs` | 3 | The Drive key pull (2.9.12): rclone's error is explained in words with its fix instead of "error"; harmless problems |
 | `test/dataapis.test.cjs` | 2 | 1inch and Etherscan API keys (2.9.13): set at a hidden prompt with chronos set, checked live, never saved when the |
@@ -123,7 +127,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/liquidations.test.cjs` | 9 | chronos liquidations (2.9.18): Aave V3 liquidations read through Etherscan API V2 where its free plan covers the chain, |
 | `test/tune.test.cjs` | 2 | chronos tune small-trades (2.9.19): research change #1 as one approved decision: shown before → after, applied |
 | `test/fan.test.cjs` | 9 | Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node |
-| `test/seqfeed.test.cjs` | 11 | The scan trigger (2.9.26, lib/seqfeed.cjs): Arbitrum's own sequencer feed, free and key-less, starts a full scan the |
+| `test/seqfeed.test.cjs` | 13 | The scan trigger (2.9.26, lib/seqfeed.cjs): Arbitrum's own sequencer feed, free and key-less, starts a full scan the |
 | `test/providers.test.cjs` | 20 | Node providers: each plan's documented limits (Infura and SwiftNodes docs, sources in lib/providers.cjs and |
 | `test/vpaudit.test.cjs` | 5 | The VP's audit: your checks, then Blockscout as the independent witness (chain head, your contract, every wallet, |
 | `test/vpbrain.test.cjs` | 5 | The VP's brain, mind, archive and analyst. Real counterparts: chronos verify-real 'ai-agent' (your AI keys and model |
@@ -132,13 +136,14 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/gas.test.cjs` | 3 | The gas specialist: per route type (lender + pool kinds) from measured shadow gas, the executor's sends left and |
 | `test/chainsignals.test.cjs` | 2 | Chain signals: groups, verdicts and the route prior, checked on two real Arbitrum One transactions of one competitor |
 | `test/relay.test.cjs` | 2 | The price-move relay: the publisher batches moved pools into pool_moves rows (at most every 2 s, 500 pools a row), |
+| `test/decisionpush.test.cjs` | 7 | Your decisions reach the engine by a push, not a 30 s poll. A message on Supabase Realtime topic chronos-decisions |
 | `test/settingswatch.test.cjs` | 2 | The synced workspace: a .env changed on another device is applied once, after it settles; identical rewrites and |
 | `test/setnames.test.cjs` | 2 | Every command the console prints must name something the console accepts: a "chronos set <KEY>" in a message or a fix |
 | `test/session.test.cjs` | 2 | chronos session: the every-session hygiene pass is read-only and reports seal, docs, env and tree. |
 | `test/roles.test.cjs` | 4 | Device roles: the primary works, standbys back it up, exactly one device sends, a silent primary is replaced by |
 | `test/spend.test.cjs` | 4 |  |
 | `test/watchdog.test.cjs` | 4 |  |
-| `test/walletbridge.test.cjs` | 4 | MetaMask signing (lib/walletbridge.cjs): the real page, driven in a real browser (Chromium) where available, with a |
+| `test/walletbridge.test.cjs` | 7 | MetaMask signing (lib/walletbridge.cjs): the real page, driven in a real browser (Chromium) where available, with a |
 | `test/releasegate.test.cjs` | 7 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
 | `test/rehearse.test.cjs` | 8 | chronos rehearse: the install and the upgrade a device performs, run on the archives themselves. The archive is |
 | `test/cycles.test.cjs` | 28 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
@@ -149,19 +154,24 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/resolver.test.cjs` | 9 | Incident resolver: researched resolutions in order, each verified, never repeated; the AI agent may only pick |
 | `test/company.test.cjs` | 13 | The company: departments report from real state; the VP runs experiments toward profit one at a time, verifies each |
 | `test/batch.test.cjs` | 2 | Batching + block pinning against a local chain. Proves: one scan = one block, batched requests return exactly what |
+| `test/dexquotes.test.cjs` | 7 | The engine's exact DEX quotes (lib/chain.cjs makeQuoter through lib/batch.cjs's Batcher) held against raw eth_call |
+| `test/dexquotes.real.test.cjs` | 5 | Real counterpart of test/dexquotes.test.cjs: the engine's quoter (lib/chain.cjs makeQuoter through lib/batch.cjs) |
 | `test/apipace.test.cjs` | 4 | ApiPacer: compress + batch + offset. No network: fake clock. |
+| `test/daycap.test.cjs` | 12 | The per-host daily call cap (lib/daycap.cjs): count, refusal, UTC rollover and the setting, on a fake clock; then the |
 | `test/allowwatch.test.cjs` | 10 | lib/allowwatch.cjs: the Dromos diff — pure logic, no chain (the chain read-back is proven by the live check). |
 | `test/foresight.test.cjs` | 10 | Foresight enforcement: 10 steps, truth, ease, pre-resolve, fastest-safe. |
 | `test/realized.test.cjs` | 3 | Realized profit is read from receipts of YOUR contract (the real Drive ChronosFlashArb bytecode is used here). |
 | `test/execution.test.cjs` | 8 | Shadow test → automatic live execution, end to end, with your real ChronosFlashArb bytecode on a local chain and a |
 | `test/sync.test.cjs` | 8 | Engine to portal sync: device-signed requests, offline queue, retries, and only allowlisted fields leave the device. |
+| `test/syncbatch.test.cjs` | 8 | The portal sync sends one signed request per window (CHRONOS_SYNC_BATCH_SEC, 10 s) instead of one per table per |
+| `test/webhookonce.test.cjs` | 3 | A webhook event carries one idempotency key (event_id in the signed body, and the idempotency-key header), and a |
 | `test/agents.test.cjs` | 8 | Agents inside the engine: watchdog restarts, tuner proposals through approvals, and changes applied only within policy. |
 | `test/deploy.test.cjs` | 13 | chronos deploy, end to end on a local test chain (synthetic chain, test only): the real `chronos deploy` code path |
 | `test/payout.test.cjs` | 2 | chronos payout end to end on a local test chain (synthetic chain, test only): your real contract artifact, deployed |
 | `test/device.test.cjs` | 2 | This device's key and private-release downloads (a local stand-in plays the release function; test only). |
 | `test/device_base.test.cjs` | 3 | The release address must not depend on which database a device syncs to. It used to derive from SUPABASE_URL, so a |
 | `test/version_cmd.test.cjs` | 1 | The runbook and every support step tell people to run `chronos version`; it must exist and name this build. |
-| `test/params_floor.test.cjs` | 3 | A floor below the money a trade costs is a licence to lose: 5 bps of Aave premium plus gas is spent whatever the |
+| `test/params_floor.test.cjs` | 3 | A floor below the money a trade costs is a licence to lose. The floor is a minimum of the trade's net: the engine |
 | `test/update_base.test.cjs` | 4 | A stale SUPABASE_URL once made `chronos update` ask an old project for `latest` and report "nothing newer" while |
 | `test/update_reason.test.cjs` | 6 | A phone can sit on an old build and say only "nothing to download". The reason line now names why, read-only: a |
 | `test/bundle_functions.test.cjs` | 3 | A bundle is what gets deployed. It must contain no relative imports (nothing else is uploaded), must carry the |
@@ -184,6 +194,8 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/shipready.test.cjs` | 6 | VOCABULARY.md §26: shipReady is a claim with four proofs, and one failing proof makes it false. Each case below is a |
 | `test/enterprise.test.cjs` | 4 | ENTERPRISE.md is the requirements checklist, and this test is what keeps it honest: every evidence path must exist, |
 | `test/v3legs.test.cjs` | 6 | The V3 contract takes a fixed Leg tuple (dex, target, tokenOut, fee, tickSpacing, hook, minOut). These tests pin the |
+| `test/v4match.test.cjs` | 6 | The console and ChronosFlashArbV4 must agree on every leg before anything can trade. V4 (chronos-arb-contracts |
+| `test/sizecap.test.cjs` | 2 | The scan never sizes a route past the deployed contract's own loan cap (maxLoan). ChronosFlashArbV4 ships with |
 | `test/definitions.test.cjs` | 3 | A definition is enforced only if it says what it covers, what proves it, what not to say, and which check refuses a |
 | `test/plan.test.cjs` | 5 | POLICIES.md §21: a plan is dependency-ordered, longest task first, with a whole-minute estimate on every open item. |
 | `test/contractv3.test.cjs` | 2 | ChronosFlashArbV3 — local proof on the local test EVM chain (chain id 42161, shanghai). Test-only stand-ins: a token, an |
@@ -213,7 +225,8 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/activate.test.cjs` | 18 | Every claim the activation ramp makes, proved without a chain, a key or a terminal: the order, the preflights, the |
 | `test/pages.test.cjs` | 13 | The page inventory and the enterprise page audit: every page must be defined by a real file, every requirement must |
 | `test/telemetry.test.cjs` | 10 | The record's proof: it stores names and timings, never a value; it attributes a call only to a host that can use one |
-| `test/timeline.test.cjs` | 13 | The timeline is a claim about order, so every test here is an order test: the change-set sequence, the clock, and |
+| `test/callmeter.test.cjs` | 9 | The call meter's proof: it counts by host and stores nothing else (a URL with ?apikey=... never reaches calls.json or |
+| `test/timeline.test.cjs` | 16 | The timeline is a claim about order, so every test here is an order test: the change-set sequence, the clock, and |
 | `test/inbox.test.cjs` | 17 |  |
 | `test/sentinel.test.cjs` | 16 | The sentinel proposes and never acts. These tests hold it to that: a review finds what was injected, the same line |
 | `test/liqpolicy.test.cjs` | 13 | The contested-liquidation policy's proof: bounded parameters, the protocol's own close factor, a bid that never gives |
@@ -222,7 +235,11 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/loginpolicy.test.cjs` | 14 | The door's proof: one email, one approved device, one session. These tests drive the decision function with every |
 | `test/sources.test.cjs` | 13 | The registry's proof: every claim cites a source in the registry, every anchor exists and still carries its token, |
 | `test/beat.test.cjs` | 11 | The heartbeat's proof (lib/beat.cjs): one pass writes one row with service, mode, pass, last block and time before |
+| `test/backoff.test.cjs` | 6 | Change A of the daemon cuts: the retry loops back off instead of storming. Proves, on a fake clock: the backoff |
+| `test/beatcadence.test.cjs` | 3 | Change B of the daemon cuts: the heartbeat row is written when the mode, the status, the version, the paused flag or |
+| `test/seqheads.test.cjs` | 3 | Change C of the daemon cuts: the block number comes from Arbitrum's free sequencer feed while it speaks. newHeads (one |
 | `test/solana.test.cjs` | 13 | Solana, read-only: a profit that clears its fees, a loss that does not, and a fetch that fails. Every number the scan |
+| `test/reportflush.test.cjs` | 2 | A test file's results reach the runner even when the runner is busy as the file ends (test/isolate.cjs). |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

@@ -1,3 +1,33 @@
+## 2.11.1 — 2026-12-14T19:55:00Z
+The console now speaks ChronosFlashArbV4's call format, and its bid, sizes and route cooldown follow what winning Arbitrum bots do.
+
+**V4 match.** `lib/contractinfo.cjs` read V4's `version()` "4.0.0" as an old v2 contract, so the console built the 5-field leg and no call could match V4's 7-field `Leg`. `kindFor` now maps 3.x and 4.x to the V3 tuple, and `routerSplit` marks a 4.x contract, where `Dex.UniV3Router` (0) is SwapRouter02's 7-field call and the 8-field call with a deadline is `Dex.UniV3RouterLegacy` (6). On V4, a Uniswap V3 router leg goes to SwapRouter02 (`router02` in `venues.json`), and Pancake V3 and Sushi V3 router legs go as Dex 6; the shadow preflight checks a Dex 6 router like any other. The scanner and `realcheck` treat a V3/V4 contract like V2 for its zero-fee lenders, its leg limit and V2-pair maths, instead of falling back to Aave's fee. `test/v4match.test.cjs` pins the encoding against the real `venues.json` and reads the `Dex` enum and `Leg` struct from `chronos-arb-contracts/src/ChronosFlashArbV4.sol`.
+
+**Sizes stop at the contract's own cap.** `contractinfo.read` now reads `maxLoan` for WETH, USDC, USDC.e, USDT0, WBTC, DAI and ARB. The scan's size ladder stops at that cap and tries the cap itself, and an asset with a cap of 0 is never borrowed. Before, the ladder ran to $25,000 against V4's 5,000 USDC and 2 WETH, and every size above the cap was quoted and then refused by the preflight. `test/sizecap.test.cjs`.
+
+**Bid.** `EXEC_TIP_SHARE_BPS` is now a share of the trade's gross profit (default 1000, 10%), not of the surplus above the floor (was 5000), and `EXEC_TIP_MIN_GWEI` (0.0002) keeps a send from bidding zero. The bid is still capped at the surplus above your floor and at today's gas-loss room. Measured on Arbitrum blocks of 14 Dec: winners bid a median 1.8% of gross, up to 20% on their largest hits, over a flat 0.020 gwei base fee, and a larger bid barely moved them up the block. `test/execution.test.cjs` checks the bid on the local chain.
+
+**Route cooldown** 30 s → 3 s (`EXEC_ROUTE_COOLDOWN_SEC`): openings on one pool recur within seconds.
+
+**Floor and deadline.** The suggested floor is $0.10 (was $0.75) and `FLOOR_GAS_MULT` defaults to 1.5 (was 2). Of 136 winning trades traced on 14 Dec, 56 cleared $0.10 and 5 cleared $0.75. The floor is still a minimum of the trade's net after the flash premium and gas, and it still pays at least one whole send's gas at the gas ceiling (`test/params_floor.test.cjs`). The suggested `DEADLINE_SECONDS` is 3 (was 120; the lower bound is now 2): a send that lands later than three seconds after the block it was priced on trades a stale price.
+
+Two tests that arrived with 2.11.0 follow along: `test/allowcache.test.cjs` counts the seven `maxLoan` reads in each contract read (once per TTL, so seven calls an hour; its REAL run on the V2 bytecode measures 23 calls per read), and `test/decisionpush.test.cjs` starts from the `.env` value it writes rather than the shipped tip default.
+
+The study behind these numbers is the Dec 14 race study. Nothing here sends a transaction or changes a deployed contract; your own `.env` values still win over these defaults.
+
+## 2.11.0 — 2026-12-14T19:00:00Z
+Four fixes from the 2.9.20 branch are ported onto this line. Each one was checked against 2.9.99 first, and only what 2.9.99 lacked is added.
+
+The key agent socket fits the Unix limit on a deep data folder. `listen EINVAL` on agent.sock (Termux, Node 24+) is fixed: when `data/keystore/agent.sock` is over 107 bytes (103 on macOS) or on shared storage, the agent and the engine both use `$TMPDIR/chronos-<uid>/ka-<hash>.sock` (`lib/socketPath.cjs`). The socket is still 0600 in a 0700 folder of yours. A live agent socket, another user socket or a file of yours at that path is refused, never unlinked. `test/socketPath.test.cjs`.
+
+chronos phone now reads, without changing anything, what keeps the engine up 24/7: the Termux:Boot app itself, the boot script content and order (wake lock before PM2), the PM2 saved list, crash loops, the battery setting read back from the Android Doze allowlist, the Android 12+ phantom process killer, the phone maker background killer and a Play Store build mixed with F-Droid plugins (`lib/termuxcheck.cjs`, real counterpart `lib/termuxcheck-real.cjs`). The wake lock counts only when termux-wake-lock exits 0. Anything Android does not let Termux read is listed as check by hand, never as met. `test/termuxcheck.test.cjs`.
+
+MetaMask signing: what MetaMask sent is checked against what Chronos prepared, now including the ETH value, and the data on plain transfers (sender, destination, data and value checks, each named in its refusal). A mismatch also ends the MetaMask page, so no later step can be sent. chronos payout labels each step on the MetaMask page. `test/walletbridge.test.cjs`.
+
+The DEX quote path gets recorded Arbitrum One replies: `test/dexquotes.test.cjs` proves the engine quoter sends calldata byte-identical to real QuoterV2 and Router02 calls, reads the recorded outputs, gives no quote on a revert or a zero output, and keeps one reverting quote from failing a whole Multicall3 batch. `test/dexquotes.real.test.cjs` sends the same calldata live and skips without ARB_RPC_URL. The 2.9.20 `lib/dexQuotes.cjs` module is not added: `lib/chain.cjs` already quotes from the same contracts, and a second quoter would be unused.
+
+`test/mutate.cjs` gains 33 planted bugs.
+
 ## 2.9.99 — 2026-12-13T11:20:00Z
 The old-block study now lives in the repository, beside the test that pins its numbers.
 

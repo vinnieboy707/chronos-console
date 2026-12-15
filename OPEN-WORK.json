@@ -50,17 +50,17 @@
         }
       ],
       "closed": "2026-12-03T02:57:43.894Z",
-      "proof": "suite 560 tests \u00b7 557 pass \u00b7 0 fail \u00b7 3 skipped; verify 187+7 at seal 2026-12-03T02:55:20Z; release-check --fresh 12/12 at 66e5285"
+      "proof": "suite 560 tests · 557 pass · 0 fail · 3 skipped; verify 187+7 at seal 2026-12-03T02:55:20Z; release-check --fresh 12/12 at 66e5285"
     },
     {
       "id": "vocabulary-drift-remaining",
-      "title": "Vocabulary drift the definitions still name after \u00a72 routeReady",
+      "title": "Vocabulary drift the definitions still name after §2 routeReady",
       "state": "done",
       "opened": "2026-12-04T00:35:31.593Z",
-      "next": "rename mock to stand-in across test/, lib/policies.cjs, lib/foresight.cjs, docs (\u00a717); split problem/alert/incident in the daily report (\u00a713); audit deploy-vs-publish labels (\u00a715); qualify bridge.ready, brain.ready and the setup ready-for line (\u00a72); pin each with a vocabulary test",
+      "next": "rename mock to stand-in across test/, lib/policies.cjs, lib/foresight.cjs, docs (§17); split problem/alert/incident in the daily report (§13); audit deploy-vs-publish labels (§15); qualify bridge.ready, brain.ready and the setup ready-for line (§2); pin each with a vocabulary test",
       "progress": [],
       "closed": "2026-12-04T02:05:23.693Z",
-      "proof": "mock\u2192stand-in (lib/policies.cjs, lib/foresight.cjs, docs/ARCHITECTURE.md, test comments); every bare ready field named for its subject (routeReady, executorReady, bridgeReady, brainReady, keyReady, connectionsReady, connected, roster available/reportReady); deploy-vs-publish label fixed; suite 577 tests \u00b7 574 pass \u00b7 3 skipped; fresh gate at seal 2026-12-04T02:00:17.585Z with ship-ready green (151 files, 0 unresolved, 0 blocking)"
+      "proof": "mock→stand-in (lib/policies.cjs, lib/foresight.cjs, docs/ARCHITECTURE.md, test comments); every bare ready field named for its subject (routeReady, executorReady, bridgeReady, brainReady, keyReady, connectionsReady, connected, roster available/reportReady); deploy-vs-publish label fixed; suite 577 tests · 574 pass · 3 skipped; fresh gate at seal 2026-12-04T02:00:17.585Z with ship-ready green (151 files, 0 unresolved, 0 blocking)"
     },
     {
       "id": "deployed-contract-provenance",
@@ -77,7 +77,7 @@
         }
       ],
       "closed": "2026-12-04T09:54:04.044Z",
-      "proof": "installed @openzeppelin/contracts 5.4.0 and compiled the shipped artifact's own source (solc 0.8.24, optimizer 200, viaIR, paris): it reproduces the artifact exactly (13,633 bytes, sha256 09448cea\u2026), so the artifact is a clean build of its source \u2014 now guarded by test/provenance.test.cjs and shown by chronos provenance. The live runtime (13,436 bytes, 193d6699\u2026) is the 2.9.30 build: its creation bytecode is an exact prefix of the deploy tx 0x393f3a92\u2026 data (13,892 of 14,020 bytes, the rest constructor args), block 527,701,563 at 2026-11-26T10:30:11Z from owner 0xbdf5cc5f\u2026; recompiling the 2.9.30 source with the same compiler/settings gives exactly 13,436 bytes differing only in 312 bytes across 14 immutable slots (zeros compiled, constructor addresses on chain). The 197-byte gap is the 2.9.36 pair-fee fix, compiled after the deploy"
+      "proof": "installed @openzeppelin/contracts 5.4.0 and compiled the shipped artifact's own source (solc 0.8.24, optimizer 200, viaIR, paris): it reproduces the artifact exactly (13,633 bytes, sha256 09448cea…), so the artifact is a clean build of its source — now guarded by test/provenance.test.cjs and shown by chronos provenance. The live runtime (13,436 bytes, 193d6699…) is the 2.9.30 build: its creation bytecode is an exact prefix of the deploy tx 0x393f3a92… data (13,892 of 14,020 bytes, the rest constructor args), block 527,701,563 at 2026-11-26T10:30:11Z from owner 0xbdf5cc5f…; recompiling the 2.9.30 source with the same compiler/settings gives exactly 13,436 bytes differing only in 312 bytes across 14 immutable slots (zeros compiled, constructor addresses on chain). The 197-byte gap is the 2.9.36 pair-fee fix, compiled after the deploy"
     },
     {
       "id": "prove-a-failing-test-still-exits-non-zero-under-",
@@ -89,7 +89,7 @@
       "estimateMin": 15,
       "dependsOn": [],
       "closed": "2026-12-04T09:25:46.251Z",
-      "proof": "broke test/version_cmd.test.cjs (expected 'chronos v-BROKEN-ON-PURPOSE-2.9.80'): the command bin/chronos.cjs 'test' spawns (node --test ... --test-force-exit) reported '\u2716 chronos version prints the version in package.json', '\u2139 tests 597 / \u2139 pass 593 / \u2139 fail 1', EXIT_BROKEN=1; restored the assertion byte-for-byte (git diff empty, seal says 'already sealed and unchanged') and the same command reported '\u2139 tests 597 / \u2139 pass 594 / \u2139 fail 0 / \u2139 cancelled 0', EXIT_RESTORED=0; 3 skips in both runs"
+      "proof": "broke test/version_cmd.test.cjs (expected 'chronos v-BROKEN-ON-PURPOSE-2.9.80'): the command bin/chronos.cjs 'test' spawns (node --test ... --test-force-exit) reported '✖ chronos version prints the version in package.json', 'ℹ tests 597 / ℹ pass 593 / ℹ fail 1', EXIT_BROKEN=1; restored the assertion byte-for-byte (git diff empty, seal says 'already sealed and unchanged') and the same command reported 'ℹ tests 597 / ℹ pass 594 / ℹ fail 0 / ℹ cancelled 0', EXIT_RESTORED=0; 3 skips in both runs"
     },
     {
       "id": "revoke-anonymous-reads-on-the-portal-tables",
@@ -101,7 +101,7 @@
       "estimateMin": 25,
       "dependsOn": [],
       "closed": "2026-12-04T09:36:39.926Z",
-      "proof": "live project cgahfflzotplqsanetbb: before, data/live/grants.json (2026-12-03T01:35) recorded status fail, 'a signed-out visitor may still select 26 of the 28 relations'; after revoking anon on all tables and sequences and taking anon out of the schema default privileges, has_table_privilege('anon', ...) is false for select/insert/update/delete on all 28 public tables and views while authenticated keeps its reads; chronos verify-real: '\u2713 every table and view server/schema.sql revokes from anon is closed to a signed-out visitor in the deployed database'; data/live/grants.json now status pass, '28 tables and views from server/schema.sql: each revokes anon, and a signed-out visitor may select none of them', and data/live/grants.sql was deleted because there is nothing left to paste"
+      "proof": "live project cgahfflzotplqsanetbb: before, data/live/grants.json (2026-12-03T01:35) recorded status fail, 'a signed-out visitor may still select 26 of the 28 relations'; after revoking anon on all tables and sequences and taking anon out of the schema default privileges, has_table_privilege('anon', ...) is false for select/insert/update/delete on all 28 public tables and views while authenticated keeps its reads; chronos verify-real: '✓ every table and view server/schema.sql revokes from anon is closed to a signed-out visitor in the deployed database'; data/live/grants.json now status pass, '28 tables and views from server/schema.sql: each revokes anon, and a signed-out visitor may select none of them', and data/live/grants.sql was deleted because there is nothing left to paste"
     },
     {
       "id": "keep-anon-out-of-the-schema-default-privileges-b",
@@ -135,7 +135,7 @@
       "progress": [],
       "estimateMin": 25,
       "closed": "2026-12-04T10:08:24.823Z",
-      "proof": "Read live at block 530,070,706: allowlisted factories and their stored fees (uniswap_v2 0xf1D7\u2026 31 bps, sushi_v2 0xc35D\u2026 31, pancake_v2 0x02a8\u2026 26, camelot_v2 0x6EcC\u2026 not allowlisted, fee 0), each USDC/WETH pair's reserves, and each pair's real fee inverted from its own router's getAmountsOut: 30.00 / 30.00 / 25.00 bps. The deployed 2.9.30 leg pays the pair the full amountIn and asks for the output its constant computes (contract/ChronosFlashArbV2.sol at 2.9.30, safeTransfer then swap), so the stored fee being 1 bps high is a 1.003 bps donation of the leg's notional on every V2 leg, both directions: $0.10 per $1,000, $0.50 per $5,000, $2.51 per $25,000. A leg whose profit is under that reverts at the final startBal+fee+minProfit check instead, costing ~350k gas = $0.011 at 0.02 gwei and ETH $1,546. V3 does not fix the three allowlisted venues: they have no getAmountOut (staticcall fails), so the 2.9.36 branch falls back to the same constant. Recommendation recorded: do not pause V2 legs for this; make the engine simulate the stored fee instead"
+      "proof": "Read live at block 530,070,706: allowlisted factories and their stored fees (uniswap_v2 0xf1D7… 31 bps, sushi_v2 0xc35D… 31, pancake_v2 0x02a8… 26, camelot_v2 0x6EcC… not allowlisted, fee 0), each USDC/WETH pair's reserves, and each pair's real fee inverted from its own router's getAmountsOut: 30.00 / 30.00 / 25.00 bps. The deployed 2.9.30 leg pays the pair the full amountIn and asks for the output its constant computes (contract/ChronosFlashArbV2.sol at 2.9.30, safeTransfer then swap), so the stored fee being 1 bps high is a 1.003 bps donation of the leg's notional on every V2 leg, both directions: $0.10 per $1,000, $0.50 per $5,000, $2.51 per $25,000. A leg whose profit is under that reverts at the final startBal+fee+minProfit check instead, costing ~350k gas = $0.011 at 0.02 gwei and ETH $1,546. V3 does not fix the three allowlisted venues: they have no getAmountOut (staticcall fails), so the 2.9.36 branch falls back to the same constant. Recommendation recorded: do not pause V2 legs for this; make the engine simulate the stored fee instead"
     },
     {
       "id": "size-the-v2-leak-at-the-sizes-the-ladder-actuall",
@@ -157,7 +157,7 @@
       "progress": [],
       "estimateMin": 15,
       "closed": "2026-12-04T10:41:38.684Z",
-      "proof": "Before: 'chronos contract --probe' printed the usage and exited 2 (the command does not exist), so 'run deploy' could not pass even with keys fixed. After: the trigger's second step runs 'chronos provenance', which exited 0 with 'artifact vs compiled: identical' and 'the artifact is a clean build of its own source'; the deploy note now says the artifact must be a clean build of its own source; VOCABULARY.md \u00a717's probe anchor now names test/contractv3.test.cjs (the local-EVM probe) and chronos provenance (artifact vs source) instead of the missing command. Gate-fresh passed in this turn (599 tests, release gate passed), seal trigger green in 105.3s, vocabulary test 0 fail. Not proven here: the whole 'run deploy' invocation in one process \u2014 gate-fresh plus provenance together exceed this shell's 5-minute command cap, so each step was run and passed separately"
+      "proof": "Before: 'chronos contract --probe' printed the usage and exited 2 (the command does not exist), so 'run deploy' could not pass even with keys fixed. After: the trigger's second step runs 'chronos provenance', which exited 0 with 'artifact vs compiled: identical' and 'the artifact is a clean build of its own source'; the deploy note now says the artifact must be a clean build of its own source; VOCABULARY.md §17's probe anchor now names test/contractv3.test.cjs (the local-EVM probe) and chronos provenance (artifact vs source) instead of the missing command. Gate-fresh passed in this turn (599 tests, release gate passed), seal trigger green in 105.3s, vocabulary test 0 fail. Not proven here: the whole 'run deploy' invocation in one process — gate-fresh plus provenance together exceed this shell's 5-minute command cap, so each step was run and passed separately"
     },
     {
       "id": "price-the-full-v3-deploy-setup-calls-included",
@@ -179,7 +179,7 @@
       "progress": [],
       "estimateMin": 40,
       "closed": "2026-12-04T10:59:43.445Z",
-      "proof": "lib/deploy.cjs now carries SETUP_GAS (setOperator 48,014; setRouter 48,366; setFactory 71,212; setV3Lookup 48,510; setCurvePool 47,700; setMaxLoan 47,832 gas, each measured by running the shipped V3 artifact's own setters on the local EVM) and priceFreshSetup(), which prices a fresh deploy's steps at SETUP_GAS x 1.2 (the same 20% the live price adds) x the chain's maxFeePerGas right now, counts a real ETH top-up apart from gas, and refuses any setter it has not measured. tui/deploy.cjs prints that block in --plan before returning, including the deploy + setup total and the balance check. test/setupcost.test.cjs (new, in test/manifest.cjs) re-measures all six setters and fails on any drift, and proves the pricing path never calls estimateGas against a not-yet-existing address; 2/2 pass, suite green in 106.9s. Not proven: the printed screen itself \u2014 tui/deploy.cjs needs the owner wallet, which this session does not have, so the block was exercised through its function and its numbers cross-checked against the same measured setters"
+      "proof": "lib/deploy.cjs now carries SETUP_GAS (setOperator 48,014; setRouter 48,366; setFactory 71,212; setV3Lookup 48,510; setCurvePool 47,700; setMaxLoan 47,832 gas, each measured by running the shipped V3 artifact's own setters on the local EVM) and priceFreshSetup(), which prices a fresh deploy's steps at SETUP_GAS x 1.2 (the same 20% the live price adds) x the chain's maxFeePerGas right now, counts a real ETH top-up apart from gas, and refuses any setter it has not measured. tui/deploy.cjs prints that block in --plan before returning, including the deploy + setup total and the balance check. test/setupcost.test.cjs (new, in test/manifest.cjs) re-measures all six setters and fails on any drift, and proves the pricing path never calls estimateGas against a not-yet-existing address; 2/2 pass, suite green in 106.9s. Not proven: the printed screen itself — tui/deploy.cjs needs the owner wallet, which this session does not have, so the block was exercised through its function and its numbers cross-checked against the same measured setters"
     },
     {
       "id": "command-center-pages-3-4-and-7-10",
@@ -212,7 +212,7 @@
       "progress": [],
       "estimateMin": 180,
       "closed": "2026-12-04T12:23:12.320Z",
-      "proof": "lib/encode.cjs: route+lender -> (Source, Leg[]) encoded through contracts/v3/ChronosFlashArbV3.json, enum order read from the .sol, every call decoded back before return; lib/shadow.cjs v3 no longer falls through to the V1 ABI. test/v3call.test.cjs 4/4: artifact signature execute(uint8,address,uint256,uint256,uint256,(uint8,address,address,uint24,int24,address,uint256)[]), 4 lenders -> source 0/1/2/3, and end-to-end on the local chain: '\u25c6 V3 call end to end \u00b7 selector 0x5bd1cb5a \u00b7 676 bytes \u00b7 2 legs \u00b7 simulated profit 5000000 (5 USDC) \u00b7 gas 319080 \u00b7 tx 0xf84c2e35... \u00b7 routeHash 0xeebd5c87...'. capability.test.cjs 7/7, chronos caps now 'encoder: encode.cjs' + all 4 sources wired. Suite via push gate: 630 tests, 626 pass 3 skipped; gate-fresh passed 108.6s. commit ba0d87e6 pushed to upstream main."
+      "proof": "lib/encode.cjs: route+lender -> (Source, Leg[]) encoded through contracts/v3/ChronosFlashArbV3.json, enum order read from the .sol, every call decoded back before return; lib/shadow.cjs v3 no longer falls through to the V1 ABI. test/v3call.test.cjs 4/4: artifact signature execute(uint8,address,uint256,uint256,uint256,(uint8,address,address,uint24,int24,address,uint256)[]), 4 lenders -> source 0/1/2/3, and end-to-end on the local chain: '◆ V3 call end to end · selector 0x5bd1cb5a · 676 bytes · 2 legs · simulated profit 5000000 (5 USDC) · gas 319080 · tx 0xf84c2e35... · routeHash 0xeebd5c87...'. capability.test.cjs 7/7, chronos caps now 'encoder: encode.cjs' + all 4 sources wired. Suite via push gate: 630 tests, 626 pass 3 skipped; gate-fresh passed 108.6s. commit ba0d87e6 pushed to upstream main."
     },
     {
       "id": "use-dydx-funding-and-open-interest-as-a-read-onl",
@@ -223,7 +223,7 @@
       "progress": [],
       "estimateMin": 50,
       "closed": "2026-12-04T12:43:12.834Z",
-      "proof": "lib/basis.cjs + chronos basis + test/basis.test.cjs 7/7: live run '\u25c6 dYdX v4 perp against Arbitrum spot \u00b7 3 mapped market(s) \u00b7 spot: Aave oracle 0xb56c2F0B653B2e0b10C9b928C8580Ac5Df02C7C7' \u00b7 LINK-USD 8.56 vs 8.57 = -17.26 bps perp discount \u00b7 ETH-USD 1582.91 vs 1583.59 = -4.24 bps \u00b7 ARB-USD 0.09 bps flat; carry = funding x3 periods/day, dislocation = |basis|+|carry|, sorted largest first. Module exports no send/sign/size/approve (asserted by test). Suite 638 tests via seal gate (105s) and push gate (108s) both pass; seal 205 files; commit a22cf8f9 pushed to upstream main. NOT yet consumed by the scan: it ranks only, wiring it into quoting is the next step."
+      "proof": "lib/basis.cjs + chronos basis + test/basis.test.cjs 7/7: live run '◆ dYdX v4 perp against Arbitrum spot · 3 mapped market(s) · spot: Aave oracle 0xb56c2F0B653B2e0b10C9b928C8580Ac5Df02C7C7' · LINK-USD 8.56 vs 8.57 = -17.26 bps perp discount · ETH-USD 1582.91 vs 1583.59 = -4.24 bps · ARB-USD 0.09 bps flat; carry = funding x3 periods/day, dislocation = |basis|+|carry|, sorted largest first. Module exports no send/sign/size/approve (asserted by test). Suite 638 tests via seal gate (105s) and push gate (108s) both pass; seal 205 files; commit a22cf8f9 pushed to upstream main. NOT yet consumed by the scan: it ranks only, wiring it into quoting is the next step."
     },
     {
       "id": "pin-the-owner-account-for-a-v3-deploy-owner",
@@ -234,7 +234,7 @@
       "progress": [],
       "estimateMin": 40,
       "closed": "2026-12-04T16:54:30.073Z",
-      "proof": "chronos deploy --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan with no key in the environment, exit 0: 'Owner account (--owner) 0xB2B3\u2026' printed, 0x31837899Aa8e17a5EF802A17e86149216545D076 noted as owned by 0xbdf5cC5F73e81E5BE2d495f04BAc1A864372407a and left alone, new ChronosFlashArbV3 priced at 0.000217 ETH plus 37 setup calls for 0.000094 ETH = 0.000311 ETH at 0.040152 gwei against a 0.003098 ETH balance. test/deploy.test.cjs 10/10: a key that is not the pinned owner is refused before pricing, --plan needs no key, and the pinned owner deploys a new v3 (owner() read back) while the other account keeps its own contract. Release gate 15/15 (planted bugs 316 anchors, both new/repointed mutants killed; suite 635 passed), push gate 118.5 s; commit e76b17ac pushed to upstream main."
+      "proof": "chronos deploy --owner 0xB2B33E9464c060aF8e6B95eaF77FE3954e7E13A0 --plan with no key in the environment, exit 0: 'Owner account (--owner) 0xB2B3…' printed, 0x31837899Aa8e17a5EF802A17e86149216545D076 noted as owned by 0xbdf5cC5F73e81E5BE2d495f04BAc1A864372407a and left alone, new ChronosFlashArbV3 priced at 0.000217 ETH plus 37 setup calls for 0.000094 ETH = 0.000311 ETH at 0.040152 gwei against a 0.003098 ETH balance. test/deploy.test.cjs 10/10: a key that is not the pinned owner is refused before pricing, --plan needs no key, and the pinned owner deploys a new v3 (owner() read back) while the other account keeps its own contract. Release gate 15/15 (planted bugs 316 anchors, both new/repointed mutants killed; suite 635 passed), push gate 118.5 s; commit e76b17ac pushed to upstream main."
     },
     {
       "id": "mainnet-onboarding-the-webhook-verifier-and-the-",
@@ -245,7 +245,7 @@
       "progress": [],
       "estimateMin": 15,
       "closed": "2026-12-04T20:48:30.582Z",
-      "proof": "chronos verify \u2713 205 code files + 7 libraries match the seal; node tooling/triggers.mjs run deploy \u2713 gate-fresh (release gate) + contract (artifact sha256 == compiled); chronos verify-real 19 pass \u00b7 1 fail \u00b7 7 not run \u2014 alert webhook HTTP 200, notify webhook HTTP 200, release service approved, portal 21 tables + grants 28 relations + Realtime \u2713; the one fail is Base liquidations (Etherscan Free does not serve Base); KMS, executor, OpenRouter, Termux and Drive are not run because this device holds no key for them; 4/4 new webhook verifier tests pass (accept, tamper, stale, malformed, missing secret); seal trigger full suite \u2713; gate-fresh on push \u2713; f13662f7 pushed to upstream main and freebuff/eecd6abad102a9b3bac8e85d"
+      "proof": "chronos verify ✓ 205 code files + 7 libraries match the seal; node tooling/triggers.mjs run deploy ✓ gate-fresh (release gate) + contract (artifact sha256 == compiled); chronos verify-real 19 pass · 1 fail · 7 not run — alert webhook HTTP 200, notify webhook HTTP 200, release service approved, portal 21 tables + grants 28 relations + Realtime ✓; the one fail is Base liquidations (Etherscan Free does not serve Base); KMS, executor, OpenRouter, Termux and Drive are not run because this device holds no key for them; 4/4 new webhook verifier tests pass (accept, tamper, stale, malformed, missing secret); seal trigger full suite ✓; gate-fresh on push ✓; f13662f7 pushed to upstream main and freebuff/eecd6abad102a9b3bac8e85d"
     },
     {
       "id": "readme-had-no-permanent-credits-footer-for-the-s",
@@ -278,7 +278,7 @@
       "progress": [],
       "estimateMin": 25,
       "closed": "2026-12-04T23:19:29.538Z",
-      "proof": "tooling/run-all.mjs runs the eight stages in trigger order with a live bar (percent, stage n/8, elapsed vs estimate, ETA, last output line), reprints every command, exit code, duration and output-line count, and paints a red block plus exit 1 on any failure; each run logs to reports/. First real run 2026-12-04T23:10:59Z: 8/8 stages, 3:54 total, seal exit 0 (635 tests), gate exit 0 (15 checks, tree stable), prompt/verify/doctor/last-edit exit 0. Two loud failures: connections exit 1 (4 ok \u00b7 1 refused bykaranteli \u00b7 5 no key \u00b7 2 not probeable) and verify-real exit 1 (19 pass \u00b7 1 fail \u00b7 7 not run; the fail is Etherscan's Free tier refusing Base liquidations). Full log reports/run-all-2026-12-04T23-10-59-588Z.log. Commit 799482d0 pushed to upstream main and the chat branch."
+      "proof": "tooling/run-all.mjs runs the eight stages in trigger order with a live bar (percent, stage n/8, elapsed vs estimate, ETA, last output line), reprints every command, exit code, duration and output-line count, and paints a red block plus exit 1 on any failure; each run logs to reports/. First real run 2026-12-04T23:10:59Z: 8/8 stages, 3:54 total, seal exit 0 (635 tests), gate exit 0 (15 checks, tree stable), prompt/verify/doctor/last-edit exit 0. Two loud failures: connections exit 1 (4 ok · 1 refused bykaranteli · 5 no key · 2 not probeable) and verify-real exit 1 (19 pass · 1 fail · 7 not run; the fail is Etherscan's Free tier refusing Base liquidations). Full log reports/run-all-2026-12-04T23-10-59-588Z.log. Commit 799482d0 pushed to upstream main and the chat branch."
     },
     {
       "id": "tooling-npm-run-check-pointed-at-lib-js-and-alwa",
@@ -322,7 +322,7 @@
       "progress": [],
       "estimateMin": 15,
       "closed": "2026-12-05T07:39:59.198Z",
-      "proof": "probe /tmp/probe-1inch.cjs (one read-only call per product, 0.7 s apart, Bearer key from .env): 11 of 11 documented products HTTP 200 on 42161 \u2014 gas-price, price(v1.1), swap quote (dstAmount 1407173), liquidity-sources (82 sources), swap tokens (4850), approve/spender (0x111111125421ca6dc452d289314280a0f8842a65 = v6 router), token list, token pairs, orderbook count 22039, traces synced-interval, web3 eth_chainId 0xa4b1. Recorded in docs/vendor/1inch/FACTS.md section 18, CHRONOS.md router bullet now cites the live spender, docs/providers/INGESTED.md names the coverage. Triggers prompt, last-edit, seal (test 102.7 s) passed; chronos seal says already sealed and unchanged (docs are not in the sealed set)"
+      "proof": "probe /tmp/probe-1inch.cjs (one read-only call per product, 0.7 s apart, Bearer key from .env): 11 of 11 documented products HTTP 200 on 42161 — gas-price, price(v1.1), swap quote (dstAmount 1407173), liquidity-sources (82 sources), swap tokens (4850), approve/spender (0x111111125421ca6dc452d289314280a0f8842a65 = v6 router), token list, token pairs, orderbook count 22039, traces synced-interval, web3 eth_chainId 0xa4b1. Recorded in docs/vendor/1inch/FACTS.md section 18, CHRONOS.md router bullet now cites the live spender, docs/providers/INGESTED.md names the coverage. Triggers prompt, last-edit, seal (test 102.7 s) passed; chronos seal says already sealed and unchanged (docs are not in the sealed set)"
     },
     {
       "id": "ingest-the-1inch-product-groups-page-as-a-source",
@@ -355,7 +355,7 @@
       "route": "Route taken in this turn: every endpoint in the user's list was called from this host on 2026-12-05 (arb1.arbitrum.io 10,000-block logs; PublicNode Arbitrum 100 and archive-token past it; dRPC 100; base.org head/eth_call but logs refused -32011; base PublicNode 10,000; Ankr -32000 needs a key; LlamaRPC no TLS answer; Blockscout per-instance 403 Cloudflare and api.blockscout.com 402 without a key) and the measurement is the fallback table, not a guess. Tests and gates prove it from here; nothing in this item needs the owner.",
       "progress": [],
       "closed": "2026-12-05T18:09:35.936Z",
-      "proof": "chronos verify-real: 21 pass \u00b7 0 fail \u00b7 7 not run \u2014 public-fallbacks: 'dRPC Arbitrum One block 530524567 \u00b7 logs \u2264 100 \u00b7 Base (base.org) Base block 66518039 \u00b7 head and eth_call only (logs refused) \u00b7 PublicNode Base block 66518040 \u00b7 logs \u2264 10000 \u00b7 left out: LlamaRPC did not answer when measured; Ankr needs a key: ANKR_ARB_URL or ANKR_API_KEY'; blockscout-witness: 'Etherscan block 530524575 \u00b7 Blockscout: Blockscout HTTP 403 (Cloudflare challenge)'. node --test networks/providers/liquidations/realcheck/witness: 48 pass, 0 fail. triggers run seal: test 109.8s passed; chronos seal --yes: sealed 207 files; triggers run commit: vocab/docs/openwork/audit/policy/tiers passed."
+      "proof": "chronos verify-real: 21 pass · 0 fail · 7 not run — public-fallbacks: 'dRPC Arbitrum One block 530524567 · logs ≤ 100 · Base (base.org) Base block 66518039 · head and eth_call only (logs refused) · PublicNode Base block 66518040 · logs ≤ 10000 · left out: LlamaRPC did not answer when measured; Ankr needs a key: ANKR_ARB_URL or ANKR_API_KEY'; blockscout-witness: 'Etherscan block 530524575 · Blockscout: Blockscout HTTP 403 (Cloudflare challenge)'. node --test networks/providers/liquidations/realcheck/witness: 48 pass, 0 fail. triggers run seal: test 109.8s passed; chronos seal --yes: sealed 207 files; triggers run commit: vocab/docs/openwork/audit/policy/tiers passed."
     },
     {
       "id": "index-every-component-a-z-with-the-call-paramete",
@@ -363,7 +363,7 @@
       "state": "done",
       "opened": "2026-12-05T18:33:50.143Z",
       "next": "read COMPONENTS.md before adding a service; run node --test test/components.test.cjs after any service, endpoint or credential change",
-      "route": "this chat (agent): closed with proof \u2014 tests, release gate and both branches pushed",
+      "route": "this chat (agent): closed with proof — tests, release gate and both branches pushed",
       "progress": [],
       "closed": "2026-12-05T18:33:55.254Z",
       "proof": "COMPONENTS.md generated from lib/components.cjs and enforced by test/components.test.cjs (6 pass); full suite 678 passed in release-check; planted-bugs 316 with all anchors; release gate 14/14 green; commits 4c0454ca, 4242a806, 94b871a6 pushed to upstream main and freebuff/eecd6abad102a9b3bac8e85d; Supabase cgahfflzotplqsanetbb audited live (20 tables, 8 views, 10 functions, 28 policies, 3 cron jobs, bucket releases with 59 objects) and matches server/schema.sql"
@@ -379,6 +379,150 @@
       "estimateMin": 90,
       "closed": "2026-12-05T19:15:01.414Z",
       "proof": "envprofile groups all 212 catalog names into 8 groups (test: total, one group each, required vs edge); assertMainnet refuses with the whole list (test passes); chronos guide has 7 steps, hyperlinks, drafts, refuses money steps and non-tty (6 tests); chronos monitor produced a real high finding from 6 synthetic trades proposing EXEC_TIP_SHARE_BPS=9000 inside its bound, applyApproved writes only approved in-bound rows (6 tests); migration server/migrations/2026-12-05-ai-monitor.sql sealed and printed by chronos migrate (refuses to claim it applied); full suite 698 pass (seal 97 s), release gate 14/14, push gate fresh, commits c28b213c..2f679ae3 on upstream main and branch; org/reports/2026-12-05-status.pdf 25 KB, generated by chronos status from 379 commits / 582 tracked files / 20 tables; no empty tracked files"
+    },
+    {
+      "id": "call-meter-count-external-calls-per-provider-hos",
+      "title": "call meter: count external calls per provider host (RPC, Supabase, explorers, LLM, mail)",
+      "state": "done",
+      "opened": "2026-12-14T18:41:56.647Z",
+      "next": "write lib/callmeter.cjs, feed it from chain.cjs meter() and a fetch counter, add chronos calls, tests with real counterparts, then close with the test output",
+      "route": "this cell builds it in worktree feat/call-meter; no push, the main agent merges",
+      "progress": [],
+      "estimateMin": 90,
+      "closed": "2026-12-14T19:00:16.531Z",
+      "proof": "node --test test/callmeter.test.cjs: tests 9, pass 8, fail 0, skipped 1 (live Arbitrum read skipped: ARB_RPC_URL not set). Planted bug (host normalisation dropped): 7 of 8 run tests fail, restored, 8 pass. chain.test 5/5, telemetry 10/10, realcheck 10/10, docs 4/4, vocabulary 13/13, fan 9/9, apipace 4/4. Seal trigger: suite 1044 declared, 4 failed, 2 cancelled; strict, wiring (lib/accuracy.cjs) and engine-service end-to-end fail on the base commit a5343b3 too."
+    },
+    {
+      "id": "daemon-backoff-start-up-heartbeat-re-init-and-ba",
+      "title": "daemon backoff: start-up, heartbeat, re-init and batch split retry storms",
+      "state": "done",
+      "opened": "2026-12-14T19:43:38.907Z",
+      "next": "add lib/backoff.cjs; wire the start-up loop, the heartbeat writer, remedy re-inits and the batch split budget; test with a fake clock and a real local JSON-RPC; plant one bug",
+      "route": "cell DAEMON-cuts change A on feat/daemon-backoff, from A-polling-inventory.md sections 2a R16/R17, 5",
+      "progress": [],
+      "estimateMin": 150,
+      "closed": "2026-12-14T19:51:13.191Z",
+      "proof": "node --test test/backoff.test.cjs: 6 pass 0 fail; measured: start-up tries in the first hour 60 -> 9 (24 h 1440 -> 101); heartbeat posts in 2 failing minutes 240 -> 5; re-inits in 200 failed scans 66 -> 8; eth_calls for one refused 400-call batch 527 -> 33. Targeted run of 20 files (beat, batch, assist, envkeys, realcheck, docs, engine-service, wiring, providers, chain ...): 176 pass 0 fail. Planted bug 'the retry backoff never grows' KILLED; MUTANT_CHECK 0 missing; chronos verify: 239 code files match the seal"
+    },
+    {
+      "id": "suite-guards-main-still-lacks-one-feed-socket-on",
+      "title": "Suite guards main still lacks: one feed socket on restart, a hermetic engine test, a wait guard that fails by name",
+      "state": "done",
+      "opened": "2026-12-14T20:21:28.110Z",
+      "next": "carry the three pieces onto origin/main, prove each fails on main and passes here, seal, verify and commit",
+      "route": "main (51962f9) fixed the seqfeed _retry recursion and the gate failures but kept three defects: restart-feed leaves a queued reconnect armed, the engine end-to-end test reaches the real portal and public nodes, and bounded() cancels instead of failing by name",
+      "progress": [],
+      "estimateMin": 45,
+      "closed": "2026-12-14T20:23:04.144Z",
+      "proof": "fix/suite-guards on origin/main c824765: chronos test tests 1038, pass 1034, fail 0 apart from this item's own missing estimate (now set), cancelled 0, skipped 3, 85 s. Each piece fails on main and passes here: seqfeed restart with a queued reconnect opened 3 sockets on main (one orphaned), 2 here (test/seqfeed.test.cjs 13/13; 12/13 with main's seqfeed.cjs); bounded() on a never-settling promise is cancelled on main and fails by name here (test/waits.test.cjs cancelled with the unref'd guard, passes with the fix); the engine end-to-end test on main reached cgahfflzotplqsanetbb.supabase.co x97, arb1-feed.arbitrum.io x16, arbitrum.blockscout.com x3 and five public nodes, here every outside connection is refused locally (engine-service 5 pass, 1 skip PM2, 77 s)."
+    },
+    {
+      "id": "cron-watchdog-decide-whether-the-worker-needs-a-",
+      "title": "Cron watchdog: decide whether the Worker needs a scheduled heartbeat check",
+      "state": "done",
+      "opened": "2026-12-14T20:37:55.367Z",
+      "next": "record the decision: the pg_cron chronos-watchdog already alerts on stale heartbeats; note it in deploy/KIT.md so no duplicate is built",
+      "route": "read server/schema.sql watchdog block, DEPLOYED.json schema fingerprint, lib/roles.cjs and the daemon insights call; no owner step needed for this item",
+      "progress": [],
+      "estimateMin": 30,
+      "closed": "2026-12-14T20:43:17.481Z",
+      "proof": "decision: no Worker cron. pg_cron chronos-watchdog (*/5, server/schema.sql:392-421) already alerts once at 15 min silent and once at recovery via watchdog_state; schema sha256 ebda0101... equals DEPLOYED.json schema (release-check server step: 6 functions + schema, as deployed); roles.cjs takeover rides on the insights call already made (daemon.cjs:742-748), 0 extra requests to remove. deploy/KIT.md documents it. chronos test: tests 1086, pass 1079, fail 0, cancelled 0, skipped 7; release-check --fresh: release gate passed (first run lost 8 console.test.cjs results once, 0 failed; not reproduced in 3 runs)"
+    },
+    {
+      "id": "pool-states-the-fast-lane-re-reads-only-the-pool",
+      "title": "Pool states: the fast lane re-reads only the pools whose Swap/Sync logs moved, not all ~421 every tick",
+      "state": "done",
+      "opened": "2026-12-14T20:41:41.597Z",
+      "next": "add lib/poolstate.cjs (per-pool read block, forced full re-read on N blocks / M seconds / reconnect / silent or down log stream / approval), Sync topic in lib/blockfeed.cjs, snapshot option in lib/live.cjs, daemon wiring, unit + EDR counterpart tests, mutants",
+      "route": "cell POOL-swaplogs on feat/pool-swaplogs; evidence cells/A-polling-inventory.md section 1 point 3, 2a R3, 7 row 1",
+      "progress": [],
+      "estimateMin": 150,
+      "closed": "2026-12-14T21:25:33.313Z",
+      "proof": "chronos test: 1096 tests, 1089 pass, 0 fail, 0 cancelled, 7 skipped; REAL poolstate (local EVM, pools emitting real Swap/Sync logs over a real websocket, 12 blocks, 13 pools, 2 moving per block): pool reads 156 -> 46, eth_calls 192 -> 82, all RPC calls 324 -> 214 (34% fewer); Multicall3 mode: eth_calls 24 -> 24, calls inside them 192 -> 132; mutants 5/5 killed; chronos verify: 241 code files + 7 libraries match the seal"
+    },
+    {
+      "id": "suite-loses-the-tail-of-a-test-file-force-exit-d",
+      "title": "Suite loses the tail of a test file: force exit drops a child's unflushed report",
+      "state": "done",
+      "opened": "2026-12-14T22:50:33.190Z",
+      "next": "make the test children's stdout and stderr writes blocking in test/isolate.cjs, add a regression test, then prove three release-check --fresh runs report every declared test",
+      "route": "measured: console.test.cjs child exits through --test-force-exit with 6553 bytes still queued for its stdout socket; reproduced on 5957846 and e52672a",
+      "progress": [],
+      "estimateMin": 60,
+      "closed": "2026-12-14T23:04:18.009Z",
+      "proof": "Cause measured: in a chronos test run on 5957846 the test/console.test.cjs child exited through --test-force-exit (node:internal/test_runner/test:1126 process.exit) with 6553 bytes still queued for its stdout socket (31007 of 37560 written); its last 4 results never reached the runner ('4 of 1062 declared test(s) never reported', 0 failed). Fix: test/isolate.cjs makes a test child's stdout and stderr writes blocking. test/reportflush.test.cjs 2/2 pass; with the fix removed (planted bug 323) 3 of 3 results lost, 5 of 5 runs; MUTANT_ONLY KILLED. Deterministic repro (child on a 16 KB socket, reader paused 3 s): before 0 of 27 console.test.cjs results, child exits unread; after 27 of 27. release-check --fresh 3 runs in a row: release gate passed each time, tests 1064 passed of 1070 declared (6 skipped), all reported."
+    },
+    {
+      "id": "heartbeat-on-change-write-the-row-when-mode-stat",
+      "title": "heartbeat on change: write the row when mode, status, version, paused or block bucket changes, else once a minute",
+      "state": "done",
+      "opened": "2026-12-14T19:51:47.485Z",
+      "next": "add the cadence gate to lib/beat.cjs and the daemon pass; test with a fake clock and a real local PostgREST over the real fetch counted by the call meter; plant one bug",
+      "route": "cell DAEMON-cuts change B on feat/heartbeat-on-change, from A-polling-inventory.md S1/S2 and section 7 rank 4",
+      "progress": [],
+      "estimateMin": 90,
+      "closed": "2026-12-14T19:55:28.219Z",
+      "proof": "node --test test/beatcadence.test.cjs: 3 pass 0 fail; measured on a real local PostgREST over the real fetch, counted by lib/callmeter.cjs: heartbeat posts in 10 min of 0.5 s passes 1200 -> 13 (120/min -> 1.3/min); test/beat.test.cjs 11 pass; targeted run (envkeys, realcheck, docs, engine-service, wiring, providers, vocabulary, phone, roles, console) 0 fail; planted bug 'a mode or pause change waits for the heartbeat minute' KILLED; MUTANT_CHECK 0 missing; chronos verify: code matches the seal"
+    },
+    {
+      "id": "block-number-from-the-sequencer-feed-newheads-of",
+      "title": "block number from the sequencer feed: newHeads off while it speaks, back on when it goes silent",
+      "state": "done",
+      "opened": "2026-12-14T19:55:59.540Z",
+      "next": "add useHeads/headsWanted/steerHeads to lib/blockfeed.cjs, steer it from the daemon pass, kick the fast lane from the sequencer block while newHeads is off; test with the real WebSocket against the local EVM and a local feed server; plant one bug",
+      "route": "cell DAEMON-cuts change C on feat/blocknum-from-seqfeed, from A-polling-inventory.md W1/W2 and section 7 rank 3",
+      "progress": [],
+      "estimateMin": 120,
+      "closed": "2026-12-14T20:02:32.369Z",
+      "proof": "node --test test/seqheads.test.cjs: 3 pass 0 fail (3 runs); measured on the wire, real WebSocket against the local EVM steered by a real SeqFeed: newHeads frames for 6 blocks 6 -> 0 while the sequencer feed speaks, back when silent or dropped; planted bug 'newHeads stays off after the sequencer feed goes silent' KILLED; MUTANT_CHECK 0 missing; full suite on feat/blocknum-from-seqfeed (chronos test): tests 1075, pass 1069, fail 0, cancelled 0, skipped 6; chronos verify: 239 code files match the seal"
+    },
+    {
+      "id": "allowlist-cache-live-snapshot-reads-the-contract",
+      "title": "Allowlist cache: live.snapshot reads the contract allowlists once per TTL, not once per block",
+      "state": "done",
+      "opened": "2026-12-14T19:44:17.261Z",
+      "next": "edit lib/live.cjs (shared cache, FactorySet/V3LookupSet/CurvePoolSet log check, PoolNotAllowed revert note), wire lib/daemon.cjs contractInfo() to it, unit + EDR counterpart tests, mutant",
+      "route": "cell ALLOWLIST-cache on feat/allowlist-cache; evidence cells/A-polling-inventory.md section 1 point 2",
+      "progress": [],
+      "estimateMin": 90,
+      "closed": "2026-12-14T19:57:15.125Z",
+      "proof": "chronos test: 1075 tests, 1068 pass, 0 fail, 0 cancelled, 7 skipped; REAL allowcache (local EVM, real ChronosFlashArbV2 over HTTP, 12 consecutive blocks): HEAD code 324 RPC calls (27/block) -> 148 (27 first block, then 11/block), contract read 16 calls/block -> 0; mutants 3/3 killed; chronos verify: 237 code files match the seal"
+    },
+    {
+      "id": "decisions-by-push-supabase-realtime-topic-chrono",
+      "title": "Decisions by push: Supabase Realtime topic chronos-decisions replaces the 30 s decisions poll",
+      "state": "done",
+      "opened": "2026-12-14T21:39:20.404Z",
+      "next": "relay Listener carries the chronos-decisions topic; agents read on a push for an own ref, on every (re)join, and on a 300 s fallback; write-ahead applying mark and handled refs so a decision is acted on once; fake + REAL websocket/fetch tests; mutants",
+      "route": "cell SUPABASE-triggers on feat/supabase-triggers; evidence cells/A-polling-inventory.md 2b S6, 7 row 10; B-existing-skills-and-hooks.md 3",
+      "progress": [],
+      "estimateMin": 90,
+      "closed": "2026-12-14T21:41:10.007Z",
+      "proof": "test/decisionpush.test.cjs 7/7 pass (one REAL: platform WebSocket to a local Realtime/Phoenix server + real fetch to a signed local decisions function: 5 calls for 2 decisions incl. one missed push caught on reconnect); fake clock + call meter: decisions calls 120/h -> 12/h while a proposal waits, decided at 30 min 10 s: 63 -> 9 calls, applied after 20 s -> 0 s; agents/relay/realcheck/engine-service/vocabulary 45/45 pass; mutants 4/4 killed; chronos verify: 241 code files + 7 libraries match the seal"
+    },
+    {
+      "id": "sync-batches-one-signed-edge-function-request-pe",
+      "title": "Sync batches: one signed Edge Function request per 10 s window instead of one per table per pass",
+      "state": "done",
+      "opened": "2026-12-14T21:46:52.045Z",
+      "next": "lib/sync.cjs window + held batch with batch_id + backoff.cjs; fallback for an ingest function without batches; fake + REAL tests; mutants",
+      "route": "cell SUPABASE-triggers on feat/supabase-triggers; evidence cells/A-polling-inventory.md 2b S2-S4, 7 row 5",
+      "progress": [],
+      "estimateMin": 90,
+      "closed": "2026-12-14T21:53:33.187Z",
+      "proof": "test/syncbatch.test.cjs 8/8 pass (one REAL: real fetch to a local signed ingest function that takes batches and applies a batch_id once; 2 min of passes 62 -> 13 requests, rows 62 -> 62; a lost answer retried with the same batch_id is applied once); fake clock + call meter, relay on for one hour: Edge Function calls 1872 -> 360, rows 1872 -> 1872; sync/backoff/realcheck/envkeys/docs/engine-service/relay/server 55/55 pass; mutants 4/4 killed; chronos test 1111 tests, 1104 pass, 0 fail, 0 cancelled, 7 skipped; chronos verify matches the seal"
+    },
+    {
+      "id": "webhook-idempotency-one-event-id-per-alert-one-r",
+      "title": "Webhook idempotency: one event_id per alert, one retry with the same key, receivers apply it once",
+      "state": "done",
+      "opened": "2026-12-14T21:56:57.816Z",
+      "next": "lib/webhook.cjs event_id in signed body + idempotency-key header + one retry; tooling/lib/webhooks.mjs eventIdOf/createOnce; fake + REAL tests; mutants",
+      "route": "cell SUPABASE-triggers on feat/supabase-triggers; evidence cells/B-existing-skills-and-hooks.md 3 and 5 point 10",
+      "progress": [],
+      "estimateMin": 45,
+      "closed": "2026-12-14T22:10:16.807Z",
+      "proof": "test/webhookonce.test.cjs 3/3 pass (one REAL: real fetch to a local HMAC-checking receiver that writes then loses its first answer: 2 deliveries, 1 applied); tooling/test/webhooks.test.mjs 6/6 pass (REAL lib/webhook.cjs -> createOnce receiver: 2 deliveries, applied once); resolver/alerts/realcheck/engine-service 31/31 pass; mutants 2/2 killed; chronos test 1114 tests, 0 fail, 0 cancelled, 7 skipped; chronos verify matches the seal"
     },
     {
       "id": "credential-rotation",
@@ -398,7 +542,7 @@
       ],
       "estimateMin": 20,
       "dependsOn": [],
-      "route": "Route taken: checked whether the three keys can be reissued or scoped from here \u2014 they are console actions on the owner's own accounts (Alchemy, Etherscan, Supabase), and no program here can mint a key it does not own. The code needs no change when they rotate (chronos set KEY re-tests each one), so what is left is three console visits; it is scheduled after first profit because every archive published before the KEEP_OUT fix carries the current values."
+      "route": "Route taken: checked whether the three keys can be reissued or scoped from here — they are console actions on the owner's own accounts (Alchemy, Etherscan, Supabase), and no program here can mint a key it does not own. The code needs no change when they rotate (chronos set KEY re-tests each one), so what is left is three console visits; it is scheduled after first profit because every archive published before the KEEP_OUT fix carries the current values."
     },
     {
       "id": "drive-credential-files",
@@ -473,7 +617,7 @@
         },
         {
           "at": "2026-12-04T16:42:34.018Z",
-          "note": "0xB2B3\u2026 is the owner account: chronos deploy gained --owner, which refuses a key that is not that address, asks for no key at all with --plan, and (when CHRONOS_FLASH_ARB_ADDRESS belongs to another account) deploys a fresh V3 from the pinned owner instead of pointing the old build at a key that cannot configure it; live --plan at 0.04 gwei: deploy 0.000217 ETH plus 0.000094 ETH for 37 setup calls, 0.000311 ETH total against a 0.003098 ETH balance"
+          "note": "0xB2B3… is the owner account: chronos deploy gained --owner, which refuses a key that is not that address, asks for no key at all with --plan, and (when CHRONOS_FLASH_ARB_ADDRESS belongs to another account) deploys a fresh V3 from the pinned owner instead of pointing the old build at a key that cannot configure it; live --plan at 0.04 gwei: deploy 0.000217 ETH plus 0.000094 ETH for 37 setup calls, 0.000311 ETH total against a 0.003098 ETH balance"
         },
         {
           "at": "2026-12-05T03:38:47.034Z",
@@ -514,7 +658,7 @@
           "note": "2026-12-05: title restored (the stored item had lost it) and the step list re-stated; this cannot run off the device, so it waits there"
         }
       ],
-      "route": "Route taken: install.sh --autostart and chronos service install are actions on the phone itself (Termux:Boot), and this machine is not the phone \u2014 nothing here can register a boot hook on another device. What is left is two commands on the phone, then chronos doctor proves both rows."
+      "route": "Route taken: install.sh --autostart and chronos service install are actions on the phone itself (Termux:Boot), and this machine is not the phone — nothing here can register a boot hook on another device. What is left is two commands on the phone, then chronos doctor proves both rows."
     },
     {
       "id": "strict-mode-program-tier-every-file-then-close-t",
@@ -525,11 +669,11 @@
       "progress": [
         {
           "at": "2026-12-05T08:18:44.349Z",
-          "note": "step 1 of 3 done: tooling/lib/tiers.mjs classifies all 576 tracked files (32 T0 / 195 T1 / 195 T2 / 154 T3), fails on an unclassified file, a dead rule or an empty tier, runs at the commit moment, and POLICIES \u00a722 now names the map instead of a hand list"
+          "note": "step 1 of 3 done: tooling/lib/tiers.mjs classifies all 576 tracked files (32 T0 / 195 T1 / 195 T2 / 154 T3), fails on an unclassified file, a dead rule or an empty tier, runs at the commit moment, and POLICIES §22 now names the map instead of a hand list"
         },
         {
           "at": "2026-12-05T08:34:06.940Z",
-          "note": "milestone 3 closed by routing, not by weakening: Base liquidations read over BASE_RPC_URL/mainnet.base.org (Etherscan free plan refuses the chain; measured live, pool 0xA238Dd80 answers provider 0xe20fcbdb\u2026), Alchemy's 429 classified as a spent month (monthly capacity, not a burst) and named in the check instead of failing it \u2014 verify-real went 18 pass/2 fail to 20 pass/0 fail"
+          "note": "milestone 3 closed by routing, not by weakening: Base liquidations read over BASE_RPC_URL/mainnet.base.org (Etherscan free plan refuses the chain; measured live, pool 0xA238Dd80 answers provider 0xe20fcbdb…), Alchemy's 429 classified as a spent month (monthly capacity, not a burst) and named in the check instead of failing it — verify-real went 18 pass/2 fail to 20 pass/0 fail"
         },
         {
           "at": "2026-12-06T00:23:35.398Z",
@@ -579,6 +723,16 @@
       ],
       "estimateMin": 20,
       "tier": "T2"
+    },
+    {
+      "id": "day-cap-wire-supabase-rest-and-edge-function-cal",
+      "title": "day cap: wire Supabase REST and Edge Function calls and the T0 Blockscout balance read",
+      "state": "open",
+      "opened": "2026-12-14T18:49:04.437Z",
+      "next": "Supabase calls have no shared helper (lib/beat, sync, relay, grants, realcheck, foresight, handoffreport, geniehistory, device and bin/chronos.cjs each fetch on their own): add one helper that calls lib/daycap.cjs take(url), give supabase.co a TABLE row (no daily request limit is recorded in the repo, so the default is a judgment value), route those call sites through it; then count lib/balances.cjs readBlockscout under the same cap with the T0 proof that tier needs",
+      "route": "PR6 small-fixes cell: lib/daycap.cjs caps api.etherscan.io, api.blockscout.com and the Blockscout instance hosts through lib/etherscan.cjs, lib/blockscout.cjs and the EtherscanV2 reader in lib/liquidations.cjs; Supabase was left because no shared helper exists outside files other work owns, and balances.cjs is T0",
+      "progress": [],
+      "estimateMin": 90
     }
   ]
 }

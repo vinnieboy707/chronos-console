@@ -128,20 +128,32 @@ class SeqFeed {
     this.pools = new Set((pools || []).map((a) => String(a).toLowerCase()));
     this.tokens = new Set((tokens || []).map((a) => String(a).toLowerCase()));
     this.pairs = pairs instanceof Map ? pairs : new Map();
-    this.sock = null; this.sockUp = false; this.stopped = false; this.retrying = false;
+    this.sock = null; this.sockUp = false; this.stopped = false; this.retrying = false; this.retryTimer = null;
     this.frames = 0; this.txs = 0; this.matched = 0; this.matchedPool = 0; this.matchedRouter = 0; this.kicks = 0; this.fails = 0; this.decodeFails = 0;
     this.lastFrameAt = 0; this.lastBlock = 0; this.openMs = null; this.why = null; this.latency = null;
+    this.opens = 0; // sockets opened so far: a change means it reconnected (lib/poolstate.cjs then reads every pool)
     this.topRouters = new Map();
   }
 
   start() { this._open(); return this; }
-  stop() { this.stopped = true; try { if (this.sock) this.sock.close(); } catch (_) { /* closing */ } this.sock = null; this.sockUp = false; }
-  /** reconnect now (the allowlisted restart-feed action) */
+  stop() { this.stopped = true; this._cancelRetry(); this._drop(); }
+  /**
+   * reconnect now (the allowlisted restart-feed action, which lib/team.cjs asks for while the feed is down, so a
+   * reconnect is usually already queued). The queued reconnect is cancelled and the old socket let go of before it is
+   * closed, so exactly one socket opens: otherwise the queued timer later opened a second one and the first stayed
+   * connected with nobody reading it.
+   */
   restart() {
-    try { if (this.sock) this.sock.close(); } catch (_) { /* closing */ }
-    this.sock = null; this.sockUp = false; this.fails = 0; this.retrying = false; this.stopped = false;
+    this._cancelRetry(); this._drop(); this.fails = 0; this.stopped = false;
     this._open();
     return 'sequencer feed reconnecting';
+  }
+  _cancelRetry() { if (this.retryTimer) clearTimeout(this.retryTimer); this.retryTimer = null; this.retrying = false; }
+  /** forget the socket, then close it: a socket that echoes error or close inside close() finds it is no longer ours */
+  _drop() {
+    const s = this.sock;
+    this.sock = null; this.sockUp = false;
+    try { if (s) s.close(); } catch (_) { /* closing */ }
   }
   /** the scanner rediscovered pools (and its token/pair index with them) */
   setPools(pools) { this.pools = new Set((pools || []).map((a) => String(a).toLowerCase())); }
@@ -171,7 +183,7 @@ class SeqFeed {
       source: 'arbitrum sequencer feed', feeds: 1, up: this.sockUp ? 1 : 0, lastBlock: this.lastBlock || null,
       watchingPools: this.pools.size, watchingTokens: this.tokens.size, swaps: this.matched, poolDirect: this.matchedPool, viaRouter: this.matchedRouter,
       topRouters: [...this.topRouters.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a, n]) => `${a.slice(0, 10)}… ${n}`),
-      frames: this.frames, txs: this.txs, kicks: this.kicks,
+      frames: this.frames, txs: this.txs, kicks: this.kicks, opens: this.opens,
       silentSec, openMs: this.openMs, why: this.why, failed: this.fails, decodeFails: this.decodeFails, latency: this.latency,
       detail: [{ feed: 'sequencer', up: this.sockUp, frames: this.frames, txs: this.txs, matched: this.matched, poolDirect: this.matchedPool, viaRouter: this.matchedRouter, silentSec, why: this.why }],
     };
@@ -186,7 +198,7 @@ class SeqFeed {
     try { s.binaryType = 'arraybuffer'; } catch (_) { /* the ws package hands Buffers already */ }
     s.onopen = () => {
       if (this.sock !== s) return;
-      this.sockUp = true; this.fails = 0; this.why = null; this.openMs = Date.now() - t0; this.lastFrameAt = Date.now();
+      this.sockUp = true; this.fails = 0; this.why = null; this.openMs = Date.now() - t0; this.lastFrameAt = Date.now(); this.opens++;
       this.log(`sequencer feed connected (${this.openMs} ms): a swap in one of your ${this.pools.size} pools starts the scan`);
     };
     s.onmessage = (ev) => { if (this.sock === s) this._frame(ev && ev.data); };
@@ -225,7 +237,8 @@ class SeqFeed {
     try { if (s) s.close(); } catch (_) { /* closing */ }
     const wait = Math.min(this.maxBackoffMs, 1000 * 2 ** Math.min(this.fails - 1, 5));
     this.log(`sequencer feed down (${this.why}); retry in ${Math.round(wait / 1000)} s — the RPC block poll carries the scans meanwhile`);
-    setTimeout(() => { this.retrying = false; this._open(); }, wait).unref?.();
+    this.retryTimer = setTimeout(() => { this.retryTimer = null; this.retrying = false; this._open(); }, wait);
+    this.retryTimer.unref?.();
   }
 }
 
