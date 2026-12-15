@@ -13,7 +13,7 @@ this order: MetaMask (if you chose it), your encrypted keystore (`data/keystore/
 asks for one hidden for that run and offers to keep it encrypted. A signing key is never written in plaintext.
 
 <!-- GENERATED:version -->
-Version **2.11.1**.
+Version **2.13.0**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·
@@ -347,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1187 tests in 174 files; 377 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1240 tests in 178 files; 409 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -433,6 +433,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/rehearse.test.cjs` | 8 | chronos rehearse: the install and the upgrade a device performs, run on the archives themselves. The archive is |
 | `test/cycles.test.cjs` | 28 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
 | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
+| `test/blockfeed-resilience.test.cjs` | 12 | Block feed resilience, with no network: an injected connect() hands the feed a fake provider (an EventEmitter) whose |
 | `test/research.test.cjs` | 4 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
 | `test/docs.test.cjs` | 4 | Documentation matches the code: every generated section is current, every module says what it is for, the changelog |
 | `test/assist.test.cjs` | 7 | The help agent and the pre-coded resolutions: every problem the agent can find has a guide entry and a remedy; crash |
@@ -441,6 +442,9 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/batch.test.cjs` | 2 | Batching + block pinning against a local chain. Proves: one scan = one block, batched requests return exactly what |
 | `test/dexquotes.test.cjs` | 7 | The engine's exact DEX quotes (lib/chain.cjs makeQuoter through lib/batch.cjs's Batcher) held against raw eth_call |
 | `test/dexquotes.real.test.cjs` | 5 | Real counterpart of test/dexquotes.test.cjs: the engine's quoter (lib/chain.cjs makeQuoter through lib/batch.cjs) |
+| `test/livepricegate.test.cjs` | 33 | Fixture tests for the live price gate (lib/livePriceGate.cjs) and its hook in lib/live.cjs snapshot(). Every fixture and |
+| `test/livepricegate.real.test.cjs` | 1 | Real counterpart of test/livepricegate.test.cjs: the live price gate on a live Arbitrum One node, read the way a scan |
+| `test/hardcodedprices.test.cjs` | 7 | Tests for lib/scan-hardcoded-prices.cjs on a small fixture tree (written to a temp dir), plus its CLI exit code and the |
 | `test/apipace.test.cjs` | 4 | ApiPacer: compress + batch + offset. No network: fake clock. |
 | `test/daycap.test.cjs` | 12 | The per-host daily call cap (lib/daycap.cjs): count, refusal, UTC rollover and the setting, on a fake clock; then the |
 | `test/allowwatch.test.cjs` | 10 | lib/allowwatch.cjs: the Dromos diff — pure logic, no chain (the chain read-back is proven by the live check). |

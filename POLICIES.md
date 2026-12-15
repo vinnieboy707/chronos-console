@@ -226,7 +226,7 @@ write         →  node tooling/openwork.mjs check                       # no in
        →  node tooling/lib/test-validity.mjs ingest/chronos-console   # every test has a real assertion
        →  node --test test/waits.test.cjs      # every wait is bounded (bridge, exit, narrator)
        →  node bin/chronos.cjs docs --check    # docs match the code
-       →  node bin/chronos.cjs release-check   # 15-step gate (vocabulary, open-work and ship-ready included)
+       →  node bin/chronos.cjs release-check   # 16-step gate (hardcoded prices, vocabulary, open-work and ship-ready included)
        →  node bin/chronos.cjs seal --yes && node bin/chronos.cjs verify
 ```
 

@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.11.1**.
+Version **2.13.0**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -203,6 +203,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/liqpolicy.cjs` | LIQPOLICY — the contested-liquidation policy: every parameter and its bounds, the arithmetic of a bid, and the honest |
 | `lib/liquidations.cjs` | chronos liquidations (2.9.18): a read-only measurement of Aave V3 liquidations on Arbitrum One and Base, before |
 | `lib/live.cjs` | Glue between the chain and the engine. Read-only: nothing here can sign or send. |
+| `lib/livePriceGate.cjs` | Live price gate (Arbitrum One): before a scan decides anything, are the prices it is about to use live, fresh and sane? |
 | `lib/livestate.cjs` | The background engine publishes its state here; the dashboard follows it. Every write is HMAC-signed with the |
 | `lib/llm.cjs` | The VP's AI brain: every AI key you set, used in turn, each one the fallback of the others. |
 | `lib/loginpolicy.cjs` | LOGIN POLICY — who may sign in to this tool: exactly one owner email, and a device row in public.devices that says |
@@ -248,6 +249,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/roles.cjs` | Device roles: one primary (your laptop) does the heavy work, the others stand by. |
 | `lib/roster.cjs` | The roster: every honeycomb cell and every standing agent, in one list, with what each is FOR, what it may do, the |
 | `lib/safety.cjs` | Safety helpers used everywhere text from outside reaches the screen or a log. |
+| `lib/scan-hardcoded-prices.cjs` | Lists hardcoded USD price constants in a source tree, so no release or trade decision quietly runs on one. |
 | `lib/scan.cjs` | Orchestration: find every cycle the pools' own prices allow, flip the best ones (other direction, other borrow |
 | `lib/scancost.cjs` | What one scan really costs the scanning node (RPC requests = `posts`, logical calls, quotes), measured by the last |
 | `lib/sentinel.cjs` | SENTINEL — the review that runs when nothing else is happening. It is not a daemon and does not pretend to be one: |
