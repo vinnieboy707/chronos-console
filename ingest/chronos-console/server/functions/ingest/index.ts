@@ -2,6 +2,12 @@ import { authentic, out, service } from './auth.ts';
 
 // Engine -> database sync, accepted only from devices you approved (see auth.ts). Only the allowlisted columns of the
 // allowlisted tables are written.
+// A request carries one table ({ table, rows }) or, from engines that batch (lib/sync.cjs), several:
+// { batch: [{ table, rows }, ...] } (1..20 segments). Every segment is checked before anything is written; a refused
+// segment is answered 400 with its number (segment). Segments are written in order; a database error at segment i is
+// answered 422 with done: i (the segments before it are written). batch_id: the engine's key for this delivery, the
+// same on a retry. Once the whole request is written the key is kept in delivery_keys (2026-12-14 migration), and a
+// redelivery is answered 200 duplicate without writing again. Without that table the request is written as before.
 // approvals: the engine may only CREATE a pending proposal (ref, agent, kind, title, detail). It can never set the
 // status; only the owner can, in the portal. An existing ref is never overwritten.
 const TABLES: Record<string, { cols: string[]; conflict?: string; ignoreDuplicates?: boolean }> = {
@@ -47,6 +53,41 @@ function loopRowProblem(r: any): string | null {
   return null;
 }
 
+type Spec = { cols: string[]; conflict?: string; ignoreDuplicates?: boolean };
+type Prepared = { table: string; rows: Record<string, unknown>[]; spec: Spec } | { error: string };
+const KEY = /^[0-9a-f]{24}(\.[0-9]{1,3}[ab]{0,12})?$/;
+
+/** one { table, rows } checked and cut to its allowlisted columns, or the reason it is refused */
+function prepare(body: any, a: { device: string }): Prepared {
+  const spec = TABLES[body?.table];
+  if (!spec) return { error: 'unknown table' };
+  if (!Array.isArray(body.rows) || body.rows.length === 0 || body.rows.length > 500) return { error: 'rows 1..500' };
+  const rows = body.rows.map((r: Record<string, unknown>) => Object.fromEntries(spec.cols.filter((c) => r[c] !== undefined).map((c) => [c, r[c]])));
+  if (body.table === 'reports' && rows.some((r: any) => !['daily-report', 'alert', 'build-request', 'audit', 'handoff'].includes(r.kind) || typeof r.title !== 'string' || r.title.length > 200)) return { error: 'bad report' };
+  if (body.table === 'route_stats') {
+    if (rows.some((r: any) => !KILLERS.includes(r.killer) || typeof r.route_key !== 'string' || !Number.isFinite(r.net_usd))) return { error: 'bad route_stats row' };
+    for (const r of rows) r.device = a.device;
+  }
+  if (body.table === 'chain_trades') {
+    if (rows.some((r: any) => typeof r.tx_hash !== 'string' || !/^0x[0-9a-f]{64}$/.test(r.tx_hash) || !ADDR.test(r.contract) || typeof r.lender !== 'string' || typeof r.success !== 'boolean' || !Number.isInteger(r.legs) || r.legs < 0 || r.legs > 30 || (r.venues !== undefined && (!Array.isArray(r.venues) || r.venues.length > 40)))) return { error: 'bad chain_trades row' };
+    for (const r of rows) r.device = a.device;
+  }
+  if (body.table === 'pool_moves') {
+    if (rows.length > 20 || rows.some((r: any) => !Number.isInteger(r.block) || r.block <= 0 || !Array.isArray(r.pools) || r.pools.length < 1 || r.pools.length > 500 || r.pools.some((x: unknown) => typeof x !== 'string' || !ADDR.test(x)))) return { error: 'bad pool_moves row' };
+    for (const r of rows) r.device = a.device;
+  }
+  if (body.table === 'approvals' && rows.some((r: any) => typeof r.ref !== 'string' || !/^[0-9a-f]{32}$/.test(r.ref))) return { error: 'bad ref' };
+  return { table: body.table, rows, spec };
+}
+
+// the price-move relay: every engine listening on Realtime topic chronos-pool-moves gets the moved pools at once
+async function broadcastMoves(rows: any[]): Promise<boolean> {
+  const base = Deno.env.get('SUPABASE_URL')!, key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const messages = rows.map((r: any) => ({ topic: 'chronos-pool-moves', event: 'moves', payload: { block: r.block, pools: r.pools, at: new Date().toISOString() }, private: false }));
+  const b = await fetch(`${base}/realtime/v1/api/broadcast`, { method: 'POST', headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ messages }) }).catch(() => null);
+  return !!(b && b.ok);
+}
+
 Deno.serve(async (req) => {
   const a = await authentic(req);
   if (a instanceof Response) return a;
@@ -70,36 +111,33 @@ Deno.serve(async (req) => {
     }
     return out(200, { ok: true, results });
   }
-  const spec = TABLES[body?.table];
-  if (!spec) return out(400, { error: 'unknown table' });
-  if (!Array.isArray(body.rows) || body.rows.length === 0 || body.rows.length > 500) return out(400, { error: 'rows 1..500' });
-  const rows = body.rows.map((r: Record<string, unknown>) => Object.fromEntries(spec.cols.filter((c) => r[c] !== undefined).map((c) => [c, r[c]])));
-  if (body.table === 'reports' && rows.some((r: any) => !['daily-report', 'alert', 'build-request', 'audit', 'handoff'].includes(r.kind) || typeof r.title !== 'string' || r.title.length > 200)) return out(400, { error: 'bad report' });
-  if (body.table === 'route_stats') {
-    if (rows.some((r: any) => !KILLERS.includes(r.killer) || typeof r.route_key !== 'string' || !Number.isFinite(r.net_usd))) return out(400, { error: 'bad route_stats row' });
-    for (const r of rows) r.device = a.device;
+  const isBatch = Array.isArray(body?.batch);
+  const segs = isBatch ? body.batch : [body];
+  if (isBatch && (segs.length < 1 || segs.length > 20)) return out(400, { error: 'batch 1..20', segment: 0 });
+  const prepared: { table: string; rows: Record<string, unknown>[]; spec: Spec }[] = [];
+  for (let i = 0; i < segs.length; i++) {
+    const p = prepare(segs[i], a);
+    if ('error' in p) return out(400, isBatch ? { error: p.error, segment: i } : { error: p.error });
+    prepared.push(p);
   }
-  if (body.table === 'chain_trades') {
-    if (rows.some((r: any) => typeof r.tx_hash !== 'string' || !/^0x[0-9a-f]{64}$/.test(r.tx_hash) || !ADDR.test(r.contract) || typeof r.lender !== 'string' || typeof r.success !== 'boolean' || !Number.isInteger(r.legs) || r.legs < 0 || r.legs > 30 || (r.venues !== undefined && (!Array.isArray(r.venues) || r.venues.length > 40)))) return out(400, { error: 'bad chain_trades row' });
-    for (const r of rows) r.device = a.device;
-  }
-  if (body.table === 'pool_moves') {
-    if (rows.length > 20 || rows.some((r: any) => !Number.isInteger(r.block) || r.block <= 0 || !Array.isArray(r.pools) || r.pools.length < 1 || r.pools.length > 500 || r.pools.some((x: unknown) => typeof x !== 'string' || !ADDR.test(x)))) return out(400, { error: 'bad pool_moves row' });
-    for (const r of rows) r.device = a.device;
-  }
-  if (body.table === 'approvals' && rows.some((r: any) => typeof r.ref !== 'string' || !/^[0-9a-f]{32}$/.test(r.ref))) return out(400, { error: 'bad ref' });
   const db = service();
-  const q = spec.conflict
-    ? db.from(body.table).upsert(rows, { onConflict: spec.conflict, ignoreDuplicates: !!spec.ignoreDuplicates })
-    : db.from(body.table).insert(rows);
-  const { error } = await q;
-  if (error) return out(422, { error: error.message });
-  // the price-move relay: every engine listening on Realtime topic chronos-pool-moves gets the moved pools at once
-  if (body.table === 'pool_moves') {
-    const base = Deno.env.get('SUPABASE_URL')!, key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const messages = rows.map((r: any) => ({ topic: 'chronos-pool-moves', event: 'moves', payload: { block: r.block, pools: r.pools, at: new Date().toISOString() }, private: false }));
-    const b = await fetch(`${base}/realtime/v1/api/broadcast`, { method: 'POST', headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ messages }) }).catch(() => null);
-    return out(200, { ok: true, written: rows.length, broadcast: !!(b && b.ok) });
+  const key = typeof body.batch_id === 'string' && KEY.test(body.batch_id) ? body.batch_id : null;
+  if (key) {
+    const { data, error } = await db.from('delivery_keys').select('key').eq('fn', 'ingest').eq('device', a.device).eq('key', key).maybeSingle();
+    if (!error && data) return out(200, { ok: true, duplicate: true, written: 0 });
   }
-  return out(200, { ok: true, written: rows.length });
+  let written = 0, broadcast: boolean | null = null;
+  for (let i = 0; i < prepared.length; i++) {
+    const { table, rows, spec } = prepared[i];
+    const q = spec.conflict
+      ? db.from(table).upsert(rows, { onConflict: spec.conflict, ignoreDuplicates: !!spec.ignoreDuplicates })
+      : db.from(table).insert(rows);
+    const { error } = await q;
+    if (error) return out(422, isBatch ? { error: error.message, done: i } : { error: error.message });
+    written += rows.length;
+    if (table === 'pool_moves') broadcast = (await broadcastMoves(rows)) && broadcast !== false;
+  }
+  // kept only after the whole request is written: a redelivery is then answered without writing again
+  if (key) await db.from('delivery_keys').upsert({ fn: 'ingest', device: a.device, key }, { onConflict: 'fn,device,key', ignoreDuplicates: true }).then(() => null, () => null);
+  return out(200, broadcast === null ? { ok: true, written } : { ok: true, written, broadcast });
 });
