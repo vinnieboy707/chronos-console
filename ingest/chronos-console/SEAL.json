@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-14T23:50:41.006Z",
+  "sealedAt": "2026-12-14T23:57:57.705Z",
   "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "1a7611f1760e7682e0e9ca2788b74cca9b2ed44f7ddbd1ff48e1f1a4de4e6970",
@@ -656,6 +656,7 @@
     "test/rehearse.test.cjs",
     "test/relay.test.cjs",
     "test/releasegate.test.cjs",
+    "test/reportflush.test.cjs",
     "test/reports.test.cjs",
     "test/reports2.test.cjs",
     "test/reports3.test.cjs",

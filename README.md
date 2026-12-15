@@ -69,8 +69,8 @@ Checked 2 December 2026 against this tree, not from memory:
 <!-- GENERATED:counts -->
 | Count | Value | Where it comes from |
 | --- | --- | --- |
-| Tests | 1133 in 166 files | `test/manifest.cjs` |
-| Planted bugs | 360 | `test/mutate.cjs` |
+| Tests | 1135 in 167 files | `test/manifest.cjs` |
+| Planted bugs | 361 | `test/mutate.cjs` |
 | Verify-real checks | 28 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
 | Environment names | 57 | `lib/envkeys.cjs` |
