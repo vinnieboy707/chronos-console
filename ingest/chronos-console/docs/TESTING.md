@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.11.0**.
+Version **2.11.1**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1163 tests in 171 files; 376 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1171 tests in 173 files; 376 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -171,7 +171,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/device.test.cjs` | 2 | This device's key and private-release downloads (a local stand-in plays the release function; test only). |
 | `test/device_base.test.cjs` | 3 | The release address must not depend on which database a device syncs to. It used to derive from SUPABASE_URL, so a |
 | `test/version_cmd.test.cjs` | 1 | The runbook and every support step tell people to run `chronos version`; it must exist and name this build. |
-| `test/params_floor.test.cjs` | 3 | A floor below the money a trade costs is a licence to lose: 5 bps of Aave premium plus gas is spent whatever the |
+| `test/params_floor.test.cjs` | 3 | A floor below the money a trade costs is a licence to lose. The floor is a minimum of the trade's net: the engine |
 | `test/update_base.test.cjs` | 4 | A stale SUPABASE_URL once made `chronos update` ask an old project for `latest` and report "nothing newer" while |
 | `test/update_reason.test.cjs` | 6 | A phone can sit on an old build and say only "nothing to download". The reason line now names why, read-only: a |
 | `test/bundle_functions.test.cjs` | 3 | A bundle is what gets deployed. It must contain no relative imports (nothing else is uploaded), must carry the |
@@ -194,6 +194,8 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/shipready.test.cjs` | 6 | VOCABULARY.md §26: shipReady is a claim with four proofs, and one failing proof makes it false. Each case below is a |
 | `test/enterprise.test.cjs` | 4 | ENTERPRISE.md is the requirements checklist, and this test is what keeps it honest: every evidence path must exist, |
 | `test/v3legs.test.cjs` | 6 | The V3 contract takes a fixed Leg tuple (dex, target, tokenOut, fee, tickSpacing, hook, minOut). These tests pin the |
+| `test/v4match.test.cjs` | 6 | The console and ChronosFlashArbV4 must agree on every leg before anything can trade. V4 (chronos-arb-contracts |
+| `test/sizecap.test.cjs` | 2 | The scan never sizes a route past the deployed contract's own loan cap (maxLoan). ChronosFlashArbV4 ships with |
 | `test/definitions.test.cjs` | 3 | A definition is enforced only if it says what it covers, what proves it, what not to say, and which check refuses a |
 | `test/plan.test.cjs` | 5 | POLICIES.md §21: a plan is dependency-ordered, longest task first, with a whole-minute estimate on every open item. |
 | `test/contractv3.test.cjs` | 2 | ChronosFlashArbV3 — local proof on the local test EVM chain (chain id 42161, shanghai). Test-only stand-ins: a token, an |

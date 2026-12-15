@@ -27,7 +27,9 @@ const { bounded } = require('./bounded.cjs');
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'decpush-'));
 const today = (sent, reverted) => ({ day: MODE.utcDay(Date.now()), sent, reverted, netUsd: 0, gasUsd: 0, lossGasUsd: 0, consecutiveReverts: 0 });
-const { policy: POLICY } = readExecPolicy(() => undefined);
+// the policy these tests start from is the .env they write (EXEC_TIP_SHARE_BPS=5000), not the shipped default, so a
+// change of default (5000 -> 1000 in 2.11.1) does not turn every proposal into 'you changed it meanwhile'
+const { policy: POLICY } = readExecPolicy((k) => ({ EXEC_TIP_SHARE_BPS: '5000' })[k]);
 const FN = 'https://abcdefghijklmnop.supabase.co/functions/v1/decisions';
 
 function fakeDecisionsSync(meter) {

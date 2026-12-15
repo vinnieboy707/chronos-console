@@ -16,7 +16,7 @@ function fakeSync(decisions = []) {
     async call(name, payload) { s.calls.push([name, payload]); if (payload.op === 'list') return { ok: true, decisions: s.decisions }; return { ok: true }; }, decisions };
   return s;
 }
-function setup(envText = 'ARB_RPC_URL=https://node.example/key123\nEXEC_TIP_SHARE_BPS=5000\n') {
+function setup(envText = 'ARB_RPC_URL=https://node.example/key123\nEXEC_TIP_SHARE_BPS=1000\n') {
   const dir = tmp(); const envFile = path.join(dir, '.env'); fs.writeFileSync(envFile, envText, { mode: 0o600 });
   let t = Date.parse('2026-11-23T12:00:00Z');
   const sync = fakeSync(); const notes = [];
@@ -42,7 +42,7 @@ test('tuner proposes only after ≥4 live sends with ≥50% reverted; the propos
   const ap = sync.rows.find(([t]) => t === 'approvals')[1];
   assert.deepStrictEqual(Object.keys(ap).sort(), ['agent', 'detail', 'kind', 'ref', 'title']);
   assert.ok(!('status' in ap), 'the engine never sets a status');
-  assert.match(ap.detail.change, /EXEC_TIP_SHARE_BPS: 5000 → 6000/);
+  assert.match(ap.detail.change, /EXEC_TIP_SHARE_BPS: 1000 → 2000/);
   assert.strictEqual(a.tune({ policy, today: today(6, 3) }), null, 'same change not asked twice');
   assert.ok(notes.some((n) => /approval/.test(n.title)));
   assert.strictEqual(a.tune({ policy: { ...policy, EXEC_TIP_SHARE_BPS: 9000 }, today: today(6, 6) }), null, 'already at the bound');
@@ -55,7 +55,7 @@ test('decisions: approved → written to .env and engine restarts; denied → no
   sync.decisions = [{ ref: 'f'.repeat(32), status: 'approved' }, { ref, status: 'approved' }];
   const done = await a.pollDecisions();
   assert.deepStrictEqual(done.map((d) => d.ref), [ref], 'a ref the engine did not create is never acted on');
-  assert.match(fs.readFileSync(envFile, 'utf8'), /^EXEC_TIP_SHARE_BPS=6000$/m);
+  assert.match(fs.readFileSync(envFile, 'utf8'), /^EXEC_TIP_SHARE_BPS=2000$/m);
   assert.match(fs.readFileSync(envFile, 'utf8'), /^ARB_RPC_URL=https:\/\/node.example\/key123$/m, 'other lines untouched');
   assert.strictEqual(fs.statSync(envFile).mode & 0o777, 0o600);
   assert.strictEqual(a.wantRestart, 'setting changed');
@@ -66,7 +66,7 @@ test('decisions: approved → written to .env and engine restarts; denied → no
   const r2 = b.a.tune({ policy, today: today(4, 2) });
   b.sync.decisions = [{ ref: r2, status: 'denied' }];
   await b.a.pollDecisions();
-  assert.match(fs.readFileSync(b.envFile, 'utf8'), /^EXEC_TIP_SHARE_BPS=5000$/m);
+  assert.match(fs.readFileSync(b.envFile, 'utf8'), /^EXEC_TIP_SHARE_BPS=1000$/m);
   assert.strictEqual(b.a.wantRestart, null);
 });
 
@@ -85,7 +85,7 @@ test('decisions: a setting you changed meanwhile, or an expired proposal, is not
   b.tick(25 * 3600000); b.sync.decisions = [{ ref: r2, status: 'approved' }];
   const [e] = await b.a.pollDecisions();
   assert.match(e.result, /expired/);
-  assert.match(fs.readFileSync(b.envFile, 'utf8'), /=5000/);
+  assert.match(fs.readFileSync(b.envFile, 'utf8'), /=1000/);
 });
 
 test('watchdog restarts a stalled engine at most 3 times an hour, then escalates instead', () => {

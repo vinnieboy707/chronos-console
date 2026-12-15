@@ -251,8 +251,8 @@ const SECRETS = [
 const SIGNING_KEYS = ['PRIVATE_KEY', 'ARB_PRIVATE_KEY', 'WALLET_PRIVATE_KEY', 'DEPLOYER_PRIVATE_KEY', 'GAS_PRIVATE_KEY'];
 
 const SETTINGS = [
-  { group: 'Scanner', key: 'MIN_NET_PROFIT_USD', min: 0.01, max: 10000, suggest: '0.75', what: 'absolute minimum net profit per trade, USD (the floor is this or FLOOR_GAS_MULT × the route\'s gas, whichever is larger)' },
-  { group: 'Scanner', key: 'FLOOR_GAS_MULT', min: 0, max: 20, suggest: '2', what: 'a trade must keep at least this many times its own gas cost (default 2; 0 = fixed floor only)' },
+  { group: 'Scanner', key: 'MIN_NET_PROFIT_USD', min: 0.01, max: 10000, suggest: '0.10', what: 'absolute minimum net profit per trade, USD (the floor is this or FLOOR_GAS_MULT × the route\'s gas, whichever is larger)' },
+  { group: 'Scanner', key: 'FLOOR_GAS_MULT', min: 0, max: 20, suggest: '1.5', what: 'a trade must keep at least this many times its own gas cost (default 1.5; 0 = fixed floor only)' },
   { group: 'Scanner', key: 'MAX_SLIPPAGE_BPS', min: 1, max: 500, suggest: '35', what: 'max price impact per leg, basis points' },
   { group: 'Scanner', key: 'GAS_CEILING_GWEI', min: 0.001, max: 10, suggest: '0.05', what: 'gas gate: no trade above this gas price' },
   { group: 'Scanner', key: 'GAS_UNITS_ASSUMED', min: 100000, max: 5000000, suggest: '900000', what: 'gas units for flash loan + 2 swaps (calibrate it)' },
@@ -263,7 +263,7 @@ const SETTINGS = [
   { group: 'Scanner', key: 'OPT_REFINE_ITERS', min: 0, max: 64, int: true, suggest: '16', what: 'refinement steps after the ladder' },
   { group: 'Scanner', key: 'MIN_PROFIT_CAPTURE_BPS', min: 0, max: 10000, int: true, suggest: '5000', what: 'on-chain minProfit as share of quoted profit' },
   { group: 'Scanner', key: 'SLIPPAGE_PROBE_USD', min: 0.01, max: 10000, suggest: '10', what: 'small probe used to measure price impact' },
-  { group: 'Scanner', key: 'DEADLINE_SECONDS', min: 10, max: 3600, int: true, suggest: '120', what: 'deadline in prepared contract calls' },
+  { group: 'Scanner', key: 'DEADLINE_SECONDS', min: 2, max: 3600, int: true, suggest: '3', what: 'deadline in prepared contract calls (seconds after the latest block; a late landing wastes gas on a stale price)' },
   { group: 'Scanner', key: 'SCAN_MAX_LEGS', min: 2, max: 5, int: true, suggest: '4', what: 'longest route tried (2 to 5; never more than your deployed contract accepts: v2.1+ takes 5, older 4; 5 costs many more quotes per scan)' },
   { group: 'Scanner', key: 'CHRONOS_DISCOVER_TOKENS', min: 0, max: 200, int: true, suggest: '40', what: 'tokens beyond Aave\'s reserves to look for pools between (nominated by the public token list, checked on-chain; 0 = off)' },
   { group: 'Scanner', key: 'HOT_SCAN_MS', min: 0, max: 60000, int: true, suggest: '3000', what: 'fast re-check of the closest routes between full scans, in ms (0 = off)' },
