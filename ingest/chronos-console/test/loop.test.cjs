@@ -231,7 +231,7 @@ test('the ingest route checks each loop row field by field; which kinds a projec
 
 // Stand-in for the service-role Supabase client (real: supabase-js against your project, where
 // tooling/test/project-loop-steps.pg.test.mjs runs the same devices.project column and doors on a real Postgres).
-const fakeDb = (answer) => ({ from: (t) => ({ select: (c) => ({ eq: (k, v) => ({ maybeSingle: async () => answer(t, c, k, v) }) }) }) });
+function fakeDb(answer) { return { from: (t) => ({ select: (c) => ({ eq: (k, v) => ({ maybeSingle: async () => answer(t, c, k, v) }) }) }) }; }
 
 test('both routes take the project from the signing device row, never from the body', async () => {
   for (const file of ['server/functions/ingest/index.ts', 'server/functions/decisions/index.ts']) {

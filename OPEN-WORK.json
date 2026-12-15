@@ -758,6 +758,17 @@
       "route": "PR6 small-fixes cell: lib/daycap.cjs caps api.etherscan.io, api.blockscout.com and the Blockscout instance hosts through lib/etherscan.cjs, lib/blockscout.cjs and the EtherscanV2 reader in lib/liquidations.cjs; Supabase was left because no shared helper exists outside files other work owns, and balances.cjs is T0",
       "progress": [],
       "estimateMin": 90
+    },
+    {
+      "id": "project-loop-steps-3-9-and-the-income-ledger-are",
+      "title": "Project loop steps 3-9 and the income ledger are not on the live project yet",
+      "state": "open",
+      "opened": "2026-12-15T06:58:19.312Z",
+      "next": "owner, once the loop PRs are merged, from the repository root on the laptop: sh deploy/loop-deploy.sh --dry-run, then sh deploy/loop-deploy.sh (type the project ref when asked), then commit the two files it names",
+      "route": "Tried from this workspace: no Supabase access token is here and none may be stored or printed (AGENTS.md); the script was run end to end against a local stand-in for the Management API (test/loopdeploy.test.cjs) and the SQL on a real Postgres 16 (tooling/test/project-loop-steps.pg.test.mjs); the live apply needs the owner's token",
+      "progress": [],
+      "estimateMin": 15,
+      "dependsOn": []
     }
   ]
 }

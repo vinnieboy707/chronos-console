@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-15T06:53:19.348Z",
+  "sealedAt": "2026-12-15T07:02:01.300Z",
   "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "68915208cac873716ca5bedb711f2b17b5d43a36395cbf5a9c2ba833cba85b33",
@@ -181,7 +181,7 @@
     "lib/sync.cjs": "05223a97bada5f3e99977a6d75057b4f093fff204d742259cc2c64f408966c7c",
     "lib/syntax.cjs": "d6c3bb9a91147d132a245d99696d44a2a828abd447b0cec7ab10b3ac0bd446ac",
     "lib/system.cjs": "e1dd9b53cefdc82250e1cc753bb6096805d13b7d4bab7d20f7e97d0f514fe595",
-    "lib/t0proof.cjs": "dd6e0aa057d4933896dd24866734820bfc510849789c77081d10dceabf83c20e",
+    "lib/t0proof.cjs": "0e566fc89e9964b802e7306398e4e096652fe9469a8a4d2130d5cafa19bcae6b",
     "lib/team.cjs": "73694676e620d68a98c040852fdf7e4f969a376698911711dee691490e8c3f4d",
     "lib/telemetry.cjs": "77f8d8fa9eabd4f717735a290d399227af669022fd6919ef4f66900d9aa439b4",
     "lib/tempo.cjs": "bcbd9a9b7fff39c568920456eeb4ebb93e4eb6ec933334e7839687e229103798",
@@ -650,6 +650,7 @@
     "test/logwatch.test.cjs",
     "test/loop.test.cjs",
     "test/loopback-only.cjs",
+    "test/loopdeploy.test.cjs",
     "test/loops.test.cjs",
     "test/mainnet.test.cjs",
     "test/manifest.cjs",

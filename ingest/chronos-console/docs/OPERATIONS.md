@@ -397,6 +397,23 @@ too: `chronos assist "why no trades?"`.
 | Contract not deployed | `CHRONOS_FLASH_ARB_ADDRESS` is not set | `chronos deploy` (costs shown, type YES) |
 | Profit wallets not set | `TAX_RESERVE_VAULT` or `PAYOUT_WALLET_ADDRESS` missing | `chronos set TAX_RESERVE_VAULT 0x…` and `chronos set PAYOUT_WALLET_ADDRESS 0x…` |
 
+## Deploying the server: migrations and functions
+
+`deploy/loop-deploy.sh`, from the repository root on your laptop, applies every file in `server/migrations/` (in
+filename order) and deploys the functions that changed since `server/DEPLOYED.json` (ingest and decisions always),
+then checks the result and records it. It needs Node, curl and a Supabase personal access token
+(supabase.com/dashboard/account/tokens), read from `SUPABASE_ACCESS_TOKEN` or typed hidden; the token is never printed,
+written to a file or put on a command line.
+
+    sh deploy/loop-deploy.sh --dry-run     # every step it would take; sends nothing
+    sh deploy/loop-deploy.sh               # project cgahfflzotplqsanetbb; asks you to type the ref before the first change
+
+It stops at the first step that fails and says which. Every migration is idempotent, so running it again after a fix
+is safe. Functions are deployed with JWT verification off (`--no-verify-jwt`): they check each device's signature
+themselves, and with it on every device would be refused; step 3 refuses a function that came up otherwise. At the
+end it prints the two files to commit (`server/DEPLOYED.json` and `SEAL.json`). `test/loopdeploy.test.cjs` runs the
+script against a local stand-in for the Management API.
+
 ## Database: one-time SQL for 2.9.7
 Run once in the Supabase SQL editor (project cgahfflzotplqsanetbb). It lets the VP's audits into `reports` and removes
 the default public grants on the new tables and views (row-level security already hides every row; this closes the
