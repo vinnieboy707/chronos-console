@@ -341,3 +341,21 @@ test('the timer (2026-12-15-loop-feedback.sql) asks for restart, investigate and
   assert.match(sql, /insert into public\.reports \(day, kind, title, body, critical\)/, 'the email goes the way every Chronos email goes');
   assert.doesNotMatch(sql.replace(/--[^\n]*/g, ''), /\b(executions|payouts|fee_ledger|chain_trade_intents|council_votes|approvals|net\.http_post)\b/);
 });
+
+// ── step 4: the income ledger ────────────────────────────────────────────────────────────────────────────────────
+test('the income ledger books only a confirmed fill, live only, 30 % to the tax reserve, and says so on the loop', () => {
+  const sql = read('server/migrations/2026-12-15-income-ledger.sql');
+  const code = sql.replace(/--[^\n]*/g, '');
+  assert.match(code, /if x\.status <> 'success' or x\.receipt_block is null then/, 'only a receipt-confirmed execution');
+  assert.match(code, /if x\.net_usd is null then return/, 'never a figure without the realized net_usd');
+  assert.match(code, /'chronos', 'execution', lower\(x\.tx_hash\), 'live', 'USD'/, 'an on-chain execution is live, in US dollars');
+  assert.match(code, /p_tax_rate_bps integer default 3000/, 'policy T1: 30 %');
+  assert.match(code, /from public\.income_ledger where mode = 'live'/, 'the totals count live only');
+  assert.match(code, /loop_event_write\('chronos', 'income_recorded', 'info', 'live'/);
+  assert.match(code, /'income:' \|\| lower\(x\.tx_hash\)/, 'one event per transaction');
+  assert.match(code, /constraint income_ledger_once unique \(source, source_ref\)/);
+  assert.doesNotMatch(code, /\b(shadow_runs|opportunities|route_stats)\b/, 'a quote or a shadow run never reaches the ledger');
+  // the split matches lib/payout.cjs split(): rounded up, so the reserve is never short
+  assert.match(read('lib/payout.cjs'), /\(net8 \* BigInt\(taxBps\) \+ 9999n\) \/ 10000n/);
+  assert.match(code, /ceil\(v_amount \* p_tax_rate_bps \/ 10000\.0 \* 1000000\) \/ 1000000/);
+});

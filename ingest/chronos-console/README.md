@@ -84,6 +84,8 @@ Downloads.
 For income that does not land in a crypto wallet. Each entry needs a date, business, amount, currency, how it was paid
 and evidence (invoice number, bank reference, link); amounts cannot be edited after saving (delete and re-enter), so
 the ledger stays an honest record. Totals are shown per currency, with what you set aside for tax.
+The database view `income_totals` puts these beside Chronos's own income, booked from each confirmed execution with
+30 % set aside for tax (`server/migrations/2026-12-15-income-ledger.sql`, docs/API.md); shadow runs are never income.
 
 ## Install from a downloaded archive (what the one command does for you)
     F=$(ls -t /sdcard/Download/chronos-console*.tgz | head -1)
@@ -347,7 +349,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1244 tests in 178 files; 409 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1245 tests in 178 files; 409 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -520,7 +522,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/sentinel.test.cjs` | 16 | The sentinel proposes and never acts. These tests hold it to that: a review finds what was injected, the same line |
 | `test/liqpolicy.test.cjs` | 13 | The contested-liquidation policy's proof: bounded parameters, the protocol's own close factor, a bid that never gives |
 | `test/loops.test.cjs` | 8 | The loop registry's proof: every path it names is a real file, every gate is a real trigger moment, the audit finds |
-| `test/loop.test.cjs` | 19 | The project loop, engine side (lib/loop.cjs, Agents.pollInstructions) and route side (the {loop:'event'} body of |
+| `test/loop.test.cjs` | 20 | The project loop, engine side (lib/loop.cjs, Agents.pollInstructions) and route side (the {loop:'event'} body of |
 | `test/loginpolicy.test.cjs` | 14 | The door's proof: one email, one approved device, one session. These tests drive the decision function with every |
 | `test/sources.test.cjs` | 13 | The registry's proof: every claim cites a source in the registry, every anchor exists and still carries its token, |
 | `test/beat.test.cjs` | 11 | The heartbeat's proof (lib/beat.cjs): one pass writes one row with service, mode, pass, last block and time before |
