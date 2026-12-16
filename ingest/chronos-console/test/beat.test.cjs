@@ -209,6 +209,18 @@ test('the engine writes the beat at the top of every pass, before any work', () 
   assert.match(head, /lastBlock: \(S\.res && S\.res\.blockNumber\)/, 'the row carries the last block seen');
 });
 
+test('the daemon runs the heartbeat watchdog in its loop and sends the alert', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'daemon.cjs'), 'utf8');
+  const loop = src.indexOf('while (!stop) {');
+  assert.ok(loop > 0, 'the daemon loop is found');
+  const body = src.slice(loop);
+  const at = body.indexOf('.heartbeatWatch({');
+  assert.ok(at > 0, 'the daemon loop calls heartbeatWatch');
+  const call = body.slice(at, at + 600);
+  assert.match(call, /get: envGet/, 'the watchdog reads the heartbeat with the daemon environment');
+  assert.match(call, /alert: \(event\) => notifier\.send\(/, 'a stale heartbeat sends an alert through the notifier');
+});
+
 test('the boot row is written before the gates, so a blocked start still leaves a heartbeat', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'daemon.cjs'), 'utf8');
   const boot = src.indexOf("bootBeat('boot')");

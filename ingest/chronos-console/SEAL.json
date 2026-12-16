@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-16T20:59:15.124Z",
+  "sealedAt": "2026-12-16T21:25:16.766Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "68915208cac873716ca5bedb711f2b17b5d43a36395cbf5a9c2ba833cba85b33",
@@ -60,7 +60,7 @@
     "lib/costbreak.cjs": "590e9b158c868f679c487463a4dff47fb51d3a166d04c214a8a43febc3d81310",
     "lib/cubudget.cjs": "2cdb095aff2010072af242791542508d324af861d4bbb80d1fdd83f0482db406",
     "lib/cycles.cjs": "87af93bfb30597f76e17fb1120be8a6160ed8f849435b1d29fb9d3746f343460",
-    "lib/daemon.cjs": "d7ad786be212e332c1bf1e078011c6591b4a3afce79d3a7a1fbcf8c633b34a95",
+    "lib/daemon.cjs": "0a516a19e2abed6a5f7cb2b3db34f0c9da9bae3c0d2ef74e00815c2b708d6464",
     "lib/daycap.cjs": "2cec9f053ef64fd80ca9abcae59cc58e58047012d0790794bad7b8b426141e6c",
     "lib/deploy.cjs": "754413a92ef100038c5d9c9171472d5d3024cc739609a4494c16e7acf62a884a",
     "lib/device.cjs": "f31ae9d99e4ba1ecfc9ed8adc3a78b031759e57365d227e432e6d57664977fef",
