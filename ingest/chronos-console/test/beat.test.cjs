@@ -96,6 +96,32 @@ test('with no Supabase key the row goes to the device-signed queue, and the fail
   assert.strictEqual(queued[0][1].detail.pass, 4);
 });
 
+test('the heartbeat watchdog fails loudly and writes an alert when the newest row is older than 15 minutes', async () => {
+  const row = (mins) => [{ service: 'chronos-engine@x', ts: new Date(NOW - mins * 60000).toISOString(), mode: 'SHADOW', version: '1', detail: { pass: 41 } }];
+  const alerts = [];
+  const alert = async (event) => { alerts.push(event); return true; };
+  const staleFetch = fakeFetch(() => answer(row(16)));
+  const stale = await B.heartbeatWatch({ get, fetchImpl: staleFetch.fetchImpl, now: NOW, alert });
+  assert.strictEqual(stale.ok, false, 'a heartbeat older than 15 minutes must never be reported as ok');
+  assert.strictEqual(stale.stale, true);
+  assert.strictEqual(stale.alertSent, true);
+  assert.strictEqual(alerts.length, 1, 'exactly one alert is written for a stale heartbeat');
+  assert.strictEqual(alerts[0].level, 'error');
+  assert.strictEqual(alerts[0].id, 'heartbeat-stale');
+  assert.match(alerts[0].text, /16\.0 min old/);
+  assert.match(alerts[0].text, /limit 15 min/);
+
+  const freshFetch = fakeFetch(() => answer(row(14)));
+  const fresh = await B.heartbeatWatch({ get, fetchImpl: freshFetch.fetchImpl, now: NOW, alert });
+  assert.strictEqual(fresh.ok, true);
+  assert.strictEqual(fresh.stale, false);
+  assert.strictEqual(alerts.length, 1, 'a fresh heartbeat writes no alert');
+
+  const missing = await B.heartbeatWatch({ get, fetchImpl: fakeFetch(() => answer([])).fetchImpl, now: NOW, alert });
+  assert.strictEqual(missing.ok, false, 'no heartbeat row is a failure, not a pass');
+  assert.strictEqual(alerts.length, 2);
+});
+
 test('the stale check fails on an old row and passes on a fresh one, printing the age in minutes', async () => {
   const row = (mins) => [{ service: 'chronos-engine@x', ts: new Date(NOW - mins * 60000).toISOString(), mode: 'SHADOW', version: '1', detail: { pass: 41, lastBlock: 528859243 } }];
 

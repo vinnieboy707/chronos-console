@@ -1,6 +1,6 @@
 {
-  "sealedAt": "2026-12-15T03:50:16.038Z",
-  "node": "v22.23.5",
+  "sealedAt": "2026-12-16T20:27:35.253Z",
+  "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "68915208cac873716ca5bedb711f2b17b5d43a36395cbf5a9c2ba833cba85b33",
     "calibrate_gas.cjs": "77af20a568f07e45448708d0ae747e44596d6060237b9a500bd7f178c46887ac",
@@ -38,7 +38,7 @@
     "lib/balances.cjs": "f68e8f73f8fadacaae28dd5a3af62a03a1d543db4f58a1fb5aa4fd5d927a8038",
     "lib/basis.cjs": "f17d716c73bef64aae90a98c6a92d665c3dd5b414274a9d3af1bf92f67b8e1b0",
     "lib/batch.cjs": "2c2b79198ec7cb95cae8b4927621317b3dbc6bcdf00593cb054f4591ac6e5b16",
-    "lib/beat.cjs": "dbfa0ec29dfaedc6425bad5b891dada7708b8db9541c0a9232c6d0373564d4fe",
+    "lib/beat.cjs": "e7de197b914783150f924379274fe8d7ad10723d3e51ce916ccdd1c213f93747",
     "lib/blockfeed.cjs": "e848865cf9f022999b35e3a8c39a772be2e4fbc1e5a03517d2bcff421e9b80aa",
     "lib/blockscout.cjs": "1022230b30b38bb0ddad88e2c2ea6ca5e6ca67979465a3de1375296918308cdf",
     "lib/build.cjs": "0ae544ba400e91455d363afc6cc988f75627706fd795babd6de489bbc79f1b5d",
@@ -252,7 +252,7 @@
     "web/center/style.css": "d3e0cd125e267be5481db3ccb363d9ca279247efe2e94d1d67b442f4d2591ad7"
   },
   "deps": {
-    "digest": "7848d752d069eb0520c38657e23feed67ff8c39d97f2c53b28cc4890e25c70e4",
+    "digest": "b70b07d076158a90ce16b54a7c4bdd14d6a0487717531d2be512cf911ea0d9bc",
     "packages": 7,
     "paths": [
       "node_modules/@adraffy/ens-normalize",
