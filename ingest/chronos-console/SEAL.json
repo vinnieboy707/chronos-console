@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-16T20:58:28.258Z",
+  "sealedAt": "2026-12-16T20:59:15.124Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "68915208cac873716ca5bedb711f2b17b5d43a36395cbf5a9c2ba833cba85b33",
@@ -251,7 +251,19 @@
     "web/center/index.html": "cb85c94d88f310bf22051945365a3ce63c3eb785bdc9a0a536f555b0a02b38c6",
     "web/center/style.css": "d3e0cd125e267be5481db3ccb363d9ca279247efe2e94d1d67b442f4d2591ad7"
   },
-  "deps": null,
+  "deps": {
+    "digest": "7848d752d069eb0520c38657e23feed67ff8c39d97f2c53b28cc4890e25c70e4",
+    "packages": 7,
+    "paths": [
+      "node_modules/@adraffy/ens-normalize",
+      "node_modules/@noble/curves",
+      "node_modules/@noble/hashes",
+      "node_modules/aes-js",
+      "node_modules/ethers",
+      "node_modules/tslib",
+      "node_modules/ws"
+    ]
+  },
   "shipped": [
     ".env.scanner.example",
     "AGENTS.md",
