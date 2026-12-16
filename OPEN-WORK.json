@@ -763,6 +763,15 @@
         }
       ],
       "estimateMin": 90
+    },
+    {
+      "id": "deploy-changed-alerts-decisions-and-ingest-serve",
+      "title": "Deploy changed alerts, decisions and ingest server functions, then record them",
+      "state": "open",
+      "opened": "2026-12-16T20:58:24.390Z",
+      "next": "Deploy alerts, decisions and ingest to the Supabase project (no deploy and no keys in this session), then run node bin/chronos.cjs release-check --record-deployed and re-run the release gate; until then server/DEPLOYED.json keeps the 2026-12-04 record and test/releasegate.test.cjs fails on purpose",
+      "route": "deploy needs Supabase credentials and is an owner action; eadb022 changed server/DEPLOYED.json hashes without deploying, which was reverted; the release gate server step names alerts, decisions and ingest as the pending functions",
+      "progress": []
     }
   ]
 }

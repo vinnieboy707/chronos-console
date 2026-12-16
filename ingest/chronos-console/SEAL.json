@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-16T20:41:29.532Z",
+  "sealedAt": "2026-12-16T20:58:28.258Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "68915208cac873716ca5bedb711f2b17b5d43a36395cbf5a9c2ba833cba85b33",
@@ -206,7 +206,7 @@
     "registry_audit.cjs": "1f587cec07a5f7d0ff06d69866b8c430b4a08b054e7b23121223a0c74f831fbf",
     "registry_fix.cjs": "07e292174a0bedeecb180d23c08bb6567c6e8a9dbd0760b2f8d6159ff216264c",
     "scan.cjs": "bc5eb892c5df7e824dcbaf4c96efb735c2113bde09866e83c0d43513cb43b73e",
-    "server/DEPLOYED.json": "183ddc894ffb5b640242cf716684e4b29ab08171e906726c581c901638031d4c",
+    "server/DEPLOYED.json": "0857ee53a3914155e406f4c466fd5626bcb52e889a991c74a8a7ac94bfa33405",
     "server/functions/alerts/auth.ts": "355824be35cdb998e7d91d14abc12538ed441676a3fecb4d3f502e17b8f43f85",
     "server/functions/alerts/index.ts": "2c65ad5e45c0838c8e1b9a50084845c786b25a029367f42af1206b1242d86626",
     "server/functions/decisions/auth.ts": "355824be35cdb998e7d91d14abc12538ed441676a3fecb4d3f502e17b8f43f85",
@@ -251,19 +251,7 @@
     "web/center/index.html": "cb85c94d88f310bf22051945365a3ce63c3eb785bdc9a0a536f555b0a02b38c6",
     "web/center/style.css": "d3e0cd125e267be5481db3ccb363d9ca279247efe2e94d1d67b442f4d2591ad7"
   },
-  "deps": {
-    "digest": "b70b07d076158a90ce16b54a7c4bdd14d6a0487717531d2be512cf911ea0d9bc",
-    "packages": 7,
-    "paths": [
-      "node_modules/@adraffy/ens-normalize",
-      "node_modules/@noble/curves",
-      "node_modules/@noble/hashes",
-      "node_modules/aes-js",
-      "node_modules/ethers",
-      "node_modules/tslib",
-      "node_modules/ws"
-    ]
-  },
+  "deps": null,
   "shipped": [
     ".env.scanner.example",
     "AGENTS.md",
