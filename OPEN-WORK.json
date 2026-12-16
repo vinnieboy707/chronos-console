@@ -771,7 +771,12 @@
       "opened": "2026-12-16T20:58:24.390Z",
       "next": "Deploy alerts, decisions and ingest to the Supabase project (no deploy and no keys in this session), then run node bin/chronos.cjs release-check --record-deployed and re-run the release gate; until then server/DEPLOYED.json keeps the 2026-12-04 record and test/releasegate.test.cjs fails on purpose",
       "route": "deploy needs Supabase credentials and is an owner action; eadb022 changed server/DEPLOYED.json hashes without deploying, which was reverted; the release gate server step names alerts, decisions and ingest as the pending functions",
-      "progress": []
+      "progress": [
+        {
+          "at": "2026-12-16T21:35:00.000Z",
+          "note": "Proof correction for 39d2725: the claim that only sealedAt changes is wrong. 39d2725 also restored the seven deps hashes in ingest/chronos-console/SEAL.json (SEAL.json:254-266: packages 7, digest 7848d752d069eb0520c38657e23feed67ff8c39d97f2c53b28cc4890e25c70e4, paths node_modules/@adraffy/ens-normalize, @noble/curves, @noble/hashes, aes-js, ethers, tslib, ws), sealing from the vendor/deps.tgz hash at SEAL.json:247; the deps block went from null in 953d049 to the seven paths in 39d2725."
+        }
+      ]
     }
   ]
 }
