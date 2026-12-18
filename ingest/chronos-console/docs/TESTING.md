@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1259 tests in 180 files; 409 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1281 tests in 182 files; 409 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -192,7 +192,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/engine-service.test.cjs` | 6 | The 24/7 engine end to end, against a local test chain (synthetic data, test only): |
 | `test/autopilot.test.cjs` | 1 | Autopilot end to end in a fake phone home (synthetic test data only): keys pulled from "Drive" (fake rclone), |
 | `test/strict.test.cjs` | 18 | Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed. |
-| `test/t0proof.test.cjs` | 4 | T0 is the money tier: 32 files where a defect can move money, sign something or change what the chain does |
+| `test/t0proof.test.cjs` | 4 | T0 is the money tier: the files where a defect can move money, sign something or change what the chain does |
 | `test/pack-exclusions.test.cjs` | 3 | chronos build: what may not travel inside the release. A settings backup (.env.bak-<timestamp>) is written next to |
 | `test/packkit.test.cjs` | 2 | The deploy kit is T0 (deploy/pack.sh, deploy/worker.js, deploy/KIT.md): it is the material a device is brought up |
 | `test/loopdeploy.test.cjs` | 6 | deploy/loop-deploy.sh (T0: it applies the migrations and deploys the functions on your Supabase project), run for real |
@@ -204,8 +204,10 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/sizecap.test.cjs` | 2 | The scan never sizes a route past the deployed contract's own loan cap (maxLoan). ChronosFlashArbV4 ships with |
 | `test/definitions.test.cjs` | 3 | A definition is enforced only if it says what it covers, what proves it, what not to say, and which check refuses a |
 | `test/plan.test.cjs` | 5 | POLICIES.md §21: a plan is dependency-ordered, longest task first, with a whole-minute estimate on every open item. |
-| `test/contractv3.test.cjs` | 2 | ChronosFlashArbV3 — local proof on the local test EVM chain (chain id 42161, shanghai). Test-only stand-ins: a token, an |
+| `test/contractv3.test.cjs` | 8 | ChronosFlashArbV3 — local proof on the local test EVM chain (chain id 42161, shanghai). Test-only stand-ins: a token, an |
 | `test/contractv3fork.test.cjs` | 2 | The Foundry fork suite is the only proof that a Uniswap V4 leg really executes: it runs the contract against the real |
+| `test/contractv33static.test.cjs` | 8 | Contract v3 3.3.0 and FlashLiquidatorV2, the checks that need no compiler: the Dex ordinals agree with |
+| `test/liquidatorv2.test.cjs` | 8 | FlashLiquidatorV2 (contracts/liquidator/FlashLiquidatorV2.sol) on the local test EVM chain (chain id 42161). Never |
 | `test/triggers.test.cjs` | 4 | POLICIES.md §19: every check has a moment. These tests pin the two mechanical facts that make "100% of the time" |
 | `test/openwork.test.cjs` | 1 | POLICIES.md §18. `chronos test` is the one command nothing skips, so the ledger check lives here as well as in the |
 | `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |

@@ -36,6 +36,7 @@ contract T {
 }
 `;
 
+const SETTINGS = { optimizer: { enabled: true, runs: 200 }, viaIR: false, evmVersion: 'paris', outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object'] } } };
 function compile() {
   const input = {
     language: 'Solidity',
@@ -44,7 +45,7 @@ function compile() {
       [V33_MOCKS_FILE]: { content: fs.readFileSync(path.join(ROOT, V33_MOCKS_FILE), 'utf8') },
       'Token.sol': { content: TOKEN },
     },
-    settings: { optimizer: { enabled: true, runs: 200 }, viaIR: false, evmVersion: 'paris', outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object'] } } },
+    settings: SETTINGS,
   };
   const out = JSON.parse(solc.compile(JSON.stringify(input)));
   const errs = (out.errors || []).filter((e) => e.severity === 'error');
@@ -56,15 +57,26 @@ const LIQ = C[SOURCE_FILE].FlashLiquidatorV2;
 const M = C[V33_MOCKS_FILE];
 const TK = C['Token.sol'].T;
 
-test('the liquidator fits the EIP-170 limit and its artifact, when present, is a build of this source', () => {
+test('the liquidator fits the EIP-170 limit and its shipped artifact is a build of this source', () => {
   const size = LIQ.evm.deployedBytecode.object.length / 2;
   assert.ok(size < 24576, `deployed size ${size} is under 24,576 bytes`);
   const art = path.join(ROOT, 'contracts', 'liquidator', 'FlashLiquidatorV2.json');
-  if (fs.existsSync(art)) {
-    const a = JSON.parse(fs.readFileSync(art, 'utf8'));
-    const sha = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT, SOURCE_FILE), 'utf8')).digest('hex');
-    assert.strictEqual(a.sourceSha256, sha, 'contracts/liquidator/FlashLiquidatorV2.json is stale: node contracts/liquidator/build.cjs (needs npm ci)');
-  }
+  // the artifact is sealed and shipped (lib/integrity.cjs): it must be here, and it must be this compile, byte for byte
+  assert.ok(fs.existsSync(art), 'contracts/liquidator/FlashLiquidatorV2.json is missing: node contracts/liquidator/build.cjs (needs npm ci)');
+  const a = JSON.parse(fs.readFileSync(art, 'utf8'));
+  const H = (s) => require('node:crypto').createHash('sha256').update(s).digest('hex');
+  const source = fs.readFileSync(path.join(ROOT, SOURCE_FILE), 'utf8');
+  assert.strictEqual(a.sourceSha256, H(source), 'contracts/liquidator/FlashLiquidatorV2.json is stale: node contracts/liquidator/build.cjs (needs npm ci)');
+  assert.strictEqual(a.source, source, 'the artifact carries the source on disk');
+  assert.strictEqual(a.bytecode, '0x' + LIQ.evm.bytecode.object, 'the artifact bytecode is this compile');
+  assert.strictEqual(a.bytecodeSha256, H(a.bytecode), 'bytecode hash');
+  assert.strictEqual(a.deployedSizeBytes, size);
+  // the build script that wrote it compiles the same key with the same settings this test does
+  const B = require('../contracts/liquidator/build.cjs');
+  assert.strictEqual(B.KEY, SOURCE_FILE, 'contracts/liquidator/build.cjs compiles the shipped source');
+  assert.deepStrictEqual(B.SETTINGS, SETTINGS, 'contracts/liquidator/build.cjs uses the settings this test compiles with');
+  assert.deepStrictEqual(a.settings, B.SETTINGS, 'the artifact records the settings it was built with');
+  assert.strictEqual(path.resolve(B.OUT), art, 'and writes the artifact this test reads');
 });
 
 async function onChain(fn) {

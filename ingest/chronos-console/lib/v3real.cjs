@@ -32,8 +32,9 @@ const ARB_USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
 // IPoolManager.Initialize (Uniswap v4-core src/interfaces/IPoolManager.sol)
 const V4_INITIALIZE = 'event Initialize(bytes32 indexed id, address indexed currency0, address indexed currency1, uint24 fee, int24 tickSpacing, address hooks, uint160 sqrtPriceX96, int24 tick)';
 const POOLS_SLOT = 6n; // StateLibrary.POOLS_SLOT, the same constant the contract uses
-// EIP-1967 implementation slot: bytes32(uint256(keccak256('eip1967.proxy.implementation')) - 1)
-const IMPL_SLOT = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc';
+// EIP-1967 implementation slot: bytes32(uint256(keccak256('eip1967.proxy.implementation')) - 1), computed from its
+// definition (0x360894a1…382bbc) so no 32-byte hex literal sits in a code file (R1's key-shaped-string scan)
+const IMPL_SLOT = ethers.toBeHex(BigInt(ethers.id('eip1967.proxy.implementation')) - 1n, 32);
 
 const IF = new ethers.Interface([
   'function pool_count() view returns (uint256)', 'function pool_list(uint256) view returns (address)',

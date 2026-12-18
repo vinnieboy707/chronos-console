@@ -222,6 +222,12 @@ test('end to end: the shipped artifact executes a call this encoder built, simul
       route: { path: [UA, WA, UA], markets: [{ id: 'uniswap_v3', kind: 'v3', router: R1A, fee: 500 }, { id: 'sushi_v2', kind: 'v2', router: R2A }] },
       lender: 'aave_v3', asset: UA, amount: 1_000n * E6, minProfit: 1n * E6, nowSec: Math.floor(Date.now() / 1000) + 3_600,
     });
+    // 3.3.0 (R1): the loan asset and every leg's output must be allowed first, as chronos deploy's plan does with setToken
+    const unlisted = await ENC.simulate({ provider: p, contract: V, params, from: A_OP });
+    assert.strictEqual(unlisted.ok, false, 'a token nobody allowed is refused');
+    assert.match(String(unlisted.error), /TokenNotAllowed/);
+    await tx(v3.setToken(UA, true));
+    await tx(v3.setToken(WA, true));
 
     const sim = await ENC.simulate({ provider: p, contract: V, params, from: A_OP });
     assert.strictEqual(sim.ok, true, `simulation runs: ${sim.error || ''}`);

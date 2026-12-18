@@ -141,7 +141,7 @@ module.exports = { files: [
   'test/sizecap.test.cjs',
   'test/definitions.test.cjs',
   'test/plan.test.cjs',
-  'test/contractv3.test.cjs', 'test/contractv3fork.test.cjs',
+  'test/contractv3.test.cjs', 'test/contractv3fork.test.cjs', 'test/contractv33static.test.cjs', 'test/liquidatorv2.test.cjs',
   'test/triggers.test.cjs',
   'test/openwork.test.cjs',
   'test/venues.test.cjs',

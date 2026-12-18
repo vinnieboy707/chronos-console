@@ -135,7 +135,9 @@ contract MockLyingAave {
     function flashLoanSimple(address r, address asset, uint256 amount, bytes calldata p, uint16) external {
         if (mode == 2) return;
         require(IERC20Min(asset).transfer(r, amount), "lend");
-        require(IAaveCb(r).executeOperation(asset, amount, 0, mode == 3 ? address(this) : msg.sender, mode == 1 ? alt : p), "callback");
+        bytes memory q = p;
+        if (mode == 1) q = alt;
+        require(IAaveCb(r).executeOperation(asset, amount, 0, mode == 3 ? address(this) : msg.sender, q), "callback");
         require(IERC20Min(asset).transferFrom(r, address(this), amount), "repay");
     }
 }

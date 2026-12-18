@@ -5,6 +5,8 @@
 //   3. setRouter(router) for every executable venue that passed its on-chain check, only if not allowed yet
 //   4. setMaxLoan(asset, cap) for every flash-loanable asset the scanner can trade, only where the cap is still 0;
 //      cap = your largest SIZE_LADDER_USD × (1 + MAX_LOAN_HEADROOM_PCT) at the Aave oracle price right now
+//   4b. setToken(token, true) on a build with the token allowlist (v3 3.3.0): every capped asset and every token an
+//       executable market can output, only where it is not allowed yet (an unlisted token is refused before any loan)
 //   5. send the executor the ETH it lacks to reach EXEC_GAS_TOPUP_ETH (only the shortfall)
 //   6. write CHRONOS_FLASH_ARB_ADDRESS to .env and restart the engine
 // Every number shown comes from the chain at that moment (gas estimates, fee data, balances, oracle prices).
@@ -36,6 +38,7 @@ const IFACE = new ethers.Interface([
   'function setFactory(address,bool,uint16)', 'function v3Lookup(address) view returns (uint8)',
   'function setV3Lookup(address,uint8)',
   'function allowedCurvePools(address) view returns (bool)', 'function setCurvePool(address,bool)',
+  'function allowedTokens(address) view returns (bool)', 'function setToken(address,bool)',
 ]);
 const DEPLOY_POLICY = [
   { key: 'MAX_LOAN_HEADROOM_PCT', def: 20, min: 0, max: 200, what: 'per-asset loan cap above your largest ladder size, so a price move does not block the largest trade' },
@@ -117,6 +120,9 @@ function artifactFor({ v1 = false, v2 = false, v3 = false } = {}) {
 const call = async (provider, to, fn, args = []) => IFACE.decodeFunctionResult(fn, await provider.call({ to, data: IFACE.encodeFunctionData(fn, args) }))[0];
 
 /** cap in asset units: ceil(maxUsd × (100 + headroom)/100 × 10^decimals / price), price8 = USD × 1e8 */
+/** True when the artifact has the 3.3.0 token allowlist (R1): its deploy plan must then allow every token it trades. */
+const tokenAllowlist = (art) => !!(art && Array.isArray(art.abi) && art.abi.some((x) => x.type === 'function' && x.name === 'setToken'));
+
 function capFor({ maxUsd, headroomPct, decimals, price8 }) {
   const usdMicros = BigInt(Math.round(maxUsd * (100 + headroomPct) * 1e4)); // USD × 1e6
   const num = usdMicros * 100n * 10n ** BigInt(decimals); // × 1e8 / 1e6 = × 100
@@ -180,6 +186,25 @@ async function plan(a) {
   for (const p of (a.v2 && a.v2.curvePools) || []) {
     if (has && await call(provider, c, 'allowedCurvePools', [p.address])) out.kept.push(`${p.id} Curve pool already allowed`);
     else out.steps.push({ id: 'curve:' + p.id, title: `setCurvePool(${p.address}, true)`, why: `${p.id}: a Curve stable pool whose coins were checked on chain`, fn: 'setCurvePool', args: [p.address, true] });
+  }
+  // contract v3 3.3.0 (R1): the loan asset and every leg's output must be on the token allowlist, or execute() refuses
+  // with TokenNotAllowed before any loan. a.tokens is set only for a build whose ABI has setToken (tokenAllowlist()); every
+  // capped asset is allowed whether or not the caller listed it, because a cap with no allowlist entry lends nothing.
+  if (a.tokens) {
+    const want = new Map();
+    for (const t of [...a.assets, ...a.tokens]) {
+      const addr = ethers.getAddress(String(t.address).toLowerCase());
+      if (!want.has(addr)) want.set(addr, t.symbol || addr);
+    }
+    for (const [addr, sym] of want) {
+      let ok = false;
+      if (has) {
+        try { ok = await call(provider, c, 'allowedTokens', [addr]); }
+        catch (e) { throw new Error(`${c} answered no allowedTokens(${addr}) (${e.shortMessage || e.message}): the contract at that address is not a build with the token allowlist, so a plan for one cannot set it up. Deploy this build, or pass the flag of the build at that address (nothing was sent).`); }
+      }
+      if (ok) out.kept.push(`${sym} already an allowed token`);
+      else out.steps.push({ id: 'token:' + addr, title: `setToken(${sym}, true)`, why: `${sym} ${addr}: the loan asset or a leg's output must be allowed (TokenNotAllowed otherwise)`, fn: 'setToken', args: [addr, true] });
+    }
   }
   for (const as of a.assets) {
     const cap = capFor({ maxUsd: a.maxLadderUsd, headroomPct: a.headroomPct, decimals: as.decimals, price8: as.price8 });
@@ -248,12 +273,12 @@ function txFor(step, contract) {
 
 /**
  * Gas one setup call of a FRESH deploy takes, in gas units, measured by running the shipped artifact's own setters on the
- * local EVM (test/setupcost.test.cjs re-measures all six and fails if any number here has drifted). `--plan` needs a
+ * local EVM (test/setupcost.test.cjs re-measures all seven and fails if any number here has drifted). `--plan` needs a
  * table because a fresh deploy has no contract address yet: every one of these calls goes to an address that does not
  * exist, so eth_estimateGas would price an empty account at 21,000 and understate the bill by an order of magnitude.
  * setFactory is the expensive one: it writes three slots (allowed, fee, and the code check), the others two.
  */
-const SETUP_GAS = { setOperator: 48036n, setRouter: 48388n, setFactory: 71234n, setV3Lookup: 48532n, setCurvePool: 47700n, setMaxLoan: 47854n };
+const SETUP_GAS = { setOperator: 48096n, setRouter: 48454n, setFactory: 71300n, setV3Lookup: 48598n, setCurvePool: 47722n, setMaxLoan: 47898n, setToken: 47898n };
 
 /**
  * Cost of the setup steps for a fresh deploy: SETUP_GAS × 1.2 (the same 20 % the live price adds over the node's
@@ -368,4 +393,4 @@ function v2Lookups(venues, okIds) {
   return out;
 }
 
-module.exports = { plan, preflight, versionOf, versionLabel, assertVersion, txFor, price, priceFreshSetup, SETUP_GAS, sendAll, deployContract, ctorArgs, loadArtifact, artifactFor, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2, ARTIFACT_V3 };
+module.exports = { plan, tokenAllowlist, preflight, versionOf, versionLabel, assertVersion, txFor, price, priceFreshSetup, SETUP_GAS, sendAll, deployContract, ctorArgs, loadArtifact, artifactFor, capFor, readDeployPolicy, v2Factories, v2Lookups, DEPLOY_POLICY, IFACE, ARTIFACT, ARTIFACT_V2, ARTIFACT_V3 };

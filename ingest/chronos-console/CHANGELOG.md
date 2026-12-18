@@ -1,17 +1,21 @@
 ## Unreleased — contract v3.3.0 and FlashLiquidator v2 (not deployed)
-Open-work item `contracts-v33-and-liquidator-v2`, ported onto main from the cK (3.2.0) and cC2 (3.3.0) handoff patches. Nothing here deploys or sends; the compiled JSON is not rebuilt yet (see "Rebuild" below).
+Open-work item `contracts-v33-and-liquidator-v2`, ported onto main from the cK (3.2.0) and cC2 (3.3.0) handoff patches. Nothing here deploys or sends. Both JSON artifacts are rebuilt with solc 0.8.24 from the sources on disk (see "Rebuild" below) and sealed.
 
 **Contract v3 3.3.0** (`contracts/v3/ChronosFlashArbV3.sol`, was 3.1.0 on main). From 3.2.0: R1 token allowlist (`setToken`, `TokenNotAllowed` for the loan asset and every leg output), R2 the Aave callback accepts only the loan `execute()` opened, once (and a pool that never calls back is refused), R3 a V3-style pool is paid in the token recorded when its swap started, R4 token calls need code at the token address, R6 no zero operator. From 3.3.0: C1 Curve crypto pools (Twocrypto-NG / Tricrypto-NG, `uint256` indexes) as their own leg, C2 a V4 hooks allowlist (`setHook`, none by default; the dynamic-fee flag only with an allowed hook; the leg's hook is part of the pool key), C3 Aave V3 stays Source 0 and the constructor still refuses a zero Aave pool. Reconciled with ChronosFlashArbV4 4.1.0: Dex 6 is `UniV3RouterLegacy` on both contracts (the console's preflight already treats 6 as a router leg), so the crypto leg is 7; empty V3 callback data; the ownership log before the writes. The cC2 patch had dropped the `coins(i) == tokenIn` check on Curve legs; it is back (C7).
 
 **FlashLiquidator v2** (`contracts/liquidator/FlashLiquidatorV2.sol`, new, never deployed by this console): Aave V3 `flashLoanSimple` is the lender and its callback is bound to the loan (pool, initiator, hash); Balancer only if a vault was wired and the owner enabled it; two-step ownership; owner and operator are two keys; `rescueToken` pays the owner only; the collateral swap's minimum is at least the Aave oracle value less the owner's deviation, and the measured output is held to that bound too (`SwapBelowBound`); the swap path must run from the collateral to the debt asset (`BadRoute`); a zero debt or user is refused before any loan.
 
-**Deploy guard.** `chronos deploy` refuses an artifact that is not a build of the source file it names (`lib/artifactsrc.cjs`), naming the rebuild command. Until the JSON is rebuilt, a v3 deploy refuses with that message.
+**Deploy guard.** `chronos deploy` refuses an artifact that is not a build of the source file it names (`lib/artifactsrc.cjs`), naming the rebuild command.
 
 **Real counterparts.** Nine stand-ins in `test/mocks/V33Mocks.sol`, paired in `test/counterparts.json`; `chronos verify-real` gains `curve-crypto-real`, `v4-pools-real`, `legacy-router-real` and `liquidator-v2-real` (`lib/v3real.cjs`, reads only).
 
-**Rebuild (needs npm ci).** `node contracts/v3/build.cjs`, then `node contracts/liquidator/build.cjs`. After that the deploy plan must add `setToken` steps (a test says so once the JSON has `setToken`).
+**Rebuild (needs npm ci).** `node contracts/v3/build.cjs`, then `node contracts/liquidator/build.cjs`; both are done here (v3 bytecode sha256 `86cf7b76…`, liquidator `c1c03181…`). The tests now also hold each build script to the settings the tests compile with, and the liquidator JSON to this compile byte for byte.
 
-`test/mutate.cjs` gains 58 planted bugs.
+**Deploy plan allows tokens (R1).** On a build with `setToken`, `chronos deploy` plans `setToken(token, true)` for every capped asset and every token an executable market trades, only where it is not allowed yet; a contract at the address that cannot answer `allowedTokens` is refused by name (nothing sent). `SETUP_GAS` is re-measured on the 3.3.0 artifact (all seven setters, `setToken` 47,898 gas).
+
+**Sealed and tiered.** The liquidator source, artifact and build script and the v3 build script are in the seal (`lib/integrity.cjs`) and in the T0 manifest (`lib/t0proof.cjs`), each with a cut its named test kills. `lib/v3real.cjs` computes the EIP-1967 slot from its definition instead of a 32-byte hex literal (R1 key-shaped-string scan). A test-only stand-in (`MockLyingAave`) no longer mixes storage and calldata in one expression, which had stopped `test/contractv3.test.cjs` and `test/liquidatorv2.test.cjs` from compiling (16 tests, 14 of them never reported).
+
+`test/mutate.cjs` gains 62 planted bugs.
 
 ## 2.13.0 — 2026-12-15T03:50:00Z
 The last two fixes from the 2.9.20 branch are ported onto this line: the block feed retry and stale-feed watchdog, and the live price gate.

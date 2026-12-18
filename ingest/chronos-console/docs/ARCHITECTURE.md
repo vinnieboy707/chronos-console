@@ -120,6 +120,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/agents.cjs` | Agents that run inside the engine. What each may do on its own, and what waits for you: |
 | `lib/allowwatch.cjs` | Allowlist watcher (read-only, never sends): what your deployed contract allows versus what your |
 | `lib/apipace.cjs` | Central API pacer: compress + batch + offset all outbound third-party calls so no |
+| `lib/artifactsrc.cjs` | Is a compiled contract artifact a build of the source file it names? A contract source can change on a machine that |
 | `lib/assist.cjs` | chronos assist: a help agent you can run at any time. It checks this device and its engine, maps what it finds to |
 | `lib/audit.cjs` | Registry audit as a function: is each pool in src/registry.ts the exchange, pair and fee tier it claims? |
 | `lib/autopilot.cjs` | chronos autopilot: does every step that does not need you, in order, checks each one, and ends with a report |
@@ -272,7 +273,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/sync.cjs` | Engine -> Supabase sync. One-way, signed, and never in the way of trading: a failure here is logged and |
 | `lib/syntax.cjs` | SYNTAX — one implementation of "every shipped file parses". The release gate, the trigger script and the shipReady |
 | `lib/system.cjs` | Real system inventory: RPC nodes from your .env (names only, never URLs), PM2 services, capabilities. |
-| `lib/t0proof.cjs` | T0 SWEEP — tooling/lib/tiers.mjs calls 32 files "money and chain": a defect in one of them can move money, sign |
+| `lib/t0proof.cjs` | T0 SWEEP — tooling/lib/tiers.mjs calls its T0 files "money and chain": a defect in one of them can move money, sign |
 | `lib/team.cjs` | The VP's standing team: eight stationary specialists, one per angle, designed by the VP's charter. Every VP cycle |
 | `lib/telemetry.cjs` | TELEMETRY — one append-only record of every credential the console uses, every report it writes and every activation |
 | `lib/tempo.cjs` | Tempo: the engine works harder exactly when there is something to win, and eases off when there is not. |
@@ -282,6 +283,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/timeline.cjs` | TIMELINE — the order of operations, written twice and proved once. |
 | `lib/tokens.cjs` | Token discovery: which tokens to look for pools between, beyond Aave's own reserves. |
 | `lib/v2probe.cjs` | Contract v2's real-protocol probe (source: the contract project's test/ForkProbe.sol). Sent as ONE eth_call with no |
+| `lib/v3real.cjs` | Real counterparts (chronos verify-real) of the contract v3 3.3.0 and FlashLiquidatorV2 stand-ins in |
 | `lib/v4.cjs` | Uniswap V4 on Arbitrum One, read-only. A V4 pool is not an address: every pool lives inside one PoolManager |
 | `lib/venues.cjs` | One fail-closed loader for venues.json, the file the owner edits by hand. |
 | `lib/vocab.cjs` | The words your database accepts (its CHECK constraints). The engine only sends these: agents.event() maps a severity |

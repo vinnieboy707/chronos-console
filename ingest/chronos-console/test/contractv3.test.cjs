@@ -134,6 +134,12 @@ test('the artifact is exactly what the shipped source compiles to', () => {
   assert.strictEqual(art.bytecodeSha256, crypto.createHash('sha256').update(bytecode).digest('hex'), 'bytecode hash');
   assert.strictEqual(art.deployedSizeBytes, V3.evm.deployedBytecode.object.length / 2);
   assert.ok(art.deployedSizeBytes < 24576, `deployed size ${art.deployedSizeBytes} is under the EIP-170 limit`);
+  // the build script that wrote it compiles the same key with the same settings this test does, and says so in the JSON
+  const B = require('../contracts/v3/build.cjs');
+  assert.strictEqual(B.KEY, SOURCE_FILE, 'contracts/v3/build.cjs compiles the shipped source');
+  assert.deepStrictEqual(B.SETTINGS, compiled.input.settings, 'contracts/v3/build.cjs uses the settings this test compiles with');
+  assert.deepStrictEqual(art.settings, B.SETTINGS, 'the artifact records the settings it was built with');
+  assert.strictEqual(path.resolve(B.OUT), path.join(ROOT, ARTIFACT_FILE), 'and writes the artifact the console loads');
 });
 
 test('V3 on a local chain: config, pause, profit, V4 venue, and every guard', async () => {
@@ -442,7 +448,8 @@ test('C2 V4 hooks: refused unless allowed; an allowed hook is part of the key an
   await onChain(async ({ other, X, tx, expectErr, E, U, W, leg, deadline, setup, profitOf, weth }) => {
     const { v3, pm, PMA, R2 } = await setup();
     await tx(pm.set(U, W, 500000000n, 1n));
-    await tx(weth.mint(PMA, 10n ** 18n));
+    // three trades below take up to 0.5 WETH each out of the manager: it holds enough for all three
+    await tx(weth.mint(PMA, 2n * 10n ** 18n));
     const [c0, c1] = U.toLowerCase() < W.toLowerCase() ? [U, W] : [W, U];
     const key = (fee, hooks) => ({ currency0: c0, currency1: c1, fee, tickSpacing: 10, hooks });
     const H = X; // any address stands for a hook contract here: the manager stand-in applies the hook's cut itself

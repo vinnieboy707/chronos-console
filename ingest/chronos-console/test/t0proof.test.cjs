@@ -1,5 +1,5 @@
 'use strict';
-// T0 is the money tier: 32 files where a defect can move money, sign something or change what the chain does
+// T0 is the money tier: the files where a defect can move money, sign something or change what the chain does
 // (tooling/lib/tiers.mjs, POLICIES.md §22). This file proves the proof exists: the manifest is the tier map exactly,
 // every file either names a test that fails when the file is cut or a gap that says what cannot be proven here, and
 // the sweep actually kills one. `chronos t0 --sweep` runs all of them.
@@ -19,7 +19,7 @@ test('the manifest is the tier map\'s T0 files, exactly once each', () => {
   assert.deepStrictEqual(a.missing, [], 'every T0 file is in the manifest');
   assert.deepStrictEqual(a.extra, [], 'and the manifest holds nothing the tier map does not call T0');
   assert.deepStrictEqual(a.duplicates, [], 'each T0 file is listed once');
-  assert.strictEqual(T.MANIFEST.length, a.tier, '32 files in, 32 files proven');
+  assert.strictEqual(T.MANIFEST.length, a.tier, 'every T0 file in, every T0 file proven');
 });
 
 test('every T0 file has a test that names what fails, or a gap that says what cannot be proven', () => {
