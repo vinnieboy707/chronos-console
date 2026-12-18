@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-18T19:40:21.735Z",
+  "sealedAt": "2026-12-18T19:59:17.201Z",
   "node": "v22.24.0",
   "files": {
     "bin/chronos.cjs": "6ef8cd6fa9bf5c93618e1ffc8d3c1528b70e46d865609f46b60b0af0ae71d62c",
@@ -262,7 +262,7 @@
     "web/center/style.css": "d3e0cd125e267be5481db3ccb363d9ca279247efe2e94d1d67b442f4d2591ad7"
   },
   "deps": {
-    "digest": "b70b07d076158a90ce16b54a7c4bdd14d6a0487717531d2be512cf911ea0d9bc",
+    "digest": "7848d752d069eb0520c38657e23feed67ff8c39d97f2c53b28cc4890e25c70e4",
     "packages": 7,
     "paths": [
       "node_modules/@adraffy/ens-normalize",
