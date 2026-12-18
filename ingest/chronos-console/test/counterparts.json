@@ -292,9 +292,28 @@
       "checks": [
         "uniswapx-fills"
       ]
+    },
+    "v4-arb-weth-usdc-500.json": {
+      "real": "the live Uniswap V4 WETH/USDC 0.05% pool on Arbitrum One (poolId 0xfc7b3ad1\u2026), read through StateView 0x76Fd297e\u2026 and quoted by V4Quoter 0x8928074C\u2026 (recorded 2026-12-14 through Blockscout in one Multicall3 call; addresses and the quoter's call shape rechecked 2026-12-18)",
+      "checks": [
+        "v4-quote"
+      ]
     }
   },
   "fakes": {
+    "fakeV4Node": {
+      "real": "the deployed ChronosFlashArbV4 on Arbitrum One answering eth_call (code at the address, paused, operators, maxLoan, VAULT, balancerV3Vault, and execute/executeFrom simulated from your executor); the calldata itself is checked against solc's ABI of the real Solidity in the same test file",
+      "checks": [
+        "contract-deployed",
+        "contract-v2-probe"
+      ]
+    },
+    "fakeLenderReads": {
+      "real": "balanceOf at the Balancer V3 vault and a Uniswap V3 pool, and a Uniswap V2 pair's reserves, on Arbitrum One through the scan-block Multicall3 batcher (lib/live.cjs balanceOf), fed to the same lib/lenders.cjs table",
+      "checks": [
+        "flash-lenders"
+      ]
+    },
     "server:socketPath.test.cjs": {
       "real": "the key agent socket on your phone (lib/keyagent.cjs through lib/socketPath.cjs), probed by chronos verify-real: unlocked and answering at the path the engine computes",
       "checks": [
@@ -802,6 +821,26 @@
         "venues-real",
         "real-quote",
         "uniswapx-orders"
+      ]
+    },
+    "fakeSizedPools": {
+      "real": "Uniswap V3 pools on Arbitrum One quoted through your node at every screen size, at one block",
+      "checks": [
+        "screen-sizes",
+        "real-quote"
+      ]
+    },
+    "fakeMulticallNode": {
+      "real": "Multicall3 on Arbitrum One through your node, batching QuoterV2 calls at the scan's block",
+      "checks": [
+        "multicall3",
+        "screen-sizes"
+      ]
+    },
+    "fakeV4Chain": {
+      "real": "the Uniswap V4 PoolManager (code, Initialize logs), StateView and V4Quoter on Arbitrum One, through your node: chronos verify-real v4-quote checks the three addresses and compares a real V4Quoter quote with the StateView estimate at one block",
+      "checks": [
+        "v4-quote"
       ]
     },
     "fakeExplorers": {

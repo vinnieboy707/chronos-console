@@ -395,6 +395,16 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
     const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
     v4Markets.push({ id: `${v.id}:${id.slice(0, 10)}`, venueId: v.id, kind: 'v4', fee: Number(pl.fee), tickSpacing: Number(pl.tickSpacing), poolId: id, pair: [tok(coins[0]), tok(coins[1])], address: v.poolManager.toLowerCase(), poolManager: v.poolManager, executable: v.executable !== false, quoter: null, router: null, factory: null });
   })));
+  // Uniswap V4, quote-only: every other hookless static-fee pool between scan tokens, found from the PoolManager's
+  // Initialize logs and read through StateView (lib/v4.cjs discoverQuoteOnly). executable:false and quoteOnly:true, so
+  // a route through one is quoted and counted (scan indicators.v4QuoteOnly), never approved or sent. Read-only, not a
+  // money path: a failed discovery is recorded for the indicators and the listed pools stand alone.
+  for (const v of venues.filter((x) => x.kind === 'v4' && x.stateView && x.quoter && x.initFromBlock)) {
+    try {
+      const q = await V4.discoverQuoteOnly({ provider, call: (to, data) => b.call(to, data), venue: v, tokens, cacheFile: cacheFile ? path.join(path.dirname(cacheFile), 'v4_init_logs.json') : null, exclude: new Set(v4Markets.map((m) => String(m.poolId).toLowerCase())) });
+      v4Markets.push(...q.markets);
+    } catch (e) { V4.noteFailure(e); }
+  }
   markets.push(...curveMarkets, ...algebraMarkets, ...dromosMarkets, ...ramsesMarkets, ...v4Markets);
   markets.sort((x, y) => (x.id < y.id ? -1 : 1));
   if (cacheFile && cacheMin > 0) {
@@ -424,6 +434,17 @@ function makeQuoter(provider, counter, batcher) {
       // once per market per block and cached: a quote must not spend two extra calls per size on a static pool.
       if (market.kind === 'v4') {
         const V4 = require('./v4.cjs');
+        // a quote-only pool (found from Initialize logs) is quoted by V4Quoter through eth_call at the scan's block:
+        // the quoter is not a view function and is never sent. Its route is counted, never approved.
+        if (market.quoteOnly) {
+          counter.n++;
+          const data = V4.quoteCall(market, tokenIn, tokenOut, amountIn);
+          if (!data) { counter.fail++; return null; }
+          const r = await b.call(market.quoter, data);
+          const out = r.ok ? V4.decodeQuote(r.data) : null;
+          if (out === null) counter.fail++;
+          return out;
+        }
         const key = `state|${market.id}|${market.poolId}`;
         let st = cache.get(key);
         if (!st) {

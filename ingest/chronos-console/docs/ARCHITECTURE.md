@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.13.0**.
+Version **2.15.0**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -201,6 +201,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/keystore.cjs` | Persistence without plaintext. Two encrypted files, both unlocked by a passphrase only you know: |
 | `lib/kms.cjs` | Executor signer backed by Google Cloud KMS. The key is an HSM-protected secp256k1 key (Cloud KMS supports that |
 | `lib/knowledge.cjs` | The VP's documentation archive: every Chronos document (README, CHANGELOG, docs/*.md, docs/reference/*.md: the |
+| `lib/lenders.cjs` | The flash lenders ChronosFlashArbV4 4.2.0 can borrow from, as one table the scanner sizes against |
 | `lib/liqpolicy.cjs` | LIQPOLICY — the contested-liquidation policy: every parameter and its bounds, the arithmetic of a bid, and the honest |
 | `lib/liquidations.cjs` | chronos liquidations (2.9.18): a read-only measurement of Aave V3 liquidations on Arbitrum One and Base, before |
 | `lib/live.cjs` | Glue between the chain and the engine. Read-only: nothing here can sign or send. |
@@ -253,6 +254,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/scan-hardcoded-prices.cjs` | Lists hardcoded USD price constants in a source tree, so no release or trade decision quietly runs on one. |
 | `lib/scan.cjs` | Orchestration: find every cycle the pools' own prices allow, flip the best ones (other direction, other borrow |
 | `lib/scancost.cjs` | What one scan really costs the scanning node (RPC requests = `posts`, logical calls, quotes), measured by the last |
+| `lib/screen.cjs` | Multi-size screening: the sizes every route is screened at, the rule that calls a route dead, and the tally the scan |
 | `lib/sentinel.cjs` | SENTINEL — the review that runs when nothing else is happening. It is not a daemon and does not pretend to be one: |
 | `lib/seqfeed.cjs` | Arbitrum's own sequencer feed: a free websocket that broadcasts every transaction the sequencer orders, before the |
 | `lib/service.cjs` | Runs the engine as a background service with PM2 (which you already use), starts it again at phone boot with |
@@ -261,6 +263,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/settingswatch.cjs` | One workspace on every device (sync/workspace-sync.sh): when your .env changes because you edited it on another |
 | `lib/shadow.cjs` | Shadow test: your contract's exact call against real chain state, with nothing sent. |
 | `lib/shipready.cjs` | SHIP READY — VOCABULARY.md §26. `ready` is a claim about a release, not a feeling about the tree: every shipped file |
+| `lib/sizes.cjs` | chronos study --sizes: where the money sits by trade size, read offline from this device's own receipts journal |
 | `lib/socketPath.cjs` | A short, owner-only Unix socket path for the key agent (the fix for "listen EINVAL" on agent.sock, first in 2.9.20). |
 | `lib/solana.cjs` | Solana, read-only: the net of a SOL/USDC or SOL/USDT round trip across two venues, after the fees it can measure. |
 | `lib/solpolicy.cjs` | The policy a Solana route must pass before anyone may act on it, and the measurement each number comes from. |

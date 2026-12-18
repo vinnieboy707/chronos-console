@@ -47,7 +47,7 @@ the way the hand-typed ones did — two of them had already gone stale before an
 | Planted bugs | 430 | `test/mutate.cjs` |
 | Verify-real checks | 32 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
-| Environment names | 66 | `lib/envkeys.cjs` |
+| Environment names | 67 | `lib/envkeys.cjs` |
 | Required numbers | 10 | `lib/config.cjs` |
 | Venues | 12 | `venues.json` |
 | Sealed code files | 255 | `lib/integrity.cjs` |
