@@ -61,6 +61,7 @@ module.exports = { files: [
   'test/drivepull.test.cjs',
   'test/dataapis.test.cjs',
   'test/witness.test.cjs',
+  'test/explorers.test.cjs',
   'test/narrate.test.cjs',
   'test/liquidations.test.cjs',
   'test/tune.test.cjs',
