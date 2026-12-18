@@ -96,12 +96,14 @@ test('a daily job that reads what runs after it is a fault', () => {
     { id: 'reader', at: '07:30', cron: '30 7 * * *', command: 'x', produces: null, reads: 'data/thing.json' },
     { id: 'writer', at: '08:00', cron: '0 8 * * *', command: 'y', produces: 'data/thing.json', reads: null },
   ];
-  const a = T.audit({ daily });
-  assert.strictEqual(a.faults.filter((f) => f.kind === 'daily-order').length, 1);
+  // a fixed clock: between 07:30 and 08:00 the reader's next run is tomorrow and the producer's is today, so the
+  // pair reads in the right order for that half hour and the answer must not depend on the hour this runs
+  const now = Date.UTC(2026, 11, 5, 23, 30);
+  assert.strictEqual(T.audit({ daily, now }).faults.filter((f) => f.kind === 'daily-order').length, 1);
 
   // the same pair in the right order is clean
   daily[0].at = '09:00'; daily[0].cron = '0 9 * * *';
-  assert.strictEqual(T.audit({ daily }).faults.filter((f) => f.kind === 'daily-order').length, 0);
+  assert.strictEqual(T.audit({ daily, now }).faults.filter((f) => f.kind === 'daily-order').length, 0);
 });
 
 test('a cron line that disagrees with its own sentence is a fault', () => {
