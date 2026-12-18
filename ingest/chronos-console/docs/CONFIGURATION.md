@@ -201,6 +201,8 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `CHAINSTACK_ARB_URL` | Connection | your Chainstack Arbitrum node url (https://….core.chainstack.com/…) | tested (live where the service allows) |
 | `ONEINCH_API_KEY` | Data services | your 1inch Business API key (business.1inch.com/portal; one key covers every 1inch API): routing, prices and liquidity sources on Arbitrum. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
 | `ETHERSCAN_API_KEY` | Data services | your Etherscan API key (etherscan.io/myapikey; API V2 covers Arbitrum One with chainid=42161): competitor trades, contract and pool lookups, receipts. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
+| `BLOCKSCOUT_API_KEY` | Data services | your Blockscout API key (starts proapi_, from dev.blockscout.com; free: 5 req/s, 100k credits a day, every chain but Base): the first explorer lib/explorers.cjs asks on Arbitrum One, Ethereum and OP. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
+| `ROUTESCAN_API_KEY` | Data services | optional Routescan API key (routescan.io; free): raises Routescan from the keyless 2 req/s and 10,000 calls a day to 5 req/s and 100k. Sent in the apikey header. Tested with a read-only call on Ethereum | tested (live where the service allows) |
 | `GETBLOCK_API_KEY` | Connection | your GetBlock API key: the access token of an Arbitrum One endpoint in your GetBlock dashboard (create the endpoint for Arbitrum mainnet; the key is the long string after the host). Tested against Arbitrum One at GETBLOCK_REGION | tested (live where the service allows) |
 | `GETBLOCK_REGION` | Connection | where your GetBlock endpoint was created: us-east-1 (New York, default), eu-central-1 (Frankfurt) or ap-southeast-1 (Singapore) | tested (live where the service allows) |
 | `GETBLOCK_ARB_URL` | Connection | your GetBlock Arbitrum One endpoint (https://shared.<region>.getblock.io/<access token>/, from your GetBlock dashboard; paced inside GETBLOCK_PLAN) | tested (live where the service allows) |
@@ -262,6 +264,7 @@ generated from the same lists.
 | `CHRONOS_API_JITTER_MS` | 75 | deterministic jitter added to every pacer gap (ms, 0-2000) |
 | `CHRONOS_ETHERSCAN_DAY_CAP` | 80000 | calls a UTC day to api.etherscan.io before every further call is refused until 00:00 UTC (80% of the free tier's 100,000; 0 refuses every call) |
 | `CHRONOS_BLOCKSCOUT_DAY_CAP` | 80000 | calls a UTC day to api.blockscout.com before every further call is refused until 00:00 UTC (80% of 100,000 credits, one credit a call assumed) |
+| `CHRONOS_ROUTESCAN_DAY_CAP` | 8000 | calls a UTC day to api.routescan.io before every further call is refused until 00:00 UTC (80% of the keyless 10,000 a day per IP) |
 | `CHRONOS_BLOCKSCOUT_INSTANCE_DAY_CAP` | 10000 | calls a UTC day to each Blockscout instance host (arbitrum., base., optimism.blockscout.com); no daily figure is published, so the default is a conservative choice |
 | `CHRONOS_API_GAP_MULT` | 1 | multiplier on every pacer gap (1-5; raise it when a provider throttles you) |
 | `SCAN_CONCURRENCY` | 6 | parallel chain reads during market discovery |
