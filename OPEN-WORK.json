@@ -550,6 +550,22 @@
       "proof": "paired repro (syncbatch + sync, node --test concurrency 4, 2 CPU-burn procs): before 16 of 20 failed (1563-1871 calls), after 0 of 20 failed (1872 -> 360 every run); planted bug 'every test file shares the runner's device key again' KILLED 1/1; chronos test: 1164 tests, 1150 pass, 0 fail, 0 cancelled, 14 skipped; release-check --fresh: release gate passed (tests 1150 passed)"
     },
     {
+      "id": "deploy-changed-alerts-decisions-and-ingest-serve",
+      "title": "Deploy changed alerts, decisions and ingest server functions, then record them",
+      "state": "done",
+      "opened": "2026-12-16T20:58:24.390Z",
+      "next": "Deploy alerts, decisions and ingest to the Supabase project (no deploy and no keys in this session), then run node bin/chronos.cjs release-check --record-deployed and re-run the release gate; until then server/DEPLOYED.json keeps the 2026-12-04 record and test/releasegate.test.cjs fails on purpose",
+      "route": "deploy needs Supabase credentials and is an owner action; eadb022 changed server/DEPLOYED.json hashes without deploying, which was reverted; the release gate server step names alerts, decisions and ingest as the pending functions",
+      "progress": [
+        {
+          "at": "2026-12-16T21:35:00.000Z",
+          "note": "Proof correction for 39d2725: the claim that only sealedAt changes is wrong. 39d2725 also restored the seven deps hashes in ingest/chronos-console/SEAL.json (SEAL.json:254-266: packages 7, digest 7848d752d069eb0520c38657e23feed67ff8c39d97f2c53b28cc4890e25c70e4, paths node_modules/@adraffy/ens-normalize, @noble/curves, @noble/hashes, aes-js, ethers, tslib, ws), sealing from the vendor/deps.tgz hash at SEAL.json:247; the deps block went from null in 953d049 to the seven paths in 39d2725."
+        }
+      ],
+      "closed": "2026-12-18T11:10:19.566Z",
+      "proof": "Deployed live Supabase cgahfflzotplqsanetbb on 2026-12-18: alerts v6 updated 10:46:32Z, decisions v6 updated 10:46:55Z, ingest v7 updated 10:48:26Z, all ACTIVE with verify_jwt=false (readback 2026-12-18T11:06:41Z / 03:06:41 PST); node bin/chronos.cjs release-check --record-deployed wrote ingest/chronos-console/server/DEPLOYED.json at 2026-12-18T11:07:21.214Z."
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -756,7 +772,12 @@
       "opened": "2026-12-14T18:49:04.437Z",
       "next": "Supabase calls have no shared helper (lib/beat, sync, relay, grants, realcheck, foresight, handoffreport, geniehistory, device and bin/chronos.cjs each fetch on their own): add one helper that calls lib/daycap.cjs take(url), give supabase.co a TABLE row (no daily request limit is recorded in the repo, so the default is a judgment value), route those call sites through it; then count lib/balances.cjs readBlockscout under the same cap with the T0 proof that tier needs",
       "route": "PR6 small-fixes cell: lib/daycap.cjs caps api.etherscan.io, api.blockscout.com and the Blockscout instance hosts through lib/etherscan.cjs, lib/blockscout.cjs and the EtherscanV2 reader in lib/liquidations.cjs; Supabase was left because no shared helper exists outside files other work owns, and balances.cjs is T0",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-16T20:41:22.399Z",
+          "note": "2026-12-16 recheck: still open, not implemented. The Supabase call sites named in next still fetch directly and there is no shared day-cap helper; blockscout balance read is still T0. Next action unchanged."
+        }
+      ],
       "estimateMin": 90
     },
     {

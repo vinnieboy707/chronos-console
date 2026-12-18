@@ -84,8 +84,6 @@ Downloads.
 For income that does not land in a crypto wallet. Each entry needs a date, business, amount, currency, how it was paid
 and evidence (invoice number, bank reference, link); amounts cannot be edited after saving (delete and re-enter), so
 the ledger stays an honest record. Totals are shown per currency, with what you set aside for tax.
-The database view `income_totals` puts these beside Chronos's own income, booked from each confirmed execution with
-30 % set aside for tax (`server/migrations/2026-12-15-income-ledger.sql`, docs/API.md); shadow runs are never income.
 
 ## Install from a downloaded archive (what the one command does for you)
     F=$(ls -t /sdcard/Download/chronos-console*.tgz | head -1)
@@ -349,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1252 tests in 179 files; 409 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1259 tests in 180 files; 409 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -392,6 +390,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/envkeys.test.cjs` | 4 | Every environment variable the code reads is documented exactly once: your settings (lib/catalog.cjs), the |
 | `test/executoraddr.test.cjs` | 3 | The signing address comes from .env or from this device's executor keystore (addresses are public: read without the |
 | `test/server.test.cjs` | 8 | Nothing the code sends, reads or writes has nowhere to land: every table and column the engine sends is accepted |
+| `test/edge_signed.test.cjs` | 5 | Runtime proof for the six Supabase edge functions in this repo: each one |
 | `test/visuals.test.cjs` | 4 | The Visuals tab shows real on-chain data only (P0): nothing before the first real scan; every screen names its |
 | `test/alerts.test.cjs` | 4 | Where alerts go by default (your project's alerts function, device-signed), how `off` and your own url win, and |
 | `test/handoff.test.cjs` | 4 | The executor hand-off: the cloud engine offers the address it derived from its KMS key; this phone saves it |
@@ -526,7 +525,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/loop.test.cjs` | 21 | The project loop, engine side (lib/loop.cjs, Agents.pollInstructions) and route side (the {loop:'event'} body of |
 | `test/loginpolicy.test.cjs` | 14 | The door's proof: one email, one approved device, one session. These tests drive the decision function with every |
 | `test/sources.test.cjs` | 13 | The registry's proof: every claim cites a source in the registry, every anchor exists and still carries its token, |
-| `test/beat.test.cjs` | 11 | The heartbeat's proof (lib/beat.cjs): one pass writes one row with service, mode, pass, last block and time before |
+| `test/beat.test.cjs` | 13 | The heartbeat's proof (lib/beat.cjs): one pass writes one row with service, mode, pass, last block and time before |
 | `test/backoff.test.cjs` | 6 | Change A of the daemon cuts: the retry loops back off instead of storming. Proves, on a fake clock: the backoff |
 | `test/beatcadence.test.cjs` | 3 | Change B of the daemon cuts: the heartbeat row is written when the mode, the status, the version, the paused flag or |
 | `test/seqheads.test.cjs` | 3 | Change C of the daemon cuts: the block number comes from Arbitrum's free sequencer feed while it speaks. newHeads (one |
