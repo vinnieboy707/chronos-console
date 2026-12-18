@@ -55,6 +55,38 @@ create table if not exists public.project_events (
   correlation_id uuid,
   idempotency_key text check (idempotency_key is null or length(idempotency_key) between 1 and 128)
 );
+
+-- The live public schema can already hold honeycomb's table with the same name and its own columns
+-- (project, kind, severity, subject, detail, ts). Add only the missing chronos columns in place; never drop,
+-- rename or overwrite an existing column or row. Legacy writers keep using their columns and the defaults below.
+alter table public.project_events add column if not exists mode text not null default 'live';
+alter table public.project_events add column if not exists payload jsonb not null default '{}'::jsonb;
+alter table public.project_events add column if not exists correlation_id uuid;
+alter table public.project_events add column if not exists idempotency_key text;
+alter table public.project_events alter column subject set default '';
+
+do $$
+begin
+  if exists (select 1 from pg_constraint where conrelid = 'public.project_events'::regclass and conname = 'project_events_project_check')
+     and not exists (select 1 from pg_constraint where conrelid = 'public.project_events'::regclass
+                     and conname = 'project_events_project_check'
+                     and pg_get_constraintdef(oid) like '%keeper%' and pg_get_constraintdef(oid) like '%portal%') then
+    alter table public.project_events drop constraint project_events_project_check;
+    alter table public.project_events add constraint project_events_project_check
+      check (project in ('chronos', 'keeper', 'honeycomb', 'research', 'relay', 'portal', 'block_recovery'));
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.project_events'::regclass and conname = 'project_events_mode_check') then
+    alter table public.project_events add constraint project_events_mode_check check (mode in ('live', 'shadow', 'mock'));
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.project_events'::regclass and conname = 'project_events_payload_check') then
+    alter table public.project_events add constraint project_events_payload_check check (jsonb_typeof(payload) = 'object');
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.project_events'::regclass and conname = 'project_events_idempotency_key_check') then
+    alter table public.project_events add constraint project_events_idempotency_key_check
+      check (idempotency_key is null or length(idempotency_key) between 1 and 128);
+  end if;
+end $$;
+
 create unique index if not exists project_events_once on public.project_events (project, idempotency_key)
   where idempotency_key is not null;
 create index if not exists project_events_project_ts on public.project_events (project, ts desc);
@@ -77,6 +109,125 @@ create table if not exists public.project_instructions (
   result jsonb,
   constraint project_instructions_closed check ((status = 'open') = (closed_at is null))
 );
+
+-- The live public schema can already hold honeycomb's table with the same name and its own columns
+-- (project, action, reason, payload, state, created_by, created_at, taken_at, closed_at, result).
+-- Add only the missing chronos columns and map existing rows once; never drop, rename or overwrite an
+-- existing column. A small sync trigger keeps both column sets aligned while old and new writers coexist.
+alter table public.project_instructions add column if not exists to_project text;
+alter table public.project_instructions add column if not exists from_actor text;
+alter table public.project_instructions add column if not exists status text;
+alter table public.project_instructions add column if not exists correlation_id uuid;
+
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'project_instructions' and column_name = 'project') then
+    execute $sql$
+      update public.project_instructions
+         set to_project = coalesce(to_project, project),
+             from_actor = coalesce(from_actor, created_by, 'honeycomb'),
+             status = coalesce(status, case
+               when closed_at is null and state in ('open', 'taken') then 'open'
+               when state = 'done' then 'done'
+               when state in ('failed', 'refused') then 'refused'
+               when state in ('cancelled', 'expired') then 'expired'
+               when closed_at is not null then 'done'
+               else 'open' end)
+       where to_project is null or from_actor is null or status is null
+    $sql$;
+    if exists (select 1 from pg_constraint where conrelid = 'public.project_instructions'::regclass and conname = 'project_instructions_project_check')
+       and not exists (select 1 from pg_constraint where conrelid = 'public.project_instructions'::regclass
+                       and conname = 'project_instructions_project_check'
+                       and pg_get_constraintdef(oid) like '%keeper%' and pg_get_constraintdef(oid) like '%portal%') then
+      alter table public.project_instructions drop constraint project_instructions_project_check;
+      alter table public.project_instructions add constraint project_instructions_project_check
+        check (project in ('chronos', 'keeper', 'honeycomb', 'research', 'relay', 'portal', 'block_recovery'));
+    end if;
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.project_instructions'::regclass and conname = 'project_instructions_status_check') then
+    alter table public.project_instructions add constraint project_instructions_status_check
+      check (status in ('open', 'done', 'refused', 'expired'));
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.project_instructions'::regclass and conname = 'project_instructions_closed') then
+    if not exists (select 1 from public.project_instructions where (status = 'open') <> (closed_at is null)) then
+      alter table public.project_instructions add constraint project_instructions_closed
+        check ((status = 'open') = (closed_at is null));
+    end if;
+  end if;
+end $$;
+alter table public.project_instructions alter column status set default 'open';
+alter table public.project_instructions alter column status set not null;
+alter table public.project_instructions alter column to_project set not null;
+alter table public.project_instructions alter column from_actor set not null;
+
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'project_instructions' and column_name = 'project')
+     and exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'project_instructions' and column_name = 'state') then
+    execute $fn$
+      create or replace function public.chronos_project_instructions_legacy_sync()
+      returns trigger language plpgsql set search_path = public as $body$
+      begin
+        if TG_OP = 'INSERT' then
+          if NEW.to_project is null then
+            -- honeycomb insert: old columns drive the chronos columns
+            NEW.to_project := NEW.project;
+            NEW.from_actor := coalesce(NEW.from_actor, NEW.created_by, 'honeycomb');
+            NEW.status := case
+              when NEW.closed_at is null and NEW.state in ('open', 'taken') then 'open'
+              when NEW.state = 'done' then 'done'
+              when NEW.state in ('failed', 'refused') then 'refused'
+              when NEW.state in ('cancelled', 'expired') then 'expired'
+              when NEW.closed_at is not null then 'done'
+              else 'open' end;
+          else
+            -- chronos insert: new columns drive the old honeycomb columns
+            NEW.project := coalesce(NEW.project, NEW.to_project);
+            NEW.created_by := coalesce(NEW.from_actor, NEW.created_by, 'honeycomb');
+            NEW.state := case coalesce(NEW.status, 'open')
+              when 'open' then 'open'
+              when 'done' then 'done'
+              when 'refused' then 'failed'
+              when 'expired' then 'cancelled'
+              else 'open' end;
+          end if;
+        else
+          if NEW.project is distinct from OLD.project then NEW.to_project := NEW.project; end if;
+          if NEW.created_by is distinct from OLD.created_by then NEW.from_actor := NEW.created_by; end if;
+          if NEW.to_project is distinct from OLD.to_project then NEW.project := NEW.to_project; end if;
+          if NEW.from_actor is distinct from OLD.from_actor then NEW.created_by := NEW.from_actor; end if;
+          if NEW.status is distinct from OLD.status then
+            NEW.state := case NEW.status
+              when 'open' then 'open'
+              when 'done' then 'done'
+              when 'refused' then 'failed'
+              when 'expired' then 'cancelled'
+              else NEW.state end;
+          elsif NEW.state is distinct from OLD.state then
+            NEW.status := case
+              when NEW.closed_at is null and NEW.state in ('open', 'taken') then 'open'
+              when NEW.state = 'done' then 'done'
+              when NEW.state in ('failed', 'refused') then 'refused'
+              when NEW.state in ('cancelled', 'expired') then 'expired'
+              when NEW.closed_at is not null then 'done'
+              else 'open' end;
+          end if;
+        end if;
+        return NEW;
+      end $body$;
+    $fn$;
+    drop trigger if exists project_instructions_legacy_sync on public.project_instructions;
+    create trigger project_instructions_legacy_sync
+      before insert or update on public.project_instructions
+      for each row execute function public.chronos_project_instructions_legacy_sync();
+  else
+    drop trigger if exists project_instructions_legacy_sync on public.project_instructions;
+  end if;
+end $$;
+
 create unique index if not exists project_instructions_one_open on public.project_instructions (to_project, action)
   where status = 'open';
 create index if not exists project_instructions_inbox on public.project_instructions (to_project, created_at)
