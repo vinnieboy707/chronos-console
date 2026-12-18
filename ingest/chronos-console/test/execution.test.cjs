@@ -219,6 +219,67 @@ test('live executor: KMS-signed, re-simulated, tip from surplus, recorded, verif
   } finally { kms.srv.close(); }
 });
 
+// The bid is capped at the surplus above your floor. With the default 10% share that cap never binds in the test above
+// ($0.95 bid against ~$9 of surplus), so a mutant that drops the cap survived. Here the floor sits close to the trade's
+// net and the share is the policy's maximum (90%), so the share ($8.55) is far larger than the surplus (~$1.46).
+// What happens then, on this chain: the bid is cut to the surplus, and the on-chain minimum (worst-case gas at twice the
+// base fee on the 1.2x gas limit, plus that bid, plus the floor) is then above what the trade pays, so the fresh
+// re-simulation at that minimum reverts and nothing is signed. The refusal names the guaranteed figure, and that figure
+// holds exactly the surplus as the bid, not the share. The same trade at the same floor with the default share is sent,
+// and its recorded expected net clears the floor.
+test('live executor: a priority-fee share larger than the surplus never eats into the floor', async () => {
+  const w = await world();
+  const kms = await fakeKms();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'exec-floor-'));
+  try {
+    const signer = new KmsSigner(KEY, w.bp, { endpoint: kms.endpoint, token: async () => 'test-token' });
+    const from = await signer.getAddress();
+    await (await w.arb.setOperator(from, true)).wait();
+    await (await w.owner.sendTransaction({ to: from, value: 10n ** 18n })).wait();
+    const FLOOR = 8; // the trade pays $9.5 gross (10 USDC − 0.5 flash fee), so the surplus above the floor is ~$1.5 less gas
+    const cfg = { MIN_NET_PROFIT_USD: FLOOR, GAS_CEILING_GWEI: 100, DEADLINE_SECONDS: 120 };
+    const greedy = readExecPolicy((k) => ({ MAX_DAILY_GAS_USD: '50', EXEC_TIP_SHARE_BPS: '9000' })[k]);
+    assert.deepStrictEqual(greedy.problems, [], '9000 bps is inside the policy bounds');
+    assert.strictEqual(greedy.policy.EXEC_TIP_SHARE_BPS, 9000);
+    // what the executor will see: the latest block's base fee and the gas of this exact call, read independently here
+    const raw0 = await w.bp.send('eth_getBlockByNumber', ['latest', false]);
+    const baseFee = BigInt(raw0.baseFeePerGas);
+    assert.ok(baseFee > 0n, 'a real base fee, as on Arbitrum (never zero)');
+    const sim = await SH.simulate({ provider: w.bp, contract: w.A, executor: from, params: { ...w.runParams, deadline: Number(BigInt(raw0.timestamp)) + cfg.DEADLINE_SECONDS } });
+    assert.ok(sim.ok, sim.error); assert.strictEqual(sim.profit, 9500000n);
+    const usd = (wei) => Number(wei) / 1e18 * 2000; // WETH at $2,000 in this world
+    const gasLimit = (sim.gas * 12n) / 10n;
+    const baseCostUsd = usd(sim.gas * baseFee);
+    const surplusUsd = 9.5 - baseCostUsd - FLOOR;
+    const worstBaseUsd = usd(gasLimit * baseFee * 2n);
+    const shareUsd = (9.5 * 9000) / 10000;
+    assert.ok(surplusUsd > 1 && surplusUsd < 1.5 && shareUsd > surplusUsd + 7, `the share $${shareUsd} is far above the surplus $${surplusUsd}`);
+    // the greedy share: the bid is cut to the surplus, the guarantee cannot be met, nothing is signed or recorded
+    const signsBefore = kms.seen.signs;
+    const r = await new Executor({ provider: w.bp, signer, contract: w.A, policy: greedy.policy, cfg, dataDir: dir }).execute({ cand: { runParams: w.runParams, routeKey: 'USDC>WETH|floor' }, aave: w.aave, px: w.px });
+    assert.strictEqual(r.sent, false, JSON.stringify(r));
+    const m = /^fresh profit cannot guarantee gas \+ bid \+ floor \(\$([0-9.]+)\) on-chain: Unprofitable\(/.exec(r.reason);
+    assert.ok(m, `refused by the on-chain minimum, not by anything else: ${r.reason}`);
+    const bidInGuaranteeUsd = Number(m[1]) - FLOOR - worstBaseUsd;
+    assert.ok(bidInGuaranteeUsd <= surplusUsd + 2e-4, `the bid ($${bidInGuaranteeUsd}) never exceeds the surplus above the floor ($${surplusUsd}); the uncapped share would be $${shareUsd}`);
+    assert.ok(Math.abs(bidInGuaranteeUsd - surplusUsd) < 2e-4, `the bid is the whole surplus ($${surplusUsd}), not zero: got $${bidInGuaranteeUsd}`);
+    assert.strictEqual(kms.seen.signs, signsBefore, 'nothing is signed');
+    assert.strictEqual(fs.existsSync(path.join(dir, 'executions.jsonl')), false, 'nothing is recorded as sent');
+    // the same trade at the same floor with the default share fits: it is sent, the bid stays inside the surplus and
+    // the recorded expected net clears the floor
+    const { policy } = readExecPolicy((k) => ({ MAX_DAILY_GAS_USD: '50' })[k]);
+    const ok = await new Executor({ provider: w.bp, signer, contract: w.A, policy, cfg, dataDir: dir }).execute({ cand: { runParams: w.runParams, routeKey: 'USDC>WETH|floor' }, aave: w.aave, px: w.px });
+    assert.strictEqual(ok.sent, true, JSON.stringify(ok)); assert.strictEqual(ok.status, 'success');
+    const tx = await w.bp.getTransaction(ok.txHash);
+    const tipUsd = usd(tx.maxPriorityFeePerGas * tx.gasLimit);
+    assert.ok(tipUsd <= surplusUsd, `bid $${tipUsd} within the surplus $${surplusUsd}`);
+    assert.ok(Math.abs(tipUsd - (9.5 * policy.EXEC_TIP_SHARE_BPS) / 10000) < 0.01, 'the default share is bid in full when it fits');
+    const rec = fs.readFileSync(path.join(dir, 'executions.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    assert.strictEqual(rec.length, 1); assert.strictEqual(rec[0].txHash, ok.txHash);
+    assert.ok(rec[0].expectedNetUsd >= FLOOR, `recorded expected net $${rec[0].expectedNetUsd} is at least the floor $${FLOOR}`);
+  } finally { kms.srv.close(); }
+});
+
 test('mode switch: live only when every condition is met; back to shadow on any limit, with a hold', () => {
   const { policy } = readExecPolicy(() => undefined);
   const exec = { executorReady: true };
