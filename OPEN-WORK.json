@@ -638,7 +638,7 @@
       "estimateMin": 300,
       "dependsOn": [],
       "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cC2.patch (on top of cK.patch); the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed.",
-      "closed": "2026-12-18T22:07:10.583Z",
+      "closed": "2026-12-18T22:29:21.600Z",
       "proof": "PR #39: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
     },
     {
