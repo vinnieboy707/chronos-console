@@ -108,10 +108,13 @@ async function runScan(cfg, deps) {
   });
 
 
-  const mkEval = (r, premiumBps, lender = 'aave_v3') => {
+  // meter (optional): counts every leg quote this evaluator asks for, so a measurement pass can state its own cost
+  const mkEval = (r, premiumBps, lender = 'aave_v3', meter = null) => {
     const gasAsset = E.usdToAsset(gasUsdFor(r.n, r.markets.map((m) => m.kind), lender), r.asset.price8, r.asset.decimals);
-    return (amount) => E.evaluateCycle({ amount, premiumBps, gasCostAsset: gasAsset, legs: r.edges.map((e) => (a) => quoteLeg(e.m, e.tin, e.tout, a)) });
+    return (amount) => E.evaluateCycle({ amount, premiumBps, gasCostAsset: gasAsset, legs: r.edges.map((e) => (a) => { if (meter) meter.quotes++; return quoteLeg(e.m, e.tin, e.tout, a); }) });
   };
+  // what the in-cap measure needs for a candidate (route, lender, ladder, probe), kept off the returned JSON
+  const inCapCtx = new WeakMap();
 
   // 3. real quotes at one size for every route (concurrent; the batcher packs them at the scan's block)
   const lim = limiter(Number(cfg.SCAN_PARALLEL || process.env.SCAN_PARALLEL || 64));
@@ -178,10 +181,17 @@ async function runScan(cfg, deps) {
       const lenderId = useBal ? bal.id : 'aave_v3'; const routeGasUsd = gasUsdFor(r.n, r.markets.map((m) => m.kind), lenderId); // this route's own gas
       const best = await E.optimizeSize(mkEval(r, feeBps, lenderId), ladder, cfg.OPT_REFINE_ITERS);
       if (!best) return null;
+      // which limit the chosen size sits on (measurement only): the ladder's top is named for what made it the top —
+      // the lender's available amount cut rungs off, or the contract's maxLoan replaced the rungs above it
+      const sizeBound = best.sizeBound !== 'ladder-top' ? best.sizeBound
+        : ladder.length < sizes.length ? 'lender-liquidity'
+        : contractCap !== undefined && ladder[ladder.length - 1] === contractCap && ladderAll.some((a) => a > contractCap) ? 'contract-cap'
+        : 'ladder-top';
       // price impact per leg against a small probe pushed through the same legs
       const probe = E.usdToAsset(cfg.SLIPPAGE_PROBE_USD, r.asset.price8, r.asset.decimals);
       const impacts = [];
       const probeCost = []; // per-leg pool fee in bps, measured: a tiny probe against the pool's own marginal price
+      const probeIO = []; // each leg's probe in and out, so impact can be measured again at another size
       let pin = probe;
       for (let i = 0; i < r.n; i++) {
         const pout = pin ? await quoteLeg(r.edges[i].m, r.edges[i].tin, r.edges[i].tout, pin) : null;
@@ -197,6 +207,7 @@ async function runScan(cfg, deps) {
         // the pool's own charge at this leg: what a tiny probe keeps against the marginal price (its impact is tiny)
         probeCost.push(Number.isFinite(got) ? Math.max(0, (1 - got) * 1e4) : null);
         impacts.push(pout ? E.impactBps({ amountIn: best.ins[i], amountOut: best.outs[i], probeIn: pin, probeOut: pout }) : null);
+        probeIO.push(pout ? { pin, pout } : null);
         pin = pout || null;
       }
       const netUsd = E.assetToUsd(best.net, r.asset.price8, r.asset.decimals);
@@ -237,13 +248,14 @@ async function runScan(cfg, deps) {
         breakEvenBps: costs.totalBps, shortBps: costs.shortBps, mustFall: costs.mustFall,
         spotEdgeBps: Number.isFinite(r.c.spot) ? Math.round((r.c.spot / thr(r.borrow) - 1) * 1e5) / 10 : null,
         key: CY.keyOf(r.c), cycleKey: lk.key, loopPath: loopSyms, flip: r.c.flip || null, flipOf: r.c.flipOf || null,
-        amountUsd: E.assetToUsd(best.amount, r.asset.price8, r.asset.decimals),
+        amountUsd: E.assetToUsd(best.amount, r.asset.price8, r.asset.decimals), sizeBound,
         grossUsd: E.assetToUsd(best.gross, r.asset.price8, r.asset.decimals),
         floorUsd: E.floorUsd(cfg, routeGasUsd),
         premiumUsd, gasUsdAssumed: routeGasUsd, netUsd, impact1: impacts[0], impact2: impacts[r.n - 1], impacts,
         flash: useBal ? { provider: bal.id, feeBps: bal.feeBps, vault: bal.vault, available: String(lendable) } : { provider: 'aave_v3', feeBps: deps.premiumBps }, alt: altOut,
         quote: { amount: best.amount, outs: best.outs, out1: best.out1, out2: best.out2, premium: best.premium, contractProfit: best.contractProfit, net: best.net },
       };
+      inCapCtx.set(out, { r, feeBps, lenderId, lo: ladder[0], hi: best.amount, probeIO });
       if (decision.approved) out.runParams = E.buildRunParams({ asset: r.borrow, tokenB: r.path[1], amount: best.amount, cand, route, cfg, assetPrice8: r.asset.price8, decimals: r.asset.decimals, nowSec: deps.nowSec, contract: deps.contract || null, source: !useBal ? 0 : bal.id === 'uniswap_v4' ? 3 : bal.id === 'morpho_blue' ? 2 : 1, v2Fees: deps.v2Fees || null });
       return out;
     } finally { progress('optimise', ++optDone, top.length); }
@@ -276,6 +288,41 @@ async function runScan(cfg, deps) {
   }
   gateBars.sort((a, b) => a - b);
   costGate.medianBarBps = gateBars.length ? Math.round(gateBars[Math.floor(gateBars.length / 2)] * 10) / 10 : null;
+
+  // In-cap measure (measurement only; never approves, resizes or sends). A route refused ONLY because its net-best size
+  // breaks MAX_SLIPPAGE_BPS is searched once more for the largest size inside the cap, between the ladder's smallest
+  // size and the refused size, with the same quotes (this scan's block and batcher) and the same impact measure
+  // (E.impactBps against the probe already quoted). The answer is recorded beside the refusal (inCapSizeUsd,
+  // inCapNetUsd, inCapImpactBps); `approved`, `reasons` and `runParams` are never touched. Bounded: the top
+  // INCAP_SEARCH_TOP such routes by net after gas (default 3, never more than 5), INCAP_SEARCH_ROUNDS bisection rounds
+  // (default 6, never more than 6), so at most top × (rounds + 1) × legs extra quotes a scan. 0 turns it off.
+  const IMPACT_ONLY = /^leg \d+ impact -?\d+ bps > cap /;
+  const capTop = Math.max(0, Math.min(5, Math.floor(num(cfg.INCAP_SEARCH_TOP ?? process.env.INCAP_SEARCH_TOP, 3))));
+  const capRounds = Math.max(0, Math.min(6, Math.floor(num(cfg.INCAP_SEARCH_ROUNDS ?? process.env.INCAP_SEARCH_ROUNDS, 6))));
+  // Never in the fast lane, and never while an approved route waits on this scan's answer: the search's rounds are
+  // sequential quotes, and a measurement must not delay a send.
+  const eligible = candidates.filter((c) => !c.approved && c.reasons.length && c.reasons.every((x) => IMPACT_ONLY.test(x)) && inCapCtx.has(c));
+  const inCapSkip = deps.onlyKeys ? 'fast lane' : candidates.some((c) => c.approved) ? 'an approved route is waiting' : null;
+  const chosen = inCapSkip ? [] : [...eligible].sort((a, b) => b.netUsd - a.netUsd).slice(0, capTop);
+  const inCap = { eligible: eligible.length, searched: 0, found: 0, quotes: 0, evals: 0, failed: 0, maxRounds: capRounds, maxRoutes: capTop, skipped: inCapSkip };
+  await Promise.all(chosen.map((c) => optLim(async () => {
+    const x = inCapCtx.get(c); const { r } = x;
+    const meter = { quotes: 0 };
+    const impactsAt = (res) => x.probeIO.map((p, i) => (p ? E.impactBps({ amountIn: res.ins[i], amountOut: res.outs[i], probeIn: p.pin, probeOut: p.pout }) : null));
+    // a measurement, not a money path: a failed quote here ends this route's measurement, is recorded on the route
+    // (inCapError) and counted (inCap.failed), and never costs the scan its other routes or changes a verdict
+    let s;
+    try { s = await E.inCapSize(mkEval(r, x.feeBps, x.lenderId, meter), impactsAt, x.lo, x.hi, Number(cfg.MAX_SLIPPAGE_BPS), capRounds); }
+    catch (e) { inCap.failed++; inCap.quotes += meter.quotes; c.inCapQuotes = meter.quotes; c.inCapSizeUsd = null; c.inCapNetUsd = null; c.inCapImpactBps = null; c.inCapImpacts = null; c.inCapError = String((e && e.message) || e).replace(/https?:\/\/\S+/g, '[rpc-url]').slice(0, 160); return; }
+    inCap.searched++; inCap.quotes += meter.quotes; inCap.evals += s.evals;
+    c.inCapQuotes = meter.quotes; c.inCapRounds = s.rounds;
+    if (!s.found) { c.inCapSizeUsd = null; c.inCapNetUsd = null; c.inCapImpactBps = null; c.inCapImpacts = null; return; }
+    inCap.found++;
+    c.inCapSizeUsd = E.assetToUsd(s.found.amount, r.asset.price8, r.asset.decimals);
+    c.inCapNetUsd = E.assetToUsd(s.found.net, r.asset.price8, r.asset.decimals);
+    c.inCapImpacts = s.impacts;
+    c.inCapImpactBps = Math.max(...s.impacts);
+  })));
   candidates.sort((a, b) => b.netUsd - a.netUsd || (a.borrowSymbol + a.buyOn + a.sellOn + a.path.join() < b.borrowSymbol + b.buyOn + b.sellOn + b.path.join() ? -1 : 1));
 
   if (deps.done) deps.done();
@@ -347,6 +394,9 @@ async function runScan(cfg, deps) {
       return Object.entries(t).map(([filter, v]) => ({ filter, ...v })).sort((a, b) => b.routes - a.routes);
     })(),
     flips: candidates.filter((c) => c.flipOf).map((c) => ({ path: c.path, flip: c.flip, netUsd: c.netUsd, approved: c.approved })),
+    // which limit each optimised route's chosen size sat on (null = inside the ladder), and the in-cap measure's cost
+    sizeBound: candidates.reduce((t, c) => { const k = c.sizeBound || 'interior'; t[k] = (t[k] || 0) + 1; return t; }, {}),
+    inCap,
     best: candidates[0] ? { path: candidates[0].path, legs: candidates[0].legsCount, amountUsd: candidates[0].amountUsd, netUsd: candidates[0].netUsd, altNetUsd: candidates[0].alt ? candidates[0].alt.netUsd : null } : null,
   };
   // Stale-thin signal (lib/gates.cjs, read-only): the one pattern the study rewarded (LSETH paid three times, ~$86).

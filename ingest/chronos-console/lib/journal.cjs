@@ -15,6 +15,7 @@ const V = 1;
 const KINDS = new Set(['scan', 'quote', 'trade']);
 const TX = /^0x[0-9a-fA-F]{64}$/;
 const CHAIN = 'arbitrum-one';
+const BOUNDS = new Set(['ladder-top', 'ladder-bottom', 'contract-cap', 'lender-liquidity']);
 
 // The shared masker covers RPC URLs and 64-hex strings; a journal note can also carry a provider key, so it is scrubbed
 // here as well. Two gates, because a receipt that leaks a key is worse than a receipt that is missing.
@@ -45,6 +46,9 @@ function canonical(r) {
     block: num(r.block),
     ms: num(r.ms),
     note: r.note ? scrub(r.note).slice(0, 240) : null,
+    // a quote row also says which limit its size sat on, and (for a route refused only by the impact cap) the largest
+    // size inside the cap with its net after gas and worst-leg impact: measured figures, never what was traded
+    ...(r.kind === 'quote' ? { sizeBound: BOUNDS.has(r.sizeBound) ? r.sizeBound : null, inCapSizeUsd: num(r.inCapSizeUsd), inCapNetUsd: num(r.inCapNetUsd), inCapImpactBps: num(r.inCapImpactBps) } : {}),
     prev: r.prev,
   };
 }
@@ -185,6 +189,7 @@ function recordQuotes(dir, block, candidates, cap = 500) {
     expectedUsd: c.netUsd,
     block,
     note: c.approved ? null : ((c.reasons && c.reasons[0]) || 'screened out'),
+    sizeBound: c.sizeBound, inCapSizeUsd: c.inCapSizeUsd, inCapNetUsd: c.inCapNetUsd, inCapImpactBps: c.inCapImpactBps,
   }));
   return appendMany(dir, list).length;
 }

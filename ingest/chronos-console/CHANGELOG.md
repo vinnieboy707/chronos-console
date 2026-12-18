@@ -1,4 +1,4 @@
-## 2.14.0 — 2026-12-18T12:30:00Z
+## 2.14.0 (race speed, branch race/batch-b-speed) — 2026-12-18T12:30:00Z
 Chronos now reacts to a swap in one of its pools within about 250 ms, sends without waiting for the receipt, and keeps a record of how each race went. These are the last three of the nine changes from the Dec 14 race study.
 
 **Faster reaction.** A swap the Arbitrum sequencer feed sees in one of your pools may start a fast re-check `CHRONOS_FAST_MIN_GAP_MS` (default 250, 100 to 60000) after the last one started, instead of waiting for `HOT_SCAN_MS` (3000). The fast re-check uses the in-memory pool states and re-reads only the pools that moved (`lib/poolstate.cjs`), and a route it would approve is still decided on a full read at one new block. A block tick and the timer keep `HOT_SCAN_MS`. Full scans keep their 2000 ms feed gap. The gate lives in `lib/fastgate.cjs`. Every fast re-check is still paid from the fast lane's own share of the month's CU budget (`CHRONOS_FAST_BUDGET_PCT`): swap-started re-checks spend that share sooner, never more of the month, and when it is spent the fast lane pauses as before. No budget or cap was raised.
@@ -8,6 +8,11 @@ Chronos now reacts to a swap in one of its pools within about 250 ms, sends with
 **Race telemetry.** Each sent trade writes one line to `data/race.jsonl` (`lib/racetel.cjs`): time from seeing the swap to sending, the block it was sent at and the block and position it landed in, its bid and its outcome. On a revert, one block read lists up to three earlier transactions in that block as possible rivals; the engine cannot prove which one took the route, and a failed read is recorded as unknown, not as none. Status and the portal show a 24 h summary (medians, landed, reverted, lost to a possible rival). The log adds a `swap → fast re-check N ms` line beside `feed → scan`.
 
 Calls before and after were not measured: that needs `chronos calls --json` on the device that runs the engine. Nothing here sends a transaction or changes a deployed contract.
+## 2.14.0 (loan sizing, branch claude/loan-sizing) — 2026-12-15T05:15:00Z
+**Size bound and in-cap size, measured only.** Every optimised route now says which limit its chosen size sat on (`sizeBound`: ladder-top, ladder-bottom, contract-cap, lender-liquidity, or null inside the ladder). A route refused only by the price impact cap is searched once more for the largest size inside `MAX_SLIPPAGE_BPS`: `inCapSizeUsd`, `inCapNetUsd` (netExpected after gas) and `inCapImpactBps` (worst leg) on the candidate, the journal quote row and the `chronos scan` report. The route stays refused; decide(), the reasons and the run parameters are unchanged (`test/sizebound.test.cjs`). The search uses the scan's own quotes at its block, the top 3 such routes by net after gas, 6 bisection rounds: at most 3 × 7 × legs extra leg quotes a scan (42 for 2-leg routes); never in the fast lane or while an approved route waits. `test/mutate.cjs` gains 15 planted bugs.
+
+A quote that fails during the in-cap measure ends only that measurement: it is recorded on the route (`inCapError`, node addresses removed) and counted (`inCap.failed`), and the scan and every verdict go on unchanged.
+
 ## 2.13.0 — 2026-12-15T03:50:00Z
 The last two fixes from the 2.9.20 branch are ported onto this line: the block feed retry and stale-feed watchdog, and the live price gate.
 

@@ -269,6 +269,8 @@ generated from the same lists.
 | `CHRONOS_AUTOPUSH` | off | on: chronos autoseal pushes after a green commit (still needs GITHUB_TOKEN; off by default) |
 | `CHRONOS_GATE_CACHE` | on | on: a gate step whose inputs are byte-identical to its last passing run reuses that verdict (shown as cached); off or --fresh: every step runs |
 | `CHRONOS_TEST_CONCURRENCY` | the machine's cores (2-4) | test files node runs at once; the suite is isolated per file, so higher is faster (2 cores: ~134 s instead of ~253 s) |
+| `INCAP_SEARCH_TOP` | 3 | refused routes per scan (by net after gas, 0-5) that the in-cap measure searches for the largest size inside the price impact cap; 0 turns it off. A measure only: nothing is approved or sent from it |
+| `INCAP_SEARCH_ROUNDS` | 6 | bisection rounds of the in-cap measure (0-6); each round quotes the route once more |
 | `QUOTE_BATCH` | 100 | calls per Multicall3 batch to start with (it grows per node while the node accepts full batches) |
 | `SCAN_MAX_POOL_DEVIATION_BPS` | 2000 | a pool priced more than this far from the Aave oracle (or its pair's other pools) is broken (drained or abandoned) and left out of routing |
 | `QUOTE_BATCH_MAX` | 500 | most quote calls packed into one Multicall3 eth_call (fewer billed calls; a node that refuses gets smaller batches) |
