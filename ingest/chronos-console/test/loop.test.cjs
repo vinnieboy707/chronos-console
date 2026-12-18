@@ -247,7 +247,7 @@ test('the daemon mirrors through the one signed client and answers instructions 
   assert.match(d, /createLoopMirror\(\{ sync, /, 'the mirror reuses the engine sync client (same device key)');
   assert.match(d, /createBeat\(\{[^\n]*mirror: projectLoop\.heartbeat \}\)/);
   assert.match(d, /mirrorAlerts\(notifier, projectLoop\)/);
-  assert.match(d, /pollInstructions\(\{ act: doAction, actions: TEAM_ACTIONS \}\)/);
+  assert.match(d, /pollInstructions\(\{ act: doAction, actions: TEAM_ACTIONS, me: 'chronos-engine@' \+ DV\.engineName\(\) \}\)/);
   const list = d.match(/const TEAM_ACTIONS = \[([^\]]+)\]/)[1].split(',').map((x) => x.trim().replace(/'/g, ''));
   assert.ok(list.includes('restart-feed'));
   for (const a of list) assert.match(d, new RegExp(`case '${a}':`), `${a} has a handler in doAction`);
@@ -285,4 +285,59 @@ test('before the loop functions are deployed: instructions are asked for once an
   await a.pollInstructions({ act, actions: ACTIONS });
   assert.strictEqual(sync.calls.length, 2, 'asked again after the hour');
   assert.strictEqual(lines.filter((l) => /decisions function does not know the loop yet/.test(l)).length, 1, 'and said only once');
+});
+
+// ── step 3: the loop on a timer asks a quiet engine to restart ─────────────────────────────────────────────────────
+test('restart maps onto the allowlisted reinit and restart-feed, in order, and is done when one of them answered', async () => {
+  const { LOOP_ALIASES } = require('../lib/agents.cjs');
+  assert.deepStrictEqual([...LOOP_ALIASES.restart], ['reinit', 'restart-feed']);
+  const daemonActions = read('lib/daemon.cjs').match(/const TEAM_ACTIONS = \[([^\]]+)\]/)[1].split(',').map((x) => x.trim().replace(/'/g, ''));
+  for (const [alias, names] of Object.entries(LOOP_ALIASES)) for (const n of names) assert.ok(daemonActions.includes(n), `${alias} → ${n} is a handler the daemon already allowlists`);
+  for (const n of Object.values(LOOP_ALIASES).flat()) assert.ok(!/send|sign|payout|deploy|approve|withdraw|restart-engine|shadow-only/.test(n), `${n} reaches no money path`);
+  // the setup's reinit throws (no node reachable); restart-feed answers: done, and both outcomes are kept
+  const s = instructionSetup([{ id: 41, action: 'restart', reason: 'no heartbeat for 1200 s', payload: { standby: 'chronos-engine@phone-a' } }]);
+  const done = await s.a.pollInstructions({ act: s.act, actions: ACTIONS, me: 'chronos-engine@phone-a' });
+  assert.deepStrictEqual(s.ran, ['reinit', 'restart-feed']);
+  assert.strictEqual(done[0].status, 'done');
+  assert.strictEqual(s.closes[0].result.handler, 'reinit+restart-feed');
+  assert.match(s.closes[0].result.outcome, /^restart-feed: feeds reconnected$/);
+  assert.deepStrictEqual(s.closes[0].result.handlers, [{ handler: 'reinit', error: 'no node reachable' }, { handler: 'restart-feed', outcome: 'feeds reconnected' }]);
+  assert.deepStrictEqual([s.closes[0].result.standby, s.closes[0].result.by, s.closes[0].result.isNamedStandby], ['chronos-engine@phone-a', 'chronos-engine@phone-a', true]);
+});
+
+test('restart: every handler failing closes it refused; none allowlisted closes it refused with nothing run', async () => {
+  const s = instructionSetup([{ id: 42, action: 'restart', payload: { standby: 'chronos-engine@phone-a' } }]);
+  const fail = async (n) => { s.ran.push(n); throw new Error(`${n} failed`); };
+  await s.a.pollInstructions({ act: fail, actions: ACTIONS, me: 'chronos-engine@laptop' });
+  assert.strictEqual(s.closes[0].status, 'refused');
+  assert.strictEqual(s.closes[0].result.why, 'the handler failed');
+  assert.strictEqual(s.closes[0].result.isNamedStandby, false, 'another device answered: the result says so');
+  const n = instructionSetup([{ id: 43, action: 'restart' }]);
+  await n.a.pollInstructions({ act: n.act, actions: ['scan-now'] });
+  assert.deepStrictEqual(n.ran, []);
+  assert.deepStrictEqual(n.closes[0], { op: 'close', id: 43, status: 'refused', result: { why: 'no handler for this action' } });
+  // an alias name is never looked up on the prototype
+  const p = instructionSetup([{ id: 44, action: 'constructor' }, { id: 45, action: 'to_string' }]);
+  await p.a.pollInstructions({ act: p.act, actions: ACTIONS });
+  assert.deepStrictEqual(p.ran, []);
+});
+
+test('the heartbeat carries the device role, so the loop can name the standby; the daemon writes it', () => {
+  const ev = LOOP.heartbeatEvent(passRow(5, 'SHADOW', { role: 'standby', acting: 'primary' }), 'r');
+  assert.deepStrictEqual([ev.payload.role, ev.payload.acting], ['standby', 'primary']);
+  const odd = LOOP.heartbeatEvent(passRow(6, 'SHADOW', { role: 'boss', acting: 1 }), 'r');
+  assert.ok(!('role' in odd.payload) && !('acting' in odd.payload), 'only the two known roles are carried');
+  const { portalDetail } = require('../lib/daemon.cjs');
+  assert.deepStrictEqual((({ role, acting }) => ({ role, acting }))(portalDetail({ role: 'standby', acting: 'standby' }, tmp())), { role: 'standby', acting: 'standby' });
+  assert.deepStrictEqual((({ role, acting }) => ({ role, acting }))(portalDetail({}, tmp())), { role: 'primary', acting: 'primary' }, 'no role file is a primary (lib/roles.cjs read)');
+  assert.match(read('lib/daemon.cjs'), /detail: \{ boot: true, phase, pid: process\.pid, role: S\.role === 'standby' \? 'standby' : 'primary', acting: S\.acting === 'standby' \? 'standby' : 'primary'/);
+});
+
+test('the timer (2026-12-15-loop-feedback.sql) asks for restart, investigate and escalate, and names no money table', () => {
+  const sql = read('server/migrations/2026-12-15-loop-feedback.sql');
+  for (const a of ["'restart'", "'investigate'", "'escalate'"]) assert.ok(sql.includes(a), a);
+  assert.match(sql, /cron\.schedule\('chronos-loop-feedback', '\*\/5 \* \* \* \*', 'select public\.loop_feedback\(\)'\)/);
+  assert.match(sql, /public\.loop_instruction_write\(/, 'every instruction goes through the door');
+  assert.match(sql, /insert into public\.reports \(day, kind, title, body, critical\)/, 'the email goes the way every Chronos email goes');
+  assert.doesNotMatch(sql.replace(/--[^\n]*/g, ''), /\b(executions|payouts|fee_ledger|chain_trade_intents|council_votes|approvals|net\.http_post)\b/);
 });

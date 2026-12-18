@@ -1,0 +1,210 @@
+// The project loop's later steps on a real Postgres, not read as text: step 3 (server/migrations/2026-12-15-loop-feedback.sql,
+// the timer that opens instructions, emails and expires), applied after step 1 (2026-12-14-project-loop.sql), in filename
+// order, twice. A throwaway cluster is started in a temp folder.
+//
+// The reports table, the email path (email_log, chronos_email, the chronos_email_report trigger) and is_owner() are taken
+// from server/schema.sql itself (the deployed baseline), so an alert the loop files is tested against the real trigger
+// that emails it. The only stand-ins are the Supabase pieces a plain Postgres lacks: the anon, authenticated and
+// service_role roles, auth.jwt()/auth.role() and auth.users, the pg_cron job table, the supabase_realtime publication,
+// Vault's decrypted_secrets view and pg_net's net.http_post (which here records the request instead of sending it).
+// Their real counterpart is the live project: after deploy/loop-deploy.sh applies these files there, its own check reads
+// loop_health and cron.job, and an alert the loop files shows a row in email_log with sent = true.
+//
+// When no Postgres server binaries are on this machine the suite says so and names the folder it looked in; it does
+// not pass by skipping silently.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const MIG = join(ROOT, 'ingest/chronos-console/server/migrations');
+const LOOP_FILES = ['2026-12-14-project-loop.sql', '2026-12-15-loop-feedback.sql'];
+const SCHEMA = join(ROOT, 'ingest/chronos-console/server/schema.sql');
+const PG_ROOT = process.env.PG_BIN_ROOT || '/usr/lib/postgresql';
+
+function findBin() {
+  if (process.env.PG_BIN && existsSync(join(process.env.PG_BIN, 'initdb'))) return process.env.PG_BIN;
+  if (!existsSync(PG_ROOT)) return null;
+  const versions = readdirSync(PG_ROOT).filter((v) => existsSync(join(PG_ROOT, v, 'bin', 'initdb'))).sort((a, b) => Number(b) - Number(a));
+  return versions.length ? join(PG_ROOT, versions[0], 'bin') : null;
+}
+const BIN = findBin();
+const NO_PG = BIN ? false : `no Postgres server binaries (initdb) under ${PG_ROOT} or PG_BIN; install postgresql to run this suite`;
+
+const schema = () => readFileSync(SCHEMA, 'utf8');
+// one `create table public.<name> (...);` block from the deployed baseline, as written there
+function tableFromSchema(name) {
+  const s = schema();
+  const start = s.indexOf(`create table public.${name} (`);
+  assert.ok(start >= 0, `server/schema.sql still defines public.${name}`);
+  return s.slice(start, s.indexOf('\n);', start) + 3);
+}
+function isOwnerFromSchema() {
+  const s = schema();
+  const start = s.indexOf('CREATE OR REPLACE FUNCTION public.is_owner()');
+  const end = s.indexOf('$function$', s.indexOf('$function$', start) + 1);
+  assert.ok(start >= 0 && end > start, 'server/schema.sql still defines public.is_owner()');
+  return s.slice(start, end + '$function$'.length) + ';';
+}
+// the email path exactly as the baseline defines it: email_log, chronos_email, chronos_email_report and its trigger
+// (the `create extension pg_net` line is the one piece left out: net.http_post is the stand-in below)
+function emailPathFromSchema() {
+  const s = schema();
+  const start = s.indexOf('create table public.email_log (');
+  const trig = 'create trigger chronos_email_report after insert on public.reports for each row execute function public.chronos_email_report();';
+  const end = s.indexOf(trig);
+  assert.ok(start >= 0 && end > start, 'server/schema.sql still defines the email path (email_log … chronos_email_report)');
+  return s.slice(start, end + trig.length);
+}
+
+const STANDINS = `
+create extension if not exists pgcrypto;
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+create schema auth;
+create function auth.jwt() returns jsonb language sql stable as
+  $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+create function auth.role() returns text language sql stable as $$ select auth.jwt() ->> 'role' $$;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_app_meta_data jsonb, created_at timestamptz default now());
+grant usage on schema auth, public to anon, authenticated, service_role;
+grant execute on all functions in schema auth to anon, authenticated, service_role;
+create schema cron;
+create table cron.job (jobid bigserial primary key, jobname text unique, schedule text, command text);
+create function cron.schedule(n text, s text, c text) returns bigint language sql as
+  $$ insert into cron.job (jobname, schedule, command) values (n, s, c)
+     on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid $$;
+create function cron.unschedule(n text) returns boolean language sql as
+  $$ with d as (delete from cron.job where jobname = n returning 1) select exists (select 1 from d) $$;
+create publication supabase_realtime;
+create schema vault;
+create table vault.standin_secrets (name text primary key, decrypted_secret text);
+create view vault.decrypted_secrets as select name, decrypted_secret from vault.standin_secrets;
+create schema net;
+create table net.standin_requests (id bigserial primary key, url text, headers jsonb, body jsonb);
+create function net.http_post(url text, body jsonb default '{}'::jsonb, params jsonb default '{}'::jsonb, headers jsonb default '{}'::jsonb, timeout_milliseconds integer default 5000)
+  returns bigint language sql as $$ insert into net.standin_requests (url, headers, body) values (url, headers, body) returning id $$;
+`;
+
+let dir; let port;
+const psql = (sql, { role, claims } = {}) => {
+  const pre = [];
+  if (claims) pre.push(`set request.jwt.claims = '${JSON.stringify(claims)}';`);
+  if (role) pre.push(`set role ${role};`);
+  const r = spawnSync(join(BIN, 'psql'), ['-h', dir, '-p', String(port), '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt', '-c', pre.join(' ') + sql], { encoding: 'utf8' });
+  return { ok: r.status === 0, out: r.stdout.trim(), err: r.stderr.trim() };
+};
+const one = (sql, opts) => { const r = psql(sql, opts); assert.ok(r.ok, r.err); return r.out; };
+const json = (sql, opts) => JSON.parse(one(sql, opts));
+const applyFile = (file) => {
+  const r = spawnSync(join(BIN, 'psql'), ['-h', dir, '-p', String(port), '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', file], { encoding: 'utf8' });
+  return { ok: r.status === 0, err: r.stderr.trim() };
+};
+const applySql = (sql) => { const f = join(dir, `inline-${Math.random().toString(16).slice(2)}.sql`); writeFileSync(f, sql); const r = applyFile(f); assert.ok(r.ok, r.err); };
+// an event as old as the test needs: the doors stamp now(), so the clock is moved on the row afterwards
+const eventAt = (project, kind, severity, mode, ago, payload = {}) => {
+  const w = json(`select public.loop_event_write('${project}', '${kind}', '${severity}', '${mode}', 'test', '${JSON.stringify(payload)}'::jsonb)`);
+  assert.equal(w.ok, true, JSON.stringify(w));
+  one(`update public.project_events set ts = now() - interval '${ago}' where id = ${w.id}`);
+  return w.id;
+};
+const feedback = () => json('select public.loop_feedback()');
+const open = (project, action) => one(`select count(*) from public.project_instructions where to_project = '${project}' and action = '${action}' and status = 'open'`);
+
+test('project loop steps on a real Postgres', { skip: NO_PG }, async (t) => {
+  dir = mkdtempSync(join(tmpdir(), 'loop-steps-pg-'));
+  port = 20000 + Math.floor(Math.random() * 20000);
+  const init = spawnSync(join(BIN, 'initdb'), ['-D', join(dir, 'data'), '-U', 'postgres', '--auth=trust', '-E', 'UTF8'], { encoding: 'utf8' });
+  assert.equal(init.status, 0, init.stderr);
+  const start = spawnSync(join(BIN, 'pg_ctl'), ['-D', join(dir, 'data'), '-o', `-k ${dir} -p ${port} -c listen_addresses=''`, '-w', 'start', '-l', join(dir, 'log')], { encoding: 'utf8' });
+  assert.equal(start.status, 0, start.stderr);
+  t.after(() => {
+    spawnSync(join(BIN, 'pg_ctl'), ['-D', join(dir, 'data'), '-m', 'immediate', 'stop'], { encoding: 'utf8' });
+    rmSync(dir, { recursive: true, force: true });
+  });
+  applySql(STANDINS + isOwnerFromSchema() + '\n' + tableFromSchema('reports') + '\n' + emailPathFromSchema() + '\n');
+  // the email path's own inputs: a Resend key and the owner's address (stand-in values; the request is only recorded)
+  one("insert into vault.standin_secrets values ('resend_api_key', 're_standin_0000000000'), ('alert_email', 'owner@example.invalid')");
+
+  await t.test('every loop migration applies in filename order, and again with nothing changed', () => {
+    for (let pass = 0; pass < 2; pass++) for (const f of LOOP_FILES) { const r = applyFile(join(MIG, f)); assert.ok(r.ok, `${f} (pass ${pass + 1}): ${r.err}`); }
+    assert.equal(one("select schedule from cron.job where jobname = 'chronos-loop-feedback'"), '*/5 * * * *');
+    assert.equal(one("select count(*) from cron.job where jobname like 'chronos-loop-%'"), '2');
+    for (const f of ['loop_feedback()', 'loop_alert(text, text, bigint, text, text, text)', 'loop_standby_for(text)']) {
+      assert.equal(one(`select has_function_privilege('authenticated', 'public.${f}', 'execute')`), 'f', `${f} is server-side only`);
+    }
+  });
+
+  await t.test('step 3: a quiet chronos gets one restart naming its standby, and one email', () => {
+    eventAt('chronos', 'heartbeat', 'info', 'shadow', '20 minutes', { service: 'chronos-engine@laptop', role: 'primary', acting: 'primary' });
+    eventAt('chronos', 'heartbeat', 'info', 'shadow', '25 minutes', { service: 'chronos-engine@phone-b', role: 'standby', acting: 'standby' });
+    eventAt('chronos', 'status', 'info', 'shadow', '30 minutes', { service: 'chronos-engine@phone-a', role: 'standby', acting: 'standby' });
+    assert.equal(one("select state from public.loop_health where project = 'chronos'"), 'quiet');
+    const r = feedback();
+    assert.deepEqual(r.opened.map((x) => `${x.project}:${x.action}`), ['chronos:restart']);
+    assert.equal(r.emails, 1);
+    const ins = json("select row_to_json(i) from public.project_instructions i where to_project = 'chronos' and action = 'restart' and status = 'open'");
+    assert.equal(ins.from_actor, 'loop');
+    assert.equal(ins.payload.standby, 'chronos-engine@phone-a', 'the first standby by name, as lib/roles.cjs takes over');
+    assert.deepEqual(ins.payload.candidates.map((c) => c.service), ['chronos-engine@phone-a', 'chronos-engine@phone-b']);
+    assert.ok(ins.payload.quiet_seconds >= 1200);
+    // the alert went through the real trigger and the real chronos_email: one email_log row, one recorded request
+    assert.equal(one("select count(*) from public.reports where body ->> 'source' = 'loop' and critical"), '1');
+    assert.equal(one("select count(*) from public.email_log where sent and subject like 'Loop: chronos is quiet%'"), '1');
+    assert.equal(one("select count(*) from net.standin_requests where url = 'https://api.resend.com/emails'"), '1');
+  });
+
+  await t.test('step 3: a second run opens nothing new: one open instruction per project and action', () => {
+    const r = feedback();
+    assert.deepEqual(r.opened, []);
+    assert.ok(r.not_opened.some((x) => x.project === 'chronos' && x.action === 'restart' && x.code === 'already_open'));
+    assert.equal(r.emails, 0);
+    assert.equal(open('chronos', 'restart'), '1');
+  });
+
+  await t.test('step 3: a project that never sent a heartbeat is not started, and the loop leaves it alone', () => {
+    assert.equal(one("select state from public.loop_health where project = 'keeper'"), 'quiet');
+    assert.equal(open('keeper', 'restart'), '0');
+  });
+
+  await t.test('step 3: errors ask the project to investigate, with its newest errors', () => {
+    eventAt('research', 'heartbeat', 'info', 'live', '1 minute');
+    eventAt('research', 'finding', 'error', 'live', '2 minutes', { rpc: 'timeout' });
+    const r = feedback();
+    assert.deepEqual(r.opened.map((x) => `${x.project}:${x.action}`), ['research:investigate']);
+    const p = json("select payload from public.project_instructions where to_project = 'research' and action = 'investigate' and status = 'open'");
+    assert.equal(p.errors_last_hour, 1);
+    assert.equal(p.newest[0].kind, 'finding');
+  });
+
+  await t.test('step 3: an instruction left open past its limit escalates to honeycomb once, then expires', () => {
+    one("update public.project_instructions set created_at = now() - interval '3 hours' where to_project = 'chronos' and action = 'restart' and status = 'open'");
+    const r = feedback();
+    assert.ok(r.opened.some((x) => x.project === 'honeycomb' && x.action === 'escalate'), JSON.stringify(r));
+    const esc = json("select payload from public.project_instructions where to_project = 'honeycomb' and action = 'escalate' and status = 'open'");
+    assert.deepEqual(esc.stuck.map((s) => s.project), ['chronos']);
+    assert.equal(r.expired, 1);
+    assert.equal(one("select status from public.project_instructions where to_project = 'chronos' and action = 'restart' order by id desc limit 1"), 'expired');
+    assert.equal(one("select result ->> 'limit_hours' from public.project_instructions where to_project = 'chronos' and action = 'restart' order by id desc limit 1"), '2');
+  });
+
+  await t.test('step 3: a closed loop instruction cools down for the project\'s window; then one more restart, not emailed again within 24 h', () => {
+    let r = feedback();
+    assert.ok(r.not_opened.some((x) => x.project === 'chronos' && x.action === 'restart' && x.code === 'cooling_down'), JSON.stringify(r));
+    assert.equal(open('chronos', 'restart'), '0');
+    one("update public.project_instructions set closed_at = now() - interval '3 hours' where to_project = 'chronos' and action = 'restart'");
+    r = feedback();
+    assert.ok(r.opened.some((x) => x.project === 'chronos' && x.action === 'restart'));
+    assert.equal(one("select count(*) from public.reports where body ->> 'project' = 'chronos' and body ->> 'action' = 'restart'"), '2', 'filed for the portal both times');
+    assert.equal(one("select count(*) from public.reports where body ->> 'project' = 'chronos' and body ->> 'action' = 'restart' and critical"), '1', 'emailed once in 24 h');
+  });
+
+  await t.test('step 3: an engine closes its restart, and nothing the loop does reaches money', () => {
+    const id = one("select id from public.project_instructions where to_project = 'chronos' and action = 'restart' and status = 'open'");
+    assert.equal(json(`select public.loop_instruction_close(${id}, 'chronos', 'done', '{"handlers":["reinit"]}')`).ok, true);
+    const src = readFileSync(join(MIG, '2026-12-15-loop-feedback.sql'), 'utf8').replace(/--[^\n]*/g, '');
+    assert.doesNotMatch(src, /\b(executions|payouts|fee_ledger|chain_trade_intents|council_votes|approvals)\b/, 'the timer touches no money table');
+  });
+});
