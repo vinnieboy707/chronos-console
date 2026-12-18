@@ -9,6 +9,10 @@ Reads: `contractinfo.read` reads `balancerV3Vault()` from a 4.2+ contract only; 
 
 `test/lenders.test.cjs` (stubbed chain reads, `fakeLenderReads`); its real counterpart is `chronos verify-real flash-lenders`.
 
+The trade encoder follows the lender. `lib/shadow.cjs` (the calldata the shadow run simulates and the executor signs) sends sources 0–3 through `execute(source, asset, amount, minProfit, deadline, legs)` (selector `0x5bd1cb5a`, unchanged) and sources 4–6 through `executeFrom(source, lender, asset, amount, minProfit, deadline, legs)` (`0x04fcbb5a`) with the lender the scan recorded; both signatures are ChronosFlashArbV4 4.2.0's own (chronos-arb-contracts `ce59339`). It refuses, before any call: a per-call source with no lender address, a fixed source with one (the contract reverts `BadSource`), a source past 6, and a recorded `call` that disagrees with the source. Preflight checks a per-call loan against its own lender (the one the scan chose; for Balancer V3 the contract's `balancerV3Vault()`; a pool or pair is not a leg of the route; it holds the amount) instead of Aave. The key agent now signs the V3/V4 `execute` and V4 `executeFrom` to your contract (before, only v1 and v2 `execute`), and still nothing else.
+
+`test/v4call.test.cjs`: both selectors from keccak256 of the exact strings and from solc on the real Solidity (when chronos-arb-contracts is beside this repo), full calldata for each group decoded field by field and rebuilt a second way, every refusal, and preflight/simulate on a stand-in node (`fakeV4Node`; real counterpart `contract-deployed`, `contract-v2-probe`). 7 more planted bugs, all caught.
+
 ## 2.13.0 — 2026-12-15T03:50:00Z
 The last two fixes from the 2.9.20 branch are ported onto this line: the block feed retry and stale-feed watchdog, and the live price gate.
 
