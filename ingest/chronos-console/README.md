@@ -347,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1242 tests in 179 files; 409 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1247 tests in 179 files; 409 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -390,7 +390,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/envkeys.test.cjs` | 4 | Every environment variable the code reads is documented exactly once: your settings (lib/catalog.cjs), the |
 | `test/executoraddr.test.cjs` | 3 | The signing address comes from .env or from this device's executor keystore (addresses are public: read without the |
 | `test/server.test.cjs` | 8 | Nothing the code sends, reads or writes has nowhere to land: every table and column the engine sends is accepted |
-| `test/edge_signed.test.cjs` | 0 | Runtime proof for the six Supabase edge functions in this repo: each one |
+| `test/edge_signed.test.cjs` | 5 | Runtime proof for the six Supabase edge functions in this repo: each one |
 | `test/visuals.test.cjs` | 4 | The Visuals tab shows real on-chain data only (P0): nothing before the first real scan; every screen names its |
 | `test/alerts.test.cjs` | 4 | Where alerts go by default (your project's alerts function, device-signed), how `off` and your own url win, and |
 | `test/handoff.test.cjs` | 4 | The executor hand-off: the cloud engine offers the address it derived from its KMS key; this phone saves it |

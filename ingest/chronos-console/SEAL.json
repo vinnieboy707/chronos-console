@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-18T07:47:04.229Z",
+  "sealedAt": "2026-12-18T11:10:19.724Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "68915208cac873716ca5bedb711f2b17b5d43a36395cbf5a9c2ba833cba85b33",
@@ -206,7 +206,7 @@
     "registry_audit.cjs": "1f587cec07a5f7d0ff06d69866b8c430b4a08b054e7b23121223a0c74f831fbf",
     "registry_fix.cjs": "07e292174a0bedeecb180d23c08bb6567c6e8a9dbd0760b2f8d6159ff216264c",
     "scan.cjs": "bc5eb892c5df7e824dcbaf4c96efb735c2113bde09866e83c0d43513cb43b73e",
-    "server/DEPLOYED.json": "0857ee53a3914155e406f4c466fd5626bcb52e889a991c74a8a7ac94bfa33405",
+    "server/DEPLOYED.json": "c5983e7dc6b5eae2e25da90b4aa8bb2954b0a14c4d290002c07921dfa9256a72",
     "server/functions/alerts/auth.ts": "355824be35cdb998e7d91d14abc12538ed441676a3fecb4d3f502e17b8f43f85",
     "server/functions/alerts/index.ts": "2c65ad5e45c0838c8e1b9a50084845c786b25a029367f42af1206b1242d86626",
     "server/functions/decisions/auth.ts": "355824be35cdb998e7d91d14abc12538ed441676a3fecb4d3f502e17b8f43f85",
@@ -220,7 +220,7 @@
     "server/functions/vault/index.ts": "e4a2a09e77c9918582e301e7750fec898d3beda03b0d6fdac63019eedc29e015",
     "server/migrations/2026-12-05-ai-monitor.sql": "7ed672ea4f6425ee92ba5e3738898cccc81ac10d3b859adb7e5b21cee41c4b57",
     "server/migrations/2026-12-05-device-login.sql": "42256c1c8eae1e1013760d1044d6c7d588290a05604f0ea6f06717449ec90112",
-    "server/migrations/2026-12-14-project-loop.sql": "6a0a65209219eafe88cdb3c3faa353cb97351633ef4e1aef8f03ffe5a715be80",
+    "server/migrations/2026-12-14-project-loop.sql": "13d465c1eb1f0fcaf6c5d717746bfceeaa7e367581b924aff439dc3221def7ca",
     "server/migrations/2026-12-14-supabase-triggers.sql": "9e8dc56605ef94946e54527afedf00f4fe3555cceae2a4cca542330c08648281",
     "server/portal-etherscan-footer.html": "950b8e83baed8620aded0a9fe6aa4d09b73e28675d2e3420fcb6e1af8e8f09c2",
     "server/schema.sql": "ebda0101607a1265d2b15ad29292c3cd538a93153436c0059ec63475190bf761",
@@ -293,6 +293,7 @@
     "docs/COMPANY.md",
     "docs/CONFIGURATION.md",
     "docs/CONTRACTS.md",
+    "docs/F9-SCORECARD-2026-12-18.md",
     "docs/MONEY-POLICY.md",
     "docs/OLD-BLOCK-STUDY.md",
     "docs/OPERATIONS.md",

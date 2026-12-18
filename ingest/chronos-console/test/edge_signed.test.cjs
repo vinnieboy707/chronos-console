@@ -151,16 +151,18 @@ async function call(fn, headers, body) {
 
 test.before(async () => { await makeKeypair(); });
 
-for (const slug of SLUGS) {
-  test(`${slug}: refuses unsigned POST (401) and writes nothing`, async () => {
+test('every function refuses an unsigned POST (401) and writes nothing', async () => {
+  for (const slug of SLUGS) {
     const fn = await loadHandler(slug);
     dbState.reset(testPub);
     const res = await call(fn, {}, VALID[slug]);
     assert.strictEqual(res.status, 401, `${slug}: unsigned must be 401, got ${res.status} ${res.text}`);
     assert.strictEqual(dbState.writes.length, 0, `${slug}: an unsigned call must write nothing`);
-  });
+  }
+});
 
-  test(`${slug}: accepts a signed POST from an approved device (200)`, async () => {
+test('every function accepts a signed POST from an approved device (200)', async () => {
+  for (const slug of SLUGS) {
     const fn = await loadHandler(slug);
     dbState.reset(testPub);
     const ts = String(Date.now());
@@ -168,9 +170,11 @@ for (const slug of SLUGS) {
     const res = await call(fn, { 'x-device-pub': testPub, 'x-chronos-ts': ts, 'x-chronos-sig': sig }, VALID[slug]);
     assert.strictEqual(res.status, 200, `${slug}: signed by approved device must be 200, got ${res.status} ${res.text}`);
     assert.ok(res.body && res.body.ok === true, `${slug}: response must say ok:true, got ${res.text}`);
-  });
+  }
+});
 
-  test(`${slug}: refuses a bad signature (401)`, async () => {
+test('every function refuses a bad signature (401)', async () => {
+  for (const slug of SLUGS) {
     const fn = await loadHandler(slug);
     dbState.reset(testPub);
     const ts = String(Date.now());
@@ -179,9 +183,11 @@ for (const slug of SLUGS) {
     const res = await call(fn, { 'x-device-pub': testPub, 'x-chronos-ts': ts, 'x-chronos-sig': sig }, VALID[slug]);
     assert.strictEqual(res.status, 401, `${slug}: wrong key must be 401, got ${res.status} ${res.text}`);
     assert.strictEqual(dbState.writes.length, 0, `${slug}: a bad signature must write nothing`);
-  });
+  }
+});
 
-  test(`${slug}: refuses a signed body altered after signing (401)`, async () => {
+test('every function refuses a signed body altered after signing (401)', async () => {
+  for (const slug of SLUGS) {
     const fn = await loadHandler(slug);
     dbState.reset(testPub);
     const ts = String(Date.now());
@@ -190,9 +196,11 @@ for (const slug of SLUGS) {
     const res = await call(fn, { 'x-device-pub': testPub, 'x-chronos-ts': ts, 'x-chronos-sig': sig }, changed);
     assert.strictEqual(res.status, 401, `${slug}: tampered body must be 401, got ${res.status} ${res.text}`);
     assert.strictEqual(dbState.writes.length, 0, `${slug}: a tampered body must write nothing`);
-  });
+  }
+});
 
-  test(`${slug}: refuses a signed call with a stale timestamp (401)`, async () => {
+test('every function refuses a signed call with a stale timestamp (401)', async () => {
+  for (const slug of SLUGS) {
     const fn = await loadHandler(slug);
     dbState.reset(testPub);
     const ts = String(Date.now() - 120_000);
@@ -200,8 +208,8 @@ for (const slug of SLUGS) {
     const res = await call(fn, { 'x-device-pub': testPub, 'x-chronos-ts': ts, 'x-chronos-sig': sig }, VALID[slug]);
     assert.strictEqual(res.status, 401, `${slug}: stale signature must be 401, got ${res.status} ${res.text}`);
     assert.strictEqual(dbState.writes.length, 0, `${slug}: a stale call must write nothing`);
-  });
-}
+  }
+});
 
 test.after(() => {
   console.log('\nedge signed-call proof: ' + SLUGS.join(', ') + ' (unsigned 401, signed 200, bad/stale/tampered 401)');

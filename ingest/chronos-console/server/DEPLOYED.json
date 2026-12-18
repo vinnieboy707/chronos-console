@@ -1,57 +1,13 @@
 {
-  "note": "what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration. 2026-12-16: shipped alerts, decisions and ingest changed and are NOT deployed yet; deploy them before this record changes",
-  "at": "2026-12-04T09:34:38.375Z",
+  "note": "what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration",
+  "at": "2026-12-18T11:07:21.214Z",
   "schema": "ebda0101607a1265d2b15ad29292c3cd538a93153436c0059ec63475190bf761",
   "functions": {
-    "alerts": "187506db418f25a27487749337b03bab7cc654c9512d77a66a491f765f585b13",
-    "decisions": "3c75ae93eda21adcffb874c12e818e2f86f51c93797c60984c7cfdbb58e6d9cc",
-    "ingest": "d0329aabf797aec9931079e5b40304cb5b0bcb966ec42956e5dac04f539df6cc",
+    "alerts": "91608c0787d38c10b46c2a1e4c93a28281fe36ddf1fd0af85efbb77523e8c65e",
+    "decisions": "1772e0ffb20b1dd297999e15a6f2c8a0641d45ca611b4e224d17f5d924275c0d",
+    "ingest": "8833c4ef86199982812dec27ff18cceeb5ffb82f8ec8c6f6a2517c1f16fea98a",
     "insights": "c9fc7434d54a95da0a9809a0a7eac15164a43d7b075e932096f50e8ca477762c",
     "release": "e3f858c9f5bf981f61ba283b69bfef99da0e2c110d346f0d948d679da3e4cba1",
     "vault": "5f1d199c598efd9f3d73e6c38278ab69f9a43683b2f1d23362244c73ae77b3a6"
-  },
-  "deploys": {
-    "alerts": {
-      "version": 3,
-      "verify_jwt": false,
-      "bundle_sha256": "465765d5d01c39e8fa65be8789c3115c23cc11765e08e44feb39923d3ceb797f",
-      "updated_at": "2026-11-30T13:20:45.837Z",
-      "how": "repo bundle via Management API PATCH"
-    },
-    "decisions": {
-      "version": 3,
-      "verify_jwt": false,
-      "bundle_sha256": "eeeb2676764b01fe277e85e4ec3fd80876fb0805efb7ca3fd4a2da11652d8457",
-      "updated_at": "2026-11-30T13:20:45.837Z",
-      "how": "repo bundle via Management API PATCH"
-    },
-    "ingest": {
-      "version": 3,
-      "verify_jwt": false,
-      "bundle_sha256": "b6657900efa9da1975d12b68b36462c66022eff4da604e863480f0d87acb3686",
-      "updated_at": "2026-11-30T13:20:45.837Z",
-      "how": "repo bundle via Management API PATCH"
-    },
-    "insights": {
-      "version": 3,
-      "verify_jwt": false,
-      "bundle_sha256": "9090a5bdad867814ca4dabddf86fea6fd52ce9333578ae9846e7553155a50b98",
-      "updated_at": "2026-11-30T13:20:45.837Z",
-      "how": "repo bundle via Management API PATCH"
-    },
-    "release": {
-      "version": 2,
-      "verify_jwt": false,
-      "bundle_sha256": "e3f858c9f5bf981f61ba283b69bfef99da0e2c110d346f0d948d679da3e4cba1",
-      "updated_at": "2026-11-30T13:20:45.837Z",
-      "how": "repo bundle via Management API PATCH"
-    },
-    "vault": {
-      "version": 5,
-      "verify_jwt": false,
-      "bundle_sha256": "b0ea2bf2eff34dcba7894c412e64c4c28b21825014d4a5ff29842a695f51cf86",
-      "updated_at": "2026-11-30T13:20:45.837Z",
-      "how": "repo bundle via Management API PATCH"
-    }
   }
 }
