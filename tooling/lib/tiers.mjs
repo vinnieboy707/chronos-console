@@ -44,6 +44,7 @@ const RULES = [
   ['T2', new RegExp(`^${C}(venues\\.json|package\\.json|package-lock\\.json|\\.env\\.scanner\\.example|install\\.sh|go\\.sh)$`), 'the venue registry, the lockfile and the installer'],
   ['T2', /^(site\/|supabase\/|sites\.json$|worker\.js$)/, 'the published page and its worker'],
   ['T2', /^\.github\//, 'CI'],
+  ['T2', /^ci\//, 'the self-hosted CI runner (Oracle VM) that stands in while Actions is blocked'],
   ['T2', /^(\.gitignore|tooling\/(\.eslintrc\.strict\.cjs|jsconfig\.strict\.json|package(-lock)?\.json))$/, 'toolchain configuration'],
   ['T2', /^tooling\/(schema|env|api)\//, 'reference tables the checkers read'],
   ['T2', new RegExp(`^${C}foundry\\.toml$`), 'the fork suite\'s toolchain configuration'],
