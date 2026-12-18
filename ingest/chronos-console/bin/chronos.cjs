@@ -25,7 +25,7 @@ const HELP = `
   chronos activate      the domino ramp: each domino's preflight, its trigger, the remedy for every failure it can meet, and a progress gauge (--keep-going, --dry, --json)
   chronos pages         every page and screen, the ten pages an enterprise owner needs, and the audit prompt that closes the gaps (--json, --prompt, --check)
   chronos accuracy      R8: the retry ladder every fact read follows (attempts, methods, waits, timeouts, budget), read from docs/skills/retry-ladder.json (--json)
-  chronos liq           the contested-liquidation policy: every parameter and its bounds, the bid arithmetic and the measured ceiling (--bid, --json)
+  chronos liq           the contested-liquidation policy: every parameter and its bounds, the bid arithmetic (needs --eth-usd) and the measured ceiling (--bid, --json)
   chronos loops         every closed loop in this repository, what is stale, and which modules sit outside any loop (--check, --json)
   chronos sources       the sources ingested here, each claim's anchor and status, and the generated note (--write, --json)
   chronos login         the device-only sign-in policy: who may log in, from which device, and how to enrol it (--steps, --json)
@@ -1168,7 +1168,10 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const L = require('../lib/liqpolicy.cjs');
       const { policy, problems } = L.read((k) => (process.env[k] !== undefined ? process.env[k] : undefined));
       const bi = rest.indexOf('--bid');
-      const bid = bi >= 0 ? L.bid({ grossBonusUsd: Number(rest[bi + 1]), gasUnits: Number(rest[bi + 2]), baseFeeGwei: Number(rest[bi + 3]), policy }) : L.bid({ grossBonusUsd: 25, gasUnits: 450000, baseFeeGwei: 0.01, policy });
+      // the bid arithmetic needs the ETH price you give it (--eth-usd): a price written into the code would be stale
+      const ei = rest.indexOf('--eth-usd'); const ethUsd = ei >= 0 ? Number(rest[ei + 1]) : null;
+      const bid = ethUsd === null ? null : bi >= 0 ? L.bid({ grossBonusUsd: Number(rest[bi + 1]), gasUnits: Number(rest[bi + 2]), baseFeeGwei: Number(rest[bi + 3]), ethUsd, policy }) : L.bid({ grossBonusUsd: 25, gasUnits: 450000, baseFeeGwei: 0.01, ethUsd, policy });
+      if (!bid && !rest.includes('--json')) console.log('  worked bid: not shown. Give the ETH price: chronos liq --eth-usd <price> [--bid <bonusUsd> <gasUnits> <baseFeeGwei>]');
       if (rest.includes('--json')) { console.log(JSON.stringify({ policy, problems, bid, feasibility: L.feasibility(), ceiling: L.ceiling() }, null, 2)); return; }
       for (const l of L.lines({ policy, bid })) console.log(l ? '  ' + l : '');
       for (const p of problems) console.log('  ! ' + p);

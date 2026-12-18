@@ -13,7 +13,7 @@ this order: MetaMask (if you chose it), your encrypted keystore (`data/keystore/
 asks for one hidden for that run and offers to keep it encrypted. A signing key is never written in plaintext.
 
 <!-- GENERATED:version -->
-Version **2.12.0**.
+Version **2.14.0**.
 <!-- /GENERATED:version -->
 
 **Documentation:** [architecture](docs/ARCHITECTURE.md) · [configuration](docs/CONFIGURATION.md) ·
@@ -347,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1204 tests in 177 files; 379 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1264 tests in 182 files; 411 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -391,6 +391,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/envkeys.test.cjs` | 4 | Every environment variable the code reads is documented exactly once: your settings (lib/catalog.cjs), the |
 | `test/executoraddr.test.cjs` | 3 | The signing address comes from .env or from this device's executor keystore (addresses are public: read without the |
 | `test/server.test.cjs` | 8 | Nothing the code sends, reads or writes has nowhere to land: every table and column the engine sends is accepted |
+| `test/edge_signed.test.cjs` | 5 | Runtime proof for the six Supabase edge functions in this repo: each one |
 | `test/visuals.test.cjs` | 4 | The Visuals tab shows real on-chain data only (P0): nothing before the first real scan; every screen names its |
 | `test/alerts.test.cjs` | 4 | Where alerts go by default (your project's alerts function, device-signed), how `off` and your own url win, and |
 | `test/handoff.test.cjs` | 4 | The executor hand-off: the cloud engine offers the address it derived from its KMS key; this phone saves it |
@@ -434,6 +435,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/rehearse.test.cjs` | 8 | chronos rehearse: the install and the upgrade a device performs, run on the archives themselves. The archive is |
 | `test/cycles.test.cjs` | 28 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
 | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
+| `test/blockfeed-resilience.test.cjs` | 12 | Block feed resilience, with no network: an injected connect() hands the feed a fake provider (an EventEmitter) whose |
 | `test/research.test.cjs` | 4 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
 | `test/docs.test.cjs` | 4 | Documentation matches the code: every generated section is current, every module says what it is for, the changelog |
 | `test/assist.test.cjs` | 7 | The help agent and the pre-coded resolutions: every problem the agent can find has a guide entry and a remedy; crash |
@@ -442,6 +444,9 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/batch.test.cjs` | 2 | Batching + block pinning against a local chain. Proves: one scan = one block, batched requests return exactly what |
 | `test/dexquotes.test.cjs` | 7 | The engine's exact DEX quotes (lib/chain.cjs makeQuoter through lib/batch.cjs's Batcher) held against raw eth_call |
 | `test/dexquotes.real.test.cjs` | 5 | Real counterpart of test/dexquotes.test.cjs: the engine's quoter (lib/chain.cjs makeQuoter through lib/batch.cjs) |
+| `test/livepricegate.test.cjs` | 33 | Fixture tests for the live price gate (lib/livePriceGate.cjs) and its hook in lib/live.cjs snapshot(). Every fixture and |
+| `test/livepricegate.real.test.cjs` | 1 | Real counterpart of test/livepricegate.test.cjs: the live price gate on a live Arbitrum One node, read the way a scan |
+| `test/hardcodedprices.test.cjs` | 7 | Tests for lib/scan-hardcoded-prices.cjs on a small fixture tree (written to a temp dir), plus its CLI exit code and the |
 | `test/apipace.test.cjs` | 4 | ApiPacer: compress + batch + offset. No network: fake clock. |
 | `test/daycap.test.cjs` | 12 | The per-host daily call cap (lib/daycap.cjs): count, refusal, UTC rollover and the setting, on a fake clock; then the |
 | `test/allowwatch.test.cjs` | 10 | lib/allowwatch.cjs: the Dromos diff — pure logic, no chain (the chain read-back is proven by the live check). |
@@ -522,7 +527,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/loop.test.cjs` | 15 | The project loop, engine side (lib/loop.cjs, Agents.pollInstructions) and route side (the {loop:'event'} body of |
 | `test/loginpolicy.test.cjs` | 14 | The door's proof: one email, one approved device, one session. These tests drive the decision function with every |
 | `test/sources.test.cjs` | 13 | The registry's proof: every claim cites a source in the registry, every anchor exists and still carries its token, |
-| `test/beat.test.cjs` | 11 | The heartbeat's proof (lib/beat.cjs): one pass writes one row with service, mode, pass, last block and time before |
+| `test/beat.test.cjs` | 13 | The heartbeat's proof (lib/beat.cjs): one pass writes one row with service, mode, pass, last block and time before |
 | `test/backoff.test.cjs` | 6 | Change A of the daemon cuts: the retry loops back off instead of storming. Proves, on a fake clock: the backoff |
 | `test/beatcadence.test.cjs` | 3 | Change B of the daemon cuts: the heartbeat row is written when the mode, the status, the version, the paused flag or |
 | `test/seqheads.test.cjs` | 3 | Change C of the daemon cuts: the block number comes from Arbitrum's free sequencer feed while it speaks. newHeads (one |

@@ -1,4 +1,4 @@
-## 2.12.0 — 2026-12-15T02:00:00Z
+## 2.14.0 — 2026-12-18T12:30:00Z
 Chronos now reacts to a swap in one of its pools within about 250 ms, sends without waiting for the receipt, and keeps a record of how each race went. These are the last three of the nine changes from the Dec 14 race study.
 
 **Faster reaction.** A swap the Arbitrum sequencer feed sees in one of your pools may start a fast re-check `CHRONOS_FAST_MIN_GAP_MS` (default 250, 100 to 60000) after the last one started, instead of waiting for `HOT_SCAN_MS` (3000). The fast re-check uses the in-memory pool states and re-reads only the pools that moved (`lib/poolstate.cjs`), and a route it would approve is still decided on a full read at one new block. A block tick and the timer keep `HOT_SCAN_MS`. Full scans keep their 2000 ms feed gap. The gate lives in `lib/fastgate.cjs`. Every fast re-check is still paid from the fast lane's own share of the month's CU budget (`CHRONOS_FAST_BUDGET_PCT`): swap-started re-checks spend that share sooner, never more of the month, and when it is spent the fast lane pauses as before. No budget or cap was raised.
@@ -8,6 +8,16 @@ Chronos now reacts to a swap in one of its pools within about 250 ms, sends with
 **Race telemetry.** Each sent trade writes one line to `data/race.jsonl` (`lib/racetel.cjs`): time from seeing the swap to sending, the block it was sent at and the block and position it landed in, its bid and its outcome. On a revert, one block read lists up to three earlier transactions in that block as possible rivals; the engine cannot prove which one took the route, and a failed read is recorded as unknown, not as none. Status and the portal show a 24 h summary (medians, landed, reverted, lost to a possible rival). The log adds a `swap → fast re-check N ms` line beside `feed → scan`.
 
 Calls before and after were not measured: that needs `chronos calls --json` on the device that runs the engine. Nothing here sends a transaction or changes a deployed contract.
+## 2.13.0 — 2026-12-15T03:50:00Z
+The last two fixes from the 2.9.20 branch are ported onto this line: the block feed retry and stale-feed watchdog, and the live price gate.
+
+Block feed: a refused subscribe or unsubscribe goes to the retry path instead of leaving a dead connection or an unhandled rejection; a connection carrying newHeads that stays connected but silent for `staleMs` (15 s) reconnects, never while newHeads is off for the sequencer feed, and waits twice as long per silent reconnect up to 15 min (lib/backoff.cjs), so a quiet node does not spend node calls every 15 s.
+
+Live price gate: every scan checks, at its own block, that Chainlink ETH/USD and USDC/USD are fresh, the Arbitrum sequencer is up past its grace period, and the Uniswap V3 TWAP and the Aave oracle's WETH price agree with Chainlink within 1%; otherwise it throws PRICE_GATE and no decision is made. Its 8 reads ride in the oracle's Multicall3 eth_call. `chronos verify-real` gains `live-price-gate`; the release gate gains `hardcoded-prices`.
+
+The release gate gains a step, `hardcoded-prices`: no USD price may be written into production code. It found one, the $3000 ETH default in `lib/liqpolicy.cjs` bid(), which is removed. `chronos liq` now shows the worked bid only with `--eth-usd <price>`. The live half of the price gate runs in every scan and in `chronos verify-real live-price-gate`, not in the release gate, because the gate runs where no node is set.
+
+`test/mutate.cjs` gains 32 planted bugs.
 
 ## 2.11.1 — 2026-12-14T19:55:00Z
 The console now speaks ChronosFlashArbV4's call format, and its bid, sizes and route cooldown follow what winning Arbitrum bots do.

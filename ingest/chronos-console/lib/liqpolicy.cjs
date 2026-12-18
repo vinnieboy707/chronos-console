@@ -88,7 +88,7 @@ const usd = (v) => Math.round(v * 100) / 100;
  * The priority fee is what is left of the bonus share after the base fee, never above the ceiling and never more than
  * LIQ_MAX_BID_SHARE_BPS of the bonus. Everything is returned, so a refusal shows its arithmetic.
  */
-function bid({ grossBonusUsd, gasUnits, baseFeeGwei, ethUsd = 3000, policy } = {}) {
+function bid({ grossBonusUsd, gasUnits, baseFeeGwei, ethUsd, policy } = {}) {
   const p = policy || read(() => undefined).policy;
   const bonus = Number(grossBonusUsd);
   const gas = Number(gasUnits);

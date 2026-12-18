@@ -37,6 +37,7 @@ const { AAVE_POOL } = require('./chain.cjs');
 const { NodePool } = require('./nodepool.cjs');
 const { ethers } = require('ethers');
 const DAY = 86400000;
+const BEAT_WATCH_EVERY_MS = 5 * 60 * 1000;
 
 const DATA = live.DATA;
 require('./strict.cjs').installGlobalGuards({ log: (m) => { try { fs.appendFileSync(require('./logs.cjs').logPath(DATA, 'crash'), `${new Date().toISOString()} ${m}\n`); } catch (_) { /* last resort */ } try { console.error(m); } catch (_) { /* last resort */ } } });
@@ -699,6 +700,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
 
   if (executor) { S.execInfo = await executor.readiness(); nextExecCheck = Date.now() + 60000; }
   let pausedBefore = null, pass = 0;
+  let nextBeatWatch = Date.now() + BEAT_WATCH_EVERY_MS;
   if (watchdog) watchdog.start();
   while (!stop) {
     // The heartbeat is the first thing in the pass: if the scan, a chain call or the process itself dies, the row still
@@ -709,6 +711,14 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     { const beatRes = await require('./beat.cjs').beatPass({ beat, cadence: beatCadence, pass, mode: S.mode && S.mode.mode, status: beatStatus(S), paused: LS.control.isPaused(DATA), lastBlock: (S.res && S.res.blockNumber) || (S.feedStatus && S.feedStatus.lastBlock) || null, detail: () => portalDetail(S, DATA) });
       if (!beatRes.ok && !beatRes.skipped) log(`heartbeat not written${beatRes.queued ? ' (queued on the signed route)' : ''}: ${beatRes.why}${beatRes.retryInMs ? ` · next try in ${Math.round(beatRes.retryInMs / 1000)} s` : ''}`); }
     if (watchdog) watchdog.beat(false); S.spend = spend.today(); S.watchdog = watchdog ? watchdog.status() : { on: false };
+    if (Date.now() >= nextBeatWatch) {
+      nextBeatWatch = Date.now() + BEAT_WATCH_EVERY_MS;
+      const beatWatch = await require('./beat.cjs').heartbeatWatch({
+        get: envGet,
+        alert: (event) => notifier.send({ id: event.id, title: event.title, text: event.text, level: event.level }),
+      });
+      if (!beatWatch.ok) log(beatWatch.message);
+    }
     S.feedStatus = mergeFeeds(feed ? feed.status() : null, seq ? seq.status() : null);
     if (seq) {
       seq.latency = SF.latencyStats(S.feedLatency); seq.swapLatency = SF.latencyStats(S.swapLatency);

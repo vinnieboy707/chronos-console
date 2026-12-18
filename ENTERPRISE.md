@@ -45,6 +45,7 @@ gap; **owner** — an action only the owner can take.
 | E27 | Releases are claimed shipReady only when four proofs were re-run | `lib/shipready.cjs` | met |
 | E28 | The install survives a reboot: shell hook, PM2 and Termux:Boot | `install.sh` | owner |
 | E29 | Every tracked file has a blast-radius tier, and the commit gate refuses an unclassified one | `tooling/lib/tiers.mjs` | met |
+| E30 | No USD price is written into production code; prices come from oracles at the scan block | `lib/scan-hardcoded-prices.cjs` | met |
 
 ### What each partial or owner row is missing
 
@@ -71,6 +72,7 @@ Every step of the release gate belongs to a requirement; an orphan check is a ch
 | `contract` | E5 |
 | `server` | E7 |
 | `counterparts` | E11 |
+| `hardcoded-prices` | E30 |
 | `planted-bugs` | E11 |
 | `install` | E23 |
 | `vocabulary` | E11 |

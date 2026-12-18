@@ -240,4 +240,34 @@ function judge({ ageMin, thresholdMin = DEFAULT_STALE_MIN, row = null } = {}) {
   };
 }
 
-module.exports = { createBeat, createCadence, cadenceFromEnv, beatPass, BEAT_MIN_SEC, BEAT_MAX_SEC, BLOCK_BUCKET, readNewest, judge, isLive, refused, keyOf, headersFor, KEY_NAMES, DEFAULT_PROJECT, DEFAULT_STALE_MIN };
+const WATCHDOG_STALE_MIN = 15;
+
+/**
+ * The heartbeat watchdog: read the newest row in public.heartbeats and fail loudly when it is older than 15 minutes.
+ * A missing row or a failed read is a failure too. On failure it calls `alert` with one error event and returns
+ * { ok: false, stale: true }; the caller exits non-zero. A fresh row returns { ok: true, stale: false } and no alert.
+ */
+async function heartbeatWatch({ get = () => undefined, fetchImpl = globalThis.fetch, timeoutMs, now = Date.now(), alert = null } = {}) {
+  const send = async (event) => {
+    if (typeof alert !== 'function') return false;
+    try { await alert(event); return true; } catch (_) { return false; }
+  };
+  const r = await readNewest({ get, fetchImpl, timeoutMs, now });
+  if (!r.ok) {
+    const message = `heartbeat watchdog: cannot read public.${TABLE}: ${r.why}`;
+    const event = { id: 'heartbeat-watchdog', level: 'error', title: 'Chronos heartbeat watchdog failed', text: message, at: new Date(now).toISOString() };
+    return { ok: false, stale: true, ageMin: null, row: null, message, alert: event, alertSent: await send(event) };
+  }
+  if (!r.row) {
+    const message = `heartbeat watchdog: ${r.why}`;
+    const event = { id: 'heartbeat-watchdog', level: 'error', title: 'Chronos heartbeat missing', text: message, at: new Date(now).toISOString() };
+    return { ok: false, stale: true, ageMin: null, row: null, message, alert: event, alertSent: await send(event) };
+  }
+  const stale = r.ageMin === null || r.ageMin > WATCHDOG_STALE_MIN;
+  if (!stale) return { ok: true, stale: false, ageMin: r.ageMin, row: r.row, message: `heartbeat ${r.row.service || ''} is ${r.ageMin.toFixed(1)} min old`.trim(), alert: null, alertSent: false };
+  const message = `heartbeat watchdog: ${r.row.service || 'engine'} is ${r.ageMin === null ? 'of unknown age' : r.ageMin.toFixed(1) + ' min old'} (limit ${WATCHDOG_STALE_MIN} min)`;
+  const event = { id: 'heartbeat-stale', level: 'error', title: 'Chronos engine heartbeat is stale', text: message, at: new Date(now).toISOString(), service: r.row.service, ageMin: r.ageMin };
+  return { ok: false, stale: true, ageMin: r.ageMin, row: r.row, message, alert: event, alertSent: await send(event) };
+}
+
+module.exports = { createBeat, createCadence, cadenceFromEnv, beatPass, heartbeatWatch, WATCHDOG_STALE_MIN, BEAT_MIN_SEC, BEAT_MAX_SEC, BLOCK_BUCKET, readNewest, judge, isLive, refused, keyOf, headersFor, KEY_NAMES, DEFAULT_PROJECT, DEFAULT_STALE_MIN };

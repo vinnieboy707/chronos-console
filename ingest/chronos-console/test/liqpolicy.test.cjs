@@ -56,7 +56,7 @@ test('a bid under the kept-profit floor is refused with its arithmetic', () => {
 
 test('a negative or missing bonus is refused, not thrown', () => {
   for (const v of [-5, 0, undefined, null, Number.NaN, 'abc']) {
-    const b = L.bid({ grossBonusUsd: v, gasUnits: 400000, baseFeeGwei: 0.01 });
+    const b = L.bid({ grossBonusUsd: v, gasUnits: 400000, baseFeeGwei: 0.01, ethUsd: 3000 });
     assert.equal(b.verdict, 'no-go');
     assert.match(b.why, /no positive gross bonus/);
   }
@@ -99,7 +99,7 @@ test('no string in the policy promises a guarantee', () => {
 });
 
 test('the terminal view carries the parameters, the bid and the ceiling', () => {
-  const out = L.lines({ policy: L.read(() => undefined).policy, bid: L.bid({ grossBonusUsd: 20, gasUnits: 450000, baseFeeGwei: 0.01 }) }).join('\n');
+  const out = L.lines({ policy: L.read(() => undefined).policy, bid: L.bid({ grossBonusUsd: 20, gasUnits: 450000, baseFeeGwei: 0.01, ethUsd: 3000 }) }).join('\n');
   assert.match(out, /LIQ_MAX_BID_SHARE_BPS/);
   assert.match(out, /worked bid/);
   assert.match(out, /CANNOT EXECUTE/);

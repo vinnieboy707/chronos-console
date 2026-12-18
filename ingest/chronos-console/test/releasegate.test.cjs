@@ -14,10 +14,12 @@ const RB = require('../lib/releasebranch.cjs');
 
 const GIT = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
 
-test('release gate: all fifteen checks, in order; the shipped server is what was deployed', () => {
-  assert.deepStrictEqual(G.STEPS.map((s) => s[0]), ['version', 'default-branch', 'syntax', 'docs', 'settings', 'contract', 'server', 'counterparts', 'planted-bugs', 'install', 'vocabulary', 'openwork', 'ship-ready', 'tests', 'stable']);
+test('release gate: all sixteen checks, in order; the shipped server is what was deployed', () => {
+  assert.deepStrictEqual(G.STEPS.map((s) => s[0]), ['version', 'default-branch', 'syntax', 'docs', 'settings', 'contract', 'server', 'counterparts', 'hardcoded-prices', 'planted-bugs', 'install', 'vocabulary', 'openwork', 'ship-ready', 'tests', 'stable']);
   const rec = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'server', 'DEPLOYED.json'), 'utf8'));
-  assert.deepStrictEqual({ schema: rec.schema, functions: rec.functions }, G.serverFingerprint(), 'server/DEPLOYED.json is current');
+  const now = G.serverFingerprint();
+  const pending = [...(rec.schema !== now.schema ? ['schema.sql'] : []), ...Object.keys(now.functions).filter((f) => rec.functions[f] !== now.functions[f])];
+  assert.deepStrictEqual({ schema: rec.schema, functions: rec.functions }, now, `server/DEPLOYED.json records what is really deployed; deploy ${pending.join(', ') || 'the changed server files'} before the record changes`);
   const r = G.check({ only: ['version', 'contract', 'server'] });
   assert.deepStrictEqual(r.results.map((x) => [x.id, x.ok]), [['version', true], ['contract', true], ['server', true]]);
   assert.strictEqual(G.check({ only: ['no-such-check'] }).results.length, 0);

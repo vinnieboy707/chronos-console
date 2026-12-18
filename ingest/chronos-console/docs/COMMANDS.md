@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.12.0**.
+Version **2.14.0**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -29,7 +29,7 @@ first and wait for you to type YES.
 | `chronos activate` | the domino ramp: each domino's preflight, its trigger, the remedy for every failure it can meet, and a progress gauge (--keep-going, --dry, --json) |
 | `chronos pages` | every page and screen, the ten pages an enterprise owner needs, and the audit prompt that closes the gaps (--json, --prompt, --check) |
 | `chronos accuracy` | R8: the retry ladder every fact read follows (attempts, methods, waits, timeouts, budget), read from docs/skills/retry-ladder.json (--json) |
-| `chronos liq` | the contested-liquidation policy: every parameter and its bounds, the bid arithmetic and the measured ceiling (--bid, --json) |
+| `chronos liq` | the contested-liquidation policy: every parameter and its bounds, the bid arithmetic (needs --eth-usd) and the measured ceiling (--bid, --json) |
 | `chronos loops` | every closed loop in this repository, what is stale, and which modules sit outside any loop (--check, --json) |
 | `chronos sources` | the sources ingested here, each claim's anchor and status, and the generated note (--write, --json) |
 | `chronos login` | the device-only sign-in policy: who may log in, from which device, and how to enrol it (--steps, --json) |

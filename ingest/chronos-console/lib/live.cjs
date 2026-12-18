@@ -10,12 +10,14 @@ const { ethers } = require('ethers');
 const TK = require('./tokens.cjs');
 const CY = require('./cycles.cjs');
 const { clean } = require('./safety.cjs');
+const PG = require('./livePriceGate.cjs');
 
 const ROOT = path.join(__dirname, '..');
 // all runtime data (history, state, logs, reports) lives here; CHRONOS_DATA_DIR moves it (used by the tests)
 const DATA = process.env.CHRONOS_DATA_DIR || path.join(ROOT, 'data');
 // Mainnet defaults. The CHRONOS_* overrides exist so the console can be exercised against a local test chain.
-const WETH = (process.env.CHRONOS_WETH || '0x82af49447d8a07e3bd95bd0d56f35241523fbab1').toLowerCase();
+const WETH_MAINNET = '0x82af49447d8a07e3bd95bd0d56f35241523fbab1';
+const WETH = (process.env.CHRONOS_WETH || WETH_MAINNET).toLowerCase();
 // Aave ToS + address book: Pool resolved via PoolAddressesProvider at runtime (C.resolveAavePool) unless CHRONOS_AAVE_POOL pins one; premium read live via FLASHLOAN_PREMIUM_TOTAL, oracle unit asserted 1e8.
 const AAVE = process.env.CHRONOS_AAVE_POOL || C.AAVE_POOL;
 const AAVE_PROVIDER = process.env.CHRONOS_AAVE_PROVIDER || C.AAVE_PROVIDER_ARB;
@@ -26,6 +28,15 @@ const BALANCER_VAULT = '0xBA12222222228d8Ba445958a75a0704d566BF2C8';
 const MORPHO = process.env.CHRONOS_MORPHO === 'off' ? null : (process.env.CHRONOS_MORPHO || '0x6c247b1F6182318877311737BaC0844bAa518F5e');
 // Uniswap V4's PoolManager: flash accounting, no fee; it can lend whatever it holds of a token (v2.3 contract)
 const UNI_V4 = process.env.CHRONOS_UNI_V4 === 'off' ? null : (process.env.CHRONOS_UNI_V4 || '0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32');
+/** the console points at a non-mainnet Aave pool or WETH (a local test chain, test/devchain.cjs and test/evm.cjs). Not
+ *  enough on its own to skip the live price gate: enforce() also needs the real Chainlink ETH/USD feed to have no code
+ *  at the scan block (gateCode below) */
+const addressOverride = () => String(AAVE).toLowerCase() !== String(C.AAVE_POOL).toLowerCase() || WETH !== WETH_MAINNET;
+/** the gate's eth_getCode: the same node as the scan-block batcher, at the scan block. Sent as a plain request, so ethers'
+ *  short request cache never answers it: one request per scan on an overridden chain, none on mainnet addresses */
+const gateCode = (provider, block) => (address) => provider.send('eth_getCode', [address, '0x' + Number(block.number).toString(16)]);
+/** the gate's eth_call: through the scan-block batcher (pinned to the block, batched in Multicall3); a revert throws */
+const gateCall = (batcher) => async (to, data) => { const r = await batcher.call(to, data); if (!r.ok) throw new Error('eth_call reverted'); return r.data; };
 const IF = {
   erc20: new ethers.Interface(['function decimals() view returns (uint8)', 'function symbol() view returns (string)', 'function balanceOf(address) view returns (uint256)']),
   v3: new ethers.Interface(['function slot0() view returns (uint160)']),
@@ -135,13 +146,24 @@ async function snapshot(cfg, st, provider = st.provider, o = {}) {
   // oracle prices at the same block as the quotes
   const oi = new (require('ethers').Interface)(C.ABI.oracle);
   const oAddr = aave.oracle.target;
-  await Promise.all(st.assets.map(async (a) => {
+  const oracleRead = Promise.all(st.assets.map(async (a) => {
     if (a.decimals === null) return;
     const r = await batcher.call(oAddr, oi.encodeFunctionData('getAssetPrice', [a.address]));
     try { a.price8 = r.ok ? BigInt(oi.decodeFunctionResult('getAssetPrice', r.data)[0]) : 0n; } catch (_) { a.price8 = 0n; }
   }));
+  // the live price gate (lib/livePriceGate.cjs): Chainlink ETH/USD and USDC/USD fresh, the L2 sequencer up past its grace
+  // period, the Uniswap V3 TWAP and the Aave oracle's WETH price within 1% of Chainlink, every read at this scan's block.
+  // Started in the same tick as the oracle reads, so its 8 reads ride in their Multicall3 eth_call (no extra request
+  // unless that batch is full). It throws when any rule fails, so this scan makes no trade decision (shadow or live) on
+  // these prices (fail-closed). Skipped only on a local test chain: an address override AND no Chainlink ETH/USD feed code
+  // at this block; where the feed exists, the override changes nothing and the full gate runs.
+  const wethUsd = oracleRead.then(() => { const w = st.assets.find((a) => a.address === WETH); return w && w.price8 ? Number(w.price8) / 1e8 : null; });
+  const gateRun = PG.enforce({ call: gateCall(batcher), getCode: gateCode(provider, block), block, addressOverride: addressOverride(), aaveEthUsd: wethUsd });
+  gateRun.catch(() => {}); // awaited below; this only stops a rejection that lands first from being reported as unhandled
+  await oracleRead;
   const weth = st.assets.find((a) => a.address === WETH);
   if (!weth || !weth.price8) throw new Error('no oracle price for WETH; cannot convert gas to USD (fail-closed)');
+  const priceGate = await gateRun;
   // every pool's price at this block (one batched read): the cycle finder's free screen and the indicators
   const sb = new Batcher(provider, { blockTag: block.number, multicall: st.multicall !== false, stats, size: learned.s || 400, maxSize: 2000, onSize: (n) => { learned.s = n; } });
   const states = new Map();
@@ -236,7 +258,7 @@ async function snapshot(cfg, st, provider = st.provider, o = {}) {
   return {
     assets: st.assets, ethUsd: Number(weth.price8) / 1e8, gasPriceWei: BigInt(gp), premiumBps: aave.premiumBps,
     markets: st.markets, quote: C.makeQuoter(provider, counter, batcher), counter, rpcMs, batchStats: stats, done: keep,
-    blockNumber: block.number, nowSec: block.timestamp, contract,
+    blockNumber: block.number, nowSec: block.timestamp, contract, priceGate,
     poolRead: plan ? require('./poolstate.cjs').summary(plan) : { block: block.number, full: true, why: 'every pool', read: st.markets.length, kept: 0 },
     states, prevStates, v2Fees: st.v2Fees, altFlash, morphoFlash, v4Flash, deadPools: st.deadPools || (st.deadPools = loadBench()), saveBench, tokenInfo: st.tokenInfo || new Map(),
   };
@@ -371,4 +393,4 @@ function saveBench(m) {
   try { fs.mkdirSync(path.dirname(BENCH_FILE()), { recursive: true }); const tmp = BENCH_FILE() + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(Object.fromEntries(m)), { mode: 0o600 }); fs.renameSync(tmp, BENCH_FILE()); } catch (_) { /* best effort: the bench still works in memory */ }
 }
 
-module.exports = { contractInfo, invalidateContractInfo, noteLegRevert, contractInfoStatus, resetContractInfo, CONTRACT_INFO_TTL_MS, ALLOWLOG_EVERY_MS, ALLOW_TOPICS, loadBench, saveBench, BENCH_FILE, init, snapshot,findEnvFile, defaultEnvFile, workspaceDir, ROOT, DATA, WETH, AAVE, VENUES_FILE, BALANCER_VAULT, MORPHO, UNI_V4 };
+module.exports = { addressOverride, gateCode, gateCall, contractInfo, invalidateContractInfo, noteLegRevert, contractInfoStatus, resetContractInfo, CONTRACT_INFO_TTL_MS, ALLOWLOG_EVERY_MS, ALLOW_TOPICS, loadBench, saveBench, BENCH_FILE, init, snapshot,findEnvFile, defaultEnvFile, workspaceDir, ROOT, DATA, WETH, AAVE, VENUES_FILE, BALANCER_VAULT, MORPHO, UNI_V4 };
