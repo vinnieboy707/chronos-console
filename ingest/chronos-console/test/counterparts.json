@@ -280,6 +280,19 @@
         "live-price-gate"
       ]
     },
+    "uniswapx-orders.json": {
+      "real": "Uniswap Trading API GET https://trade-api.gateway.uniswap.org/v1/orders with your UNISWAP_API_KEY in the x-api-key header (open Dutch_V3 orders). UNVERIFIED stand-in: built by hand from the documented schema (developers.uniswap.org openapi.json) and the V3DutchOrder ABI of github.com/Uniswap/UniswapX; no real response was recorded. It stays unverified until chronos verify-real --only uniswapx-orders passes on the phone",
+      "verified": false,
+      "checks": [
+        "uniswapx-orders"
+      ]
+    },
+    "uniswapx-fills.json": {
+      "real": "the UniswapX V3DutchOrderReactor 0xB274d5F4b833b61B340b654d600A864fB604a87c on Arbitrum One (Blockscout: verified as V3DutchOrderReactor, emits logs), its Fill logs read through api.etherscan.io (V2, chainid 42161); the fixture holds 10 real logs recorded 2026-12-14 through Blockscout",
+      "checks": [
+        "uniswapx-fills"
+      ]
+    },
     "v4-arb-weth-usdc-500.json": {
       "real": "the live Uniswap V4 WETH/USDC 0.05% pool on Arbitrum One (poolId 0xfc7b3ad1\u2026), read through StateView 0x76Fd297e\u2026 and quoted by V4Quoter 0x8928074C\u2026 (recorded 2026-12-14 through Blockscout in one Multicall3 call; addresses and the quoter's call shape rechecked 2026-12-18)",
       "checks": [
@@ -779,6 +792,35 @@
       "real": "the service-role supabase-js client inside your ingest and decisions functions, reading devices.project; the column and the doors run on a real Postgres in tooling/test/project-loop-steps.pg.test.mjs",
       "checks": [
         "device-service"
+      ]
+    },
+    "fetch:uniswapx.test.cjs": {
+      "real": "Uniswap's Trading API and api.etherscan.io (V2) answering chronos uniswapx",
+      "checks": [
+        "uniswapx-orders",
+        "uniswapx-fills"
+      ]
+    },
+    "fakeTradingApi": {
+      "real": "Uniswap Trading API GET https://trade-api.gateway.uniswap.org/v1/orders with your UNISWAP_API_KEY in the x-api-key header",
+      "checks": [
+        "uniswapx-orders"
+      ]
+    },
+    "fakeReactorEtherscan": {
+      "real": "api.etherscan.io (V2, chainid 42161) with your ETHERSCAN_API_KEY: the head and the UniswapX reactor's Fill logs, through chronos liquidations' Etherscan reader",
+      "checks": [
+        "uniswapx-fills"
+      ]
+    },
+    "fakeFillChain": {
+      "real": "Arbitrum One through your RPC for chronos uniswapx: the Aave oracle's prices, the live price gate, the venues' own quoters on executable pools, the node's gas price and the reactor's feeController()",
+      "checks": [
+        "aave-reads",
+        "live-price-gate",
+        "venues-real",
+        "real-quote",
+        "uniswapx-orders"
       ]
     },
     "fakeSizedPools": {

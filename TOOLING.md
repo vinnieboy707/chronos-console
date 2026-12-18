@@ -43,14 +43,14 @@ the way the hand-typed ones did — two of them had already gone stale before an
 <!-- GENERATED:counts -->
 | Count | Value | Where it comes from |
 | --- | --- | --- |
-| Tests | 1315 in 186 files | `test/manifest.cjs` |
-| Planted bugs | 472 | `test/mutate.cjs` |
-| Verify-real checks | 33 | `lib/realcheck.cjs` |
+| Tests | 1336 in 187 files | `test/manifest.cjs` |
+| Planted bugs | 493 | `test/mutate.cjs` |
+| Verify-real checks | 35 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
 | Environment names | 67 | `lib/envkeys.cjs` |
 | Required numbers | 10 | `lib/config.cjs` |
 | Venues | 12 | `venues.json` |
-| Sealed code files | 256 | `lib/integrity.cjs` |
+| Sealed code files | 258 | `lib/integrity.cjs` |
 | Sealed libraries | 7 | the lockfile's runtime closure |
 <!-- /GENERATED:counts -->
 
