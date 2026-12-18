@@ -105,6 +105,7 @@ prints them; `deploy/loop-deploy.sh` at the repository root applies them and dep
 | `server/migrations/2026-12-15-income-ledger.sql` | `income_ledger`, its one door `income_record_execution()`, the `income_on_execution` trigger on `executions`, and the views `income_totals` and `income_not_counted` |
 | `server/migrations/2026-12-15-loop-devices.sql` | `devices.project` (default `chronos`, a foreign key to `loop_projects`) and `loop_device_assign(code, project, approve)` for the owner |
 | `server/migrations/2026-12-15-loop-feedback.sql` | `loop_feedback()`, run by pg_cron every 5 minutes (job `chronos-loop-feedback`) |
+| `server/migrations/2026-12-15-loop-join.sql` | `loop_project_join(project, purpose, kinds, expected_seconds, instruction_limit_hours)` and the `cascade` project (Cascade parcel leads; kinds `heartbeat`, `lead_batch`, `parcel_match`, `defect_found`, `alert`, `status`; not watched yet) |
 
 `loop_feedback()` reads `loop_health` and opens at most one instruction per project and action, always through
 `loop_instruction_write`: a quiet project that has reported before gets `restart` (for `chronos` the payload names the
@@ -161,6 +162,27 @@ This is the whole contract another program (the Base keeper, `aave-keeper-base`)
    (answers `{ok, project, instructions: [{id, action, reason, payload, created_at}]}`, oldest first, at most 20) and
    `{"op":"close","id":<id>,"status":"done"|"refused","result":{...}}` (`server/functions/decisions/index.ts:37-56`).
    An instruction is closed once; closing is the project's feedback.
+
+### A new project joins the loop
+
+One row and one device, both the owner's, in the Supabase SQL editor:
+
+1. `select public.loop_project_join('<name>', '<purpose>', array['heartbeat', 'status', ...], <expected_seconds or null>);`
+   The name is 2 to 32 lowercase letters, digits or `_`; every kind has the event kind's shape; a watched project
+   (`expected_seconds` set) must be allowed `heartbeat`. A join never overwrites: the same row again answers
+   `duplicate`, a different one `exists`.
+2. The program enrolls a device and signs its calls exactly as in the section above, then
+   `select public.loop_device_assign('<pairing code>', '<name>', true);`.
+
+From then on its events land as that project, `loop_health` shows it, and `loop_feedback()` asks it to restart or
+investigate. A project that runs on no schedule yet stays unwatched (`expected_seconds` null); when it does, set it:
+`update public.loop_projects set expected_seconds = <seconds>, updated_at = now() where project = '<name>';`.
+
+`cascade` (Cascade parcel leads) is the first project to join this way. Its IngestionWorker is not in this repository:
+the only copy here is the frozen snapshot under `history/hydra-termux/versions/v2.0.0-2026-10-23-vault/`, which is a
+record and is not run, so nothing publishes `lead_batch` yet. The program that runs it writes one event per batch:
+`{"kind":"lead_batch","mode":"live","subject":"<n> leads, <county>","payload":{"county":"...","leads":<n>},
+"idempotency_key":"lb:<batch id>"}`.
 
 ### Income
 
