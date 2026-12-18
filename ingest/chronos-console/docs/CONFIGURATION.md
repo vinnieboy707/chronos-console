@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.13.0**.
+Version **2.14.0**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -46,6 +46,7 @@ Version **2.13.0**.
 | `SCAN_MAX_LEGS` | 2 – 5 (whole) | 4 | longest route tried (2 to 5; never more than your deployed contract accepts: v2.1+ takes 5, older 4; 5 costs many more quotes per scan) |
 | `CHRONOS_DISCOVER_TOKENS` | 0 – 200 (whole) | 40 | tokens beyond Aave's reserves to look for pools between (nominated by the public token list, checked on-chain; 0 = off) |
 | `HOT_SCAN_MS` | 0 – 60000 (whole) | 3000 | fast re-check of the closest routes between full scans, in ms (0 = off) |
+| `CHRONOS_FAST_MIN_GAP_MS` | 100 – 60000 (whole) | 250 | shortest gap between two fast re-checks started by a swap the sequencer feed saw in one of your pools, in ms (default 250; below 100 counts as 100). Paid from the fast lane's share of the month's CU (CHRONOS_FAST_BUDGET_PCT): when that share is spent the fast lane pauses. Blocks and the timer keep HOT_SCAN_MS |
 | `DEPTH_MIN_FILL` | 0.05 – 0.99 | 0.5 | depth check: a pool whose small probe trade gets less than this share of its own quoted price is benched (it has a price but almost nothing behind it) |
 | `DEPTH_MIN_USD` | 0 – 10000000 | 1000 | depth floor: a V2 pair holding less than this many USD on a priced side is left out of routing (unset: the larger of $1,000 and 5× your smallest trade size) |
 | `DEAD_LOSS_PCT` | 1 – 50 | 5 | a route losing more than this % of its size at screening is a dead pool (benched, never shortlisted), not a missing price gap |

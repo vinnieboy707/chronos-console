@@ -761,6 +761,19 @@
       "checks": [
         "device-service"
       ]
+    },
+    "fakeSendNode": {
+      "real": "your Arbitrum nodes (ARB_RPC_URL and the broadcast list) on the live send path: the latest block, the pending nonce, the chain id, one broadcast per node, the receipt and the one block read of a reverted send",
+      "checks": [
+        "rpc-is-arbitrum",
+        "backup-nodes"
+      ]
+    },
+    "fakeSendSigner": {
+      "real": "your executor key in Cloud KMS (CHRONOS_EXECUTOR_KMS_KEY): its address and a signature per send",
+      "checks": [
+        "kms-signer"
+      ]
     }
   }
 }

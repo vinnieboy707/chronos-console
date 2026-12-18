@@ -229,6 +229,8 @@ const M=[
  ['lib/llm.cjs',"if (this.spend) { const a = this.spend.allow('ai', this.callUsd); if (!a.ok) throw new Error(a.why); }","",'AI calls ignore the daily spending cap',['test/spend.test.cjs']],
  ['lib/roles.cjs',"if (!lastDbOkAt || now - lastDbOkAt > SEND_DB_MS) return","if (false) return",'a cut-off primary keeps sending',['test/roles.test.cjs']],
  ['lib/executor.cjs',"if (status === 'reverted') { this.stats.reverted++;","if (false) { this.stats.reverted++;",'a late revert is not counted',['test/execution.test.cjs']],
+ ['lib/executor.cjs',"finally { if (!handedOff) this.inFlight = null; }","finally { this.inFlight = null; }",'the in-flight hold is dropped when execute returns: a second trade is sent while the first has no receipt',['test/execbackground.test.cjs']],
+ ['lib/executor.cjs',"    } catch (_) { return null; } // unknown, not \"no rivals\"","    } catch (_) { return []; } // unknown, not \"no rivals\"",'a failed rival read is stored as "no rivals"',['test/execbackground.test.cjs']],
  ['lib/watchdog.cjs',"  finally { process.kill(pid, 'SIGKILL'); }","  finally { void pid; }",'the watchdog never ends a stalled engine',['test/watchdog.test.cjs']],
  ['lib/walletbridge.cjs',"if (parts[0] !== token) return send(res, 404, 'text/plain', 'not found');","",'MetaMask bridge served without its secret link',['test/walletbridge.test.cjs']],
  ['lib/walletbridge.cjs',"if (!o || o !== origin) return send(res, 403, 'text/plain', 'forbidden');","",'another website can drive the MetaMask bridge',['test/walletbridge.test.cjs']],

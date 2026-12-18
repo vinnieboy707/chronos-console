@@ -186,9 +186,21 @@ test('live executor: KMS-signed, re-simulated, tip from surplus, recorded, verif
     const { Spend } = require('../lib/spend.cjs'); const spent = new Spend({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'cap-')), cap: 0 });
     r = await new Executor({ provider: w.bp, signer, contract: w.A, policy, cfg: { MIN_NET_PROFIT_USD: 0.35, GAS_CEILING_GWEI: 100, DEADLINE_SECONDS: 120 }, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'exec2-')), spend: spent }).execute({ cand: { runParams: w.runParams, routeKey: 'USDC>WETH|a|b' }, aave: w.aave, px: w.px });
     assert.strictEqual(r.sent, false); assert.match(r.reason, /CHRONOS_DAILY_SPEND_CAP_USD/); assert.strictEqual(kms.seen.signs, before, 'nothing signed over the cap');
-    // the real thing
-    r = await ex.execute({ cand: { runParams: w.runParams, routeKey: 'USDC>WETH|a|b' }, aave: w.aave, px: w.px });
-    assert.strictEqual(r.sent, true, JSON.stringify(r)); assert.strictEqual(r.status, 'success');
+    // the real thing: execute returns once a node accepts the bytes; the receipt is settled in the background
+    const settled = [];
+    ex.onSettled = (x) => { settled.push(x); };
+    const detectAt = Date.now() - 5;
+    const early = await ex.execute({ cand: { runParams: w.runParams, routeKey: 'USDC>WETH|a|b' }, aave: w.aave, px: w.px, detectAt });
+    assert.strictEqual(early.sent, true, JSON.stringify(early)); assert.strictEqual(early.status, 'sent');
+    assert.strictEqual(early.race.detectAt, detectAt); assert.ok(early.race.detectToSendMs >= 5, 'detect-to-send time is measured');
+    await ex.whenSettled();
+    assert.strictEqual(settled.length, 1, 'onSettled fires once per sent trade'); assert.strictEqual(ex.inFlight, null, 'the hold is released once settled');
+    r = settled[0];
+    assert.strictEqual(r.txHash, early.txHash); assert.strictEqual(r.sent, true, JSON.stringify(r)); assert.strictEqual(r.status, 'success');
+    const race = require('../lib/racetel.cjs').read(dir);
+    assert.strictEqual(race.length, 1); assert.strictEqual(race[0].txHash, r.txHash); assert.strictEqual(race[0].status, 'success');
+    assert.ok(Number.isInteger(race[0].landedBlock) && Number.isInteger(race[0].landedIndex) && race[0].blocksToLand >= 0, 'where it landed, from its real receipt');
+    assert.strictEqual(race[0].possibleRivals, null, 'rivals are read only for a revert');
     assert.ok(Math.abs(r.profitUsd - 9.5) < 1e-9 && r.netUsd > 0.35, 'profit from the Arbitrage event, net of the gas actually paid');
     const tx = await w.bp.getTransaction(r.txHash);
     assert.strictEqual(tx.from, from); assert.ok(tx.maxPriorityFeePerGas > 0n, 'priority fee bid from the surplus');

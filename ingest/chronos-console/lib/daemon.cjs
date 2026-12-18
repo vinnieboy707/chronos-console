@@ -73,7 +73,7 @@ function buildState(S, notifier, extra = {}) {
     aave: S.st ? { premiumBps: S.st.aave.premiumBps } : null, multicall: S.st ? !!S.st.multicall : null, markets: S.st ? S.st.markets.length : null,
     realized: S.realized, notify: notifier.channels, historyRejected: S.historyRejected,
     problems: S.problems || [], profit: S.profit || null, progress: S.progress || null,
-    mode: S.mode || null, fastLane: S.hotRes ? { ...S.hotRes, watching: S.hot.size } : null, blockFeed: S.feedStatus || null, resolver: S.resolver || null, safe: S.safe || null, company: S.company || null, insights: S.insights || null, chainSignals: S.chainSignals || null, relay: S.relay || null, road: S.road || null, indicators: S.indicators || null, indicatorRows: S.indicatorRows || null, direction: S.direction || null, shadow: S.shadowStats || null, shadowRuns: (S.shadowRuns || []).slice(-20), exec: S.execInfo || null, balances: S.balances || null, execPolicyProblems: S.execPolicyProblems || [], update: S.update || null, version: require('../package.json').version, ...extra,
+    mode: S.mode || null, fastLane: S.hotRes ? { ...S.hotRes, watching: S.hot.size } : null, blockFeed: S.feedStatus || null, resolver: S.resolver || null, safe: S.safe || null, company: S.company || null, insights: S.insights || null, chainSignals: S.chainSignals || null, relay: S.relay || null, road: S.road || null, indicators: S.indicators || null, indicatorRows: S.indicatorRows || null, direction: S.direction || null, shadow: S.shadowStats || null, shadowRuns: (S.shadowRuns || []).slice(-20), exec: S.execInfo || null, balances: S.balances || null, execPolicyProblems: S.execPolicyProblems || [], race: S.race || null, update: S.update || null, version: require('../package.json').version, ...extra,
   };
 }
 
@@ -99,7 +99,9 @@ function portalDetail(S, dataDir) {
     // the free sequencer feed, when it is the trigger: frames it decoded, scans it started, and what a trigger costs
     ...(S.feedStatus.sequencer ? { trigger: 'sequencer feed',
       sequencer: { frames: S.feedStatus.sequencer.frames, txs: S.feedStatus.sequencer.txs, kicks: S.feedStatus.sequencer.kicks, silentSec: S.feedStatus.sequencer.silentSec, openMs: S.feedStatus.sequencer.openMs, why: S.feedStatus.sequencer.why },
-      latency: S.feedStatus.sequencer.latency } : {}) } : null;
+      latency: S.feedStatus.sequencer.latency, swapLatency: S.feedStatus.sequencer.swapLatency || null } : {}) } : null;
+  // the last 24 h of sent trades as counts and medians (lib/racetel.cjs summary): no hashes, no rivals' addresses
+  out.race = S.race || null;
   out.incidents = S.resolver ? { open: S.resolver.open.slice(0, 5), resolved: S.resolver.resolved.slice(-5) } : null;
   out.shadowHeld = S.safe ? { until: S.safe.until, crashes: S.safe.crashes } : null;
   out.company = S.company || null;
@@ -316,12 +318,31 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   // node of yours is rate-limited (2.9.19)
   if (!PR.nodeEntries(envGet).some((e) => /arb1\.arbitrum\.io/.test(e.url)) && envGet('CHRONOS_SEQUENCER_BROADCAST') !== 'off') broadcastProviders.push(new ethers.JsonRpcProvider(require('./fan.cjs').SEQUENCER_RPC, 42161, { staticNetwork: ethers.Network.from(42161) }));
   const secondProvider = broadcastProviders[0] || null;
+  // the executor returns as soon as a trade is broadcast and calls this once with the final outcome (success, reverted,
+  // or pending when no receipt came in time): ONE notification per trade, with that outcome, and the race telemetry the
+  // executor wrote (lib/racetel.cjs) summarised into status. It must never throw into the executor.
+  const sentRoutes = new Map(), settledHashes = new Set(); let inflightRoute = null;
+  const onSettled = (r) => {
+    try {
+      if (!r || !r.sent || !r.txHash) return;
+      const h = String(r.txHash).toLowerCase();
+      if (settledHashes.has(h)) return; // a second report of the same trade is not a second notification
+      settledHashes.add(h); if (settledHashes.size > 500) settledHashes.delete(settledHashes.values().next().value);
+      const route = sentRoutes.get(h) || inflightRoute || r.route || r.routeKey || '?'; sentRoutes.delete(h);
+      S.lastExec = { at: Date.now(), ...r }; live.noteLegRevert(r.reason || r.error);
+      notifier.send({ id: 'exec:' + r.txHash, title: r.status === 'success' ? `Executed: +$${(r.netUsd || 0).toFixed(2)} net` : r.status === 'reverted' ? 'Execution reverted (gas only)' : 'Execution sent', text: `${String(route).split('|')[0].replace('>', ' → ')} · ${r.txHash}`, level: r.status === 'reverted' ? 'error' : 'info', minIntervalMs: 0 }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
+      if (r.status !== 'success') sync.enqueue('executions', SYNC.MAP.execution({ txHash: r.txHash, status: r.status === 'reverted' ? 'reverted' : 'pending', block: r.block ?? null, gasUsd: r.gasUsd ?? null }, Date.now(), { at: new Date().toISOString(), route }));
+      nextRealized = 0; // verify it from its receipt right away
+      try { const RT = require('./racetel.cjs'); S.race = RT.summary(RT.read(DATA, Date.now() - 86400000)); } catch (e) { require('./strict.cjs').noteSuppressed('daemon:race', e); }
+    } catch (e) { require('./strict.cjs').noteSuppressed('daemon:settled', e); }
+  };
+  try { const RT = require('./racetel.cjs'); S.race = RT.summary(RT.read(DATA, Date.now() - 86400000)); } catch (e) { require('./strict.cjs').noteSuppressed('daemon:race', e); }
   let executor = null, executorAddress = null;
   const kmsKey = envGet('CHRONOS_EXECUTOR_KMS_KEY');
   if (kmsKey && contract) {
     try {
       const signer = new KmsSigner(kmsKey, S.st.provider);
-      executor = new Executor({ provider: S.st.provider, broadcast: broadcastProviders, signer, contract: contract.address, policy: EP.policy, cfg: S.cfg, dataDir: DATA, log, spend });
+      executor = new Executor({ provider: S.st.provider, broadcast: broadcastProviders, signer, contract: contract.address, policy: EP.policy, cfg: S.cfg, dataDir: DATA, log, spend, onSettled });
     } catch (e) { S.execInfo = { executorReady: false, why: redact(e.message) }; }
   } else if (contract && require('./keystore.cjs').executorAddress(DATA)) {
     // no cloud key: your executor key on this phone signs through the key agent (lib/keyagent.cjs). The engine never
@@ -330,7 +351,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     if (isAddress(want || '') && want.toLowerCase() !== ksAddr.toLowerCase()) S.execInfo = { executorReady: false, why: `the executor keystore here is ${ksAddr} but CHRONOS_EXECUTOR_ADDRESS is ${want}: run chronos executor import with the right key, or chronos set CHRONOS_EXECUTOR_ADDRESS ${ksAddr}`, address: want };
     else {
       const { AgentSigner } = require('./keyagent.cjs');
-      executor = new Executor({ provider: S.st.provider, broadcast: broadcastProviders, signer: new AgentSigner(DATA, S.st.provider), contract: contract.address, policy: EP.policy, cfg: S.cfg, dataDir: DATA, log, spend });
+      executor = new Executor({ provider: S.st.provider, broadcast: broadcastProviders, signer: new AgentSigner(DATA, S.st.provider), contract: contract.address, policy: EP.policy, cfg: S.cfg, dataDir: DATA, log, spend, onSettled });
       log(`executor ${ksAddr}: signs on this phone through the key agent${(await require('./keyagent.cjs').status(DATA)) ? ' (unlocked)' : ' (locked: run chronos executor unlock)'}`);
     }
   }
@@ -384,7 +405,9 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   };
   const aaveFor = (assetAddr) => { const a = S.st.assets.find((x) => x.address === String(assetAddr).toLowerCase()); return { pool: process.env.CHRONOS_AAVE_POOL || AAVE_POOL, flashEnabled: !!(a && a.flashEnabled), availableLiquidity: a && a.available !== undefined ? a.available : null }; };
   // shadow test + live execution of one scan's result (full scan or fast re-check): same rules either way
-  const act = async (res, deps) => {
+  // detectAt: when the engine first saw the swap that started this run (null for a timer or block run): the executor
+  // measures the race from it (lib/racetel.cjs)
+  const act = async (res, deps, detectAt = null) => {
       // shadow test: the best approved routes, your contract's exact call, at this scan's block
     const who = executor ? (S.execInfo && S.execInfo.address) || executorAddress : executorAddress; // a locked key still rehearses as its address
     if (contract && who && res.approved) {
@@ -403,8 +426,11 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       const sendOk = ROLES.canSend({ acting: S.acting, dbEnabled: !!sync.enabled, lastDbOkAt: S.lastDbOkAt || 0 }); S.sendWhy = sendOk.why;
       if (executor && win && S.mode.mode === 'LIVE' && sendOk.ok) { // only the acting primary, in touch with your database, ever sends
         const px = pxFor(win.runParams.asset, deps.gasPriceWei);
-        const r = await executor.execute({ cand: { ...win, routeKey: routeKey(win) }, aave: aaveFor(win.runParams.asset), px });
-        S.lastExec = { at: Date.now(), ...r }; live.noteLegRevert(r.reason || r.error);
+        inflightRoute = routeKey(win);
+        let r;
+        try { r = await executor.execute({ cand: { ...win, routeKey: routeKey(win) }, aave: aaveFor(win.runParams.asset), px, detectAt }); } finally { inflightRoute = null; }
+        if (r.sent && r.txHash) { sentRoutes.set(String(r.txHash).toLowerCase(), routeKey(win)); if (sentRoutes.size > 500) sentRoutes.delete(sentRoutes.keys().next().value); }
+        if (!(r.txHash && settledHashes.has(String(r.txHash).toLowerCase()))) { S.lastExec = { at: Date.now(), ...r }; live.noteLegRevert(r.reason || r.error); } // a settle that came first keeps its final outcome
         // a LIVE engine that cannot send must never look healthy: 3 send failures in a row that are not the market
         // (the executor erred, or no node took the transaction) alert you at once
         if (r.sent) S.execInfraFails = 0;
@@ -412,14 +438,20 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
           S.execInfraFails = (S.execInfraFails || 0) + 1;
           if (S.execInfraFails === 3) await notifier.send({ id: 'exec-failing', title: 'Chronos: LIVE but trades cannot be sent', text: `3 attempts in a row failed before reaching the chain: ${redact(r.reason)}. It keeps trying; check your nodes (chronos nodes) and the executor (chronos verify-real).`, level: 'error', minIntervalMs: 0 });
         }
-        if (r.sent) await notifier.send({ id: 'exec:' + r.txHash, title: r.status === 'success' ? `Executed: +$${(r.netUsd || 0).toFixed(2)} net` : r.status === 'reverted' ? 'Execution reverted (gas only)' : 'Execution sent', text: `${routeKey(win).split('|')[0].replace('>', ' → ')} · ${r.txHash}`, level: r.status === 'reverted' ? 'error' : 'info', minIntervalMs: 0 });
-        if (r.sent && r.txHash && r.status !== 'success') sync.enqueue('executions', SYNC.MAP.execution({ txHash: r.txHash, status: r.status === 'reverted' ? 'reverted' : 'pending', block: r.block ?? null, gasUsd: r.gasUsd ?? null }, Date.now(), { at: new Date().toISOString(), route: routeKey(win) }));
-        if (r.sent) nextRealized = 0; // verify it from its receipt right away
+        // the outcome, its notification and its portal row come once, from onSettled; an executor that already returned
+        // the final outcome here (no 'sent' stage) is settled now, and onSettled ignores a second report of the same hash
+        if (r.sent && r.status && r.status !== 'sent') onSettled(r);
       }
     }
   };
   const HOT_MS = Math.max(0, Number(S.cfg.HOT_SCAN_MS ?? 3000));
   let nextHot = 0; S.hot = new Set();
+  // a swap the sequencer feed saw in one of your pools may start a fast re-check CHRONOS_FAST_MIN_GAP_MS (default 250)
+  // after the last one started, instead of waiting for HOT_SCAN_MS (lib/fastgate.cjs). swapKickAt is the first such swap
+  // since the last fast re-check: the time the engine first saw what it is reacting to.
+  const FG = require('./fastgate.cjs');
+  const FAST_MIN_GAP_MS = FG.gapMs(envGet('CHRONOS_FAST_MIN_GAP_MS'));
+  let lastFastStart = 0, swapKick = false, swapKickAt = 0, swapKind = null; const nap = new FG.Nap();
   let nextBudgetNote = 0, nextFastNote = 0;
   // websocket block feed: with one or more wss:// urls set, the fast lane runs on every new block instead of a timer
   const { BlockFeed, wssUrls } = require('./blockfeed.cjs'); const BFS = require('./blockfeed.cjs');
@@ -496,7 +528,10 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const seq = seqOn ? new SF.SeqFeed({ url: envGet('CHRONOS_FEED_URL') || SF.DEFAULT_URL, ...watchOf(S.st), log,
     // while the wss feeds' newHeads is off, the sequencer's block is the fast lane's block tick (the same kick newHeads gave)
     onBlock: (n) => { seqBlock = n; if (feed && !feed.heads) blockKick = true; },
-    onSwap: (pools, block, tx, kind) => { for (const p of [].concat(pools)) movedPools.add(p); poolStates.noteHint(pools, block); blockKick = true; seqKick = Date.now(); seqKicks++; seqLastKind = kind; } }).start() : null;
+    onSwap: (pools, block, tx, kind) => { for (const p of [].concat(pools)) movedPools.add(p); poolStates.noteHint(pools, block); blockKick = true; seqKick = Date.now(); seqKicks++; seqLastKind = kind;
+      if (!swapKick) { swapKick = true; swapKickAt = seqKick; swapKind = kind; }
+      // the loop's pause ends when the gate opens, not up to 250 ms later; only while the fast lane can run and pay
+      if (!S.paused && budget.canSpendKind('fast', budget.avg('fast') || 2000)) nap.wakeIn(lastFastStart + FAST_MIN_GAP_MS - Date.now()); } }).start() : null;
   S.triggerCounts = { feed: 0, watchdog: 0, poke: 0 };
   const seqDriven = !!seq && String(envGet('CHRONOS_SCAN_TRIGGER') || 'feed').toLowerCase() !== 'poll';
   if (seq) log(seqDriven
@@ -690,7 +725,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     }
     S.feedStatus = mergeFeeds(feed ? feed.status() : null, seq ? seq.status() : null);
     if (seq) {
-      seq.latency = SF.latencyStats(S.feedLatency);
+      seq.latency = SF.latencyStats(S.feedLatency); seq.swapLatency = SF.latencyStats(S.swapLatency);
       const silent = seq.status().silentSec;
       if (seq.sockUp && silent !== null && silent > FEED_SILENT_SEC && !seqQuiet) { seqQuiet = true; log(`sequencer feed silent ${silent} s: the RPC poll carries the scans until it speaks again`); }
       if (seq.sockUp && silent !== null && silent <= 5 && seqQuiet) { seqQuiet = false; log('sequencer feed is speaking again: it is the scan trigger'); }
@@ -776,7 +811,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         try { history.append(DATA, rec); } catch (_) { /* history is optional */ }
         S.history.push(rec); if (S.history.length > 240) S.history.shift();
         for (const e of fresh) await notifier.send({ id: 'ep:' + e.route, title: 'Opportunity passed every guardrail', text: `${e.route.split('|')[0].replace('>', ' → ')} · net $${e.netUsd.toFixed(2)} at block ${e.block} (a quote; nothing was sent)`, minIntervalMs: 30 * 60000 });
-        await act(res, deps);
+        await act(res, deps, why === 'feed' ? kickedAt : null);
         S.hot = new Set(res.hot || []); nextHot = Date.now() + HOT_MS;
         scans++; refresh = true;
         // what the trigger actually buys: the gap between the swap being sequenced and the scan starting, and the scan
@@ -811,12 +846,16 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       // for the fast lane's reserved share, so pacing and reservation always add up to the same month
       const watchdogMs = Math.max(FEED_WATCHDOG_MS, budget.paceMs(budget.avg('full') || 69000));
       nextScan = Date.now() + (S.consecutiveErrors ? S.interval * 1000 : seqDriven ? watchdogMs : bursting() ? Math.max(0, Number(envGet('CHRONOS_BURST_GAP_MS') || 0)) : tempo.interval(S.interval) * 1000); // tempo only while scans succeed
-      // router attribution makes the feed kick often (dozens a minute), so the fast lane keeps its own floor: one re-check
-      // per HOT_SCAN_MS at most, however many swaps arrive
-    } else if (!S.paused && (bursting() || !((S.fastPausedUntil || 0) > Date.now())) && (S.hot.size || movedPools.size || ((feed || seq) && S.st)) && (((feed && feed.status().up) || (seq && seq.sockUp)) ? blockKick : HOT_MS > 0) && Date.now() >= nextHot && Date.now() < nextScan - 500) {
+      // router attribution makes the feed kick often (dozens a minute), so the fast lane keeps its own floors: a swap in
+      // one of your pools starts a re-check at most once per CHRONOS_FAST_MIN_GAP_MS, a block or the timer once per
+      // HOT_SCAN_MS, however many arrive. Every re-check is paid from the fast lane's own share of the month's CU
+      // (CHRONOS_FAST_BUDGET_PCT): the swap-started ones spend that share sooner, never more of the month, and when it
+      // is spent the fast lane pauses as before (the check below) while the full scans keep theirs.
+    } else if (!S.paused && (bursting() || !((S.fastPausedUntil || 0) > Date.now())) && (S.hot.size || movedPools.size || ((feed || seq) && S.st)) && (((feed && feed.status().up) || (seq && seq.sockUp)) ? blockKick : HOT_MS > 0) && FG.due({ now: Date.now(), swapKick, lastFastStart, gapMs: FAST_MIN_GAP_MS, nextHot }) && Date.now() < nextScan - 500) {
       // fast lane: the closest cycles plus every cycle through a pool that just moved, at the newest block
-      // (on every new block when a websocket feed is up; otherwise every HOT_SCAN_MS)
-      blockKick = false; nextHot = Date.now() + HOT_MS;
+      // (on a swap in your pools, else on every new block when a websocket feed is up, else every HOT_SCAN_MS)
+      const fastAt = Date.now(), detectAt = swapKick ? swapKickAt : null, kickKind = swapKind;
+      blockKick = false; nextHot = fastAt + HOT_MS; lastFastStart = fastAt; swapKick = false;
       if (!budget.canSpendKind('fast', budget.avg('fast') || 2000)) {
         if (Date.now() >= nextFastNote) { nextFastNote = Date.now() + 600000; const b = budget.status(); log(`fast lane paused: this month's CU is spent (${b.used} of ${b.cap}, ${b.pct}%) · the watchdog scans keep their share · set CHRONOS_CU_BUDGET_MONTH for a bigger plan`); }
       } else try {
@@ -837,7 +876,13 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         const { deps, res } = f; S.poolStates = poolStates.status();
         if (f.requoted) log(`fast lane: a route approved at block ${f.was.block} on kept pool states was decided again on every pool read at block ${res.blockNumber}: ${res.approved ? res.approved + ' still approved' : 'no longer approved'}`);
         S.hotRes = { at: Date.now(), block: res.blockNumber, approved: res.approved, best: res.candidates[0] ? res.candidates[0].netUsd : null, ms: res.tookMs, poolRead: deps.poolRead };
-        if (res.approved) { for (const c of res.candidates) if (c.approved && c.netUsd > 0) sync.enqueue('opportunities', SYNC.MAP.opportunity({ ...c, routeKey: routeKey(c) }, res.blockNumber, Date.now())); await act(res, deps); }
+        // what the swap gate buys: the gap between the feed seeing the swap and the fast re-check starting
+        if (detectAt !== null) {
+          const ms = Math.max(0, fastAt - detectAt);
+          S.swapLatency = (S.swapLatency || []).concat({ at: Date.now(), ms, scanMs: res.tookMs, block: res.blockNumber }).slice(-240);
+          log(`swap → fast re-check ${ms} ms · ${kickKind === 'router' ? 'router' : 'pool'} swap · sequencer block ${seqBlock || '?'} → re-check block ${res.blockNumber} · re-check ${res.tookMs} ms · gap ${FAST_MIN_GAP_MS} ms`);
+        }
+        if (res.approved) { for (const c of res.candidates) if (c.approved && c.netUsd > 0) sync.enqueue('opportunities', SYNC.MAP.opportunity({ ...c, routeKey: routeKey(c) }, res.blockNumber, Date.now())); await act(res, deps, detectAt); }
       } catch (e) { log('fast re-check error ' + redact(e.shortMessage || e.message)); }
       try { fs.writeFileSync(path.join(DATA, 'measure_summary.json'), JSON.stringify({ source: 'chronos engine', at: new Date().toISOString(), ...S.session.summary(S.thresholds), edge: S.session.edge() }, null, 2)); } catch (_) { /* optional */ }
     }
@@ -958,11 +1003,14 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       S.syncStatus = sync.status ? sync.status() : null;
     }
     if (scans >= maxScans) break;
-    await sleep(250);
+    await nap.sleep(250); // ended early by a swap in your pools once the fast gate opens (onSwap above)
   }
   clearStopTimer(); // a graceful stop must not leave a timer that exits the process (or a restart) later
   if (feed) feed.stop();
   if (seq) seq.stop();
+  // a trade already broadcast gets up to 10 s to settle so its outcome reaches you now; it is recorded either way and its
+  // receipt is checked on the next start (lib/realized.cjs)
+  if (executor) await Promise.race([executor.whenSettled(), sleep(10000)]);
   if (agents.wantRestart) { await sync.flush(Date.now() + 1e9); S.phase = 'restarting'; publish(); return finish(EXIT_RESTART); }
   S.phase = 'stopped'; publish(); log('stopped');
   await unpinStatus('stopped on request · start it again: chronos service start');
