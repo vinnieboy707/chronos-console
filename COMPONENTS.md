@@ -33,7 +33,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **Anthropic** | AI provider | the VP's analyst when its key is the one in use | `lib/agents.cjs` | `ANTHROPIC_API_KEY` |
 | **Arbitrum One** | Chain | the chain this install trades on: contract, venues, Aave and Morpho reads | `lib/networks.cjs` | `ARB_RPC_URL`, `ARBITRUM_RPC_URL`, `RPC_URL`, `ARB_PRIVATE_RPC`, `ARB_RPC_URL_2`, `ARB_RPC_URL_3`, `ARB_RPC_URL_4`, `ARB_RPC_URL_5`, `ARB_WSS_URL`, `ARBITRUM_WSS_URL`, `ARBITRUM_WSS_URL_2` |
 | **Base** | Chain | read-only: Aave pool, Uniswap and Morpho addresses; no contract deployed here yet — logs are read from PublicNode at up to 10,000 blocks; base.org refuses eth_getLogs (-32011), so it carries head and eth_call only | `lib/networks.cjs` | `BASE_RPC_URL` |
-| **Blockscout** | Chain indexer | the independent witness: chain head, a contract, balances, receipts — per-instance hosts answer 403 to non-browser clients and the multichain API answers 402 without a key (measured 2026-12-05): it is the witness, never the reader | `lib/blockscout.cjs` | `CHRONOS_BLOCKSCOUT_URL` |
+| **Blockscout** | Chain indexer | the independent witness: chain head, a contract, balances, receipts — per-instance hosts answer 403 to non-browser clients and the multichain API answers 402 without a key (measured 2026-12-05): it is the witness, never the reader | `lib/blockscout.cjs` | `CHRONOS_BLOCKSCOUT_URL`, `BLOCKSCOUT_API_KEY` |
 | **Bykaranteli** | Derivatives data | funding and basis readings for the derivatives checks | `lib/dataapis.cjs` | `BYKARANTELI_API_KEY` |
 | **CarsXE** | Data API | catalogued vehicle lookup (enabled only when its key is set) | `lib/dataapis.cjs` | `CARSXE_API_KEY` |
 | **Chainstack** | Chain node | an Arbitrum node you own, paced inside its plan — the developer plan caps eth_getLogs at 100 blocks; a paid plan is read at its own cap (lib/providers.cjs) | `lib/providers.cjs` | `CHAINSTACK_ARB_URL`, `CHAINSTACK_PLAN` |
@@ -59,6 +59,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **QuickNode** | Chain node | an Arbitrum node you own (no published per-call cost, so it is never a burst member) | `lib/providers.cjs` | — |
 | **RapidAPI** | Data API | catalogued marketplace gateway (enabled only when its key is set) | `lib/dataapis.cjs` | `RAPIDAPI_KEY` |
 | **Resend** | Email | the report and alert mail the Supabase functions send | `server/functions + Supabase Vault` | `resend_api_key` |
+| **Routescan** | Chain indexer | the keyless Etherscan-style explorer lib/explorers.cjs asks between Blockscout and Etherscan, on Ethereum (and Arbitrum, Base and OP where it serves them) — keyless 2 req/s and 10,000 calls a day per IP; a free key (sent in the apikey header) gives 5 req/s and 100k a day (docs.routescan.io, read 2026-12-18) | `lib/explorers.cjs` | `ROUTESCAN_API_KEY` |
 | **Solana** | Chain | the read-only scan's priority fee and the mints its routes are quoted between | `lib/solana.cjs` | `SOL_RPC_URL`, `SOL_SCAN_SIZE_USD`, `SOL_SCAN_VENUES` |
 | **Supabase** | Database and storage | Postgres, PostgREST, Realtime, Storage and Vault behind the portal and the engine — PostgREST answers at most 1,000 rows: page with limit/offset rather than asking again for everything | `lib/supabase.cjs + server/` | `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_KEY`, `CHRONOS_PORTAL_URL`, `CHRONOS_PORTAL_PUBLISHABLE_KEY`, `CHRONOS_SYNC_URL`, `CHRONOS_RELEASE_BASE`, `CHRONOS_RELAY` |
 | **SwiftNodes** | Chain node | an Arbitrum node you own, paced inside its monthly requests — the free plan caps eth_getLogs at 100 blocks; a paid plan is read at its own cap (lib/providers.cjs) | `lib/providers.cjs` | `SWIFTNODES_API_KEY`, `SWIFTNODES_PLAN` |
@@ -99,6 +100,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **PublicNode** | 1000 | 1 | 100 | — | — | 15000 ms | 1 |
 | **QuickNode** | 1000 | 100 | 10000 | — | — | 15000 ms | 1 |
 | **RapidAPI** | 100 | 1 | — | 600000 ms | — | 15000 ms | 1 |
+| **Routescan** | 1000 | 1 | — | — | 500 ms | 10000 ms | 1 |
 | **Solana** | 1 | 1 | — | — | 250 ms | 15000 ms | 1 |
 | **Supabase** | 1000 | 100 | — | — | 120 ms | 15000 ms | 1 |
 | **SwiftNodes** | 1000 | 20 | 100 | — | — | 15000 ms | 1 |
