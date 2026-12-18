@@ -1,0 +1,45 @@
+{
+  "_source": {
+    "real": "Arbitrum One (42161), read 2026-12-14 through the Blockscout MCP read_contract tool: one Multicall3 0xcA11bde05977b3631167028862bE2a173976CA11 aggregate3 eth_call (so all four answers are from ONE block, block number not returned by the tool), plus a separate StateView.getSlot0 read a few minutes earlier (same pool). Nothing here is made up.",
+    "calls": [
+      "StateView.getSlot0(poolId)",
+      "StateView.getLiquidity(poolId)",
+      "V4Quoter.quoteExactInputSingle(key, zeroForOne=true, 1e16 WETH, 0x)",
+      "V4Quoter.quoteExactInputSingle(key, zeroForOne=false, 1e7 USDC, 0x)"
+    ],
+    "addresses": "PoolManager, StateView and V4Quoter from https://developers.uniswap.org/docs/protocols/v4/deployments.md (docs.uniswap.org/contracts/v4/deployments redirects there), fetched 2026-12-14; Blockscout names them PoolManager / StateView / V4Quoter (verified source) and StateView.poolManager() and V4Quoter.poolManager() both return the PoolManager.",
+    "realCounterpart": "chronos verify-real v4-quote re-reads a live V4Quoter quote and compares it with the local StateView estimate",
+    "rechecked": "2026-12-18 through Blockscout read_contract on Arbitrum One: StateView.poolManager() and V4Quoter.poolManager() both return 0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32; the QuoteExactSingleParams call answered (0.01 WETH -> 15004444 USDC, gas 42717 at that later block) and the old 4-argument call reverted with 0x. The recorded answers below are the 2026-12-14 ones: the local StateView estimate with the full swap fee (lpFee 500 + protocol 125 = 625 pips each way) reproduces both quotes to the unit."
+  },
+  "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+  "stateView": "0x76Fd297e2D437cd7f76d50F01AfE6160f86e9990",
+  "quoter": "0x8928074CA1b241D8Ec02815881c1Af11E8bC5219",
+  "key": {
+    "currency0": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+    "currency1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+    "fee": 500,
+    "tickSpacing": 10,
+    "hooks": "0x0000000000000000000000000000000000000000"
+  },
+  "poolId": "0xfc7b3ad139daaf1e9c3637ed921c154d1b04286f8a82b805a6c352da57028653",
+  "slot0Earlier": {
+    "sqrtPriceX96": "2947653107154758778188449",
+    "tick": -203992,
+    "protocolFee": 512125,
+    "lpFee": 500
+  },
+  "multicall": {
+    "getSlot0": "0x000000000000000000000000000000000000000000026fc5812af712fb17b6b0fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffce31a000000000000000000000000000000000000000000000000000000000007d07d00000000000000000000000000000000000000000000000000000000000001f4",
+    "getLiquidity": "0x00000000000000000000000000000000000000000000000000056d0b74aea217",
+    "quoteWethIn": {
+      "zeroForOne": true,
+      "exactAmount": "10000000000000000",
+      "return": "0x0000000000000000000000000000000000000000000000000000000000d2be550000000000000000000000000000000000000000000000000000000000008d99"
+    },
+    "quoteUsdcIn": {
+      "zeroForOne": false,
+      "exactAmount": "10000000",
+      "return": "0x0000000000000000000000000000000000000000000000000019ae2ba1ddeaf00000000000000000000000000000000000000000000000000000000000008c59"
+    }
+  }
+}

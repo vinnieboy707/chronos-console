@@ -226,6 +226,41 @@ const CHECKS = {
       } catch (e) { return { status: FAIL, detail: e.gate ? e.gate.reasons.join('; ').slice(0, 200) : redact(e.shortMessage || e.message).slice(0, 160) }; }
     },
   },
+  'flash-lenders': {
+    // The real counterpart of the scan's stubbed lender reads (test/lenders.test.cjs): the same lib/lenders.cjs table
+    // fed from Arbitrum One through the scan's own Multicall3 batcher at one block. Balancer V3's vault holds USDC, the
+    // Uniswap V3 WETH/USDC 0.05% pool (found through its factory) holds USDC, and the Uniswap V2 WETH/USDC pair has
+    // reserves; each is then offered as a USDC lender by the table, with the fee the contract would repay.
+    title: 'flash lenders on the real chain: Balancer V3 vault, a Uniswap V3 pool and a Uniswap V2 pair hold USDC and price as lenders',
+    async run(x) {
+      const B = require('./batch.cjs'); const LN = require('./lenders.cjs'); const p = await x.provider();
+      const blk = await p.getBlock('latest');
+      const b = new B.Batcher(p, { blockTag: blk.number, multicall: await B.multicallAvailable(p) });
+      const I = new ethers.Interface(['function balanceOf(address) view returns (uint256)', 'function getPool(address,address,uint24) view returns (address)', 'function getPair(address,address) view returns (address)', 'function getReserves() view returns (uint112,uint112,uint32)']);
+      const one = async (to, fn, args = []) => { const r = await b.call(to, I.encodeFunctionData(fn, args)); if (!r.ok) throw new Error(`${fn} reverted at ${to}`); return I.decodeFunctionResult(fn, r.data); };
+      const ven = (id) => V.loadList().find((v) => v.id === id);
+      try {
+        const usdc = USDC.toLowerCase(); const weth = WETH.toLowerCase();
+        const pool = String((await one(ven('uniswap_v3').factory, 'getPool', [WETH, USDC, 500]))[0]).toLowerCase();
+        const pair = String((await one(ven('uniswap_v2').factory, 'getPair', [WETH, USDC]))[0]).toLowerCase();
+        const [vaultBal, poolBal, res] = await Promise.all([one(USDC, 'balanceOf', [LN.BALANCER_V3_VAULT]), one(USDC, 'balanceOf', [pool]), one(pair, 'getReserves')]);
+        const f3 = ven('uniswap_v3').factory.toLowerCase(); const f2 = ven('uniswap_v2').factory.toLowerCase();
+        const deps = {
+          premiumBps: 5, aave: { available: null, flashEnabled: true },
+          contract: { kind: 3, version: '4.2.0', balancerV3Vault: LN.BALANCER_V3_VAULT, factories: { [f3]: { allowed: true, v2FeeBps: 0, lookup: 0 }, [f2]: { allowed: true, v2FeeBps: 30, lookup: 0 } } },
+          balancerV3Flash: { id: 'balancer_v3', feeBps: 0, vault: LN.BALANCER_V3_VAULT, available: new Map([[usdc, BigInt(vaultBal[0])]]) },
+          markets: [{ id: 'uv3', venueId: 'uniswap_v3', kind: 'v3', fee: 500, factory: f3, address: pool, pair: [weth, usdc] }, { id: 'uv2', venueId: 'uniswap_v2', kind: 'v2', factory: f2, address: pair, pair: [weth, usdc] }],
+          states: new Map([['uv2', { r0: BigInt(res[0]), r1: BigInt(res[1]) }]]),
+        };
+        const t = LN.table({ asset: usdc, deps, poolBalance: () => BigInt(poolBal[0]) });
+        const ids = t.map((l) => l.id);
+        const want = ['balancer_v3', 'v3_pool_flash', 'v2_pair_flash'].filter((id) => !ids.includes(id));
+        if (want.length) return { status: FAIL, detail: `block ${blk.number}: not offered as USDC lenders: ${want.join(', ')} (vault ${vaultBal[0]}, pool ${poolBal[0]}, pair reserves ${res[0]}/${res[1]})` };
+        const usd = (v) => `$${(Number(v) / 1e6).toFixed(0)}`;
+        return { status: PASS, detail: `block ${blk.number} · USDC lendable: Balancer V3 ${usd(vaultBal[0])} (0 bps) · Uniswap V3 0.05% pool ${usd(poolBal[0])} (5 bps) · Uniswap V2 pair ${usd(t.find((l) => l.id === 'v2_pair_flash').available)} (30 bps)` };
+      } catch (e) { return { status: FAIL, detail: redact(e.shortMessage || e.message).slice(0, 160) }; }
+    },
+  },
   'venues-real': {
     title: 'every venue in venues.json is the real factory / quoter / router it claims',
     async run(x) {
@@ -572,6 +607,30 @@ const CHECKS = {
         if (outs[i] * amts[i - 1] > outs[i - 1] * amts[i]) return { status: FAIL, detail: `block ${blk}: WETH per USDC rose from $${sizes[i - 1]} to $${sizes[i]} (no price impact: not a real pool answer)` };
       }
       return { status: PASS, detail: `block ${blk} · ${sizes.length} sizes ($${sizes.join(', $')}) quoted in ${stats.rpc} request(s) · ${counter.n} quote(s) · out per unit falls with size` };
+    },
+  },
+  // Uniswap V4 quote-only pools (lib/v4.cjs): the stand-ins in test/v4quote.test.cjs (fakeV4Chain, the recorded
+  // fixture v4-arb-weth-usdc-500.json) play the PoolManager, StateView and V4Quoter. This asks the real ones: the three
+  // addresses from venues.json (taken from Uniswap's v4 deployments page) must hold code and point back at the
+  // PoolManager, and at ONE block a real V4Quoter quote, both ways, must equal the local StateView estimate within the
+  // pool's own swap fee. eth_call only: the quoter is not a view function and nothing is sent.
+  'v4-quote': {
+    title: 'Uniswap V4 on Arbitrum One: the PoolManager, StateView and V4Quoter addresses check out, and a real V4Quoter quote (WETH/USDC 0.05%, both ways) equals the local StateView estimate within the pool fee',
+    async run(x) {
+      const V4 = require('./v4.cjs');
+      const v = V.loadList().find((y) => y.id === 'uniswap_v4');
+      if (!v || !v.stateView || !v.quoter) return { status: FAIL, detail: 'venues.json has no uniswap_v4 entry with stateView and quoter' };
+      const p = await x.provider();
+      const chk = await V4.checkAddresses(p, v);
+      if (!chk.ok) return { status: FAIL, detail: chk.why };
+      const block = await p.getBlockNumber();
+      const { Batcher } = require('./batch.cjs');
+      const b = new Batcher(p, { blockTag: block, multicall: true });
+      const key = { currency0: WETH, currency1: USDC, fee: 500, tickSpacing: 10, hooks: V4.ZERO };
+      const rows = await V4.quoteVsState({ call: (to, data) => b.call(to, data), venue: v, key, amounts: [{ zeroForOne: true, amountIn: 10n ** 16n }, { zeroForOne: false, amountIn: 10n ** 7n }] });
+      const show = (r) => `${r.zeroForOne ? '0.01 WETH→USDC' : '10 USDC→WETH'}: quoter ${r.real === null ? 'no answer' : String(r.real)}, local ${r.local === null ? 'none' : String(r.local)}, fee ${r.feePips ?? '?'} pips`;
+      const bad = rows.filter((r) => !r.ok);
+      return bad.length ? { status: FAIL, detail: `block ${block}: ${bad.map(show).join('; ')}` } : { status: PASS, detail: `block ${block}: ${rows.map(show).join('; ')}` };
     },
   },
 };
