@@ -47,6 +47,7 @@ const HELP = `
   chronos sol scan|watch|policy   Solana, read-only: SOL/USDC and SOL/USDT round trips across two venues, ranked by net after fees, with the fee line apart from the price gap. watch repeats the same scan for a time budget (--minutes 10) and names every moment a route cleared its fees; policy prints the thresholds with the run behind each (Jupiter's free quote API and a keyless RPC; sends nothing; --size USD, --venues A,B, --json)
   chronos chains        the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live
   chronos history       what old blocks teach: study | anomalies | contracts (measured lessons, live bytecode comparison of the winners)
+  chronos study --sizes  offline, from your receipts journal and last scan: netExpected and netRealized by trade size, and a what-if for a ladder and screen ([--ladder 25,50,…] [--screen-sizes 200,500,1000]; default your settings)
   chronos center        the read-only command center on http://127.0.0.1:8787 (ten views; --json prints the snapshot, --port changes the port, --host 0.0.0.0 binds every interface for a cloud preview)
   chronos deploy        deploy ChronosFlashArbV3 and set it up: V3 and V4 legs, Morpho and the Uniswap V4 PoolManager (asks YES before each send; a preflight screen states the contract, its version and hash, its owner and operator, the gas at the current base fee and the refusals (including a .env key as owner without --owner) before it asks; --plan shows costs only; --v1 deploys the old v1 contract, --v2 the v2 one, only if you name them; --owner 0x… pins the owner account: the key you unlock must be it, and --plan then asks for no key)
   chronos payout        move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS
@@ -318,6 +319,20 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       fs2.mkdirSync(DATA, { recursive: true });
       fs2.writeFileSync(path.join(DATA, 'lessons.json'), JSON.stringify({ ...OB.digest(res), study: { trades: st.trades, wins: st.wins, winPct: st.winPct, gasSharePct: st.gasSharePct, byShape: st.byShape.slice(0, 8), byVenue: st.byVenue.slice(0, 8) }, windows: reports.map((r) => r.window) }, null, 2), { mode: 0o600 });
       console.log(`\n  written to ${path.join(DATA, 'lessons.json')}`);
+      return;
+    }
+    case 'study': {
+      // chronos study --sizes: offline, from this device's receipts journal and last scan (lib/sizes.cjs). Read-only.
+      if (!rest.includes('--sizes')) { console.log('chronos study --sizes [--ladder 25,50,…] [--screen-sizes 200,500,1000]: where netExpected and netRealized sit by trade size (offline). The studied trades of old blocks: chronos history study'); process.exit(2); }
+      const SZ = require('../lib/sizes.cjs'); const fs2 = require('fs'); const live = require('../lib/live.cjs');
+      const flag = (n) => { const i = rest.indexOf(n); return i >= 0 && rest[i + 1] ? rest[i + 1].split(',').map(Number).filter((x) => Number.isFinite(x) && x > 0) : null; };
+      const f = live.findEnvFile(); const cfg = f ? require('../lib/config.cjs').loadConfig(f) : {};
+      let lastScan = null; try { lastScan = JSON.parse(fs2.readFileSync(path.join(live.DATA, 'last_scan.json'), 'utf8')); } catch (_) { lastScan = null; } // no scan yet: the report says so
+      const a = SZ.assess({ records: require('../lib/journal.cjs').read(live.DATA).records, lastScan, ladder: flag('--ladder') || cfg.SIZE_LADDER_USD || [], screenSizeUsd: cfg.SCREEN_SIZE_USD, screenSizesUsd: flag('--screen-sizes') || cfg.SCREEN_SIZES_USD || null });
+      for (const l of SZ.lines(a)) console.log(l);
+      const dir = path.join(live.DATA, 'study'); fs2.mkdirSync(dir, { recursive: true });
+      const out = path.join(dir, `sizes-${new Date().toISOString().slice(0, 10)}.json`); fs2.writeFileSync(out, JSON.stringify(a, null, 2), { mode: 0o600 });
+      console.log(`\n  written to ${out}`);
       return;
     }
     case 'encode': {

@@ -92,6 +92,21 @@ function loadConfig(envPath, overrides = {}) {
   cfg.DEPTH_BENCH_HOURS = opt('DEPTH_BENCH_HOURS', 6, 0.25, 72);
   cfg.DEPTH_MIN_USD = get('DEPTH_MIN_USD') !== undefined && get('DEPTH_MIN_USD') !== '' ? opt('DEPTH_MIN_USD', 1000, 0, 10000000) : undefined; // per side, V2 pairs; unset: max($1,000, 5× smallest size)
   cfg.DEAD_LOSS_PCT = opt('DEAD_LOSS_PCT', 5, 1, 50); // a route losing more than this % of its size at screening is a dead pool, not a gap
+  // optional: the sizes every route is screened at (lib/screen.cjs); unset = smallest rung, a middle rung and
+  // SCREEN_SIZE_USD. Set, each must lie inside the ladder and there may be at most screen.MAX_SIZES (the API budget).
+  {
+    const raw = String(get('SCREEN_SIZES_USD') ?? '').trim();
+    cfg.SCREEN_SIZES_USD = null;
+    if (raw) {
+      const xs = raw.split(',').map((s) => num(s.trim()));
+      const lo = cfg.SIZE_LADDER_USD.length ? Math.min(...cfg.SIZE_LADDER_USD) : null, hi = cfg.SIZE_LADDER_USD.length ? Math.max(...cfg.SIZE_LADDER_USD) : null;
+      const { MAX_SIZES } = require('./screen.cjs');
+      if (xs.some((x) => x === null || x <= 0)) problems.push(`SCREEN_SIZES_USD must be a comma list of USD sizes (got "${raw}"); fix: in your .env write one line SCREEN_SIZES_USD=200,500,1000, or delete the line for the default`);
+      else if (xs.length > MAX_SIZES) problems.push(`SCREEN_SIZES_USD lists ${xs.length} sizes; at most ${MAX_SIZES} (each one costs a quote per leg for every route); fix: in your .env list ${MAX_SIZES} or fewer, or delete the line for the default`);
+      else if (lo === null || xs.some((x) => x < lo || x > hi)) problems.push(`SCREEN_SIZES_USD ${raw} must lie inside SIZE_LADDER_USD (${lo}…${hi}): the optimiser never trades outside the ladder; fix: in your .env list sizes between ${lo} and ${hi}, or delete the line for the default`);
+      else cfg.SCREEN_SIZES_USD = xs;
+    }
+  }
   if (cfg.MIN_PROFIT_CAPTURE_BPS !== null && (cfg.MIN_PROFIT_CAPTURE_BPS < 0 || cfg.MIN_PROFIT_CAPTURE_BPS > 10000)) problems.push('MIN_PROFIT_CAPTURE_BPS must be 0..10000');
   cfg.problems = problems;
   return cfg;

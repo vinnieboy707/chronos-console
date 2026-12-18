@@ -1,3 +1,43 @@
+## Unreleased — size assessment and multi-size screening
+Ported from the 2.10 line (handoff cZ) onto main. No version bump and no seal here: Claude (VP) reviews before merge.
+
+### What you must do
+1. Nothing to set: with `SCREEN_SIZES_USD` unset the screen derives its sizes from your ladder (smallest rung, the rung
+   nearest the geometric middle, `SCREEN_SIZE_USD` clamped into the ladder). With the suggested ladder that is
+   $200, $500, $1,000; after `chronos tune small-trades` it is $25, $50, $100.
+2. `chronos study --sizes` (offline) shows where netExpected and netRealized sit by trade size on this device.
+
+### Multi-size screening (lib/screen.cjs, lib/scan.cjs)
+- The scan screened every route at one size (`SCREEN_SIZE_USD`), ranked by that netExpected, shortlisted `SCAN_TOPK`,
+  and called a route dead when it lost more than `DEAD_LOSS_PCT` of that size. A gap that pays only small was dead at
+  the screen size and never reached the optimiser. Now every route is quoted at up to 4 sizes, ranked by its best
+  netExpected across them, and dead only when dead at every size; the leg benched is judged at the smallest size.
+  The optimiser is unchanged: it searches only inside `SIZE_LADDER_USD`.
+- No screen size passes the deployed contract's `maxLoan` for the asset (2.11.1): a size above it is replaced by the
+  cap, and an asset with `maxLoan` 0 spends no screen quote.
+- Optional advanced setting `SCREEN_SIZES_USD` (lib/envkeys.cjs; at most 4, each inside the ladder; a bad value stops
+  the engine with the fix). Indicators carry `raw.screenSizesUsd`, `raw.bySize` (best here / dead here per size),
+  `raw.rescued` (dead at the largest size, alive smaller), `raw.smallOnly` and `raw.legQuotes` (screen / after).
+- Calls per scan, synthetic pools of `test/screen.test.cjs` (6 pools, 60 routes, test ladder $10…$2,500), one size →
+  three sizes, emulating the quoter cache and Multicall3 packing (n 1 scan each, source: this branch, bound: synthetic
+  pools only): screen leg quotes 168 → 504, unique inner quotes 1,071 → 1,131, cache hits 189 → 387, Multicall3
+  eth_calls 21 → 21. On the suggested ladder $200…$25,000: unique inner quotes 1,127 → 1,271, eth_calls 21 → 21.
+  The same test measures it through the real quote path (makeQuoter → Batcher → Multicall3) once packages are
+  installed. Plans that bill per eth_call (Alchemy, Infura) are unchanged; GetBlock bills every inner call, and its
+  interval is reported by the test.
+- New real check `screen-sizes` (chronos verify-real): one USDC → WETH leg quoted at your screen sizes in one batch at
+  one block; every size answers, more in gives more out, out per unit falls with size.
+
+### chronos study --sizes (lib/sizes.cjs)
+- From `data/journal.jsonl` and `data/last_scan.json`, offline: netExpected (quote lines) and netRealized (settled
+  trades with a receipt, realizedUsd − gasUsd) by size bucket, never mixed; n, total, median and share of the positive
+  total; a what-if for a ladder and screen (inside / below / above, nearest screen size); the last scan's screen tally.
+  Saved as `data/study/sizes-<date>.json`. The 2.10 Etherscan study (`chronos study` without `--sizes`) is not on this
+  line; `chronos history study` reads the old-block reports, whose rows carry no trade size.
+
+### Camelot V3 (algebra_v1) stays quote-only
+- Not made executable: main has no algebra-math realcheck, no Algebra quoter path and no contract support. A test pins
+  `executable: false` in venues.json and that the quoter never asks the node for an Algebra market.
 ## Unreleased — Uniswap V4 quote-only venue
 Every hookless, static-fee Uniswap V4 pool between scan tokens is now found, priced and quoted, and never sent. The pools listed in venues.json keep their path (sendable on ChronosFlashArbV3 with this PoolManager); the others are quote-only.
 

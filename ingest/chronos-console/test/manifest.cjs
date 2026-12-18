@@ -185,5 +185,7 @@ module.exports = { files: [
   'test/seqheads.test.cjs',
   'test/solana.test.cjs',
   'test/reportflush.test.cjs',
+  'test/screen.test.cjs',
+  'test/sizes.test.cjs',
   'test/v4quote.test.cjs',
 ] };

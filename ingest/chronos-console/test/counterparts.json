@@ -781,6 +781,20 @@
         "device-service"
       ]
     },
+    "fakeSizedPools": {
+      "real": "Uniswap V3 pools on Arbitrum One quoted through your node at every screen size, at one block",
+      "checks": [
+        "screen-sizes",
+        "real-quote"
+      ]
+    },
+    "fakeMulticallNode": {
+      "real": "Multicall3 on Arbitrum One through your node, batching QuoterV2 calls at the scan's block",
+      "checks": [
+        "multicall3",
+        "screen-sizes"
+      ]
+    },
     "fakeV4Chain": {
       "real": "the Uniswap V4 PoolManager (code, Initialize logs), StateView and V4Quoter on Arbitrum One, through your node: chronos verify-real v4-quote checks the three addresses and compares a real V4Quoter quote with the StateView estimate at one block",
       "checks": [

@@ -582,6 +582,33 @@ const CHECKS = {
       } finally { clearTimeout(t); }
     },
   },
+  'screen-sizes': {
+    title: 'multi-size screening on the real chain: 1 USDC → WETH leg quoted at every screen size in one batch, at one block',
+    async run(x) {
+      // the scan's own path (lib/chain.cjs makeQuoter → lib/batch.cjs Batcher → Multicall3) at your screen sizes:
+      // every size answers, more in gives more out, and out per unit falls as the size grows (price impact). The
+      // stand-ins in test/screen.test.cjs (fakeSizedPools, fakeMulticallNode) answer with the same shape.
+      const C = require('./chain.cjs'); const B = require('./batch.cjs'); const SC = require('./screen.cjs'); const p = await x.provider();
+      const v = V.loadList().find((y) => y.kind === 'v3' && y.quoter && /uni/i.test(y.id || y.name || ''));
+      if (!v) return { status: FAIL, detail: 'no Uniswap V3 quoter in venues.json' };
+      const list = (k) => String((x.get && x.get(k)) || '').split(',').map(Number).filter((n) => Number.isFinite(n) && n > 0);
+      const ladder = list('SIZE_LADDER_USD');
+      const sizes = SC.screenSizes({ SIZE_LADDER_USD: ladder.length ? ladder : [200, 500, 1000], SCREEN_SIZE_USD: Number((x.get && x.get('SCREEN_SIZE_USD')) || 1000), SCREEN_SIZES_USD: list('SCREEN_SIZES_USD') });
+      if (sizes.length < 2) return { status: FAIL, detail: `screen sizes ${sizes.join(',') || 'none'}: fewer than two, nothing to compare` };
+      const blk = await p.getBlockNumber();
+      const stats = { batches: 0, calls: 0, fallbacks: 0, rpc: 0 }; const counter = { n: 0, fail: 0 };
+      const q = C.makeQuoter(p, counter, new B.Batcher(p, { blockTag: blk, multicall: await B.multicallAvailable(p), stats }));
+      const m = { id: 'verify:uni-500', kind: 'v3', quoter: v.quoter, fee: 500, pair: [WETH, USDC] };
+      const amts = sizes.map((s) => BigInt(Math.round(s)) * 10n ** 6n); // USDC is $1 a unit (6 decimals): sizes in whole USD
+      const outs = await Promise.all(amts.map((a) => q(m, USDC, WETH, a)));
+      if (outs.some((o) => !(typeof o === 'bigint' && o > 0n))) return { status: FAIL, detail: `block ${blk}: no quote at ${sizes.filter((_, i) => !(outs[i] > 0n)).map((s) => '$' + s).join(', ')}` };
+      for (let i = 1; i < outs.length; i++) {
+        if (!(outs[i] > outs[i - 1])) return { status: FAIL, detail: `block ${blk}: $${sizes[i]} gave no more WETH than $${sizes[i - 1]}` };
+        if (outs[i] * amts[i - 1] > outs[i - 1] * amts[i]) return { status: FAIL, detail: `block ${blk}: WETH per USDC rose from $${sizes[i - 1]} to $${sizes[i]} (no price impact: not a real pool answer)` };
+      }
+      return { status: PASS, detail: `block ${blk} · ${sizes.length} sizes ($${sizes.join(', $')}) quoted in ${stats.rpc} request(s) · ${counter.n} quote(s) · out per unit falls with size` };
+    },
+  },
   // Uniswap V4 quote-only pools (lib/v4.cjs): the stand-ins in test/v4quote.test.cjs (fakeV4Chain, the recorded
   // fixture v4-arb-weth-usdc-500.json) play the PoolManager, StateView and V4Quoter. This asks the real ones: the three
   // addresses from venues.json (taken from Uniswap's v4 deployments page) must hold code and point back at the
