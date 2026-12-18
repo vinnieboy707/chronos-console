@@ -808,7 +808,10 @@
      "at": "2026-12-18T18:33:42.996Z",
      "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
     }
-   ]
+   ],
+   "estimateMin": 240,
+   "dependsOn": [],
+   "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cV4.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed."
   },
   {
    "id": "port-size-assessment-multisize-screen",
@@ -822,7 +825,10 @@
      "at": "2026-12-18T18:33:42.996Z",
      "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
     }
-   ]
+   ],
+   "estimateMin": 180,
+   "dependsOn": [],
+   "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cZ.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed."
   },
   {
    "id": "port-uniswapx-measurement",
@@ -836,7 +842,10 @@
      "at": "2026-12-18T18:33:42.996Z",
      "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
     }
-   ]
+   ],
+   "estimateMin": 90,
+   "dependsOn": [],
+   "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cX.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed."
   },
   {
    "id": "contracts-v33-and-liquidator-v2",
@@ -850,7 +859,10 @@
      "at": "2026-12-18T18:33:42.996Z",
      "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
     }
-   ]
+   ],
+   "estimateMin": 300,
+   "dependsOn": [],
+   "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cC2.patch (on top of cK.patch); the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed."
   },
   {
    "id": "speed-pack-remaining",
@@ -864,7 +876,10 @@
      "at": "2026-12-18T18:33:42.996Z",
      "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
     }
-   ]
+   ],
+   "estimateMin": 180,
+   "dependsOn": [],
+   "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cS.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed."
   }
  ]
 }
