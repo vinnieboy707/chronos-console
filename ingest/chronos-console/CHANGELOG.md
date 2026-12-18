@@ -1,3 +1,6 @@
+## Unreleased
+Shared handoff between Claude sessions and Freebuff (kit 1.0.3): `.agents/handoff.mjs` with claims that expire in `OPEN-WORK.json`, one handoff entry per commit under `handoff/log/` stamped with agent, device, item and workspace, git hooks in `.githooks/` (refuse a commit with no entry, an entry on another agent's item, a non-Conventional header, a push of a commit made with `--no-verify`), `wrapup` for the end of a session, and `release-check`/`release-finish` for versions with a strict audit (syntax, conflict markers, silent catches, secrets) and the rule that a version must pass every gate the last release passed. `CONTRIBUTING.md`, `RELEASING.md`, `SECURITY.md`, `docs/skills/R6-shared-handoff.md`; the commit moment gains `handoff`.
+
 ## 2.13.0 — 2026-12-15T03:50:00Z
 The last two fixes from the 2.9.20 branch are ported onto this line: the block feed retry and stale-feed watchdog, and the live price gate.
 

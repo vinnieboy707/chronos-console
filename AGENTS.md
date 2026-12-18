@@ -1,5 +1,41 @@
 # AGENTS.md — the per-prompt contract
 
+<!-- handoff-protocol:start (kit 1.0.3) — keep this block first in AGENTS.md; every agent reads it before anything else -->
+## 0. Shared handoff — every agent, every session (Claude sessions, Freebuff, Chenzo)
+
+This repository is worked by more than one agent. These rules stop two agents doing the same task twice. The git
+hooks enforce them; `--no-verify` is forbidden and is caught again at push and at release.
+
+**Start of session (once per clone):**
+`node .agents/handoff.mjs start --agent <claude|freebuff|chenzo> --device <name>`
+installs the hooks and prints the board: which items are claimed, which are free, the last handoff entries, and any
+commit made without the hooks. Device is a plain name for the machine (`vdizzle`, `H8S8`, `EJCZ`, `oracle-vm`,
+`claude-cloud`, `freebuff-cloud`); on a Chronos device use its pairing code from `chronos device`. Never an IP or a place.
+
+**Before work:** take one item and only one.
+`node .agents/handoff.mjs claim <item> --agent <you>` — refused if another agent holds it. Commit and push the claim at
+once so the others see it. No item for the work? `node .agents/handoff.mjs add "<title>" --next "<next>" --agent <you>`.
+If you also work from another queue (Freebuff's `queue_rows`, a Claude channel task), the claim here is the one that
+counts for this repository.
+
+**Every commit:** one handoff entry, written before `git commit`:
+`node .agents/handoff.mjs note --agent <you> --item <id|none> --did "<what changed>" --next "<exact next action>" [--docs "<docs updated>"] [--verify "<command → result>"] [--done "<proof>"]`
+The hook refuses a commit with no entry, an entry for an item someone else holds, or code under item `none` that is
+not a chore. It adds `Agent:`, `Device:`, `Work-Item:` and `Handoff:` trailers to the commit message.
+
+**End of session:** `node .agents/handoff.mjs wrapup --agent <you>` must print `ALL CHECKS PASS`: committed, pushed
+(read from the remote), an entry for every claim, docs and CHANGELOG updated for code and feat/fix commits, the strict
+audit clean on changed files (no syntax error, conflict marker or silent catch), tests green. If it fails, the
+session is not finished: fix it, or write the gap as the `next` of your entry and say so.
+
+**Version releases:** follow `RELEASING.md`. `node .agents/handoff.mjs release-check <version>` must pass in full;
+a version replaces the current one only if it passes every gate the last release passed.
+
+The full process is in `CONTRIBUTING.md`; the format is in `handoff/README.md`; the target is the `final` branch
+(`FINAL.md` there).
+<!-- handoff-protocol:end -->
+
+
 Read this before doing anything else in this repository. It is the machine-level hook for POLICIES.md §18, §19 and
 VOCABULARY.md: an agent that skips it has skipped the product's own rules.
 
@@ -39,12 +75,14 @@ Three raw signing keys (`GAS_WALLET_PRIVATE_KEY`, `TAX_RESERVE_WALLET_PRIVATE_KE
    complete it? Fold it in. One new item per prompt at most, and it needs `estimateMin`.
 3. **Work.** Sealed code is read-only: `chronos unlock` before the first edit.
 4. **`node tooling/triggers.mjs run last-edit`** — syntax, vocabulary, docs.
-5. **`node tooling/triggers.mjs run seal`** → `chronos seal --yes` → `node tooling/triggers.mjs run commit` → commit →
+5. **`node tooling/triggers.mjs run seal`** → `chronos seal --yes` → `node tooling/triggers.mjs run commit` →
+   **`node .agents/handoff.mjs note ...`** (section 0) → commit →
    `node tooling/triggers.mjs run push` → push → **`node tooling/lib/verify-remote.mjs`**. A push is not complete when
    `git push` exits 0; it is complete when that command prints `VERIFIED`. Anything else is `NOT VERIFIED`, and the
    push is reported as unfinished with the failing check named.
-6. **Close the ledger item** with proof: `node tooling/openwork.mjs done <id> --proof "<command output>"`. End the reply
-   with what stays open.
+6. **Close the ledger item** with proof: `node tooling/openwork.mjs done <id> --proof "<command output>"`, or in the
+   handoff entry with `--done "<proof>"`. Then **`node .agents/handoff.mjs wrapup --agent <you>`** must pass. End the
+   reply with what stays open.
 
 ## Words are code
 

@@ -865,6 +865,40 @@
      "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
     }
    ]
+  },
+  {
+   "id": "shared-handoff-and-release-process-for-claude-an",
+   "title": "Shared handoff and release process for Claude and Freebuff",
+   "state": "open",
+   "opened": "2026-12-18T20:25:31Z",
+   "next": "Chenzo reviews and merges the pull request; then every agent runs node .agents/handoff.mjs start --agent <you> --device <name>",
+   "route": "kit 1.0.3 built and tested here, installed in the five sibling repos on claude/handoff-protocol",
+   "owner": "claude",
+   "progress": [
+    {
+     "at": "2026-12-18T20:25:42Z",
+     "note": "claude: kit 1.0.3: claims, one handoff entry per commit, device and workspace stamp, hooks, wrapup, strict release-check; commit moment gains handoff; R6 rule with 6 mapped tests"
+    }
+   ],
+   "estimateMin": 30,
+   "claim": {
+    "agent": "claude",
+    "device": "claude-cloud",
+    "branch": "claude/handoff-protocol",
+    "at": "2026-12-18T20:25:42Z",
+    "expires": "2026-12-19T00:25:42Z"
+   }
+  },
+  {
+   "id": "seven-silent-catches-block-the-strict-release-au",
+   "title": "Seven silent catches block the strict release audit",
+   "state": "open",
+   "opened": "2026-12-18T20:25:31Z",
+   "next": "Give each empty catch a handled path or a one-line comment saying why: ingest/chronos-console/lib/live.cjs lines 162 and 334 (sealed: chronos unlock first, then reseal), ingest/chronos-console/test/walletbridge.test.cjs:119, tooling/chain-history/venue-deep.cjs:85, tooling/lib/tune-history.mjs lines 19, 25, 37; then node .agents/handoff.mjs audit --all exits 0",
+   "route": "found by node .agents/handoff.mjs audit --all --list on 2026-12-18; not fixed in the protocol PR because live.cjs is sealed and resealing needs the suite, which needs npm ci (owner yes)",
+   "owner": "claude",
+   "progress": [],
+   "estimateMin": 20
   }
  ]
 }

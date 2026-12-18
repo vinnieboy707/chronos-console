@@ -1,0 +1,7 @@
+{
+  "kit": "1.0.3",
+  "nodeMajor": 22,
+  "version": null,
+  "requiredEnv": [],
+  "note": "Chenzo sets requiredEnv (names only) and the version every device should run; nodeMajor 22 is what the console's gate was last run on (2026-12-14)."
+}
