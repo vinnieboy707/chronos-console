@@ -530,6 +530,30 @@ const CHECKS = {
       } finally { clearTimeout(t); }
     },
   },
+  // Uniswap V4 quote-only pools (lib/v4.cjs): the stand-ins in test/v4quote.test.cjs (fakeV4Chain, the recorded
+  // fixture v4-arb-weth-usdc-500.json) play the PoolManager, StateView and V4Quoter. This asks the real ones: the three
+  // addresses from venues.json (taken from Uniswap's v4 deployments page) must hold code and point back at the
+  // PoolManager, and at ONE block a real V4Quoter quote, both ways, must equal the local StateView estimate within the
+  // pool's own swap fee. eth_call only: the quoter is not a view function and nothing is sent.
+  'v4-quote': {
+    title: 'Uniswap V4 on Arbitrum One: the PoolManager, StateView and V4Quoter addresses check out, and a real V4Quoter quote (WETH/USDC 0.05%, both ways) equals the local StateView estimate within the pool fee',
+    async run(x) {
+      const V4 = require('./v4.cjs');
+      const v = V.loadList().find((y) => y.id === 'uniswap_v4');
+      if (!v || !v.stateView || !v.quoter) return { status: FAIL, detail: 'venues.json has no uniswap_v4 entry with stateView and quoter' };
+      const p = await x.provider();
+      const chk = await V4.checkAddresses(p, v);
+      if (!chk.ok) return { status: FAIL, detail: chk.why };
+      const block = await p.getBlockNumber();
+      const { Batcher } = require('./batch.cjs');
+      const b = new Batcher(p, { blockTag: block, multicall: true });
+      const key = { currency0: WETH, currency1: USDC, fee: 500, tickSpacing: 10, hooks: V4.ZERO };
+      const rows = await V4.quoteVsState({ call: (to, data) => b.call(to, data), venue: v, key, amounts: [{ zeroForOne: true, amountIn: 10n ** 16n }, { zeroForOne: false, amountIn: 10n ** 7n }] });
+      const show = (r) => `${r.zeroForOne ? '0.01 WETH→USDC' : '10 USDC→WETH'}: quoter ${r.real === null ? 'no answer' : String(r.real)}, local ${r.local === null ? 'none' : String(r.local)}, fee ${r.feePips ?? '?'} pips`;
+      const bad = rows.filter((r) => !r.ok);
+      return bad.length ? { status: FAIL, detail: `block ${block}: ${bad.map(show).join('; ')}` } : { status: PASS, detail: `block ${block}: ${rows.map(show).join('; ')}` };
+    },
+  },
 };
 
 /** runs the checks (all, or `only`) against the real systems and records the result in data/live/realcheck.json */

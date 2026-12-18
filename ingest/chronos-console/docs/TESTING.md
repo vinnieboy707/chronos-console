@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1259 tests in 180 files; 409 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1270 tests in 181 files; 443 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -246,6 +246,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/seqheads.test.cjs` | 3 | Change C of the daemon cuts: the block number comes from Arbitrum's free sequencer feed while it speaks. newHeads (one |
 | `test/solana.test.cjs` | 13 | Solana, read-only: a profit that clears its fees, a loss that does not, and a fetch that fails. Every number the scan |
 | `test/reportflush.test.cjs` | 2 | A test file's results reach the runner even when the runner is busy as the file ends (test/isolate.cjs). |
+| `test/v4quote.test.cjs` | 11 | Uniswap V4 quote-only pools (lib/v4.cjs discoverQuoteOnly): found from the PoolManager's Initialize logs, read through |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

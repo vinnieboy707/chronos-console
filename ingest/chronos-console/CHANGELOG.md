@@ -1,3 +1,16 @@
+## Unreleased — Uniswap V4 quote-only venue
+Every hookless, static-fee Uniswap V4 pool between scan tokens is now found, priced and quoted, and never sent. The pools listed in venues.json keep their path (sendable on ChronosFlashArbV3 with this PoolManager); the others are quote-only.
+
+Discovery (`lib/v4.cjs` `discoverQuoteOnly`, called from `lib/chain.cjs` discoverMarkets): the PoolManager's `Initialize` logs with both currencies among the scan tokens, read from its creation block (297842872) in windows that narrow when a node refuses one, a few windows per discovery, with the cursor kept in `data/v4_init_logs.json`. Hooked, dynamic-fee, native-ETH and malformed keys, and logs whose id is not the hash of their key, are refused with the reason. A kept pool becomes a market only with a price, liquidity and a live lpFee equal to its key's fee, read through StateView at one block. The PoolManager, StateView and V4Quoter addresses (Uniswap's v4 deployments page) are checked on chain before every discovery: code at all three, and both `poolManager()` back-pointers.
+
+Quote-only markets are `executable: false` and `quoteOnly: true`: `contractinfo.legMode` answers `none`, `blocked()` offers no owner call, and `engine.buildRunParams` and `encode.build` refuse to encode one. They are quoted by `V4Quoter.quoteExactInputSingle` through eth_call at the scan's block, never sent. Each scan reports `indicators.v4QuoteOnly` (routes that needed one, how many would count, the best), and `lib/session.cjs` counts those as their own episodes in `summary().v4QuoteOnly`, outside the verdict.
+
+Fix: `quoteWithQuoter` sent the pre-release 4-argument calldata, which the released V4Quoter does not have, so every quote reverted with `0x`; that, not an empty account, is why the quoter looked unusable on 2026-12-07. It now sends `QuoteExactSingleParams { poolKey, zeroForOne, exactAmount, hookData }` (measured 2026-12-18 through Blockscout: the struct call answers, the old call reverts). docs/V4-VENUES.md is corrected.
+
+`chronos verify-real` gains `v4-quote`: the three addresses, then at one block a real V4Quoter quote on WETH/USDC 0.05% both ways against the StateView estimate with the full swap fee (lp plus protocol fee). New `test/v4quote.test.cjs` (11 tests, stand-in `fakeV4Chain` and the recorded fixture `test/fixtures/v4-arb-weth-usdc-500.json`, both paired with `v4-quote` in `test/counterparts.json`). `test/mutate.cjs` gains 34 planted bugs.
+
+Not measured yet: the eth_getLogs cost of the first backfill on the engine's own node (`chronos calls` before and after).
+
 ## 2.13.0 — 2026-12-15T03:50:00Z
 The last two fixes from the 2.9.20 branch are ported onto this line: the block feed retry and stale-feed watchdog, and the live price gate.
 
