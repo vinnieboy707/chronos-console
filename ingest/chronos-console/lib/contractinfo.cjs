@@ -75,6 +75,7 @@ function legMode(info, m) {
   // A V4 pool is executable only from a v3-kind contract (ChronosFlashArbV3) that has THIS PoolManager in V4(): the
   // swap runs inside the manager's unlock and the contract implements unlockCallback. Nothing else can send it.
   if (m.kind === 'v4') {
+    if (m.quoteOnly) return 'none'; // found from Initialize logs, quoted only: no contract has it, nothing can send it
     const pm = String(m.poolManager || m.address || '').toLowerCase();
     return info && info.kind === 3 && info.v4 && pm && info.v4 === pm ? 'pool' : 'none';
   }
@@ -95,6 +96,7 @@ function blocked(info, m, v2Fees = null) {
   if (!m || !info || legMode(info, m) !== 'none') return null; // nothing missing (or no contract read to compare against)
   const fee = v2Fees && Number.isFinite(v2Fees[m.venueId]) ? `, ${v2Fees[m.venueId]} bps` : ', its measured fee';
   if (m.kind === 'v4') {
+    if (m.quoteOnly) return null; // quote-only V4 pool: no owner call makes it sendable
     const pm = String(m.poolManager || m.address || '').toLowerCase();
     if (!info || info.kind !== 3) return { call: 'chronos deploy', why: 'V4 legs need ChronosFlashArbV3: a v3-kind contract with unlockCallback' };
     if (!info.v4) return { call: 'chronos deploy', why: 'the deployed contract has V4() unset, so it cannot swap a V4 pool' };

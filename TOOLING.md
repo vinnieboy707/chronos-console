@@ -43,9 +43,9 @@ the way the hand-typed ones did — two of them had already gone stale before an
 <!-- GENERATED:counts -->
 | Count | Value | Where it comes from |
 | --- | --- | --- |
-| Tests | 1289 in 183 files | `test/manifest.cjs` |
-| Planted bugs | 423 | `test/mutate.cjs` |
-| Verify-real checks | 31 | `lib/realcheck.cjs` |
+| Tests | 1301 in 184 files | `test/manifest.cjs` |
+| Planted bugs | 460 | `test/mutate.cjs` |
+| Verify-real checks | 32 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
 | Environment names | 66 | `lib/envkeys.cjs` |
 | Required numbers | 10 | `lib/config.cjs` |

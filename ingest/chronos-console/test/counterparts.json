@@ -279,6 +279,12 @@
       "checks": [
         "live-price-gate"
       ]
+    },
+    "v4-arb-weth-usdc-500.json": {
+      "real": "the live Uniswap V4 WETH/USDC 0.05% pool on Arbitrum One (poolId 0xfc7b3ad1\u2026), read through StateView 0x76Fd297e\u2026 and quoted by V4Quoter 0x8928074C\u2026 (recorded 2026-12-14 through Blockscout in one Multicall3 call; addresses and the quoter's call shape rechecked 2026-12-18)",
+      "checks": [
+        "v4-quote"
+      ]
     }
   },
   "fakes": {
@@ -773,6 +779,12 @@
       "real": "the service-role supabase-js client inside your ingest and decisions functions, reading devices.project; the column and the doors run on a real Postgres in tooling/test/project-loop-steps.pg.test.mjs",
       "checks": [
         "device-service"
+      ]
+    },
+    "fakeV4Chain": {
+      "real": "the Uniswap V4 PoolManager (code, Initialize logs), StateView and V4Quoter on Arbitrum One, through your node: chronos verify-real v4-quote checks the three addresses and compares a real V4Quoter quote with the StateView estimate at one block",
+      "checks": [
+        "v4-quote"
       ]
     },
     "fakeExplorers": {

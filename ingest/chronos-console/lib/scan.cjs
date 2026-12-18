@@ -272,7 +272,7 @@ async function runScan(cfg, deps) {
         borrowSymbol: syms[0], otherSymbol: syms.slice(1, -1).join('→'),
         buyOn: r.markets[0].id, sellOn: r.markets[r.n - 1].id,
         legsCount: r.n, path: syms, pathAddr: r.path,
-        legs: r.edges.map((e, i) => ({ market: e.m.id, venue: e.m.venueId, kind: e.m.kind, from: syms[i], to: syms[i + 1], fee: e.m.fee || 0, probeCostBps: Number.isFinite(probeCost[i]) ? Math.round(probeCost[i] * 100) / 100 : null, impactBps: impacts[i], sendable: !!rms[i].executable, routeReady: rms[i].routeReady, pending: rms[i].pending })),
+        legs: r.edges.map((e, i) => ({ market: e.m.id, venue: e.m.venueId, kind: e.m.kind, from: syms[i], to: syms[i + 1], fee: e.m.fee || 0, probeCostBps: Number.isFinite(probeCost[i]) ? Math.round(probeCost[i] * 100) / 100 : null, impactBps: impacts[i], sendable: !!rms[i].executable, routeReady: rms[i].routeReady, pending: rms[i].pending, ...(e.m.quoteOnly ? { quoteOnly: true } : {}) })),
         costs,
         breakEvenBps: costs.totalBps, shortBps: costs.shortBps, mustFall: costs.mustFall,
         spotEdgeBps: Number.isFinite(r.c.spot) ? Math.round((r.c.spot / thr(r.borrow) - 1) * 1e5) / 10 : null,
@@ -419,6 +419,8 @@ async function runScan(cfg, deps) {
   }
   indicators.staleThin = staleThin.slice(0, 5);
   indicators.costGate = costGate;
+  // Uniswap V4 quote-only pools (lib/v4.cjs discoverQuoteOnly): the routes that needed one, never approved.
+  indicators.v4QuoteOnly = v4QuoteOnlyOf(candidates, (() => { try { return require('./v4.cjs').status(); } catch (_) { return null; } })());
   if (typeof deps.saveBench === 'function') { try { deps.saveBench(bench); } catch (_) { /* best effort */ } }
   return jsonSafe({
     blockNumber: deps.blockNumber, quotesPinnedToBlock: deps.blockNumber, nowSec: deps.nowSec,
@@ -432,4 +434,25 @@ async function runScan(cfg, deps) {
   });
 }
 
-module.exports = { runScan, jsonSafe };
+/**
+ * Routes through a quote-only V4 pool (a leg with quoteOnly). One COUNTS as an opportunity that needed V4 when every
+ * other leg is route-ready, it clears the cost bar and its quoted amount after all costs reaches the floor: the only
+ * thing missing is a contract that can trade that pool. Each such candidate gets c.v4QuoteOnly; it is never approved
+ * here and never enters the verdict (lib/session.cjs counts its episodes apart).
+ */
+function v4QuoteOnlyOf(candidates, discovery = null) {
+  const routes = [];
+  for (const c of candidates || []) {
+    if (!Array.isArray(c.legs) || !c.legs.some((l) => l.quoteOnly)) continue;
+    const others = c.legs.every((l) => l.quoteOnly || l.routeReady);
+    const costs = !String(c.gateRejected || '').startsWith('cost bar');
+    const floor = Number.isFinite(c.netUsd) && Number.isFinite(c.floorUsd) && c.netUsd > 0 && c.netUsd >= c.floorUsd;
+    c.v4QuoteOnly = { otherLegsRouteReady: others, clearsCostBar: costs, clearsFloor: floor, counts: others && costs && floor };
+    routes.push(c);
+  }
+  const counted = routes.filter((c) => c.v4QuoteOnly.counts && !c.approved);
+  const best = counted.reduce((b, c) => (b === null || c.netUsd > b.netUsd ? c : b), null);
+  return { routes: routes.length, counted: counted.length, sumNetUsd: counted.reduce((s, c) => s + c.netUsd, 0), best: best ? { path: best.path, netUsd: best.netUsd, pools: best.legs.filter((l) => l.quoteOnly).map((l) => l.market) } : null, discovery };
+}
+
+module.exports = { runScan, jsonSafe, v4QuoteOnlyOf };
