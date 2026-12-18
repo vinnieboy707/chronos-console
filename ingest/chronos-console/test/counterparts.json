@@ -761,6 +761,20 @@
       "checks": [
         "device-service"
       ]
+    },
+    "fakeSizedPools": {
+      "real": "Uniswap V3 pools on Arbitrum One quoted through your node at every screen size, at one block",
+      "checks": [
+        "screen-sizes",
+        "real-quote"
+      ]
+    },
+    "fakeMulticallNode": {
+      "real": "Multicall3 on Arbitrum One through your node, batching QuoterV2 calls at the scan's block",
+      "checks": [
+        "multicall3",
+        "screen-sizes"
+      ]
     }
   }
 }

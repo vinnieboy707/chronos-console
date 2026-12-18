@@ -411,6 +411,18 @@ const M=[
  ['lib/releasegate.cjs',"if (prod.length || s.status !== 0) return { ok: false,","if (false) return { ok: false,",'the release gate passes with a hardcoded price in production code',['test/hardcodedprices.test.cjs']],
  ['lib/releasegate.cjs',"if (!Array.isArray(hits)) return { ok: false, detail: `the price scan did not run","if (!Array.isArray(hits)) return { ok: true, detail: `the price scan did not run",'a price scan that did not run passes the release gate',['test/hardcodedprices.test.cjs']],
  ['lib/realcheck.cjs',"} catch (e) { return { status: FAIL, detail: e.gate ? e.gate.reasons.join('; ').slice(0, 200)","} catch (e) { return { status: PASS, detail: e.gate ? e.gate.reasons.join('; ').slice(0, 200)",'chronos verify-real reports a failing live price gate as a pass',['test/livepricegate.test.cjs']],
+ ['lib/screen.cjs','return { dead: deadAt.length === pts.length, best,','return { dead: deadAt.length > 0, best,','a route dead at one screen size is called dead: a gap that pays only small never reaches the optimiser',['test/screen.test.cjs']],
+ ['lib/screen.cjs','.sort((a, b) => a - b).slice(0, MAX_SIZES);','.sort((a, b) => a - b);','more than MAX_SIZES screen sizes: each extra size costs a quote per leg for every route',['test/screen.test.cjs']],
+ ['lib/screen.cjs','const top = finite(Number(cfg.SCREEN_SIZE_USD)) ? clamp(Number(cfg.SCREEN_SIZE_USD)) : hi;','const top = finite(Number(cfg.SCREEN_SIZE_USD)) ? Number(cfg.SCREEN_SIZE_USD) : hi;','the screen ranks a size outside the ladder the optimiser may trade',['test/screen.test.cjs']],
+ ['lib/screen.cjs','  if (cap === 0n) return [];\n','','maxLoan 0 still screens the asset: quotes spent on a loan the contract refuses',['test/screen.test.cjs']],
+ ['lib/screen.cjs','[...xs.filter((a) => a <= cap), ...(xs.some((a) => a > cap) ? [cap] : [])]','xs','a screen size above the contract\'s maxLoan is quoted',['test/screen.test.cjs']],
+ ['lib/scan.cjs','SC.capAmounts(want.map((w) => w.a), capOf)','SC.capAmounts(want.map((w) => w.a), undefined)','the scan screens past the contract\'s maxLoan',['test/screen.test.cjs']],
+ ['lib/config.cjs','else if (xs.length > MAX_SIZES) problems.push(','else if (false) problems.push(','SCREEN_SIZES_USD with more than 4 sizes is accepted',['test/screen.test.cjs']],
+ ['lib/config.cjs','else if (lo === null || xs.some((x) => x < lo || x > hi)) problems.push(','else if (false) problems.push(','SCREEN_SIZES_USD outside the ladder is accepted',['test/screen.test.cjs']],
+ ['lib/chain.cjs','      if (market.kind === \'algebra\') return null;\n','','algebra_v1 is quoted through the node before an algebra-math realcheck exists',['test/screen.test.cjs']],
+ ['venues.json','"kind": "algebra",\n      "executable": false,','"kind": "algebra",\n      "executable": true,','algebra_v1 marked executable without an algebra-math realcheck',['test/screen.test.cjs']],
+ ['lib/sizes.cjs','netRealizedUsd: r.realizedUsd - r.gasUsd,','netRealizedUsd: r.realizedUsd,','chronos study --sizes counts a fill without its gas',['test/sizes.test.cjs']],
+ ['lib/sizes.cjs','} else if (r.kind === \'trade\' && r.phase === \'settled\' && (r.status === \'success\' || r.status === \'reverted\')) {','} else if (r.kind === \'trade\') {','chronos study --sizes counts a pending trade as a fill',['test/sizes.test.cjs']],
 ];
 let killed=0, ran=0, missing=0;
 // A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and
