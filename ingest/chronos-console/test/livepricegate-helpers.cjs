@@ -78,7 +78,7 @@ function keccak256(str) {
  * o.code: what eth_getCode answers (a string, or an Error to throw). o.aave: { pool, provider } answers the pool's
  * ADDRESSES_PROVIDER() and the provider's getPriceOracle() (→ oracle), the path lib/realcheck.cjs resolves the oracle by.
  */
-function standInNode(fx, { oracle, prices, code = '0x', blockNumber = 123456789, aave = null } = {}) {
+function standInNode(fx, { oracle, prices, code = '0x', blockNumber = 123456789, aave = null, failReads = {} } = {}) {
   const { ethers } = require('ethers');
   const MC = new ethers.Interface(['function aggregate3((address target, bool allowFailure, bytes callData)[] calls) payable returns ((bool success, bytes returnData)[] returnData)']);
   const OR = new ethers.Interface(['function getAssetPrice(address) view returns (uint256)']);
@@ -91,6 +91,8 @@ function standInNode(fx, { oracle, prices, code = '0x', blockNumber = 123456789,
     if (aave && to.toLowerCase() === aave.provider.toLowerCase() && data === AV.getFunction('getPriceOracle').selector) return AV.encodeFunctionResult('getPriceOracle', [oracle]);
     if (to.toLowerCase() === String(oracle).toLowerCase()) {
       const asset = OR.decodeFunctionData('getAssetPrice', data)[0].toLowerCase();
+      log.oracleReads = (log.oracleReads || 0) + 1;
+      if (failReads[asset] > 0) { failReads[asset]--; throw new Error('stand-in: read failed'); } // an RPC hiccup on this read
       if (prices[asset] === undefined) throw new Error('no price');
       return OR.encodeFunctionResult('getAssetPrice', [prices[asset]]);
     }

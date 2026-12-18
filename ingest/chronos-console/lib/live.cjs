@@ -148,7 +148,12 @@ async function snapshot(cfg, st, provider = st.provider, o = {}) {
   const oAddr = aave.oracle.target;
   const oracleRead = Promise.all(st.assets.map(async (a) => {
     if (a.decimals === null) return;
-    const r = await batcher.call(oAddr, oi.encodeFunctionData('getAssetPrice', [a.address]));
+    // a read that fails (an RPC hiccup) is not "no price": it is tried once more at the same block (2.10.2's WETH fix,
+    // adapted). The price is never reused from an earlier scan; a read that fails twice is reported as unread.
+    const q = oi.encodeFunctionData('getAssetPrice', [a.address]);
+    let r = await batcher.call(oAddr, q);
+    if (!r.ok) r = await batcher.call(oAddr, q);
+    a.priceUnread = !r.ok;
     try { a.price8 = r.ok ? BigInt(oi.decodeFunctionResult('getAssetPrice', r.data)[0]) : 0n; } catch (_) { a.price8 = 0n; }
   }));
   // the live price gate (lib/livePriceGate.cjs): Chainlink ETH/USD and USDC/USD fresh, the L2 sequencer up past its grace
@@ -162,6 +167,7 @@ async function snapshot(cfg, st, provider = st.provider, o = {}) {
   gateRun.catch(() => {}); // awaited below; this only stops a rejection that lands first from being reported as unhandled
   await oracleRead;
   const weth = st.assets.find((a) => a.address === WETH);
+  if (weth && !weth.price8 && weth.priceUnread) throw new Error('the Aave oracle could not be read for WETH (the call failed twice at this block); cannot convert gas to USD (fail-closed). This is an RPC failure, not a missing price source: check the node in ARB_RPC_URL (chronos doctor); the next scan tries again');
   if (!weth || !weth.price8) throw new Error('no oracle price for WETH; cannot convert gas to USD (fail-closed)');
   const priceGate = await gateRun;
   // every pool's price at this block (one batched read): the cycle finder's free screen and the indicators
