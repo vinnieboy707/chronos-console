@@ -566,6 +566,63 @@
       "proof": "Deployed live Supabase cgahfflzotplqsanetbb on 2026-12-18: alerts v6 updated 10:46:32Z, decisions v6 updated 10:46:55Z, ingest v7 updated 10:48:26Z, all ACTIVE with verify_jwt=false (readback 2026-12-18T11:06:41Z / 03:06:41 PST); node bin/chronos.cjs release-check --record-deployed wrote ingest/chronos-console/server/DEPLOYED.json at 2026-12-18T11:07:21.214Z."
     },
     {
+      "id": "port-uniswap-v4-quote-only-venue",
+      "title": "Port Uniswap V4 pools onto main as a quote-only (shadow) venue",
+      "state": "done",
+      "opened": "2026-12-18T18:33:42.996Z",
+      "owner": "any-agent (Claude Duo session or Freebuff)",
+      "next": "handoff/claude-2026-12-18/cV4.patch: diff vs the 2.10 line (cH). Rebuild on main 2.13+/2.15: discover hookless static-fee V4 pools on Arbitrum via PoolManager Initialize, read StateView getSlot0/getLiquidity/getTickBitmap/getTickInfo via Multicall3 at one block, quote via V4Quoter eth_call only (never sent), executable:false, shadow reports count opportunities needing V4. Arbitrum addresses only from docs.uniswap.org deployments, verified on chain. Realcheck v4-quote. Tests + planted bugs, all KILLED.",
+      "progress": [
+        {
+          "at": "2026-12-18T18:33:42.996Z",
+          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
+        }
+      ],
+      "estimateMin": 240,
+      "dependsOn": [],
+      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cV4.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed.",
+      "closed": "2026-12-18T21:59:37.999Z",
+      "proof": "PR #36: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
+    },
+    {
+      "id": "port-size-assessment-multisize-screen",
+      "title": "Size assessment (chronos study --sizes) and multi-size screening on main",
+      "state": "done",
+      "opened": "2026-12-18T18:33:42.996Z",
+      "owner": "any-agent (Claude Duo session or Freebuff)",
+      "next": "handoff/claude-2026-12-18/cZ.patch. Owner finding: profit depends on trade size. scan.cjs screens every route at one SCREEN_SIZE_USD and the dead-route rule uses that one size, so small-size-only gaps never reach the optimiser. Screen at a few ladder sizes, rank by best net, dead only if dead at every size, stay within API pacing (measure calls/scan before/after). Reconcile with claude/loan-sizing (2.14) and maxLoan caps (2.11.1). Make algebra_v1 (Camelot V3 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B) executable only after an algebra-math realcheck proves local math equals chain. Tests + planted bugs.",
+      "progress": [
+        {
+          "at": "2026-12-18T18:33:42.996Z",
+          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
+        }
+      ],
+      "estimateMin": 180,
+      "dependsOn": [],
+      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cZ.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed.",
+      "closed": "2026-12-18T22:02:17.959Z",
+      "proof": "PR #37: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
+    },
+    {
+      "id": "port-uniswapx-measurement",
+      "title": "Port chronos uniswapx (read-only UniswapX fill measurement) onto main",
+      "state": "done",
+      "opened": "2026-12-18T18:33:42.996Z",
+      "owner": "any-agent (Claude Duo session or Freebuff)",
+      "next": "handoff/claude-2026-12-18/cX.patch (21 tests, 21 planted bugs, all KILLED on the 2.10 line). Reactor V3DutchOrderReactor 0xB274d5F4b833b61B340b654d600A864fB604a87c (Arbitrum, Dutch_V3). Never sends. Note: claude/2.15.0 may already port this; check that branch first and skip if present.",
+      "progress": [
+        {
+          "at": "2026-12-18T18:33:42.996Z",
+          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
+        }
+      ],
+      "estimateMin": 90,
+      "dependsOn": [],
+      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cX.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed.",
+      "closed": "2026-12-18T22:04:53.328Z",
+      "proof": "PR #38: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -799,57 +856,6 @@
       ],
       "estimateMin": 15,
       "dependsOn": []
-    },
-    {
-      "id": "port-uniswap-v4-quote-only-venue",
-      "title": "Port Uniswap V4 pools onto main as a quote-only (shadow) venue",
-      "state": "open",
-      "opened": "2026-12-18T18:33:42.996Z",
-      "owner": "any-agent (Claude Duo session or Freebuff)",
-      "next": "handoff/claude-2026-12-18/cV4.patch: diff vs the 2.10 line (cH). Rebuild on main 2.13+/2.15: discover hookless static-fee V4 pools on Arbitrum via PoolManager Initialize, read StateView getSlot0/getLiquidity/getTickBitmap/getTickInfo via Multicall3 at one block, quote via V4Quoter eth_call only (never sent), executable:false, shadow reports count opportunities needing V4. Arbitrum addresses only from docs.uniswap.org deployments, verified on chain. Realcheck v4-quote. Tests + planted bugs, all KILLED.",
-      "progress": [
-        {
-          "at": "2026-12-18T18:33:42.996Z",
-          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
-        }
-      ],
-      "estimateMin": 240,
-      "dependsOn": [],
-      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cV4.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed."
-    },
-    {
-      "id": "port-size-assessment-multisize-screen",
-      "title": "Size assessment (chronos study --sizes) and multi-size screening on main",
-      "state": "open",
-      "opened": "2026-12-18T18:33:42.996Z",
-      "owner": "any-agent (Claude Duo session or Freebuff)",
-      "next": "handoff/claude-2026-12-18/cZ.patch. Owner finding: profit depends on trade size. scan.cjs screens every route at one SCREEN_SIZE_USD and the dead-route rule uses that one size, so small-size-only gaps never reach the optimiser. Screen at a few ladder sizes, rank by best net, dead only if dead at every size, stay within API pacing (measure calls/scan before/after). Reconcile with claude/loan-sizing (2.14) and maxLoan caps (2.11.1). Make algebra_v1 (Camelot V3 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B) executable only after an algebra-math realcheck proves local math equals chain. Tests + planted bugs.",
-      "progress": [
-        {
-          "at": "2026-12-18T18:33:42.996Z",
-          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
-        }
-      ],
-      "estimateMin": 180,
-      "dependsOn": [],
-      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cZ.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed."
-    },
-    {
-      "id": "port-uniswapx-measurement",
-      "title": "Port chronos uniswapx (read-only UniswapX fill measurement) onto main",
-      "state": "open",
-      "opened": "2026-12-18T18:33:42.996Z",
-      "owner": "any-agent (Claude Duo session or Freebuff)",
-      "next": "handoff/claude-2026-12-18/cX.patch (21 tests, 21 planted bugs, all KILLED on the 2.10 line). Reactor V3DutchOrderReactor 0xB274d5F4b833b61B340b654d600A864fB604a87c (Arbitrum, Dutch_V3). Never sends. Note: claude/2.15.0 may already port this; check that branch first and skip if present.",
-      "progress": [
-        {
-          "at": "2026-12-18T18:33:42.996Z",
-          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
-        }
-      ],
-      "estimateMin": 90,
-      "dependsOn": [],
-      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cX.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed."
     },
     {
       "id": "contracts-v33-and-liquidator-v2",

@@ -8,6 +8,7 @@ const CB = require('./costbreak.cjs');
 const { legMode, blocked, flashKind } = require('./contractinfo.cjs');
 const { limiter } = require('./batch.cjs');
 const GATES = require('./gates.cjs');
+const SC = require('./screen.cjs');
 const L = require('./lenders.cjs');
 
 const jsonSafe = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'bigint' ? v.toString() : v)));
@@ -60,6 +61,9 @@ async function runScan(cfg, deps) {
   // adapter flag and Curve has no path (it has no router).
   const routeReadyNow = (m) => (deps.contract ? legMode(deps.contract, m) !== 'none' : !!m.executable && m.kind !== 'curve');
   const whyPending = (m) => (routeReadyNow(m) ? null : blocked(deps.contract, m, deps.v2Fees));
+  // leg quotes asked of the quoter, by phase (the screen, then everything after it); the quoter's cache may still answer
+  // some without a call. Measurement only: reported as indicators.raw.legQuotes.
+  const legQuotes = { screen: 0, after: 0 }; let legPhase = 'screen';
   // A pair-direct V2 leg is paid what the deployed contract's own formula asks for at v2FeeBps[factory] — the measured
   // fee plus one (cycles.contractFee) — not what the pair would pay at its real fee: the contract pays the pair the
   // whole amountIn and asks for that output, so the pair keeps the difference. Quoting the pair's own best output here
@@ -76,6 +80,7 @@ async function runScan(cfg, deps) {
         return Promise.resolve(out > 0n ? out : null);
       }
     }
+    legQuotes[legPhase]++;
     return deps.quote(m, tin, tout, amt);
   };
 
@@ -141,21 +146,32 @@ async function runScan(cfg, deps) {
   const mayLend = (asset, routeMarkets) => L.table({ asset, deps: { ...deps, aave: { available: 0n, flashEnabled: false } }, routeMarkets, poolBalance: () => 1n }).some((l) => l.id !== 'aave_v3');
 
   // 3. real quotes at one size for every route (concurrent; the batcher packs them at the scan's block)
+  //    Multi-size screening: no longer one size. Every route is quoted at a few sizes (lib/screen.cjs: the smallest
+  //    rung, a middle rung and SCREEN_SIZE_USD, or SCREEN_SIZES_USD) and ranked by its best netExpected across them.
+  //    A size above the deployed contract's maxLoan for the asset is replaced by the cap, as in the optimiser.
   const lim = limiter(Number(cfg.SCAN_PARALLEL || process.env.SCAN_PARALLEL || 64));
   const progress = (phase, done, total) => { if (deps.onProgress) { try { deps.onProgress({ phase, done, total }); } catch (_) { /* display only */ } } };
   let screenedDone = 0;
+  const sizesUsd = SC.screenSizes(cfg);
   progress('screen', 0, routes.length);
   const screenedRaw = await Promise.all(routes.map((r) => lim(async () => {
     try {
-      const amount = E.usdToAsset(cfg.SCREEN_SIZE_USD, r.asset.price8, r.asset.decimals);
-      if (r.asset.available !== null && amount > r.asset.available && !mayLend(r.borrow, r.markets)) return null; // nobody can fund it
-      const res = await mkEval(r, deps.premiumBps)(amount);
-      if (!res) return null;
-      const out = { r, screenNetUsd: E.assetToUsd(res.net, r.asset.price8, r.asset.decimals), screenGrossUsd: E.assetToUsd(res.gross, r.asset.price8, r.asset.decimals) };
-      // a route that loses more than DEAD_LOSS_PCT (5%) of its size at the screening size is no arbitrage: it runs
-      // through a pool with a price and nothing behind it. The leg that falls furthest below its own price is benched
-      // when it fills under DEPTH_MIN_FILL at this size, and the route never takes a shortlist slot (2.9.12).
-      if (out.screenGrossUsd < -num(cfg.DEAD_LOSS_PCT, 5) / 100 * Number(cfg.SCREEN_SIZE_USD)) {
+      const capOf = deps.contract && deps.contract.maxLoan ? deps.contract.maxLoan[String(r.borrow).toLowerCase()] : undefined;
+      const want = sizesUsd.map((s) => ({ s, a: E.usdToAsset(s, r.asset.price8, r.asset.decimals) }));
+      const amounts = SC.capAmounts(want.map((w) => w.a), capOf).filter((a) => r.asset.available === null || a <= r.asset.available || mayLend(r.borrow, r.markets)); // Aave short: another lender may fund it (#41)
+      const usdAt = (a) => { const w = want.find((x) => x.a === a); return w ? w.s : E.assetToUsd(a, r.asset.price8, r.asset.decimals); };
+      const pts = (await Promise.all(amounts.map(async (amount) => {
+        const res = await mkEval(r, deps.premiumBps)(amount);
+        return res ? { sizeUsd: usdAt(amount), res, netUsd: E.assetToUsd(res.net, r.asset.price8, r.asset.decimals), grossUsd: E.assetToUsd(res.gross, r.asset.price8, r.asset.decimals) } : null;
+      }))).filter(Boolean);
+      const j = SC.judge(pts, num(cfg.DEAD_LOSS_PCT, 5));
+      if (!j) return null;
+      const out = { r, j, screenNetUsd: j.best.netUsd, screenGrossUsd: j.best.grossUsd, screenSizeUsd: j.best.sizeUsd };
+      // a route that loses more than DEAD_LOSS_PCT (5%) of its size at EVERY screened size is no arbitrage: it runs
+      // through a pool with a price and nothing behind it. The leg that falls furthest below its own price at the
+      // smallest size is benched when it fills under DEPTH_MIN_FILL there, and the route never takes a shortlist slot.
+      if (j.dead) {
+        const res = j.smallest.res;
         let worst = null;
         for (let i = 0; i < r.n; i++) { const er = r.edges[i].r; if (!(Number.isFinite(er) && er > 0) || !(res.ins[i] > 0n)) continue; const fill = Number(res.outs[i]) / Number(res.ins[i]) / er; if (!worst || fill < worst.fill) worst = { i, fill }; }
         if (worst && worst.fill < num(cfg.DEPTH_MIN_FILL, 0.5)) { const e = r.edges[worst.i]; bench.set(e.m.id, { until: Date.now() + num(cfg.DEPTH_BENCH_HOURS, 6) * 3600000, fillPct: Math.round(worst.fill * 1000) / 10, pair: [sym(e.tin), sym(e.tout)], venue: e.m.venueId, at: 'screen' }); }
@@ -164,6 +180,8 @@ async function runScan(cfg, deps) {
       return out;
     } finally { progress('screen', ++screenedDone, routes.length); }
   })));
+  legPhase = 'after';
+  const screenTally = SC.tally(screenedRaw.map((x) => (x ? x.j : null)), sizesUsd);
   const deadRoutes = screenedRaw.filter((x) => x && x.dead).length;
   const screened = screenedRaw.filter((x) => x && !x.dead);
   screened.sort((a, b) => b.screenNetUsd - a.screenNetUsd || a.r.idx - b.r.idx);
@@ -272,7 +290,7 @@ async function runScan(cfg, deps) {
         borrowSymbol: syms[0], otherSymbol: syms.slice(1, -1).join('→'),
         buyOn: r.markets[0].id, sellOn: r.markets[r.n - 1].id,
         legsCount: r.n, path: syms, pathAddr: r.path,
-        legs: r.edges.map((e, i) => ({ market: e.m.id, venue: e.m.venueId, kind: e.m.kind, from: syms[i], to: syms[i + 1], fee: e.m.fee || 0, probeCostBps: Number.isFinite(probeCost[i]) ? Math.round(probeCost[i] * 100) / 100 : null, impactBps: impacts[i], sendable: !!rms[i].executable, routeReady: rms[i].routeReady, pending: rms[i].pending })),
+        legs: r.edges.map((e, i) => ({ market: e.m.id, venue: e.m.venueId, kind: e.m.kind, from: syms[i], to: syms[i + 1], fee: e.m.fee || 0, probeCostBps: Number.isFinite(probeCost[i]) ? Math.round(probeCost[i] * 100) / 100 : null, impactBps: impacts[i], sendable: !!rms[i].executable, routeReady: rms[i].routeReady, pending: rms[i].pending, ...(e.m.quoteOnly ? { quoteOnly: true } : {}) })),
         costs,
         breakEvenBps: costs.totalBps, shortBps: costs.shortBps, mustFall: costs.mustFall,
         spotEdgeBps: Number.isFinite(r.c.spot) ? Math.round((r.c.spot / thr(r.borrow) - 1) * 1e5) / 10 : null,
@@ -374,7 +392,7 @@ async function runScan(cfg, deps) {
     })(),
     flashLiquidity: starts.map((a) => ({ symbol: sym(a), aaveUsd: byAddr.get(a).available !== null ? usdOf(a, byAddr.get(a).available) : null, altUsd: altFor(a) ? usdOf(a, alt.available.get(a)) : null })).sort((x, y) => (y.aaveUsd || 0) - (x.aaveUsd || 0)),
     // before the filters: raw gaps at the screen size, and what each filter blocked (with the best it would have netted)
-    raw: { screenSizeUsd: cfg.SCREEN_SIZE_USD, grossPositive: screened.filter((x) => x.screenGrossUsd > 0).length, beatsFlashFee: screened.filter((x) => x.screenGrossUsd > 0 && x.screenNetUsd + gasUsdFor(x.r.n) > 0).length, bestGrossUsd: screened.length ? Math.max(...screened.map((x) => x.screenGrossUsd)) : null },
+    raw: { screenSizeUsd: cfg.SCREEN_SIZE_USD, screenSizesUsd: sizesUsd, smallOnly: screenTally.smallOnly, rescued: screenTally.rescued, bySize: screenTally.bySize, legQuotes: { ...legQuotes }, grossPositive: screened.filter((x) => x.screenGrossUsd > 0).length, beatsFlashFee: screened.filter((x) => x.screenGrossUsd > 0 && x.screenNetUsd + gasUsdFor(x.r.n) > 0).length, bestGrossUsd: screened.length ? Math.max(...screened.map((x) => x.screenGrossUsd)) : null },
     blockedBy: (() => {
       const cat = (why) => (/below floor/.test(why) ? 'profit floor' : /cost bar/.test(why) ? 'cost bar' : /venue coverage/.test(why) ? 'venue coverage' : /impact/.test(why) ? 'price impact cap' : /NOT_EXECUTABLE/.test(why) ? 'venue not executable' : /STANDBY_GAS/.test(why) ? 'gas ceiling' : /liquidity|flash-loanable/.test(why) ? 'flash liquidity' : /MAX_LEGS/.test(why) ? 'too many legs' : 'other');
       const t = {};
@@ -419,6 +437,8 @@ async function runScan(cfg, deps) {
   }
   indicators.staleThin = staleThin.slice(0, 5);
   indicators.costGate = costGate;
+  // Uniswap V4 quote-only pools (lib/v4.cjs discoverQuoteOnly): the routes that needed one, never approved.
+  indicators.v4QuoteOnly = v4QuoteOnlyOf(candidates, (() => { try { return require('./v4.cjs').status(); } catch (_) { return null; } })());
   if (typeof deps.saveBench === 'function') { try { deps.saveBench(bench); } catch (_) { /* best effort */ } }
   return jsonSafe({
     blockNumber: deps.blockNumber, quotesPinnedToBlock: deps.blockNumber, nowSec: deps.nowSec,
@@ -432,4 +452,25 @@ async function runScan(cfg, deps) {
   });
 }
 
-module.exports = { runScan, jsonSafe };
+/**
+ * Routes through a quote-only V4 pool (a leg with quoteOnly). One COUNTS as an opportunity that needed V4 when every
+ * other leg is route-ready, it clears the cost bar and its quoted amount after all costs reaches the floor: the only
+ * thing missing is a contract that can trade that pool. Each such candidate gets c.v4QuoteOnly; it is never approved
+ * here and never enters the verdict (lib/session.cjs counts its episodes apart).
+ */
+function v4QuoteOnlyOf(candidates, discovery = null) {
+  const routes = [];
+  for (const c of candidates || []) {
+    if (!Array.isArray(c.legs) || !c.legs.some((l) => l.quoteOnly)) continue;
+    const others = c.legs.every((l) => l.quoteOnly || l.routeReady);
+    const costs = !String(c.gateRejected || '').startsWith('cost bar');
+    const floor = Number.isFinite(c.netUsd) && Number.isFinite(c.floorUsd) && c.netUsd > 0 && c.netUsd >= c.floorUsd;
+    c.v4QuoteOnly = { otherLegsRouteReady: others, clearsCostBar: costs, clearsFloor: floor, counts: others && costs && floor };
+    routes.push(c);
+  }
+  const counted = routes.filter((c) => c.v4QuoteOnly.counts && !c.approved);
+  const best = counted.reduce((b, c) => (b === null || c.netUsd > b.netUsd ? c : b), null);
+  return { routes: routes.length, counted: counted.length, sumNetUsd: counted.reduce((s, c) => s + c.netUsd, 0), best: best ? { path: best.path, netUsd: best.netUsd, pools: best.legs.filter((l) => l.quoteOnly).map((l) => l.market) } : null, discovery };
+}
+
+module.exports = { runScan, jsonSafe, v4QuoteOnlyOf };

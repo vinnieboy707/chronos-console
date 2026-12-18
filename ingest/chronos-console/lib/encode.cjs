@@ -125,6 +125,7 @@ function build({ route, lender: ldr = 'aave_v3', asset, amount, minProfit, deadl
     let target = m.target;
     let fee = m.fee || 0, tickSpacing = 0;
     if (m.kind === 'v4') {
+      if (m.quoteOnly) throw new Error(`leg ${i + 1}: a quote-only V4 pool is never encoded (it is measured, not sent)`);
       if (!contract || !contract.v4) throw new Error(`leg ${i + 1}: this contract has no V4 PoolManager, so a V4 leg cannot be encoded`);
       const pm = String(m.poolManager || contract.v4).toLowerCase();
       if (pm !== String(contract.v4).toLowerCase()) throw new Error(`leg ${i + 1}: its PoolManager is not this contract's V4 (${contract.v4})`);

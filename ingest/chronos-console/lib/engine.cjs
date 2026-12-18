@@ -171,6 +171,7 @@ function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, 
     if (v3) {
       const tokenOut = path[i + 1];
       if (m.kind === 'v4') {
+        if (m.quoteOnly) throw new Error(`${m.id}: a quote-only V4 pool is never encoded as a leg (it is measured, not sent)`);
         if (!contract.v4) throw new Error(`${m.id}: this contract has no V4 PoolManager, so a V4 leg cannot be encoded`);
         const pm = String(m.poolManager || contract.v4).toLowerCase();
         if (pm !== String(contract.v4).toLowerCase()) throw new Error(`${m.id}: its PoolManager is not this contract's V4 (${contract.v4})`);
