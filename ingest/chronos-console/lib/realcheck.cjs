@@ -166,6 +166,23 @@ const CHECKS = {
       return { status: FAIL, detail: `no witness answered: ${tried.join(' · ')}${ek ? '' : ' · fix: chronos set ETHERSCAN_API_KEY (a second witness)'}` };
     },
   },
+  'explorers': {
+    title: 'every block explorer you can ask on Arbitrum One answers, and two of them agree on the chain head (lib/explorers.cjs)',
+    async run(x) {
+      // one head read from each usable explorer (keyless Blockscout instance and Routescan, plus the keyed Blockscout API
+      // and Etherscan V2 when their keys are set), then the second route: two different explorers must agree within 240
+      // blocks. One answer alone is reported as unconfirmed, never as a pass.
+      const X = require('./explorers.cjs');
+      const ex = new X.Explorers({ chain: 42161, get: x.get, fetchImpl: x.fetchImpl || fetch });
+      const rows = await ex.probe(); const up = rows.filter((r) => r.ok); const asked = rows.filter((r) => r.asked);
+      const line = rows.map((r) => (r.ok ? `${r.name} block ${r.head}` : r.asked ? `${r.name}: ${redact(r.why || '').slice(0, 60)}` : `${r.name} not asked (${r.why})`)).join(' · ');
+      if (!asked.length) return { status: SKIP, detail: line };
+      if (!up.length) return { status: FAIL, detail: `no explorer answered: ${line}` };
+      if (up.length < 2) return { status: FAIL, detail: `only one explorer answered, so nothing confirms it: ${line} · fix: chronos set BLOCKSCOUT_API_KEY or chronos set ETHERSCAN_API_KEY (a second route)` };
+      const heads = up.map((r) => r.head); const spread = Math.max(...heads) - Math.min(...heads);
+      return spread <= 240 ? { status: PASS, detail: `${up.length} of ${rows.length} explorers answer and agree within ${spread} blocks: ${line}` } : { status: FAIL, detail: `explorers disagree by ${spread} blocks: ${line}` };
+    },
+  },
   'multicall3': {
     title: 'Multicall3 answers on the real chain',
     async run(x) {
