@@ -157,16 +157,28 @@ test('calls per scan before and after, measured through the real quote path, and
   // what most plans bill: Multicall3 eth_calls (one each, whatever their size)
   assert.ok(after.requests <= before.requests + 3, `eth_calls ${before.requests} → ${after.requests}`);
   const get = () => undefined; // every provider on its free plan
-  for (const url of ['https://arb-mainnet.g.alchemy.com/v2/x', 'https://arbitrum-mainnet.infura.io/v3/x']) {
+  // Only providers whose free plan lib/providers.cjs records from the provider's own pricing page are paced; the
+  // interval must not grow when the billed eth_calls do not.
+  const paced = [];
+  for (const url of ['https://arbitrum-mainnet.infura.io/v3/x', 'https://rpc.swiftnodes.io/rpc/arbitrum?key=x', 'https://arbitrum.drpc.org', 'https://rpc.ankr.com/arbitrum', 'https://x.core.chainstack.com/y']) {
+    const host = new URL(url).hostname;
     const iv0 = PR.minScanInterval(url, get, before.requests), iv1 = PR.minScanInterval(url, get, after.requests);
-    assert.ok(iv0 !== null && iv1 !== null, `${url.split('/')[2]}: the plan publishes a limit`);
-    assert.ok(iv1 <= Math.max(iv0, 1) + 1, `${url.split('/')[2]}: ${iv0} s → ${iv1} s`);
+    assert.ok(iv0 !== null && iv1 !== null, `${host}: the plan publishes a limit`);
+    assert.ok(iv1 >= iv0, `${host}: more eth_calls never pace faster (${iv0} s → ${iv1} s)`);
+    assert.ok(iv1 <= Math.max(iv0, 1) + 1, `${host}: ${iv0} s → ${iv1} s`);
+    paced.push(`${PR.identify(url).name} ${iv0}s→${iv1}s`);
+  }
+  // Alchemy and QuickNode: main records no per-method cost for Arbitrum (providers.cjs, providers.test), so no pacing is
+  // invented for them; the test says so instead of assuming a limit
+  for (const url of ['https://arb-mainnet.g.alchemy.com/v2/x', 'https://x.arbitrum-mainnet.quiknode.pro/y/']) {
+    assert.strictEqual(PR.planOf(PR.identify(url).id, get), null, `${new URL(url).hostname}: no published plan data`);
+    assert.strictEqual(PR.minScanInterval(url, get, after.requests), null, `${new URL(url).hostname}: no pacing invented`);
   }
   // GetBlock bills every inner call: its interval grows with the quotes, and is reported, not hidden
   const gb = 'https://shared.us-east-1.getblock.io/x/';
   const g0 = PR.minScanInterval(gb, get, { calls: before.inner }), g1 = PR.minScanInterval(gb, get, { calls: after.inner });
   assert.ok(Number.isFinite(g0) && Number.isFinite(g1) && g1 >= g0, `GetBlock ${g0} s → ${g1} s`);
-  console.log(`# CALLS PER SCAN before→after (synthetic, ${pools.length} pools, ${n} screen sizes): screen leg quotes ${before.legQuotes.screen}→${after.legQuotes.screen} · inner quotes ${before.quotes}→${after.quotes} · Multicall3 eth_calls ${before.requests}→${after.requests} · cache hits ${before.cached}→${after.cached} · GetBlock free interval ${g0}s→${g1}s`);
+  console.log(`# CALLS PER SCAN before→after (synthetic, ${pools.length} pools, ${n} screen sizes): screen leg quotes ${before.legQuotes.screen}→${after.legQuotes.screen} · inner quotes ${before.quotes}→${after.quotes} · Multicall3 eth_calls ${before.requests}→${after.requests} · cache hits ${before.cached}→${after.cached} · free-plan intervals ${paced.join(", ")} · GetBlock free interval ${g0}s→${g1}s (Alchemy, QuickNode: not paced, no published per-method cost)`);
 });
 
 test('settings: SCREEN_SIZES_USD is optional, inside the ladder, at most 4 (fail closed with the fix)', () => {
