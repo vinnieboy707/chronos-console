@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-16T21:25:16.766Z",
+  "sealedAt": "2026-12-18T07:47:04.229Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "68915208cac873716ca5bedb711f2b17b5d43a36395cbf5a9c2ba833cba85b33",
@@ -571,6 +571,7 @@
     "test/dexquotes.test.cjs",
     "test/docs.test.cjs",
     "test/drivepull.test.cjs",
+    "test/edge_signed.test.cjs",
     "test/emailreport.test.cjs",
     "test/engine-service.test.cjs",
     "test/engine.test.cjs",
