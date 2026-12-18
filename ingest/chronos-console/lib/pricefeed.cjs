@@ -65,21 +65,34 @@ async function resolveSource(b, src) {
 
 /**
  * Check every asset's price source at one block. b: a Batcher pinned to that block · oracle: the Aave oracle address ·
- * assets: [{ address }] · nowSec: that block's timestamp · cache: Map(source → resolved) kept across scans (a source
+ * assets: [{ address }] · nowSec: that block's timestamp · cache: Map(source → resolved, and asset:<address> → its last
+ * good source) kept across scans; a source judged fixed is resolved again each scan, since a failed read looks fixed (a source
  * Aave governance replaces is resolved again). → Map(asset address → verdict { ok, why, kind, source, feed, … })
  */
 async function check({ batcher: b, oracle, assets, nowSec, maxAge = maxAgeS(), cache = new Map() }) {
   const out = new Map();
-  const srcs = await Promise.all(assets.map((a) => read(b, oracle, IF.oracle, 'getSourceOfAsset', [a.address])));
-  const bySrc = new Map();
-  assets.forEach((a, i) => { const s = srcs[i] ? String(srcs[i][0]).toLowerCase() : null; bySrc.set(a.address.toLowerCase(), s); });
-  await Promise.all([...new Set([...bySrc.values()].filter(Boolean))].filter((s) => !cache.has(s)).map(async (s) => { cache.set(s, await resolveSource(b, s)); }));
+  // A source read that fails (an RPC hiccup) is not "no source": try once more, then fall back to the source this
+  // asset had at its last good read (the oracle changes a source only by Aave governance). The feed's round is still
+  // read fresh at this block, so a price is never reused, only the address of the feed that gives it.
+  const readSrc = async (a) => (await read(b, oracle, IF.oracle, 'getSourceOfAsset', [a.address])) || read(b, oracle, IF.oracle, 'getSourceOfAsset', [a.address]);
+  const srcs = await Promise.all(assets.map(readSrc));
+  const bySrc = new Map(); const unread = new Set();
+  assets.forEach((a, i) => {
+    const key = a.address.toLowerCase(); const memo = `asset:${key}`;
+    let s = srcs[i] ? String(srcs[i][0]).toLowerCase() : null;
+    if (s && s !== ethers.ZeroAddress.toLowerCase()) cache.set(memo, s);
+    else if (!srcs[i]) { s = cache.get(memo) || null; if (!s) unread.add(key); }
+    bySrc.set(key, s);
+  });
+  await Promise.all([...new Set([...bySrc.values()].filter(Boolean))].filter((s) => !cache.has(s) || cache.get(s).kind === 'fixed').map(async (s) => { cache.set(s, await resolveSource(b, s)); }));
   const feeds = [...new Set([...bySrc.values()].filter(Boolean).map((s) => cache.get(s)).filter((r) => r && r.feed).map((r) => r.feed))];
-  const rounds = new Map(await Promise.all(feeds.map(async (f) => [f, await read(b, f, IF.feed, 'latestRoundData')])));
+  const rounds = new Map(await Promise.all(feeds.map(async (f) => [f, (await read(b, f, IF.feed, 'latestRoundData')) || await read(b, f, IF.feed, 'latestRoundData')])));
   for (const [addr, s] of bySrc) {
+    if (!s && unread.has(addr)) { out.set(addr, { ok: false, why: 'the oracle could not be read for its price source (RPC call failed twice)', kind: 'unread', source: null, feed: null }); continue; }
     if (!s || s === ethers.ZeroAddress.toLowerCase()) { out.set(addr, { ok: false, why: 'the oracle names no price source', kind: 'none', source: s, feed: null }); continue; }
     const r = cache.get(s) || { kind: 'fixed', feed: null };
     if (!r.feed) { out.set(addr, { ok: false, why: 'no Chainlink round data (fixed-price source)', kind: 'fixed', source: s, feed: null }); continue; }
+    if (!rounds.get(r.feed)) { out.set(addr, { ok: false, why: 'the price feed could not be read (RPC call failed twice)', kind: 'unread', via: r.kind, source: s, feed: r.feed }); continue; }
     const j = judgeRound(rounds.get(r.feed), nowSec, maxAge);
     // a fixed source dressed as a feed: refused as fixed, not merely as stale
     const kind = j.why && /constant answer|no Chainlink round/.test(j.why) ? 'fixed' : r.kind;

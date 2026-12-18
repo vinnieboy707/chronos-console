@@ -1,3 +1,20 @@
+## 2.10.2 — 2026-12-18
+
+One fix, from phone H8S8's scans on 17 and 18 Dec.
+
+- **A failed price-source read is no longer "the oracle names no price source".** Scans failed with "no live oracle
+  price for WETH (the oracle names no price source)" while the Aave oracle on Arbitrum One does name a live Chainlink
+  feed for WETH (checked on chain 18 Dec). A source read that failed for a moment was reported as a missing source.
+  Now the read is tried twice; if both fail, the asset's last good source is used and its Chainlink round is still
+  read fresh at the scanned block, so no price is ever reused. With no earlier good read, the asset is refused for that
+  scan as "could not be read". A feed round that fails twice is refused for that scan only, and a source that looked
+  fixed after a failed read is checked again next scan instead of staying refused until a restart.
+- Tests: `test/pricefeed-unread.test.cjs` (6), 4 planted bugs. The fail-closed rule is unchanged: no live WETH price,
+  no USD value for gas, no trade.
+
+### What you must do
+Nothing to deploy. Update the phone when you choose to publish 2.10.2.
+
 ## 2.10.1 — 2026-12-07
 
 - Portal held until you deploy it: the portal function is in `server/pending/functions/portal/` and its tables in `server/pending/portal.sql`. The shipped server therefore equals what is deployed, and the release gate passes without loosening its check. To turn the portal on, say YES and then:

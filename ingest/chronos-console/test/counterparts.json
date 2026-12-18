@@ -729,6 +729,12 @@
       "checks": [
         "balance-nodes"
       ]
+    },
+    "fakeBatcher": {
+      "real": "the Aave V3 oracle on Arbitrum One and the Chainlink feeds it names, read through your Arbitrum nodes (whose calls can fail for a moment): getSourceOfAsset, then latestRoundData at the scanned block",
+      "checks": [
+        "price-feeds-live"
+      ]
     }
   }
 }

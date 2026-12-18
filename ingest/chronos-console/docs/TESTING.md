@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.10.1**.
+Version **2.10.2**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -26,7 +26,7 @@ Version **2.10.1**.
 ## Suite
 
 <!-- GENERATED:tests -->
-**523 tests in 85 files; 445 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**529 tests in 86 files; 445 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -81,6 +81,7 @@ Version **2.10.1**.
 | `test/releasegate.test.cjs` | 4 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
 | `test/strictaudit.test.cjs` | 6 | The strict audit (chronos audit --strict, release gate step `strict`): each security check is proven to catch planted |
 | `test/pricefeed.test.cjs` | 9 | No price is guessed (docs/PRICES.md). Every Aave oracle price is checked against the Chainlink feed behind it, at |
+| `test/pricefeed-unread.test.cjs` | 6 | A failed RPC read is not a missing price source (Dec 18: phone H8S8 scans failed with "the oracle names no price |
 | `test/install.test.cjs` | 1 | Install step 1 (2.9.23): `chronos verify --install` checks the code against the seal; the libraries are replaced from |
 | `test/pricepolicy.test.cjs` | 3 | Policy: no hard-coded prices (docs/PRICES.md). lib/pricepolicy.cjs finds every numeric literal near a price-like name |
 | `test/cycles.test.cjs` | 30 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
