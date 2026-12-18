@@ -40,6 +40,11 @@ test('research: legs, venues (incl. ones you lack), gas and what was kept are re
   assert.deepStrictEqual([row.lender, row.success, row.legs, row.gas_used, row.priced], ['aave_v3', true, 3, 500000, true]);
   assert.ok(Math.abs(row.net_usd - 9.99) < 1e-9, 'kept 10 − gas 0.01');
   assert.strictEqual(require('../lib/sync.cjs').MAP.chainTrade({ ...r.rows[0] }), null, 'a malformed hash is never sent');
+  // no live ETH price: gas is unknown (null), never $0, and an unknown gas cost is never counted as profit
+  const rn = R.analyze({ events, receipts, factoryOf, venueOf, price, ethPrice8: null });
+  assert.strictEqual(rn.rows[0].gasUsd, null, 'no ETH price: gas unknown');
+  assert.strictEqual(rn.profitableAfterGas, 0, 'unknown gas is not profit');
+  assert.strictEqual(rn.gasUnpriced, 1);
   // a token Aave does not price is never valued: kept is reported as unknown, not guessed
   const r2 = R.analyze({ events, receipts, factoryOf, venueOf, price: (t) => (t === USDC ? { price8: 100000000n, decimals: 6 } : null), ethPrice8: 200000000000n });
   assert.ok(r2.rows[0].keptUsd !== null, 'only USDC changed hands net, so it is still fully priced');

@@ -124,3 +124,12 @@ test('kindOf: no code is a wallet, 0xef0100 + 20 bytes is an EIP-7702 smart acco
   assert.deepStrictEqual(B.kindOf('0xef01000000'), { kind: 'contract' }, 'a short 0xef01 prefix is not a delegation');
   assert.deepStrictEqual(B.kindOf('0x6080'), { kind: 'contract' });
 });
+
+test('2.15.0: the provider chronos balances reads with is pinned to its chain and counted by the call meter', () => {
+  const C = require('../lib/chain.cjs');
+  const p = C.fixedProvider('https://example.invalid/rpc', { chainId: 8453, timeoutMs: 1234 });
+  try {
+    assert.ok(p.meter && typeof p.meter.posts === 'number', 'every post is metered');
+    assert.strictEqual(Number(p._network.chainId), 8453);
+  } finally { p.destroy(); }
+});
