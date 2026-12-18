@@ -20,7 +20,7 @@ const DEFAULT = 'https://arbitrum.blockscout.com';
 // a contract and a balance, never carry a chain read that needs eth_call.
 const MULTICHAIN = 'https://api.blockscout.com/42161';
 const API = 'https://api.blockscout.com';
-const CHAIN_HOSTS = { 42161: DEFAULT, 8453: 'https://base.blockscout.com', 10: 'https://optimism.blockscout.com' };
+const CHAIN_HOSTS = { 42161: DEFAULT, 1: 'https://eth.blockscout.com', 8453: 'https://base.blockscout.com', 10: 'https://optimism.blockscout.com' };
 const UA = { 'accept': 'application/json', 'user-agent': 'chronos-console/2.9 (read-only witness; contact via portal)' };
 
 /**

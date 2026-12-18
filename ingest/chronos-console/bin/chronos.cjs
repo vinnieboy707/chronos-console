@@ -52,6 +52,7 @@ const HELP = `
   chronos deploy        deploy ChronosFlashArbV3 and set it up: V3 and V4 legs, Morpho and the Uniswap V4 PoolManager (asks YES before each send; a preflight screen states the contract, its version and hash, its owner and operator, the gas at the current base fee and the refusals (including a .env key as owner without --owner) before it asks; --plan shows costs only; --v1 deploys the old v1 contract, --v2 the v2 one, only if you name them; --owner 0x… pins the owner account: the key you unlock must be it, and --plan then asks for no key)
   chronos payout        move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS
   chronos research [h]  what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept
+  chronos explorers [chain] [--probe]  read-only: every block explorer per chain (Arbitrum One, Ethereum, Base, OP Mainnet, Solana), which are asked and why not; --probe asks each one for the chain head once and checks two agree
   chronos oneinch      the slow loop, run now: 1inch's routable sources against venues.json (a family we lack is flagged) and its fee-on-transfer tokens (the full list is in data/live/oneinch.json); never called by a scan, a quote or a send
   chronos service …     background engine: install | status | start | stop | restart | logs | uninstall
   chronos logs [n]      every log this device writes in one view (engine out/err, crash, errors, notifications, update, key agent, Drive), newest last; exit 1 when a tail holds an error
@@ -969,6 +970,28 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       console.log(`  ${t('ok')} ok · ${t('unverified')} format-only · ${t('invalid')} malformed · ${t('refused')} refused · ${t('no-key')} no key · ${t('unreachable') + t('timeout')} unreachable · ${t('not-probeable')} not probeable`);
       console.log(`\n  saved: data/${F.PROBE_CACHE} (names and status words only)\n`);
       process.exit(t('refused') + t('unreachable') + t('timeout') ? 1 : 0);
+    }
+    case 'explorers': {
+      // read-only: the explorer catalog per chain from lib/explorers.cjs; --probe sends one head read to each usable explorer
+      const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+      const X = require('../lib/explorers.cjs');
+      const want = rest.find((a) => !a.startsWith('--'));
+      const names = { arbitrum: 42161, ethereum: 1, eth: 1, base: 8453, op: 10, optimism: 10, solana: X.SOLANA };
+      const chains = want ? [names[String(want).toLowerCase()] ?? (want === X.SOLANA ? X.SOLANA : Number(want))] : [42161, 1, 8453, 10, X.SOLANA];
+      console.log('\n◆ CHRONOS explorers — every block explorer per chain, best first (keys by name only)\n');
+      if (!rest.includes('--probe')) { console.log(X.describe(get) + '\n\n  --probe asks each usable explorer for the chain head once (one call each, counted by the day cap)\n'); process.exit(0); }
+      let bad = 0;
+      for (const chain of chains) {
+        let ex; try { ex = new X.Explorers({ chain, get }); } catch (e) { console.log(`  ✗ ${e.message}`); bad++; continue; }
+        console.log(`  ${chain === X.SOLANA ? 'Solana' : `${X.CHAINS[chain]} (${chain})`}`);
+        const rows = await ex.probe(); const up = rows.filter((r) => r.ok);
+        for (const r of rows) console.log(`    ${r.ok ? '✓' : r.asked ? '✗' : '·'} ${r.name.padEnd(20)} ${r.ok ? `${chain === X.SOLANA ? 'slot' : 'block'} ${r.head} in ${r.ms} ms` : r.asked ? require('../lib/safety.cjs').redact(r.why || '') : `not asked: ${r.why}`}`);
+        const spread = up.length > 1 ? Math.max(...up.map((r) => r.head)) - Math.min(...up.map((r) => r.head)) : null;
+        console.log(`    → ${up.length} answered${spread === null ? (up.length ? ': one answer, nothing confirms it' : '') : spread <= 240 ? `, agreeing within ${spread}` : `, DISAGREEING by ${spread}`}\n`);
+        if (up.length < 2 || spread > 240) bad++;
+      }
+      process.exit(bad ? 1 : 0);
     }
     case 'oneinch': {
       // read-only slow loop, run on demand: two requests, then the diff against venues.json and the blacklist
