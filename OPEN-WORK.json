@@ -642,6 +642,25 @@
       "proof": "PR #39: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
     },
     {
+      "id": "speed-pack-remaining",
+      "title": "Speed pack items not in race/batch-b-speed: direct sequencer submit, sequencer feed, PGA-aware tip, chronos latency",
+      "state": "done",
+      "opened": "2026-12-18T18:33:42.996Z",
+      "owner": "any-agent (Claude Duo session or Freebuff)",
+      "next": "handoff/claude-2026-12-18/cS.patch (barely started). Arbitrum One now runs PGA (docs.arbitrum.io/how-arbitrum-works/timeboost): priority fee orders transactions in 125 ms rounds, ties by arrival. Get the sequencer endpoint and feed URL from docs.arbitrum.io. Tip never makes a trade net-negative (test). Off by default. Check race/batch-b-speed first and do only what it lacks.",
+      "progress": [
+        {
+          "at": "2026-12-18T18:33:42.996Z",
+          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
+        }
+      ],
+      "estimateMin": 180,
+      "dependsOn": [],
+      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cS.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed.",
+      "closed": "2026-12-18T22:52:18.998Z",
+      "proof": "PR #40: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -875,23 +894,6 @@
       ],
       "estimateMin": 15,
       "dependsOn": []
-    },
-    {
-      "id": "speed-pack-remaining",
-      "title": "Speed pack items not in race/batch-b-speed: direct sequencer submit, sequencer feed, PGA-aware tip, chronos latency",
-      "state": "open",
-      "opened": "2026-12-18T18:33:42.996Z",
-      "owner": "any-agent (Claude Duo session or Freebuff)",
-      "next": "handoff/claude-2026-12-18/cS.patch (barely started). Arbitrum One now runs PGA (docs.arbitrum.io/how-arbitrum-works/timeboost): priority fee orders transactions in 125 ms rounds, ties by arrival. Get the sequencer endpoint and feed URL from docs.arbitrum.io. Tip never makes a trade net-negative (test). Off by default. Check race/batch-b-speed first and do only what it lacks.",
-      "progress": [
-        {
-          "at": "2026-12-18T18:33:42.996Z",
-          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
-        }
-      ],
-      "estimateMin": 180,
-      "dependsOn": [],
-      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cS.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed."
     }
   ]
 }
