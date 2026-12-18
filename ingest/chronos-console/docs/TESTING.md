@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1359 tests in 189 files; 494 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1380 tests in 192 files; 511 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -130,6 +130,9 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/tune.test.cjs` | 2 | chronos tune small-trades (2.9.19): research change #1 as one approved decision: shown before → after, applied |
 | `test/fan.test.cjs` | 9 | Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node |
 | `test/seqfeed.test.cjs` | 13 | The scan trigger (2.9.26, lib/seqfeed.cjs): Arbitrum's own sequencer feed, free and key-less, starts a full scan the |
+| `test/seqsubmit.test.cjs` | 10 | Direct sequencer submit (speed pack, lib/seqsubmit.cjs) and the byte reader under it (lib/rawtx.cjs). |
+| `test/pgabid.test.cjs` | 7 | PGA-aware priority-fee bid (speed pack, lib/pgabid.cjs). The guard: the bid never exceeds the surplus of the fresh |
+| `test/latency.test.cjs` | 4 | chronos latency (speed pack, lib/latency.cjs): read-only round trips to your nodes, Arbitrum's public RPC and the |
 | `test/providers.test.cjs` | 20 | Node providers: each plan's documented limits (Infura and SwiftNodes docs, sources in lib/providers.cjs and |
 | `test/vpaudit.test.cjs` | 5 | The VP's audit: your checks, then Blockscout as the independent witness (chain head, your contract, every wallet, |
 | `test/vpbrain.test.cjs` | 5 | The VP's brain, mind, archive and analyst. Real counterparts: chronos verify-real 'ai-agent' (your AI keys and model |

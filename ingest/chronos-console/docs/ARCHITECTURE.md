@@ -202,6 +202,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/keystore.cjs` | Persistence without plaintext. Two encrypted files, both unlocked by a passphrase only you know: |
 | `lib/kms.cjs` | Executor signer backed by Google Cloud KMS. The key is an HSM-protected secp256k1 key (Cloud KMS supports that |
 | `lib/knowledge.cjs` | The VP's documentation archive: every Chronos document (README, CHANGELOG, docs/*.md, docs/reference/*.md: the |
+| `lib/latency.cjs` | chronos latency — how fast this device reaches the chain, read-only (speed pack). It measures, from where it runs: |
 | `lib/lenders.cjs` | The flash lenders ChronosFlashArbV4 4.2.0 can borrow from, as one table the scanner sizes against |
 | `lib/liqpolicy.cjs` | LIQPOLICY — the contested-liquidation policy: every parameter and its bounds, the arithmetic of a bid, and the honest |
 | `lib/liquidations.cjs` | chronos liquidations (2.9.18): a read-only measurement of Aave V3 liquidations on Arbitrum One and Base, before |
@@ -230,12 +231,14 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/pages.cjs` | PAGES — every page and screen this product has, discovered from the files that define them, plus the enterprise page |
 | `lib/payout.cjs` | chronos payout: moves the profit your contract holds to your wallets, Policy T1 applied. |
 | `lib/pdfdoc.cjs` | PDFDOC — the report layout engine: A4 pages, real Helvetica metrics, a cover, a contents page with real page numbers, |
+| `lib/pgabid.cjs` | PGA-aware priority-fee bid (speed pack). Off by default: EXEC_PGA_BID=on. |
 | `lib/phone.cjs` | `chronos phone`: keeps the engine running on an Android phone, checked and fixed in one go. |
 | `lib/policies.cjs` | Your policy baseline (POLICIES_AND_PROCEDURES_FLASHLOAN_ARB.md, POLICY_P0.md) as live checks. |
 | `lib/poolstate.cjs` | POOL STATES: the fast lane re-reads only pools whose Swap/Sync logs moved, and keeps the last-read state of the rest. |
 | `lib/profit.cjs` | "Running smoothly" means profiting. This is the path from where you are to verified on-chain profit. |
 | `lib/provenance.cjs` | Where the deployed ChronosFlashArbV2 came from: compile the shipped artifact's own source with the pinned compiler |
 | `lib/providers.cjs` | What each node provider can do for Chronos, from its own documentation (sources below, checked 2026-11-25), so the |
+| `lib/rawtx.cjs` | Read a signed transaction's bytes without a library: Keccak-256 (the hash Ethereum uses) and the RLP envelope of an |
 | `lib/realcheck.cjs` | The real counterpart of every stand-in in the test suite. The tests use local stand-ins (a local chain, test |
 | `lib/realized.cjs` | Realized profit, from receipts only. A transaction counts when it is confirmed (status 1) and YOUR ChronosFlashArb |
 | `lib/recall.cjs` | Genie's photographic memory: every record this device already holds is ingested verbatim — field by field, chunked |
@@ -258,6 +261,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/screen.cjs` | Multi-size screening: the sizes every route is screened at, the rule that calls a route dead, and the tally the scan |
 | `lib/sentinel.cjs` | SENTINEL — the review that runs when nothing else is happening. It is not a daemon and does not pretend to be one: |
 | `lib/seqfeed.cjs` | Arbitrum's own sequencer feed: a free websocket that broadcasts every transaction the sequencer orders, before the |
+| `lib/seqsubmit.cjs` | Direct submission to Arbitrum One's sequencer (speed pack). Off by default: EXEC_SEQUENCER_SUBMIT=on adds ONE more |
 | `lib/service.cjs` | Runs the engine as a background service with PM2 (which you already use), starts it again at phone boot with |
 | `lib/session.cjs` | Counts opportunity EPISODES across scans: a route that stays approved for several scans is one opportunity, not many. |
 | `lib/sessioncmd.cjs` | `chronos session`: the every-session hygiene pass. Fully read-only: nothing is sent, signed, spent or |
