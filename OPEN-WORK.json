@@ -896,13 +896,17 @@
       "title": "Shared handoff and release process for Claude and Freebuff",
       "state": "open",
       "opened": "2026-12-18T20:25:31Z",
-      "next": "Chenzo reviews and merges the pull request; then every agent runs node .agents/handoff.mjs start --agent <you> --device <name>",
+      "next": "merge #35 after #39 and #40 land",
       "route": "kit 1.0.3 built and tested here, installed in the five sibling repos on claude/handoff-protocol",
       "owner": "claude",
       "progress": [
         {
           "at": "2026-12-18T20:25:42Z",
           "note": "claude: kit 1.0.3: claims, one handoff entry per commit, device and workspace stamp, hooks, wrapup, strict release-check; commit moment gains handoff; R6 rule with 6 mapped tests"
+        },
+        {
+          "at": "2026-12-18T22:21:46Z",
+          "note": "claude: kit 1.0.4: pre-push checks only commits new to the remote, so merging main no longer blocks a push"
         }
       ],
       "estimateMin": 30,
@@ -910,8 +914,8 @@
         "agent": "claude",
         "device": "claude-cloud",
         "branch": "claude/handoff-protocol",
-        "at": "2026-12-18T20:25:42Z",
-        "expires": "2026-12-19T00:25:42Z"
+        "at": "2026-12-18T22:21:46Z",
+        "expires": "2026-12-19T02:21:46Z"
       }
     },
     {
