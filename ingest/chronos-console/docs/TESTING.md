@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.13.0**.
+Version **2.15.0**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1271 tests in 181 files; 409 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1337 tests in 187 files; 494 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -146,7 +146,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/spend.test.cjs` | 4 |  |
 | `test/watchdog.test.cjs` | 4 |  |
 | `test/walletbridge.test.cjs` | 7 | MetaMask signing (lib/walletbridge.cjs): the real page, driven in a real browser (Chromium) where available, with a |
-| `test/releasegate.test.cjs` | 7 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
+| `test/releasegate.test.cjs` | 8 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
 | `test/rehearse.test.cjs` | 8 | chronos rehearse: the install and the upgrade a device performs, run on the archives themselves. The archive is |
 | `test/cycles.test.cjs` | 28 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
 | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
@@ -203,6 +203,8 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/v3legs.test.cjs` | 6 | The V3 contract takes a fixed Leg tuple (dex, target, tokenOut, fee, tickSpacing, hook, minOut). These tests pin the |
 | `test/v4match.test.cjs` | 6 | The console and ChronosFlashArbV4 must agree on every leg before anything can trade. V4 (chronos-arb-contracts |
 | `test/sizecap.test.cjs` | 2 | The scan never sizes a route past the deployed contract's own loan cap (maxLoan). ChronosFlashArbV4 ships with |
+| `test/lenders.test.cjs` | 11 | The scanner borrows from every lender ChronosFlashArbV4 4.2.0 supports (lib/lenders.cjs) and sizes each route |
+| `test/v4call.test.cjs` | 7 | ChronosFlashArbV4 4.2.0 trade calldata: execute(...) for the fixed lenders (sources 0–3), executeFrom(source, lender, ...) |
 | `test/definitions.test.cjs` | 3 | A definition is enforced only if it says what it covers, what proves it, what not to say, and which check refuses a |
 | `test/plan.test.cjs` | 5 | POLICIES.md §21: a plan is dependency-ordered, longest task first, with a whole-minute estimate on every open item. |
 | `test/contractv3.test.cjs` | 2 | ChronosFlashArbV3 — local proof on the local test EVM chain (chain id 42161, shanghai). Test-only stand-ins: a token, an |
@@ -247,6 +249,10 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/seqheads.test.cjs` | 3 | Change C of the daemon cuts: the block number comes from Arbitrum's free sequencer feed while it speaks. newHeads (one |
 | `test/solana.test.cjs` | 13 | Solana, read-only: a profit that clears its fees, a loss that does not, and a fetch that fails. Every number the scan |
 | `test/reportflush.test.cjs` | 2 | A test file's results reach the runner even when the runner is busy as the file ends (test/isolate.cjs). |
+| `test/uniswapx.test.cjs` | 21 | chronos uniswapx (lib/uniswapx.cjs): the V3 Dutch decay ported from UniswapX's own Foundry tests, cosigner and gas |
+| `test/screen.test.cjs` | 10 | Multi-size screening (lib/screen.cjs + lib/scan.cjs): every route is screened at a few sizes over the ladder, |
+| `test/sizes.test.cjs` | 4 | chronos study --sizes (lib/sizes.cjs): netExpected and netRealized by trade size from the receipts journal, never |
+| `test/v4quote.test.cjs` | 12 | Uniswap V4 quote-only pools (lib/v4.cjs discoverQuoteOnly): found from the PoolManager's Initialize logs, read through |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

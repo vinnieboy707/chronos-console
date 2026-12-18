@@ -59,6 +59,16 @@ keccak256(abi.encode(poolId, 9)) = 0 on all three (the slot that was being read)
 
 ## Uniswap V4: the quoter, and why the console does not use it
 
+**Correction (2026-12-18).** The empty reverts below came from this console's calldata, not from the quoter. The
+2026-12-07 probe encoded the pre-release 4-argument shape `(key, zeroForOne, uint128, uint160 sqrtPriceLimitX96)`,
+whose selector the released V4Quoter does not have. The released `IV4Quoter.quoteExactInputSingle` takes one struct,
+`QuoteExactSingleParams { poolKey, zeroForOne, uint128 exactAmount, bytes hookData }` (github.com/uniswap/v4-periphery).
+Measured 2026-12-18 through Blockscout's `read_contract` on Arbitrum One from no particular account: the struct call to
+`0x8928074C…C5219` answered 0.01 WETH → 15004444 USDC on WETH/USDC 0.05% (gas estimate 42717); the 4-argument call
+reverted with `0x`. `quoteWithQuoter` now sends the struct. The listed pools below still use the slot0 + liquidity math;
+the quote-only pools (next section but one) use the quoter. The paragraph that follows is kept as the record of what was
+believed on 2026-12-07.
+
 The published Arbitrum quoters are `0x8928074CA1b241D8Ec02815881c1Af11E8bC5219` (the deployments feed), `0x3972c00f7ed4885e145823eb7c655375d275a1c5`
 (the docs mirror) and `0x5C834B6CAC4173bfE288c5722A38e04B9E366e30` (the msgSender-capable build). All three hold code,
 all three answer `poolManager()` with `0x360E68fa…db9FB32`, and **every quote reverts with empty revert data** from an
@@ -95,8 +105,27 @@ wrong-caller callback, a settlement left negative (the manager reverts), a pool-
 Cancun because the manager's deltas live in transient storage. See `docs/CONTRACTS.md` and
 `contracts/forktest/ChronosFlashArbV3Fork.t.sol`.
 
-`quoteWithQuoter` is still kept for a funded or contract caller: the published quoters answer `poolManager()` with this
-address but settle the input inside their own unlock, so they cannot quote an empty account.
+`quoteWithQuoter` answers from any account once it sends the released struct (see the correction above).
+
+## Quote-only pools from Initialize logs (unreleased)
+
+Every other hookless, static-fee V4 pool between scan tokens is found and measured, never sent (`lib/v4.cjs`
+`discoverQuoteOnly`, wired in `lib/chain.cjs` discoverMarkets and makeQuoter).
+
+| What | How |
+| --- | --- |
+| Addresses | PoolManager `0x360E68fa…9FB32`, StateView `0x76Fd297e…e9990`, V4Quoter `0x8928074C…C5219`, as Uniswap's v4 deployments page lists them for Arbitrum One (read 2026-12-18). Not trusted from the page: before every discovery `checkAddresses` asks the chain for code at all three and for `StateView.poolManager()` and `V4Quoter.poolManager()`, which must both be the PoolManager. Rechecked 2026-12-18 through Blockscout: both return `0x360E68fa…9FB32`. |
+| Finding pools | `eth_getLogs` for the PoolManager's `Initialize` with currency0 and currency1 both scan tokens (one filter, OR-lists in topics 2 and 3), from `initFromBlock` 297842872, the PoolManager's creation block (creation tx `0x6ef4f5c1…`, Blockscout, 2026-12-18). Windows of `initLogSpan` blocks, halved when the node refuses one, stopped below `initLogMinSpan`, at most `initLogChunks` windows per discovery. The cursor and every kept key are in `data/v4_init_logs.json`, so a later discovery reads only new blocks. A window that failed is never counted as read. |
+| Kept | the logged id is the hash of the logged key; hooks `address(0)`; no 0x800000 dynamic-fee flag; both currencies ERC-20 scan tokens; and at the discovery block (StateView through Multicall3) a price, liquidity above zero and a live `lpFee` equal to the key's fee. A pool already listed in venues.json stays on the listed path. |
+| Refused, with the reason | hooked, dynamic-fee, native-ETH (currency `address(0)`), unsorted or malformed keys, ids that do not hash from their key, live `lpFee` different from the key |
+| Market | `executable: false`, `quoteOnly: true`. `contractinfo.legMode` answers `none` for it on every contract, `blocked()` names no owner call, and `engine.buildRunParams` and `encode.build` each refuse to encode it. |
+| Quotes | `V4Quoter.quoteExactInputSingle(QuoteExactSingleParams)` by eth_call through the scan's batcher, at the scan's block. The quoter is not a view function and is never sent. A revert is no quote, never zero. |
+| Reports | per scan `indicators.v4QuoteOnly` (routes through a quote-only pool; how many would count; their quoted amounts after costs; the best; the discovery state). A route counts when every other leg is route-ready, it clears the cost bar and its quoted amount after costs reaches the floor. `lib/session.cjs` counts those as episodes of their own: `summary().v4QuoteOnly`, `inVerdict: false`. |
+| Real check | `chronos verify-real v4-quote`: the three addresses, then at one block a real V4Quoter quote (WETH/USDC 0.05%, 0.01 WETH and 10 USDC) against the StateView estimate with the full swap fee (lpFee plus protocol fee, `ProtocolFeeLibrary.calculateSwapFee`); it fails when they differ by more than that fee. The recorded block in `test/fixtures/v4-arb-weth-usdc-500.json` (2026-12-14, protocol fee 125 pips each way) matches to the unit in both directions. |
+
+**Not measured yet.** How many `eth_getLogs` windows a full backfill costs on a given node: it depends on the window the
+provider accepts (a 100-block cap would make the first backfill tens of thousands of calls, so `initLogMinSpan` stops it
+instead). Read `chronos calls` before and after the first discovery on the device that runs the engine.
 
 ## The gates this was added for
 

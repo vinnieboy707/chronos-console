@@ -1,5 +1,78 @@
-## Unreleased
+## Unreleased — shared handoff for Claude and Freebuff (kit 1.0.3)
 Shared handoff between Claude sessions and Freebuff (kit 1.0.3): `.agents/handoff.mjs` with claims that expire in `OPEN-WORK.json`, one handoff entry per commit under `handoff/log/` stamped with agent, device, item and workspace, git hooks in `.githooks/` (refuse a commit with no entry, an entry on another agent's item, a non-Conventional header, a push of a commit made with `--no-verify`), `wrapup` for the end of a session, and `release-check`/`release-finish` for versions with a strict audit (syntax, conflict markers, silent catches, secrets) and the rule that a version must pass every gate the last release passed. `CONTRIBUTING.md`, `RELEASING.md`, `SECURITY.md`, `docs/skills/R6-shared-handoff.md`; the commit moment gains `handoff`.
+
+## Unreleased — chronos uniswapx (read-only)
+- `chronos uniswapx` (new, read-only, ported from handoff/claude-2026-12-18/cX.patch onto the 2.13 line): measures whether filling UniswapX Dutch_V3 orders on Arbitrum One would pay. Open orders come from Uniswap's Trading API (your `UNISWAP_API_KEY`, `x-api-key` header only; it refuses without it and names `chronos set UNISWAP_API_KEY`). Each signed order is decoded and resolved as the V3DutchOrderReactor `0xB274d5F4b833b61B340b654d600A864fB604a87c` does (cosigner amounts, base-fee adjustment, block decay, exclusivity), then priced on our executable pools at one block after the live price gate passes: expected net after gas, Aave's flash premium and any protocol fee (a calculation, never a fill). Exclusive, unpriced, unrouted and expired orders are reported apart. The reactor's Fill logs over N days (your `ETHERSCAN_API_KEY`, through chronos liquidations' Etherscan reader and the shared day cap) give fills, distinct fillers and the top fillers' share. GO / NO-GO. Nothing is signed or sent.
+- `UNISWAP_API_KEY` is in the settings catalog as a secret (name only in `.env.scanner.example`).
+- New real checks `uniswapx-orders` and `uniswapx-fills`; 21 tests and 21 planted bugs. The orders fixture is a stand-in built from the documented schema and stays unverified until `chronos verify-real --only uniswapx-orders` passes on the phone.
+## Unreleased — size assessment and multi-size screening
+Ported from the 2.10 line (handoff cZ) onto main. No version bump and no seal here: Claude (VP) reviews before merge.
+
+### What you must do
+1. Nothing to set: with `SCREEN_SIZES_USD` unset the screen derives its sizes from your ladder (smallest rung, the rung
+   nearest the geometric middle, `SCREEN_SIZE_USD` clamped into the ladder). With the suggested ladder that is
+   $200, $500, $1,000; after `chronos tune small-trades` it is $25, $50, $100.
+2. `chronos study --sizes` (offline) shows where netExpected and netRealized sit by trade size on this device.
+
+### Multi-size screening (lib/screen.cjs, lib/scan.cjs)
+- The scan screened every route at one size (`SCREEN_SIZE_USD`), ranked by that netExpected, shortlisted `SCAN_TOPK`,
+  and called a route dead when it lost more than `DEAD_LOSS_PCT` of that size. A gap that pays only small was dead at
+  the screen size and never reached the optimiser. Now every route is quoted at up to 4 sizes, ranked by its best
+  netExpected across them, and dead only when dead at every size; the leg benched is judged at the smallest size.
+  The optimiser is unchanged: it searches only inside `SIZE_LADDER_USD`.
+- No screen size passes the deployed contract's `maxLoan` for the asset (2.11.1): a size above it is replaced by the
+  cap, and an asset with `maxLoan` 0 spends no screen quote.
+- Optional advanced setting `SCREEN_SIZES_USD` (lib/envkeys.cjs; at most 4, each inside the ladder; a bad value stops
+  the engine with the fix). Indicators carry `raw.screenSizesUsd`, `raw.bySize` (best here / dead here per size),
+  `raw.rescued` (dead at the largest size, alive smaller), `raw.smallOnly` and `raw.legQuotes` (screen / after).
+- Calls per scan, synthetic pools of `test/screen.test.cjs` (6 pools, 60 routes, test ladder $10…$2,500), one size →
+  three sizes, emulating the quoter cache and Multicall3 packing (n 1 scan each, source: this branch, bound: synthetic
+  pools only): screen leg quotes 168 → 504, unique inner quotes 1,071 → 1,131, cache hits 189 → 387, Multicall3
+  eth_calls 21 → 21. On the suggested ladder $200…$25,000: unique inner quotes 1,127 → 1,271, eth_calls 21 → 21.
+  The same test measures it through the real quote path (makeQuoter → Batcher → Multicall3) once packages are
+  installed. Plans that bill per eth_call (Alchemy, Infura) are unchanged; GetBlock bills every inner call, and its
+  interval is reported by the test.
+- New real check `screen-sizes` (chronos verify-real): one USDC → WETH leg quoted at your screen sizes in one batch at
+  one block; every size answers, more in gives more out, out per unit falls with size.
+
+### chronos study --sizes (lib/sizes.cjs)
+- From `data/journal.jsonl` and `data/last_scan.json`, offline: netExpected (quote lines) and netRealized (settled
+  trades with a receipt, realizedUsd − gasUsd) by size bucket, never mixed; n, total, median and share of the positive
+  total; a what-if for a ladder and screen (inside / below / above, nearest screen size); the last scan's screen tally.
+  Saved as `data/study/sizes-<date>.json`. The 2.10 Etherscan study (`chronos study` without `--sizes`) is not on this
+  line; `chronos history study` reads the old-block reports, whose rows carry no trade size.
+
+### Camelot V3 (algebra_v1) stays quote-only
+- Not made executable: main has no algebra-math realcheck, no Algebra quoter path and no contract support. A test pins
+  `executable: false` in venues.json and that the quoter never asks the node for an Algebra market.
+## Unreleased — Uniswap V4 quote-only venue
+Every hookless, static-fee Uniswap V4 pool between scan tokens is now found, priced and quoted, and never sent. The pools listed in venues.json keep their path (sendable on ChronosFlashArbV3 with this PoolManager); the others are quote-only.
+
+Discovery (`lib/v4.cjs` `discoverQuoteOnly`, called from `lib/chain.cjs` discoverMarkets): the PoolManager's `Initialize` logs with both currencies among the scan tokens, read from its creation block (297842872) in windows that narrow when a node refuses one, a few windows per discovery, with the cursor kept in `data/v4_init_logs.json`. Hooked, dynamic-fee, native-ETH and malformed keys, and logs whose id is not the hash of their key, are refused with the reason. A kept pool becomes a market only with a price, liquidity and a live lpFee equal to its key's fee, read through StateView at one block. The PoolManager, StateView and V4Quoter addresses (Uniswap's v4 deployments page) are checked on chain before every discovery: code at all three, and both `poolManager()` back-pointers.
+
+Quote-only markets are `executable: false` and `quoteOnly: true`: `contractinfo.legMode` answers `none`, `blocked()` offers no owner call, and `engine.buildRunParams` and `encode.build` refuse to encode one. They are quoted by `V4Quoter.quoteExactInputSingle` through eth_call at the scan's block, never sent. Each scan reports `indicators.v4QuoteOnly` (routes that needed one, how many would count, the best), and `lib/session.cjs` counts those as their own episodes in `summary().v4QuoteOnly`, outside the verdict.
+
+Fix: `quoteWithQuoter` sent the pre-release 4-argument calldata, which the released V4Quoter does not have, so every quote reverted with `0x`; that, not an empty account, is why the quoter looked unusable on 2026-12-07. It now sends `QuoteExactSingleParams { poolKey, zeroForOne, exactAmount, hookData }` (measured 2026-12-18 through Blockscout: the struct call answers, the old call reverts). docs/V4-VENUES.md is corrected.
+
+`chronos verify-real` gains `v4-quote`: the three addresses, then at one block a real V4Quoter quote on WETH/USDC 0.05% both ways against the StateView estimate with the full swap fee (lp plus protocol fee). New `test/v4quote.test.cjs` (11 tests, stand-in `fakeV4Chain` and the recorded fixture `test/fixtures/v4-arb-weth-usdc-500.json`, both paired with `v4-quote` in `test/counterparts.json`). `test/mutate.cjs` gains 34 planted bugs.
+
+Not measured yet: the eth_getLogs cost of the first backfill on the engine's own node (`chronos calls` before and after).
+## 2.15.0 — 2026-12-18T21:00:00Z (candidate)
+A candidate: it stays one until it passes the stability checks. 2.14.0 is left to the open race PR.
+
+The scanner sizes every route against every flash lender ChronosFlashArbV4 4.2.0 can borrow from (`lib/lenders.cjs`): Aave V3 (source 0, 5 bps), Balancer V2 (1, its collector fee, tried last because it is winding down), Morpho Blue (2), Uniswap V4 (3), and the three that `executeFrom` names per call: Balancer V3 (4, the vault the owner set with `setBalancerV3Vault`), a V3-style pool (5: Uniswap, Sushi and Pancake V3, and Camelot/Algebra once its fee is known; repaid at its fee tier, rounded up) and a V2 pair (6: Uniswap, Sushi and Pancake V2; repaid `ceil(amount × 10000 / (10000 − f)) − amount` with the contract's own `v2FeeBps`). At each size the lender that repays least and holds enough is chosen; Aave wins a tie. The size ladder stops at the most any lender can lend and tries that amount itself. A pool or pair that is a leg of the route never lends to it, and a Uniswap V4 loan is never chosen under a V4 swap leg (the contract refuses it with `NestedV4`; before, the scan could pick it and only the preflight refused).
+
+Each candidate records its lender in `flash` (`provider`, `source`, `lender`, `call`, `premium`, `available`), and its `runParams` carry `source`, `lender` and `call` (`executeFrom` for 4–6, `execute` with `lender` address(0) for 0–3). A per-call source with no lender address is never built. The screen no longer drops a route because Aave alone cannot lend the screen size when another lender can.
+
+Reads: `contractinfo.read` reads `balancerV3Vault()` from a 4.2+ contract only; the scan reads `balanceOf` for the Balancer V3 vault (once per flash-loanable asset) and for at most `SCAN_LENDER_POOLS` (default 6) V3-style pools per shortlisted borrow asset, through the scan-block Multicall3 batcher. A V2 pair needs no read: its reserves come with the prices. None of these reads run against a contract older than 4.2.
+
+`test/lenders.test.cjs` (stubbed chain reads, `fakeLenderReads`); its real counterpart is `chronos verify-real flash-lenders`.
+
+The trade encoder follows the lender. `lib/shadow.cjs` (the calldata the shadow run simulates and the executor signs) sends sources 0–3 through `execute(source, asset, amount, minProfit, deadline, legs)` (selector `0x5bd1cb5a`, unchanged) and sources 4–6 through `executeFrom(source, lender, asset, amount, minProfit, deadline, legs)` (`0x04fcbb5a`) with the lender the scan recorded; both signatures are ChronosFlashArbV4 4.2.0's own (chronos-arb-contracts `ce59339`). It refuses, before any call: a per-call source with no lender address, a fixed source with one (the contract reverts `BadSource`), a source past 6, and a recorded `call` that disagrees with the source. Preflight checks a per-call loan against its own lender (the one the scan chose; for Balancer V3 the contract's `balancerV3Vault()`; a pool or pair is not a leg of the route; it holds the amount) instead of Aave. The key agent now signs the V3/V4 `execute` and V4 `executeFrom` to your contract (before, only v1 and v2 `execute`), and still nothing else.
+
+`test/v4call.test.cjs`: both selectors from keccak256 of the exact strings and from solc on the real Solidity (when chronos-arb-contracts is beside this repo), full calldata for each group decoded field by field and rebuilt a second way, every refusal, and preflight/simulate on a stand-in node (`fakeV4Node`; real counterpart `contract-deployed`, `contract-v2-probe`). 7 more planted bugs, all caught.
+
+Release preparation found two faults in the gate itself, both fixed here. `chronos release-check` given a name that is no check (`--help`, a typo) ran nothing and printed "✓ release gate passed"; it now names the unknown check, lists the real ones and fails (`test/releasegate.test.cjs`, 1 more planted bug). And the seal taken since the explorers change hashed the full npm libraries of the build machine instead of the trimmed set `vendor/deps.tgz` ships, so the archive a device gets failed its own `verify` (the gate's `install` check); the seal is taken again over the bundled libraries, the way `install.sh` lays them out.
 
 ## 2.13.0 — 2026-12-15T03:50:00Z
 The last two fixes from the 2.9.20 branch are ported onto this line: the block feed retry and stale-feed watchdog, and the live price gate.

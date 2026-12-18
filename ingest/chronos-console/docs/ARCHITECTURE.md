@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.13.0**.
+Version **2.15.0**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -201,6 +201,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/keystore.cjs` | Persistence without plaintext. Two encrypted files, both unlocked by a passphrase only you know: |
 | `lib/kms.cjs` | Executor signer backed by Google Cloud KMS. The key is an HSM-protected secp256k1 key (Cloud KMS supports that |
 | `lib/knowledge.cjs` | The VP's documentation archive: every Chronos document (README, CHANGELOG, docs/*.md, docs/reference/*.md: the |
+| `lib/lenders.cjs` | The flash lenders ChronosFlashArbV4 4.2.0 can borrow from, as one table the scanner sizes against |
 | `lib/liqpolicy.cjs` | LIQPOLICY — the contested-liquidation policy: every parameter and its bounds, the arithmetic of a bid, and the honest |
 | `lib/liquidations.cjs` | chronos liquidations (2.9.18): a read-only measurement of Aave V3 liquidations on Arbitrum One and Base, before |
 | `lib/live.cjs` | Glue between the chain and the engine. Read-only: nothing here can sign or send. |
@@ -253,6 +254,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/scan-hardcoded-prices.cjs` | Lists hardcoded USD price constants in a source tree, so no release or trade decision quietly runs on one. |
 | `lib/scan.cjs` | Orchestration: find every cycle the pools' own prices allow, flip the best ones (other direction, other borrow |
 | `lib/scancost.cjs` | What one scan really costs the scanning node (RPC requests = `posts`, logical calls, quotes), measured by the last |
+| `lib/screen.cjs` | Multi-size screening: the sizes every route is screened at, the rule that calls a route dead, and the tally the scan |
 | `lib/sentinel.cjs` | SENTINEL — the review that runs when nothing else is happening. It is not a daemon and does not pretend to be one: |
 | `lib/seqfeed.cjs` | Arbitrum's own sequencer feed: a free websocket that broadcasts every transaction the sequencer orders, before the |
 | `lib/service.cjs` | Runs the engine as a background service with PM2 (which you already use), starts it again at phone boot with |
@@ -261,6 +263,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/settingswatch.cjs` | One workspace on every device (sync/workspace-sync.sh): when your .env changes because you edited it on another |
 | `lib/shadow.cjs` | Shadow test: your contract's exact call against real chain state, with nothing sent. |
 | `lib/shipready.cjs` | SHIP READY — VOCABULARY.md §26. `ready` is a claim about a release, not a feeling about the tree: every shipped file |
+| `lib/sizes.cjs` | chronos study --sizes: where the money sits by trade size, read offline from this device's own receipts journal |
 | `lib/socketPath.cjs` | A short, owner-only Unix socket path for the key agent (the fix for "listen EINVAL" on agent.sock, first in 2.9.20). |
 | `lib/solana.cjs` | Solana, read-only: the net of a SOL/USDC or SOL/USDT round trip across two venues, after the fees it can measure. |
 | `lib/solpolicy.cjs` | The policy a Solana route must pass before anyone may act on it, and the measurement each number comes from. |
@@ -282,6 +285,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/thresholds.cjs` | GO thresholds and scan interval from .env (interval: TUI_REFRESH_SEC, else MEASURE_INTERVAL_SEC, else 20 s). |
 | `lib/timeline.cjs` | TIMELINE — the order of operations, written twice and proved once. |
 | `lib/tokens.cjs` | Token discovery: which tokens to look for pools between, beyond Aave's own reserves. |
+| `lib/uniswapx.cjs` | chronos uniswapx (unreleased): a READ-ONLY measurement of whether filling UniswapX orders on Arbitrum One would pay |
 | `lib/v2probe.cjs` | Contract v2's real-protocol probe (source: the contract project's test/ForkProbe.sol). Sent as ONE eth_call with no |
 | `lib/v4.cjs` | Uniswap V4 on Arbitrum One, read-only. A V4 pool is not an address: every pool lives inside one PoolManager |
 | `lib/venues.cjs` | One fail-closed loader for venues.json, the file the owner edits by hand. |
@@ -308,6 +312,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `tui/research.cjs` | `chronos research [hours]`: the flash-loan arbitrage that actually landed on Arbitrum One recently, read through your |
 | `tui/setup.cjs` | chronos setup — guided, interactive setup in the terminal. |
 | `tui/tune.cjs` | chronos tune small-trades \| undo (2.9.19): research change #1 (2026-11-26), as one decision you approve. |
+| `tui/uniswapx.cjs` | chronos uniswapx [--days 7] [--pages 5] [--history-only]: the read-only UniswapX fill measurement in |
 | `tui/widgets.cjs` | Dashboard building blocks: boxes, tables, bars, money and status chips drawn with the shared ANSI theme. |
 | `go.sh` | Chronos in one command, on any device you approve: |
 | `install.sh` | Chronos console installer for Termux (also works on Linux/macOS). Offline: the one runtime library (ethers and |

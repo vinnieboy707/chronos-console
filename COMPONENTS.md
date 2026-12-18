@@ -64,6 +64,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **Supabase** | Database and storage | Postgres, PostgREST, Realtime, Storage and Vault behind the portal and the engine — PostgREST answers at most 1,000 rows: page with limit/offset rather than asking again for everything | `lib/supabase.cjs + server/` | `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_KEY`, `CHRONOS_PORTAL_URL`, `CHRONOS_PORTAL_PUBLISHABLE_KEY`, `CHRONOS_SYNC_URL`, `CHRONOS_RELEASE_BASE`, `CHRONOS_RELAY` |
 | **SwiftNodes** | Chain node | an Arbitrum node you own, paced inside its monthly requests — the free plan caps eth_getLogs at 100 blocks; a paid plan is read at its own cap (lib/providers.cjs) | `lib/providers.cjs` | `SWIFTNODES_API_KEY`, `SWIFTNODES_PLAN` |
 | **Termux:API** | Device | the phone: notifications, speech and the key agent behind its signature | `lib/notify.cjs` | `CHRONOS_VOICE_ENGINE` |
+| **Uniswap Trading API** | Order book | read-only: open UniswapX Dutch_V3 orders on Arbitrum One for chronos uniswapx (nothing is signed or sent) — at most --pages requests per run (default 5), 4 a second | `lib/uniswapx.cjs` | `UNISWAP_API_KEY` |
 | **Veryfi** | Data API | catalogued document-capture lookup (enabled only when its keys are set) | `lib/dataapis.cjs` | `VERYFI_CLIENT_ID`, `VERYFI_USERNAME`, `VERYFI_API_KEY` |
 | **Wallets you control** | On-chain addresses | gas wallet, payout wallet, tax reserve and operating treasury (public addresses, never keys) | `lib/payout.cjs` | `GAS_WALLET_ADDRESS`, `PAYOUT_WALLET_ADDRESS`, `TAX_RESERVE_VAULT`, `OPERATING_TREASURY`, `CHRONOS_FLASH_ARB_ADDRESS`, `CONTRACT_ADDRESS`, `CHRONOS_EXECUTOR_ADDRESS` |
 | **Webhooks you own** | Outbound alerts | your own alert endpoint: HMAC-signed, device-signed when it is this project's function | `lib/webhook.cjs` | `CHRONOS_ALERT_WEBHOOK_URL`, `CHRONOS_ALERT_WEBHOOK_SECRET`, `CHRONOS_WEBHOOK_URL`, `ARB_WEBHOOK_URL` |
@@ -103,6 +104,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **Solana** | 1 | 1 | — | — | 250 ms | 15000 ms | 1 |
 | **Supabase** | 1000 | 100 | — | — | 120 ms | 15000 ms | 1 |
 | **SwiftNodes** | 1000 | 20 | 100 | — | — | 15000 ms | 1 |
+| **Uniswap Trading API** | 50 | 1 | — | — | 250 ms | 20000 ms | 1 |
 | **Veryfi** | 100 | 1 | — | 600000 ms | — | 15000 ms | 1 |
 <!-- /GENERATED:calls -->
 
