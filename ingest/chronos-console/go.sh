@@ -64,7 +64,7 @@ else
 fi
 
 say "3/5 install"
-if [ -n "$F" ]; then tar xzf "$F" -C "$WS" && (cd "$WS/chronos-console" && sh install.sh); else echo "  already installed: v$CUR"; fi
+if [ -n "$F" ]; then tar xzf "$F" -C "$WS" && (cd "$WS/chronos-console" && CHRONOS_FROM_VERSION="$CUR" sh install.sh); else echo "  already installed: v$CUR"; fi
 CHRONOS="node $WS/chronos-console/bin/chronos.cjs"
 
 say "4/5 to mainnet: settings, real checks, contract v2, executor (costs shown first; nothing is sent unless you type YES)"

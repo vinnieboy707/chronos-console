@@ -191,4 +191,5 @@ module.exports = { files: [
   'test/uniswapx.test.cjs',
   'test/goapi.test.cjs',
   'test/mutatecheck.test.cjs',
+  'test/compat2101.test.cjs',
 ] };

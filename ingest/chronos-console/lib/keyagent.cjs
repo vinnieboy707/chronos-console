@@ -114,6 +114,55 @@ function call(dataDir, req, timeoutMs = 5000) {
 /** is an agent answering here? → its status, or null */
 async function status(dataDir) { try { return await call(dataDir, { op: 'status' }, 3000); } catch (_) { return null; } }
 
+// ── a key agent left running by 2.10.x (2.15.0 upgrade) ──────────────────────────────────────────────────────────
+// 2.10.x kept its socket in a short private folder named after the data folder: ~/.chronos/agent/a-<12 hex>.sock first,
+// else <os.tmpdir()>/chronos-agent-<uid>/, else $PREFIX/tmp/chronos-agent-<uid>/ (its sockPlan). This version listens
+// where lib/socketPath.cjs says, so after an upgrade the engine does not find an agent unlocked under 2.10.x: it holds
+// trading (fail closed) and never signs through the old process. The old process still holds the key in memory, so
+// unlock and lock stop it (the same {op:'stop'} line both versions speak), and status names it.
+function legacySocks(dataDir, o = {}) {
+  const os = require('os'); const crypto = require('crypto');
+  const home = o.home !== undefined ? o.home : os.homedir();
+  const tmp = o.tmp !== undefined ? o.tmp : os.tmpdir();
+  const prefix = o.prefix !== undefined ? o.prefix : process.env.PREFIX;
+  let real; try { real = fs.realpathSync(dataDir); } catch (_) { real = path.resolve(dataDir); }
+  const name = 'a-' + crypto.createHash('sha256').update(real).digest('hex').slice(0, 12) + '.sock';
+  const u = typeof process.getuid === 'function' ? process.getuid() : null; const own = 'chronos-agent-' + (u === null ? 'me' : u);
+  const dirs = [home && path.join(home, '.chronos', 'agent'), tmp && path.join(tmp, own), prefix && path.join(prefix, 'tmp', own)].filter(Boolean);
+  return [...new Set(dirs.map((d) => path.join(d, name)))];
+}
+function rawCall(sock, req, timeoutMs = 3000) {
+  return new Promise((resolve, reject) => {
+    const c = net.createConnection(sock); let buf = ''; let done = false;
+    const fin = (f, v) => { if (done) return; done = true; clearTimeout(t); c.destroy(); f(v); };
+    const t = setTimeout(() => fin(reject, new Error('no answer')), timeoutMs);
+    c.on('connect', () => c.write(JSON.stringify(req) + '\n'));
+    c.on('data', (d) => { buf += d; const i = buf.indexOf('\n'); if (i < 0) return; try { fin(resolve, JSON.parse(buf.slice(0, i))); } catch (_) { fin(reject, new Error('unreadable answer')); } });
+    c.on('error', (e) => fin(reject, e)); c.on('end', () => fin(reject, new Error('closed')));
+  });
+}
+/** a 2.10.x agent still answering for this data folder → { sock, status } or null */
+async function legacyStatus(dataDir, o = {}) {
+  for (const sock of legacySocks(dataDir, o)) {
+    if (!fs.existsSync(sock)) continue;
+    const st = await rawCall(sock, { op: 'status' }).catch(() => null);
+    if (st && !st.error && st.address) return { sock, status: st };
+  }
+  return null;
+}
+/** stop every 2.10.x agent answering for this data folder → [{ sock, address }] it stopped */
+async function retireLegacy(dataDir, o = {}) {
+  const out = [];
+  for (const sock of legacySocks(dataDir, o)) {
+    if (!fs.existsSync(sock)) continue;
+    const st = await rawCall(sock, { op: 'status' }).catch(() => null);
+    if (!st || st.error || !st.address) continue;
+    const r = await rawCall(sock, { op: 'stop' }).catch(() => null);
+    if (r && r.stopped) out.push({ sock, address: st.address });
+  }
+  return out;
+}
+
 /** the engine's signer: everything goes through the agent; the key is never in the engine's memory */
 class AgentSigner extends ethers.AbstractSigner {
   /** opts.call: tests only (an agent that lies, to prove the engine checks every signature it gets back) */
@@ -175,4 +224,4 @@ async function main(dataDir, contract, maxTxEth) {
 
 if (require.main === module && process.argv[2] === 'serve') main(process.argv[3], process.argv[4], process.argv[5]);
 
-module.exports = { call, status, start, refuse, executeSelectors, AgentSigner, sockOf, logOf, LOCKED, DEFAULT_MAX_TX_WEI, DEFAULT_MAX_GAS, MAX_PER_MIN };
+module.exports = { call, status, start, legacySocks, legacyStatus, retireLegacy, refuse, executeSelectors, AgentSigner, sockOf, logOf, LOCKED, DEFAULT_MAX_TX_WEI, DEFAULT_MAX_GAS, MAX_PER_MIN };

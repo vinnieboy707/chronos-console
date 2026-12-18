@@ -304,6 +304,12 @@
       "checks": [
         "uniswapx-orders"
       ]
+    },
+    "keystore-2101-executor.json": {
+      "real": "your executor keystore on the phone (data/keystore/executor.json), written by 2.10.1's keystore.cjs in the same standard scrypt/AES-128-CTR format; this fixture is a throwaway key made for the test, never funded",
+      "checks": [
+        "executor-agent"
+      ]
     }
   },
   "fakes": {
@@ -838,6 +844,12 @@
       "real": "the same nodes as fakeNode: each answers as its own chain (42161, 8453, 1) with a current block",
       "checks": [
         "balance-nodes"
+      ]
+    },
+    "server:compat2101.test.cjs": {
+      "real": "the key agent 2.10.1 left running on your phone (~/.chronos/agent/a-….sock), the same line protocol (status, stop, sign); chronos executor status names it and the real check reads the agent this version starts; one that refuses to stop is still named by status",
+      "checks": [
+        "executor-agent"
       ]
     }
   }

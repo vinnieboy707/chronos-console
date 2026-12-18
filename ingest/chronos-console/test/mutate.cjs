@@ -488,6 +488,13 @@ const M=[
  ["lib/study.cjs", "try { (this.cap || require('./daycap.cjs').shared()).take('https://api.etherscan.io/v2/api'); }", "try { }", "the study ignores the shared Etherscan day cap", ["test/study.test.cjs"]],
  ["lib/releasegate.cjs", "/MISSING|not found|ESCAPED|AMBIGUOUS/i", "/MISSING|not found/i", "the gate passes an escaped or ambiguous planted bug", ["test/mutatecheck.test.cjs"]],
  ["lib/chain.cjs", "  meter(p, url, get);\n  return p;", "  return p;", "chronos balances reads go uncounted by the call meter", ["test/walletbalances.test.cjs"]],
+ ["lib/upgradenotes.cjs", "const old = isVersion(from) ? cmp(from, OLD_MEANING_BEFORE) < 0 : (Number.isFinite(v) && v > OLD_STYLE_ABOVE);", "const old = Number.isFinite(v) && v > OLD_STYLE_ABOVE;", "an old-meaning tip share below 20% gets no upgrade note", ["test/compat2101.test.cjs"]],
+ ["lib/upgradenotes.cjs", "if (raw !== undefined && String(raw).trim() !== '') {", "if (true) {", "an unset tip share gets an upgrade note", ["test/compat2101.test.cjs"]],
+ ["install.sh", "node bin/chronos.cjs upgrade-notes || true\n", "", "install prints no upgrade notes", ["test/compat2101.test.cjs"]],
+ ["lib/keyagent.cjs", "if (r && r.stopped) out.push({ sock, address: st.address });", "out.push({ sock, address: st.address });", "a legacy agent is reported stopped without asking it to stop", ["test/compat2101.test.cjs"]],
+ ["lib/keyagent.cjs", "const name = 'a-' + crypto.createHash('sha256').update(real).digest('hex').slice(0, 12) + '.sock';", "const name = 'a-' + crypto.createHash('sha256').update(dataDir).digest('hex').slice(0, 16) + '.sock';", "the 2.10.x agent socket is looked for in the wrong place", ["test/compat2101.test.cjs"]],
+ ["tui/executorkey.cjs", "  for (const x of await KA.retireLegacy(dataDir)) log(`Stopped the key agent 2.10.x left running for ${x.address}; unlocking", "  for (const x of []) log(`Stopped the key agent 2.10.x left running for ${x.address}; unlocking", "unlock leaves the 2.10.x agent running with the key in memory", ["test/compat2101.test.cjs"]],
+ ["tui/executorkey.cjs", "    for (const x of await KA.retireLegacy(dataDir)) log(`Stopped the key agent 2.10.x left running for ${x.address} (it held", "    for (const x of []) log(`Stopped the key agent 2.10.x left running for ${x.address} (it held", "lock leaves the 2.10.x agent running with the key in memory", ["test/compat2101.test.cjs"]],
 ];
 let killed=0, ran=0, missing=0, escaped=0, ambiguous=0, errored=0;
 const baseOk=new Map(); // test set → does it pass on the unmutated code (2.10.2 cell V, ported in 2.15.0)

@@ -65,6 +65,7 @@ const HELP = `
   chronos tune small-trades | undo   smaller trade sizes ($25 up) and a gas-based floor ($0.05, 1.5× gas): shows before → after, asks YES
   chronos liquidations [days] [--arbitrum|--base]   read-only: every Aave liquidation on Arbitrum and Base, what winners kept, the auction's share, build or not (Etherscan key)
   chronos balances      read-only: ETH and main tokens of your owner, executor, contract (payout, tax vault) on Arbitrum One, Base, Ethereum; marks EIP-7702 smart accounts
+  chronos upgrade-notes read-only: one line for each setting in your .env whose meaning changed since the version you upgraded from (install.sh prints it; nothing is changed)
   chronos study         read-only, through your Etherscan key: the top arbitrage contracts of recent days on Arbitrum, the share of winners our own pools could reach, GO / NO-GO; saved as it goes ([--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume])
   chronos uniswapx      read-only: are UniswapX orders on Arbitrum One worth filling? open orders (your UNISWAP_API_KEY) priced on our own pools after gas and fees, the reactor's fills and its fillers (your ETHERSCAN_API_KEY), GO / NO-GO; nothing is sent ([--days 7] [--pages 5] [--history-only])
   chronos narrate       the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start
@@ -858,6 +859,11 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       try { const venues = require('../lib/venues.cjs').loadList(live.VENUES_FILE); process.exit(await require('../tui/uniswapx.cjs').main({ args: rest, get, dataDir: live.DATA, venues })); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.shortMessage || e.message) + ' (read-only: nothing was sent; run chronos uniswapx again, or chronos assist)'); process.exit(1); }
     }
       return; // process.exit above never returns; this makes the end of the case explicit
+    case 'upgrade-notes': { // printed by install.sh after an install: settings whose meaning changed (nothing is changed)
+      const live = require('../lib/live.cjs'); const f = live.findEnvFile(); const env = f ? require('../lib/config.cjs').parseEnvFile(f) : {};
+      for (const n of require('../lib/upgradenotes.cjs').notes({ env, from: process.env.CHRONOS_FROM_VERSION || '' })) console.log(n);
+      return;
+    }
     case 'balances': { // read-only: nothing signed or sent, no prices (lib/walletbalances.cjs)
       const live = require('../lib/live.cjs'); const f = live.findEnvFile(); const env = f ? require('../lib/config.cjs').parseEnvFile(f) : {};
       process.exit(await require('../lib/walletbalances.cjs').main({ get: (k) => (process.env[k] !== undefined ? process.env[k] : env[k]), dataDir: live.DATA }));
