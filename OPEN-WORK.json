@@ -867,6 +867,10 @@
         {
           "at": "2026-12-18T12:06:10.769Z",
           "note": "2026-12-18: stack #21-#25 merged with main 4cf293e (which made the 2026-12-14 project-loop migration safe on live honeycomb tables); generated files regenerated and resealed on each branch; still not deployed, waiting on the PRs to merge"
+        },
+        {
+          "at": "2026-12-18T22:07:38.791Z",
+          "note": "2026-12-18: 2.15.0 release prep (branch claude/release-2.15.0): release-check --fresh passes 14 of 16; the two failures are this deploy only: server step (decisions, ingest differ from server/DEPLOYED.json since loop step 5 merged) and test/releasegate.test.cjs test 1. 2.15.0 stays a candidate until loop-deploy.sh runs and the record is committed."
         }
       ],
       "estimateMin": 15,
