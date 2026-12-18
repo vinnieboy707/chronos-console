@@ -125,7 +125,8 @@ test('the shipped artifact, the shipped source and the encoder agree on the call
   const enumOf = (name) => sol.match(new RegExp(`enum\\s+${name}\\s*\\{([^}]*)\\}`))[1].split(',').map((s) => s.trim());
   const source = enumOf('Source'), dex = enumOf('Dex');
   assert.deepStrictEqual(source, ['AaveV3', 'BalancerV2', 'MorphoBlue', 'UniswapV4'], 'four lenders in this order');
-  assert.deepStrictEqual(dex, ['UniV3Router', 'UniV2Router', 'V3Pool', 'V2Pair', 'CurvePool', 'V4Pool'], 'six DEX kinds in this order');
+  // 3.3.0: 6 is UniV3RouterLegacy (the same ordinal as ChronosFlashArbV4) and 7 the Curve crypto leg; 0-5 never moved
+  assert.deepStrictEqual(dex, ['UniV3Router', 'UniV2Router', 'V3Pool', 'V2Pair', 'CurvePool', 'V4Pool', 'UniV3RouterLegacy', 'CurveCryptoPool'], 'eight DEX kinds in this order');
   assert.strictEqual(Number(sol.match(/MAX_LEGS\s*=\s*(\d+)/)[1]), 5);
 
   const L = ENC.load();

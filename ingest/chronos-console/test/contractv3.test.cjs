@@ -19,6 +19,7 @@ const { ethers } = require('ethers');
 const ROOT = path.join(__dirname, '..');
 const SOURCE_FILE = 'contracts/v3/ChronosFlashArbV3.sol';
 const ARTIFACT_FILE = 'contracts/v3/ChronosFlashArbV3.json';
+const V33_MOCKS_FILE = 'test/mocks/V33Mocks.sol'; // 3.2.0/3.3.0 stand-ins, paired in test/counterparts.json
 
 const MOCKS = `
 // SPDX-License-Identifier: MIT
@@ -105,7 +106,7 @@ function compile() {
   const source = fs.readFileSync(path.join(ROOT, SOURCE_FILE), 'utf8');
   const input = {
     language: 'Solidity',
-    sources: { [SOURCE_FILE]: { content: source }, 'Mocks.sol': { content: MOCKS } },
+    sources: { [SOURCE_FILE]: { content: source }, 'Mocks.sol': { content: MOCKS }, [V33_MOCKS_FILE]: { content: fs.readFileSync(path.join(ROOT, V33_MOCKS_FILE), 'utf8') } },
     settings: { optimizer: { enabled: true, runs: 200 }, viaIR: true, evmVersion: 'paris', outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object'] } } },
   };
   const out = JSON.parse(solc.compile(JSON.stringify(input)));
@@ -117,10 +118,16 @@ function compile() {
 const compiled = compile();
 const V3 = compiled.contracts[SOURCE_FILE].ChronosFlashArbV3;
 const mocks = compiled.contracts['Mocks.sol'];
+const v33 = compiled.contracts[V33_MOCKS_FILE];
 
 test('the artifact is exactly what the shipped source compiles to', () => {
   const art = JSON.parse(fs.readFileSync(path.join(ROOT, ARTIFACT_FILE), 'utf8'));
   const bytecode = '0x' + V3.evm.bytecode.object;
+  // The source moved to 3.3.0 on a machine without the compiler; the JSON stays the 3.1.0 build until it is rebuilt.
+  // This says so by name instead of failing on a hash: the deploy refuses the same mismatch (lib/artifactsrc.cjs).
+  if (art.sourceSha256 !== crypto.createHash('sha256').update(compiled.source).digest('hex')) {
+    assert.fail(`${ARTIFACT_FILE} was not built from ${SOURCE_FILE} on disk (it is an older build). Rebuild it: node contracts/v3/build.cjs (needs npm ci), then commit the JSON`);
+  }
   assert.strictEqual(art.source, compiled.source, 'artifact source is the file on disk');
   assert.strictEqual(art.sourceSha256, crypto.createHash('sha256').update(compiled.source).digest('hex'), 'source hash');
   assert.strictEqual(art.bytecode, bytecode, 'artifact bytecode is this compile');
@@ -173,7 +180,7 @@ test('V3 on a local chain: config, pause, profit, V4 venue, and every guard', as
       assert.fail(`expected ${name}, but the call succeeded`);
     };
 
-    assert.strictEqual(await v3.version(), '3.1.0');
+    assert.strictEqual(await v3.version(), '3.3.0');
     assert.strictEqual(await v3.MAX_LEGS(), 5n);
     assert.strictEqual(await v3.owner(), O);
 
@@ -193,6 +200,9 @@ test('V3 on a local chain: config, pause, profit, V4 venue, and every guard', as
     await tx(v3.setRouter(await r1.getAddress(), true));
     await tx(v3.setRouter(await r2.getAddress(), true));
     await tx(v3.setOperator(A, true));
+    // R1 (3.2.0): the loan asset and every leg's output must be allowed tokens
+    await tx(v3.setToken(U, true));
+    await tx(v3.setToken(W, true));
 
     const deadline = BigInt(Math.floor(Date.now() / 1000) + 3600);
     const leg = (dex, target, tokenOut, fee = 0, tickSpacing = 0, hook = z, minOut = 0n) => ({ dex, target, tokenOut, fee, tickSpacing, hook, minOut });
@@ -267,4 +277,218 @@ test('V3 on a local chain: config, pause, profit, V4 venue, and every guard', as
     try { p.removeAllListeners(); p.destroy(); } catch (_) { /* not created */ }
     server.close();
   }
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 3.2.0 (R1-R6) and 3.3.0 (C1-C7) guards. Each guard below has a planted bug in test/mutate.cjs that one of these tests
+// kills. Stand-ins from test/mocks/V33Mocks.sol are paired with their real systems in test/counterparts.json.
+const LEG_TUPLE = 'tuple(uint8,address,address,uint24,int24,address,uint256)[]';
+
+async function onChain(fn) {
+  const server = evm.server({ logging: { quiet: true }, chain: { chainId: 42161, hardfork: 'shanghai' }, wallet: { deterministic: true, totalAccounts: 3 } });
+  await new Promise((r) => server.listen(0, r));
+  let p = null;
+  try {
+    p = new ethers.JsonRpcProvider(`http://127.0.0.1:${server.address().port}`, 42161, { staticNetwork: true, cacheTimeout: -1 });
+    const owner = await p.getSigner(0), op = await p.getSigner(1), other = await p.getSigner(2);
+    const O = await owner.getAddress(), A = await op.getAddress(), X = await other.getAddress();
+    const dep = async (c, ...args) => { const k = await new ethers.ContractFactory(c.abi, '0x' + c.evm.bytecode.object, owner).deploy(...args); await k.waitForDeployment(); return k; };
+    const tx = async (x) => { const t = await x; await t.wait(); return t; };
+    const iface = new ethers.Interface(V3.abi);
+    const revertData = (e) => { const raw = e.data || (e.info && e.info.error && e.info.error.data); return typeof raw === 'string' ? raw : raw && raw.result; };
+    const expectErr = async (promise, name) => {
+      try { await promise; } catch (e) {
+        const data = revertData(e); let parsed = null; try { parsed = data ? iface.parseError(data) : null; } catch (_) { parsed = null; }
+        assert.strictEqual(parsed && parsed.name, name, `expected ${name}, got ${e.shortMessage || e.message}`);
+        return parsed;
+      }
+      assert.fail(`expected ${name}, but the call succeeded`);
+    };
+    const expectRevert = async (promise, what) => { try { await promise; } catch (_) { return; } assert.fail(`expected a revert: ${what}`); };
+    const E = 10n ** 6n;
+    const usdc = await dep(mocks.T, 'USDC', 6), weth = await dep(mocks.T, 'WETH', 18), dai = await dep(mocks.T, 'DAI', 18);
+    const U = await usdc.getAddress(), W = await weth.getAddress(), D = await dai.getAddress();
+    const z = ethers.ZeroAddress;
+    const leg = (dex, target, tokenOut, fee = 0, tickSpacing = 0, hook = z, minOut = 0n) => ({ dex, target, tokenOut, fee, tickSpacing, hook, minOut });
+    const deadline = BigInt(Math.floor(Date.now() / 1000) + 3600);
+    // a configured V3 on a given lender (inline Aave by default) and V4 manager; r2 pays 1,005 USDC for 0.5 WETH
+    const setup = async ({ pool = null, manager = null } = {}) => {
+      const aave = pool || await dep(mocks.Aave);
+      const pm = manager || await dep(v33.MockV4SwapManager);
+      await tx(usdc.mint(await aave.getAddress(), 10_000n * E));
+      const v3 = await new ethers.ContractFactory(V3.abi, '0x' + V3.evm.bytecode.object, owner).deploy(await aave.getAddress(), z, z, await pm.getAddress());
+      await v3.waitForDeployment();
+      const r2 = await dep(mocks.Router);
+      await tx(usdc.mint(await r2.getAddress(), 10_000n * E));
+      await tx(r2.set(W, U, 2010n, 10n ** 12n)); // 0.5 WETH -> 1,005 USDC
+      await tx(v3.setMaxLoan(U, 5_000n * E));
+      await tx(v3.setRouter(await r2.getAddress(), true));
+      await tx(v3.setOperator(A, true));
+      await tx(v3.setToken(U, true));
+      await tx(v3.setToken(W, true));
+      return { v3, V: await v3.getAddress(), aave, pm, PMA: await pm.getAddress(), r2, R2: await r2.getAddress() };
+    };
+    const profitOf = async (t) => {
+      const rc = await t.wait();
+      const log = rc.logs.map((l) => { try { return iface.parseLog(l); } catch (_) { return null; } }).find((x) => x && x.name === 'ArbitrageV3');
+      assert.ok(log, 'the receipt carries ArbitrageV3');
+      return log.args.profit;
+    };
+    await fn({ p, owner, op, other, O, A, X, dep, tx, iface, expectErr, expectRevert, E, usdc, weth, dai, U, W, D, z, leg, deadline, setup, profitOf });
+  } finally {
+    try { p.removeAllListeners(); p.destroy(); } catch (_) { /* not created */ }
+    server.close();
+  }
+}
+
+test('R1 token allowlist, R4 code check, R6 zero operator: unlisted tokens refused before any loan; setToken is owner-only', async () => {
+  await onChain(async ({ other, X, tx, expectErr, E, U, D, W, leg, deadline, setup }) => {
+    const { v3 } = await setup();
+    const opv = v3.connect(await v3.runner.provider.getSigner(1));
+    await tx(v3.setMaxLoan(D, 5_000n * 10n ** 18n));
+    // the loan asset itself must be allowed
+    await expectErr(opv.execute.staticCall(0, D, 1000n, 1n, deadline, [leg(1, X, U), leg(1, X, D)]), 'TokenNotAllowed');
+    // every leg's output must be allowed: U -> D (not allowed) -> U
+    await expectErr(opv.execute.staticCall(0, U, 1000n * E, 1n, deadline, [leg(1, X, D), leg(1, X, U)]), 'TokenNotAllowed');
+    // owner-only, never zero
+    await expectErr(v3.connect(other).setToken.staticCall(D, true), 'NotOwner');
+    await expectErr(v3.setToken.staticCall(ethers.ZeroAddress, true), 'ZeroAddress');
+    await tx(v3.setToken(D, true));
+    assert.strictEqual(await v3.allowedTokens(D), true);
+    await tx(v3.setToken(D, false));
+    assert.strictEqual(await v3.allowedTokens(D), false);
+    // R6: no zero operator
+    await expectErr(v3.setOperator.staticCall(ethers.ZeroAddress, true), 'ZeroAddress');
+    // R4: a token address without code is refused, not silently "paid" (an EOA answers a call with success and no data)
+    await expectErr(v3.withdraw.staticCall(X, 1n), 'TransferFailed');
+    void W;
+  });
+});
+
+test('R2 Aave loans are single-use: a callback carrying another route, or no callback at all, is refused', async () => {
+  await onChain(async ({ dep, tx, expectErr, E, U, W, leg, deadline, setup, profitOf, usdc, weth }) => {
+    const liar = await dep(v33.MockLyingAave);
+    const { v3, R2 } = await setup({ pool: liar });
+    const r1 = await dep(mocks.Router);
+    await tx(weth.mint(await r1.getAddress(), 10n ** 18n));
+    await tx(r1.set(U, W, 500000000n, 1n)); // 1,000 USDC -> 0.5 WETH
+    await tx(v3.setRouter(await r1.getAddress(), true));
+    const opv = v3.connect(await v3.runner.provider.getSigner(1));
+    const legs = [leg(1, await r1.getAddress(), W), leg(1, R2, U)];
+    const enc = (minProfit) => ethers.AbiCoder.defaultAbiCoder().encode(['uint256', 'uint256', LEG_TUPLE], [minProfit, deadline, legs.map((l) => [l.dex, l.target, l.tokenOut, l.fee, l.tickSpacing, l.hook, l.minOut])]);
+    // mode 1: the pool calls back with params this contract did not send (a different profit floor)
+    await tx(liar.setMode(1, enc(2n * E)));
+    await expectErr(opv.execute.staticCall(0, U, 1000n * E, 1n * E, deadline, legs), 'BadCaller');
+    // mode 3: the right loan, but the pool names someone else as its initiator
+    await tx(liar.setMode(3, '0x'));
+    await expectErr(opv.execute.staticCall(0, U, 1000n * E, 1n * E, deadline, legs), 'BadCaller');
+    // mode 2: the pool returns without calling back
+    await tx(liar.setMode(2, '0x'));
+    await expectErr(opv.execute.staticCall(0, U, 1000n * E, 1n * E, deadline, legs), 'BadCallback');
+    // mode 0: the honest pool; the same route pays 5 USDC
+    await tx(liar.setMode(0, '0x'));
+    assert.strictEqual(await profitOf(await opv.execute(0, U, 1000n * E, 1n * E, deadline, legs)), 5n * E);
+    void usdc;
+  });
+});
+
+test('R3 a V3 pool is paid in the token recorded when its swap started, never in one its callback data names', async () => {
+  await onChain(async ({ dep, tx, E, U, W, D, leg, deadline, setup, profitOf, usdc, weth, dai }) => {
+    const { v3, V, R2 } = await setup();
+    const factory = await dep(v33.MockPoolFactory);
+    const pool = await dep(v33.MockLyingV3Pool, await factory.getAddress(), U, W);
+    const PA = await pool.getAddress();
+    await tx(factory.setPool(U, W, 500, PA));
+    await tx(v3.setFactory(await factory.getAddress(), true, 0));
+    await tx(weth.mint(PA, 10n ** 18n));
+    await tx(pool.setRate(500000000n, 1n)); // 1,000 USDC -> 0.5 WETH
+    await tx(pool.setLie(D));
+    await tx(dai.mint(V, 10n ** 24n)); // a token the pool's data names, held here so paying it would not revert by itself
+    const opv = v3.connect(await v3.runner.provider.getSigner(1));
+    const before = await usdc.balanceOf(PA);
+    assert.strictEqual(await profitOf(await opv.execute(0, U, 1000n * E, 1n * E, deadline, [leg(2, PA, W, 500), leg(1, R2, U)])), 5n * E);
+    assert.strictEqual(await usdc.balanceOf(PA) - before, 1000n * E, 'the pool was paid in USDC, the token the swap started with');
+    assert.strictEqual(await dai.balanceOf(V), 10n ** 24n, 'nothing of the token the callback named left the contract');
+  });
+});
+
+test('C1/C7 Curve crypto pool (uint256 indexes): trades at the measured output; allowlist, both coin indexes and the minimum are enforced', async () => {
+  await onChain(async ({ dep, tx, expectErr, expectRevert, E, U, W, D, leg, deadline, setup, profitOf, usdc, weth }) => {
+    const { v3, V, R2 } = await setup();
+    const crypto = await dep(v33.MockCurveCryptoPool, [U, W, D]);
+    const CA = await crypto.getAddress();
+    await tx(crypto.set(0, 1, 500000000n, 1n)); // coin 0 (USDC) -> coin 1 (WETH): 1,000 USDC -> 0.5 WETH
+    await tx(weth.mint(CA, 10n ** 18n));
+    const opv = v3.connect(await v3.runner.provider.getSigner(1));
+    const idx = (i, j) => (i << 8) | j;
+    const route = (fee, dex = 7, minOut = 4n * 10n ** 17n) => [leg(dex, CA, W, fee, 0, ethers.ZeroAddress, minOut), leg(1, R2, U)];
+    // not allowlisted yet
+    await expectErr(opv.execute.staticCall(0, U, 1000n * E, 1n * E, deadline, route(idx(0, 1))), 'PoolNotAllowed');
+    await tx(v3.setCurvePool(CA, true));
+    // C7: the input index must name the leg's input coin (coin 2 is DAI, not USDC), and the output index its output
+    await expectErr(opv.execute.staticCall(0, U, 1000n * E, 1n * E, deadline, route(idx(2, 1))), 'PoolNotAllowed');
+    await expectErr(opv.execute.staticCall(0, U, 1000n * E, 1n * E, deadline, route(idx(0, 2))), 'PoolNotAllowed');
+    await expectErr(opv.execute.staticCall(0, U, 1000n * E, 1n * E, deadline, route(idx(1, 1))), 'PoolNotAllowed');
+    // a crypto pool has no int128 exchange: sent as a stable leg (Dex 4) it reverts
+    await expectRevert(opv.execute.staticCall(0, U, 1000n * E, 1n * E, deadline, route(idx(0, 1), 4)), 'a stable leg on a crypto pool');
+    // the crypto leg: uint256 exchange, the leg's minimum handed to the pool, no allowance left behind
+    assert.strictEqual(await profitOf(await opv.execute(0, U, 1000n * E, 1n * E, deadline, route(idx(0, 1)))), 5n * E);
+    assert.strictEqual(await crypto.lastMinDy(), 4n * 10n ** 17n, 'the pool was given the leg minimum');
+    assert.strictEqual(await usdc.allowance(V, CA), 0n, 'no allowance left with the pool');
+  });
+});
+
+test('C2 V4 hooks: refused unless allowed; an allowed hook is part of the key and its cut is measured; dynamic fee only with an allowed hook; a key that is not a pool is refused', async () => {
+  await onChain(async ({ other, X, tx, expectErr, E, U, W, leg, deadline, setup, profitOf, weth }) => {
+    const { v3, pm, PMA, R2 } = await setup();
+    await tx(pm.set(U, W, 500000000n, 1n));
+    await tx(weth.mint(PMA, 10n ** 18n));
+    const [c0, c1] = U.toLowerCase() < W.toLowerCase() ? [U, W] : [W, U];
+    const key = (fee, hooks) => ({ currency0: c0, currency1: c1, fee, tickSpacing: 10, hooks });
+    const H = X; // any address stands for a hook contract here: the manager stand-in applies the hook's cut itself
+    await tx(pm.initPool(key(500, ethers.ZeroAddress)));
+    await tx(pm.initPool(key(500, H)));
+    await tx(pm.initPool(key(0x800000, H)));
+    const opv = v3.connect(await v3.runner.provider.getSigner(1));
+    const route = (fee, hook) => [leg(5, PMA, W, fee, 10, hook), leg(1, R2, U)];
+    // hookless trades as before
+    assert.strictEqual(await profitOf(await opv.execute(0, U, 1000n * E, 1n * E, deadline, route(500, ethers.ZeroAddress))), 5n * E);
+    // a key the manager has no state for is refused before unlocking
+    await expectErr(opv.execute.staticCall(0, U, 1000n * E, 1n * E, deadline, route(3000, ethers.ZeroAddress)), 'BadPool');
+    // a hook nobody allowed
+    await expectErr(opv.execute.staticCall(0, U, 1000n * E, 1n * E, deadline, route(500, H)), 'HookNotAllowed');
+    // the dynamic-fee flag on a hookless pool
+    await expectErr(opv.execute.staticCall(0, U, 1000n * E, 1n * E, deadline, route(0x800000, ethers.ZeroAddress)), 'BadLegs');
+    // setHook: owner-only, never zero
+    await expectErr(v3.connect(other).setHook.staticCall(H, true), 'NotOwner');
+    await expectErr(v3.setHook.staticCall(ethers.ZeroAddress, true), 'ZeroAddress');
+    await tx(v3.setHook(H, true));
+    // an allowed hook trades through its own key; its 10 bps cut is measured, not assumed
+    await tx(pm.setHookCut(10));
+    const pr = await profitOf(await opv.execute(0, U, 1000n * E, 1n * E, deadline, route(500, H)));
+    assert.strictEqual(await pm.lastHooks(), H, 'the pool key carried the leg hook');
+    assert.strictEqual(pr, 1005n * E * 9990n / 10_000n - 1000n * E, 'profit is the measured output after the hook cut');
+    // with an allowed hook the dynamic-fee flag is accepted
+    await opv.execute(0, U, 1000n * E, 1n * E, deadline, route(0x800000, H)).then((t) => t.wait());
+    assert.strictEqual(await pm.lastFee(), 0x800000n);
+    // a hook can be taken back
+    await tx(v3.setHook(H, false));
+    await expectErr(opv.execute.staticCall(0, U, 1000n * E, 1n * E, deadline, route(500, H)), 'HookNotAllowed');
+  });
+});
+
+test('C4 Dex 6 (UniV3RouterLegacy) is the 8-field router call, allowlisted like Dex 0, and leaves no allowance', async () => {
+  await onChain(async ({ dep, tx, expectErr, E, U, W, leg, deadline, setup, profitOf, usdc, weth }) => {
+    const { v3, V, R2 } = await setup();
+    const rv1 = await dep(v33.MockRouterV1);
+    const RV = await rv1.getAddress();
+    await tx(rv1.set(U, W, 500000000n, 1n));
+    await tx(weth.mint(RV, 10n ** 18n));
+    const opv = v3.connect(await v3.runner.provider.getSigner(1));
+    await expectErr(opv.execute.staticCall(0, U, 1000n * E, 1n * E, deadline, [leg(6, RV, W, 500), leg(1, R2, U)]), 'RouterNotAllowed');
+    await tx(v3.setRouter(RV, true));
+    assert.strictEqual(await profitOf(await opv.execute(0, U, 1000n * E, 1n * E, deadline, [leg(6, RV, W, 500), leg(1, R2, U)])), 5n * E);
+    assert.strictEqual(await profitOf(await opv.execute(0, U, 1000n * E, 1n * E, deadline, [leg(0, RV, W, 500), leg(1, R2, U)])), 5n * E, 'Dex 0 is the same call on this contract');
+    assert.strictEqual(await usdc.allowance(V, RV), 0n);
+  });
 });

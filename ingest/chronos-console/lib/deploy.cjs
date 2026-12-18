@@ -107,6 +107,7 @@ function artifactFor({ v1 = false, v2 = false, v3 = false } = {}) {
   if (asked.length > 1) throw new Error(`${asked.map((n) => 'v' + n).join(' and ')} ask for different contracts; pass one of them`);
   const want = asked[0] || 3; // no flag is v3: the only build that sends a Uniswap V4 leg
   const art = loadArtifact(ARTIFACTS[want]());
+  require('./artifactsrc.cjs').assertBuiltFromSource(art); // an artifact older than its source on disk is not sent
   art.deployVersion = want;
   art.versionAnswers = assertVersion(art, String(want)).answers;
   art.versionText = versionLabel(art);

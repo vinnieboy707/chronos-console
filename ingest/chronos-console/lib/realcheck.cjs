@@ -530,6 +530,39 @@ const CHECKS = {
       } finally { clearTimeout(t); }
     },
   },
+  // contract v3 3.3.0 and FlashLiquidatorV2 stand-ins (test/mocks/V33Mocks.sol) against the real systems: lib/v3real.cjs
+  'curve-crypto-real': {
+    title: 'Curve crypto pools on Arbitrum One answer the uint256-index family contract v3 3.3.0 calls (coins(uint256), get_dy(uint256,…)) and refuse the stable int128 one (reads only)',
+    async run(x) {
+      const R = require('./v3real.cjs');
+      const r = await R.curveCryptoCheck(await x.provider(), R.CURVE_CRYPTO_FACTORIES.arbitrum);
+      return r.ok ? { status: PASS, detail: r.rows.join(' · ') } : { status: FAIL, detail: r.why };
+    },
+  },
+  'v4-pools-real': {
+    title: 'the Uniswap V4 PoolManager on Arbitrum One: a real pool key hashes to its PoolId and extsload finds its price, as contract v3 checks before a V4 leg (reads only)',
+    async run(x) {
+      const R = require('./v3real.cjs');
+      const r = await R.v4PoolCheck(await x.provider(), R.v4Manager());
+      if (r.skip) return { status: SKIP, detail: r.detail };
+      return r.ok ? { status: PASS, detail: r.detail } : { status: FAIL, detail: r.detail };
+    },
+  },
+  'legacy-router-real': {
+    title: 'every executable Uniswap-V3-style router in venues.json has the 8-field exactInputSingle contract v3 sends for Dex 0 and Dex 6 (UniV3RouterLegacy) (reads only)',
+    async run(x) {
+      const r = await require('./v3real.cjs').legacyRouterCheck(await x.provider());
+      return r.ok ? { status: PASS, detail: r.rows.join(' · ') } : { status: FAIL, detail: r.why };
+    },
+  },
+  'liquidator-v2-real': {
+    title: 'the real Aave V3 pool, its oracle and SwapRouter02 on Arbitrum One have what FlashLiquidatorV2 calls: flashLoanSimple, liquidationCall, a small premium, USDC and WETH prices, exactInput and multicall(deadline) (reads only)',
+    async run(x) {
+      const R = require('./v3real.cjs'); const N = require('./networks.cjs').NETWORKS.arbitrum;
+      const r = await R.liquidatorCheck(await x.provider(), { pool: N.aavePool, router: N.uniswapV3Router, assets: [R.ARB_USDC, N.weth] });
+      return r.ok ? { status: PASS, detail: r.rows.join(' · ') } : { status: FAIL, detail: r.why };
+    },
+  },
 };
 
 /** runs the checks (all, or `only`) against the real systems and records the result in data/live/realcheck.json */
