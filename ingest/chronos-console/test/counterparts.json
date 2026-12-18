@@ -741,6 +741,26 @@
       "checks": [
         "alert-webhook"
       ]
+    },
+    "fakeApi": {
+      "real": "the Supabase Management API of your project (api.supabase.com: database/query and the functions list) driven by deploy/loop-deploy.sh with your token; its step 3 reads loop_health and cron.job back and lists the deployed functions, and the SQL itself runs on a real Postgres in tooling/test/project-loop-steps.pg.test.mjs",
+      "checks": [
+        "portal-backend",
+        "device-service"
+      ]
+    },
+    "server:loopdeploy.test.cjs": {
+      "real": "api.supabase.com for your project, called by deploy/loop-deploy.sh (the owner's run against the live project)",
+      "checks": [
+        "portal-backend",
+        "device-service"
+      ]
+    },
+    "fakeDb": {
+      "real": "the service-role supabase-js client inside your ingest and decisions functions, reading devices.project; the column and the doors run on a real Postgres in tooling/test/project-loop-steps.pg.test.mjs",
+      "checks": [
+        "device-service"
+      ]
     }
   }
 }

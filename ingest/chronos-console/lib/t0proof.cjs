@@ -24,6 +24,8 @@ const replace = (find, to) => ({ kind: 'replace', find, to });
 const MANIFEST = [
   { file: 'deploy/KIT.md', why: 'the offline deploy kit', test: 'test/packkit.test.cjs', fails: 'the deploy kit names the same seven inputs',
     cut: replace('**INPUT** `site/`, `deploy/worker.js`, `sites.json`, `ingest/chronos-console/{vendor/deps.tgz,SEAL.json,package.json,package-lock.json}`', '**INPUT** `site/`, `deploy/worker.js`') },
+  { file: 'deploy/loop-deploy.sh', why: 'the offline deploy kit', test: 'test/loopdeploy.test.cjs', fails: 'loop-deploy never puts the token on a command line or in a file',
+    cut: replace('CODE=$(printf \'Authorization: Bearer %s\\n\' "$SUPABASE_ACCESS_TOKEN" | curl -sS -X "$1" -H @- \\', 'CODE=$(curl -sS -X "$1" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \\') },
   { file: 'deploy/pack.sh', why: 'the offline deploy kit', test: 'test/packkit.test.cjs', fails: 'the deploy kit names the same seven inputs',
     cut: replace('envfile=$(find "$STAGE" -type f -name \'.env*\' ! -name \'*.example\' -print -quit)\n[ -z "$envfile" ] || refuse "credential file staged: ${envfile#"$STAGE"/}"', 'envfile=') },
   { file: 'deploy/worker.js', why: 'the offline deploy kit', test: 'test/packkit.test.cjs', fails: 'the worker the kit ships is the one that serves the assets',
