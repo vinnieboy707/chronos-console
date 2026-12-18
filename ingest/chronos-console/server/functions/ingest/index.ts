@@ -33,16 +33,17 @@ const ADDR = /^0x[0-9a-f]{40}$/;
 const KILLERS = ['no price gap','flash-loan fee','gas','below your floor','price impact cap','flash liquidity','venue not executable','gas ceiling','other rule','none'];
 
 // The project loop (server/migrations/2026-12-14-project-loop.sql): {loop:'event', rows} writes each row through the
-// loop_event_write door. The project is always 'chronos': a device signed the request, so a row can never speak for
-// another project, whatever it carries. The door checks the same fields again; these checks name the bad field first.
-const LOOP_PROJECT = 'chronos';
-const LOOP_KINDS = ['heartbeat', 'opportunity', 'shadow_run', 'execution', 'study_result', 'mode_change', 'alert', 'status'];
+// loop_event_write door. The project is the signing device's own (devices.project, 2026-12-15-loop-devices.sql; every
+// device is 'chronos' until the owner assigns it elsewhere): a row can never speak for another project, whatever it
+// carries. Which kinds that project may write is the door's check (loop_projects.kinds); the route checks each field's
+// shape first and names the bad field.
+const LOOP_KIND = /^[a-z][a-z0-9_]{1,47}$/;
 const LOOP_SEVERITIES = ['debug', 'info', 'warn', 'error', 'fatal'];
 const LOOP_MODES = ['live', 'shadow', 'mock'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function loopRowProblem(r: any): string | null {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return 'row must be an object';
-  if (typeof r.kind !== 'string' || !LOOP_KINDS.includes(r.kind)) return `kind must be one of ${LOOP_KINDS.join(', ')}`;
+  if (typeof r.kind !== 'string' || !LOOP_KIND.test(r.kind)) return 'kind must be 2 to 48 lowercase letters, digits or _, starting with a letter';
   if (r.severity !== undefined && !LOOP_SEVERITIES.includes(r.severity)) return `severity must be one of ${LOOP_SEVERITIES.join(', ')}`;
   if (!LOOP_MODES.includes(r.mode)) return `mode must be one of ${LOOP_MODES.join(', ')}`;
   if (r.subject !== undefined && (typeof r.subject !== 'string' || r.subject.length > 200)) return 'subject must be text of at most 200 characters';
@@ -51,6 +52,17 @@ function loopRowProblem(r: any): string | null {
   if (r.correlation_id !== undefined && r.correlation_id !== null && (typeof r.correlation_id !== 'string' || !UUID.test(r.correlation_id))) return 'correlation_id must be a uuid';
   if (r.idempotency_key !== undefined && r.idempotency_key !== null && (typeof r.idempotency_key !== 'string' || r.idempotency_key.length < 1 || r.idempotency_key.length > 128)) return 'idempotency_key must be 1 to 128 characters';
   return null;
+}
+
+/**
+ * The project a device speaks for: its devices.project. Before 2026-12-15-loop-devices.sql is applied there is no such
+ * column and every device is 'chronos', as it was; any other failure to read it is an error, never a guess.
+ */
+async function loopProjectOf(db: any, device: string): Promise<{ project: string } | { error: string }> {
+  const { data, error } = await db.from('devices').select('project').eq('id', device).maybeSingle();
+  if (error) return /project/.test(error.message) && /does not exist|column/i.test(error.message) ? { project: 'chronos' } : { error: error.message };
+  if (!data || typeof data.project !== 'string' || !data.project) return { error: 'this device has no project' };
+  return { project: data.project };
 }
 
 type Spec = { cols: string[]; conflict?: string; ignoreDuplicates?: boolean };
@@ -98,18 +110,20 @@ Deno.serve(async (req) => {
     if (body.loop !== 'event') return out(400, { error: "loop must be 'event'" });
     if (!Array.isArray(body.rows) || body.rows.length === 0 || body.rows.length > 100) return out(400, { error: 'rows 1..100' });
     const db = service();
+    const lp = await loopProjectOf(db, a.device);
+    if ('error' in lp) return out(503, { error: `the device's project could not be read: ${lp.error}` });
     const results: unknown[] = [];
     for (const r of body.rows) {
       const problem = loopRowProblem(r);
       if (problem) { results.push({ ok: false, code: 'bad_row', why: problem }); continue; }
       // the device is set here, never by the engine: what a row claims about its sender is overwritten
       const { data, error } = await db.rpc('loop_event_write', {
-        p_project: LOOP_PROJECT, p_kind: r.kind, p_severity: r.severity ?? 'info', p_mode: r.mode, p_subject: r.subject ?? '',
+        p_project: lp.project, p_kind: r.kind, p_severity: r.severity ?? 'info', p_mode: r.mode, p_subject: r.subject ?? '',
         p_payload: { ...(r.payload ?? {}), device: a.device }, p_correlation_id: r.correlation_id ?? null, p_idempotency_key: r.idempotency_key ?? null,
       });
       results.push(error ? { ok: false, code: 'rpc_error', why: error.message } : data);
     }
-    return out(200, { ok: true, results });
+    return out(200, { ok: true, project: lp.project, results });
   }
   const isBatch = Array.isArray(body?.batch);
   const segs = isBatch ? body.batch : [body];
