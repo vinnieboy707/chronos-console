@@ -46,7 +46,7 @@ function tests() {
   // source was a narrower regex than the one the runner uses.
   return testFiles().map((f) => ({ file: f, tests: (read(f).match(/^(?:test|t)\(/gm) || []).length, about: header(f) }));
 }
-function mutants() { return (read('test/mutate.cjs').match(/^ \['/gm) || []).length; }
+function mutants() { return (read('test/mutate.cjs').match(/^ \[["']/gm) || []).length; }
 
 /**
  * The run's own answer (the TAP summary the runner prints) held against what this tree declares. A file that hangs is

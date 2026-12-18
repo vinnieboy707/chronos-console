@@ -16,7 +16,7 @@ const M=[
  ['lib/scan.cjs',"return !!(x && x.flashEnabled && x.price8","return !!(x && x.price8",'non-flash assets allowed'],
  ['lib/chain.cjs',"if (unitR[0] !== 100000000n) throw","if (false) throw",'oracle unit check removed',['test/chain.test.cjs']],
  ['lib/chain.cjs',"if (qf.toLowerCase() !== v.factory.toLowerCase())","if (false)",'quoter/factory cross-check removed'],
- ['lib/chain.cjs',"} catch (_) { counter.fail++; return null; }","} catch (_) { counter.fail++; return 0n; }",'an undecodable Ramses quoter answer returns 0 instead of null',['test/chain.test.cjs','test/batch.test.cjs']],
+ ['lib/chain.cjs',"rq.decodeFunctionResult('quoteExactInputSingle', r.data)[0]);\n            return out > 0n ? out : null;\n          } catch (_) { counter.fail++; return null; }","rq.decodeFunctionResult('quoteExactInputSingle', r.data)[0]);\n            return out > 0n ? out : null;\n          } catch (_) { counter.fail++; return 0n; }",'an undecodable Ramses quoter answer returns 0 instead of null',['test/chain.test.cjs','test/batch.test.cjs']],
  ['lib/chain.cjs',"if (i < 0 || j < 0 || i === j) { counter.fail++; return null; }","if (i < 0 || j < 0 || i === j) { counter.fail++; return 0n; }",'a Curve leg with an impossible coin index returns 0 instead of null',['test/chain.test.cjs']],
  ['lib/batch.cjs',"this.p.call({ to: this.address, data, blockTag: this.blockTag })","this.p.call({ to: this.address, data })",'batched quotes not pinned to the scan block',['test/batch.test.cjs']],
  ['lib/batch.cjs',"it.resolve({ ok: !!res[i].success, data: res[i].returnData })","it.resolve({ ok: true, data: res[i].returnData })",'a reverted call is treated as an answer',['test/batch.test.cjs']],
@@ -74,7 +74,7 @@ const M=[
  ['lib/agents.cjs',"if (!REF.test(ref) || !this.st.proposals[ref]) { this.dstat.ignored++; return false; }","if (!REF.test(ref)) { this.dstat.ignored++; return false; }",'a decisions push for any ref (anyone with the publishable key can broadcast) makes the engine read',['test/decisionpush.test.cjs']],
  ['lib/relay.cjs',"try { if (x.onJoin) x.onJoin(); }","try { }",'a decision pushed while the socket was down is never read on reconnect',['test/decisionpush.test.cjs']],
  ['lib/mode.cjs',"bad: today.sent >= (P.GUARD_MIN_SENDS || 5) && today.netUsd <= 0,","bad: false,",'profit guard removed',['test/agents.test.cjs']],
- ['lib/agentllm.cjs',"logTail().slice(-40).map(redact)","logTail().slice(-40)",'node urls sent to the AI provider',['test/agents.test.cjs']],
+ ['lib/agentllm.cjs',"\n      const user = `Problem id: ${problem.id}\\nMessage: ${redact(problem.msg)}\\nRecent log (redacted):\\n${logTail().slice(-40).map(redact)","\n      const user = `Problem id: ${problem.id}\\nMessage: ${redact(problem.msg)}\\nRecent log (redacted):\\n${logTail().slice(-40)",'node urls sent to the AI provider',['test/agents.test.cjs']],
  ['lib/deploy.cjs',"if (!a.ownerPinned) throw new Error(`${out.contract} is owned by","if (false) throw new Error(`${out.contract} is owned by",'deploy sets up a contract owned by someone else',['test/deploy.test.cjs']],
  ['tui/deploy.cjs',"if (pinned && unlocked.toLowerCase() !== pinned.toLowerCase())","if (false)",'a key that is not the pinned owner deploys anyway',['test/deploy.test.cjs']],
  ['lib/deploy.cjs',"if (!code || code === '0x') throw","if (false) throw",'deploy accepts an address with no contract',['test/deploy.test.cjs']],
@@ -151,7 +151,7 @@ const M=[
  ['lib/deploy.cjs',"fee: CY.contractFee(v2Fees[v.id]) })","fee: Math.min(9999, v2Fees[v.id]) })",'V2 fee set from an understated measurement',['test/v2engine.test.cjs']],
  ['lib/deploy.cjs',"if (ok && Number(fee) === f.fee) out.kept.push","if (ok) out.kept.push",'a wrong V2 fee on the contract left in place',['test/v2engine.test.cjs']],
  ['lib/integrity.cjs',", 'contract/ChronosFlashArbV2.json', 'contract/ChronosFlashArbV2.sol'","",'contract v2 shipped unsealed',['test/deploy.test.cjs']],
- ['lib/sync.cjs',"      if (!permanent(e)) throw e;","      throw e;",'one refused row blocks everything queued behind it',['test/sync.test.cjs']],
+ ['lib/sync.cjs',"return rows.length; }\n    catch (e) {\n      if (!permanent(e)) throw e;","return rows.length; }\n    catch (e) {\n      throw e;",'one refused row blocks everything queued behind it',['test/sync.test.cjs']],
  ['lib/vocab.cjs',"const outcome = OUTCOMES.includes(row.outcome) ? row.outcome : 'none';","const outcome = row.outcome;",'sends outcomes the database refuses',['test/sync.test.cjs']],
  ['lib/phone.cjs',"else if (s.status === 'online' && !s.foreign) add('engine running', true,","else if (true) add('engine running', true,",'a stopped engine reported as running',['test/phone.test.cjs']],
  ['lib/phone.cjs',"const rest = a >= 0 && b > a ? t.slice(0, a) + t.slice(b + HOOK_END.length).replace(/^\\n/, '') : t;","const rest = t;",'the Termux hook written again on every run',['test/phone.test.cjs']],
@@ -174,7 +174,7 @@ const M=[
  ['lib/insights.cjs',"  if (Number.isFinite(c.netUsd) && c.netUsd <= 0) return 'gas';\n","",'routes losing to gas blamed on something else',['test/insights.test.cjs']],
  ['lib/insights.cjs',"return CB.rankClosest(","return ((x) => x)(",'not the closest routes uploaded',['test/insights.test.cjs']],
  ['lib/insights.cjs',"size_usd: num(c.amountUsd), gross_usd: num(c.grossUsd),","size_usd: c.amountUsd || 0, gross_usd: c.grossUsd || 0,",'unmeasured costs uploaded as zero',['test/insights.test.cjs']],
- ['server/functions/ingest/index.ts',"    for (const r of rows) r.device = a.device;\n","",'route stats not tied to the engine that measured them',['test/server.test.cjs']],
+ ['server/functions/ingest/index.ts',"return { error: 'bad route_stats row' };\n    for (const r of rows) r.device = a.device;\n","return { error: 'bad route_stats row' };\n",'route stats not tied to the engine that measured them',['test/server.test.cjs']],
  ['lib/milestones.cjs',"const ok = ADDR.test(a || '') && c && c.kind === 2;","const ok = ADDR.test(a || '') && c && c.kind >= 1;",'a v1 contract reported as contract v2 deployed',['test/milestones.test.cjs']],
  ['lib/milestones.cjs',"&& !quiet(quietHours, localHour)","",'reminders sent during your quiet hours',['test/milestones.test.cjs']],
  ['lib/milestones.cjs',"st.done[m.id] = { at: x.now, evidence: m.evidence, tookMs: x.now - startedAt }; delete st.nudged[m.id];","st.done[m.id] = { at: x.now, evidence: m.evidence, tookMs: x.now - startedAt };",'a verified step keeps its old reminder count',['test/milestones.test.cjs']],
@@ -429,7 +429,9 @@ const M=[
  ['lib/scan.cjs',"candidates.some((c) => c.approved) ? 'an approved route is waiting'","false ? 'an approved route is waiting'",'the in-cap search delays a scan that has an approved route',['test/sizebound.test.cjs']],
  ['lib/scan.cjs',"catch (e) { inCap.failed++;","catch (e) { throw e; inCap.failed++;",'a failed in-cap measurement aborts the whole scan',['test/sizebound.test.cjs']],
 ];
-let killed=0, ran=0, missing=0;
+let killed=0, ran=0, missing=0, escaped=0, ambiguous=0, errored=0;
+const baseOk=new Map(); // test set → does it pass on the unmutated code (2.10.2 cell V, ported in 2.15.0)
+const runT=(T)=>cp.spawnSync('node',['--require','./test/isolate.cjs','--test','--test-timeout=600000',...T],{cwd:root,encoding:'utf8',env:ENV});
 // A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and
 // puts it back after. Without this the harness dies on EACCES exactly on the tree you ship, and a run that never
 // started looks like a run that failed.
@@ -448,18 +450,31 @@ for (const [f,a,b,name,tests] of M){
   if(process.env.MUTANT_ONLY && !process.env.MUTANT_ONLY.split('|').some((n)=>name.includes(n))) continue;
   const file=path.join(root,f);
   const src=fs.readFileSync(file,'utf8');
+  // an escaped planted bug is one left in the code: its anchor is gone and its bug text is there (a run killed before it
+  // restored the file, or a bug pasted by hand). It fails this check and the gate's planted-bugs step (2.10.2 cell V).
+  if(!src.includes(a) && b && !a.includes(b) && src.includes(b)){escaped++;console.log('ESCAPED  '+name+' ('+f+' holds the planted bug, not the code it replaces: put the anchor back)');continue;}
   if(!src.includes(a)){console.log('MISSING  '+name);missing++;continue;}
+  // an anchor found more than once plants the bug only in its first copy and can hide an untested twin
+  if(src.split(a).length>2){ambiguous++;console.log('AMBIGUOUS '+name+' (anchor occurs '+(src.split(a).length-1)+' times in '+f+'; make it unique)');continue;}
   if(process.env.MUTANT_CHECK) continue; // only check that every pattern still exists
+  const T=tests||['test/engine.test.cjs','test/chain.test.cjs'], key=T.join(' ');
+  // a test set that already fails on the real code 'catches' every bug: judge nothing against it
+  if(!baseOk.has(key)){ const ok=runT(T).status===0; baseOk.set(key,ok); if(!ok) console.log('BASELINE FAILS without any bug: '+key); }
+  if(!baseOk.get(key)){ errored++; console.log('ERROR    '+name+' (its tests fail on the unmutated code)'); continue; }
+  // a planted bug that does not parse is 'caught' by the module failing to load, which proves nothing
+  if(f.endsWith('.cjs')){ try{ require('vm').compileFunction(src.replace(a,b).replace(/^#!.*/,''),['exports','require','module','__filename','__dirname']); }catch(e){ errored++; console.log('ERROR    '+name+' (the planted bug does not parse: '+e.message+')'); continue; } }
   const mode=modeOf(file);
   ran++;
   pending=[file,src,mode]; fs.writeFileSync(JOURNAL,JSON.stringify({file,src,mode})); put(file,src.replace(a,b),mode);
-  const r=cp.spawnSync('node',['--require','./test/isolate.cjs','--test','--test-timeout=600000',...(tests||['test/engine.test.cjs','test/chain.test.cjs'])],{cwd:root,encoding:'utf8',env:ENV});
+  const r=runT(T);
   restore();
   const dead=r.status!==0; if(dead)killed++;
   console.log((dead?'KILLED   ':'SURVIVED ')+name);
 }
-console.log(killed+'/'+(ran||M.length)+' caught');
+console.log(killed+'/'+(ran||M.length)+' caught'+(errored?', '+errored+' could not be judged (ERROR)':''));
 if(missing) console.log(missing+' anchor(s) missing');
+if(ambiguous) console.log(ambiguous+' AMBIGUOUS anchor(s)');
+if(escaped) console.log(escaped+' ESCAPED planted bug(s): the code holds a planted bug');
 // A survivor is a test that cannot fail, and a missing anchor is a check that stopped checking: exit 1 so a green
 // run means zero survivors, not just a loop that finished. (The release gate uses MUTANT_CHECK=1 and reads this.)
-process.exitCode=(ran-killed+missing)?1:0;
+process.exitCode=(ran-killed+missing+escaped+ambiguous+errored)?1:0;

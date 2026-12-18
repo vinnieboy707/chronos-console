@@ -97,7 +97,7 @@ const STEPS = [
   // every scan, where a failing gate throws PRICE_GATE before any decision. This step keeps what the code alone decides.
   // Never cached (no INPUTS entry): the scan walks every source file in the tree, not a fixed list.
   ['hardcoded-prices', 'no hardcoded USD price in production code', () => hardcodedPrices()],
-  ['planted-bugs', 'every planted bug targets real code', () => { const r = run(process.execPath, ['test/mutate.cjs', ROOT], { env: { ...process.env, MUTANT_CHECK: '1' } }); const miss = (r.stdout + r.stderr).split('\n').filter((l) => /MISSING|not found/i.test(l)); return r.status === 0 && !miss.length ? { ok: true, detail: 'all anchors present' } : { ok: false, detail: miss.slice(0, 3).join(' · ') || 'see test/mutate.cjs', fix: 'repoint each planted bug at the code it guards' }; }],
+  ['planted-bugs', 'every planted bug targets real code', () => { const r = run(process.execPath, ['test/mutate.cjs', ROOT], { env: { ...process.env, MUTANT_CHECK: '1' } }); const miss = (r.stdout + r.stderr).split('\n').filter((l) => /MISSING|not found|ESCAPED|AMBIGUOUS/i.test(l)); return r.status === 0 && !miss.length ? { ok: true, detail: 'all anchors present, none escaped or ambiguous' } : { ok: false, detail: miss.slice(0, 3).join(' · ') || 'see test/mutate.cjs', fix: 'repoint each planted bug at the code it guards' }; }],
   ['install', 'the archive a device gets verifies once its library bundle is unpacked', () => {
     // What 2.9.63 shipped: the seal listed 326 "runtime" packages (ganache's dev tree) while vendor/deps.tgz ships 7,
     // and it did not list the POLICIES.md the build copies in, so a clean device failed verify and install.sh's step 4

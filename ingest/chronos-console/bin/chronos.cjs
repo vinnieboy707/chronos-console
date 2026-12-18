@@ -64,6 +64,9 @@ const HELP = `
   chronos executor      save the HSM executor your cloud engine offered (address + KMS key name; nothing to copy)
   chronos tune small-trades | undo   smaller trade sizes ($25 up) and a gas-based floor ($0.05, 1.5× gas): shows before → after, asks YES
   chronos liquidations [days] [--arbitrum|--base]   read-only: every Aave liquidation on Arbitrum and Base, what winners kept, the auction's share, build or not (Etherscan key)
+  chronos balances      read-only: ETH and main tokens of your owner, executor, contract (payout, tax vault) on Arbitrum One, Base, Ethereum; marks EIP-7702 smart accounts
+  chronos study         read-only, through your Etherscan key: the top arbitrage contracts of recent days on Arbitrum, the share of winners our own pools could reach, GO / NO-GO; saved as it goes ([--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume])
+  chronos uniswapx      read-only: are UniswapX orders on Arbitrum One worth filling? open orders (your UNISWAP_API_KEY) priced on our own pools after gas and fees, the reactor's fills and its fillers (your ETHERSCAN_API_KEY), GO / NO-GO; nothing is sent ([--days 7] [--pages 5] [--history-only])
   chronos narrate       the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start
   chronos executor import | unlock | lock | status   your own operator key signs trades on this phone (encrypted keystore + key agent)
   chronos bundle-functions  one deployable file per edge function, auth.ts inlined (--out DIR)
@@ -842,6 +845,23 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const get = (k) => (envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
       process.exit(await require('../tui/tune.cjs').run({ sub: rest[0], get, dataDir: live.DATA, P: require('../tui/prompt.cjs'), log: (x) => console.log(x),
         setEnv: (k, v) => { if (!envFile) return; const d = E.load(envFile); if (v === '' && typeof E.unset === 'function') E.unset(d, k); else E.set(d, k, v); E.save(d); } }));
+    }
+    case 'study': {
+      const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+      try { const venues = require('../lib/venues.cjs').loadList(live.VENUES_FILE); process.exit(await require('../tui/study.cjs').main({ args: rest, get, dataDir: live.DATA, venues })); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (read-only: nothing was sent; progress is saved: chronos study --resume)'); process.exit(1); }
+    }
+      return; // process.exit above never returns; this makes the end of the case explicit
+    case 'uniswapx': {
+      const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+      try { const venues = require('../lib/venues.cjs').loadList(live.VENUES_FILE); process.exit(await require('../tui/uniswapx.cjs').main({ args: rest, get, dataDir: live.DATA, venues })); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.shortMessage || e.message) + ' (read-only: nothing was sent; run chronos uniswapx again, or chronos assist)'); process.exit(1); }
+    }
+      return; // process.exit above never returns; this makes the end of the case explicit
+    case 'balances': { // read-only: nothing signed or sent, no prices (lib/walletbalances.cjs)
+      const live = require('../lib/live.cjs'); const f = live.findEnvFile(); const env = f ? require('../lib/config.cjs').parseEnvFile(f) : {};
+      process.exit(await require('../lib/walletbalances.cjs').main({ get: (k) => (process.env[k] !== undefined ? process.env[k] : env[k]), dataDir: live.DATA }));
+      return; // process.exit above never returns; this makes the end of the case explicit
     }
     case 'liquidations': {
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();

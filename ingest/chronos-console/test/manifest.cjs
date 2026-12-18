@@ -186,4 +186,9 @@ module.exports = { files: [
   'test/seqheads.test.cjs',
   'test/solana.test.cjs',
   'test/reportflush.test.cjs',
+  'test/study.test.cjs',
+  'test/walletbalances.test.cjs',
+  'test/uniswapx.test.cjs',
+  'test/goapi.test.cjs',
+  'test/mutatecheck.test.cjs',
 ] };

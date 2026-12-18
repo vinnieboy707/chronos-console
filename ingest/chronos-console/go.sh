@@ -16,6 +16,19 @@ say() { printf '\n◆ %s\n' "$*"; }
 need() { command -v "$1" >/dev/null 2>&1 || { if command -v pkg >/dev/null 2>&1; then pkg install -y "$2"; else echo "Install $2 first (Node.js 18 or newer for node)."; exit 1; fi; }; }
 need curl curl; need node nodejs; need tar tar
 node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 18 ? 0 : 1)' || { echo "Node.js 18 or newer is needed (pkg upgrade nodejs)."; exit 1; }
+# on a phone: PM2 (keeps the engine running) and termux-api (notifications, the watchdog job). Neither stops the
+# install when it cannot be added now; chronos phone checks both and names the fix.
+if [ -n "${TERMUX_VERSION:-}" ]; then
+  command -v pm2 >/dev/null 2>&1 || { command -v npm >/dev/null 2>&1 && npm install -g pm2 --no-audit --no-fund --loglevel=error >/dev/null 2>&1; } || echo "  ! PM2 not installed yet (later: npm install -g pm2; chronos phone checks it)"
+  command -v termux-battery-status >/dev/null 2>&1 || pkg install -y termux-api >/dev/null 2>&1 || echo "  ! termux-api not installed yet (later: pkg install termux-api)"
+  case "${TERMUX_APK_RELEASE:-}" in
+    GOOGLE_PLAY_STORE) echo "  ! this Termux is the Google Play build: Termux:Boot and Termux:API from F-Droid do not work with it. Back up first (chronos keys export: uninstalling Termux deletes its home folder), then reinstall Termux and its plugins from F-Droid." ;;
+    "") echo "  ! this Termux is older than 0.118 (or the old Google Play build). Back up first (chronos keys export: uninstalling Termux deletes its home folder), then install Termux and its plugins from F-Droid." ;;
+  esac
+  # the env var is only set by newer Termux builds; an app that answers a bounded battery read is installed either way
+  [ -n "${TERMUX_API_VERSION:-}" ] || { command -v termux-battery-status >/dev/null 2>&1 && timeout 8 termux-battery-status >/dev/null 2>&1; } || echo "  ! the Termux:API app is not installed: install it from F-Droid (same source as Termux) for phone notifications and the watchdog"
+  [ -d "$HOME/storage" ] || echo "  ! no shared storage yet: run termux-setup-storage (allow it) so a chronos-console*.tgz in Downloads can be used"
+fi
 
 say "1/5 this device"
 DEV="$TMP/device.cjs"

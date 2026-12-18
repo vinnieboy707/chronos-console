@@ -472,6 +472,59 @@ const CHECKS = {
       return bad.length ? { status: FAIL, detail: bad.join('; ') } : { status: PASS, detail: `${PORTAL_TABLES.length} tables present, all closed to signed-out visitors` };
     },
   },
+  'balance-nodes': {
+    title: 'chronos balances reaches Arbitrum One, Base and Ethereum: each node it uses answers as its own chain with a current block',
+    async run(x) {
+      const B = require('./walletbalances.cjs'); const ok = [], bad = [];
+      for (const n of B.NETS) {
+        const node = B.nodeFor(n, x.get); const p = require('./chain.cjs').fixedProvider(node.url, { chainId: n.chainId, timeoutMs: 20000 });
+        try {
+          const [cid, b] = await Promise.all([p.send('eth_chainId', []), p.getBlock('latest')]); const age = Math.round(Date.now() / 1000 - Number(b.timestamp));
+          if (Number(BigInt(cid)) !== n.chainId) bad.push(`${n.name}: ${node.from} answers as chain ${Number(BigInt(cid))}`); else if (age > 300) bad.push(`${n.name}: ${node.from} is ${age}s behind`); else ok.push(`${n.name} ${b.number} (${node.from})`);
+        } catch (e) { bad.push(`${n.name}: ${node.from} did not answer (${redact(e.shortMessage || e.message).slice(0, 80)}) · chronos set ${n.keys[0]} https://…`); } finally { p.destroy(); }
+      }
+      return bad.length ? { status: FAIL, detail: bad.join('; ') } : { status: PASS, detail: ok.join(' · ') };
+    },
+  },
+  'study-source': {
+    title: 'chronos study can read Arbitrum One through Etherscan: winner 0xd3248f… comes back (receipt, transaction, block) and is classified as arbitrage; WETH\'s Aave price feed has rounds to price at a block',
+    async run(x) {
+      const key = x.get('ETHERSCAN_API_KEY'); if (!key) return { status: SKIP, detail: 'no ETHERSCAN_API_KEY (chronos set ETHERSCAN_API_KEY)' };
+      const venues = require('./venues.cjs').loadList();
+      const r = await require('./study.cjs').sourceCheck({ key, fetchImpl: x.fetchImpl || fetch, venues });
+      return { status: r.ok ? PASS : FAIL, detail: redact(r.detail).slice(0, 300) };
+    },
+  },
+  'uniswapx-orders': {
+    title: 'chronos uniswapx reads Uniswap\'s Trading API for real: GET /v1/orders (open Dutch_V3) answers with the documented schema (requestId, orders[] with encodedOrder, signature, nonce, orderId, orderStatus, chainId, type); each Arbitrum order decodes as a V3DutchOrder on the documented reactor',
+    async run(x) {
+      const key = x.get('UNISWAP_API_KEY'); if (!key) return { status: SKIP, detail: 'no UNISWAP_API_KEY (chronos set UNISWAP_API_KEY)' };
+      const U = require('./uniswapx.cjs');
+      try {
+        const r = await U.fetchOpen({ key, fetchImpl: x.fetchImpl || fetch, pages: 1 });
+        const bad = r.orders.map((o) => ({ o, c: U.checkOrder(o) })).filter((y) => y.c.skip);
+        const detail = `${r.seen} open order(s) in 1 request · ${r.orders.length} Dutch_V3 on Arbitrum One · ${r.malformed.length} without the documented fields · ${bad.length} that do not decode on ${U.REACTOR.slice(0, 10)}…${bad.length ? ` (${bad[0].c.skip})` : ''}`;
+        return { status: r.malformed.length || bad.length ? FAIL : PASS, detail: redact(detail) + (r.seen ? '' : ' · no open order right now: the schema of the envelope was checked, run it again later for an order') };
+      } catch (e) {
+        if (e instanceof U.Refusal) return { status: e.kind === 'network' ? SKIP : FAIL, detail: `${e.message} · fix: ${e.fix}` };
+        throw e;
+      }
+    },
+  },
+  'uniswapx-fills': {
+    title: 'chronos uniswapx reads the UniswapX V3DutchOrderReactor on Arbitrum One through Etherscan: the reactor emits Fill(orderHash, filler, swapper, nonce) logs in the last day',
+    async run(x) {
+      const key = x.get('ETHERSCAN_API_KEY'); if (!key) return { status: SKIP, detail: 'no ETHERSCAN_API_KEY (chronos set ETHERSCAN_API_KEY)' };
+      const U = require('./uniswapx.cjs');
+      try {
+        const h = await U.history({ key, days: 1, dataDir: x.dataDir, fetchImpl: x.fetchImpl || fetch });
+        return { status: h.fills > 0 ? PASS : FAIL, detail: h.fills > 0 ? `${h.fills} Fill logs in the last day by ${h.fillers} filler(s) (blocks ${h.from}–${h.to})` : `no Fill log on ${U.REACTOR} in the last day: the reactor may have moved; check the UniswapX deployments page and run chronos assist` };
+      } catch (e) {
+        if (e instanceof U.Refusal) return { status: FAIL, detail: `${e.message} · fix: ${e.fix}` };
+        throw e;
+      }
+    },
+  },
   'portal-grants': {
     title: 'every table and view server/schema.sql revokes from anon is closed to a signed-out visitor in the deployed database',
     async run(x) {

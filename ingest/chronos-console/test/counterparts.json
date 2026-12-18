@@ -279,6 +279,31 @@
       "checks": [
         "live-price-gate"
       ]
+    },
+    "arb-0xd3248f.json": {
+      "real": "the live Arbitrum One chain: transaction 0xd3248f32…b00f (block 528,356,999) as read by chronos research (lib/research.cjs run, on the phone as primary device every RESEARCH_EVERY_MIN), through your node and re-readable on Blockscout",
+      "checks": [
+        "rpc-is-arbitrum",
+        "blockscout-witness"
+      ]
+    },
+    "study-etherscan.json": {
+      "real": "api.etherscan.io (V2, chainid 42161) answering chronos study: the real winner 0xd3248f… (receipt, transaction, block, pool factories) re-read live; the synthetic swaps, block times, oracle rounds and txlist in the fixture stand in for live Etherscan answers",
+      "checks": [
+        "study-source"
+      ]
+    },
+    "uniswapx-fills.json": {
+      "real": "the UniswapX V3DutchOrderReactor 0xB274d5F4b833b61B340b654d600A864fB604a87c on Arbitrum One, its Fill logs read through api.etherscan.io (V2, chainid 42161); the fixture holds 10 real logs recorded 2026-12-14 through Blockscout",
+      "checks": [
+        "uniswapx-fills"
+      ]
+    },
+    "uniswapx-orders.json": {
+      "real": "Uniswap Trading API GET https://trade-api.gateway.uniswap.org/v1/orders with your UNISWAP_API_KEY (open Dutch_V3 orders; UNVERIFIED stand-in built from the documented schema, trade-api.gateway.uniswap.org was not reachable from the build machine)",
+      "checks": [
+        "uniswapx-orders"
+      ]
     }
   },
   "fakes": {
@@ -359,14 +384,14 @@
       ]
     },
     "feed:blockfeed-resilience.test.cjs": {
-      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL\u2026) through the block feed, its newHeads switched off while Arbitrum's sequencer feed speaks",
+      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL…) through the block feed, its newHeads switched off while Arbitrum's sequencer feed speaks",
       "checks": [
         "wss-feed",
         "sequencer-feed"
       ]
     },
     "fakeFeedProvider": {
-      "real": "an ethers v6 WebSocketProvider on your Arbitrum websocket node (ARBITRUM_WSS_URL\u2026): on() and off() answer with promises that reject when the socket dies mid-call, and a connection can stay open while it stops sending newHeads",
+      "real": "an ethers v6 WebSocketProvider on your Arbitrum websocket node (ARBITRUM_WSS_URL…): on() and off() answer with promises that reject when the socket dies mid-call, and a connection can stay open while it stops sending newHeads",
       "checks": [
         "wss-feed"
       ]
@@ -455,7 +480,7 @@
       ]
     },
     "server:blockfeed.test.cjs": {
-      "real": "your real websocket nodes (ARBITRUM_WSS_URL\u2026) through the block feed",
+      "real": "your real websocket nodes (ARBITRUM_WSS_URL…) through the block feed",
       "checks": [
         "wss-feed"
       ]
@@ -522,7 +547,7 @@
       ]
     },
     "fakeNode": {
-      "real": "your RPC nodes (ARB_RPC_URL\u2026), each through the fast-fail client",
+      "real": "your RPC nodes (ARB_RPC_URL…), each through the fast-fail client",
       "checks": [
         "burst-nodes"
       ]
@@ -617,7 +642,7 @@
       ]
     },
     "server:backoff.test.cjs": {
-      "real": "your RPC nodes (ARB_RPC_URL\u2026) refusing and answering at start-up, and your project's heartbeats table over HTTPS (PostgREST): the local servers answer over the real fetch as they do",
+      "real": "your RPC nodes (ARB_RPC_URL…) refusing and answering at start-up, and your project's heartbeats table over HTTPS (PostgREST): the local servers answer over the real fetch as they do",
       "checks": [
         "backup-nodes",
         "rpc-is-arbitrum",
@@ -649,7 +674,7 @@
       ]
     },
     "feed:seqheads.test.cjs": {
-      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL\u2026) through the block feed, its newHeads switched off while Arbitrum's sequencer feed speaks",
+      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL…) through the block feed, its newHeads switched off while Arbitrum's sequencer feed speaks",
       "checks": [
         "wss-feed",
         "sequencer-feed"
@@ -669,7 +694,7 @@
       ]
     },
     "feed:poolstate.test.cjs": {
-      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL\u2026) streaming the Swap and Sync logs of your pools to the block feed, which tells lib/poolstate.cjs which pools to read again",
+      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL…) streaming the Swap and Sync logs of your pools to the block feed, which tells lib/poolstate.cjs which pools to read again",
       "checks": [
         "wss-feed"
       ]
@@ -773,6 +798,46 @@
       "real": "your executor key in Cloud KMS (CHRONOS_EXECUTOR_KMS_KEY): its address and a signature per send",
       "checks": [
         "kms-signer"
+      ]
+    },
+    "fakeEtherscanStudy": {
+      "real": "api.etherscan.io (V2) with your key on Arbitrum One: logs, proxy receipts/transactions/blocks/eth_call, block by time, account txlist",
+      "checks": [
+        "study-source"
+      ]
+    },
+    "fetch:study.test.cjs": {
+      "real": "api.etherscan.io (V2) answering chronos study on Arbitrum One",
+      "checks": [
+        "study-source"
+      ]
+    },
+    "fakeTradingApi": {
+      "real": "Uniswap Trading API GET https://trade-api.gateway.uniswap.org/v1/orders with your UNISWAP_API_KEY in the x-api-key header",
+      "checks": [
+        "uniswapx-orders"
+      ]
+    },
+    "fakeFillChain": {
+      "real": "Arbitrum One through your RPC for chronos uniswapx: the Aave oracle's checked prices, the venues' own quoters on executable pools, the node's gas price and the reactor's feeController()",
+      "checks": [
+        "aave-reads",
+        "venues-real",
+        "real-quote",
+        "uniswapx-orders"
+      ]
+    },
+    "fetch:uniswapx.test.cjs": {
+      "real": "api.etherscan.io (V2) and Uniswap's Trading API answering chronos uniswapx",
+      "checks": [
+        "uniswapx-orders",
+        "uniswapx-fills"
+      ]
+    },
+    "server:walletbalances.test.cjs": {
+      "real": "the same nodes as fakeNode: each answers as its own chain (42161, 8453, 1) with a current block",
+      "checks": [
+        "balance-nodes"
       ]
     }
   }
