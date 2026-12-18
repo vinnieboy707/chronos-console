@@ -48,6 +48,7 @@ const ENV_KEYS = [
   { key: 'CHRONOS_POOLSTATE_FULL_SEC', kind: 'advanced', def: '30', what: 'pool states: every pool is read again at least once per this many seconds, whatever the block count (a judgment value)' },
   { key: 'CHRONOS_POOLSTATE_SILENT_SEC', kind: 'advanced', def: '20', what: 'pool states: with no Swap/Sync log for this many seconds the log stream counts as silent and every tick reads every pool until it speaks again (a judgment value)' },
   { key: 'CHRONOS_DECISIONS_POLL_SEC', kind: 'advanced', def: '300', what: 'your decisions reach the engine by a push on Supabase Realtime (topic chronos-decisions) that makes it read them at once; while a proposal waits, it also reads them on its own every this many seconds, for a missed push or a socket that is down (a judgment value; 30 at the least)' },
+  { key: 'SCREEN_SIZES_USD', kind: 'advanced', def: 'smallest rung, a middle rung, SCREEN_SIZE_USD', what: 'the sizes every route is screened at (lib/screen.cjs): each route is quoted at each one, ranked by its best netExpected, and dead only when dead at every one. At most 4 (each costs a quote per leg for every route that is not shortlisted), each inside SIZE_LADDER_USD; a bad value stops the engine with the fix' },
   // where things are
   { key: 'ENV_FILE', kind: 'location', def: 'found automatically', what: 'path of your .env (the service sets it for the engine)' },
   { key: 'CHRONOS_WORKSPACE', kind: 'location', def: 'the folder holding your .env', what: 'workspace folder' },

@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.13.0**.
+Version **2.15.0**.
 <!-- /GENERATED:version -->
 
 Every command is read-only unless the table says it sends. Commands that send always show each transaction's cost
@@ -52,6 +52,7 @@ first and wait for you to type YES.
 | `chronos sol scan|watch|policy` | Solana, read-only: SOL/USDC and SOL/USDT round trips across two venues, ranked by net after fees, with the fee line apart from the price gap. watch repeats the same scan for a time budget (--minutes 10) and names every moment a route cleared its fees; policy prints the thresholds with the run behind each (Jupiter's free quote API and a keyless RPC; sends nothing; --size USD, --venues A,B, --json) |
 | `chronos chains` | the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live |
 | `chronos history` | what old blocks teach: study \| anomalies \| contracts (measured lessons, live bytecode comparison of the winners) |
+| `chronos study --sizes` | offline, from your receipts journal and last scan: netExpected and netRealized by trade size, and a what-if for a ladder and screen ([--ladder 25,50,…] [--screen-sizes 200,500,1000]; default your settings) |
 | `chronos center` | the read-only command center on http://127.0.0.1:8787 (ten views; --json prints the snapshot, --port changes the port, --host 0.0.0.0 binds every interface for a cloud preview) |
 | `chronos deploy` | deploy ChronosFlashArbV3 and set it up: V3 and V4 legs, Morpho and the Uniswap V4 PoolManager (asks YES before each send; a preflight screen states the contract, its version and hash, its owner and operator, the gas at the current base fee and the refusals (including a .env key as owner without --owner) before it asks; --plan shows costs only; --v1 deploys the old v1 contract, --v2 the v2 one, only if you name them; --owner 0x… pins the owner account: the key you unlock must be it, and --plan then asks for no key) |
 | `chronos payout` | move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS |
@@ -69,6 +70,7 @@ first and wait for you to type YES.
 | `chronos progress` | the road to cash: each milestone, verified from the chain, receipts and your checks |
 | `chronos executor` | save the HSM executor your cloud engine offered (address + KMS key name; nothing to copy) |
 | `chronos liquidations [days] [--arbitrum|--base]` | read-only: every Aave liquidation on Arbitrum and Base, what winners kept, the auction's share, build or not (Etherscan key) |
+| `chronos uniswapx` | read-only: are UniswapX orders on Arbitrum One worth filling? open orders (your UNISWAP_API_KEY) priced on our own pools after gas and fees, the reactor's fills and its fillers (your ETHERSCAN_API_KEY), GO / NO-GO; nothing is signed or sent ([--days 7] [--pages 5] [--history-only]) |
 | `chronos narrate` | the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start |
 | `chronos bundle-functions` | one deployable file per edge function, auth.ts inlined (--out DIR) |
 | `chronos update` | get the newest private release for this device, install it, then open the dashboard |
@@ -102,7 +104,7 @@ first and wait for you to type YES.
 | `chronos assist [Q]` | help agent: finds every problem, says what is fixed automatically and what needs you; answers Q (--fix: run the safe fixes, each verified) |
 | `chronos test` | run the test suite |
 | `chronos strict` | scrutinise every file in strict mode: the directive first, every relative require resolved to one exact file inside the console, no bare catch or error listener, no generated code (--json; exits 1 on any finding) |
-| `chronos t0 [--sweep]` | the money tier (32 files) file by file: the test that fails when the file is cut, or the named gap and what would close it (--sweep runs every cut) |
+| `chronos t0 [--sweep]` | the money tier (every T0 file) file by file: the test that fails when the file is cut, or the named gap and what would close it (--sweep runs every cut) |
 | `chronos phone` | keep the engine running on this phone: starts it, restarts it whenever Termux opens, wake lock, boot start, battery setting, checks it reaches your portal |
 | `chronos beat` | the newest heartbeat row in your portal, its age in minutes; exits 1 when it is older than --stale-min (default 5 minutes). The engine writes that row on every change of mode, status or pause, and at least once a minute. Needs SUPABASE_URL and SUPABASE_SECRET_KEY (the sb_secret_ key; the legacy SUPABASE_SERVICE_KEY still works) |
 | `chronos watch-logs` | one review of the logs and the portal: incidents, heartbeat, stuck queue, error lines, stale narration; §15 says every 30 min (—loop) |

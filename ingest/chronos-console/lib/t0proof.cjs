@@ -1,6 +1,6 @@
 'use strict';
-// T0 SWEEP — tooling/lib/tiers.mjs calls 32 files "money and chain": a defect in one of them can move money, sign
-// something, or change what the chain does. A tier is a claim, so each of the 32 carries a proof here:
+// T0 SWEEP — tooling/lib/tiers.mjs calls its T0 files "money and chain": a defect in one of them can move money, sign
+// something, or change what the chain does. A tier is a claim, so each of them carries a proof here:
 //
 //   · test — a named test that FAILS when the file is cut. `chronos t0 --sweep` copies the console, applies the cut,
 //            runs that test and requires the named test to be the one that fails. A test that merely passes with the
@@ -56,15 +56,27 @@ const MANIFEST = [
     gap: 'a Foundry fork-probe artifact the real-protocol probe ran once; no test loads it, and the probe needs a fork RPC and `cast`. Closing is a check that its bytecode hash equals the V2 build it names, or removing it from the seal.' },
   { file: 'ingest/chronos-console/contracts/v2/real.json', why: 'the contract, its artifacts and the cloud signer',
     gap: 'a record of what a real-protocol run wrote; its shape is not asserted anywhere, so a wrong address in it would ship silently. Closing is a schema test (address, block, hashes well-formed) and a comparison against the on-chain record.' },
+  { file: 'ingest/chronos-console/contracts/liquidator/FlashLiquidatorV2.json', why: 'the contract, its artifacts and the cloud signer',
+    test: 'test/liquidatorv2.test.cjs', fails: 'the liquidator fits the EIP-170 limit and its shipped artifact is a build of this source',
+    cut: replace('"sourceSha256": "4c49dd51', '"sourceSha256": "4c49dd50') },
+  { file: 'ingest/chronos-console/contracts/liquidator/FlashLiquidatorV2.sol', why: 'the contract, its artifacts and the cloud signer',
+    test: 'test/liquidatorv2.test.cjs', fails: 'the liquidator fits the EIP-170 limit and its shipped artifact is a build of this source',
+    cut: replace('function rescueToken(', 'function rescueTokenV9(') },
+  { file: 'ingest/chronos-console/contracts/liquidator/build.cjs', why: 'the contract, its artifacts and the cloud signer',
+    test: 'test/liquidatorv2.test.cjs', fails: 'the liquidator fits the EIP-170 limit and its shipped artifact is a build of this source',
+    cut: replace("optimizer: { enabled: true, runs: 200 }, viaIR: false", "optimizer: { enabled: true, runs: 201 }, viaIR: false") },
   { file: 'ingest/chronos-console/contracts/v3/ChronosFlashArbV3.json', why: 'the contract, its artifacts and the cloud signer',
     test: 'test/contractv3.test.cjs', fails: 'the artifact is exactly what the shipped source compiles to',
-    cut: replace('"sourceSha256": "352b8535', '"sourceSha256": "352b8530') },
+    cut: replace('"sourceSha256": "426a3597', '"sourceSha256": "426a3590') },
   { file: 'ingest/chronos-console/contracts/forktest/ChronosFlashArbV3Fork.t.sol', why: 'the contract, its artifacts and the cloud signer',
     test: 'test/contractv3fork.test.cjs', fails: 'the fork suite runs each case against a real Arbitrum fork',
     cut: replace('test_fork_paused_refuses_to_borrow', 'test_fork_pausedV9') },
   { file: 'ingest/chronos-console/contracts/v3/ChronosFlashArbV3.sol', why: 'the contract, its artifacts and the cloud signer',
     test: 'test/contractv3.test.cjs', fails: 'the artifact is exactly what the shipped source compiles to',
     cut: replace('function execute(', 'function executeV9(') },
+  { file: 'ingest/chronos-console/contracts/v3/build.cjs', why: 'the contract, its artifacts and the cloud signer',
+    test: 'test/contractv3.test.cjs', fails: 'the artifact is exactly what the shipped source compiles to',
+    cut: replace("optimizer: { enabled: true, runs: 200 }, viaIR: true", "optimizer: { enabled: true, runs: 201 }, viaIR: true") },
   { file: 'ingest/chronos-console/lib/balances.cjs', why: 'the money path',
     test: 'test/execution.test.cjs', fails: 'balances: shown only when a second independent source agrees',
     cut: replace('const ethOk = !!q && eq(p[a].eth, q[a] && q[a].eth);', 'const ethOk = true;') },

@@ -48,6 +48,7 @@ const HELP = `
   chronos sol scan|watch|policy   Solana, read-only: SOL/USDC and SOL/USDT round trips across two venues, ranked by net after fees, with the fee line apart from the price gap. watch repeats the same scan for a time budget (--minutes 10) and names every moment a route cleared its fees; policy prints the thresholds with the run behind each (Jupiter's free quote API and a keyless RPC; sends nothing; --size USD, --venues A,B, --json)
   chronos chains        the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live
   chronos history       what old blocks teach: study | anomalies | contracts (measured lessons, live bytecode comparison of the winners)
+  chronos study --sizes  offline, from your receipts journal and last scan: netExpected and netRealized by trade size, and a what-if for a ladder and screen ([--ladder 25,50,…] [--screen-sizes 200,500,1000]; default your settings)
   chronos center        the read-only command center on http://127.0.0.1:8787 (ten views; --json prints the snapshot, --port changes the port, --host 0.0.0.0 binds every interface for a cloud preview)
   chronos deploy        deploy ChronosFlashArbV3 and set it up: V3 and V4 legs, Morpho and the Uniswap V4 PoolManager (asks YES before each send; a preflight screen states the contract, its version and hash, its owner and operator, the gas at the current base fee and the refusals (including a .env key as owner without --owner) before it asks; --plan shows costs only; --v1 deploys the old v1 contract, --v2 the v2 one, only if you name them; --owner 0x… pins the owner account: the key you unlock must be it, and --plan then asks for no key)
   chronos payout        move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS
@@ -66,6 +67,7 @@ const HELP = `
   chronos executor      save the HSM executor your cloud engine offered (address + KMS key name; nothing to copy)
   chronos tune small-trades | undo   smaller trade sizes ($25 up) and a gas-based floor ($0.05, 1.5× gas): shows before → after, asks YES
   chronos liquidations [days] [--arbitrum|--base]   read-only: every Aave liquidation on Arbitrum and Base, what winners kept, the auction's share, build or not (Etherscan key)
+  chronos uniswapx      read-only: are UniswapX orders on Arbitrum One worth filling? open orders (your UNISWAP_API_KEY) priced on our own pools after gas and fees, the reactor's fills and its fillers (your ETHERSCAN_API_KEY), GO / NO-GO; nothing is signed or sent ([--days 7] [--pages 5] [--history-only])
   chronos narrate       the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start
   chronos executor import | unlock | lock | status   your own operator key signs trades on this phone (encrypted keystore + key agent)
   chronos bundle-functions  one deployable file per edge function, auth.ts inlined (--out DIR)
@@ -100,7 +102,7 @@ const HELP = `
   chronos assist [Q]    help agent: finds every problem, says what is fixed automatically and what needs you; answers Q (--fix: run the safe fixes, each verified)
   chronos test          run the test suite
   chronos strict        scrutinise every file in strict mode: the directive first, every relative require resolved to one exact file inside the console, no bare catch or error listener, no generated code (--json; exits 1 on any finding)
-  chronos t0 [--sweep]  the money tier (32 files) file by file: the test that fails when the file is cut, or the named gap and what would close it (--sweep runs every cut)
+  chronos t0 [--sweep]  the money tier (every T0 file) file by file: the test that fails when the file is cut, or the named gap and what would close it (--sweep runs every cut)
   chronos phone         keep the engine running on this phone: starts it, restarts it whenever Termux opens, wake lock, boot start, battery setting, checks it reaches your portal
   chronos beat          the newest heartbeat row in your portal, its age in minutes; exits 1 when it is older than --stale-min (default 5 minutes). The engine writes that row on every change of mode, status or pause, and at least once a minute. Needs SUPABASE_URL and SUPABASE_SECRET_KEY (the sb_secret_ key; the legacy SUPABASE_SERVICE_KEY still works)
   chronos watch-logs    one review of the logs and the portal: incidents, heartbeat, stuck queue, error lines, stale narration; §15 says every 30 min (—loop)
@@ -319,6 +321,20 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       fs2.mkdirSync(DATA, { recursive: true });
       fs2.writeFileSync(path.join(DATA, 'lessons.json'), JSON.stringify({ ...OB.digest(res), study: { trades: st.trades, wins: st.wins, winPct: st.winPct, gasSharePct: st.gasSharePct, byShape: st.byShape.slice(0, 8), byVenue: st.byVenue.slice(0, 8) }, windows: reports.map((r) => r.window) }, null, 2), { mode: 0o600 });
       console.log(`\n  written to ${path.join(DATA, 'lessons.json')}`);
+      return;
+    }
+    case 'study': {
+      // chronos study --sizes: offline, from this device's receipts journal and last scan (lib/sizes.cjs). Read-only.
+      if (!rest.includes('--sizes')) { console.log('chronos study --sizes [--ladder 25,50,…] [--screen-sizes 200,500,1000]: where netExpected and netRealized sit by trade size (offline). The studied trades of old blocks: chronos history study'); process.exit(2); }
+      const SZ = require('../lib/sizes.cjs'); const fs2 = require('fs'); const live = require('../lib/live.cjs');
+      const flag = (n) => { const i = rest.indexOf(n); return i >= 0 && rest[i + 1] ? rest[i + 1].split(',').map(Number).filter((x) => Number.isFinite(x) && x > 0) : null; };
+      const f = live.findEnvFile(); const cfg = f ? require('../lib/config.cjs').loadConfig(f) : {};
+      let lastScan = null; try { lastScan = JSON.parse(fs2.readFileSync(path.join(live.DATA, 'last_scan.json'), 'utf8')); } catch (_) { lastScan = null; } // no scan yet: the report says so
+      const a = SZ.assess({ records: require('../lib/journal.cjs').read(live.DATA).records, lastScan, ladder: flag('--ladder') || cfg.SIZE_LADDER_USD || [], screenSizeUsd: cfg.SCREEN_SIZE_USD, screenSizesUsd: flag('--screen-sizes') || cfg.SCREEN_SIZES_USD || null });
+      for (const l of SZ.lines(a)) console.log(l);
+      const dir = path.join(live.DATA, 'study'); fs2.mkdirSync(dir, { recursive: true });
+      const out = path.join(dir, `sizes-${new Date().toISOString().slice(0, 10)}.json`); fs2.writeFileSync(out, JSON.stringify(a, null, 2), { mode: 0o600 });
+      console.log(`\n  written to ${out}`);
       return;
     }
     case 'encode': {
@@ -715,7 +731,8 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const fresh = rest.includes('--fresh');
       const only = rest.filter((x) => x !== '--fresh');
       const r = G.check({ only: only.length ? only : null, fresh, log: (l) => console.log('  ' + l) });
-      console.log(r.ok ? '✓ release gate passed' : `✗ release gate: ${r.results.filter((x) => !x.ok).length} check(s) failed; nothing can be packaged until each is fixed`);
+      if (r.unknown.length) console.log(`  ✗ no such check: ${r.unknown.join(', ')} · the checks are ${G.STEPS.map(([id]) => id).join(', ')}`);
+      console.log(r.ok ? '✓ release gate passed' : r.unknown.length || !r.results.length ? '✗ release gate: not run as asked; name only real checks, or none for every check' : `✗ release gate: ${r.results.filter((x) => !x.ok).length} check(s) failed; nothing can be packaged until each is fixed`);
       process.exit(r.ok ? 0 : 1);
     }
     case 'build': {
@@ -850,6 +867,12 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
       const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
       try { process.exit(await require('../tui/liquidations.cjs').main({ args: rest, get, dataDir: live.DATA })); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (read-only: nothing was sent)'); process.exit(1); }
+    }
+    case 'uniswapx': {
+      // read-only UniswapX fill measurement (lib/uniswapx.cjs): GET requests and eth_calls only, never a signature or a send
+      const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+      try { const venues = require('../lib/venues.cjs').loadList(live.VENUES_FILE); process.exit(await require('../tui/uniswapx.cjs').main({ args: rest, get, dataDir: live.DATA, venues })); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.shortMessage || e.message) + ' (read-only: nothing was sent; run chronos uniswapx again, or chronos assist)'); process.exit(1); }
     }
     case 'narrate': {
       // the engine's live commentary, read aloud (lib/narrate.cjs, lib/voice.cjs)

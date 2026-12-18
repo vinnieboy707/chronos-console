@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.13.0**.
+Version **2.15.0**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -201,6 +201,7 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `CHAINSTACK_ARB_URL` | Connection | your Chainstack Arbitrum node url (https://….core.chainstack.com/…) | tested (live where the service allows) |
 | `ONEINCH_API_KEY` | Data services | your 1inch Business API key (business.1inch.com/portal; one key covers every 1inch API): routing, prices and liquidity sources on Arbitrum. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
 | `ETHERSCAN_API_KEY` | Data services | your Etherscan API key (etherscan.io/myapikey; API V2 covers Arbitrum One with chainid=42161): competitor trades, contract and pool lookups, receipts. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
+| `UNISWAP_API_KEY` | Data services | your Uniswap Trading API key (developers.uniswap.org/dashboard): chronos uniswapx reads open UniswapX orders with it, in the x-api-key header only. Tested with one read-only GET of open orders | tested (live where the service allows) |
 | `BLOCKSCOUT_API_KEY` | Data services | your Blockscout API key (starts proapi_, from dev.blockscout.com; free: 5 req/s, 100k credits a day, every chain but Base): the first explorer lib/explorers.cjs asks on Arbitrum One, Ethereum and OP. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
 | `ROUTESCAN_API_KEY` | Data services | optional Routescan API key (routescan.io; free): raises Routescan from the keyless 2 req/s and 10,000 calls a day to 5 req/s and 100k. Sent in the apikey header. Tested with a read-only call on Ethereum | tested (live where the service allows) |
 | `GETBLOCK_API_KEY` | Connection | your GetBlock API key: the access token of an Arbitrum One endpoint in your GetBlock dashboard (create the endpoint for Arbitrum mainnet; the key is the long string after the host). Tested against Arbitrum One at GETBLOCK_REGION | tested (live where the service allows) |
@@ -304,6 +305,7 @@ generated from the same lists.
 | `CHRONOS_POOLSTATE_FULL_SEC` | 30 | pool states: every pool is read again at least once per this many seconds, whatever the block count (a judgment value) |
 | `CHRONOS_POOLSTATE_SILENT_SEC` | 20 | pool states: with no Swap/Sync log for this many seconds the log stream counts as silent and every tick reads every pool until it speaks again (a judgment value) |
 | `CHRONOS_DECISIONS_POLL_SEC` | 300 | your decisions reach the engine by a push on Supabase Realtime (topic chronos-decisions) that makes it read them at once; while a proposal waits, it also reads them on its own every this many seconds, for a missed push or a socket that is down (a judgment value; 30 at the least) |
+| `SCREEN_SIZES_USD` | smallest rung, a middle rung, SCREEN_SIZE_USD | the sizes every route is screened at (lib/screen.cjs): each route is quoted at each one, ranked by its best netExpected, and dead only when dead at every one. At most 4 (each costs a quote per leg for every route that is not shortlisted), each inside SIZE_LADDER_USD; a bad value stops the engine with the fix |
 
 ### Where things are
 
