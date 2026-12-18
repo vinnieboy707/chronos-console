@@ -282,6 +282,12 @@
     }
   },
   "fakes": {
+    "fakeLenderReads": {
+      "real": "balanceOf at the Balancer V3 vault and a Uniswap V3 pool, and a Uniswap V2 pair's reserves, on Arbitrum One through the scan-block Multicall3 batcher (lib/live.cjs balanceOf), fed to the same lib/lenders.cjs table",
+      "checks": [
+        "flash-lenders"
+      ]
+    },
     "server:socketPath.test.cjs": {
       "real": "the key agent socket on your phone (lib/keyagent.cjs through lib/socketPath.cjs), probed by chronos verify-real: unlocked and answering at the path the engine computes",
       "checks": [

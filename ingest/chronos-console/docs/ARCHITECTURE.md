@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.13.0**.
+Version **2.15.0**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -201,6 +201,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/keystore.cjs` | Persistence without plaintext. Two encrypted files, both unlocked by a passphrase only you know: |
 | `lib/kms.cjs` | Executor signer backed by Google Cloud KMS. The key is an HSM-protected secp256k1 key (Cloud KMS supports that |
 | `lib/knowledge.cjs` | The VP's documentation archive: every Chronos document (README, CHANGELOG, docs/*.md, docs/reference/*.md: the |
+| `lib/lenders.cjs` | The flash lenders ChronosFlashArbV4 4.2.0 can borrow from, as one table the scanner sizes against |
 | `lib/liqpolicy.cjs` | LIQPOLICY — the contested-liquidation policy: every parameter and its bounds, the arithmetic of a bid, and the honest |
 | `lib/liquidations.cjs` | chronos liquidations (2.9.18): a read-only measurement of Aave V3 liquidations on Arbitrum One and Base, before |
 | `lib/live.cjs` | Glue between the chain and the engine. Read-only: nothing here can sign or send. |

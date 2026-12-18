@@ -5,7 +5,7 @@
 // Read-only. The engine only builds calls the deployed contract accepts; anything unknown falls back to router legs.
 const { ethers } = require('ethers');
 
-const ABI = ['function version() view returns (string)', 'function VAULT() view returns (address)', 'function MORPHO() view returns (address)', 'function V4() view returns (address)', 'function allowedFactories(address) view returns (bool)', 'function v2FeeBps(address) view returns (uint16)', 'function v3Lookup(address) view returns (uint8)', 'function allowedCurvePools(address) view returns (bool)', 'function MAX_LEGS() view returns (uint8)', 'function maxLoan(address) view returns (uint256)'];
+const ABI = ['function version() view returns (string)', 'function VAULT() view returns (address)', 'function MORPHO() view returns (address)', 'function V4() view returns (address)', 'function allowedFactories(address) view returns (bool)', 'function v2FeeBps(address) view returns (uint16)', 'function v3Lookup(address) view returns (uint8)', 'function allowedCurvePools(address) view returns (bool)', 'function MAX_LEGS() view returns (uint8)', 'function maxLoan(address) view returns (uint256)', 'function balancerV3Vault() view returns (address)'];
 
 // Assets whose per-asset loan cap (maxLoan) is read with the contract, so the scanner never sizes a route past it.
 // WETH and USDC are the two V4's Deploy.s.sol caps (2 WETH, 5,000 USDC); the rest are the other Arbitrum assets a
@@ -37,6 +37,11 @@ async function read(provider, address, factories = [], blockTag = 'latest', curv
   let version = null; try { version = String(await c.version({ blockTag })); } catch (_) { version = null; }
   const major = version ? Number((/^(\d+)\./.exec(version) || [])[1]) : null;
   const out = { kind: kindFor(version), version, routerSplit: Number.isFinite(major) && major >= 4, vault: vault === ethers.ZeroAddress ? null : vault.toLowerCase(), morpho, v4, maxLegs, factories: {}, curvePools: {}, maxLoan: {} };
+  // V4 4.2.0+: the Balancer V3 vault the owner set for Source.BalancerV3 (address(0) = that lender is off). Read only
+  // from a build that has it, so an older contract's read costs no extra call.
+  if (require('./lenders.cjs').perCallLenders(out)) {
+    try { const b = await c.balancerV3Vault({ blockTag }); out.balancerV3Vault = b === ethers.ZeroAddress ? null : b.toLowerCase(); } catch (_) { out.balancerV3Vault = null; }
+  }
   // per-asset loan caps (every contract since v1 has maxLoan); an unreadable cap is left out, never guessed
   await Promise.all([...new Set(capAssets.map((x) => x.toLowerCase()))].map(async (x) => {
     try { out.maxLoan[x] = BigInt(await c.maxLoan(x, { blockTag })); } catch (_) { /* unknown: not clamped, preflight still checks */ }

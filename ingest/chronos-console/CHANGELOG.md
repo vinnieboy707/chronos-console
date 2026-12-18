@@ -1,3 +1,14 @@
+## 2.15.0 — 2026-12-18T21:00:00Z (candidate)
+A candidate: it stays one until it passes the stability checks. 2.14.0 is left to the open race PR.
+
+The scanner sizes every route against every flash lender ChronosFlashArbV4 4.2.0 can borrow from (`lib/lenders.cjs`): Aave V3 (source 0, 5 bps), Balancer V2 (1, its collector fee, tried last because it is winding down), Morpho Blue (2), Uniswap V4 (3), and the three that `executeFrom` names per call: Balancer V3 (4, the vault the owner set with `setBalancerV3Vault`), a V3-style pool (5: Uniswap, Sushi and Pancake V3, and Camelot/Algebra once its fee is known; repaid at its fee tier, rounded up) and a V2 pair (6: Uniswap, Sushi and Pancake V2; repaid `ceil(amount × 10000 / (10000 − f)) − amount` with the contract's own `v2FeeBps`). At each size the lender that repays least and holds enough is chosen; Aave wins a tie. The size ladder stops at the most any lender can lend and tries that amount itself. A pool or pair that is a leg of the route never lends to it, and a Uniswap V4 loan is never chosen under a V4 swap leg (the contract refuses it with `NestedV4`; before, the scan could pick it and only the preflight refused).
+
+Each candidate records its lender in `flash` (`provider`, `source`, `lender`, `call`, `premium`, `available`), and its `runParams` carry `source`, `lender` and `call` (`executeFrom` for 4–6, `execute` with `lender` address(0) for 0–3). A per-call source with no lender address is never built. The screen no longer drops a route because Aave alone cannot lend the screen size when another lender can.
+
+Reads: `contractinfo.read` reads `balancerV3Vault()` from a 4.2+ contract only; the scan reads `balanceOf` for the Balancer V3 vault (once per flash-loanable asset) and for at most `SCAN_LENDER_POOLS` (default 6) V3-style pools per shortlisted borrow asset, through the scan-block Multicall3 batcher. A V2 pair needs no read: its reserves come with the prices. None of these reads run against a contract older than 4.2.
+
+`test/lenders.test.cjs` (stubbed chain reads, `fakeLenderReads`); its real counterpart is `chronos verify-real flash-lenders`.
+
 ## 2.13.0 — 2026-12-15T03:50:00Z
 The last two fixes from the 2.9.20 branch are ported onto this line: the block feed retry and stale-feed watchdog, and the live price gate.
 
