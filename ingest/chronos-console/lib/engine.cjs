@@ -28,7 +28,7 @@ function gasCostUsd({ gasPriceWei, gasUnits, ethUsd }) {
  * One cycle: borrow `amount`, swap through every leg in order, end in the borrowed asset. legs = [quoteFn(amountIn)].
  * Returns null if any quote fails. ins/outs are per leg; out1 = first leg's output, out2 = what comes back.
  */
-async function evaluateCycle({ amount, legs, premiumBps, gasCostAsset }) {
+async function evaluateCycle({ amount, legs, premiumBps, gasCostAsset, premiumFn = null }) {
   const ins = [], outs = [];
   let x = amount;
   for (const q of legs) {
@@ -36,7 +36,8 @@ async function evaluateCycle({ amount, legs, premiumBps, gasCostAsset }) {
     if (o === null || o === undefined || o <= 0n) return null;
     ins.push(x); outs.push(o); x = o;
   }
-  const premium = flashPremium(amount, premiumBps);
+  // the lender's own fee at this size (lib/lenders.cjs premium: pips for a V3 pool, the V2 pair's repay formula), else bps
+  const premium = premiumFn ? premiumFn(amount) : flashPremium(amount, premiumBps);
   const gross = x - amount;                    // before flash premium and gas
   const contractProfit = gross - premium;      // what the contract's own profit check sees (gas is paid in ETH)
   const net = contractProfit - gasCostAsset;   // real economics
@@ -147,7 +148,7 @@ function router02For(venueId) {
  * Dex.CurvePool (4) on an allowlisted pool, its coin indexes packed in `fee` as (i << 8) | j; each other leg is a direct pool/pair swap when the
  * contract allows that market's factory as that kind, otherwise the venue's router (contractinfo.legMode).
  */
-function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, decimals, nowSec, contract = null, source = 0, v2Fees = null }) {
+function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, decimals, nowSec, contract = null, source = 0, v2Fees = null, lender = null }) {
   const slip = BigInt(Math.floor(cfg.MAX_SLIPPAGE_BPS));
   const floorAsset = usdToAsset(floorUsd(cfg, cand.gasUsd), assetPrice8, decimals);
   let minProfit = (cand.contractProfit * BigInt(Math.floor(cfg.MIN_PROFIT_CAPTURE_BPS))) / BPS;
@@ -210,7 +211,13 @@ function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, 
   });
   const out = { asset, amount: amount.toString(), minProfit: minProfit.toString(), deadline: nowSec + cfg.DEADLINE_SECONDS, legs };
   if (v2) Object.assign(out, { v: 2, source });
-  if (v3) Object.assign(out, { v: 3, source });
+  // V4 4.2.0: sources 4–6 (Balancer V3, a V3 pool, a V2 pair) name their lender per call through executeFrom; 0–3 pass
+  // address(0). A per-call source without a lender address is never built: the contract would revert BadSource.
+  if (v3) {
+    const named = Number(source) > 3;
+    if (named && !(lender && /^0x[0-9a-fA-F]{40}$/.test(String(lender)) && String(lender) !== ZERO_ADDRESS)) throw new Error(`source ${source} is named per call and needs its lender's address`);
+    Object.assign(out, { v: 3, source, lender: named ? String(lender) : ZERO_ADDRESS, call: named ? 'executeFrom' : 'execute' });
+  }
   return out;
 }
 

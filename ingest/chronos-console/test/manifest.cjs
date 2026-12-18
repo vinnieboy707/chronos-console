@@ -140,6 +140,8 @@ module.exports = { files: [
   'test/v3legs.test.cjs',
   'test/v4match.test.cjs',
   'test/sizecap.test.cjs',
+  'test/lenders.test.cjs',
+  'test/v4call.test.cjs',
   'test/definitions.test.cjs',
   'test/plan.test.cjs',
   'test/contractv3.test.cjs', 'test/contractv3fork.test.cjs',
