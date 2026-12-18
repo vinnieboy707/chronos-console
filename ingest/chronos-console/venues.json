@@ -8,6 +8,11 @@
       "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
       "quoter": "0x8928074CA1b241D8Ec02815881c1Af11E8bC5219",
       "stateView": "0x76Fd297e2D437cd7f76d50F01AfE6160f86e9990",
+      "initFromBlock": 297842872,
+      "initLogSpan": 2000000,
+      "initLogMinSpan": 10000,
+      "initLogChunks": 6,
+      "quoteOnlySource": "Quote-only pools (lib/v4.cjs discoverQuoteOnly): every other hookless static-fee pool between scan tokens, found from this PoolManager's Initialize logs (eth_getLogs, windows of initLogSpan blocks halved on refusal down to initLogMinSpan, at most initLogChunks windows per discovery; the cursor is kept in data/v4_init_logs.json). initFromBlock 297842872 is the PoolManager's creation block (creation tx 0x6ef4f5c15ee3cf594b68c447e3c24e39ca896c438a2cf4c3bca7f10df2f2e1ad, read through Blockscout 2026-12-18). Addresses as listed on Uniswap's v4 deployments page for Arbitrum One (read 2026-12-18) and checked on chain before every discovery and by chronos verify-real v4-quote (code, StateView.poolManager() and V4Quoter.poolManager()). Quotes by V4Quoter.quoteExactInputSingle(QuoteExactSingleParams) through eth_call, never sent; the market is executable:false and quoteOnly:true. Correction to the source above: the quoter answers from an empty account (2026-12-18, Blockscout read_contract: 0.01 WETH -> 15004444 USDC on WETH/USDC 0.05%); the earlier empty reverts came from the pre-release 4-argument calldata, which reverts with 0x.",
       "quotable": true,
       "pools": [
         {

@@ -73,7 +73,7 @@ Checked 2 December 2026 against this tree, not from memory:
 | Planted bugs | 409 | `test/mutate.cjs` |
 | Verify-real checks | 34 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
-| Environment names | 66 | `lib/envkeys.cjs` |
+| Environment names | 67 | `lib/envkeys.cjs` |
 | Required numbers | 10 | `lib/config.cjs` |
 | Venues | 12 | `venues.json` |
 | Sealed code files | 259 | `lib/integrity.cjs` |
