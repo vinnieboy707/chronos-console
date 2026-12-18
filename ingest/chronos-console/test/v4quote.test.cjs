@@ -22,9 +22,14 @@ const QI = new ethers.Interface(['function quoteExactInputSingle(((address,addre
 
 const sorted = (a, b) => (BigInt(a) < BigInt(b) ? [a, b] : [b, a]);
 const keyOf = (a, b, fee, ts, hooks = ZERO) => { const [c0, c1] = sorted(a, b); return { currency0: c0, currency1: c1, fee, tickSpacing: ts, hooks }; };
+/**
+ * The PoolManager's own id for a key (PoolIdLibrary.toId), computed here and not through lib/v4: the chain hashes every
+ * key it initializes, including dynamic-fee and hooked keys that V4.poolId refuses to build.
+ */
+const chainId = (k) => ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(['address', 'address', 'uint24', 'int24', 'address'], [k.currency0, k.currency1, k.fee, k.tickSpacing, k.hooks]));
 /** a real-shaped Initialize log for this key (id = its hash, unless `id` is given) */
 const initLog = (k, block, id = null) => {
-  const e = PMI.encodeEventLog(PMI.getEvent('Initialize'), [id || V4.poolId(k), k.currency0, k.currency1, k.fee, k.tickSpacing, k.hooks, 79228162514264337593543950336n, 0]);
+  const e = PMI.encodeEventLog(PMI.getEvent('Initialize'), [id || chainId(k), k.currency0, k.currency1, k.fee, k.tickSpacing, k.hooks, 79228162514264337593543950336n, 0]);
   return { ...e, address: FX.poolManager, blockNumber: block };
 };
 
@@ -111,6 +116,21 @@ test('Initialize logs: kept only when the id is the key hash, the pool is hookle
   assert.throws(() => V4.initLogFilter(FX.poolManager, [WETH]), /fewer than two/);
 });
 
+test('a dynamic-fee Initialize log is refused as dynamic-fee, never thrown out of discovery; V4.poolId stays strict', () => {
+  const dyn = keyOf(WETH, USDC, V4.DYNAMIC_FEE_FLAG, 60);
+  assert.throws(() => V4.poolId(dyn), /fee is in pips/, 'poolId never builds an id for a key this engine cannot quote');
+  assert.strictEqual(V4.keyHash(dyn), chainId(dyn), 'keyHash is the chain\'s own hash of the key as logged');
+  assert.strictEqual(V4.keyHash(keyOf(WETH, USDC, 500, 10)), V4.poolId(keyOf(WETH, USDC, 500, 10)), 'same hash as poolId for a key poolId accepts');
+  assert.strictEqual(V4.keyHash({ ...dyn, tickSpacing: 1 << 23 }), null, 'a field that does not fit its word gives null, never a throw');
+  assert.throws(() => V4.poolId({ ...keyOf(WETH, USDC, 500, 10), tickSpacing: 1 << 23 }), /int24/, 'poolId refuses a tickSpacing over int24');
+  const good = keyOf(WETH, ARB, 3000, 60);
+  let r; assert.doesNotThrow(() => { r = V4.classifyInitLogs([initLog(dyn, 1102), initLog(good, 1103)], [WETH, USDC, ARB]); });
+  assert.deepStrictEqual(r.kept.map((k) => k.poolId), [chainId(good)], 'the pool after the dynamic-fee log is still found');
+  assert.strictEqual(r.refused.length, 1);
+  assert.match(r.refused[0].why, /dynamic-fee/);
+  assert.strictEqual(r.refused[0].poolId, chainId(dyn));
+});
+
 test('the log read narrows a refused window, stops below the minimum, never counts a failed window as read, and caps windows per call', async () => {
   const { provider, seen } = fakeV4Chain({ refuseOver: 30 });
   const filter = V4.initLogFilter(FX.poolManager, [WETH, USDC]);
@@ -175,7 +195,8 @@ test('discovery: markets are quote-only and never executable, listed pools are l
   const empty = keyOf(WETH, ARB, 3000, 60), changed = keyOf(USDC, ARB, 500, 10), listed = keyOf(WETH, USDC, 100, 1);
   const word = (n) => '0x' + BigInt(n).toString(16).padStart(64, '0');
   const pools = {
-    [V4.poolId(empty)]: { slot0: FX.multicall.getSlot0, liquidity: word(0) },
+    // lpFee equal to its key's 3000, so only the zero liquidity keeps it out (not the fee check)
+    [V4.poolId(empty)]: { slot0: FX.multicall.getSlot0.slice(0, 194) + word(3000).slice(2), liquidity: word(0) },
     [V4.poolId(changed)]: { slot0: FX.multicall.getSlot0.slice(0, 194) + word(3000).slice(2), liquidity: FX.multicall.getLiquidity },
     [V4.poolId(listed)]: { slot0: FX.multicall.getSlot0.slice(0, 194) + word(100).slice(2), liquidity: FX.multicall.getLiquidity },
   };
@@ -188,6 +209,7 @@ test('discovery: markets are quote-only and never executable, listed pools are l
   assert.deepStrictEqual([m.fee, m.tickSpacing, m.pair, m.quoter, m.address], [500, 10, [WETH, USDC], FX.quoter, FX.poolManager.toLowerCase()]);
   assert.match(r.refused.map((x) => x.why).join(' | '), /live lpFee 3000 differs/);
   assert.match(r.refused.map((x) => x.why).join(' | '), /hooked/);
+  assert.ok(!r.refused.some((x) => x.poolId === V4.poolId(empty)), 'an empty pool is simply not a market yet, not refused');
   assert.ok(r.logs.complete && r.logs.scannedTo === 1200);
   assert.strictEqual(ch.seen.getLogs[0].fromBlock, 1000, 'the first read starts at initFromBlock');
   // a second discovery reads only the new blocks, and keeps what the first one found

@@ -63,7 +63,21 @@ function poolId({ currency0, currency1, fee, tickSpacing, hooks = ZERO }) {
   if (!Number.isInteger(tickSpacing) || tickSpacing <= 0) throw new Error('v4 poolId: tickSpacing must be a positive whole number');
   if (!/^0x[0-9a-fA-F]{40}$/.test(String(hooks))) throw new Error('v4 poolId: hooks is not an address');
   const [a, b] = [currency0, currency1].sort(SORT);
-  return ethers.keccak256(coder.encode(['address', 'address', 'uint24', 'int24', 'address'], [a, b, fee, tickSpacing, hooks]));
+  const id = keyHash({ currency0: a, currency1: b, fee, tickSpacing, hooks });
+  if (!id) throw new Error('v4 poolId: tickSpacing does not fit an int24');
+  return id;
+}
+
+/**
+ * The PoolManager's own hash of a key exactly as given (PoolIdLibrary.toId: keccak256 of the five words), with no
+ * sorting and no validity check. Only for checking an id a log already names: an Initialize log may carry a key this
+ * engine refuses (a dynamic fee 0x800000, a hook), and the chain still hashed it. Never use it to BUILD a pool id:
+ * poolId() is the strict one. → lower-case hex, or null when a field does not fit its word (uint24 fee, int24 spacing).
+ */
+function keyHash(k) {
+  try {
+    return ethers.keccak256(coder.encode(['address', 'address', 'uint24', 'int24', 'address'], [k.currency0, k.currency1, k.fee, k.tickSpacing, k.hooks]));
+  } catch (_) { return null; }
 }
 
 /** The storage slot of a pool's State entry (offset 0 = slot0). The offset is added to the hash, never hashed into it. */
@@ -235,7 +249,9 @@ function classifyInitLogs(logs, tokens = null) {
   for (const l of logs || []) {
     let d; try { d = decodeInitialize(l); } catch (e) { refused.push({ poolId: null, key: null, why: 'unreadable log: ' + String(e.message).slice(0, 60) }); continue; }
     if (set && !(set.has(low(d.key.currency0)) && set.has(low(d.key.currency1)))) continue;
-    const why = poolId(d.key) !== d.poolId ? 'the logged poolId is not the hash of the logged key' : refuseKey(d.key);
+    // keyHash, not poolId: a dynamic-fee (or otherwise refused) key is a real pool the chain hashed, and must be refused
+    // with its own reason, not throw out of the whole discovery
+    const why = keyHash(d.key) !== d.poolId ? 'the logged poolId is not the hash of the logged key' : refuseKey(d.key);
     (why ? refused : kept).push(why ? { poolId: d.poolId, key: d.key, why } : d);
   }
   return { kept, refused };
@@ -408,5 +424,5 @@ async function quoteVsState({ call, venue, key, amounts }) {
   });
 }
 
-module.exports = { MARGIN_BPS, POOLS_SLOT, LIQUIDITY_OFFSET, EXTSLOAD, ZERO, Q96, MIN_SQRT_PRICE, MAX_SQRT_PRICE, poolId, slotOf, decodeSlot0, decodeLiquidity, priceFromSqrt, rateAfterFee, swapLimit, quoteExactIn, readPool, quoteWithQuoter,
+module.exports = { MARGIN_BPS, POOLS_SLOT, LIQUIDITY_OFFSET, EXTSLOAD, ZERO, Q96, MIN_SQRT_PRICE, MAX_SQRT_PRICE, poolId, keyHash, slotOf, decodeSlot0, decodeLiquidity, priceFromSqrt, rateAfterFee, swapLimit, quoteExactIn, readPool, quoteWithQuoter,
   DYNAMIC_FEE_FLAG, MAX_LP_FEE, MAX_U128, INITIALIZE_TOPIC, refuseKey, decodeInitialize, classifyInitLogs, initLogFilter, scanInitLogs, swapFeePips, readStateView, checkAddresses, keyOf, quoteCall, decodeQuote, localQuote, withinFee, discoverQuoteOnly, quoteVsState, status, noteFailure };
