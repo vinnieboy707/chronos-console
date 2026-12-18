@@ -69,14 +69,14 @@ Checked 2 December 2026 against this tree, not from memory:
 <!-- GENERATED:counts -->
 | Count | Value | Where it comes from |
 | --- | --- | --- |
-| Tests | 1285 in 183 files | `test/manifest.cjs` |
-| Planted bugs | 421 | `test/mutate.cjs` |
-| Verify-real checks | 31 | `lib/realcheck.cjs` |
+| Tests | 1315 in 186 files | `test/manifest.cjs` |
+| Planted bugs | 472 | `test/mutate.cjs` |
+| Verify-real checks | 33 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
 | Environment names | 67 | `lib/envkeys.cjs` |
 | Required numbers | 10 | `lib/config.cjs` |
 | Venues | 12 | `venues.json` |
-| Sealed code files | 255 | `lib/integrity.cjs` |
+| Sealed code files | 256 | `lib/integrity.cjs` |
 | Sealed libraries | 7 | the lockfile's runtime closure |
 <!-- /GENERATED:counts -->
 - **Site:** live at `https://chronos-arbitrum-flash-loan-arbitrage-oet5ct.freebuff.site`, HTTP 200, served from

@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1285 tests in 183 files; 421 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1315 tests in 186 files; 472 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -251,6 +251,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/reportflush.test.cjs` | 2 | A test file's results reach the runner even when the runner is busy as the file ends (test/isolate.cjs). |
 | `test/screen.test.cjs` | 10 | Multi-size screening (lib/screen.cjs + lib/scan.cjs): every route is screened at a few sizes over the ladder, |
 | `test/sizes.test.cjs` | 4 | chronos study --sizes (lib/sizes.cjs): netExpected and netRealized by trade size from the receipts journal, never |
+| `test/v4quote.test.cjs` | 12 | Uniswap V4 quote-only pools (lib/v4.cjs discoverQuoteOnly): found from the PoolManager's Initialize logs, read through |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

@@ -585,6 +585,25 @@
       "proof": "PR #36: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
     },
     {
+      "id": "port-size-assessment-multisize-screen",
+      "title": "Size assessment (chronos study --sizes) and multi-size screening on main",
+      "state": "done",
+      "opened": "2026-12-18T18:33:42.996Z",
+      "owner": "any-agent (Claude Duo session or Freebuff)",
+      "next": "handoff/claude-2026-12-18/cZ.patch. Owner finding: profit depends on trade size. scan.cjs screens every route at one SCREEN_SIZE_USD and the dead-route rule uses that one size, so small-size-only gaps never reach the optimiser. Screen at a few ladder sizes, rank by best net, dead only if dead at every size, stay within API pacing (measure calls/scan before/after). Reconcile with claude/loan-sizing (2.14) and maxLoan caps (2.11.1). Make algebra_v1 (Camelot V3 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B) executable only after an algebra-math realcheck proves local math equals chain. Tests + planted bugs.",
+      "progress": [
+        {
+          "at": "2026-12-18T18:33:42.996Z",
+          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
+        }
+      ],
+      "estimateMin": 180,
+      "dependsOn": [],
+      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cZ.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed.",
+      "closed": "2026-12-18T22:02:17.959Z",
+      "proof": "PR #37: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -814,23 +833,6 @@
       ],
       "estimateMin": 15,
       "dependsOn": []
-    },
-    {
-      "id": "port-size-assessment-multisize-screen",
-      "title": "Size assessment (chronos study --sizes) and multi-size screening on main",
-      "state": "open",
-      "opened": "2026-12-18T18:33:42.996Z",
-      "owner": "any-agent (Claude Duo session or Freebuff)",
-      "next": "handoff/claude-2026-12-18/cZ.patch. Owner finding: profit depends on trade size. scan.cjs screens every route at one SCREEN_SIZE_USD and the dead-route rule uses that one size, so small-size-only gaps never reach the optimiser. Screen at a few ladder sizes, rank by best net, dead only if dead at every size, stay within API pacing (measure calls/scan before/after). Reconcile with claude/loan-sizing (2.14) and maxLoan caps (2.11.1). Make algebra_v1 (Camelot V3 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B) executable only after an algebra-math realcheck proves local math equals chain. Tests + planted bugs.",
-      "progress": [
-        {
-          "at": "2026-12-18T18:33:42.996Z",
-          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
-        }
-      ],
-      "estimateMin": 180,
-      "dependsOn": [],
-      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cZ.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed."
     },
     {
       "id": "port-uniswapx-measurement",
