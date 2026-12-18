@@ -1,8 +1,9 @@
 // The project loop's later steps on a real Postgres, not read as text: step 3 (server/migrations/2026-12-15-loop-feedback.sql,
-// the timer that opens instructions, emails and expires), applied after step 1 (2026-12-14-project-loop.sql), in filename
-// order, twice. A throwaway cluster is started in a temp folder.
+// the timer that opens instructions, emails and expires) and step 4 (2026-12-15-income-ledger.sql, income booked from
+// confirmed executions), applied after step 1 (2026-12-14-project-loop.sql), in filename order, twice. A throwaway
+// cluster is started in a temp folder.
 //
-// The reports table, the email path (email_log, chronos_email, the chronos_email_report trigger) and is_owner() are taken
+// The reports, executions and revenue_entries tables (with their row-level security, policies and grants), the email path (email_log, chronos_email, the chronos_email_report trigger) and is_owner() are taken
 // from server/schema.sql itself (the deployed baseline), so an alert the loop files is tested against the real trigger
 // that emails it. The only stand-ins are the Supabase pieces a plain Postgres lacks: the anon, authenticated and
 // service_role roles, auth.jwt()/auth.role() and auth.users, the pg_cron job table, the supabase_realtime publication,
@@ -22,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MIG = join(ROOT, 'ingest/chronos-console/server/migrations');
-const LOOP_FILES = ['2026-12-14-project-loop.sql', '2026-12-15-loop-feedback.sql'];
+const LOOP_FILES = ['2026-12-14-project-loop.sql', '2026-12-15-income-ledger.sql', '2026-12-15-loop-feedback.sql'];
 const SCHEMA = join(ROOT, 'ingest/chronos-console/server/schema.sql');
 const PG_ROOT = process.env.PG_BIN_ROOT || '/usr/lib/postgresql';
 
@@ -42,6 +43,13 @@ function tableFromSchema(name) {
   const start = s.indexOf(`create table public.${name} (`);
   assert.ok(start >= 0, `server/schema.sql still defines public.${name}`);
   return s.slice(start, s.indexOf('\n);', start) + 3);
+}
+// a table's row-level security, policies, revokes and grants, each statement exactly as the baseline writes it
+function accessFromSchema(name) {
+  const re = new RegExp(`^(alter table|create policy \\w+ on|revoke all on|grant [a-z, ]+ on) public\\.${name} .*;$`, 'i');
+  const lines = schema().split('\n').filter((l) => re.test(l));
+  assert.ok(lines.length >= 3, `server/schema.sql still sets the access of public.${name}`);
+  return lines.join('\n');
 }
 function isOwnerFromSchema() {
   const s = schema();
@@ -111,6 +119,9 @@ const eventAt = (project, kind, severity, mode, ago, payload = {}) => {
   return w.id;
 };
 const feedback = () => json('select public.loop_feedback()');
+const TX = (n) => '0x' + String(n).padStart(64, 'a');
+const OWNER = { role: 'authenticated', app_metadata: { role: 'owner' } };
+const STRANGER = { role: 'authenticated', app_metadata: {} };
 const open = (project, action) => one(`select count(*) from public.project_instructions where to_project = '${project}' and action = '${action}' and status = 'open'`);
 
 test('project loop steps on a real Postgres', { skip: NO_PG }, async (t) => {
@@ -124,7 +135,9 @@ test('project loop steps on a real Postgres', { skip: NO_PG }, async (t) => {
     spawnSync(join(BIN, 'pg_ctl'), ['-D', join(dir, 'data'), '-m', 'immediate', 'stop'], { encoding: 'utf8' });
     rmSync(dir, { recursive: true, force: true });
   });
-  applySql(STANDINS + isOwnerFromSchema() + '\n' + tableFromSchema('reports') + '\n' + emailPathFromSchema() + '\n');
+  applySql([STANDINS, isOwnerFromSchema(), ...['reports', 'executions', 'revenue_entries'].flatMap((t) => [tableFromSchema(t), accessFromSchema(t)]), emailPathFromSchema(), ''].join('\n'));
+  // an execution confirmed before the ledger existed: the migration books it when it runs
+  one(`insert into public.executions (tx_hash, sent_at, route_key, status, receipt_block, net_usd, profit_usd, gas_usd) values ('${TX(1)}', now() - interval '2 days', 'r1', 'success', 100, 12.5, 13, 0.5)`);
   // the email path's own inputs: a Resend key and the owner's address (stand-in values; the request is only recorded)
   one("insert into vault.standin_secrets values ('resend_api_key', 're_standin_0000000000'), ('alert_email', 'owner@example.invalid')");
 
@@ -132,7 +145,8 @@ test('project loop steps on a real Postgres', { skip: NO_PG }, async (t) => {
     for (let pass = 0; pass < 2; pass++) for (const f of LOOP_FILES) { const r = applyFile(join(MIG, f)); assert.ok(r.ok, `${f} (pass ${pass + 1}): ${r.err}`); }
     assert.equal(one("select schedule from cron.job where jobname = 'chronos-loop-feedback'"), '*/5 * * * *');
     assert.equal(one("select count(*) from cron.job where jobname like 'chronos-loop-%'"), '2');
-    for (const f of ['loop_feedback()', 'loop_alert(text, text, bigint, text, text, text)', 'loop_standby_for(text)']) {
+    assert.equal(one("select count(*) from pg_trigger where tgname = 'income_on_execution'"), '1');
+    for (const f of ['loop_feedback()', 'loop_alert(text, text, bigint, text, text, text)', 'loop_standby_for(text)', 'income_record_execution(text, integer)', 'income_on_execution()']) {
       assert.equal(one(`select has_function_privilege('authenticated', 'public.${f}', 'execute')`), 'f', `${f} is server-side only`);
     }
   });
@@ -206,5 +220,69 @@ test('project loop steps on a real Postgres', { skip: NO_PG }, async (t) => {
     assert.equal(json(`select public.loop_instruction_close(${id}, 'chronos', 'done', '{"handlers":["reinit"]}')`).ok, true);
     const src = readFileSync(join(MIG, '2026-12-15-loop-feedback.sql'), 'utf8').replace(/--[^\n]*/g, '');
     assert.doesNotMatch(src, /\b(executions|payouts|fee_ledger|chain_trade_intents|council_votes|approvals)\b/, 'the timer touches no money table');
+  });
+
+  await t.test('step 4: an execution confirmed before the ledger existed was booked once when the file ran (twice)', () => {
+    const row = json(`select row_to_json(l) from public.income_ledger l where source_ref = '${TX(1)}'`);
+    assert.deepEqual([row.business, row.mode, row.currency, Number(row.amount), Number(row.tax_reserve), Number(row.keep), row.tax_rate_bps], ['chronos', 'live', 'USD', 12.5, 3.75, 8.75, 3000]);
+    assert.equal(one('select count(*) from public.income_ledger'), '1');
+    assert.equal(one(`select count(*) from public.project_events where kind = 'income_recorded' and idempotency_key = 'income:${TX(1)}'`), '1');
+  });
+
+  await t.test('step 4: only a fill books income: pending, reverted, unpriced and a non-transaction never do', () => {
+    one(`insert into public.executions (tx_hash, route_key, status) values ('${TX(2)}', 'r2', 'pending')`);
+    one(`insert into public.executions (tx_hash, route_key, status, receipt_block, net_usd) values ('${TX(3)}', 'r3', 'reverted', 101, -0.4)`);
+    one(`insert into public.executions (tx_hash, route_key, status, receipt_block) values ('${TX(4)}', 'r4', 'success', 102)`);
+    one(`insert into public.executions (tx_hash, route_key, status, receipt_block, net_usd) values ('quote-not-a-tx', 'r5', 'success', 103, 99)`);
+    one(`insert into public.executions (tx_hash, route_key, status, net_usd) values ('${TX(6)}', 'r6', 'success', 5)`);
+    assert.equal(one('select count(*) from public.income_ledger'), '1');
+    assert.equal(json(`select public.income_record_execution('quote-not-a-tx')`).code, 'not_a_transaction');
+    assert.equal(json(`select public.income_record_execution('${TX(2)}')`).code, 'not_confirmed');
+    assert.equal(json(`select public.income_record_execution('${TX(4)}')`).code, 'not_priced');
+    assert.equal(json(`select public.income_record_execution('${TX(1)}', 12000)`).code, 'bad_tax_rate');
+  });
+
+  await t.test('step 4: a pending execution confirmed by its receipt books once; the upsert again books nothing', () => {
+    one(`update public.executions set status = 'success', receipt_block = 104, net_usd = 0.333333 where tx_hash = '${TX(2)}'`);
+    const row = json(`select row_to_json(l) from public.income_ledger l where source_ref = '${TX(2)}'`);
+    assert.deepEqual([Number(row.amount), Number(row.tax_reserve), Number(row.keep)], [0.333333, 0.1, 0.233333], '30 % rounded up: the reserve is never short');
+    // the ingest function upserts by tx_hash: the same row again, and a changed figure, book nothing new
+    one(`insert into public.executions (tx_hash, route_key, status, receipt_block, net_usd) values ('${TX(2)}', 'r2', 'success', 104, 0.5) on conflict (tx_hash) do update set net_usd = excluded.net_usd, updated_at = now()`);
+    assert.equal(one(`select count(*) from public.income_ledger where source_ref = '${TX(2)}'`), '1');
+    assert.equal(one(`select amount from public.income_ledger where source_ref = '${TX(2)}'`), '0.333333', 'the first confirmed figure is kept');
+    const ev = json(`select payload from public.project_events where kind = 'income_recorded' and idempotency_key = 'income:${TX(2)}'`);
+    assert.deepEqual([ev.business, ev.currency, Number(ev.tax_reserve)], ['chronos', 'USD', 0.1]);
+    assert.equal(one(`select mode from public.project_events where idempotency_key = 'income:${TX(2)}'`), 'live');
+  });
+
+  await t.test('step 4: a confirmed loss is booked too, with no tax reserve', () => {
+    one(`insert into public.executions (tx_hash, route_key, status, receipt_block, net_usd) values ('${TX(7)}', 'r7', 'success', 105, -1.25)`);
+    assert.deepEqual(one(`select amount || '|' || tax_reserve || '|' || keep from public.income_ledger where source_ref = '${TX(7)}'`), '-1.250000|0.000000|-1.250000');
+  });
+
+  await t.test('step 4: income_totals counts live only, by business and currency, with your Other income beside it', () => {
+    // a shadow row stored for a comparison: never income
+    one(`insert into public.income_ledger (business, source, source_ref, mode, currency, amount, tax_rate_bps, tax_reserve, keep) values ('chronos', 'execution', 'shadow-1', 'shadow', 'USD', 1000, 3000, 300, 700)`);
+    one(`insert into public.revenue_entries (received_on, business, amount, currency, method, evidence) values ('2026-12-01', 'Cleaning', 100.01, 'USD', 'bank', 'invoice 17')`);
+    one(`insert into public.revenue_entries (received_on, business, amount, currency, method, evidence, tax_reserved) values ('2026-12-02', 'Cleaning', 50, 'USD', 'bank', 'invoice 18', 20)`);
+    const rows = Object.fromEntries(one(`select source || ':' || tax_reserve_rule, entries || '|' || amount || '|' || tax_reserve || '|' || keep from public.income_totals order by 1`, { role: 'authenticated', claims: OWNER }).split('\n').map((l) => l.split('|').length === 5 ? [l.split('|')[0], l.split('|').slice(1).join('|')] : [l, '']));
+    assert.equal(rows['execution:tax_rate_bps of a positive amount, rounded up'], '3|11.583333|3.850000|7.733333', 'two confirmed gains and one confirmed loss; the shadow row left out');
+    assert.equal(rows['manual:30 % split, rounded up to the cent'], '1|100.01|30.01|70.00');
+    assert.equal(rows['manual:as entered'], '1|50.00|20.00|30.00');
+    assert.equal(one(`select entries || '|' || amount from public.income_not_counted where mode = 'shadow'`, { role: 'authenticated', claims: OWNER }), '1|1000.000000');
+  });
+
+  await t.test('step 4: only the owner reads the ledger; nobody writes it but the door', () => {
+    assert.equal(one('select count(*) from public.income_ledger', { role: 'authenticated', claims: STRANGER }), '0');
+    assert.equal(one('select count(*) from public.income_totals', { role: 'authenticated', claims: STRANGER }), '0');
+    const anon = psql('select count(*) from public.income_totals', { role: 'anon' });
+    assert.equal(anon.ok, false); assert.match(anon.err, /permission denied/);
+    const ins = psql(`insert into public.income_ledger (business, source, source_ref, mode, currency, amount, tax_rate_bps, tax_reserve, keep) values ('chronos', 'execution', 'x', 'live', 'USD', 1, 3000, 0.3, 0.7)`, { role: 'authenticated', claims: OWNER });
+    assert.equal(ins.ok, false); assert.match(ins.err, /permission denied/);
+    const door = psql(`select public.income_record_execution('${TX(1)}')`, { role: 'authenticated', claims: OWNER });
+    assert.equal(door.ok, false); assert.match(door.err, /permission denied/);
+    // the split is a constraint, not a convention
+    const bad = psql(`insert into public.income_ledger (business, source, source_ref, mode, currency, amount, tax_rate_bps, tax_reserve, keep) values ('chronos', 'execution', 'y', 'live', 'USD', 10, 3000, 2, 8)`);
+    assert.equal(bad.ok, false); assert.match(bad.err, /income_ledger_split/);
   });
 });

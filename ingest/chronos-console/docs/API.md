@@ -102,6 +102,7 @@ prints them; `deploy/loop-deploy.sh` at the repository root applies them and dep
 | File | What it adds |
 | --- | --- |
 | `server/migrations/2026-12-14-project-loop.sql` | `loop_projects`, `project_events`, `project_instructions`, the three doors (`loop_event_write`, `loop_instruction_write`, `loop_instruction_close`), the `loop_health` view and the daily prune |
+| `server/migrations/2026-12-15-income-ledger.sql` | `income_ledger`, its one door `income_record_execution()`, the `income_on_execution` trigger on `executions`, and the views `income_totals` and `income_not_counted` |
 | `server/migrations/2026-12-15-loop-feedback.sql` | `loop_feedback()`, run by pg_cron every 5 minutes (job `chronos-loop-feedback`) |
 
 `loop_feedback()` reads `loop_health` and opens at most one instruction per project and action, always through
@@ -114,6 +115,19 @@ Each new instruction files one alert in `reports`, which the existing `chronos_e
 emailed. The same action is not opened again for a project while one the loop opened closed inside that project's
 window. The engine answers `restart` only with handlers it already allowlists (`reinit`, then `restart-feed`;
 `lib/agents.cjs` `LOOP_ALIASES`); nothing the loop does can send, sign or change a limit.
+
+### Income
+
+Every confirmed execution (status `success`, a receipt block and a `net_usd`, which only `lib/realized.cjs` writes from
+the receipt and your contract's `Arbitrage` event) books one `income_ledger` row: business `chronos`, mode `live`,
+currency `USD`, the amount, a tax reserve of 30 % of a positive amount rounded up to the sixth decimal (zero on a loss)
+and what is kept. One row per transaction, ever: the first confirmed figure is kept. Each booking writes one
+`income_recorded` event to the loop (project `chronos`, mode `live`, idempotency key `income:<tx hash>`).
+
+The portal reads `income_totals` (owner only): one row per business, currency, source and tax-reserve rule with
+`entries`, `amount`, `tax_reserve`, `keep`, `first_at` and `last_at`. Source `execution` is this ledger, mode `live`
+only; source `manual` is your Other income ledger (`revenue_entries`), with the reserve you entered or, when you entered
+none, the same 30 % rounded up to the cent. Shadow and mock rows are never income: `income_not_counted` shows them apart.
 
 ## Checking the live project
 

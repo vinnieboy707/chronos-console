@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-18T12:03:26.650Z",
+  "sealedAt": "2026-12-18T12:03:46.317Z",
   "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "68915208cac873716ca5bedb711f2b17b5d43a36395cbf5a9c2ba833cba85b33",
@@ -103,7 +103,7 @@
     "lib/indicators.cjs": "4c9782f186f04e41eb793ae8bfade8db28f4adbc5143755111157a072905473c",
     "lib/insights.cjs": "a13827cd8baaabc272fd749a78c3dd5de792d503caa6bdfdd3b144b825ef16a3",
     "lib/installcheck.cjs": "b143752deddd904af51e1bb003d0fb589516d3a8d2e5dd3a1b925fb0b736638c",
-    "lib/integrity.cjs": "517539e1345ba1485fe518d14d8e2dd0f42d23b5fba9feec2918b93f43ca169a",
+    "lib/integrity.cjs": "fac06dad37d735b79fe06786b34e5b78c0821d6806061737e3e8af7e9c4961f3",
     "lib/journal.cjs": "6bfb1360aa383d946646038a991409e57d5f6330ab8dc0542b505641e44798c1",
     "lib/keyagent.cjs": "0c38ad676ad9e42ef7ee0b592429fb5e58b6876ca0528c0dc45fd08947e23d44",
     "lib/keystore.cjs": "82132cad1478685d68f18f646b71d469a5fb90f409da52072a680133bb5c9094",
@@ -222,6 +222,7 @@
     "server/migrations/2026-12-05-device-login.sql": "42256c1c8eae1e1013760d1044d6c7d588290a05604f0ea6f06717449ec90112",
     "server/migrations/2026-12-14-project-loop.sql": "13d465c1eb1f0fcaf6c5d717746bfceeaa7e367581b924aff439dc3221def7ca",
     "server/migrations/2026-12-14-supabase-triggers.sql": "9e8dc56605ef94946e54527afedf00f4fe3555cceae2a4cca542330c08648281",
+    "server/migrations/2026-12-15-income-ledger.sql": "b6c340a7496d3686e439f9b514a144193c9ef493652dc932e19ff562b122b6b0",
     "server/migrations/2026-12-15-loop-feedback.sql": "9d4b96468fd642aa5546fecf969c7fc9edb65792e3c47d390e64f33d8456af1d",
     "server/portal-etherscan-footer.html": "950b8e83baed8620aded0a9fe6aa4d09b73e28675d2e3420fcb6e1af8e8f09c2",
     "server/schema.sql": "ebda0101607a1265d2b15ad29292c3cd538a93153436c0059ec63475190bf761",
@@ -519,6 +520,7 @@
     "server/migrations/2026-12-05-device-login.sql",
     "server/migrations/2026-12-14-project-loop.sql",
     "server/migrations/2026-12-14-supabase-triggers.sql",
+    "server/migrations/2026-12-15-income-ledger.sql",
     "server/migrations/2026-12-15-loop-feedback.sql",
     "server/portal-etherscan-footer.html",
     "server/schema.sql",
