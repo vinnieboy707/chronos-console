@@ -530,6 +530,37 @@ const CHECKS = {
       } finally { clearTimeout(t); }
     },
   },
+  'uniswapx-orders': {
+    // the real counterpart of test/fixtures/uniswapx-orders.json (UNVERIFIED stand-in built from the documented schema)
+    title: 'chronos uniswapx reads Uniswap\'s Trading API for real: GET /v1/orders (open Dutch_V3) answers with the documented schema (requestId, orders[] with encodedOrder, signature, nonce, orderId, orderStatus, chainId, type); each Arbitrum order decodes as a V3DutchOrder on the documented reactor',
+    async run(x) {
+      const key = x.get('UNISWAP_API_KEY'); if (!key) return { status: SKIP, detail: 'no UNISWAP_API_KEY (chronos set UNISWAP_API_KEY)' };
+      const U = require('./uniswapx.cjs');
+      try {
+        const r = await U.fetchOpen({ key, fetchImpl: x.fetchImpl || fetch, pages: 1 });
+        const bad = r.orders.map((o) => ({ o, c: U.checkOrder(o) })).filter((y) => y.c.skip);
+        const detail = `${r.seen} open order(s) in 1 request · ${r.orders.length} Dutch_V3 on Arbitrum One · ${r.malformed.length} without the documented fields · ${bad.length} that do not decode on ${U.REACTOR.slice(0, 10)}…${bad.length ? ` (${bad[0].c.skip})` : ''}`;
+        return { status: r.malformed.length || bad.length ? FAIL : PASS, detail: redact(detail) + (r.seen ? '' : ' · no open order right now: only the envelope was checked, run it again later for an order') };
+      } catch (e) {
+        if (e instanceof U.Refusal) return { status: e.kind === 'network' ? SKIP : FAIL, detail: `${e.message} · fix: ${e.fix}` };
+        throw e;
+      }
+    },
+  },
+  'uniswapx-fills': {
+    title: 'chronos uniswapx reads the UniswapX V3DutchOrderReactor on Arbitrum One through Etherscan: the reactor emits Fill(orderHash, filler, swapper, nonce) logs in the last day',
+    async run(x) {
+      const key = x.get('ETHERSCAN_API_KEY'); if (!key) return { status: SKIP, detail: 'no ETHERSCAN_API_KEY (chronos set ETHERSCAN_API_KEY)' };
+      const U = require('./uniswapx.cjs');
+      try {
+        const h = await U.history({ key, days: 1, fetchImpl: x.fetchImpl || fetch });
+        return { status: h.fills > 0 ? PASS : FAIL, detail: h.fills > 0 ? `${h.fills} Fill logs in the last day by ${h.fillers} filler(s) (blocks ${h.from}–${h.to})` : `no Fill log on ${U.REACTOR} in the last day: the reactor may have moved; check the UniswapX deployments page and run chronos assist` };
+      } catch (e) {
+        if (e instanceof U.Refusal) return { status: FAIL, detail: `${e.message} · fix: ${e.fix}` };
+        throw e;
+      }
+    },
+  },
 };
 
 /** runs the checks (all, or `only`) against the real systems and records the result in data/live/realcheck.json */

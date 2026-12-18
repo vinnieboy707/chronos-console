@@ -64,6 +64,7 @@ const HELP = `
   chronos executor      save the HSM executor your cloud engine offered (address + KMS key name; nothing to copy)
   chronos tune small-trades | undo   smaller trade sizes ($25 up) and a gas-based floor ($0.05, 1.5× gas): shows before → after, asks YES
   chronos liquidations [days] [--arbitrum|--base]   read-only: every Aave liquidation on Arbitrum and Base, what winners kept, the auction's share, build or not (Etherscan key)
+  chronos uniswapx      read-only: are UniswapX orders on Arbitrum One worth filling? open orders (your UNISWAP_API_KEY) priced on our own pools after gas and fees, the reactor's fills and its fillers (your ETHERSCAN_API_KEY), GO / NO-GO; nothing is signed or sent ([--days 7] [--pages 5] [--history-only])
   chronos narrate       the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start
   chronos executor import | unlock | lock | status   your own operator key signs trades on this phone (encrypted keystore + key agent)
   chronos bundle-functions  one deployable file per edge function, auth.ts inlined (--out DIR)
@@ -847,6 +848,12 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
       const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
       try { process.exit(await require('../tui/liquidations.cjs').main({ args: rest, get, dataDir: live.DATA })); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (read-only: nothing was sent)'); process.exit(1); }
+    }
+    case 'uniswapx': {
+      // read-only UniswapX fill measurement (lib/uniswapx.cjs): GET requests and eth_calls only, never a signature or a send
+      const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+      try { const venues = require('../lib/venues.cjs').loadList(live.VENUES_FILE); process.exit(await require('../tui/uniswapx.cjs').main({ args: rest, get, dataDir: live.DATA, venues })); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.shortMessage || e.message) + ' (read-only: nothing was sent; run chronos uniswapx again, or chronos assist)'); process.exit(1); }
     }
     case 'narrate': {
       // the engine's live commentary, read aloud (lib/narrate.cjs, lib/voice.cjs)

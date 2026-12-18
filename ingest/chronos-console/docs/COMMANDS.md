@@ -67,6 +67,7 @@ first and wait for you to type YES.
 | `chronos progress` | the road to cash: each milestone, verified from the chain, receipts and your checks |
 | `chronos executor` | save the HSM executor your cloud engine offered (address + KMS key name; nothing to copy) |
 | `chronos liquidations [days] [--arbitrum|--base]` | read-only: every Aave liquidation on Arbitrum and Base, what winners kept, the auction's share, build or not (Etherscan key) |
+| `chronos uniswapx` | read-only: are UniswapX orders on Arbitrum One worth filling? open orders (your UNISWAP_API_KEY) priced on our own pools after gas and fees, the reactor's fills and its fillers (your ETHERSCAN_API_KEY), GO / NO-GO; nothing is signed or sent ([--days 7] [--pages 5] [--history-only]) |
 | `chronos narrate` | the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start |
 | `chronos bundle-functions` | one deployable file per edge function, auth.ts inlined (--out DIR) |
 | `chronos update` | get the newest private release for this device, install it, then open the dashboard |

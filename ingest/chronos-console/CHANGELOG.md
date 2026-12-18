@@ -1,3 +1,8 @@
+## Unreleased — chronos uniswapx (read-only)
+- `chronos uniswapx` (new, read-only, ported from handoff/claude-2026-12-18/cX.patch onto the 2.13 line): measures whether filling UniswapX Dutch_V3 orders on Arbitrum One would pay. Open orders come from Uniswap's Trading API (your `UNISWAP_API_KEY`, `x-api-key` header only; it refuses without it and names `chronos set UNISWAP_API_KEY`). Each signed order is decoded and resolved as the V3DutchOrderReactor `0xB274d5F4b833b61B340b654d600A864fB604a87c` does (cosigner amounts, base-fee adjustment, block decay, exclusivity), then priced on our executable pools at one block after the live price gate passes: expected net after gas, Aave's flash premium and any protocol fee (a calculation, never a fill). Exclusive, unpriced, unrouted and expired orders are reported apart. The reactor's Fill logs over N days (your `ETHERSCAN_API_KEY`, through chronos liquidations' Etherscan reader and the shared day cap) give fills, distinct fillers and the top fillers' share. GO / NO-GO. Nothing is signed or sent.
+- `UNISWAP_API_KEY` is in the settings catalog as a secret (name only in `.env.scanner.example`).
+- New real checks `uniswapx-orders` and `uniswapx-fills`; 21 tests and 21 planted bugs. The orders fixture is a stand-in built from the documented schema and stays unverified until `chronos verify-real --only uniswapx-orders` passes on the phone.
+
 ## 2.13.0 — 2026-12-15T03:50:00Z
 The last two fixes from the 2.9.20 branch are ported onto this line: the block feed retry and stale-feed watchdog, and the live price gate.
 
