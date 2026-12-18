@@ -13,6 +13,8 @@ The trade encoder follows the lender. `lib/shadow.cjs` (the calldata the shadow 
 
 `test/v4call.test.cjs`: both selectors from keccak256 of the exact strings and from solc on the real Solidity (when chronos-arb-contracts is beside this repo), full calldata for each group decoded field by field and rebuilt a second way, every refusal, and preflight/simulate on a stand-in node (`fakeV4Node`; real counterpart `contract-deployed`, `contract-v2-probe`). 7 more planted bugs, all caught.
 
+Release preparation found two faults in the gate itself, both fixed here. `chronos release-check` given a name that is no check (`--help`, a typo) ran nothing and printed "✓ release gate passed"; it now names the unknown check, lists the real ones and fails (`test/releasegate.test.cjs`, 1 more planted bug). And the seal taken since the explorers change hashed the full npm libraries of the build machine instead of the trimmed set `vendor/deps.tgz` ships, so the archive a device gets failed its own `verify` (the gate's `install` check); the seal is taken again over the bundled libraries, the way `install.sh` lays them out.
+
 ## 2.13.0 — 2026-12-15T03:50:00Z
 The last two fixes from the 2.9.20 branch are ported onto this line: the block feed retry and stale-feed watchdog, and the live price gate.
 

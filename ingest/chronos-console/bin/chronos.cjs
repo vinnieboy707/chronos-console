@@ -713,7 +713,8 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const fresh = rest.includes('--fresh');
       const only = rest.filter((x) => x !== '--fresh');
       const r = G.check({ only: only.length ? only : null, fresh, log: (l) => console.log('  ' + l) });
-      console.log(r.ok ? '✓ release gate passed' : `✗ release gate: ${r.results.filter((x) => !x.ok).length} check(s) failed; nothing can be packaged until each is fixed`);
+      if (r.unknown.length) console.log(`  ✗ no such check: ${r.unknown.join(', ')} · the checks are ${G.STEPS.map(([id]) => id).join(', ')}`);
+      console.log(r.ok ? '✓ release gate passed' : r.unknown.length || !r.results.length ? '✗ release gate: not run as asked; name only real checks, or none for every check' : `✗ release gate: ${r.results.filter((x) => !x.ok).length} check(s) failed; nothing can be packaged until each is fixed`);
       process.exit(r.ok ? 0 : 1);
     }
     case 'build': {

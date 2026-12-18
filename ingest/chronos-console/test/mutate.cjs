@@ -424,6 +424,7 @@ const M=[
  ['lib/scan-hardcoded-prices.cjs',"const isTest = (rel) => /(^|\\/)(test|tests|__tests__|fixtures|mocks)\\//.test(rel) || /\\.test\\.[cm]?[jt]s$/.test(rel);","const isTest = () => true;",'every price constant is classed as a test one, so production code is never flagged',['test/hardcodedprices.test.cjs']],
  ['lib/releasegate.cjs',"if (prod.length || s.status !== 0) return { ok: false,","if (false) return { ok: false,",'the release gate passes with a hardcoded price in production code',['test/hardcodedprices.test.cjs']],
  ['lib/releasegate.cjs',"if (!Array.isArray(hits)) return { ok: false, detail: `the price scan did not run","if (!Array.isArray(hits)) return { ok: true, detail: `the price scan did not run",'a price scan that did not run passes the release gate',['test/hardcodedprices.test.cjs']],
+ ['lib/releasegate.cjs',"return { ok: !unknown.length && results.length > 0 && results.every((r) => r.ok),","return { ok: results.every((r) => r.ok),",'a release gate asked for a check that does not exist runs nothing and reports passed',['test/releasegate.test.cjs']],
  ['lib/realcheck.cjs',"} catch (e) { return { status: FAIL, detail: e.gate ? e.gate.reasons.join('; ').slice(0, 200)","} catch (e) { return { status: PASS, detail: e.gate ? e.gate.reasons.join('; ').slice(0, 200)",'chronos verify-real reports a failing live price gate as a pass',['test/livepricegate.test.cjs']],
 ];
 let killed=0, ran=0, missing=0;
