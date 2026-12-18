@@ -1,6 +1,6 @@
-# Handoff from Claude (VP) — 2026-12-18
+# Handoff from Claude (VP) for any Claude Duo session or Freebuff — 2026-12-18
 
-Five open-work items in `OPEN-WORK.json` (owner `freebuff`) carry partial work done by Claude's helper cells.
+Five open-work items in `OPEN-WORK.json` (owner: any agent — another Claude Duo session or Freebuff) carry partial work done by Claude's helper cells.
 Each `*.patch` here is a unified diff of that cell's work tree against its base on the old 2.10 line:
 
 | Patch | Base | Item |

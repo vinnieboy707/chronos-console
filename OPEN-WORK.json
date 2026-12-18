@@ -801,7 +801,7 @@
    "title": "Port Uniswap V4 pools onto main as a quote-only (shadow) venue",
    "state": "open",
    "opened": "2026-12-18T18:33:42.996Z",
-   "owner": "freebuff",
+   "owner": "any-agent (Claude Duo session or Freebuff)",
    "next": "handoff/claude-2026-12-18/cV4.patch: diff vs the 2.10 line (cH). Rebuild on main 2.13+/2.15: discover hookless static-fee V4 pools on Arbitrum via PoolManager Initialize, read StateView getSlot0/getLiquidity/getTickBitmap/getTickInfo via Multicall3 at one block, quote via V4Quoter eth_call only (never sent), executable:false, shadow reports count opportunities needing V4. Arbitrum addresses only from docs.uniswap.org deployments, verified on chain. Realcheck v4-quote. Tests + planted bugs, all KILLED.",
    "progress": [
     {
@@ -815,7 +815,7 @@
    "title": "Size assessment (chronos study --sizes) and multi-size screening on main",
    "state": "open",
    "opened": "2026-12-18T18:33:42.996Z",
-   "owner": "freebuff",
+   "owner": "any-agent (Claude Duo session or Freebuff)",
    "next": "handoff/claude-2026-12-18/cZ.patch. Owner finding: profit depends on trade size. scan.cjs screens every route at one SCREEN_SIZE_USD and the dead-route rule uses that one size, so small-size-only gaps never reach the optimiser. Screen at a few ladder sizes, rank by best net, dead only if dead at every size, stay within API pacing (measure calls/scan before/after). Reconcile with claude/loan-sizing (2.14) and maxLoan caps (2.11.1). Make algebra_v1 (Camelot V3 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B) executable only after an algebra-math realcheck proves local math equals chain. Tests + planted bugs.",
    "progress": [
     {
@@ -829,7 +829,7 @@
    "title": "Port chronos uniswapx (read-only UniswapX fill measurement) onto main",
    "state": "open",
    "opened": "2026-12-18T18:33:42.996Z",
-   "owner": "freebuff",
+   "owner": "any-agent (Claude Duo session or Freebuff)",
    "next": "handoff/claude-2026-12-18/cX.patch (21 tests, 21 planted bugs, all KILLED on the 2.10 line). Reactor V3DutchOrderReactor 0xB274d5F4b833b61B340b654d600A864fB604a87c (Arbitrum, Dutch_V3). Never sends. Note: claude/2.15.0 may already port this; check that branch first and skip if present.",
    "progress": [
     {
@@ -843,7 +843,7 @@
    "title": "Finish contract v3.3.0 (Curve crypto leg, V4 hooks allowlist, Aave default lender) and FlashLiquidator v2",
    "state": "open",
    "opened": "2026-12-18T18:33:42.996Z",
-   "owner": "freebuff",
+   "owner": "any-agent (Claude Duo session or Freebuff)",
    "next": "handoff/claude-2026-12-18/cC2.patch on top of handoff/claude-2026-12-18/cK.patch (v3 3.2.0, R1-R6). Liquidator v2: Aave V3 flash loan primary (Balancer winding down), Ownable2Step, oracle price bound on the collateral swap, rescueToken to owner only, operator checks. Reconcile with chronos-arb-contracts ChronosFlashArbV4 (being audited on claude/v4-audit-fixes). Never deploy. Slither + tests + planted bugs.",
    "progress": [
     {
@@ -857,7 +857,7 @@
    "title": "Speed pack items not in race/batch-b-speed: direct sequencer submit, sequencer feed, PGA-aware tip, chronos latency",
    "state": "open",
    "opened": "2026-12-18T18:33:42.996Z",
-   "owner": "freebuff",
+   "owner": "any-agent (Claude Duo session or Freebuff)",
    "next": "handoff/claude-2026-12-18/cS.patch (barely started). Arbitrum One now runs PGA (docs.arbitrum.io/how-arbitrum-works/timeboost): priority fee orders transactions in 125 ms rounds, ties by arrival. Get the sequencer endpoint and feed URL from docs.arbitrum.io. Tip never makes a trade net-negative (test). Off by default. Check race/batch-b-speed first and do only what it lacks.",
    "progress": [
     {
