@@ -42,6 +42,7 @@ module.exports = { files: [
   'test/envkeys.test.cjs',
   'test/executoraddr.test.cjs',
   'test/server.test.cjs',
+  'test/edge_signed.test.cjs',
   'test/visuals.test.cjs',
   'test/alerts.test.cjs',
   'test/handoff.test.cjs',
