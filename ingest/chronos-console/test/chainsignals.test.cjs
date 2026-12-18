@@ -6,6 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const CS = require('../lib/chainsignals.cjs');
 
@@ -55,27 +56,46 @@ test('chain signals: winners and reverts are grouped, judged and turned into a r
 
 // The old-block study (data/lessons.json) is data, not a rule: it adds the two shapes it measured to the same prior.
 test('the old-block shape lessons order the quote table, and an absent study leaves the order alone', () => {
-  const doc = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'lessons.json'), 'utf8'));
-  const P = CS.lessonsPrior(doc);
-  const first = { legs: 2, venues: ['uniswap_v3', 'uniswap_v3'] }; // 2 legs · uniswap_v3, 32/66 won
-  const last = { legs: 1, venues: ['uniswap_v3'] }; // 1 legs · uniswap_v3, 25/110 won
-  const other = { legs: 2, venues: ['pancake_v3', 'uniswap_v3'] }; // a shape the study did not rank
-  assert.ok(P(first) > 0 && P(last) < 0 && P(other) === 0, 'first shape up, last shape down, unmeasured shape neutral');
-  assert.ok(Math.abs(P(first) - 1.485) < 1e-9, 'the 48.5% win rate is the weight, not an invented one');
-  assert.ok(Math.abs(P(last) + 1.227) < 1e-9, 'the 22.7% win rate is the weight');
-  // the same ordering scan.cjs applies: score desc, then discovery index
-  const order = (f, rs) => rs.map((c, i) => ({ c, i, s: f(c) || 0 })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.c);
-  assert.deepStrictEqual(order(P, [last, other, first]), [first, other, last]);
-  // no chain-signal rows at all: the measured shape still puts the 2-leg route ahead of the 1-leg one
-  assert.deepStrictEqual(order(CS.prior(null), [last, other, first]), [first, other, last]);
-  // a missing, unreadable or malformed study contributes nothing and the discovery order stands
-  assert.strictEqual(CS.readLessons(path.join(__dirname, 'no-such-lessons.json')), null);
-  for (const bad of [null, {}, { lessons: [] }, { lessons: [{ claim: 42 }] }]) {
-    assert.strictEqual(CS.lessonsPrior(bad)(first), 0);
-    assert.deepStrictEqual(order(CS.lessonsPrior(bad), [last, other, first]), [last, other, first]);
+  // data/ is the runtime folder and is not shipped: a fresh clone has no study, and CS.prior(null) reads the study from
+  // wherever CHRONOS_DATA_DIR points. So the test writes a temporary sample of the two shapes and the two win rates the
+  // study measured. The weights below are the study's numbers either way; the file says it is a sample.
+  const saved = process.env.CHRONOS_DATA_DIR;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-lessons-'));
+  fs.writeFileSync(path.join(dir, 'lessons.json'), JSON.stringify({
+    what: 'sample of the two route shapes and win rates from the old-block study',
+    lessons: [
+      { id: 'shape-first', claim: 'quote the "2 legs · uniswap_v3" shape', evidence: { winPct: 48.5, won: 32, of: 66 } },
+      { id: 'shape-last', claim: 'quote the "1 legs · uniswap_v3" shape', evidence: { winPct: 22.7, won: 25, of: 110 } },
+    ],
+  }));
+  process.env.CHRONOS_DATA_DIR = dir;
+  try {
+    const doc = CS.readLessons();
+    assert.ok(doc && Array.isArray(doc.lessons) && doc.lessons.length === 2, 'the sample study is readable');
+    const P = CS.lessonsPrior(doc);
+    const first = { legs: 2, venues: ['uniswap_v3', 'uniswap_v3'] }; // 2 legs · uniswap_v3, 32/66 won
+    const last = { legs: 1, venues: ['uniswap_v3'] }; // 1 legs · uniswap_v3, 25/110 won
+    const other = { legs: 2, venues: ['pancake_v3', 'uniswap_v3'] }; // a shape the study did not rank
+    assert.ok(P(first) > 0 && P(last) < 0 && P(other) === 0, 'first shape up, last shape down, unmeasured shape neutral');
+    assert.ok(Math.abs(P(first) - 1.485) < 1e-9, 'the 48.5% win rate is the weight, not an invented one');
+    assert.ok(Math.abs(P(last) + 1.227) < 1e-9, 'the 22.7% win rate is the weight');
+    // the same ordering scan.cjs applies: score desc, then discovery index
+    const order = (f, rs) => rs.map((c, i) => ({ c, i, s: f(c) || 0 })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.c);
+    assert.deepStrictEqual(order(P, [last, other, first]), [first, other, last]);
+    // no chain-signal rows at all: the measured shape still puts the 2-leg route ahead of the 1-leg one
+    assert.deepStrictEqual(order(CS.prior(null), [last, other, first]), [first, other, last]);
+    // a missing, unreadable or malformed study contributes nothing and the discovery order stands
+    assert.strictEqual(CS.readLessons(path.join(__dirname, 'no-such-lessons.json')), null);
+    for (const bad of [null, {}, { lessons: [] }, { lessons: [{ claim: 42 }] }]) {
+      assert.strictEqual(CS.lessonsPrior(bad)(first), 0);
+      assert.deepStrictEqual(order(CS.lessonsPrior(bad), [last, other, first]), [last, other, first]);
+    }
+    // and a chain-signal route the study did not rank is scored exactly as before: signals only
+    const sig = { trades: 6, indicators: { lender: [{ key: 'morpho_blue', verdict: 'exploit', winPct: 100 }], legs: [], venue: [], 'venue-pair': [], asset: [] } };
+    assert.ok(CS.prior(sig, { lessons: {} })({ lender: 'morpho_blue', legs: 1, venues: ['Curve'], asset: USDT0 }) > 0);
+    assert.strictEqual(CS.prior(sig, { lessons: {} })({ legs: 1, venues: ['bad_dex'], asset: '0x' + 'b'.repeat(40) }), 0);
+  } finally {
+    if (saved === undefined) delete process.env.CHRONOS_DATA_DIR; else process.env.CHRONOS_DATA_DIR = saved;
+    fs.rmSync(dir, { recursive: true, force: true });
   }
-  // and a chain-signal route the study did not rank is scored exactly as before: signals only
-  const sig = { trades: 6, indicators: { lender: [{ key: 'morpho_blue', verdict: 'exploit', winPct: 100 }], legs: [], venue: [], 'venue-pair': [], asset: [] } };
-  assert.ok(CS.prior(sig, { lessons: {} })({ lender: 'morpho_blue', legs: 1, venues: ['Curve'], asset: USDT0 }) > 0);
-  assert.strictEqual(CS.prior(sig, { lessons: {} })({ legs: 1, venues: ['bad_dex'], asset: '0x' + 'b'.repeat(40) }), 0);
 });
