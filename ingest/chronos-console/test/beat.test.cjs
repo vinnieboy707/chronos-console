@@ -96,6 +96,32 @@ test('with no Supabase key the row goes to the device-signed queue, and the fail
   assert.strictEqual(queued[0][1].detail.pass, 4);
 });
 
+test('the heartbeat watchdog fails loudly and writes an alert when the newest row is older than 15 minutes', async () => {
+  const row = (mins) => [{ service: 'chronos-engine@x', ts: new Date(NOW - mins * 60000).toISOString(), mode: 'SHADOW', version: '1', detail: { pass: 41 } }];
+  const alerts = [];
+  const alert = async (event) => { alerts.push(event); return true; };
+  const staleFetch = fakeFetch(() => answer(row(16)));
+  const stale = await B.heartbeatWatch({ get, fetchImpl: staleFetch.fetchImpl, now: NOW, alert });
+  assert.strictEqual(stale.ok, false, 'a heartbeat older than 15 minutes must never be reported as ok');
+  assert.strictEqual(stale.stale, true);
+  assert.strictEqual(stale.alertSent, true);
+  assert.strictEqual(alerts.length, 1, 'exactly one alert is written for a stale heartbeat');
+  assert.strictEqual(alerts[0].level, 'error');
+  assert.strictEqual(alerts[0].id, 'heartbeat-stale');
+  assert.match(alerts[0].text, /16\.0 min old/);
+  assert.match(alerts[0].text, /limit 15 min/);
+
+  const freshFetch = fakeFetch(() => answer(row(14)));
+  const fresh = await B.heartbeatWatch({ get, fetchImpl: freshFetch.fetchImpl, now: NOW, alert });
+  assert.strictEqual(fresh.ok, true);
+  assert.strictEqual(fresh.stale, false);
+  assert.strictEqual(alerts.length, 1, 'a fresh heartbeat writes no alert');
+
+  const missing = await B.heartbeatWatch({ get, fetchImpl: fakeFetch(() => answer([])).fetchImpl, now: NOW, alert });
+  assert.strictEqual(missing.ok, false, 'no heartbeat row is a failure, not a pass');
+  assert.strictEqual(alerts.length, 2);
+});
+
 test('the stale check fails on an old row and passes on a fresh one, printing the age in minutes', async () => {
   const row = (mins) => [{ service: 'chronos-engine@x', ts: new Date(NOW - mins * 60000).toISOString(), mode: 'SHADOW', version: '1', detail: { pass: 41, lastBlock: 528859243 } }];
 
@@ -181,6 +207,18 @@ test('the engine writes the beat at the top of every pass, before any work', () 
   assert.ok(at > 0, 'the pass writes a beat through the cadence gate');
   assert.ok(at < head.indexOf('watchdog.beat(false)'), 'the beat comes first, before the watchdog and the scan');
   assert.match(head, /lastBlock: \(S\.res && S\.res\.blockNumber\)/, 'the row carries the last block seen');
+});
+
+test('the daemon runs the heartbeat watchdog in its loop and sends the alert', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'daemon.cjs'), 'utf8');
+  const loop = src.indexOf('while (!stop) {');
+  assert.ok(loop > 0, 'the daemon loop is found');
+  const body = src.slice(loop);
+  const at = body.indexOf('.heartbeatWatch({');
+  assert.ok(at > 0, 'the daemon loop calls heartbeatWatch');
+  const call = body.slice(at, at + 600);
+  assert.match(call, /get: envGet/, 'the watchdog reads the heartbeat with the daemon environment');
+  assert.match(call, /alert: \(event\) => notifier\.send\(/, 'a stale heartbeat sends an alert through the notifier');
 });
 
 test('the boot row is written before the gates, so a blocked start still leaves a heartbeat', () => {
