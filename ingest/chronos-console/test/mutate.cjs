@@ -2,6 +2,23 @@
 const fs=require('fs'),cp=require('child_process'),path=require('path');
 const root=process.argv[2];
 const M=[
+ ['lib/seqsubmit.cjs','if (tx.chainId !== CHAIN_ID) throw refuse(','if (false) throw refuse(','the sequencer lane forwards a transaction signed for another chain',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','if (tx.to !== this.contract) throw refuse(','if (false) throw refuse(','the sequencer lane forwards a transaction to a destination that is not your contract',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','if (tx.value !== 0n) throw refuse(','if (false) throw refuse(','the sequencer lane forwards a transaction that sends ETH',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','if (recorded !== tx.hash) throw refuse(\'record\'','if (false) throw refuse(\'record\'','the sequencer lane forwards bytes the executor never recorded (no check behind them)',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','if (this.sent.has(tx.hash)) throw refuse(\'once\'','if (false) throw refuse(\'once\'','the sequencer lane resends a transaction it already sent',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','this.sent.add(tx.hash); // marked before the post','// marked before the post','a send that failed is posted again on the next call',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','if (body.result.toLowerCase() !== tx.hash) {','if (false) {','a sequencer answer with another hash counts as accepted',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','if (url !== SEQUENCER_URL && !testOnly) throw','if (false) throw','the sequencer lane can be pointed at any host',['test/seqsubmit.test.cjs']],
+ ['lib/rawtx.cjs','function keccak256(data) { return \'0x\' + sponge256(toBytes(data), 0x01)','function keccak256(data) { return \'0x\' + sponge256(toBytes(data), 0x06)','the lane hashes with SHA3 padding, so no recorded hash ever matches the real one',['test/seqsubmit.test.cjs']],
+ ['lib/rawtx.cjs','if (big(r) === 0n || big(s) === 0n) throw','if (false) throw','an unsigned transaction reads as signed',['test/seqsubmit.test.cjs']],
+ ['lib/pgabid.cjs','const tipUsd = Math.min(want, cap);','const tipUsd = want;','the PGA bid follows rivals past the surplus over your floor (a landed trade can net less than the floor, or lose)',['test/pgabid.test.cjs']],
+ ['lib/pgabid.cjs','const cap = Number.isFinite(surplusUsd) ? Math.max(0, surplusUsd) : 0;','const cap = Number.isFinite(surplusUsd) ? surplusUsd : 0;','a trade with no surplus bids a negative amount',['test/pgabid.test.cjs']],
+ ['lib/pgabid.cjs','if (lastBlock < latestBlock - MAX_STALE_BLOCKS) throw','if (false) throw','a stale fee history sets the bid',['test/pgabid.test.cjs']],
+ ['lib/pgabid.cjs','return Number(units + 2n) / 1e8;','return Number(units - 2n) / 1e8;','the PGA bid rounds below the rivals\' rate it set out to beat',['test/pgabid.test.cjs']],
+ ['lib/executor.cjs','surplusUsd: netBeforeTip - floor }) : shareTipUsd;','surplusUsd: Infinity }) : shareTipUsd;','the executor hands the PGA bid no surplus cap',['test/pgabid.test.cjs']],
+ ['lib/latency.cjs','if (chain !== 42161n) return { ok: false','if (false) return { ok: false','chronos latency times a node on another chain as if it were Arbitrum One',['test/latency.test.cjs']],
+ ['lib/latency.cjs','const domainOf = (url) => { try { return new URL(url).hostname.split(\'.\').slice(-2).join(\'.\'); }','const domainOf = (url) => { try { return url; }','chronos latency prints node urls with their keys',['test/latency.test.cjs']],
  ['lib/engine.cjs','const ceilDiv = (a, b) => (a + b - 1n) / b;','const ceilDiv = (a, b) => 0n * a / b;','premium becomes zero'],
  ['lib/engine.cjs',"if (gasGwei > cfg.GAS_CEILING_GWEI) reasons.push","if (false) reasons.push",'gas gate removed'],
  ['lib/engine.cjs',"if (ms.some((m) => !m.executable)) reasons.push","if (false) reasons.push",'executable check removed'],

@@ -40,6 +40,7 @@ const HELP = `
   chronos ask "…"       ask the VP's analyst (docs, logs, mind-state, Blockscout, allowlisted web; read-only)
   chronos archive       the VP's documentation archive: search <words> · sync (copies your Drive documents, never secrets)
   chronos nodes         every node and websocket: provider, plan limits (from their docs), its turn in the scans (alias: providers)
+  chronos latency       round trips from this device to your nodes, Arbitrum's public RPC and its sequencer endpoint, and the sequencer feed's open time and frame gap (read-only: sends nothing; [N] [--feed-sec S] [--no-feed] [--json])
   chronos caps          what the V3 contract supports against what this console can do with it (sources, DEX kinds, legs, encoder, gaps)
   chronos encode        build the V3 execute(...) call for a route and a lender: --route <file> (or -), then --simulate (eth_call, nothing sent) or --send (owner key, typed YES)
   chronos markets       dYdX v4 perpetuals from the public indexer (read-only, no key) — --limit N, --symbol BTC-USD
@@ -673,6 +674,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
     case 'registry-fix': return run('registry_fix.cjs', rest);
     case 'audit': return run('registry_audit.cjs', rest);
     case 'gas': return run('calibrate_gas.cjs', rest);
+    case 'latency': { let code; try { code = await require('../lib/latency.cjs').main(rest); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.message || String(e)) + ' (read-only: nothing was sent)'); code = 1; } process.exit(code); }
     case 'test': {
       // @openzeppelin/contracts is Solidity only (no JS entry to resolve): the provenance test reads its package.json
       // and its .sol files straight off disk, so the presence of the package is the check.

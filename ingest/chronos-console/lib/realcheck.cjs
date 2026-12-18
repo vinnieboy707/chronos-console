@@ -408,6 +408,26 @@ const CHECKS = {
         : { status: FAIL, detail: `${out.frames} frame(s) but no transaction decoded: the batch format changed (lib/seqfeed.cjs)` };
     },
   },
+  'sequencer-endpoint': {
+    title: 'Arbitrum One\'s direct sequencer endpoint answers from here (EXEC_SEQUENCER_SUBMIT): eth_chainId only, refused as documented or 42161; no transaction is sent',
+    async run() {
+      const SQ = require('./seqsubmit.cjs');
+      const p = await SQ.probe();
+      return p.reachable ? { status: PASS, detail: `${p.detail} (${SQ.SOURCES.endpoint})` } : { status: FAIL, detail: `${p.detail}: the documented endpoint ${SQ.SEQUENCER_URL} did not answer; leave EXEC_SEQUENCER_SUBMIT off` };
+    },
+  },
+  'pga-fee-history': {
+    title: 'your node reports recent priority fees (eth_feeHistory) fresh enough for the PGA bid (EXEC_PGA_BID); read-only',
+    async run(x) {
+      const PGA = require('./pgabid.cjs');
+      const p = await x.provider();
+      const latest = Number(BigInt(await p.send('eth_blockNumber', [])));
+      try {
+        const r = await PGA.readRivalTip(p, { percentile: PGA.percentileFrom(x.get), latestBlock: latest });
+        return { status: PASS, detail: `p${PGA.percentileFrom(x.get)} priority fee over the last ${PGA.BLOCKS} blocks: up to ${r.rivalTipPerGas} wei per gas · history ends at block ${r.lastBlock}, head ${latest}` };
+      } catch (e) { return { status: FAIL, detail: redact(e.message).slice(0, 160) + ': leave EXEC_PGA_BID off on this node' }; }
+    },
+  },
   'device-service': {
     title: 'your release service (Supabase) knows this device',
     async run() {

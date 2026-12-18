@@ -282,6 +282,37 @@
     }
   },
   "fakes": {
+    "fakeSequencer": {
+      "real": "Arbitrum One's direct sequencer endpoint https://arb1-sequencer.arbitrum.io/rpc (docs.arbitrum.io node-providers and chain-info pages); verify-real asks it eth_chainId only and sends no transaction",
+      "checks": [
+        "sequencer-endpoint"
+      ]
+    },
+    "fakeSequencerProbe": {
+      "real": "the same sequencer endpoint, timed by chronos latency with eth_chainId only (refused as documented, or 42161)",
+      "checks": [
+        "sequencer-endpoint"
+      ]
+    },
+    "fakeFeeHistoryNode": {
+      "real": "your Arbitrum node's eth_feeHistory (the last 8 blocks at EXEC_PGA_PERCENTILE), read-only",
+      "checks": [
+        "pga-fee-history"
+      ]
+    },
+    "fakeRpcNode": {
+      "real": "your Arbitrum nodes (ARB_RPC_URL and the others you set) and Arbitrum's public RPC, timed by chronos latency with eth_chainId and eth_blockNumber",
+      "checks": [
+        "rpc-is-arbitrum",
+        "backup-nodes"
+      ]
+    },
+    "fakeFeedSocket": {
+      "real": "Arbitrum's sequencer feed wss://arb1-feed.arbitrum.io/feed, listened to (never written to) by chronos latency",
+      "checks": [
+        "sequencer-feed"
+      ]
+    },
     "server:socketPath.test.cjs": {
       "real": "the key agent socket on your phone (lib/keyagent.cjs through lib/socketPath.cjs), probed by chronos verify-real: unlocked and answering at the path the engine computes",
       "checks": [
