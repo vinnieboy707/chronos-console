@@ -761,6 +761,18 @@
       "checks": [
         "device-service"
       ]
+    },
+    "fakeExplorers": {
+      "real": "api.blockscout.com, the Blockscout instances (arbitrum., eth., base., optimism.blockscout.com), api.routescan.io, api.etherscan.io (V2) and the Solana nodes (SOL_RPC_URL, api.mainnet-beta.solana.com)",
+      "checks": [
+        "explorers"
+      ]
+    },
+    "fetch:explorers.test.cjs": {
+      "real": "every explorer lib/explorers.cjs asks on Arbitrum One, answering the explorers check",
+      "checks": [
+        "explorers"
+      ]
     }
   }
 }
