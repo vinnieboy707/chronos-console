@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.13.0**.
+Version **2.14.0**.
 <!-- /GENERATED:version -->
 
 ## Approach
@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1247 tests in 179 files; 409 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1264 tests in 182 files; 411 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -87,6 +87,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/costbreak.test.cjs` | 6 |  |
 | `test/ranking.test.cjs` | 4 | Path-to-profit ranking: the route worth watching is the one whose spread has the fewest basis points left to widen |
 | `test/cubudget.test.cjs` | 8 | The month's capacity budget (lib/cubudget.cjs): a scan is only run if the month can pay for it, and the spend is kept |
+| `test/fastgate.test.cjs` | 7 | The swap gate on the fast lane (lib/fastgate.cjs): a swap the sequencer feed saw in one of your pools starts a fast |
 | `test/logwatch.test.cjs` | 7 | §15: one finding every 30 minutes, "nothing to report" included, and a finding that repeats three runs escalates once. |
 | `test/registryfix.test.cjs` | 5 |  |
 | `test/registryfix_e2e.test.cjs` | 5 | The whole path, on a real file in a temp directory: audit → relabel → address pass → backup → write → re-audit. |
@@ -167,6 +168,8 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/foresight.test.cjs` | 10 | Foresight enforcement: 10 steps, truth, ease, pre-resolve, fastest-safe. |
 | `test/realized.test.cjs` | 3 | Realized profit is read from receipts of YOUR contract (the real Drive ChronosFlashArb bytecode is used here). |
 | `test/execution.test.cjs` | 8 | Shadow test → automatic live execution, end to end, with your real ChronosFlashArb bytecode on a local chain and a |
+| `test/execbackground.test.cjs` | 6 | The live executor's send path without a network: execute() returns as soon as a node accepts the bytes, the receipt is |
+| `test/racetel.test.cjs` | 4 | Race telemetry (lib/racetel.cjs): one line per settled send in data/race.jsonl, read back and summarised. No data |
 | `test/sync.test.cjs` | 8 | Engine to portal sync: device-signed requests, offline queue, retries, and only allowlisted fields leave the device. |
 | `test/syncbatch.test.cjs` | 9 | The portal sync sends one signed request per window (CHRONOS_SYNC_BATCH_SEC, 10 s) instead of one per table per |
 | `test/webhookonce.test.cjs` | 3 | A webhook event carries one idempotency key (event_id in the signed body, and the idempotency-key header), and a |

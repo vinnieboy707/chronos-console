@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.13.0**.
+Version **2.14.0**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -170,6 +170,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/executor.cjs` | Live executor. Sends ChronosFlashArb.execute(...) only when, at that moment: |
 | `lib/executoraddr.cjs` | Which address signs a trade. It is the one in .env, or this device's executor keystore (its address is public: it is |
 | `lib/fan.cjs` | Burst mode (2.9.13): every read a scan makes is spread over all your nodes at once, as fast as they answer. |
+| `lib/fastgate.cjs` | The fast lane's start gate, out of the daemon loop so it can be tested on its own. |
 | `lib/fixers.cjs` | Automatic fixes for the checklist. Every fix keeps a backup and checks its own result; if anything is uncertain |
 | `lib/foresight.cjs` | Foresight: every prompt is handled 10 steps ahead, truthfully, easily, fast, with |
 | `lib/frontier.cjs` | Frontier: the pools the scanner cannot value, priced from their own contracts. |
@@ -233,6 +234,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/profit.cjs` | "Running smoothly" means profiting. This is the path from where you are to verified on-chain profit. |
 | `lib/provenance.cjs` | Where the deployed ChronosFlashArbV2 came from: compile the shipped artifact's own source with the pinned compiler |
 | `lib/providers.cjs` | What each node provider can do for Chronos, from its own documentation (sources below, checked 2026-11-25), so the |
+| `lib/racetel.cjs` | Race telemetry: one JSON line per sent trade, written when it settles, to data/race.jsonl. |
 | `lib/realcheck.cjs` | The real counterpart of every stand-in in the test suite. The tests use local stand-ins (a local chain, test |
 | `lib/realized.cjs` | Realized profit, from receipts only. A transaction counts when it is confirmed (status 1) and YOUR ChronosFlashArb |
 | `lib/recall.cjs` | Genie's photographic memory: every record this device already holds is ingested verbatim — field by field, chunked |
