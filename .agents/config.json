@@ -31,6 +31,34 @@
     {
       "name": "handoff-kit-tests",
       "run": "node --test .agents/test/handoff.test.mjs"
+    },
+    {
+      "name": "strict-audit-all",
+      "run": "node .agents/handoff.mjs audit --all"
+    },
+    {
+      "name": "integrity",
+      "run": "node tooling/integrity.mjs"
+    },
+    {
+      "name": "tiers",
+      "run": "node tooling/lib/tiers.mjs"
+    },
+    {
+      "name": "agent-rules",
+      "run": "node scripts/check-agent-rules.mjs"
+    },
+    {
+      "name": "rule-tests",
+      "run": "node scripts/check-rule-tests.mjs"
+    },
+    {
+      "name": "strict-types",
+      "run": "npx --no-install tsc -p tooling/jsconfig.strict.json --noEmit"
+    },
+    {
+      "name": "strict-lint",
+      "run": "npx --no-install eslint -c tooling/.eslintrc.strict.cjs --max-warnings 0 tooling"
     }
   ],
   "artifacts": [],
