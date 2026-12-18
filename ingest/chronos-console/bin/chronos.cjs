@@ -65,7 +65,7 @@ const HELP = `
   chronos tune small-trades | undo   smaller trade sizes ($25 up) and a gas-based floor ($0.05, 1.5× gas): shows before → after, asks YES
   chronos liquidations [days] [--arbitrum|--base]   read-only: every Aave liquidation on Arbitrum and Base, what winners kept, the auction's share, build or not (Etherscan key)
   chronos balances      read-only: ETH and main tokens of your owner, executor, contract (payout, tax vault) on Arbitrum One, Base, Ethereum; marks EIP-7702 smart accounts
-  chronos upgrade-notes read-only: one line for each setting in your .env whose meaning changed since the version you upgraded from (install.sh prints it; nothing is changed)
+  chronos upgrade-notes  read-only: one line for each setting in your .env whose meaning changed since the version you upgraded from (install.sh prints it; nothing is changed)
   chronos study         read-only, through your Etherscan key: the top arbitrage contracts of recent days on Arbitrum, the share of winners our own pools could reach, GO / NO-GO; saved as it goes ([--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume])
   chronos uniswapx      read-only: are UniswapX orders on Arbitrum One worth filling? open orders (your UNISWAP_API_KEY) priced on our own pools after gas and fees, the reactor's fills and its fillers (your ETHERSCAN_API_KEY), GO / NO-GO; nothing is sent ([--days 7] [--pages 5] [--history-only])
   chronos narrate       the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start

@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.14.0**.
+Version **2.15.0**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -202,6 +202,8 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `CHAINSTACK_ARB_URL` | Connection | your Chainstack Arbitrum node url (https://….core.chainstack.com/…) | tested (live where the service allows) |
 | `ONEINCH_API_KEY` | Data services | your 1inch Business API key (business.1inch.com/portal; one key covers every 1inch API): routing, prices and liquidity sources on Arbitrum. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
 | `ETHERSCAN_API_KEY` | Data services | your Etherscan API key (etherscan.io/myapikey; API V2 covers Arbitrum One with chainid=42161): competitor trades, contract and pool lookups, receipts. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
+| `UNISWAP_API_KEY` | Data services | your Uniswap Trading API key (developers.uniswap.org/dashboard, free; 6 requests a second): quotes and routes across Uniswap V2/V3/V4 and UniswapX on Arbitrum. Tested with a read-only call (GET /v1/supported_chains with the x-api-key header) | tested (live where the service allows) |
+| `ETH_RPC_URL` | Data services | an Ethereum mainnet node (https://…, any provider) for chronos balances. Unset: the public https://ethereum-rpc.publicnode.com (rate limited, best effort). Tested: it must answer as Ethereum (1) | tested (live where the service allows) |
 | `GETBLOCK_API_KEY` | Connection | your GetBlock API key: the access token of an Arbitrum One endpoint in your GetBlock dashboard (create the endpoint for Arbitrum mainnet; the key is the long string after the host). Tested against Arbitrum One at GETBLOCK_REGION | tested (live where the service allows) |
 | `GETBLOCK_REGION` | Connection | where your GetBlock endpoint was created: us-east-1 (New York, default), eu-central-1 (Frankfurt) or ap-southeast-1 (Singapore) | tested (live where the service allows) |
 | `GETBLOCK_ARB_URL` | Connection | your GetBlock Arbitrum One endpoint (https://shared.<region>.getblock.io/<access token>/, from your GetBlock dashboard; paced inside GETBLOCK_PLAN) | tested (live where the service allows) |
@@ -320,6 +322,7 @@ generated from the same lists.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
+| `CHRONOS_FROM_VERSION` | unset | the version installed before this one; go.sh passes it to install.sh so chronos upgrade-notes can tell a setting made under an older meaning |
 | `TERMUX_VERSION` | set by Termux | marks a phone (automatic updates, phone checks) |
 | `PREFIX` | set by Termux | Termux install prefix (where the chronos command goes) |
 | `HOME` | set by the system | home folder |

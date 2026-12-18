@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.14.0**.
+Version **2.15.0**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -270,6 +270,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/startup.cjs` | The engine's start-up connection loop (lib/daemon.cjs): a dead node or no network is retried, never fatal. Each |
 | `lib/statusreport.cjs` | STATUS REPORT — the full-disclosure document: where the code is, what it achieved, how complete each part is, what it |
 | `lib/strict.cjs` | Strict-mode safety net: every silent failure class gets one fail-closed helper. |
+| `lib/study.cjs` | chronos study (2.9.19 cell K): a read-only historical study of the arbitrage that landed on Arbitrum One, through |
 | `lib/success.cjs` | Building on success, with the same care as handling failure. Every cycle the VP spends one pass on problems |
 | `lib/sync.cjs` | Engine -> Supabase sync. One-way, signed, and never in the way of trading: a failure here is logged and |
 | `lib/syntax.cjs` | SYNTAX — one implementation of "every shipped file parses". The release gate, the trigger script and the shipReady |
@@ -283,6 +284,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/thresholds.cjs` | GO thresholds and scan interval from .env (interval: TUI_REFRESH_SEC, else MEASURE_INTERVAL_SEC, else 20 s). |
 | `lib/timeline.cjs` | TIMELINE — the order of operations, written twice and proved once. |
 | `lib/tokens.cjs` | Token discovery: which tokens to look for pools between, beyond Aave's own reserves. |
+| `lib/uniswapx.cjs` | chronos uniswapx (2.10.3, cell X): a READ-ONLY measurement of whether filling UniswapX orders on Arbitrum One would |
+| `lib/upgradenotes.cjs` | Upgrade notes (2.15.0): one line each for a setting whose MEANING changed while your value stayed in your .env. |
 | `lib/v2probe.cjs` | Contract v2's real-protocol probe (source: the contract project's test/ForkProbe.sol). Sent as ONE eth_call with no |
 | `lib/v4.cjs` | Uniswap V4 on Arbitrum One, read-only. A V4 pool is not an address: every pool lives inside one PoolManager |
 | `lib/venues.cjs` | One fail-closed loader for venues.json, the file the owner edits by hand. |
@@ -290,6 +293,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/voice.cjs` | The voice for chronos narrate (2.9.17): the text-to-speech already on your device, free and offline-capable. |
 | `lib/vpagent.cjs` | The VP's analyst: an AI agent (lib/llm.cjs: every AI key in turn) that works a question to a decision with real |
 | `lib/vpaudit.cjs` | The VP's audit after every task it completes (a setting applied or verified, a delegation done, a milestone gained or |
+| `lib/walletbalances.cjs` | chronos balances: read-only. ETH and the main tokens held by your owner wallet, your executor, your contract (and |
 | `lib/walletbridge.cjs` | MetaMask (or any browser wallet) as your owner wallet, without your private key ever leaving the wallet. |
 | `lib/watchdog.cjs` | The hang watchdog. The engine's main loop calls beat() on every pass. A separate thread (worker_threads) watches |
 | `lib/webhook.cjs` | Alert webhook: incidents, resolution attempts, verifications and escalations are POSTed as JSON to the https url you |
@@ -308,7 +312,9 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `tui/prompt.cjs` | Small interactive prompts for the setup screens: arrow-key menus, masked secret entry, validated input. |
 | `tui/research.cjs` | `chronos research [hours]`: the flash-loan arbitrage that actually landed on Arbitrum One recently, read through your |
 | `tui/setup.cjs` | chronos setup — guided, interactive setup in the terminal. |
+| `tui/study.cjs` | chronos study [--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume]: the read-only historical |
 | `tui/tune.cjs` | chronos tune small-trades \| undo (2.9.19): research change #1 (2026-11-26), as one decision you approve. |
+| `tui/uniswapx.cjs` | chronos uniswapx [--days 7] [--pages 5] [--history-only]: the read-only UniswapX filling measurement in |
 | `tui/widgets.cjs` | Dashboard building blocks: boxes, tables, bars, money and status chips drawn with the shared ANSI theme. |
 | `go.sh` | Chronos in one command, on any device you approve: |
 | `install.sh` | Chronos console installer for Termux (also works on Linux/macOS). Offline: the one runtime library (ethers and |
