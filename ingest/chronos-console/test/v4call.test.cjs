@@ -151,7 +151,11 @@ test('refusals: a per-call source without its lender, a fixed source with one, a
   for (const s of [7, -1, 1.5, 'x']) assert.throws(() => SH.encodeExecute(params(s, POOL)), /not one of ChronosFlashArbV4's lenders/, `source ${s}`);
 });
 
-/** A node answering eth_call for the deployed contract by selector: the stand-in for Arbitrum One + the real contract. */
+/**
+ * A node answering eth_call for the deployed contract by selector: the stand-in for Arbitrum One + the real contract.
+ * allowedTokens answers true: the preflight asks it of every kind-3 call (READINESS R-COR-8) and fails closed when it
+ * cannot be read; that ChronosFlashArbV4 4.2.0 has it, as V3 3.3.0 does, is unconfirmed from this repository.
+ */
 function fakeV4Node({ b3Vault = VAULT3, profit = 777n } = {}) {
   const A = require('../lib/encode.cjs').load().iface;
   const calls = [];
@@ -168,7 +172,7 @@ function fakeV4Node({ b3Vault = VAULT3, profit = 777n } = {}) {
       if (by(SH.IFACE4, 'executeFrom')) return enc(SH.IFACE4, 'executeFrom', [profit]);
       if (by(A, 'execute')) return enc(A, 'execute', [profit]);
       if (by(SH.IFACE4, 'balancerV3Vault')) return enc(SH.IFACE4, 'balancerV3Vault', [b3Vault]);
-      for (const [fn, v] of [['paused', [false]], ['operators', [true]], ['maxLoan', [10n ** 30n]], ['POOL', ['0x' + '99'.repeat(20)]], ['MAX_LEGS', [5]], ['VAULT', [ZERO]], ['allowedRouters', [true]]]) if (by(A, fn)) return enc(A, fn, v);
+      for (const [fn, v] of [['paused', [false]], ['operators', [true]], ['maxLoan', [10n ** 30n]], ['POOL', ['0x' + '99'.repeat(20)]], ['MAX_LEGS', [5]], ['VAULT', [ZERO]], ['allowedRouters', [true]], ['allowedTokens', [true]]]) if (by(A, fn)) return enc(A, fn, v);
       throw new Error('fakeV4Node: no answer for ' + sel);
     },
   };

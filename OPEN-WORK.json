@@ -687,6 +687,28 @@
       "proof": "PR #35 merged as 29a6d60 on 2026-12-19; kit 1.0.4 on main; kit 1.1.0 in this PR"
     },
     {
+      "id": "ready-preflight-checks-the-v3-3-3-0-token-allowl",
+      "title": "Ready: preflight checks the V3 3.3.0 token allowlist",
+      "state": "done",
+      "opened": "2026-12-19T04:31:12Z",
+      "next": "write a failing preflight test for an unlisted V3 tokenOut",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-19T04:48:03Z",
+          "note": "claude: chore: claim"
+        },
+        {
+          "at": "2026-12-19T04:54:56Z",
+          "note": "claude: preflight checks the V3 3.3.0 token allowlist for the asset and every leg output, fail closed"
+        }
+      ],
+      "estimateMin": 45,
+      "closed": "2026-12-19T04:54:56Z",
+      "proof": "red 4/5 2026-12-19T04:48:43Z, green 5/5 04:48:55Z, 3 mutants red 04:54:31Z"
+    },
+    {
       "id": "ready-record-the-trade-size-amountusd-into-run-p",
       "title": "Ready: record the trade size (amountUsd into run params)",
       "state": "done",
@@ -1141,29 +1163,6 @@
       "owner": "claude",
       "progress": [],
       "estimateMin": 120
-    },
-    {
-      "id": "ready-preflight-checks-the-v3-3-3-0-token-allowl",
-      "title": "Ready: preflight checks the V3 3.3.0 token allowlist",
-      "state": "open",
-      "opened": "2026-12-19T04:31:12Z",
-      "next": "write a failing preflight test for an unlisted V3 tokenOut",
-      "route": "not started",
-      "owner": "claude",
-      "progress": [
-        {
-          "at": "2026-12-19T04:48:03Z",
-          "note": "claude: chore: claim"
-        }
-      ],
-      "estimateMin": 45,
-      "claim": {
-        "agent": "claude",
-        "device": "claude-cloud",
-        "branch": "claude/ready-fixes-1",
-        "at": "2026-12-19T04:48:03Z",
-        "expires": "2026-12-19T08:48:03Z"
-      }
     },
     {
       "id": "ready-chronos-encode-builds-executefrom-for-v4-l",

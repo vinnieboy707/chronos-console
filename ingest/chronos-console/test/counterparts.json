@@ -389,7 +389,7 @@
       ]
     },
     "fakeV4Node": {
-      "real": "the deployed ChronosFlashArbV4 on Arbitrum One answering eth_call (code at the address, paused, operators, maxLoan, VAULT, balancerV3Vault, and execute/executeFrom simulated from your executor); the calldata itself is checked against solc's ABI of the real Solidity in the same test file",
+      "real": "the deployed ChronosFlashArbV4 on Arbitrum One answering eth_call (code at the address, paused, operators, maxLoan, VAULT, balancerV3Vault, allowedTokens (that 4.2.0 has it is unconfirmed here: READINESS R-COR-8), and execute/executeFrom simulated from your executor); the calldata itself is checked against solc's ABI of the real Solidity in the same test file",
       "checks": [
         "contract-deployed",
         "contract-v2-probe"
@@ -946,6 +946,12 @@
       "real": "your Arbitrum node answering the live executor's block, nonce, broadcast and receipt reads for a real send of your ChronosFlashArb; test/execution.test.cjs runs the same Executor against the real ChronosFlashArb bytecode on the local EVM (real preflight, simulation and receipt) and reads the settled journal row's sizeUsd",
       "checks": [
         "rpc-is-arbitrum",
+        "contract-deployed"
+      ]
+    },
+    "fakeV3TokenNode": {
+      "real": "your ChronosFlashArbV3 3.3.0 on Arbitrum One answering eth_call for the preflight's getters (paused, operators, maxLoan, POOL, MAX_LEGS, VAULT, allowedRouters, allowedTokens); test/v3call.test.cjs runs the same preflight against the shipped 3.3.0 bytecode on the local EVM before and after setToken",
+      "checks": [
         "contract-deployed"
       ]
     }

@@ -226,8 +226,20 @@ test('end to end: the shipped artifact executes a call this encoder built, simul
     const unlisted = await ENC.simulate({ provider: p, contract: V, params, from: A_OP });
     assert.strictEqual(unlisted.ok, false, 'a token nobody allowed is refused');
     assert.match(String(unlisted.error), /TokenNotAllowed/);
+    // R-COR-8: the shadow preflight sees the same refusal before any simulation, names it, and gives the setToken fix
+    // (the real counterpart of test/preflighttokens.test.cjs's fakeV3TokenNode)
+    const SH = require('../lib/shadow.cjs');
+    const pfParams = { v: 3, source: 0, lender: Z, call: 'execute', asset: UA, amount: (1_000n * E6).toString(), minProfit: (1n * E6).toString(), deadline: Math.floor(Date.now() / 1000) + 3_600,
+      legs: [{ dex: 0, target: R1A, tokenOut: WA, fee: 500, tickSpacing: 0, hook: Z, minOut: '0' }, { dex: 1, target: R2A, tokenOut: UA, fee: 0, tickSpacing: 0, hook: Z, minOut: '0' }] };
+    const aaveRead = { pool: await aave.getAddress(), flashEnabled: true, availableLiquidity: null };
+    const tokenCheck = (pf) => pf.checks.find((c) => /token allowed/.test(c.name));
+    let pf = await SH.preflight({ provider: p, contract: V, executor: A_OP, params: pfParams, aave: aaveRead });
+    assert.strictEqual(tokenCheck(pf).ok, false, 'preflight refuses the unlisted tokens');
+    assert.match(tokenCheck(pf).fix, /setToken/);
     await tx(v3.setToken(UA, true));
     await tx(v3.setToken(WA, true));
+    pf = await SH.preflight({ provider: p, contract: V, executor: A_OP, params: pfParams, aave: aaveRead });
+    assert.strictEqual(tokenCheck(pf).ok, true, 'and passes once the owner allowed both');
 
     const sim = await ENC.simulate({ provider: p, contract: V, params, from: A_OP });
     assert.strictEqual(sim.ok, true, `simulation runs: ${sim.error || ''}`);

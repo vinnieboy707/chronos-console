@@ -592,6 +592,9 @@ const M=[
  ['lib/session.cjs','!x.approved && x.v4QuoteOnly && x.v4QuoteOnly.counts','!x.approved && x.v4QuoteOnly','V4 quote-only: a refused what-if counts as an episode',['test/v4quote.test.cjs']],
  ['lib/session.cjs','if (!this.v4.prev.has(k)) this.v4.episodes.push','this.v4.episodes.push','V4 quote-only: a route still open counts again every scan',['test/v4quote.test.cjs']],
  ['lib/engine.cjs','legs, amountUsd: assetToUsd(amount, assetPrice8, decimals) };','legs };','R-ENG-3: buildRunParams drops the trade size, so every trade row has sizeUsd null',['test/tradesize.test.cjs']],
+ ['lib/shadow.cjs','      ok: tokenOk.every((x) => x === true),','      ok: true,','R-COR-8: preflight passes a token the V3 allowlist refuses',['test/preflighttokens.test.cjs']],
+ ['lib/shadow.cjs','.then((x) => x === true, () => null)','.then((x) => x === true, () => true)','R-COR-8: preflight fails open when allowedTokens cannot be read',['test/preflighttokens.test.cjs']],
+ ['lib/shadow.cjs',"const tokenList = v3 && !!ifaceFor(params).getFunction('allowedTokens');",'const tokenList = false;','R-COR-8: preflight never asks the V3 token allowlist',['test/preflighttokens.test.cjs']],
 ];
 let killed=0, ran=0, missing=0;
 // A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and
