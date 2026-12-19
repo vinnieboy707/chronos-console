@@ -18,6 +18,12 @@ Real counterparts: `chronos verify-real` adds `sequencer-endpoint` (eth_chainId 
 ## Unreleased — shared handoff for Claude and Freebuff (kit 1.0.4)
 Shared handoff between Claude sessions and Freebuff (kit 1.0.4): `.agents/handoff.mjs` with claims that expire in `OPEN-WORK.json`, one handoff entry per commit under `handoff/log/` stamped with agent, device, item and workspace, git hooks in `.githooks/` (refuse a commit with no entry, an entry on another agent's item, a non-Conventional header, a push of a commit made with `--no-verify`), `wrapup` for the end of a session, and `release-check`/`release-finish` for versions with a strict audit (syntax, conflict markers, silent catches, secrets) and the rule that a version must pass every gate the last release passed. `CONTRIBUTING.md`, `RELEASING.md`, `SECURITY.md`, `docs/skills/R6-shared-handoff.md`; the commit moment gains `handoff`.
 
+### Added
+- Handoff kit 1.1.0: Claude's final pass (tools can break, tests can fail, files do what they say) gates every release; Freebuff pushes straight to main and the push must parse.
+- Handoff kit 1.1.1: the Python canary lands after a module docstring (it was inside it, so those test files looked unable to fail), mutants are planted only in code (never in comments, strings or docstrings), the mutant sample stays the same while the code is unchanged, long runs print progress, and docs may name `FINAL.md` and release-time files.
+- Handoff kit 1.2.0: the final pass also checks every public function: it says what it does (comment, docstring or NatSpec), a test calls it, and every function the docs name exists (`final-pass <version> --only functions`).
+- Handoff kit 1.2.1: the function check treats a script with no exports (a browser page, a CLI) as all public, and counts Solidity errors, events and modifiers, interface functions and SQL functions as defined when the docs name them.
+
 ## Unreleased — contract v3.3.0 and FlashLiquidator v2 (not deployed)
 Open-work item `contracts-v33-and-liquidator-v2`, ported onto main from the cK (3.2.0) and cC2 (3.3.0) handoff patches. Nothing here deploys or sends. Both JSON artifacts are rebuilt with solc 0.8.24 from the sources on disk (see "Rebuild" below) and sealed.
 
