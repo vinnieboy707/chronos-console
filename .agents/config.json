@@ -1,0 +1,65 @@
+{
+  "ledger": "OPEN-WORK.json",
+  "logDir": "handoff/log",
+  "releaseDir": "handoff/releases",
+  "changelog": "ingest/chronos-console/CHANGELOG.md",
+  "versionFile": "ingest/chronos-console/package.json",
+  "defaultBranch": "main",
+  "claimHours": 4,
+  "test": "node tooling/triggers.mjs run commit",
+  "gates": [
+    {
+      "name": "commit-moment",
+      "run": "node tooling/triggers.mjs run commit"
+    },
+    {
+      "name": "push-moment (release-check --fresh: suite, docs, seal, planted bugs, archive)",
+      "run": "node tooling/triggers.mjs run push"
+    },
+    {
+      "name": "ledger",
+      "run": "node tooling/openwork.mjs check"
+    },
+    {
+      "name": "plan",
+      "run": "node tooling/plan.mjs check"
+    },
+    {
+      "name": "tooling-strict",
+      "run": "cd tooling && npm run check"
+    },
+    {
+      "name": "handoff-kit-tests",
+      "run": "node --test .agents/test/handoff.test.mjs"
+    }
+  ],
+  "artifacts": [],
+  "envFiles": [
+    ".env",
+    "ingest/chronos-console/.env"
+  ],
+  "requiredFiles": [
+    "README.md",
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+    "RELEASING.md",
+    "ingest/chronos-console/CHANGELOG.md",
+    "SECURITY.md"
+  ],
+  "recommendedFiles": [
+    "LICENSE"
+  ],
+  "protocolStart": "388ff4eaa13bf43be09ec004bd829b00f2a826d9",
+  "auditIgnore": [
+    "history/**",
+    "archive/**",
+    "**/vendor/**",
+    "**/node_modules/**",
+    "**/*.min.js",
+    "**/dist/**",
+    "**/build/**",
+    "tooling/integrity-fixtures/**",
+    "handoff/claude-2026-12-18/**"
+  ],
+  "conventional": true
+}

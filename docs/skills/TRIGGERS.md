@@ -16,6 +16,7 @@ The rule files are the long form. The folder `AGENTS.md` files hold the same rul
 | Editing a claim, a limit or a count that came from a document | `ingest/chronos-console/docs/imported/`, `tooling/chain-history/edge-evidence/`, `docs/` | `docs/skills/R5-doc-to-policy.md` |
 | Booking a profit, writing a PnL total, computing a break-even or closing a position | `ingest/chronos-console/lib/realized.cjs`, `ingest/chronos-console/lib/balances.cjs`, `org/reports/` | `docs/skills/R7-profit-and-positions.md` |
 | Writing a status report or a 100-trade roll | `org/reports/`, `tooling/lib/observability.mjs` | `docs/skills/R7-profit-and-positions.md` |
+| Starting a session, taking an item, committing, ending a session or releasing a version | `OPEN-WORK.json`, `handoff/`, `.agents/handoff.mjs`, `.githooks/`, `CONTRIBUTING.md`, `RELEASING.md` | `docs/skills/R6-shared-handoff.md` |
 
 Two ids that apply everywhere:
 
