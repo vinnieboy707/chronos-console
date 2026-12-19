@@ -894,6 +894,44 @@
       ],
       "estimateMin": 15,
       "dependsOn": []
+    },
+    {
+      "id": "shared-handoff-and-release-process-for-claude-an",
+      "title": "Shared handoff and release process for Claude and Freebuff",
+      "state": "open",
+      "opened": "2026-12-18T20:25:31Z",
+      "next": "merge #35 after #39 and #40 land",
+      "route": "kit 1.0.3 built and tested here, installed in the five sibling repos on claude/handoff-protocol",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-18T20:25:42Z",
+          "note": "claude: kit 1.0.3: claims, one handoff entry per commit, device and workspace stamp, hooks, wrapup, strict release-check; commit moment gains handoff; R6 rule with 6 mapped tests"
+        },
+        {
+          "at": "2026-12-18T22:21:46Z",
+          "note": "claude: kit 1.0.4: pre-push checks only commits new to the remote, so merging main no longer blocks a push"
+        }
+      ],
+      "estimateMin": 30,
+      "claim": {
+        "agent": "claude",
+        "device": "claude-cloud",
+        "branch": "claude/handoff-protocol",
+        "at": "2026-12-18T22:21:46Z",
+        "expires": "2026-12-19T02:21:46Z"
+      }
+    },
+    {
+      "id": "seven-silent-catches-block-the-strict-release-au",
+      "title": "Seven silent catches block the strict release audit",
+      "state": "open",
+      "opened": "2026-12-18T20:25:31Z",
+      "next": "Give each empty catch a handled path or a one-line comment saying why: ingest/chronos-console/lib/live.cjs lines 162 and 336 (sealed: chronos unlock first, then reseal), ingest/chronos-console/test/walletbridge.test.cjs:119, tooling/chain-history/venue-deep.cjs:85, tooling/lib/tune-history.mjs lines 19, 25, 37; then node .agents/handoff.mjs audit --all exits 0",
+      "route": "found by node .agents/handoff.mjs audit --all --list on 2026-12-18; not fixed in the protocol PR because live.cjs is sealed and resealing needs the suite, which needs npm ci (owner yes)",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 20
     }
   ]
 }

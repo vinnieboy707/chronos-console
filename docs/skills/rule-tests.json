@@ -90,6 +90,49 @@
       ]
     },
     {
+      "id": "R6",
+      "ruleFile": "docs/skills/R6-shared-handoff.md",
+      "covers": "No agent works an item another agent holds, and no commit leaves without a handoff entry that names its agent, its device, its item and the next action.",
+      "tests": [
+        {
+          "file": ".agents/test/handoff.test.mjs",
+          "name": "a second agent cannot claim or commit on an item another agent holds",
+          "command": "node --test .agents/test/handoff.test.mjs",
+          "fails": "AssertionError: the second agent's claim or commit goes through: two agents can work the same item."
+        },
+        {
+          "file": ".agents/test/handoff.test.mjs",
+          "name": "a commit with no handoff entry is refused by the real pre-commit hook",
+          "command": "node --test .agents/test/handoff.test.mjs",
+          "fails": "AssertionError: a commit with no handoff entry is accepted."
+        },
+        {
+          "file": ".agents/test/handoff.test.mjs",
+          "name": "a --no-verify commit is caught by the real pre-push hook against a real remote",
+          "command": "node --test .agents/test/handoff.test.mjs",
+          "fails": "AssertionError: a commit made with --no-verify reaches the remote."
+        },
+        {
+          "file": ".agents/test/handoff.test.mjs",
+          "name": "a device must be a plain name: an IP address is refused, and every entry and commit names its device",
+          "command": "node --test .agents/test/handoff.test.mjs",
+          "fails": "AssertionError: an IP is accepted as a device, or a commit has no Device trailer."
+        },
+        {
+          "file": ".agents/test/handoff.test.mjs",
+          "name": "the strict audit finds a planted conflict, a syntax error and a silent catch, and passes once they are gone",
+          "command": "node --test .agents/test/handoff.test.mjs",
+          "fails": "AssertionError: a planted conflict marker, syntax error or empty catch passes the audit."
+        },
+        {
+          "file": ".agents/test/handoff.test.mjs",
+          "name": "release-check refuses without a changelog section or with a secret, and the last release must still be beaten",
+          "command": "node --test .agents/test/handoff.test.mjs",
+          "fails": "AssertionError: a release passes with no changelog section, with a planted key, or after losing a gate the last release passed."
+        }
+      ]
+    },
+    {
       "id": "R7",
       "ruleFile": "docs/skills/R7-profit-and-positions.md",
       "covers": "Never book profit from a quote. Only a fill counts. Never mix paper and real runs.",
