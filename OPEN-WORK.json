@@ -1537,6 +1537,28 @@
       "owner": "claude",
       "progress": [],
       "estimateMin": 20
+    },
+    {
+      "id": "ready-bump-tmp-in-the-console-lockfile-dependabo",
+      "title": "Ready: bump tmp in the console lockfile (Dependabot high)",
+      "state": "open",
+      "opened": "2026-12-19T04:31:58Z",
+      "next": "verify: cd ingest/chronos-console && npm audit --audit-level=high exits 0 and Dependabot shows 0 open alerts for that lockfile · first step: bump tmp to >= 0.2.6 (alerts #4 high, #1 low) and add npm audit --audit-level=high to the gates",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
+    },
+    {
+      "id": "ready-archived-history-lockfiles-carry-448-of-45",
+      "title": "Ready: archived history lockfiles carry 448 of 450 Dependabot alerts",
+      "state": "open",
+      "opened": "2026-12-19T04:31:59Z",
+      "next": "verify: Dependabot open alerts list only lockfiles that ship · first step: confirm nothing under history/hydra-termux runs, then add an ignore rule to .github/dependabot.yml (dismissing them is Chenzo's)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
     }
   ]
 }
