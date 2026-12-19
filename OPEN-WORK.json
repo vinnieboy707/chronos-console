@@ -1677,10 +1677,22 @@
       "title": "Explorers: add OKLink and a trace source",
       "state": "open",
       "opened": "2026-12-19T17:58:32.949Z",
-      "next": "add an OKLink row (Ok-Access-Key header, 3 req/s, 1M free calls) to lib/explorers.cjs for Arbitrum/Base with a catalog setting OKLINK_API_KEY, a day-cap host and a realcheck; name a trace source (Tenderly paid or Phalcon UI) for reverted trades; run chronos explorers --probe to settle Routescan on Arbitrum/Base",
+      "next": "wire keyless RPCs and free-key providers into lib/endpoints.cjs with routing by capability",
       "route": "docs only in this PR (docs/EXPLORERS-GAPS.md); code changes to lib/explorers.cjs need tests, planted bugs and an owner-held key, which this cell cannot create",
-      "progress": [],
-      "estimateMin": 180
+      "progress": [
+        {
+          "at": "2026-12-19T21:01:11Z",
+          "note": "claude: claim: free endpoints per chain (Cell E)"
+        }
+      ],
+      "estimateMin": 180,
+      "claim": {
+        "agent": "claude",
+        "device": "claude-cloud",
+        "branch": "claude/free-endpoints",
+        "at": "2026-12-19T21:01:11Z",
+        "expires": "2026-12-20T01:01:11Z"
+      }
     }
   ]
 }
