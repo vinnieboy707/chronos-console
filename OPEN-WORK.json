@@ -932,6 +932,29 @@
       "owner": "claude",
       "progress": [],
       "estimateMin": 20
+    },
+    {
+      "id": "pr-20-loan-sizing-merge-main-and-carry-it-as-2-1",
+      "title": "PR 20 loan sizing: merge main and carry it as 2.16.0",
+      "state": "open",
+      "opened": "2026-12-19T04:15:11Z",
+      "next": "Chenzo reviews PR 20 and decides whether to merge it; the server decisions and ingest functions need his deploy and release-check --record-deployed (same failure on plain main)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-19T04:15:16Z",
+          "note": "claude: Merged main (2.15.0, 35 commits) into PR 20; version 2.16.0; in-cap measure now prices with the lender chosen at each size (mkEvalLenders + meter); sizeBound names lender liquidity when the lenders' most cut the ladder; sizebound test updated to main's ladder (lender's most is tried) plus a new case"
+        }
+      ],
+      "estimateMin": 60,
+      "claim": {
+        "agent": "claude",
+        "device": "claude-cloud",
+        "branch": "claude/loan-sizing-cell",
+        "at": "2026-12-19T04:15:16Z",
+        "expires": "2026-12-19T08:15:16Z"
+      }
     }
   ]
 }
