@@ -1,6 +1,6 @@
 # Shared handoff log
 
-One line per commit: `<ISO time> | device <hostname> | <agent> | <commit> | <one-line summary>`. Used until the shared handoff kit (`.agents/handoff.mjs`, on the `final` and `claude/handoff-protocol` branches) is on main.
+One line per commit: `<ISO time> | device <hostname> | <agent> | <commit> | <one-line summary>`, for the 2.15.0 commits made before the shared handoff kit reached main (PR #35). From the merge of #35 on, every commit has its entry under `handoff/log/` (`node .agents/handoff.mjs note`).
 
 2026-12-15T01:00:46+00:00 | device vm | claude (cell M, Chronos honeycomb) | bc33c10 | 2.12.0: react to a pool swap in 250 ms, send without waiting for the receipt, race telemetry
 2026-12-15T01:07:27+00:00 | device vm | claude (cell M, Chronos honeycomb) | ed48702 | Merge origin/main (ca4eabf: #3, #15, #17) into batch B; docs regenerated, resealed

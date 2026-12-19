@@ -50,6 +50,9 @@ const CHECKS = {
   // Chenzo's standing rule: every policy and rule needs a test. A rule this repo carries with no test in
   // docs/skills/rule-tests.json is a defect, so the map is checked at the same moment as the words and the docs.
   'rule-tests': sh(node, [path.join(REPO, 'scripts', 'check-rule-tests.mjs')]),
+  // The shared handoff (AGENTS.md section 0): the ledger's claims, every handoff entry and the hooks are well-formed.
+  // The hooks themselves fire inside git; this is the same check for a moment run by hand or on a runner.
+  handoff: sh(node, [path.join(REPO, '.agents', 'handoff.mjs'), 'check']),
 };
 
 // The moment table. `blocking` must all pass; `note` says why the moment needs them.
@@ -76,8 +79,8 @@ const TRIGGERS = {
   },
   commit: {
     when: 'before every commit',
-    blocking: ['vocab', 'docs', 'rule-tests', 'openwork', 'audit', 'policy', 'tiers'],
-    note: 'a commit is a claim; these six are the claim being true: the words, the docs, the ledger, no orphaned test or trigger, the policy file agreeing with the code, and every tracked file having a tier',
+    blocking: ['vocab', 'docs', 'rule-tests', 'openwork', 'audit', 'policy', 'tiers', 'handoff'],
+    note: 'a commit is a claim; these are the claim being true: the words, the docs, the ledger, no orphaned test or trigger, the policy file agreeing with the code, every tracked file having a tier, and the shared handoff (claims, entries, hooks) being well-formed',
   },
   push: {
     when: 'before every push',
