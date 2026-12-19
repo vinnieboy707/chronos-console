@@ -188,7 +188,7 @@ test('the scan names what made the ladder top the top: contract cap, lender liqu
   const capped = await runScan(cfg, { ...world(deep), contract: { kind: 1, maxLoan: { [USDC]: U(2000), [WETH]: E18(1) } } });
   assert.strictEqual(usdc(capped).sizeBound, 'contract-cap'); assert.ok(Math.abs(usdc(capped).amountUsd - 2000) < 1e-6);
   const dry = await runScan(cfg, world({ ...deep, available: { [USDC]: U(3000), [WETH]: E18(2) } })); // Aave holds $3,000
-  assert.strictEqual(usdc(dry).sizeBound, 'lender-liquidity'); assert.strictEqual(usdc(dry).amountUsd, 1000);
+  assert.strictEqual(usdc(dry).sizeBound, 'lender-liquidity'); assert.ok(Math.abs(usdc(dry).amountUsd - 3000) < 1e-6, 'main tries the lender\'s whole $3,000 as the top rung (lib/lenders.cjs maxLendable)');
   const flat = { usdc: U(20_000_000), weth: E18(10_000), feeBps: 5 };
   const none = await runScan(cfg, world({ poolA: flat, poolB: flat }));
   assert.ok(none.candidates.every((c) => c.sizeBound === 'ladder-bottom'));

@@ -76,7 +76,7 @@ test('roster.agents: the overseer first, twenty-eight agents, every id its own',
 
 test('docs.mutants: the number printed is the number of mutation cases in the file', () => {
   const file = path.join(__dirname, '..', 'test', 'mutate.cjs');
-  const real = (fs.readFileSync(file, 'utf8').match(/^ \['/gm) || []).length;
+  const real = (fs.readFileSync(file, 'utf8').match(/^ \[["']/gm) || []).length; // an entry may be single or double quoted
   assert.strictEqual(DOCS.mutants(), real);
   assert.ok(real > 100, `the file holds the cases (${real})`);
 });
