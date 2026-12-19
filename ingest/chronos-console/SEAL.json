@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-19T00:48:12.686Z",
+  "sealedAt": "2026-12-19T00:57:15.861Z",
   "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "2fe490bb058334dc7a708b6f69a09f4dc7ed39431380deabe3c9321d946d4450",
@@ -207,7 +207,7 @@
     "lib/timeline.cjs": "ed44097a8e3876eb9f67cdc310d6131ac4d50c02c9acc6faa7e04456dcb9715c",
     "lib/tokens.cjs": "0e6574d4c56cccced888aa76206a420b3ffd7279b5e2c76644d89b5c519bdf7c",
     "lib/uniswapx.cjs": "da2fbc2a43eb8117cf7b2ca3be0deb10467d390e07b83c917a8bcd3a63abf69a",
-    "lib/upgradenotes.cjs": "3e35b3406a824ec5a25ccf50a736b685ce3299b79c73dba83e31240bce4bfe5a",
+    "lib/upgradenotes.cjs": "95adf1b92048b682047584c7135485eadddab3a3e587b84251ab6383de04e2a5",
     "lib/v2probe.cjs": "510c6a3424c85779a64a8300efa22337ddbe2ec5cc73a0251a1d6f66cca6025d",
     "lib/v3real.cjs": "ee3f962add6137c6c40ed41515662cca95f3173030acf503020b63271a6343cc",
     "lib/v4.cjs": "6e9e945e1166acd437506e1415d4abed236c90c3384393681ce98b8d2bbe7744",

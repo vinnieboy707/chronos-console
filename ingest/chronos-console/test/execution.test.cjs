@@ -221,6 +221,17 @@ test('live executor: KMS-signed, re-simulated, tip from surplus, recorded, verif
     const rz = await verifyRealized({ provider: w.bp, contract: w.A, hashes: rec.map((x) => x.txHash), assets, wethAddress: w.W, taxBps: 3000 });
     assert.strictEqual(rz.executions.length, 1); assert.ok(rz.profiting);
     assert.strictEqual(ex.today().succeeded, 1);
+    // EXEC_TIP_SHARE_BPS set under its old meaning (8000, as an owner upgrading from 2.10.x may have it): 80% of the $9.5
+    // gross is more than the surplus above a $5 floor. The bid is cut to that surplus, and then the trade cannot also
+    // cover its worst-case gas on-chain, so it is not sent (fail closed): an old-style share stops such trades rather
+    // than bidding past the floor. The shortfall named is the gas alone (gross + base gas), never an 80% bid.
+    const { policy: p8 } = readExecPolicy((k) => ({ MAX_DAILY_GAS_USD: '50', EXEC_TIP_SHARE_BPS: '8000' })[k]);
+    const s8 = kms.seen.signs;
+    const e8 = await new Executor({ provider: w.bp, signer, contract: w.A, policy: p8, cfg: { MIN_NET_PROFIT_USD: 5, GAS_CEILING_GWEI: 100, DEADLINE_SECONDS: 120 }, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'exec8-')) })
+      .execute({ cand: { runParams: w.runParams, routeKey: 'tip-cap' }, aave: w.aave, px: w.px });
+    assert.strictEqual(e8.sent, false); assert.match(e8.reason, /cannot guarantee gas \+ bid \+ floor/); assert.strictEqual(kms.seen.signs, s8, 'nothing signed');
+    const need8 = Number((/\(\$([0-9.]+)\)/.exec(e8.reason) || [])[1]);
+    assert.ok(need8 > 9.5 && need8 < 9.5 + 0.5, `the bid stayed inside the surplus: needed $${need8} = gross + base gas, not 80% of gross + floor`);
     // the same route right away: cooling down, nothing sent
     assert.match((await ex.execute({ cand: { runParams: w.runParams, routeKey: 'USDC>WETH|a|b' }, aave: w.aave, px: w.px })).reason, /cooling down/);
     // the owner pauses the contract: the requirement check stops it before signing
