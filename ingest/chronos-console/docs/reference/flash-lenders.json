@@ -1,0 +1,832 @@
+{
+ "contract": "ChronosFlashArbV4 4.3.0 (chronos-arb-contracts main): sources AaveV3, BalancerV2, MorphoBlue, UniswapV4, BalancerV3, V3PoolFlash, V2PairFlash; 47 bytes under the EIP-170 24,576-byte limit, so a new lender kind needs a separate contract.",
+ "read": {
+  "at": "2026-12-19T02:20Z–02:23Z (UTC; 2026-12-18 US Pacific)",
+  "how": "Multicall3.aggregate3 eth_call through the Blockscout MCP read_contract (api.blockscout.com), decoded locally with ethers 6.17. Multicall3.getBlockNumber returned the L1 block on both chains (Arbitrum reports L1 block.number).",
+  "blocks": {
+   "arbitrum_l1_block_round1": 26661380,
+   "arbitrum_l1_block_round2": 26661392,
+   "ethereum_round1": 26661388,
+   "ethereum_round2": 26661394
+  },
+  "timestamps": {
+   "arbitrum_round2": 1797646975,
+   "ethereum_round2": 1797646979
+  },
+  "base": "NOT READ: api.blockscout.com answered 402 Payment Required for chain 8453 and no keyless Base RPC is reachable from this session. Base addresses are confirmed to be contracts by Etherscan V2 getcontractcreation only.",
+  "second_route": "Contract identity re-checked through Etherscan V2 getcontractcreation (Arbitrum and Base): same deployers across chains for Morpho Blue (0x937ce2d6…), Uniswap V4 PoolManager (0x2179a608…), Balancer V3 Vault (0x3877188e…)."
+ },
+ "assets_note": "Amounts are whole tokens (decimals applied). \"available\" means: Aave = getVirtualUnderlyingBalance; Spark = underlying.balanceOf(aToken); every other lender = underlying.balanceOf(lender). Pools/pairs lend their own balance. V4 holds native ETH separately; native balances were not read.",
+ "lenders": [
+  {
+   "chain": "arbitrum",
+   "id": "aave_v3",
+   "name": "Aave V3 Pool",
+   "address": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+   "fee": {
+    "bps": 5,
+    "read": "FLASHLOAN_PREMIUM_TOTAL()=5 (0.05%), FLASHLOAN_PREMIUM_TO_PROTOCOL()=10000"
+   },
+   "callback": "IFlashLoanSimpleReceiver.executeOperation(asset,amount,premium,initiator,params) / flashLoan multi-asset; Pool pulls amount+premium",
+   "limits": "per-reserve flashLoanEnabled bit; USDC.e reserve is FROZEN (flash still enabled bit=1)",
+   "status": "live",
+   "available": {
+    "WETH": 14198.5328,
+    "USDC": 18071817.23,
+    "USDC.e": 484066.02,
+    "USDT0": 6133555.44,
+    "WBTC": 3663.8888,
+    "ARB": 17222851.2329
+   },
+   "verified": "on-chain",
+   "chronos": "used (source 0)",
+   "sources": [
+    "https://aave.com/docs/aave-v3/guides/flash-loans"
+   ]
+  },
+  {
+   "chain": "arbitrum",
+   "id": "balancer_v2",
+   "name": "Balancer V2 Vault",
+   "address": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
+   "fee": {
+    "bps": 0,
+    "read": "ProtocolFeesCollector 0xce88686553686DA562CE7Cea497CE749DA109f9F getFlashLoanFeePercentage()=0"
+   },
+   "callback": "IFlashLoanRecipient.receiveFlashLoan(tokens,amounts,fees,data); transfer back",
+   "limits": "Vault balance only",
+   "status": "winding down (BIP-928; not re-verified here)",
+   "available": {
+    "WETH": 106.2952,
+    "USDC": 6234.99,
+    "USDC.e": 121659.47,
+    "USDT0": 73131.8,
+    "WBTC": 2.5515,
+    "ARB": 43984.3644
+   },
+   "verified": "on-chain",
+   "chronos": "used (source 1, ranked last)",
+   "sources": [
+    "https://docs-v2.balancer.fi/reference/contracts/flash-loans.html"
+   ]
+  },
+  {
+   "chain": "arbitrum",
+   "id": "balancer_v3",
+   "name": "Balancer V3 Vault",
+   "address": "0xbA1333333333a1BA1108E8412f11850A5C319bA9",
+   "fee": {
+    "bps": 0,
+    "read": "docs: no flash fee (not read on chain)"
+   },
+   "callback": "unlock(data) → caller callback; sendTo / transfer back / settle",
+   "limits": "Vault reserves only",
+   "status": "live",
+   "available": {
+    "WETH": 0.4289,
+    "USDC": 371.06,
+    "USDC.e": 0,
+    "USDT0": 1142.18,
+    "WBTC": 0.0001,
+    "ARB": 78.8095
+   },
+   "verified": "on-chain",
+   "chronos": "supported (source 4) only when owner sets balancerV3Vault",
+   "sources": [
+    "https://docs.balancer.fi/concepts/vault/flash-loans.html"
+   ]
+  },
+  {
+   "chain": "arbitrum",
+   "id": "morpho_blue",
+   "name": "Morpho Blue",
+   "address": "0x6c247b1F6182318877311737BaC0844bAa518F5e",
+   "fee": {
+    "bps": 0,
+    "read": "protocol has no flash fee (docs)"
+   },
+   "callback": "onMorphoFlashLoan(assets,data); Morpho pulls assets back",
+   "limits": "balance of the singleton",
+   "status": "live",
+   "available": {
+    "WETH": 221.8139,
+    "USDC": 343889.41,
+    "USDC.e": 0,
+    "USDT0": 104351.16,
+    "WBTC": 77.0822,
+    "ARB": 0
+   },
+   "verified": "on-chain",
+   "chronos": "used (source 2)",
+   "sources": [
+    "https://docs.morpho.org/learn/concepts/flashloans/"
+   ]
+  },
+  {
+   "chain": "arbitrum",
+   "id": "uniswap_v4",
+   "name": "Uniswap V4 PoolManager",
+   "address": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+   "fee": {
+    "bps": 0,
+    "read": "flash accounting has no fee (docs)"
+   },
+   "callback": "unlock → unlockCallback; take / sync / settle",
+   "limits": "PoolManager balance; not reentrant (no V4 swap leg in the same unlock)",
+   "status": "live",
+   "available": {
+    "WETH": 21.02,
+    "USDC": 6631255.24,
+    "USDC.e": 30253.76,
+    "USDT0": 1181423.44,
+    "WBTC": 40.3414,
+    "ARB": 2205742.7628
+   },
+   "verified": "on-chain (ERC-20 only; native ETH not read)",
+   "chronos": "used (source 3)",
+   "sources": [
+    "https://developers.uniswap.org/docs/protocols/v4/concepts/flash-accounting"
+   ]
+  },
+  {
+   "chain": "arbitrum",
+   "id": "dolomite",
+   "name": "Dolomite Margin",
+   "address": "0x6Bd780E7fDf01D77e4d475c821f1e7AE05409072",
+   "fee": {
+    "bps": 0,
+    "read": "no flash fee: operate(Withdraw, Call, Deposit) — docs, not read on chain"
+   },
+   "callback": "ICallee.callFunction(sender, accountInfo, data) inside operate()",
+   "limits": "78 markets; per-market caps/isolation not read",
+   "status": "live",
+   "available": {
+    "WETH": 382.296,
+    "USDC": 1357741.9,
+    "USDC.e": 33191.31,
+    "USDT0": 38967.93,
+    "WBTC": 36.5491,
+    "ARB": 2064353.7603
+   },
+   "verified": "on-chain (balance held = cash, not net of reserves)",
+   "chronos": "not used (ChronosFlashArbV4 4.3.0 is 47 bytes under EIP-170: needs a second lender contract)",
+   "sources": [],
+   "sources_unread": [
+    "https://docs.dolomite.io/"
+   ]
+  },
+  {
+   "chain": "arbitrum",
+   "id": "euler_v2",
+   "name": "Euler v2 (EVK vaults)",
+   "address": "EVault factory 0x78Df1CF5bf06a7f27f2ACc580B934238C1b80D50; EVC 0x6302ef0F34100CDDFb5489fbcB6eE1AA95CD1066",
+   "fee": {
+    "bps": 0,
+    "read": "EVK flashLoan has no fee (whitepaper); not read"
+   },
+   "callback": "vault.flashLoan(amount,data) → IFlashLoan.onFlashLoan(data); repay by transfer",
+   "limits": "323 vault proxies from the factory; liquidity split per vault",
+   "status": "live",
+   "available": null,
+   "verified": "factory on-chain (getProxyListLength); liquidity UNVERIFIED",
+   "chronos": "not used",
+   "sources": [
+    "https://github.com/euler-xyz/euler-vault-kit/blob/master/docs/whitepaper.md",
+    "https://github.com/euler-xyz/euler-interfaces/tree/master/addresses/42161"
+   ]
+  },
+  {
+   "chain": "arbitrum",
+   "id": "v3_pool_flash",
+   "name": "V3-style pool flash (Uniswap V3, PancakeSwap V3, SushiSwap V3, Camelot/Algebra)",
+   "address": "factories: Uni 0x1F98431c8aD98523631AE4a59f267346ea31F984, Pancake 0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865, Sushi 0x1af415a1EbA07a4986a52B6f2e7dE7003D82231e, Camelot 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B",
+   "fee": {
+    "bps": "pool tier (1, 5, 25, 30 bps …)",
+    "read": "fee = pool tier"
+   },
+   "callback": "uniswapV3FlashCallback / pancakeV3FlashCallback / algebraFlashCallback",
+   "limits": "pool balance; the pool cannot be a leg",
+   "status": "live",
+   "available_pools_WETH_USDC": {
+    "uniV3 100": {
+     "WETH": 50.321,
+     "USDC": 7290.53
+    },
+    "uniV3 500": {
+     "WETH": 10099.7502,
+     "USDC": 3528313.72
+    },
+    "uniV3 3000": {
+     "WETH": 1533.7657,
+     "USDC": 235395.58
+    },
+    "pcsV3 100": {
+     "WETH": 96.1633,
+     "USDC": 7015.39
+    },
+    "pcsV3 500": {
+     "WETH": 264.7815,
+     "USDC": 120394.11
+    },
+    "pcsV3 2500": {
+     "WETH": 0.0171,
+     "USDC": 29.33
+    },
+    "sushiV3 500": {
+     "WETH": 71.851,
+     "USDC": 131372.35
+    },
+    "camelot": {
+     "WETH": 80.6111,
+     "USDC": 10185.6
+    }
+   },
+   "verified": "on-chain (getPool/poolByPair then balanceOf)",
+   "chronos": "used (source 5)",
+   "sources": [
+    "https://developers.uniswap.org/docs/protocols/v3/guides/flash-swaps/getting-started"
+   ]
+  },
+  {
+   "chain": "arbitrum",
+   "id": "v2_pair_flash",
+   "name": "V2 pair flash swaps (Uniswap V2, SushiSwap V2, PancakeSwap V2)",
+   "address": "per pair",
+   "fee": {
+    "bps": "25–30",
+    "read": "factory swap fee; Pancake V2 on Arbitrum unconfirmed"
+   },
+   "callback": "uniswapV2Call / pancakeCall",
+   "limits": "pair reserves",
+   "status": "live",
+   "available": null,
+   "verified": "not read in this pass",
+   "chronos": "used (source 6)",
+   "sources": [
+    "https://developers.uniswap.org/docs/protocols/v2/guides/flash-swaps"
+   ]
+  },
+  {
+   "chain": "arbitrum",
+   "id": "silo_v2",
+   "name": "Silo V2 (ERC-3156 per silo)",
+   "address": "not read",
+   "fee": {
+    "bps": null,
+    "read": "per-silo flashFee, configurable"
+   },
+   "callback": "IERC3156FlashBorrower.onFlashLoan",
+   "limits": "per silo",
+   "status": "live (per arb-contracts docs/LENDERS.md)",
+   "available": null,
+   "verified": "UNVERIFIED",
+   "chronos": "not used",
+   "sources": [],
+   "sources_unread": [
+    "https://docs.silo.finance/"
+   ]
+  },
+  {
+   "chain": "arbitrum",
+   "id": "radiant",
+   "name": "Radiant",
+   "address": "—",
+   "fee": null,
+   "callback": "—",
+   "limits": "—",
+   "status": "shut down after the Oct 2024 exploit (per arb-contracts docs/LENDERS.md; not re-verified)",
+   "available": null,
+   "verified": "UNVERIFIED",
+   "chronos": "not used",
+   "sources": []
+  },
+  {
+   "chain": "arbitrum",
+   "id": "fluid",
+   "name": "Fluid",
+   "address": "—",
+   "fee": null,
+   "callback": "—",
+   "limits": "—",
+   "status": "no public flash lender: Fluid periphery itself borrows through Instadapp FLA (InstaFlashInterface)",
+   "available": null,
+   "verified": "docs (fluid-contracts-public contracts/periphery/SPEC.md §3.3)",
+   "chronos": "not used",
+   "sources": [
+    "https://github.com/Instadapp/fluid-contracts-public/blob/main/contracts/periphery/SPEC.md"
+   ]
+  },
+  {
+   "chain": "ethereum",
+   "id": "aave_v3_core",
+   "name": "Aave V3 Core Pool",
+   "address": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
+   "fee": {
+    "bps": 5,
+    "read": "FLASHLOAN_PREMIUM_TOTAL()=5"
+   },
+   "callback": "executeOperation",
+   "limits": "flashLoanEnabled per reserve (all six = 1)",
+   "status": "live",
+   "available": {
+    "WETH": 275277.0376,
+    "USDC": 525540006.87,
+    "USDT": 632362478.13,
+    "WBTC": 36524.932,
+    "DAI": 27489843.4886,
+    "USDS": 4064045.5356
+   },
+   "verified": "on-chain",
+   "chronos": "read-only chain",
+   "sources": [
+    "https://aave.com/docs/aave-v3/guides/flash-loans"
+   ]
+  },
+  {
+   "chain": "ethereum",
+   "id": "aave_v3_prime",
+   "name": "Aave V3 Prime Pool",
+   "address": "0x4e033931ad43597d96D6bcc25c280717730B58B1",
+   "fee": {
+    "bps": 5,
+    "read": "FLASHLOAN_PREMIUM_TOTAL()=5"
+   },
+   "callback": "executeOperation",
+   "limits": "USDT, WBTC, DAI not listed; USDS reserve frozen",
+   "status": "live",
+   "available": {
+    "WETH": 1954.2133,
+    "USDC": 832754.98,
+    "USDT": 0,
+    "WBTC": 0,
+    "DAI": 0,
+    "USDS": 51620.6795
+   },
+   "verified": "on-chain",
+   "chronos": "read-only chain",
+   "sources": [
+    "https://aave.com/docs/aave-v3/guides/flash-loans"
+   ]
+  },
+  {
+   "chain": "ethereum",
+   "id": "spark",
+   "name": "SparkLend Pool",
+   "address": "0xC13e21B648A5Ee794902342038FF3aDAB66BE987",
+   "fee": {
+    "bps": 0,
+    "read": "FLASHLOAN_PREMIUM_TOTAL()=0"
+   },
+   "callback": "executeOperation (Aave V3 fork)",
+   "limits": "flashLoanEnabled = 1 on all six",
+   "status": "live",
+   "available": {
+    "WETH": 161070.6523,
+    "USDC": 613479.14,
+    "USDT": 12909837.71,
+    "WBTC": 1600.2834,
+    "DAI": 59474036.693,
+    "USDS": 134363997.7645
+   },
+   "verified": "on-chain",
+   "chronos": "read-only chain",
+   "sources": [],
+   "sources_unread": [
+    "https://docs.spark.fi/"
+   ]
+  },
+  {
+   "chain": "ethereum",
+   "id": "maker_dss_flash",
+   "name": "Maker DssFlash (DAI)",
+   "address": "0x60744434d6339a6B27d73d9Eda62b6F66a0a04FA",
+   "fee": {
+    "bps": 0,
+    "read": "flashFee(DAI, 1,000,000 DAI)=0"
+   },
+   "callback": "ERC-3156 onFlashLoan",
+   "limits": "max()=500,000,000 DAI; maxFlashLoan(USDS)=0 (DAI only)",
+   "status": "live",
+   "available": {
+    "DAI": 500000000
+   },
+   "verified": "on-chain",
+   "chronos": "read-only chain",
+   "sources": [],
+   "sources_unread": [
+    "https://docs.makerdao.com/smart-contract-modules/flash-mint-module"
+   ]
+  },
+  {
+   "chain": "ethereum",
+   "id": "balancer_v2",
+   "name": "Balancer V2 Vault",
+   "address": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
+   "fee": {
+    "bps": 0,
+    "read": "getFlashLoanFeePercentage()=0"
+   },
+   "callback": "receiveFlashLoan",
+   "limits": "Vault balance",
+   "status": "winding down (BIP-928)",
+   "available": {
+    "WETH": 1239.0744,
+    "USDC": 245453.91,
+    "USDT": 76036.69,
+    "WBTC": 10.7018,
+    "DAI": 71803.5937,
+    "USDS": 0
+   },
+   "verified": "on-chain",
+   "chronos": "read-only chain",
+   "sources": [
+    "https://docs-v2.balancer.fi/reference/contracts/flash-loans.html"
+   ]
+  },
+  {
+   "chain": "ethereum",
+   "id": "balancer_v3",
+   "name": "Balancer V3 Vault",
+   "address": "0xbA1333333333a1BA1108E8412f11850A5C319bA9",
+   "fee": {
+    "bps": 0,
+    "read": "docs"
+   },
+   "callback": "unlock/sendTo/settle",
+   "limits": "Vault reserves",
+   "status": "live",
+   "available": {
+    "WETH": 13.1227,
+    "USDC": 9204.87,
+    "USDT": 1740.47,
+    "WBTC": 0.2437,
+    "DAI": 1.0869,
+    "USDS": 0
+   },
+   "verified": "on-chain",
+   "chronos": "read-only chain",
+   "sources": [
+    "https://docs.balancer.fi/concepts/vault/flash-loans.html"
+   ]
+  },
+  {
+   "chain": "ethereum",
+   "id": "morpho_blue",
+   "name": "Morpho Blue",
+   "address": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+   "fee": {
+    "bps": 0,
+    "read": "docs"
+   },
+   "callback": "onMorphoFlashLoan",
+   "limits": "singleton balance",
+   "status": "live",
+   "available": {
+    "WETH": 18737.9476,
+    "USDC": 89786099.83,
+    "USDT": 44121066.91,
+    "WBTC": 6580.3324,
+    "DAI": 469525.9784,
+    "USDS": 565354.1453
+   },
+   "verified": "on-chain",
+   "chronos": "read-only chain",
+   "sources": [
+    "https://docs.morpho.org/learn/concepts/flashloans/"
+   ]
+  },
+  {
+   "chain": "ethereum",
+   "id": "uniswap_v4",
+   "name": "Uniswap V4 PoolManager",
+   "address": "0x000000000004444c5dc75cB358380D2e3dE08A90",
+   "fee": {
+    "bps": 0,
+    "read": "docs"
+   },
+   "callback": "unlockCallback",
+   "limits": "PoolManager balance",
+   "status": "live",
+   "available": {
+    "WETH": 581.908,
+    "USDC": 37866558.97,
+    "USDT": 43062275.37,
+    "WBTC": 685.1647,
+    "DAI": 399276.9044,
+    "USDS": 85129113.3606
+   },
+   "verified": "on-chain (ERC-20 only)",
+   "chronos": "read-only chain",
+   "sources": [
+    "https://developers.uniswap.org/docs/protocols/v4/concepts/flash-accounting"
+   ]
+  },
+  {
+   "chain": "ethereum",
+   "id": "euler_v2",
+   "name": "Euler v2 (EVK vaults)",
+   "address": "EVault factory 0x29a56a1b8214D9Cf7c5561811750D5cBDb45CC8e; EVC 0x0C9a3dd6b8F28529d72d7f9cE918D493519EE383",
+   "fee": {
+    "bps": 0,
+    "read": "whitepaper"
+   },
+   "callback": "onFlashLoan(data)",
+   "limits": "923 vault proxies",
+   "status": "live",
+   "available": null,
+   "verified": "factory on-chain; liquidity UNVERIFIED",
+   "chronos": "read-only chain",
+   "sources": [
+    "https://github.com/euler-xyz/euler-interfaces/tree/master/addresses/1"
+   ]
+  },
+  {
+   "chain": "ethereum",
+   "id": "dydx_solo",
+   "name": "dYdX SoloMargin (legacy)",
+   "address": "0x1E0447b19BB6EcFdAe1e4AE1694b0C3659614e4e",
+   "fee": {
+    "bps": 0,
+    "read": "operate(Withdraw,Call,Deposit) + 2 wei; not read"
+   },
+   "callback": "ICallee.callFunction",
+   "limits": "balances only; whether operate still accepts new flash calls was NOT tested",
+   "status": "legacy (deprecated)",
+   "available": {
+    "WETH": 1598.5602,
+    "USDC": 835078.63,
+    "USDT": 0,
+    "WBTC": 0,
+    "DAI": 1535863.7677,
+    "USDS": 0
+   },
+   "verified": "balances on-chain",
+   "chronos": "read-only chain",
+   "sources": []
+  },
+  {
+   "chain": "ethereum",
+   "id": "v3_pool_flash",
+   "name": "Uniswap V3 / PancakeSwap V3 pool flash",
+   "address": "factories Uni 0x1F98431c8aD98523631AE4a59f267346ea31F984, Pancake 0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865",
+   "fee": {
+    "bps": "pool tier",
+    "read": "tier"
+   },
+   "callback": "uniswapV3FlashCallback / pancakeV3FlashCallback",
+   "limits": "pool balance",
+   "status": "live",
+   "available_pools_WETH_USDC": {
+    "uniV3 100": {
+     "WETH": 1398.0332,
+     "USDC": 907052.18
+    },
+    "uniV3 500": {
+     "WETH": 31262.1821,
+     "USDC": 9322421.41
+    },
+    "uniV3 3000": {
+     "WETH": 26715.7413,
+     "USDC": 30830751.16
+    },
+    "pcsV3 100": {
+     "WETH": 66.486,
+     "USDC": 23576.07
+    },
+    "pcsV3 500": {
+     "WETH": 59.1843,
+     "USDC": 14335.67
+    }
+   },
+   "verified": "on-chain",
+   "chronos": "read-only chain",
+   "sources": [
+    "https://developers.uniswap.org/docs/protocols/v3/guides/flash-swaps/getting-started"
+   ]
+  },
+  {
+   "chain": "base",
+   "id": "aave_v3",
+   "name": "Aave V3 Pool",
+   "address": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
+   "fee": {
+    "bps": null,
+    "read": "NOT READ (no Base read route)"
+   },
+   "callback": "executeOperation",
+   "limits": "—",
+   "status": "live (contract exists: Etherscan creation block 2357134)",
+   "available": null,
+   "verified": "existence only",
+   "chronos": "Base not deployed (networks.cjs deployed:false)",
+   "sources": [],
+   "sources_unread": [
+    "https://aave.com/docs/resources/addresses"
+   ]
+  },
+  {
+   "chain": "base",
+   "id": "morpho_blue",
+   "name": "Morpho Blue",
+   "address": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+   "fee": {
+    "bps": 0,
+    "read": "docs"
+   },
+   "callback": "onMorphoFlashLoan",
+   "limits": "—",
+   "status": "live (Etherscan creation block 13977148)",
+   "available": null,
+   "verified": "existence only",
+   "chronos": "Base not deployed",
+   "sources": [
+    "https://docs.morpho.org/developers/contracts/addresses/"
+   ]
+  },
+  {
+   "chain": "base",
+   "id": "uniswap_v4",
+   "name": "Uniswap V4 PoolManager",
+   "address": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+   "fee": {
+    "bps": 0,
+    "read": "docs"
+   },
+   "callback": "unlockCallback",
+   "limits": "—",
+   "status": "live (Etherscan creation block 25350988)",
+   "available": null,
+   "verified": "existence only",
+   "chronos": "Base not deployed",
+   "sources": [],
+   "sources_unread": [
+    "https://developers.uniswap.org/docs/protocols/v4/deployments"
+   ]
+  },
+  {
+   "chain": "base",
+   "id": "balancer_v3",
+   "name": "Balancer V3 Vault",
+   "address": "0xbA1333333333a1BA1108E8412f11850A5C319bA9",
+   "fee": {
+    "bps": 0,
+    "read": "docs"
+   },
+   "callback": "unlock/sendTo/settle",
+   "limits": "—",
+   "status": "live (Etherscan creation block 25343854)",
+   "available": null,
+   "verified": "existence only",
+   "chronos": "Base not deployed",
+   "sources": [
+    "https://docs.balancer.fi/concepts/vault/flash-loans.html"
+   ]
+  },
+  {
+   "chain": "base",
+   "id": "balancer_v2",
+   "name": "Balancer V2 Vault",
+   "address": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
+   "fee": {
+    "bps": null,
+    "read": "not read"
+   },
+   "callback": "receiveFlashLoan",
+   "limits": "—",
+   "status": "winding down (BIP-928)",
+   "available": null,
+   "verified": "UNVERIFIED on Base (address from lib/networks.cjs)",
+   "chronos": "Base not deployed",
+   "sources": []
+  },
+  {
+   "chain": "base",
+   "id": "euler_v2",
+   "name": "Euler v2 (EVK vaults)",
+   "address": "EVault factory 0x7F321498A801A191a93C840750ed637149dDf8D0; EVC 0x5301c7dD20bD945D2013b48ed0DEE3A284ca8989",
+   "fee": {
+    "bps": 0,
+    "read": "whitepaper"
+   },
+   "callback": "onFlashLoan(data)",
+   "limits": "—",
+   "status": "live (Etherscan creation block 22282408)",
+   "available": null,
+   "verified": "existence only",
+   "chronos": "Base not deployed",
+   "sources": [
+    "https://github.com/euler-xyz/euler-interfaces/tree/master/addresses/8453"
+   ]
+  },
+  {
+   "chain": "base",
+   "id": "v3_pool_flash",
+   "name": "Uniswap V3 pool flash (+ Pancake V3, Aerodrome Slipstream)",
+   "address": "Uni V3 factory 0x33128a8fC17869897dcE68Ed026d694621f6FDfD",
+   "fee": {
+    "bps": "pool tier",
+    "read": "—"
+   },
+   "callback": "uniswapV3FlashCallback",
+   "limits": "—",
+   "status": "live",
+   "available": null,
+   "verified": "UNVERIFIED (Base read refused)",
+   "chronos": "Base not deployed",
+   "sources": []
+  },
+  {
+   "chain": "solana",
+   "id": "jupiter_lend",
+   "name": "Jupiter Lend Flashloan",
+   "address": "jupgfSgfuAXv4B6R2Uxu85Z1qdzgju79s6MfZekN6XS",
+   "fee": {
+    "bps": 0,
+    "read": "docs: \"no fees\""
+   },
+   "callback": "instruction pair (borrow … payback) in one transaction; @jup-ag/lend SDK",
+   "limits": "—",
+   "status": "live (program account exists, BPF upgradeable, read via Solana Tracker)",
+   "available": null,
+   "verified": "program existence on-chain; liquidity UNVERIFIED (jup.ag/lend/market shows USDC 427M, SOL 2.52M deposited — deposits, not free liquidity)",
+   "chronos": "Solana is read-only",
+   "sources": [
+    "https://developers.jup.ag/docs/lend/flashloan",
+    "https://developers.jup.ag/docs/lend/program-addresses"
+   ]
+  },
+  {
+   "chain": "solana",
+   "id": "kamino_lend",
+   "name": "Kamino Lend (klend)",
+   "address": "KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD",
+   "fee": {
+    "bps": 0.1,
+    "read": "docs: 0.001% per transaction (Multiply concepts page); per-reserve config"
+   },
+   "callback": "flash_borrow_reserve_liquidity / flash_repay_reserve_liquidity pair; no CPI, one flash borrow per tx",
+   "limits": "reserve liquidity",
+   "status": "live (program exists)",
+   "available": null,
+   "verified": "program existence on-chain; fee from docs",
+   "chronos": "Solana is read-only",
+   "sources": [
+    "https://docs.kamino.com/products/multiply/concepts",
+    "https://deepwiki.com/Kamino-Finance/klend/3.5-flash-loans"
+   ]
+  },
+  {
+   "chain": "solana",
+   "id": "marginfi_v2",
+   "name": "marginfi v2",
+   "address": "MFv2hWf31Z9kbCa1snEPYctwafyhdvnV7FZnsebVacA",
+   "fee": {
+    "bps": null,
+    "read": "NOT VERIFIED (docs not reached)"
+   },
+   "callback": "lending_account_start_flashloan / end_flashloan",
+   "limits": "—",
+   "status": "program exists",
+   "available": null,
+   "verified": "program existence only",
+   "chronos": "Solana is read-only",
+   "sources": []
+  },
+  {
+   "chain": "solana",
+   "id": "save_solend",
+   "name": "Save (formerly Solend)",
+   "address": "So1endDq2YkqhipRh3WViPa8hdiSpxWy6z3Z6tMCpAo",
+   "fee": {
+    "bps": 30,
+    "read": "reference flash_loan_fee_wad 0.3% (per-reserve config)"
+   },
+   "callback": "flash borrow / repay instructions",
+   "limits": "docs: flash loan functionality \"limited\"",
+   "status": "program exists; flash loans limited per docs",
+   "available": null,
+   "verified": "program existence only",
+   "chronos": "Solana is read-only",
+   "sources": [
+    "https://docs.save.finance/developers/flash-loans"
+   ]
+  },
+  {
+   "chain": "solana",
+   "id": "port_finance",
+   "name": "Port Finance",
+   "address": "Port7uDYB3wk6GJAw4KT1WpTeMtSu9bTcChBHkX2LfR",
+   "fee": {
+    "bps": null,
+    "read": "not read"
+   },
+   "callback": "—",
+   "limits": "—",
+   "status": "program exists; protocol activity not verified (treat as inactive)",
+   "available": null,
+   "verified": "program existence only",
+   "chronos": "Solana is read-only",
+   "sources": []
+  }
+ ]
+}

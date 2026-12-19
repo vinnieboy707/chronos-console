@@ -1661,6 +1661,24 @@
       "owner": "claude",
       "progress": [],
       "estimateMin": 120
+    },
+    {
+      "id": "flash-lenders-measure-euler-v2-vaults-and-decide",
+      "title": "Flash lenders: measure Euler v2 vaults and decide on a second lender contract",
+      "state": "open",
+      "opened": "2026-12-19T17:58:32.915Z",
+      "next": "sum cash() of Euler v2 vaults for WETH/USDC/USDT0/WBTC/ARB on Arbitrum (factory 0x78Df1CF5bf06a7f27f2ACc580B934238C1b80D50, 323 proxies) with a keyed RPC; then rank Euler vs Dolomite in docs/FLASH-LENDERS.md and, only if one beats Morpho/V4 zero-fee depth, draft a separate lender contract (V4 4.3.0 is 47 bytes under EIP-170); for Ethereum, fork-test pointing V4's AaveV3 source at Spark 0xC13e21B648A5Ee794902342038FF3aDAB66BE987 (premium 0)",
+      "route": "cell L read Arbitrum/Ethereum through Blockscout MCP multicall (8 free calls, spent); Base answered 402 and no keyless RPC was reachable, so Base liquidity and Euler sums need ARB_RPC_URL/BASE_RPC_URL on a device: chronos owner runs the read there",
+      "progress": []
+    },
+    {
+      "id": "explorers-add-oklink-and-a-trace-source",
+      "title": "Explorers: add OKLink and a trace source",
+      "state": "open",
+      "opened": "2026-12-19T17:58:32.949Z",
+      "next": "add an OKLink row (Ok-Access-Key header, 3 req/s, 1M free calls) to lib/explorers.cjs for Arbitrum/Base with a catalog setting OKLINK_API_KEY, a day-cap host and a realcheck; name a trace source (Tenderly paid or Phalcon UI) for reverted trades; run chronos explorers --probe to settle Routescan on Arbitrum/Base",
+      "route": "docs only in this PR (docs/EXPLORERS-GAPS.md); code changes to lib/explorers.cjs need tests, planted bugs and an owner-held key, which this cell cannot create",
+      "progress": []
     }
   ]
 }
