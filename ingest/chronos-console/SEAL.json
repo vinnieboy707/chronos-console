@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-19T00:57:15.861Z",
+  "sealedAt": "2026-12-19T01:08:14.878Z",
   "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "2fe490bb058334dc7a708b6f69a09f4dc7ed39431380deabe3c9321d946d4450",
@@ -110,7 +110,7 @@
     "lib/indicators.cjs": "4c9782f186f04e41eb793ae8bfade8db28f4adbc5143755111157a072905473c",
     "lib/insights.cjs": "a13827cd8baaabc272fd749a78c3dd5de792d503caa6bdfdd3b144b825ef16a3",
     "lib/installcheck.cjs": "b143752deddd904af51e1bb003d0fb589516d3a8d2e5dd3a1b925fb0b736638c",
-    "lib/integrity.cjs": "d869faa8bc3c9269b6feccf239460f6c5969166909efaaa0042a3223cc7265b9",
+    "lib/integrity.cjs": "365577417b8b96b180347cfe4084cf682f78e7da3b9220beba1e54331b74c1da",
     "lib/journal.cjs": "4dde21efbc28516962d4517b8d45e17ad709ded0f20268846ff00448e8f7f2d4",
     "lib/keyagent.cjs": "f0b283df16bb307ae8d88dfe67abe481e18107b5a1fae5ab52106172cad06a76",
     "lib/keystore.cjs": "82132cad1478685d68f18f646b71d469a5fb90f409da52072a680133bb5c9094",
@@ -768,6 +768,7 @@
     "test/seqheads.test.cjs",
     "test/seqsubmit.test.cjs",
     "test/server.test.cjs",
+    "test/serverdeployed.test.cjs",
     "test/session.test.cjs",
     "test/setnames.test.cjs",
     "test/settingswatch.test.cjs",

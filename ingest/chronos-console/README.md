@@ -347,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1439 tests in 201 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1440 tests in 202 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -436,6 +436,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/watchdog.test.cjs` | 4 |  |
 | `test/walletbridge.test.cjs` | 7 | MetaMask signing (lib/walletbridge.cjs): the real page, driven in a real browser (Chromium) where available, with a |
 | `test/releasegate.test.cjs` | 8 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
+| `test/serverdeployed.test.cjs` | 1 | The shipped server is what was deployed (moved out of test/releasegate.test.cjs in 2.15.0, unchanged): the record in |
 | `test/rehearse.test.cjs` | 8 | chronos rehearse: the install and the upgrade a device performs, run on the archives themselves. The archive is |
 | `test/cycles.test.cjs` | 28 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
 | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |

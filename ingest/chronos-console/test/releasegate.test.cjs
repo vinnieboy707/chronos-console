@@ -14,15 +14,11 @@ const RB = require('../lib/releasebranch.cjs');
 
 const GIT = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
 
-test('release gate: all sixteen checks, in order; the shipped server is what was deployed', () => {
+test('release gate: all sixteen checks, in order', () => {
   assert.deepStrictEqual(G.STEPS.map((s) => s[0]), ['version', 'default-branch', 'syntax', 'docs', 'settings', 'contract', 'server', 'counterparts', 'hardcoded-prices', 'planted-bugs', 'install', 'vocabulary', 'openwork', 'ship-ready', 'tests', 'stable']);
-  const rec = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'server', 'DEPLOYED.json'), 'utf8'));
-  const now = G.serverFingerprint();
-  const pending = [...(rec.schema !== now.schema ? ['schema.sql'] : []), ...Object.keys(now.functions).filter((f) => rec.functions[f] !== now.functions[f])];
-  assert.deepStrictEqual({ schema: rec.schema, functions: rec.functions }, now, `server/DEPLOYED.json records what is really deployed; deploy ${pending.join(', ') || 'the changed server files'} before the record changes`);
-  const r = G.check({ only: ['version', 'contract', 'server'] });
-  assert.deepStrictEqual(r.results.map((x) => [x.id, x.ok]), [['version', true], ['contract', true], ['server', true]]);
   assert.strictEqual(G.check({ only: ['no-such-check'] }).results.length, 0);
+  // whether the shipped server is the deployed one is its own test (test/serverdeployed.test.cjs), so this file's other
+  // checks stay judgeable while a server deploy is pending
 });
 
 test('a check name that is no step fails the gate: nothing ran, so nothing passed', () => {
@@ -92,6 +88,10 @@ test('the sealed library set is what vendor/deps.tgz ships: the production closu
   assert.deepStrictEqual(sealed, inBundle, 'the seal records exactly the packages the bundle unpacks');
   assert.ok(sealed.includes('ethers'), 'ethers is the runtime the console loads');
   assert.ok(!sealed.some((n) => /playwright/.test(n)), 'a dev-only tree is not part of the production closure');
+  // the closure is what the root's dependencies reach, not every package the lockfile leaves unmarked: a stray entry
+  // that nothing depends on (a leftover, an optional peer of a dev tool) is not sealed
+  const lock = { packages: { '': { dependencies: { a: '1' }, devDependencies: { d: '1' } }, 'node_modules/a': { dependencies: { b: '1' } }, 'node_modules/b': {}, 'node_modules/stray': {}, 'node_modules/d': { dev: true } } };
+  assert.deepStrictEqual(I.depPackages(lock), ['node_modules/a', 'node_modules/b']);
 });
 
 test('the seal lists POLICIES.md because chronos build ships it, so an install never calls it foreign', () => {

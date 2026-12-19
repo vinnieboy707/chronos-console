@@ -176,7 +176,7 @@ const M=[
  ['lib/milestones.cjs',"&& !quiet(quietHours, localHour)","",'reminders sent during your quiet hours',['test/milestones.test.cjs']],
  ['lib/milestones.cjs',"st.done[m.id] = { at: x.now, evidence: m.evidence, tookMs: x.now - startedAt }; delete st.nudged[m.id];","st.done[m.id] = { at: x.now, evidence: m.evidence, tookMs: x.now - startedAt };",'a verified step keeps its old reminder count',['test/milestones.test.cjs']],
  ['lib/milestones.cjs',"    } else if (!m.done && was) {","    } else if (false) {",'a step that stops holding is not reported',['test/milestones.test.cjs']],
- ['lib/success.cjs',"    if (was === null) st.best = { netUsd: best, at: x.now };\n","",'the first look announced as a record',['test/success.test.cjs']],
+ ['lib/success.cjs',"    if (was === null) st.best = { netUsd: best, at: x.now };\n","    if (false) st.best = { netUsd: best, at: x.now };\n",'the first look announced as a record',['test/success.test.cjs']],
  ['lib/success.cjs',"    if (!c.approved || !Number.isFinite(c.netUsd)) continue;","    if (!Number.isFinite(c.netUsd)) continue;",'routes that failed a rule put in the playbook',['test/success.test.cjs']],
  ['lib/success.cjs',"  const short = 2 * L.dayFailures - L.daySuccesses;\n  let push","  const short = L.dayFailures - L.daySuccesses;\n  let push",'one success per failure accepted as enough',['test/success.test.cjs']],
  ['lib/success.cjs',"  ok(wins.length);\n","  ok(wins.length + 1);\n",'a success counted that did not happen',['test/success.test.cjs']],
