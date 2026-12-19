@@ -1147,11 +1147,23 @@
       "title": "Ready: preflight checks the V3 3.3.0 token allowlist",
       "state": "open",
       "opened": "2026-12-19T04:31:12Z",
-      "next": "verify: a test in test/execution.test.cjs: unlisted tokenOut → preflight names \"token allowed\" · first step: Preflight checks the V3 3.3.0 token allowlist: allowedTokens(asset) and every leg tokenOut, with the setToken fix line",
+      "next": "write a failing preflight test for an unlisted V3 tokenOut",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
-      "estimateMin": 45
+      "progress": [
+        {
+          "at": "2026-12-19T04:48:03Z",
+          "note": "claude: chore: claim"
+        }
+      ],
+      "estimateMin": 45,
+      "claim": {
+        "agent": "claude",
+        "device": "claude-cloud",
+        "branch": "claude/ready-fixes-1",
+        "at": "2026-12-19T04:48:03Z",
+        "expires": "2026-12-19T08:48:03Z"
+      }
     },
     {
       "id": "ready-chronos-encode-builds-executefrom-for-v4-l",
