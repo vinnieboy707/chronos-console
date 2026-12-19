@@ -82,7 +82,7 @@ async function main() {
         const res = await ec(p.pair, RES); await sleep(250);
         const r0 = BigInt('0x' + res.slice(2, 66)), r1 = BigInt('0x' + res.slice(66, 130));
         let back = '';
-        try { back = addrOf(await ec(p.pair, FAC)); await sleep(250); } catch (_) {}
+        try { back = addrOf(await ec(p.pair, FAC)); await sleep(250); } catch (_) { /* no back-lookup answer: back stays '' and backOk is false, never assumed */ }
         if (gp.toLowerCase() === p.pair.toLowerCase()) majors.push({ ...p, r0: r0.toString(), r1: r1.toString(), backOk: back.toLowerCase() === t.factory.toLowerCase() });
       } catch (_) { /* skip */ }
     }

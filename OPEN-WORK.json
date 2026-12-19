@@ -687,6 +687,24 @@
       "proof": "PR #35 merged as 29a6d60 on 2026-12-19; kit 1.0.4 on main; kit 1.1.0 in this PR"
     },
     {
+      "id": "seven-silent-catches-block-the-strict-release-au",
+      "title": "Seven silent catches block the strict release audit",
+      "state": "done",
+      "opened": "2026-12-18T20:25:31Z",
+      "next": "none: item closed",
+      "route": "found by node .agents/handoff.mjs audit --all --list on 2026-12-18; not fixed in the protocol PR because live.cjs is sealed and resealing needs the suite, which needs npm ci (owner yes)",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-19T21:28:59Z",
+          "note": "claude: gave the five remaining empty catches a comment saying why (walletbridge test, venue-deep, tune-history x3); live.cjs ones were already handled"
+        }
+      ],
+      "estimateMin": 20,
+      "closed": "2026-12-19T21:28:59Z",
+      "proof": "audit --all: no silent errors"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -920,17 +938,6 @@
       ],
       "estimateMin": 15,
       "dependsOn": []
-    },
-    {
-      "id": "seven-silent-catches-block-the-strict-release-au",
-      "title": "Seven silent catches block the strict release audit",
-      "state": "open",
-      "opened": "2026-12-18T20:25:31Z",
-      "next": "Give each empty catch a handled path or a one-line comment saying why: ingest/chronos-console/lib/live.cjs lines 162 and 336 (sealed: chronos unlock first, then reseal), ingest/chronos-console/test/walletbridge.test.cjs:119, tooling/chain-history/venue-deep.cjs:85, tooling/lib/tune-history.mjs lines 19, 25, 37; then node .agents/handoff.mjs audit --all exits 0",
-      "route": "found by node .agents/handoff.mjs audit --all --list on 2026-12-18; not fixed in the protocol PR because live.cjs is sealed and resealing needs the suite, which needs npm ci (owner yes)",
-      "owner": "claude",
-      "progress": [],
-      "estimateMin": 20
     },
     {
       "id": "final-pass-9-surviving-mutants-in-the-no-deps-su",
