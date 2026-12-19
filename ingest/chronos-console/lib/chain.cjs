@@ -104,6 +104,14 @@ function meter(provider, url, get, opts = {}) {
   return provider;
 }
 
+/** a read-only provider pinned to one chain id, for one-off reads on any chain (chronos balances); each request gives up
+ *  after timeoutMs, and every post is counted by the call meter like the engine's own node */
+function fixedProvider(url, { chainId = 42161, timeoutMs = 15000, get } = {}) {
+  const req = new ethers.FetchRequest(url); req.timeout = timeoutMs;
+  const p = new ethers.JsonRpcProvider(req, chainId, { staticNetwork: ethers.Network.from(chainId) });
+  meter(p, url, get);
+  return p;
+}
 async function connect(cfg) {
   // the plan's JSON-RPC batch cap (SwiftNodes free: 20 calls; ethers batches up to 100 by default)
   const provider = new ethers.JsonRpcProvider(cfg.rpcUrl, 42161, { staticNetwork: ethers.Network.from(42161), ...(cfg.rpcBatchMax ? { batchMaxCount: cfg.rpcBatchMax } : {}) });
@@ -520,4 +528,4 @@ async function resolveAavePool(provider, providerAddr = AAVE_PROVIDER_ARB) {
   return AAVE_POOL;
 }
 
-module.exports = { AAVE_POOL, AAVE_PROVIDER_ARB, resolveAavePool, ABI, limiter, retry, connect, meter, readAave, validateVenues, discoverMarkets, makeQuoter };
+module.exports = { fixedProvider, AAVE_POOL, AAVE_PROVIDER_ARB, resolveAavePool, ABI, limiter, retry, connect, meter, readAave, validateVenues, discoverMarkets, makeQuoter };

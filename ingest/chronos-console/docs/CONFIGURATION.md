@@ -46,6 +46,7 @@ Version **2.15.0**.
 | `SCAN_MAX_LEGS` | 2 – 5 (whole) | 4 | longest route tried (2 to 5; never more than your deployed contract accepts: v2.1+ takes 5, older 4; 5 costs many more quotes per scan) |
 | `CHRONOS_DISCOVER_TOKENS` | 0 – 200 (whole) | 40 | tokens beyond Aave's reserves to look for pools between (nominated by the public token list, checked on-chain; 0 = off) |
 | `HOT_SCAN_MS` | 0 – 60000 (whole) | 3000 | fast re-check of the closest routes between full scans, in ms (0 = off) |
+| `CHRONOS_FAST_MIN_GAP_MS` | 100 – 60000 (whole) | 250 | shortest gap between two fast re-checks started by a swap the sequencer feed saw in one of your pools, in ms (default 250; below 100 counts as 100). Paid from the fast lane's share of the month's CU (CHRONOS_FAST_BUDGET_PCT): when that share is spent the fast lane pauses. Blocks and the timer keep HOT_SCAN_MS |
 | `DEPTH_MIN_FILL` | 0.05 – 0.99 | 0.5 | depth check: a pool whose small probe trade gets less than this share of its own quoted price is benched (it has a price but almost nothing behind it) |
 | `DEPTH_MIN_USD` | 0 – 10000000 | 1000 | depth floor: a V2 pair holding less than this many USD on a priced side is left out of routing (unset: the larger of $1,000 and 5× your smallest trade size) |
 | `DEAD_LOSS_PCT` | 1 – 50 | 5 | a route losing more than this % of its size at screening is a dead pool (benched, never shortlisted), not a missing price gap |
@@ -204,6 +205,7 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `UNISWAP_API_KEY` | Data services | your Uniswap Trading API key (developers.uniswap.org/dashboard): chronos uniswapx reads open UniswapX orders with it, in the x-api-key header only. Tested with one read-only GET of open orders | tested (live where the service allows) |
 | `BLOCKSCOUT_API_KEY` | Data services | your Blockscout API key (starts proapi_, from dev.blockscout.com; free: 5 req/s, 100k credits a day, every chain but Base): the first explorer lib/explorers.cjs asks on Arbitrum One, Ethereum and OP. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
 | `ROUTESCAN_API_KEY` | Data services | optional Routescan API key (routescan.io; free): raises Routescan from the keyless 2 req/s and 10,000 calls a day to 5 req/s and 100k. Sent in the apikey header. Tested with a read-only call on Ethereum | tested (live where the service allows) |
+| `ETH_RPC_URL` | Data services | an Ethereum mainnet node (https://…, any provider) for chronos balances. Unset: the public https://ethereum-rpc.publicnode.com (rate limited, best effort). Tested: it must answer as Ethereum (1) | tested (live where the service allows) |
 | `GETBLOCK_API_KEY` | Connection | your GetBlock API key: the access token of an Arbitrum One endpoint in your GetBlock dashboard (create the endpoint for Arbitrum mainnet; the key is the long string after the host). Tested against Arbitrum One at GETBLOCK_REGION | tested (live where the service allows) |
 | `GETBLOCK_REGION` | Connection | where your GetBlock endpoint was created: us-east-1 (New York, default), eu-central-1 (Frankfurt) or ap-southeast-1 (Singapore) | tested (live where the service allows) |
 | `GETBLOCK_ARB_URL` | Connection | your GetBlock Arbitrum One endpoint (https://shared.<region>.getblock.io/<access token>/, from your GetBlock dashboard; paced inside GETBLOCK_PLAN) | tested (live where the service allows) |
@@ -275,6 +277,8 @@ generated from the same lists.
 | `CHRONOS_AUTOPUSH` | off | on: chronos autoseal pushes after a green commit (still needs GITHUB_TOKEN; off by default) |
 | `CHRONOS_GATE_CACHE` | on | on: a gate step whose inputs are byte-identical to its last passing run reuses that verdict (shown as cached); off or --fresh: every step runs |
 | `CHRONOS_TEST_CONCURRENCY` | the machine's cores (2-4) | test files node runs at once; the suite is isolated per file, so higher is faster (2 cores: ~134 s instead of ~253 s) |
+| `INCAP_SEARCH_TOP` | 3 | refused routes per scan (by net after gas, 0-5) that the in-cap measure searches for the largest size inside the price impact cap; 0 turns it off. A measure only: nothing is approved or sent from it |
+| `INCAP_SEARCH_ROUNDS` | 6 | bisection rounds of the in-cap measure (0-6); each round quotes the route once more |
 | `QUOTE_BATCH` | 100 | calls per Multicall3 batch to start with (it grows per node while the node accepts full batches) |
 | `SCAN_MAX_POOL_DEVIATION_BPS` | 2000 | a pool priced more than this far from the Aave oracle (or its pair's other pools) is broken (drained or abandoned) and left out of routing |
 | `QUOTE_BATCH_MAX` | 500 | most quote calls packed into one Multicall3 eth_call (fewer billed calls; a node that refuses gets smaller batches) |
@@ -325,6 +329,7 @@ generated from the same lists.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
+| `CHRONOS_FROM_VERSION` | unset | the version installed before this one; go.sh passes it to install.sh so chronos upgrade-notes can tell a setting made under an older meaning |
 | `TERMUX_VERSION` | set by Termux | marks a phone (automatic updates, phone checks) |
 | `PREFIX` | set by Termux | Termux install prefix (where the chronos command goes) |
 | `HOME` | set by the system | home folder |

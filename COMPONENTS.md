@@ -41,6 +41,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **Cloud KMS** | Signing service | the HSM key that signs trades when the phone key agent is not the signer | `lib/kms.cjs` | `CHRONOS_EXECUTOR_KMS_KEY` |
 | **Data.gov** | Data API | catalogued public dataset lookup (enabled only when its key is set) | `lib/dataapis.cjs` | `DATA_GOV_API_KEY` |
 | **dRPC** | Chain node | keyless Arbitrum/Base reads in 100-block windows, or your own endpoint | `lib/providers.cjs` | `DRPC_ARB_URL`, `DRPC_PLAN` |
+| **Ethereum** | Chain | read-only: ETH and main token balances of your owner, executor and contract for chronos balances; nothing is sent — your ETH_RPC_URL, else the public https://ethereum-rpc.publicnode.com (rate limited); each node must answer as chain 1 | `lib/walletbalances.cjs` | `ETH_RPC_URL` |
 | **Etherscan V2** | Chain indexer | verification, receipts and the Arbitrum liquidation measurement — responses cap at 1,000 records: narrow the range instead of paging past it | `lib/etherscan.cjs` | `ETHERSCAN_API_KEY` |
 | **Firecrawl** | Web scraper | allowlisted documentation reads for research — robots.txt and a per-url cache are enforced in tooling/lib/firecrawl.mjs | `lib/foresight.cjs + tooling/lib/firecrawl.mjs` | `FIRECRAWL_API_KEY` |
 | **Gemini** | AI provider | an alternate model for the VP and Genie | `lib/agents.cjs` | `GEMINI_API_KEY`, `GOOGLE_API_KEY` |

@@ -347,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1380 tests in 192 files; 511 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1440 tests in 202 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -372,6 +372,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/costbreak.test.cjs` | 6 |  |
 | `test/ranking.test.cjs` | 4 | Path-to-profit ranking: the route worth watching is the one whose spread has the fewest basis points left to widen |
 | `test/cubudget.test.cjs` | 8 | The month's capacity budget (lib/cubudget.cjs): a scan is only run if the month can pay for it, and the spend is kept |
+| `test/fastgate.test.cjs` | 7 | The swap gate on the fast lane (lib/fastgate.cjs): a swap the sequencer feed saw in one of your pools starts a fast |
 | `test/logwatch.test.cjs` | 7 | §15: one finding every 30 minutes, "nothing to report" included, and a finding that repeats three runs escalates once. |
 | `test/registryfix.test.cjs` | 5 |  |
 | `test/registryfix_e2e.test.cjs` | 5 | The whole path, on a real file in a temp directory: audit → relabel → address pass → backup → write → re-audit. |
@@ -435,11 +436,12 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/watchdog.test.cjs` | 4 |  |
 | `test/walletbridge.test.cjs` | 7 | MetaMask signing (lib/walletbridge.cjs): the real page, driven in a real browser (Chromium) where available, with a |
 | `test/releasegate.test.cjs` | 8 | The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record |
+| `test/serverdeployed.test.cjs` | 1 | The shipped server is what was deployed (moved out of test/releasegate.test.cjs in 2.15.0, unchanged): the record in |
 | `test/rehearse.test.cjs` | 8 | chronos rehearse: the install and the upgrade a device performs, run on the archives themselves. The archive is |
 | `test/cycles.test.cjs` | 28 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
 | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
 | `test/blockfeed-resilience.test.cjs` | 12 | Block feed resilience, with no network: an injected connect() hands the feed a fake provider (an EventEmitter) whose |
-| `test/research.test.cjs` | 4 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
+| `test/research.test.cjs` | 8 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
 | `test/docs.test.cjs` | 4 | Documentation matches the code: every generated section is current, every module says what it is for, the changelog |
 | `test/assist.test.cjs` | 7 | The help agent and the pre-coded resolutions: every problem the agent can find has a guide entry and a remedy; crash |
 | `test/resolver.test.cjs` | 9 | Incident resolver: researched resolutions in order, each verified, never repeated; the AI agent may only pick |
@@ -447,7 +449,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/batch.test.cjs` | 2 | Batching + block pinning against a local chain. Proves: one scan = one block, batched requests return exactly what |
 | `test/dexquotes.test.cjs` | 7 | The engine's exact DEX quotes (lib/chain.cjs makeQuoter through lib/batch.cjs's Batcher) held against raw eth_call |
 | `test/dexquotes.real.test.cjs` | 5 | Real counterpart of test/dexquotes.test.cjs: the engine's quoter (lib/chain.cjs makeQuoter through lib/batch.cjs) |
-| `test/livepricegate.test.cjs` | 33 | Fixture tests for the live price gate (lib/livePriceGate.cjs) and its hook in lib/live.cjs snapshot(). Every fixture and |
+| `test/livepricegate.test.cjs` | 34 | Fixture tests for the live price gate (lib/livePriceGate.cjs) and its hook in lib/live.cjs snapshot(). Every fixture and |
 | `test/livepricegate.real.test.cjs` | 1 | Real counterpart of test/livepricegate.test.cjs: the live price gate on a live Arbitrum One node, read the way a scan |
 | `test/hardcodedprices.test.cjs` | 7 | Tests for lib/scan-hardcoded-prices.cjs on a small fixture tree (written to a temp dir), plus its CLI exit code and the |
 | `test/apipace.test.cjs` | 4 | ApiPacer: compress + batch + offset. No network: fake clock. |
@@ -456,6 +458,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/foresight.test.cjs` | 10 | Foresight enforcement: 10 steps, truth, ease, pre-resolve, fastest-safe. |
 | `test/realized.test.cjs` | 3 | Realized profit is read from receipts of YOUR contract (the real Drive ChronosFlashArb bytecode is used here). |
 | `test/execution.test.cjs` | 8 | Shadow test → automatic live execution, end to end, with your real ChronosFlashArb bytecode on a local chain and a |
+| `test/execbackground.test.cjs` | 6 | The live executor's send path without a network: execute() returns as soon as a node accepts the bytes, the receipt is |
+| `test/racetel.test.cjs` | 4 | Race telemetry (lib/racetel.cjs): one line per settled send in data/race.jsonl, read back and summarised. No data |
 | `test/sync.test.cjs` | 8 | Engine to portal sync: device-signed requests, offline queue, retries, and only allowlisted fields leave the device. |
 | `test/syncbatch.test.cjs` | 9 | The portal sync sends one signed request per window (CHRONOS_SYNC_BATCH_SEC, 10 s) instead of one per table per |
 | `test/webhookonce.test.cjs` | 3 | A webhook event carries one idempotency key (event_id in the signed body, and the idempotency-key header), and a |
@@ -491,6 +495,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/v3legs.test.cjs` | 6 | The V3 contract takes a fixed Leg tuple (dex, target, tokenOut, fee, tickSpacing, hook, minOut). These tests pin the |
 | `test/v4match.test.cjs` | 6 | The console and ChronosFlashArbV4 must agree on every leg before anything can trade. V4 (chronos-arb-contracts |
 | `test/sizecap.test.cjs` | 2 | The scan never sizes a route past the deployed contract's own loan cap (maxLoan). ChronosFlashArbV4 ships with |
+| `test/sizebound.test.cjs` | 10 | Which limit the chosen size sits on, and the in-cap measure: for a route refused ONLY by the impact cap |
 | `test/lenders.test.cjs` | 11 | The scanner borrows from every lender ChronosFlashArbV4 4.2.0 supports (lib/lenders.cjs) and sizes each route |
 | `test/v4call.test.cjs` | 7 | ChronosFlashArbV4 4.2.0 trade calldata: execute(...) for the fixed lenders (sources 0–3), executeFrom(source, lender, ...) |
 | `test/definitions.test.cjs` | 3 | A definition is enforced only if it says what it covers, what proves it, what not to say, and which check refuses a |
@@ -539,6 +544,11 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/seqheads.test.cjs` | 3 | Change C of the daemon cuts: the block number comes from Arbitrum's free sequencer feed while it speaks. newHeads (one |
 | `test/solana.test.cjs` | 13 | Solana, read-only: a profit that clears its fees, a loss that does not, and a fetch that fails. Every number the scan |
 | `test/reportflush.test.cjs` | 2 | A test file's results reach the runner even when the runner is busy as the file ends (test/isolate.cjs). |
+| `test/study.test.cjs` | 10 | chronos study (lib/study.cjs): the historical arbitrage study through Etherscan API V2. Etherscan is played by |
+| `test/walletbalances.test.cjs` | 5 | chronos balances (lib/walletbalances.cjs): addresses from your settings and keystores, ETH and main tokens on Arbitrum One, |
+| `test/goapi.test.cjs` | 1 | go.sh's Termux:API warning: the app counts as installed when the env var is set OR a bounded battery read answers. |
+| `test/mutatecheck.test.cjs` | 3 | The planted-bug check (2.10.2 cell V hardening, ported in 2.15.0): an escaped planted bug (its anchor gone, its bug |
+| `test/compat2101.test.cjs` | 8 | 2.15.0 upgrade from 2.10.1 (the owner's phone H8S8): what it has must keep working, and where a meaning changed it |
 | `test/uniswapx.test.cjs` | 21 | chronos uniswapx (lib/uniswapx.cjs): the V3 Dutch decay ported from UniswapX's own Foundry tests, cosigner and gas |
 | `test/screen.test.cjs` | 10 | Multi-size screening (lib/screen.cjs + lib/scan.cjs): every route is screened at a few sizes over the ladder, |
 | `test/sizes.test.cjs` | 4 | chronos study --sizes (lib/sizes.cjs): netExpected and netRealized by trade size from the receipts journal, never |

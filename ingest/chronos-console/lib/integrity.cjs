@@ -42,9 +42,10 @@ function content(p) { const st = fs.lstatSync(p); return st.isSymbolicLink() ? B
 // 326 packages while vendor/deps.tgz ships 7 and no clean install could ever match its own seal. Type definitions are
 // trimmed out of the bundle (vendor/trim-deps.sh) and never loaded at run time, so they are not in the set either.
 const TYPE_ONLY = /\/@types\/|\/undici-types$/;
-function depPackages() {
-  let lock;
-  try { lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')); } catch (_) { return []; }
+/** lockOverride: a parsed lockfile (tests only); by default this tree's package-lock.json */
+function depPackages(lockOverride = null) {
+  let lock = lockOverride;
+  if (!lock) { try { lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')); } catch (_) { return []; } }
   const P = lock.packages || {};
   const resolve = (from, name) => {
     let base = from;

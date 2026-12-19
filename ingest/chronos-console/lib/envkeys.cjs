@@ -5,6 +5,7 @@
 // that is in none of these lists, or if a variable listed here is no longer read. Documented in CONFIGURATION.md.
 const ENV_KEYS = [
   // advanced tuning (leave unset unless you have a reason)
+  { key: 'CHRONOS_FROM_VERSION', kind: 'platform', def: 'unset', what: 'the version installed before this one; go.sh passes it to install.sh so chronos upgrade-notes can tell a setting made under an older meaning' },
   { key: 'CHRONOS_API_JITTER_MS', kind: 'advanced', def: '75', what: 'deterministic jitter added to every pacer gap (ms, 0-2000)' },
   { key: 'CHRONOS_ETHERSCAN_DAY_CAP', kind: 'advanced', def: '80000', what: 'calls a UTC day to api.etherscan.io before every further call is refused until 00:00 UTC (80% of the free tier\'s 100,000; 0 refuses every call)' },
   { key: 'CHRONOS_BLOCKSCOUT_DAY_CAP', kind: 'advanced', def: '80000', what: 'calls a UTC day to api.blockscout.com before every further call is refused until 00:00 UTC (80% of 100,000 credits, one credit a call assumed)' },
@@ -18,6 +19,8 @@ const ENV_KEYS = [
   { key: 'CHRONOS_AUTOPUSH', kind: 'advanced', def: 'off', what: 'on: chronos autoseal pushes after a green commit (still needs GITHUB_TOKEN; off by default)' },
   { key: 'CHRONOS_GATE_CACHE', kind: 'advanced', def: 'on', what: 'on: a gate step whose inputs are byte-identical to its last passing run reuses that verdict (shown as cached); off or --fresh: every step runs' },
   { key: 'CHRONOS_TEST_CONCURRENCY', kind: 'advanced', def: 'the machine\'s cores (2-4)', what: 'test files node runs at once; the suite is isolated per file, so higher is faster (2 cores: ~134 s instead of ~253 s)' },
+  { key: 'INCAP_SEARCH_TOP', kind: 'advanced', def: '3', what: 'refused routes per scan (by net after gas, 0-5) that the in-cap measure searches for the largest size inside the price impact cap; 0 turns it off. A measure only: nothing is approved or sent from it' },
+  { key: 'INCAP_SEARCH_ROUNDS', kind: 'advanced', def: '6', what: 'bisection rounds of the in-cap measure (0-6); each round quotes the route once more' },
   { key: 'QUOTE_BATCH', kind: 'advanced', def: '100', what: 'calls per Multicall3 batch to start with (it grows per node while the node accepts full batches)' },
   { key: 'SCAN_MAX_POOL_DEVIATION_BPS', kind: 'advanced', def: '2000', what: 'a pool priced more than this far from the Aave oracle (or its pair\'s other pools) is broken (drained or abandoned) and left out of routing' },
   { key: 'QUOTE_BATCH_MAX', kind: 'advanced', def: '500', what: 'most quote calls packed into one Multicall3 eth_call (fewer billed calls; a node that refuses gets smaller batches)' },

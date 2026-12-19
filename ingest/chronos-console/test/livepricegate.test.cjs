@@ -245,8 +245,27 @@ test('snapshot fails closed: stale feeds, a sequencer outage or an Aave price of
   node = standInNode(base(), { oracle: ORACLE, prices: { [WETH_MAINNET]: 172200000000n } }); // Aave 2% above Chainlink
   await assert.rejects(L.snapshot({}, scanState(node, WETH_MAINNET), node), (e) => e.code === 'PRICE_GATE' && /aave-divergence/.test(e.message));
   // the WETH oracle check still comes first, with its own message
-  node = standInNode(base(), { oracle: ORACLE, prices: {} });
+  node = standInNode(base(), { oracle: ORACLE, prices: { [WETH_MAINNET]: 0n } });
   await assert.rejects(L.snapshot({}, scanState(node, WETH_MAINNET), node), /no oracle price for WETH/);
+});
+
+test('2.10.2 port: a failed Aave oracle read is retried once at the same block, and a read that fails twice is "could not be read", not "no price"', async () => {
+  const L = liveWith({});
+  // one failed read, then a good one: the scan goes on, with the price read at this block
+  let node = standInNode(base(), { oracle: ORACLE, prices: { [WETH_MAINNET]: 168810000000n }, failReads: { [WETH_MAINNET]: 1 } });
+  const d = await L.snapshot({}, scanState(node, WETH_MAINNET), node);
+  assert.strictEqual(d.priceGate.ok, true, d.priceGate.reasons.join(' | '));
+  assert.ok(d.priceGate.aaveDivergenceBps < 5, 'the retried Aave WETH price was compared with Chainlink');
+  assert.strictEqual(node.log.oracleReads, 2, 'exactly one retry');
+  assert.ok(node.log.calls.every((c) => c.blockTag === 123456789), 'the retry is pinned to the same scan block');
+  // two failures: fail closed, and the message names an unread oracle, not a missing price
+  node = standInNode(base(), { oracle: ORACLE, prices: { [WETH_MAINNET]: 168810000000n }, failReads: { [WETH_MAINNET]: 2 } });
+  await assert.rejects(L.snapshot({}, scanState(node, WETH_MAINNET), node), (e) => /could not be read for WETH/.test(e.message) && /failed twice/.test(e.message) && !/no oracle price/.test(e.message));
+  assert.strictEqual(node.log.oracleReads, 2, 'two reads, no third');
+  // a good read is not repeated
+  node = standInNode(base(), { oracle: ORACLE, prices: { [WETH_MAINNET]: 168810000000n } });
+  await L.snapshot({}, scanState(node, WETH_MAINNET), node);
+  assert.strictEqual(node.log.oracleReads, 1, 'no retry after a good read');
 });
 
 test('snapshot with an address override: simulated only when the real feed has no code at the scan block; with feed code the full gate runs', async () => {
