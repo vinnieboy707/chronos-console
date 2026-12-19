@@ -1,32 +1,73 @@
 # FINAL.md — chronos-console
 
-**Draft for Chenzo to edit.** Written by Claude on 2026-12-18 only from this repository's own files; each claim names
-its file. Where the files say nothing, this draft says "Chenzo to decide". This branch is the target, not a release:
-changing it is Chenzo's decision (`RELEASING.md`, "The `final` branch").
+**Charter set by Chenzo (owner) on 2026-12-18; drafted by Claude (VP).** This branch has one purpose: the official,
+enterprise production-grade, finished Chronos. Everything in it serves one goal. Changing this charter is Chenzo's
+decision (`RELEASING.md`, "The `final` branch").
 
-## Goal
+## The one goal
 
-An arbitrage engine for Arbitrum One with its own executor contract, a terminal dashboard, a shadow test of the exact
-contract call, and a promotion rule that only sends when the rules Chenzo set are met; profit is counted only from
-receipts of its own contract, net of gas actually paid (`README.md`, opening paragraphs).
+**Make money, stay compliant, and keep the system manageable and realistic for one operator.**
 
-## Objective
+Every file, setting and feature on this branch must serve that goal measurably. Anything that cannot show how it
+does is not admitted, however clever it is.
 
-Every requirement in `ENTERPRISE.md` reads `met`, with its evidence running: today E6 (the live contract is the
-shipped build), E16 (server endpoints authenticate a device) and E20 (the upgraded contract) read `partial`, and E26
-(credential rotation) and E28 (survives a reboot) are owner actions (`ENTERPRISE.md`, Requirements).
+## The four pillars (each one is a test, not a slogan)
 
-## Vision
+### 1. Make money
 
-- One sealed, installable archive per version that verifies on a clean copy and refuses to install if it fails its
-  seal (`ENTERPRISE.md` E9, E23).
-- No silent default anywhere a money setting is read; every refusal names its reason code (`ENTERPRISE.md` E1;
-  `docs/skills/STRICT-MODE.md` sections 2 and 3).
-- Interrupted work cannot vanish, and two agents never work the same item (`ENTERPRISE.md` E10;
-  `docs/skills/R6-shared-handoff.md`).
-- Words have one meaning, enforced at packaging (`ENTERPRISE.md` E11, E12; `VOCABULARY.md`).
-- The deployed contract, server functions and schema are the ones shipped (`ENTERPRISE.md` E5, E6, E7;
-  `MAINNET-STATE.md`).
+- Profit means **realised net**: what our own contract received, minus gas actually paid, flash-loan premium, priority
+  bids, infrastructure and AI costs. Profit is counted from receipts only, never from a simulation or a quote
+  (`README.md`; `docs/skills/R7-profit-and-positions.md`).
+- A strategy, venue, size range or chain is admitted only with a **measured edge** from real chain history: a GO
+  from `chronos study` or an equivalent measurement (`docs/skills/R4-measured-edge.md`).
+- **Kill rule:** a strategy that is net ≤ 0 over 7 consecutive live days goes back to shadow automatically. It stays
+  there until a new measurement shows a GO.
+- Chenzo decides the profit bar for "finished" (proposal: a positive realised net for 30 consecutive days after all
+  costs, with the tax reserve funded).
+
+### 2. Stay compliant
+
+- **Tax:** 30% of realised profit is reserved before any payout. The reserve wallet signs no routine transaction. The
+  income ledger records every trade with its time, chain, transaction hash, gross, costs and net, which is enough for
+  a CPA to file from.
+- **Market conduct:** Chronos only closes price gaps and fills public orders. It never front-runs or sandwiches users'
+  transactions, never manipulates prices, and never trades against a user's pending order.
+- **Counterparties:** Chronos refuses to send funds to, or receive funds from, any address on a sanctions list it can
+  check (to build: list source and check). Off-ramps are regulated exchanges only.
+- **Keys and custody:** keys never appear in chat, files, logs or commits. Owner and executor are separate keys; a
+  stolen executor key can only waste gas (`docs/skills/R1-money-safe-coding.md`; `SECURITY.md`).
+- **Records:** every money action is traceable to a commit, a release seal and the owner's typed YES (`RELEASING.md`).
+- Not legal or tax advice: Chenzo's CPA and attorney confirm the entity, reporting and licensing position.
+
+### 3. Manageable
+
+- **One operator, one screen:** the dashboard shows mode, today's net, tax reserve, gas left and the next owner action.
+- **One-line commands** for every owner action, each with its own fix text when it refuses.
+- **At most three live strategies at a time,** so the operator can understand every one of them.
+- **Alerts only when action is needed,** and each alert names the command that fixes it.
+- **Shared handoff on every commit,** stamped with device ID and time, for every agent (Claude and Freebuff), so work
+  never vanishes and two agents never take the same item (`docs/skills/R6-shared-handoff.md`).
+- **One official line:** releases are cut from `main` and promoted to `final` only through the gates below.
+
+### 4. Realistic
+
+- **No hard-coded prices.** No mock stands in for a real system without a real counterpart and a real check.
+  `verify-real` must pass on the live device.
+- **Capital and gas are budgeted:** a daily gas-loss limit, `maxLoan` per asset and a minimum net per trade. Every
+  limit refuses with its reason; none falls back to a silent default (`docs/skills/STRICT-MODE.md`).
+- **Infrastructure fits the job:** live trading runs where latency lets it win (the cloud server near the
+  sequencer). Phones are standby and monitoring.
+- **What is out of scope until measured:** Solana trading (read-only today), new chains, and new contract deployments
+  without an audit and a measured edge.
+
+## Admission rule for this branch
+
+A change reaches `final` only if all of these hold:
+1. It serves a pillar, and its PR says which one.
+2. The strict audit passes: no syntax, lint, build or silent errors, no gaps, no merge conflicts, everything pushed
+   and CI green. CI means the self-hosted runner while GitHub Actions is billing-locked.
+3. It is verified by a second, independent route.
+4. Money paths have proven refusal tests (R1) and Chenzo's typed YES.
 
 ## Definition of finished
 
