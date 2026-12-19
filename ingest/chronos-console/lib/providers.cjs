@@ -258,6 +258,16 @@ const KEY_URLS = {
   // GetBlock's API key is the access token of your Arbitrum One endpoint, in the path, at the region you picked
   GETBLOCK_API_KEY: (k, get = () => undefined) => `https://shared.${getblockRegion(get)}.getblock.io/${encodeURIComponent(k)}/`,
 };
+// A free-tier key is good on every chain its provider serves: its documented endpoint per chain id, read 2026-12-19.
+// Alchemy Free: 30M CU a month, 300 CU/s (~15 req/s), eth_getLogs 10 blocks; Infura Free: 3M credits a day shared by
+// every chain, 500 credits/s, eth_getLogs up to 10,000 results (chainstack.com/learn/compare/free-ethereum-rpc, read
+// 2026-12-19; plan figures as in P.alchemy and P.infura). lib/networks.cjs fallbackRpcs adds them after your own nodes.
+const FREE_KEY_RPC = {
+  ALCHEMY_API_KEY: { name: 'Alchemy', provider: 'alchemy', logsBlocks: 10, perSec: 15, note: 'free plan: 30M CU a month, ~15 req/s, eth_getLogs 10 blocks',
+    urls: { 42161: (k) => `https://arb-mainnet.g.alchemy.com/v2/${k}`, 8453: (k) => `https://base-mainnet.g.alchemy.com/v2/${k}`, 1: (k) => `https://eth-mainnet.g.alchemy.com/v2/${k}` } },
+  INFURA_API_KEY: { name: 'Infura', provider: 'infura', logsBlocks: 10000, perSec: null, note: 'free plan: 3M credits a day across every chain, 500 credits/s, up to 10,000 logs per answer',
+    urls: { 42161: (k) => `https://arbitrum-mainnet.infura.io/v3/${k}`, 8453: (k) => `https://base-mainnet.infura.io/v3/${k}`, 1: (k) => `https://mainnet.infura.io/v3/${k}` } },
+};
 const GETBLOCK_REGIONS = ['us-east-1', 'eu-central-1', 'ap-southeast-1'];
 /** GETBLOCK_REGION (where you created the endpoint), default us-east-1 (New York) */
 function getblockRegion(get) { const r = String(get('GETBLOCK_REGION') || '').trim().toLowerCase(); return GETBLOCK_REGIONS.includes(r) ? r : 'us-east-1'; }
@@ -311,4 +321,4 @@ function lines(entries, get, requestsPerScan = null) {
   return out;
 }
 
-module.exports = { SCAN_NODE_KEYS, KEY_URLS, GETBLOCK_REGIONS, PUBLIC_NODES, PUBLIC_NODES_BASE, nodeEntries, wssFromRpc, P, SOURCES, BLOCKS_PER_DAY, HEADROOM, identify, planOf, profile, minScanInterval, batchMax, logsMaxBlocks, feedPolicy, rankForScanning, isLimitError, isMonthlyExhausted, lines };
+module.exports = { SCAN_NODE_KEYS, KEY_URLS, FREE_KEY_RPC, GETBLOCK_REGIONS, PUBLIC_NODES, PUBLIC_NODES_BASE, nodeEntries, wssFromRpc, P, SOURCES, BLOCKS_PER_DAY, HEADROOM, identify, planOf, profile, minScanInterval, batchMax, logsMaxBlocks, feedPolicy, rankForScanning, isLimitError, isMonthlyExhausted, lines };

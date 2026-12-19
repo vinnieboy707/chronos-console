@@ -64,6 +64,8 @@ Every entry below states its anchor. An entry whose anchor cannot be produced is
 | 41 | day cap | per host, per UTC day | `lib/daycap.cjs` | the call counter on this device |
 | 42 | escaped / ambiguous planted bug | per planted bug | `test/mutate.cjs` | the file on disk |
 | 43 | legacy key agent | per device | `lib/keyagent.cjs` (`legacyStatus`) | its socket answering `status` |
+| 44 | free endpoint | per chain and data type | `lib/endpoints.cjs` (`plan`) | `chronos endpoints` listing it usable |
+| 45 | send-only endpoint | per chain | `lib/endpoints.cjs` (`SEND_ONLY`) | never in any read route |
 
 **Words 28–37 are shared with the keeper.** They arrived with the liquidation bid (`lib/liqpolicy.cjs`) and the executor, and their definitions here are the same meaning as `docs/VOCABULARY.md` in the aave-keeper-base repository. A change to one is a change to both in one commit series.
 
@@ -735,6 +737,26 @@ strict mode; any unqualified `strict` as a status word (say **strict mode**, so 
 **Anchor.** Its socket answering `status`.
 
 **Banned.** `unlocked` for a legacy key agent.
+
+## 44. free endpoint
+
+**Definition.** A **free endpoint** is a chain node or explorer Chronos may read at no cost: keyless (lib/networks.cjs PUBLIC_RPCS, the keyless explorers) or on a free plan behind a key you set (OKLink, Helius, Etherscan V2, Blockscout, Routescan, Alchemy, Infura). Each is listed with the data types it serves, its published limit, its pace and its day cap (`chronos endpoints`). A trial that ends or a plan that needs payment is not a free endpoint.
+
+**Scope.** Per chain and per data type (logs, receipts, traces, source, balances, Solana history).
+
+**Anchor.** `lib/endpoints.cjs` `plan()`.
+
+**Banned.** `free` for a trial (QuickNode) or for a chain a provider serves only on a paid plan (Base on Etherscan V2 and the Blockscout API).
+
+## 45. send-only endpoint
+
+**Definition.** A **send-only endpoint** accepts transactions and nothing else (the Arbitrum sequencer `arb1-sequencer.arbitrum.io/rpc`, the Base sequencer `mainnet-sequencer.base.org`). It is never routed a read.
+
+**Scope.** Per chain.
+
+**Anchor.** `lib/endpoints.cjs` `SEND_ONLY`.
+
+**Banned.** `node` or `fallback` for a send-only endpoint.
 
 ## Enforcement
 

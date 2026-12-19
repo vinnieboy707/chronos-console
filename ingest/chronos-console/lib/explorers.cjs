@@ -26,6 +26,15 @@
 //   · Etherscan V2        https://api.etherscan.io/v2/api?chainid=, key ETHERSCAN_API_KEY, 3 calls/s, 100k calls/day
 //                         and blocked at the cap from 2026-11-03; Base and OP are paid-plan only. Shown data needs
 //                         "Powered by Etherscan.io APIs" (lib/etherscan.cjs).
+//   · OKLink (2.17.x)     https://www.oklink.com/api/v5/explorer/, key OKLINK_API_KEY in the Ok-Access-Key header,
+//                         free plan 1,000,000 calls at 3 calls/s (oklink.com/docs/en, read 2026-12-19). Ethereum (ETH),
+//                         Arbitrum One (ARBITRUM) and Base (BASE): the only free keyed reader on Base. Its own query
+//                         style (not Etherscan's): head, receipt and logs only; no ABI or code read was found in its docs,
+//                         so those reads skip it rather than fail on it.
+//   · Helius (2.17.x)     https://mainnet.helius-rpc.com/?api-key=, key HELIUS_API_KEY, free plan 1M credits a month,
+//                         RPC 10 req/s, 1 credit per standard call incl. getSignaturesForAddress and getTransaction
+//                         (helius.dev/docs/billing/plans-and-rate-limits and /credits, read 2026-12-19). Asked first on
+//                         Solana; the key is added to the request only, never to a url this module returns.
 //   · Solana              SOL_RPC_URL, then https://api.mainnet-beta.solana.com (keyless, 100 req/10 s per IP, "not for
 //                         production").
 //
@@ -42,6 +51,9 @@ const UA = { accept: 'application/json', 'user-agent': 'chronos-console/2.13 (re
 const CHAINS = { 42161: 'Arbitrum One', 1: 'Ethereum', 8453: 'Base', 10: 'OP Mainnet' };
 const SOLANA = 'solana';
 const SOLANA_PUBLIC = 'https://api.mainnet-beta.solana.com';
+const OKLINK = 'https://www.oklink.com/api/v5/explorer';
+const OKLINK_CHAIN = { 1: 'ETH', 42161: 'ARBITRUM', 8453: 'BASE' };
+const HELIUS = 'https://mainnet.helius-rpc.com/';
 
 // One row per EVM explorer, in the order they are asked. `chains` says what each chain costs there: free, paid (never
 // asked: the free key would be refused), or unverified (asked; the probe records whether it answers).
@@ -65,6 +77,12 @@ const EVM = [
     limits: 'keyless 2 req/s and 10,000/day per IP; with a free key 5 req/s and 100k/day', source: 'https://docs.routescan.io/plans-and-limits/rate-limits',
   },
   {
+    id: 'oklink', name: 'OKLink', keyEnv: 'OKLINK_API_KEY', keyRequired: true, keyIn: 'header', style: 'oklink',
+    url: (chainId) => (OKLINK_CHAIN[chainId] ? OKLINK : null), chainParam: null,
+    chains: { 1: 'free', 42161: 'free', 8453: 'free' },
+    limits: '3 calls/s, 1,000,000 free calls', source: 'https://oklink.com/docs/en',
+  },
+  {
     id: 'etherscan', name: 'Etherscan V2', keyEnv: 'ETHERSCAN_API_KEY', keyRequired: true, keyIn: 'query',
     url: () => 'https://api.etherscan.io/v2/api', chainParam: 'chainid',
     chains: { 42161: 'free', 1: 'free', 8453: 'paid', 10: 'paid' },
@@ -74,6 +92,8 @@ const EVM = [
 ];
 
 const SOL = [
+  // the key rides in the request only (_sol adds ?api-key=); the url here never holds it
+  { id: 'helius', name: 'Helius', keyEnv: 'HELIUS_API_KEY', keyIn: 'query', url: (get) => (String(get('HELIUS_API_KEY') || '').trim() ? HELIUS : null), limits: '10 req/s, 1M credits a month (1 per call)', needs: 'HELIUS_API_KEY is not set (free at helius.dev): chronos set HELIUS_API_KEY' },
   { id: 'sol-rpc', name: 'Your Solana RPC', keyEnv: null, url: (get) => { const v = String(get('SOL_RPC_URL') || '').trim(); return /^https:\/\//.test(v) ? v : null; }, limits: 'your node plan' },
   { id: 'sol-public', name: 'Solana public RPC', keyEnv: null, url: () => SOLANA_PUBLIC, limits: '100 req/10 s per IP, not for production' },
 ];
@@ -96,7 +116,7 @@ function defaultGet(k) { return process.env[k]; }
  */
 function plan(chain = 42161, get = defaultGet) {
   if (chain === SOLANA) {
-    return SOL.map((e) => { const url = e.url(get); return { id: e.id, name: e.name, url, usable: !!url, why: url ? null : 'SOL_RPC_URL is not set', tier: 'free', limits: e.limits, source: null }; });
+    return SOL.map((e) => { const url = e.url(get); return { id: e.id, name: e.name, url, usable: !!url, why: url ? null : (e.needs || 'SOL_RPC_URL is not set'), tier: 'free', limits: e.limits, source: null, keyEnv: e.keyEnv || null }; });
   }
   const id = Number(chain);
   if (!CHAINS[id]) throw new ExplorerError(`no explorers known for chain ${chain} (known: ${Object.keys(CHAINS).join(', ')}, solana)`);
@@ -107,7 +127,7 @@ function plan(chain = 42161, get = defaultGet) {
     else if (tier === 'paid') why = `${CHAINS[id]} is paid-plan only there`;
     else if (!url) why = 'switched off (CHRONOS_BLOCKSCOUT_URL=off)';
     else if (e.keyRequired && !String(get(e.keyEnv) || '').trim()) why = `needs ${e.keyEnv}`;
-    return { id: e.id, name: e.name, url, usable: !why, why, tier, limits: e.limits, source: e.source, keyEnv: e.keyEnv };
+    return { id: e.id, name: e.name, url, usable: !why, why, tier, limits: e.limits, source: e.source, keyEnv: e.keyEnv, style: e.style || 'etherscan' };
   });
 }
 
@@ -164,8 +184,27 @@ class Explorers {
     catch (err) { if (key && err && typeof err.message === 'string') err.message = err.message.split(key).join('…'); throw err; }
   }
 
+  /** one OKLink request: its own paths, the key in the Ok-Access-Key header only → data (an array) or a thrown reason */
+  async _oklink(e, p, params) {
+    const key = String(this.get('OKLINK_API_KEY') || '').trim();
+    const q = new URLSearchParams({ chainShortName: OKLINK_CHAIN[this.chain], ...params });
+    try {
+      const j = await this._send(`${e.url}/${p}?${q.toString()}`, { headers: { ...UA, 'Ok-Access-Key': key } }, p);
+      if (!j || typeof j !== 'object') throw new Error('not JSON');
+      if (String(j.code) !== '0') throw new Error(clip(j.msg || `code ${j.code}`) || 'refused');
+      if (!Array.isArray(j.data)) throw new Error('data not a list');
+      return j.data;
+    } catch (err) { if (key && err && typeof err.message === 'string') err.message = err.message.split(key).join('…'); throw err; }
+  }
+
   async _sol(e, method, params = []) {
-    const j = await this._send(e.url, { method: 'POST', headers: { ...UA, 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }, method);
+    const row = SOL.find((x) => x.id === e.id); const key = row && row.keyEnv ? String(this.get(row.keyEnv) || '').trim() : '';
+    if (key) { try { return await this._solAt(`${e.url}?api-key=${encodeURIComponent(key)}`, method, params); } catch (err) { if (err && typeof err.message === 'string') err.message = err.message.split(key).join('…').split(encodeURIComponent(key)).join('…'); throw err; } }
+    return this._solAt(e.url, method, params);
+  }
+
+  async _solAt(url, method, params) {
+    const j = await this._send(url, { method: 'POST', headers: { ...UA, 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }, method);
     if (j && j.error) throw new Error(clip(j.error.message || j.error.code));
     if (!j || !('result' in j)) throw new Error('no result');
     return j.result;
@@ -179,7 +218,8 @@ class Explorers {
     const list = this.usable(); const tried = [];
     if (!list.length) throw new ExplorerError(`no explorer can be asked on ${this.chain === SOLANA ? 'Solana' : CHAINS[this.chain]}: ${this.list.map((e) => `${e.name} ${e.why}`).join('; ')}`, tried);
     for (const e of list) {
-      try { const value = await fn[family](this, e, ...args); return { value, by: e.name, tried }; }
+      const f = fnFor(op, family, e); if (!f) { tried.push(`${e.name}: does not serve ${op}`); continue; }
+      try { const value = await f(this, e, ...args); return { value, by: e.name, tried }; }
       catch (err) { if (err instanceof ExplorerError) throw err; tried.push(`${e.name} (${hostOf(e.url)}): ${err && err.code === 'DAY_CAP' ? 'day cap reached' : clip(err && err.message)}`); }
     }
     throw new ExplorerError(`FAILED: no explorer answered ${op}: ${tried.join(' · ')}`, tried);
@@ -196,7 +236,8 @@ class Explorers {
     const got = []; const tried = [];
     for (const e of this.usable()) {
       if (got.length === 2) break;
-      try { got.push({ by: e.name, value: await fn[family](this, e, ...args) }); }
+      const f = fnFor(op, family, e); if (!f) continue;
+      try { got.push({ by: e.name, value: await f(this, e, ...args) }); }
       catch (err) { if (err instanceof ExplorerError) throw err; tried.push(`${e.name} (${hostOf(e.url)}): ${err && err.code === 'DAY_CAP' ? 'day cap reached' : clip(err && err.message)}`); }
     }
     if (!got.length) throw new ExplorerError(`FAILED: no explorer answered ${op}: ${tried.join(' · ')}`, tried);
@@ -212,7 +253,7 @@ class Explorers {
     for (const e of this.list) {
       if (!e.usable) { rows.push({ id: e.id, name: e.name, asked: false, ok: false, why: e.why }); continue; }
       const t0 = Date.now();
-      try { const head = await OPS.head[this.chain === SOLANA ? 'sol' : 'evm'](this, e); rows.push({ id: e.id, name: e.name, host: hostOf(e.url), asked: true, ok: true, head, ms: Date.now() - t0 }); }
+      try { const head = await fnFor('head', this.chain === SOLANA ? 'sol' : 'evm', e)(this, e); rows.push({ id: e.id, name: e.name, host: hostOf(e.url), asked: true, ok: true, head, ms: Date.now() - t0 }); }
       catch (err) { rows.push({ id: e.id, name: e.name, host: hostOf(e.url), asked: true, ok: false, why: err && err.code === 'DAY_CAP' ? 'day cap reached' : clip(err && err.message), ms: Date.now() - t0 }); }
     }
     return rows;
@@ -224,6 +265,7 @@ class Explorers {
   receipt(h) { return this.ask('receipt', h); }
   logs(q) { return this.ask('logs', q); }
   abi(a) { return this.ask('abi', a); }
+  history(a, limit) { return this.ask('history', a, limit); }
 }
 
 const same = (a, b) => JSON.stringify(a, (k, v) => (typeof v === 'bigint' ? v.toString() : v)) === JSON.stringify(b, (k, v) => (typeof v === 'bigint' ? v.toString() : v));
@@ -231,10 +273,14 @@ const show = (v) => clip(JSON.stringify(v, (k, x) => (typeof x === 'bigint' ? x.
 const hexNum = (h, what) => { if (typeof h !== 'string' || !/^0x[0-9a-f]+$/i.test(h)) throw new Error(`${what} not a hex number`); return Number(BigInt(h)); };
 
 // Each read, once per family. A value that cannot be parsed is a failure (the next explorer is asked), never a default.
+// the read for one explorer: OKLink has its own style; an explorer with no such read is skipped, never failed
+const fnFor = (op, family, e) => (family === 'evm' && e.style === 'oklink' ? (OPS[op].oklink || null) : OPS[op][family]);
+
 const OPS = {
   head: {
     evm: async (x, e) => hexNum(await x._evm(e, { module: 'proxy', action: 'eth_blockNumber' }), 'block number'),
     sol: async (x, e) => { const s = await x._sol(e, 'getSlot', [{ commitment: 'confirmed' }]); if (!Number.isInteger(s)) throw new Error('slot not a number'); return s; },
+    oklink: async (x, e) => { const d = await x._oklink(e, 'blockchain/info', {}); const h = d[0] && d[0].lastHeight; if (!/^\d+$/.test(String(h))) throw new Error('lastHeight not a number'); return Number(h); },
   },
   balance: {
     evm: async (x, e, a) => {
@@ -268,6 +314,15 @@ const OPS = {
       if (s === undefined) throw new Error('no status list'); if (s === null) return null;
       return { ok: s.err === null, block: Number(s.slot) };
     },
+    oklink: async (x, e, h) => {
+      if (!isHash(h)) throw new ExplorerError('not a transaction hash');
+      const d = await x._oklink(e, 'transaction/transaction-fills', { txid: h });
+      if (!d.length) return null;
+      const st = d[0].state; if (st === 'pending') return null;
+      if (st !== 'success' && st !== 'fail') throw new Error('receipt without a state');
+      if (!/^\d+$/.test(String(d[0].height))) throw new Error('receipt block not a number');
+      return { ok: st === 'success', block: Number(d[0].height) };
+    },
   },
   logs: {
     // { address, fromBlock, toBlock, topic0 } → [{ block, tx, topics, data }]; responses cap at 1,000 records: narrow the range
@@ -278,6 +333,25 @@ const OPS = {
       const r = await x._evm(e, p);
       if (!Array.isArray(r)) throw new Error('logs not a list');
       return r.map((l) => ({ block: hexNum(l.blockNumber, 'log block'), tx: String(l.transactionHash || '').toLowerCase(), topics: l.topics || [], data: l.data || '0x' }));
+    },
+    // OKLink answers at most ~1,000 logs a query and needs both ends of the range; topic0 is filtered here, not there
+    oklink: async (x, e, q = {}) => {
+      if (!isAddr(q.address)) throw new ExplorerError('logs need a contract address');
+      if (!/^\d+$/.test(String(q.fromBlock)) || !/^\d+$/.test(String(q.toBlock))) throw new ExplorerError('OKLink logs need numeric fromBlock and toBlock');
+      const d = await x._oklink(e, 'log/by-block-and-address', { startBlockHeight: String(q.fromBlock), endBlockHeight: String(q.toBlock), address: q.address });
+      return d.filter((l) => !q.topic0 || (Array.isArray(l.topics) && String(l.topics[0]).toLowerCase() === String(q.topic0).toLowerCase())).map((l) => {
+        if (!/^\d+$/.test(String(l.height)) || !Array.isArray(l.topics)) throw new Error('log without a height or topics');
+        return { block: Number(l.height), tx: String(l.txId || '').toLowerCase(), topics: l.topics, data: l.data || '0x' };
+      });
+    },
+  },
+  history: {
+    // Solana address history, newest first: getSignaturesForAddress (1 Helius credit a call) → [{ sig, slot, ok }]
+    sol: async (x, e, a, limit = 25) => {
+      if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(String(a))) throw new ExplorerError('not a Solana address');
+      const r = await x._sol(e, 'getSignaturesForAddress', [String(a), { limit: Math.max(1, Math.min(1000, Number(limit) || 25)), commitment: 'confirmed' }]);
+      if (!Array.isArray(r)) throw new Error('history not a list');
+      return r.map((s) => { if (typeof s.signature !== 'string' || !Number.isInteger(s.slot)) throw new Error('history entry without a signature or slot'); return { sig: s.signature, slot: s.slot, ok: s.err === null }; });
     },
   },
   abi: {
@@ -301,4 +375,4 @@ function describe(get = defaultGet) {
   return out.join('\n');
 }
 
-module.exports = { Explorers, ExplorerError, plan, describe, parseEtherscan, EVM, SOL, CHAINS, SOLANA, SOLANA_PUBLIC };
+module.exports = { Explorers, ExplorerError, plan, describe, parseEtherscan, EVM, SOL, CHAINS, SOLANA, SOLANA_PUBLIC, OKLINK, OKLINK_CHAIN, HELIUS };

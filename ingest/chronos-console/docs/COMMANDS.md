@@ -58,6 +58,7 @@ first and wait for you to type YES.
 | `chronos payout` | move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS |
 | `chronos research [h]` | what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept |
 | `chronos explorers [chain] [--probe]` | read-only: every block explorer per chain (Arbitrum One, Ethereum, Base, OP Mainnet, Solana), which are asked and why not; --probe asks each one for the chain head once and checks two agree |
+| `chronos endpoints [chain] [--probe|--json]` | read-only: every free endpoint per chain (Arbitrum One, Base, Ethereum, Solana) and data type (logs, receipts, traces, source, balances, Solana history), which are configured, how each is paced, and the free keys not set with the one-line chronos set for each; --probe asks each node for its chain id and a fresh block |
 | `chronos oneinch` | the slow loop, run now: 1inch's routable sources against venues.json (a family we lack is flagged) and its fee-on-transfer tokens (the full list is in data/live/oneinch.json); never called by a scan, a quote or a send |
 | `chronos service …` | background engine: install \| status \| start \| stop \| restart \| logs \| uninstall |
 | `chronos logs [n]` | every log this device writes in one view (engine out/err, crash, errors, notifications, update, key agent, Drive), newest last; exit 1 when a tail holds an error |
