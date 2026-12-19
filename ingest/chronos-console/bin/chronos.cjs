@@ -1579,6 +1579,11 @@ async function setCmd(key, value) {
   if (sec) { const r = await sec.test(value); if (!r.ok) { console.log(`not saved: ${r.msg}`); process.exit(1); } note = `${r.level === 'verified' ? 'verified' : 'format checked'}${r.msg ? ' · ' + r.msg : ''}`; }
   else if (st) { const e = C.checkSetting(st, value); if (e) { console.log(`not saved: ${e}`); process.exit(1); } note = `within ${st.min}–${st.max}`; }
   else { const r = (POLICY.includes(pol) ? readExecPolicy : readDeployPolicy)((k) => (k === key ? value : undefined)); if (r.problems.length) { console.log('not saved: ' + r.problems[0]); process.exit(1); } note = pol.oneOf ? `one of ${pol.oneOf.join('/')}` : `within ${pol.min}–${pol.max}`; }
+  { // a wallet address that looks like another of your wallets is never saved (address poisoning, READINESS R-SEC-5)
+    const cur = E.load(live.defaultEnvFile());
+    const bad = require('../lib/lookalike.cjs').checkSet(key, value, (k) => (process.env[k] !== undefined ? process.env[k] : E.get(cur, k)));
+    if (bad) { console.log(bad); process.exit(1); }
+  }
   const file = live.defaultEnvFile(); const doc = E.load(file); E.set(doc, key, value); E.save(doc);
   console.log(`saved ${key}${sec && sec.secret ? ' (' + E.mask(value) + ')' : '=' + value} in ${file} · ${note}`);
   // the engine loads it on a restart: said first, since PM2 can take a while on a phone; skipped inside chronos keys

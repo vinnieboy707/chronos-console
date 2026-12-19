@@ -21,6 +21,7 @@ const eth = (wei) => `${Number(ethers.formatEther(wei)).toFixed(6)} ETH`;
 const $ = (usd8) => `$${(Number(usd8) / 1e8).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const { ADDR } = require('../lib/addr.cjs');
 
+/** chronos payout: reads confirmed profit, plans withdraw → T1 reserve → payout, and sends only on your YES. */
 async function runPayout({ planOnly = false, ask = null, log = say, sync = null } = {}) {
   const P = ask || require('./prompt.cjs');
   if (!ask && !planOnly && !process.stdin.isTTY) { log('chronos payout asks for your YES before sending, so it needs a terminal: run it in Termux.'); return 2; }
@@ -34,6 +35,10 @@ async function runPayout({ planOnly = false, ask = null, log = say, sync = null 
   const vault = get('TAX_RESERVE_VAULT'); const payout = get('PAYOUT_WALLET_ADDRESS');
   if (!ADDR.test(vault || '')) { log('TAX_RESERVE_VAULT is not set: Policy T1 needs it. chronos set TAX_RESERVE_VAULT 0x…'); return 2; }
   if (!ADDR.test(payout || '')) { log('PAYOUT_WALLET_ADDRESS is not set: chronos set PAYOUT_WALLET_ADDRESS 0x…'); return 2; }
+  // address poisoning (READINESS R-SEC-5): a destination that looks like another of your wallets is refused before any read
+  const LA = require('../lib/lookalike.cjs'); const known = LA.knownWallets(get);
+  const poisoned = LA.refusals([{ role: 'TAX_RESERVE_VAULT', address: vault }, { role: 'PAYOUT_WALLET_ADDRESS', address: payout }], known);
+  if (poisoned.length) { for (const r of poisoned) log('✗ ' + r); log('Nothing was sent.'); return 2; }
   const taxBps = Number(get('POLICY_T1_TAX_BPS') || 3000);
   if (!Number.isInteger(taxBps) || taxBps < 0 || taxBps > 10000) { log('POLICY_T1_TAX_BPS must be 0–10000.'); return 2; }
   const cfg = loadConfig(envFile);
@@ -83,7 +88,7 @@ async function runPayout({ planOnly = false, ask = null, log = say, sync = null 
     for (const r of s.rows) log(`  ${r.symbol.padEnd(8)} ${ethers.formatUnits(r.amount, r.decimals)} (${$(r.usd8)})  → reserve ${ethers.formatUnits(r.tax, r.decimals)} · payout ${ethers.formatUnits(r.payout, r.decimals)}`);
     log(`  value ${$(s.total8)} − gas paid by ${g.n} execution(s) since ${since ? 'block ' + since : 'the start'} ${$(s.gas8)} = net ${$(s.net8)} · T1 reserve ${$(s.tax8)} (${taxBps / 100}% of net, rounded up) · prices: Aave oracle now`);
     plan = 'p' + Date.now();
-    list = PO.txs({ rows: s.rows, contract: contract.address, owner, vault, payout }).map((t) => ({ ...t, plan, symbol: t.token.symbol, usd: Number((t.amount * BigInt(t.token.price8)) / 10n ** BigInt(t.token.decimals)) / 1e8 }));
+    list = PO.txs({ rows: s.rows, contract: contract.address, owner, vault, payout, known }).map((t) => ({ ...t, plan, symbol: t.token.symbol, usd: Number((t.amount * BigInt(t.token.price8)) / 10n ** BigInt(t.token.decimals)) / 1e8 }));
   }
 
   const fee = await provider.getFeeData(); const maxFee = fee.maxFeePerGas || fee.gasPrice;

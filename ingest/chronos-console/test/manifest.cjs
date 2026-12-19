@@ -195,4 +195,5 @@ module.exports = { files: [
   'test/v4quote.test.cjs',
   'test/tradesize.test.cjs',
   'test/preflighttokens.test.cjs',
+  'test/lookalike.test.cjs',
 ] };

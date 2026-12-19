@@ -130,6 +130,7 @@ async function runDeploy({ planOnly = false, v1 = false, v2 = false, v3 = false,
     // `from` is the .env variable the key came from (or 'metamask' when the wallet lives on the phone): a key read from
     // .env is a key the engine can read too, so a plain deploy must not make it the owner. --plan sends nothing.
     ownerFromEnv: from && from !== 'metamask' ? from : null, sending: !planOnly,
+    known: require('../lib/lookalike.cjs').knownWallets(get), // an owner or operator that imitates one is refused (R-SEC-5)
     chainId: Number((await provider.getNetwork()).chainId), ethPrice8,
     gas: pl.deploy ? {
       baseFee, deployGas: String(c.each[0]), deployWei: c.worstWei,

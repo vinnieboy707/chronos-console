@@ -687,6 +687,28 @@
       "proof": "PR #35 merged as 29a6d60 on 2026-12-19; kit 1.0.4 on main; kit 1.1.0 in this PR"
     },
     {
+      "id": "ready-refuse-look-alike-addresses-address-poison",
+      "title": "Ready: refuse look-alike addresses (address poisoning)",
+      "state": "done",
+      "opened": "2026-12-19T04:31:10Z",
+      "next": "write failing tests: deploy preflight, payout and chronos set refuse a look-alike of a known wallet",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-19T04:55:02Z",
+          "note": "claude: chore: claim"
+        },
+        {
+          "at": "2026-12-19T05:06:43Z",
+          "note": "claude: lib/lookalike.cjs refuses look-alike owner, operator, payout, vault and set-wallet addresses"
+        }
+      ],
+      "estimateMin": 60,
+      "closed": "2026-12-19T05:06:43Z",
+      "proof": "red 2026-12-19T04:56:02Z and 04:56:20Z, green 6/6 04:57:07Z, 6 mutants red 05:02:23Z, real chronos set refused the dust sender 04:57:24Z"
+    },
+    {
       "id": "ready-preflight-checks-the-v3-3-3-0-token-allowl",
       "title": "Ready: preflight checks the V3 3.3.0 token allowlist",
       "state": "done",
@@ -1064,29 +1086,6 @@
       "owner": "claude",
       "progress": [],
       "estimateMin": 20
-    },
-    {
-      "id": "ready-refuse-look-alike-addresses-address-poison",
-      "title": "Ready: refuse look-alike addresses (address poisoning)",
-      "state": "open",
-      "opened": "2026-12-19T04:31:10Z",
-      "next": "write failing tests: deploy preflight, payout and chronos set refuse a look-alike of a known wallet",
-      "route": "not started",
-      "owner": "claude",
-      "progress": [
-        {
-          "at": "2026-12-19T04:55:02Z",
-          "note": "claude: chore: claim"
-        }
-      ],
-      "estimateMin": 60,
-      "claim": {
-        "agent": "claude",
-        "device": "claude-cloud",
-        "branch": "claude/ready-fixes-1",
-        "at": "2026-12-19T04:55:02Z",
-        "expires": "2026-12-19T08:55:02Z"
-      }
     },
     {
       "id": "ready-run-slither-on-v3-3-3-0-and-flashliquidato",

@@ -347,7 +347,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1390 tests in 193 files; 526 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1404 tests in 196 files; 536 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -544,6 +544,9 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/screen.test.cjs` | 10 | Multi-size screening (lib/screen.cjs + lib/scan.cjs): every route is screened at a few sizes over the ladder, |
 | `test/sizes.test.cjs` | 4 | chronos study --sizes (lib/sizes.cjs): netExpected and netRealized by trade size from the receipts journal, never |
 | `test/v4quote.test.cjs` | 12 | Uniswap V4 quote-only pools (lib/v4.cjs discoverQuoteOnly): found from the PoolManager's Initialize logs, read through |
+| `test/tradesize.test.cjs` | 3 | R-ENG-3 (READINESS.md, 2026-12-19): every trade row records its size. lib/executor.cjs writes |
+| `test/preflighttokens.test.cjs` | 5 | R-COR-8 (READINESS.md, 2026-12-19): the shadow preflight (lib/shadow.cjs) checks ChronosFlashArbV3 3.3.0's token |
+| `test/lookalike.test.cjs` | 6 | R-SEC-5 (READINESS.md, 2026-12-19): refuse a look-alike address (address poisoning). On 2026-12-14T23:18Z dust was |
 <!-- /GENERATED:tests -->
 
 ---
