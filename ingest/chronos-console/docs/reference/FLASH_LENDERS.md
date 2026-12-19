@@ -1,5 +1,7 @@
 # Flash lenders on Arbitrum One
 
+> Superseded for lender choice by [`../FLASH-LENDERS.md`](../FLASH-LENDERS.md) (all chains, on-chain liquidity read 2026-12-19; contract 4.3.0 has seven sources, not the four below).
+
 Read from each protocol's own documentation on 2026-11-25 (links below). Contract v2.2 borrows from Aave V3, Balancer
 V2, Morpho Blue and Uniswap V4 (`enum Source { AaveV3, BalancerV2, MorphoBlue, UniswapV4 }`); the engine picks, per
 route, the cheapest lender the deployed contract borrows from that holds enough of the asset.
