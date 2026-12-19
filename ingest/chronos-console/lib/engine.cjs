@@ -84,7 +84,44 @@ async function optimizeSize(evalFn, ladderIn, iters, { points = 8 } = {}) {
     lo = bk === 0 ? lo : xs[bk - 1];
     hi = bk === points - 1 ? hi : xs[bk + 1];
   }
-  return best;
+  // Which limit the chosen size sits on, so a clipped search is visible: 'ladder-top' (a larger size was never tried;
+  // a one-rung ladder counts as its top), 'ladder-bottom' (a smaller size was never tried), null (inside the ladder).
+  // Refinement points are strictly between two rungs, so only a rung can sit on a bound. Measurement only.
+  const sizeBound = best.amount === maxAmt ? 'ladder-top' : best.amount === minAmt ? 'ladder-bottom' : null;
+  return { ...best, sizeBound };
+}
+
+/**
+ * The largest size whose every leg stays within the impact cap, searched between `lo` (the ladder's smallest size) and
+ * `hi` (a size that broke the cap). Measurement only: nothing here approves, sizes or sends a trade.
+ * evalFn(size) → evaluateCycle result or null; impactsAt(result) → per-leg impact in bps (null = not measured).
+ * Bisection, one quote of the route per round: at most rounds + 1 evaluations. A failed quote counts as over the cap,
+ * so a size that could not be quoted is never reported. Assumes impact grows with size (true of a constant-product
+ * pool and of a concentrated pool within one tick range); the answer is within (hi - lo) / 2^rounds below the boundary.
+ * Returns { found: result|null, impacts, evals, rounds }.
+ */
+async function inCapSize(evalFn, impactsAt, lo, hi, capBps, rounds) {
+  const within = (res) => {
+    if (!res) return null;
+    const imps = impactsAt(res);
+    return Array.isArray(imps) && imps.length && imps.every((x) => x !== null && x !== undefined && x <= capBps) ? imps : null;
+  };
+  let evals = 0, used = 0;
+  const ev = async (x) => { evals++; return evalFn(x); };
+  if (!(lo > 0n) || !(hi > lo)) return { found: null, impacts: null, evals, rounds: used };
+  const r0 = await ev(lo);
+  const i0 = within(r0);
+  if (!i0) return { found: null, impacts: null, evals, rounds: used }; // the smallest size already breaks the cap
+  let good = { res: r0, imps: i0 };
+  let a = lo, b = hi; // a: within the cap; b: over it (or not quotable)
+  for (let k = 0; k < rounds && b - a > 1n; k++) {
+    used++;
+    const mid = a + (b - a) / 2n;
+    const rm = await ev(mid);
+    const im = within(rm);
+    if (im) { good = { res: rm, imps: im }; a = mid; } else b = mid;
+  }
+  return { found: good.res, impacts: good.imps, evals, rounds: used };
 }
 
 /** Price impact of a leg versus a small probe, in bps (positive = worse than the probe price). */
@@ -221,4 +258,4 @@ function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, 
   return out;
 }
 
-module.exports = { BPS, floorUsd, flashPremium, usdToAsset, assetToUsd, gasCostUsd, evaluateCycle, evaluateRoundTrip, optimizeSize, impactBps, decide, buildRunParams };
+module.exports = { BPS, floorUsd, flashPremium, usdToAsset, assetToUsd, gasCostUsd, evaluateCycle, evaluateRoundTrip, optimizeSize, inCapSize, impactBps, decide, buildRunParams };
