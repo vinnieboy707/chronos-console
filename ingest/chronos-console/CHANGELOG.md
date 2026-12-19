@@ -1,3 +1,8 @@
+## 2.16.0 — 2026-12-19T04:04:00Z
+**Size bound and in-cap size, measured only.** Every optimised route now says which limit its chosen size sat on (`sizeBound`: ladder-top, ladder-bottom, contract-cap, lender-liquidity, or null inside the ladder). A route refused only by the price impact cap is searched once more for the largest size inside `MAX_SLIPPAGE_BPS`: `inCapSizeUsd`, `inCapNetUsd` (netExpected after gas) and `inCapImpactBps` (worst leg) on the candidate, the journal quote row and the `chronos scan` report. The route stays refused; decide(), the reasons and the run parameters are unchanged (`test/sizebound.test.cjs`). The search uses the scan's own quotes at its block, the top 3 such routes by net after gas, 6 bisection rounds: at most 3 × 7 × legs extra leg quotes a scan (42 for 2-leg routes); never in the fast lane or while an approved route waits. `test/mutate.cjs` gains 15 planted bugs.
+
+A quote that fails during the in-cap measure ends only that measurement: it is recorded on the route (`inCapError`, node addresses removed) and counted (`inCap.failed`), and the scan and every verdict go on unchanged.
+
 ## Unreleased — speed pack: sequencer submit, sequencer feed, fee bid, chronos latency
 The rest of the speed pack (OPEN-WORK `speed-pack-remaining`). Everything new is off by default. Nothing here signs a new kind of transaction, changes a deployed contract, raises a cap or lowers a floor. Facts are from docs.arbitrum.io, read 2026-12-18: PGA is active on Arbitrum One (Timeboost's express lane is retired); each 250 ms block has two 125 ms rounds ordered by priority fee, ties by first arrival at the sequencer.
 
