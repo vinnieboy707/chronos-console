@@ -1,0 +1,4 @@
+# Chronos CI repos: name  url  kind(console|forge)  branch-patterns  [ssh-key-file]
+# console is public: https needs no key. contracts is private: a read-only deploy key (README step 3).
+console   https://github.com/vinnieboy707/chronos-console.git          console  main,claude/*,race/*
+# contracts git@github.com:vinnieboy707/chronos-arb-contracts.git       forge    main,claude/*,race/*  ~/.ssh/chronos_ci_contracts

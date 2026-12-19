@@ -131,6 +131,10 @@ node bin/chronos.cjs verify-real            # every stand-in's real counterpart,
 A release follows [docs/RELEASING.md](ingest/chronos-console/docs/RELEASING.md) in full: change, test, bump, document,
 `seal --yes`, `build`, `release-check --fresh`, `rehearse`, publish, and `main` tagged at the released tree.
 
+While GitHub Actions is blocked on this account, the gate runs on the owner's Oracle Always Free VM instead:
+[ci/oracle/README.md](ci/oracle/README.md) (one-line install; results as GitHub commit statuses `chronos-ci/gate`,
+`chronos-ci/mutate`, `chronos-ci/forge`).
+
 ## Rules this repository works under
 
 - **No secret is ever printed, committed, or pasted into a chat.** Settings live in `.env` (mode 600) or the owner's
