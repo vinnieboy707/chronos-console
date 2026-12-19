@@ -938,22 +938,28 @@
       "title": "2.15.0 combined release: race speed, loan sizing, 2.10 line ports, 2.10.1 compatibility",
       "state": "open",
       "opened": "2026-12-19T01:24:21Z",
-      "next": "VP reviews the 2.15.0 PR; owner deploys server functions decisions and ingest, then chronos release-check --record-deployed (the gate's server step and test/serverdeployed.test.cjs stay red until then)",
-      "route": "not started",
+      "next": "VP reviews the 2.15.0 PR; owner deploys server functions decisions and ingest, then chronos release-check --record-deployed",
+      "route": "Merged race speed and loan sizing, ported what main lacked from the 2.10 line, proved 2.10.1 compatibility, verified (suite, planted bugs, gate, CI steps locally, archive and install). What is left is the review and merge of the PR, and the owner's server deploy (decisions, ingest) that the gate's server step waits for.",
       "owner": "claude",
       "progress": [
         {
           "at": "2026-12-19T01:24:27Z",
           "note": "claude: merge origin/main (#35 shared handoff kit 1.0.4) into claude/2.15.0; CHANGELOG conflict resolved (kit section kept as a part of 2.15.0); the 24 earlier 2.15.0 commits predate the kit on main and are listed with device and time in handoff/LOG.md"
+        },
+        {
+          "at": "2026-12-19T01:28:03Z",
+          "note": "claude: OPEN-WORK.json: the 2.15.0 item gets its estimate, dependencies and route (the plan test needs them)"
         }
       ],
       "claim": {
         "agent": "claude",
         "device": "claude-cloud",
         "branch": "claude/2.15.0",
-        "at": "2026-12-19T01:24:27Z",
-        "expires": "2026-12-19T05:24:27Z"
-      }
+        "at": "2026-12-19T01:28:03Z",
+        "expires": "2026-12-19T05:28:03Z"
+      },
+      "estimateMin": 30,
+      "dependsOn": []
     }
   ]
 }
