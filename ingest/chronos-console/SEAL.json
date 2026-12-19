@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-19T17:01:01.239Z",
+  "sealedAt": "2026-12-19T17:19:27.168Z",
   "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "2fe490bb058334dc7a708b6f69a09f4dc7ed39431380deabe3c9321d946d4450",
@@ -171,7 +171,7 @@
     "lib/roster.cjs": "6da8f147da4834be8810ff81be145dcc4d94ce95a20e0fdda4b60f55259d39e9",
     "lib/safety.cjs": "21dc73f206cac0ca57233a8f0437a1c953a674fde256968ae7cd282619ed7e43",
     "lib/scan-hardcoded-prices.cjs": "d1cdabec16e7bbcd03d12ae16d2dca1785541623dfdda034f9b0a32d0fc9f957",
-    "lib/scan.cjs": "67bd214dff099bb25f86be1d9ba7d423631647b4d67bc9b0cc3b1140a8b65ad4",
+    "lib/scan.cjs": "16ea271960967329b12bbbf70f03058e09c108541d6ef74b6853ce587bf2e928",
     "lib/scancost.cjs": "fe5d38b30802f86a9b409646c80e68209bdaef160859fdfe9c0c55664c625027",
     "lib/screen.cjs": "c22eb7f355b572b829351ce2d42bfea53144237a6c39db90aac86ed3fcd72748",
     "lib/sentinel.cjs": "374963e9d849af7016b9e278077b58849fec41b658685f49c8a0d49e2ea3e939",
@@ -222,7 +222,7 @@
     "lib/webhook.cjs": "e05a56f8cb6e6c74c42996c43b033f5533b01ad83dbdc396cc2efefdf7f98f8e",
     "measure.cjs": "e425b8509e6ed92903c47bef164b310a2ef2d84f488a0c24dc64cd00a635b2c1",
     "package-lock.json": "a1980917932ac2b030ac17a42bc2b547e6c65b677ffdc2364f96ad3e1e9753a5",
-    "package.json": "553a6777517e8b50548b8ab492a39f12e731d8f4f77ea377a4b97f7e70aa0e48",
+    "package.json": "10596a0b00eef7abe55e3fea984db9b789712d0ee6937c6a0b3febf56f0beb90",
     "registry_audit.cjs": "1f587cec07a5f7d0ff06d69866b8c430b4a08b054e7b23121223a0c74f831fbf",
     "registry_fix.cjs": "07e292174a0bedeecb180d23c08bb6567c6e8a9dbd0760b2f8d6159ff216264c",
     "scan.cjs": "9303ba62871033a7181c8dcafbe4b835d5ef27b302650009fbaa5c483d412efd",

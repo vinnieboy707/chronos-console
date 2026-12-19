@@ -124,17 +124,17 @@ async function runScan(cfg, deps) {
   });
 
 
-  // meter (optional): counts every leg quote this evaluator asks for, so a measurement pass can state its own cost
-  const mkEval = (r, premiumBps, lender = 'aave_v3', meter = null) => {
+  const mkEval = (r, premiumBps, lender = 'aave_v3') => {
     const gasAsset = E.usdToAsset(gasUsdFor(r.n, r.markets.map((m) => m.kind), lender), r.asset.price8, r.asset.decimals);
-    return (amount) => E.evaluateCycle({ amount, premiumBps, gasCostAsset: gasAsset, legs: r.edges.map((e) => (a) => { if (meter) meter.quotes++; return quoteLeg(e.m, e.tin, e.tout, a); }) });
+    return (amount) => E.evaluateCycle({ amount, premiumBps, gasCostAsset: gasAsset, legs: r.edges.map((e) => (a) => quoteLeg(e.m, e.tin, e.tout, a)) });
   };
-  // what the in-cap measure needs for a candidate (route, lender, ladder, probe), kept off the returned JSON
+  // what the in-cap measure needs for a candidate (route, lenders, ladder, probe), kept off the returned JSON
   const inCapCtx = new WeakMap();
 
   // the same cycle priced with the lender chosen at each size: that lender's own fee (lib/lenders.cjs premium) and its gas
-  const mkEvalLenders = (r, lenders) => {
-    const legs = r.edges.map((e) => (a) => quoteLeg(e.m, e.tin, e.tout, a));
+  // meter (optional): counts every leg quote this evaluator asks for, so a measurement pass can state its own cost
+  const mkEvalLenders = (r, lenders, meter = null) => {
+    const legs = r.edges.map((e) => (a) => { if (meter) meter.quotes++; return quoteLeg(e.m, e.tin, e.tout, a); });
     return async (amount) => {
       const p = L.pick(lenders, amount);
       if (!p) return null;
@@ -234,17 +234,18 @@ async function runScan(cfg, deps) {
       if (!ladder.length) return null;
       const best = await E.optimizeSize(mkEvalLenders(r, lenders), ladder, cfg.OPT_REFINE_ITERS);
       if (!best) return null;
-      // which limit the chosen size sits on (measurement only): the ladder's top is named for what made it the top —
-      // the lender's available amount cut rungs off, or the contract's maxLoan replaced the rungs above it
-      const sizeBound = best.sizeBound !== 'ladder-top' ? best.sizeBound
-        : lendCap !== null && sizes.some((a) => a > lendCap) && ladder[ladder.length - 1] === lendCap ? 'lender-liquidity'
-        : contractCap !== undefined && ladder[ladder.length - 1] === contractCap && ladderAll.some((a) => a > contractCap) ? 'contract-cap'
-        : 'ladder-top';
       const bal = best.lender; // the lender chosen at the best size
       const useBal = bal.id !== 'aave_v3';
       const feeBps = bal.feeBps;
       const lendable = bal.available === undefined ? null : bal.available;
       const lenderId = bal.id; const routeGasUsd = gasUsdFor(r.n, r.markets.map((m) => m.kind), lenderId); // this route's own gas
+      // which limit the chosen size sits on (measurement only): the ladder's top is named for what made it the top —
+      // the lenders' most cut rungs off (and was tried itself), or the contract's maxLoan replaced the rungs above it
+      const lendCut = lendCap !== null && sizes.some((a) => a > lendCap);
+      const sizeBound = best.sizeBound !== 'ladder-top' ? best.sizeBound
+        : lendCut ? 'lender-liquidity'
+        : contractCap !== undefined && ladder[ladder.length - 1] === contractCap && ladderAll.some((a) => a > contractCap) ? 'contract-cap'
+        : 'ladder-top';
       // price impact per leg against a small probe pushed through the same legs
       const probe = E.usdToAsset(cfg.SLIPPAGE_PROBE_USD, r.asset.price8, r.asset.decimals);
       const impacts = [];
@@ -313,7 +314,7 @@ async function runScan(cfg, deps) {
         flash: L.describe(bal, best.amount, best.premium), alt: altOut,
         quote: { amount: best.amount, outs: best.outs, out1: best.out1, out2: best.out2, premium: best.premium, contractProfit: best.contractProfit, net: best.net },
       };
-      inCapCtx.set(out, { r, feeBps, lenderId, lo: ladder[0], hi: best.amount, probeIO });
+      inCapCtx.set(out, { r, lenders, lo: ladder[0], hi: best.amount, probeIO });
       if (decision.approved) out.runParams = E.buildRunParams({ asset: r.borrow, tokenB: r.path[1], amount: best.amount, cand, route, cfg, assetPrice8: r.asset.price8, decimals: r.asset.decimals, nowSec: deps.nowSec, contract: deps.contract || null, source: bal.source, lender: bal.lender, v2Fees: deps.v2Fees || null });
       return out;
     } finally { progress('optimise', ++optDone, top.length); }
@@ -370,7 +371,7 @@ async function runScan(cfg, deps) {
     // a measurement, not a money path: a failed quote here ends this route's measurement, is recorded on the route
     // (inCapError) and counted (inCap.failed), and never costs the scan its other routes or changes a verdict
     let s;
-    try { s = await E.inCapSize(mkEval(r, x.feeBps, x.lenderId, meter), impactsAt, x.lo, x.hi, Number(cfg.MAX_SLIPPAGE_BPS), capRounds); }
+    try { s = await E.inCapSize(mkEvalLenders(r, x.lenders, meter), impactsAt, x.lo, x.hi, Number(cfg.MAX_SLIPPAGE_BPS), capRounds); }
     catch (e) { inCap.failed++; inCap.quotes += meter.quotes; c.inCapQuotes = meter.quotes; c.inCapSizeUsd = null; c.inCapNetUsd = null; c.inCapImpactBps = null; c.inCapImpacts = null; c.inCapError = String((e && e.message) || e).replace(/https?:\/\/\S+/g, '[rpc-url]').slice(0, 160); return; }
     inCap.searched++; inCap.quotes += meter.quotes; inCap.evals += s.evals;
     c.inCapQuotes = meter.quotes; c.inCapRounds = s.rounds;

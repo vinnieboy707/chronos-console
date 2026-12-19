@@ -420,7 +420,7 @@ const M=[
  ['lib/scan.cjs',"Math.max(0, Math.min(6, Math.floor(num(cfg.INCAP_SEARCH_ROUNDS","Math.max(0, Math.min(99, Math.floor(num(cfg.INCAP_SEARCH_ROUNDS",'a setting widens the in-cap search past 6 rounds',['test/sizebound.test.cjs']],
  ['lib/scan.cjs',".sort((a, b) => b.netUsd - a.netUsd).slice(0, capTop);",".sort((a, b) => b.netUsd - a.netUsd);",'every impact-cap refusal is searched, not the top few',['test/sizebound.test.cjs']],
  ['lib/scan.cjs',"(a) => { if (meter) meter.quotes++; return quoteLeg(","(a) => { return quoteLeg(",'the in-cap search spends quotes it does not count',['test/sizebound.test.cjs']],
- ['lib/scan.cjs',": lendCap !== null && sizes.some((a) => a > lendCap) && ladder[ladder.length - 1] === lendCap ? 'lender-liquidity'",": false ? 'lender-liquidity'",'a ladder cut by lender liquidity is reported as the ladder top',['test/sizebound.test.cjs']],
+ ['lib/scan.cjs',": lendCut ? 'lender-liquidity'",": false ? 'lender-liquidity'",'a ladder cut by lender liquidity is reported as the ladder top',['test/sizebound.test.cjs']],
  ['lib/journal.cjs',"inCapSizeUsd: num(r.inCapSizeUsd),","inCapSizeUsd: null,",'the journal quote row drops the in-cap size',['test/sizebound.test.cjs']],
  ['lib/scan.cjs',"deps.onlyKeys ? 'fast lane' :","false ? 'fast lane' :",'the in-cap search runs in the fast lane',['test/sizebound.test.cjs']],
  ['lib/scan.cjs',"candidates.some((c) => c.approved) ? 'an approved route is waiting'","false ? 'an approved route is waiting'",'the in-cap search delays a scan that has an approved route',['test/sizebound.test.cjs']],
