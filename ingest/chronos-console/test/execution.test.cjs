@@ -98,7 +98,8 @@ async function world() {
   await (await ra.setRate(U, W, 5n * 10n ** 8n, 1n)).wait();             // 1000 USDC -> 0.5 WETH
   await (await rb.setRate(W, U, 2020n * 10n ** 6n, 10n ** 18n)).wait();  // 0.5 WETH -> 1010 USDC
   const now = (await bp.getBlock('latest')).timestamp;
-  const runParams = { asset: U, amount: (1000n * 10n ** 6n).toString(), minProfit: (10n ** 6n).toString(), deadline: now + 600,
+  // amountUsd: the size in USD, as lib/engine.cjs buildRunParams sets it (bookkeeping, never encoded): the journal's trade rows record it
+  const runParams = { asset: U, amount: (1000n * 10n ** 6n).toString(), amountUsd: 1000, minProfit: (10n ** 6n).toString(), deadline: now + 600,
     legs: [{ dex: 0, router: await ra.getAddress(), tokenOut: W, fee: 500, minOut: '0' }, { dex: 0, router: await rb.getAddress(), tokenOut: U, fee: 500, minOut: '0' }] };
   const aave = { pool: await pool.getAddress(), flashEnabled: true, availableLiquidity: 10n ** 13n };
   const px = { assetPrice8: 100000000n, decimals: 6, ethPrice8: 200000000000n, gasPriceWei: (await bp.getFeeData()).gasPrice };
@@ -204,6 +205,9 @@ test('live executor: KMS-signed, re-simulated, tip from surplus, recorded, verif
     assert.ok(minProfitUsd >= worstUsd + 0.35 - 1e-6, `minProfit $${minProfitUsd} covers worst gas+bid $${worstUsd} + floor`);
     const rec = fs.readFileSync(path.join(dir, 'executions.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
     assert.strictEqual(rec[0].txHash, r.txHash); assert.ok(rec[0].expectedNetUsd >= 0.35, 'even after the full bid the expected net clears the floor');
+    // R-ENG-3: the sent and settled trade rows carry the trade's size (the real counterpart of test/tradesize.test.cjs)
+    const trades = require('../lib/journal.cjs').read(dir).records.filter((x) => x.kind === 'trade' && x.txHash === r.txHash);
+    assert.deepStrictEqual(trades.map((x) => [x.phase, x.sizeUsd]), [['sent', 1000], ['settled', 1000]]);
     // realized profit is verified independently from the receipt
     const assets = [{ address: w.U.toLowerCase(), symbol: 'USDC', decimals: 6, price8: 100000000n }, { address: w.W.toLowerCase(), symbol: 'WETH', decimals: 18, price8: 200000000000n }];
     const rz = await verifyRealized({ provider: w.bp, contract: w.A, hashes: rec.map((x) => x.txHash), assets, wethAddress: w.W, taxBps: 3000 });

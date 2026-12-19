@@ -941,6 +941,13 @@
       "checks": [
         "explorers"
       ]
+    },
+    "fakeSettleNode": {
+      "real": "your Arbitrum node answering the live executor's block, nonce, broadcast and receipt reads for a real send of your ChronosFlashArb; test/execution.test.cjs runs the same Executor against the real ChronosFlashArb bytecode on the local EVM (real preflight, simulation and receipt) and reads the settled journal row's sizeUsd",
+      "checks": [
+        "rpc-is-arbitrum",
+        "contract-deployed"
+      ]
     }
   }
 }

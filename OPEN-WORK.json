@@ -687,6 +687,28 @@
       "proof": "PR #35 merged as 29a6d60 on 2026-12-19; kit 1.0.4 on main; kit 1.1.0 in this PR"
     },
     {
+      "id": "ready-record-the-trade-size-amountusd-into-run-p",
+      "title": "Ready: record the trade size (amountUsd into run params)",
+      "state": "done",
+      "opened": "2026-12-19T04:40:23Z",
+      "next": "write a failing test that a settled trade records a non-null sizeUsd",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-19T04:45:22Z",
+          "note": "claude: chore: claim"
+        },
+        {
+          "at": "2026-12-19T04:47:58Z",
+          "note": "claude: buildRunParams sets amountUsd so trade rows record sizeUsd"
+        }
+      ],
+      "estimateMin": 45,
+      "closed": "2026-12-19T04:47:58Z",
+      "proof": "red 3/3 2026-12-19T04:46:33Z, green 3/3 04:46:38Z, mutant red 04:47:11Z"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -1581,29 +1603,6 @@
       "owner": "claude",
       "progress": [],
       "estimateMin": 30
-    },
-    {
-      "id": "ready-record-the-trade-size-amountusd-into-run-p",
-      "title": "Ready: record the trade size (amountUsd into run params)",
-      "state": "open",
-      "opened": "2026-12-19T04:40:23Z",
-      "next": "write a failing test that a settled trade records a non-null sizeUsd",
-      "route": "not started",
-      "owner": "claude",
-      "progress": [
-        {
-          "at": "2026-12-19T04:45:22Z",
-          "note": "claude: chore: claim"
-        }
-      ],
-      "estimateMin": 45,
-      "claim": {
-        "agent": "claude",
-        "device": "claude-cloud",
-        "branch": "claude/ready-fixes-1",
-        "at": "2026-12-19T04:45:22Z",
-        "expires": "2026-12-19T08:45:22Z"
-      }
     },
     {
       "id": "ready-chenzo-keep-phone-h8s8-awake-wake-lock-bat",
