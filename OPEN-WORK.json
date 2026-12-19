@@ -1070,11 +1070,23 @@
       "title": "Ready: refuse look-alike addresses (address poisoning)",
       "state": "open",
       "opened": "2026-12-19T04:31:10Z",
-      "next": "verify: a test in test/ feeds 0xf98c14801d55be138b2ddce17454621566b2c362 as the operator and the deploy plan refuses it · first step: Refuse a look-alike address: operator, payout and owner addresses must equal the configured value exactly, and a warning names any address that shares the first and last hex digits with a known wallet (dust sender 0xf98c1480… mimics gas wallet 0xf98C2648…)",
+      "next": "write failing tests: deploy preflight, payout and chronos set refuse a look-alike of a known wallet",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
-      "estimateMin": 60
+      "progress": [
+        {
+          "at": "2026-12-19T04:55:02Z",
+          "note": "claude: chore: claim"
+        }
+      ],
+      "estimateMin": 60,
+      "claim": {
+        "agent": "claude",
+        "device": "claude-cloud",
+        "branch": "claude/ready-fixes-1",
+        "at": "2026-12-19T04:55:02Z",
+        "expires": "2026-12-19T08:55:02Z"
+      }
     },
     {
       "id": "ready-run-slither-on-v3-3-3-0-and-flashliquidato",
