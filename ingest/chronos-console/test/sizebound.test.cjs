@@ -187,8 +187,12 @@ test('the scan names what made the ladder top the top: contract cap, lender liqu
   assert.strictEqual(usdc(free).sizeBound, 'ladder-top'); assert.strictEqual(usdc(free).amountUsd, 25000);
   const capped = await runScan(cfg, { ...world(deep), contract: { kind: 1, maxLoan: { [USDC]: U(2000), [WETH]: E18(1) } } });
   assert.strictEqual(usdc(capped).sizeBound, 'contract-cap'); assert.ok(Math.abs(usdc(capped).amountUsd - 2000) < 1e-6);
-  const dry = await runScan(cfg, world({ ...deep, available: { [USDC]: U(3000), [WETH]: E18(2) } })); // Aave holds $3,000
-  assert.strictEqual(usdc(dry).sizeBound, 'lender-liquidity'); assert.strictEqual(usdc(dry).amountUsd, 1000);
+  // Aave holds $3,000: the ladder stops at the most a lender can lend and tries that amount itself (lib/lenders.cjs)
+  const dry = await runScan(cfg, world({ ...deep, available: { [USDC]: U(3000), [WETH]: E18(2) } }));
+  assert.strictEqual(usdc(dry).sizeBound, 'lender-liquidity'); assert.strictEqual(usdc(dry).amountUsd, 3000);
+  // a lender's most that replaces only the top rung leaves the ladder as long as before: still lender liquidity
+  const cut = await runScan(cfg, world({ ...deep, available: { [USDC]: U(10000), [WETH]: E18(5) } }));
+  assert.strictEqual(usdc(cut).sizeBound, 'lender-liquidity'); assert.strictEqual(usdc(cut).amountUsd, 10000);
   const flat = { usdc: U(20_000_000), weth: E18(10_000), feeBps: 5 };
   const none = await runScan(cfg, world({ poolA: flat, poolB: flat }));
   assert.ok(none.candidates.every((c) => c.sizeBound === 'ladder-bottom'));

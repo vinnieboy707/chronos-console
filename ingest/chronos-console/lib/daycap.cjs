@@ -39,7 +39,12 @@ const TABLE = {
     source: 'lib/blockscout.cjs: the keyed multichain API, free tier 5 req/s and 100k credits/day',
     judgment: 'one credit per request is assumed: the repository records the daily credit total, not the credit price of one call',
   },
-  // the per-instance hosts (arbitrum., base., optimism.blockscout.com) publish no daily figure that this repository
+  'api.routescan.io': {
+    published: 10000, cap: headroom(10000), env: 'CHRONOS_ROUTESCAN_DAY_CAP', read: (get) => get('CHRONOS_ROUTESCAN_DAY_CAP'),
+    source: 'lib/explorers.cjs: Routescan keyless free tier, 2 req/s and 10,000 calls/day per IP (docs.routescan.io/plans-and-limits/rate-limits)',
+    judgment: null,
+  },
+  // the per-instance hosts (arbitrum., eth., base., optimism.blockscout.com) publish no daily figure that this repository
   // records; they serve keyless and challenge non-browser clients. A self-hosted CHRONOS_BLOCKSCOUT_URL is not capped.
   'blockscout.com': {
     published: null, cap: 10000, env: 'CHRONOS_BLOCKSCOUT_INSTANCE_DAY_CAP', read: (get) => get('CHRONOS_BLOCKSCOUT_INSTANCE_DAY_CAP'),

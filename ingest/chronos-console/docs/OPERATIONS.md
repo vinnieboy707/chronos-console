@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.14.0**.
+Version **2.16.0**.
 <!-- /GENERATED:version -->
 
 ## First-time setup, in order
@@ -397,6 +397,23 @@ too: `chronos assist "why no trades?"`.
 | Contract not deployed | `CHRONOS_FLASH_ARB_ADDRESS` is not set | `chronos deploy` (costs shown, type YES) |
 | Profit wallets not set | `TAX_RESERVE_VAULT` or `PAYOUT_WALLET_ADDRESS` missing | `chronos set TAX_RESERVE_VAULT 0x…` and `chronos set PAYOUT_WALLET_ADDRESS 0x…` |
 
+## Deploying the server: migrations and functions
+
+`deploy/loop-deploy.sh`, from the repository root on your laptop, applies every file in `server/migrations/` (in
+filename order) and deploys the functions that changed since `server/DEPLOYED.json` (ingest and decisions always),
+then checks the result and records it. It needs Node, curl and a Supabase personal access token
+(supabase.com/dashboard/account/tokens), read from `SUPABASE_ACCESS_TOKEN` or typed hidden; the token is never printed,
+written to a file or put on a command line.
+
+    sh deploy/loop-deploy.sh --dry-run     # every step it would take; sends nothing
+    sh deploy/loop-deploy.sh               # project cgahfflzotplqsanetbb; asks you to type the ref before the first change
+
+It stops at the first step that fails and says which. Every migration is idempotent, so running it again after a fix
+is safe. Functions are deployed with JWT verification off (`--no-verify-jwt`): they check each device's signature
+themselves, and with it on every device would be refused; step 3 refuses a function that came up otherwise. At the
+end it prints the two files to commit (`server/DEPLOYED.json` and `SEAL.json`). `test/loopdeploy.test.cjs` runs the
+script against a local stand-in for the Management API.
+
 ## Database: one-time SQL for 2.9.7
 Run once in the Supabase SQL editor (project cgahfflzotplqsanetbb). It lets the VP's audits into `reports` and removes
 the default public grants on the new tables and views (row-level security already hides every row; this closes the
@@ -437,6 +454,51 @@ The contract is unaffected by engine rollbacks. To stop all sends immediately wi
 | Repeated reverts | the profit guard returns the engine to SHADOW after losses; confirm in the portal | read the shadow failures; adjust limits only after understanding them |
 | Unknown device in the portal | Deny or Revoke it | review approved devices; only approved devices receive releases |
 | Funds left in the contract | `chronos payout` | verify the receipts in the portal |
+
+## Is filling UniswapX orders worth it? (chronos uniswapx, unreleased)
+
+`chronos uniswapx` measures, read-only, whether Chronos could gain by filling UniswapX Dutch_V3 orders on Arbitrum One.
+Nothing is signed, sent or deployed: GET requests to Uniswap's Trading API and Etherscan, and eth_calls to your node.
+
+| What | Command | What it needs |
+| --- | --- | --- |
+| Both parts | `chronos uniswapx` | `UNISWAP_API_KEY` (open orders), your Arbitrum node and `GAS_UNITS_ASSUMED` (pricing), `ETHERSCAN_API_KEY` (history) |
+| History only | `chronos uniswapx --history-only` | `ETHERSCAN_API_KEY` |
+| Longer history | `chronos uniswapx --days 14` | at most 30 days |
+| More open orders | `chronos uniswapx --pages 10` | 50 orders a request, 4 requests a second at most |
+
+- **Open orders**: `GET https://trade-api.gateway.uniswap.org/v1/orders?orderStatus=open&orderType=Dutch_V3`, the key in
+  the `x-api-key` header only (source: developers.uniswap.org/docs/api-reference/get_order, read 2026-12-14). The API
+  has no chain filter: orders not on chain 42161 are dropped. Each signed order (`encodedOrder`) is decoded and is the
+  only source of amounts; an order naming a reactor other than `0xB274d5F4b833b61B340b654d600A864fB604a87c`
+  (V3DutchOrderReactor, github.com/Uniswap/UniswapX README; Blockscout shows it verified under that name) is refused.
+- **Resolution**: ported from the reactor's own contracts (commit 4003bedf): cosigner amounts, base-fee adjustment,
+  block decay rounded in the swapper's favour, then exclusivity.
+- **Pricing**: on your executable venues only (direct, or through WETH or USDC), quoted at one block, after the live
+  price gate passed at that block. Expected net = what our pools return − what the order owes − gas
+  (`GAS_UNITS_ASSUMED` × the node's gas price × WETH's price) − Aave's flash premium − the protocol fee's maximum
+  (5 bps, `ProtocolFees.sol`) when the reactor has a fee controller. It is a calculation at one block, never a fill.
+- **Apart**: orders exclusive to another filler, orders with a token Aave does not price (left out, never estimated),
+  orders with no route on our pools, expired ones.
+- **History**: the reactor's `Fill` logs over the last N days through Etherscan V2, with the reader and the shared day
+  cap `chronos liquidations` uses (`CHRONOS_ETHERSCAN_DAY_CAP`): fills, distinct filler contracts, the top fillers' share.
+- **Verdict**: GO when at least 10 fillable orders were priced and at least 10% of them have a positive expected net,
+  at a median of at least $0.10. Exit 0 GO, 3 NO-GO or no verdict yet, 2 when neither part could run. A GO is a
+  measurement, not a plan to trade: filling needs an audited filler contract and the owner's YES first.
+
+Saved to `data/uniswapx/report-<day>.json`. Real counterparts: `chronos verify-real --only uniswapx-orders,uniswapx-fills`.
+The orders stand-in (`test/fixtures/uniswapx-orders.json`) is built from the documented schema and stays unverified until
+`chronos verify-real --only uniswapx-orders` passes on the phone.
+
+| Message | Fix |
+| --- | --- |
+| no UNISWAP_API_KEY on this device | `chronos set UNISWAP_API_KEY` (developers.uniswap.org/dashboard) |
+| Uniswap's Trading API refused the key (HTTP 401/403) | `chronos set UNISWAP_API_KEY` with a working key |
+| too many requests (HTTP 429), twice | another program uses the key: wait a minute |
+| lacks the documented orders and requestId | the API changed: nothing is priced from it; `chronos assist` |
+| GAS_UNITS_ASSUMED is not set | `chronos set GAS_UNITS_ASSUMED` (calibrate with calibrate_gas.cjs) |
+| live price gate failed | nothing is priced: `chronos verify-real --only live-price-gate` |
+| api.etherscan.io day cap | wait for 00:00 UTC, or raise `CHRONOS_ETHERSCAN_DAY_CAP` |
 
 ---
 

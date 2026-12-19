@@ -162,7 +162,7 @@ test('deploy --v3: the artifact that ships is the v3 one, with v3 bytecode, sour
   assert.strictEqual(art.bytecode, raw.bytecode, 'what --v3 sends is the shipped v3 build');
   assert.strictEqual(crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'contracts', 'v3', 'ChronosFlashArbV3.sol'), 'utf8')).digest('hex'), art.sourceSha256);
   assert.strictEqual((art.abi.find((x) => x.type === 'constructor') || { inputs: [] }).inputs.length, 4, 'aave pool, vault, morpho, v4 pool manager');
-  for (const fn of ['setOperator', 'setRouter', 'setMaxLoan', 'setFactory', 'setV3Lookup', 'setCurvePool', 'MAX_LEGS', 'POOL', 'VAULT']) assert.ok(art.abi.some((x) => x.type === 'function' && x.name === fn), `v3 carries ${fn}`);
+  for (const fn of ['setOperator', 'setRouter', 'setMaxLoan', 'setFactory', 'setV3Lookup', 'setCurvePool', 'setToken', 'allowedTokens', 'MAX_LEGS', 'POOL', 'VAULT']) assert.ok(art.abi.some((x) => x.type === 'function' && x.name === fn), `v3 carries ${fn}`);
   const pool = '0x' + 'aa'.repeat(20);
   const v = ['0x' + 'bb'.repeat(20), '0x' + 'cc'.repeat(20), '0x' + 'dd'.repeat(20)];
   assert.deepStrictEqual(D.ctorArgs(art, pool, {}), [pool, ethers.ZeroAddress, ethers.ZeroAddress, ethers.ZeroAddress], 'an unset lender is the zero address, which the contract treats as unused');
@@ -268,6 +268,10 @@ test('deploy --v3: deployed and set up on a local chain, then a second run sends
     assert.strictEqual(await c.MAX_LEGS(), 5n, 'v3 accepts five legs');
     assert.strictEqual(await c.VAULT(), ethers.ZeroAddress, 'no Balancer on this chain, so the vault stays unset');
     assert.strictEqual(await c.operators(executor), true);
+    // 3.3.0 (R1): the plan allowed the tokens it trades, so a loan can run; WETH is the chain's traded, capped asset
+    assert.match(r.out, /setToken\(/, 'the token allowlist steps were planned and sent');
+    assert.strictEqual(await c.allowedTokens(dc.env.CHRONOS_WETH), true, 'the capped asset is on the token allowlist');
+    assert.ok((await c.maxLoan(dc.env.CHRONOS_WETH)) > 0n, 'and has its cap');
     assert.strictEqual(await provider.getBalance(executor), ethers.parseEther('0.005'), 'executor topped up to exactly the target');
     assert.notStrictEqual(fs.readFileSync(dc.env.ENV_FILE, 'utf8'), before);
     // the flag survives the real command: `chronos deploy --v3 --plan` names the v3 contract and sends nothing

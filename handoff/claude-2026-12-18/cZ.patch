@@ -1,0 +1,1736 @@
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/.env.scanner.example cZ/.env.scanner.example
+--- cH/.env.scanner.example	2026-12-07 06:26:58.725648819 -0800
++++ cZ/.env.scanner.example	2026-12-18 09:56:12.265993367 -0800
+@@ -275,10 +275,12 @@
+ CHRONOS_PRICE_MAX_AGE_S=90000
+ # gas units for flash loan + 2 swaps (calibrate it) · 100000 – 5000000
+ GAS_UNITS_ASSUMED=900000
+-# borrow sizes to try; smallest and largest are your limits · 1 – 1000000
+-SIZE_LADDER_USD=200,500,1000,2500,5000,10000,25000
+-# size used to screen every route · 1 – 1000000
+-SCREEN_SIZE_USD=1000
++# the size ladder: borrow sizes to try; smallest and largest are your limits (2.10.3 suggest from the 3-day study: winners traded $3–$955, their profit kept at $230–$955; chronos study --sizes checks yours) · 1 – 1000000
++SIZE_LADDER_USD=10,25,50,100,250,500,1000,2500,5000,10000
++# the screen size: the largest size every route is screened at (inside the ladder; with SCREEN_SIZES_USD unset the screen also tries your smallest rung and a middle rung) · 1 – 1000000
++SCREEN_SIZE_USD=500
++# screen sizes: every route is quoted at each of these and ranked by its best net; dead only when dead at every one. At most 4 (each costs a quote per leg per route), each inside SIZE_LADDER_USD; unset = smallest rung, a middle rung and SCREEN_SIZE_USD · 1 – 1000000
++SCREEN_SIZES_USD=10,100,500
+ # routes that get the full size search · 1 – 100
+ SCAN_TOPK=12
+ # refinement steps after the ladder · 0 – 64
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/CHANGELOG.md cZ/CHANGELOG.md
+--- cH/CHANGELOG.md	2026-12-14 13:56:57.296001361 -0800
++++ cZ/CHANGELOG.md	2026-12-18 09:56:57.620593865 -0800
+@@ -1,3 +1,49 @@
++## 2.10.3 — unreleased
++
++From cell Z: "it's all in the size".
++
++### What you must do
++1. `chronos study --sizes` on the phone (offline, from the saved study days): check the size what-if before changing
++   settings. Suggested: `SIZE_LADDER_USD=10,25,50,100,250,500,1000,2500,5000,10000`, `SCREEN_SIZE_USD=500`,
++   `SCREEN_SIZES_USD=10,100,500` (or leave it unset: the same sizes are derived).
++2. Camelot V3 (Algebra): `chronos verify-real` (line `algebra-math`), then, if you want it traded, sign
++   `setFactory(0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B, true, 0)` and `setV3Lookup(0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B, 2)`
++   (`chronos deploy --v2 --plan` lists them; nothing is sent without your YES). Then `chronos service restart`.
++
++### Multi-size screening (lib/screen.cjs, lib/scan.cjs)
++- The scan screened every route at one size (`SCREEN_SIZE_USD`, suggested 1000), ranked by that net, shortlisted
++  `SCAN_TOPK`, and called a route dead when it lost more than `DEAD_LOSS_PCT` of that size. A gap that pays only small
++  (thin pools; the study's winners at $3–$40) was dead at $1,000 and never optimised. Now every route is quoted at up
++  to 4 screen sizes (default: the smallest rung, the rung nearest the geometric middle, `SCREEN_SIZE_USD` clamped into
++  the ladder), ranked by its best net across them, and dead only when dead at every size; the leg benched is judged at
++  the smallest size. The optimiser still searches only inside `SIZE_LADDER_USD`.
++- New optional setting `SCREEN_SIZES_USD` (at most 4, each inside the ladder; a bad value stops the engine with the
++  fix). Indicators carry `raw.screenSizesUsd` and `raw.smallOnly` (routes whose best screened net is below the top size).
++- Calls per scan, measured through the real quote path (makeQuoter → Batcher → Multicall3) on the test pools: inner
++  quotes 1,071 → 1,131, Multicall3 eth_calls 21 → 21, cache hits 189 → 387; the free Alchemy and Infura plans' pacing
++  unchanged (`test/screen.test.cjs`).
++
++### chronos study --sizes (lib/sizes.cjs, tui/study.cjs)
++- Every winner's size, gross, gas and net; the distribution by size bucket (count, total net, median net, share of the
++  net) for all winners and for the reachable ones; and a what-if for a candidate ladder and screen (inside / below /
++  above the ladder; dead or below zero under the one-size and the multi-size screen, by a labelled model). Offline
++  from the saved days: no Etherscan call. Saved as `data/study/sizes-<date>.json` and in the study report.
++- The study no longer lists venues.json factories (dromos_v3 0x88a6…, camelot_v2) as "lacking": addresses compare
++  lowercase, a failed `factory()` read (timeout, refusal) is no longer cached as "no factory" for good, and a pool whose
++  factory was never read is named "<family> pool 0x… (factory unread)", never a venue. Cell cV4 carries an overlapping
++  fix in lib/study.cjs: keep one when merging.
++
++### Camelot V3 (Algebra V1.9) in the engine (lib/algebra.cjs)
++- Read from the verified pool and Quoter (Blockscout, 2026-12-15): the fee is per direction (feeZto, feeOtz) and is
++  recomputed at the first swap of each block timestamp. The engine quotes Algebra through Camelot's Quoter
++  0x0Fc73040… (proven at start to serve factory 0x1a3c…), so the fee is the pool's own; globalState's fee of the leg's
++  direction is read every scan for the cost breakdown, and the cycle graph keeps fee 0 there (an upper bound).
++- The pool's swap loop is ported (PriceMovementMath, TickTable rows of 256 raw ticks, tick crossing); it answers null
++  when a row or tick was not loaded. New real check `algebra-math`: at one block, local math against the Quoter, both
++  directions. Algebra legs stay quote-only on a device until that check has passed there (`data/verify/algebra-math.json`).
++- Contract side: pool-direct legs (V3Pool) with v3Lookup mode 2; the shadow preflight checks fee 0 and mode 2;
++  `chronos deploy --v2` and `chronos watch-allow` list `setFactory(0x1a3c…, true, 0)` and `setV3Lookup(0x1a3c…, 2)`.
++
+ ## 2.10.2 — 2026-12-14
+ - `chronos update` no longer says the Termux:API app is missing when it is installed and answering (the Google Play Termux build does not set TERMUX_API_VERSION). It now asks the app (one battery read, 8 s at most) before warning.
+ - `chronos study`: every refusal in Etherscan's error docs now gets its own stop and fix. Two were missing: "Too many invalid api key attempts" is a 30-second throttle on your address, not a bad key, so the fix is to wait a minute. "Missing or unsupported chainid" is now named (it would mean a Chronos bug, not your key). The docs links point at Etherscan's current pages.
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/README.md cZ/README.md
+--- cH/README.md	2026-12-14 09:55:18.002915789 -0800
++++ cZ/README.md	2026-12-18 09:56:12.181993364 -0800
+@@ -378,7 +378,7 @@
+     chronos seal --yes            # sealed and read-only again
+ 
+ <!-- GENERATED:tests -->
+-**542 tests in 87 files; 464 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
++**568 tests in 91 files; 467 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+ 
+ | Test file | Tests | Covers |
+ | --- | --- | --- |
+@@ -389,6 +389,7 @@
+ | `test/v2engine.test.cjs` | 12 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
+ | `test/mainnet.test.cjs` | 4 | chronos mainnet: the right next step for every state, nothing skipped, nothing repeated, contract v2 offered only |
+ | `test/autoupdate.test.cjs` | 3 | Automatic updates: installed on the phone when a newer release is published, never while a trade is in flight, |
++| `test/goapi.test.cjs` | 1 | go.sh's Termux:API warning: the app counts as installed when the env var is set OR a bounded battery read answers. |
+ | `test/cloud.test.cjs` | 9 | Chronos on a free cloud server: deploy/cloud/bootstrap.sh run for real in this sandbox (system changes in --dry-run; |
+ | `test/walletbalances.test.cjs` | 4 | chronos balances (lib/walletbalances.cjs): addresses from your settings and keystores, ETH and main tokens on Arbitrum One, |
+ | `test/phone.test.cjs` | 16 | chronos phone and the phone section of chronos doctor. Every termux-* call is bounded and kills its whole process |
+@@ -412,7 +413,10 @@
+ | `test/witness.test.cjs` | 2 | The independent-witness check (2.9.15): Blockscout first, Etherscan V2 (your key) when Blockscout does not answer. |
+ | `test/narrate.test.cjs` | 4 | chronos narrate (2.9.17): the engine's live commentary and the narrator that reads it aloud. Speech is played by |
+ | `test/liquidations.test.cjs` | 7 | chronos liquidations (2.9.18): Aave V3 liquidations read through Etherscan API V2, measured, gated. Etherscan is |
+-| `test/study.test.cjs` | 8 | chronos study (lib/study.cjs): the historical arbitrage study through Etherscan API V2. Etherscan is played by |
++| `test/study.test.cjs` | 9 | chronos study (lib/study.cjs): the historical arbitrage study through Etherscan API V2. Etherscan is played by |
++| `test/sizes.test.cjs` | 5 | chronos study --sizes (2.10.3, lib/sizes.cjs + tui/study.cjs): winners by trade size and the what-if for a ladder |
++| `test/screen.test.cjs` | 7 | Multi-size screening (2.10.3, lib/screen.cjs + lib/scan.cjs): every route is screened at a few sizes over the ladder, |
++| `test/algebra.test.cjs` | 12 | Algebra V1.9 (Camelot V3) in the engine (2.10.3, lib/algebra.cjs): the pool's swap loop ported line by line, its |
+ | `test/tune.test.cjs` | 2 | chronos tune small-trades (2.9.19): research change #1 as one approved decision: shown before → after, applied |
+ | `test/fan.test.cjs` | 8 | Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node |
+ | `test/providers.test.cjs` | 21 | Node providers: each plan's documented limits (Infura and SwiftNodes docs, sources in lib/providers.cjs and |
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/bin/chronos.cjs cZ/bin/chronos.cjs
+--- cH/bin/chronos.cjs	2026-12-14 13:56:59.734154500 -0800
++++ cZ/bin/chronos.cjs	2026-12-18 09:55:21.556129336 -0800
+@@ -43,7 +43,7 @@
+   chronos executor      save the HSM executor your cloud engine offered (address + KMS key name; nothing to copy)
+   chronos tune small-trades | undo   smaller trade sizes ($25 up) and a gas-based floor ($0.05, 1.5× gas): shows before → after, asks YES
+   chronos liquidations [days] [--arbitrum|--base]   read-only: every Aave liquidation on Arbitrum and Base, what winners kept, the auction's share, build or not (Etherscan key)
+-  chronos study         read-only, through your Etherscan key: the top arbitrage contracts of recent days on Arbitrum, the share of winners our own pools could reach, GO / NO-GO; saved as it goes ([--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume])
++  chronos study         read-only, through your Etherscan key: the top arbitrage contracts of recent days on Arbitrum, the share of winners our own pools could reach, GO / NO-GO; saved as it goes ([--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume]); --sizes: offline, from the saved days (no Etherscan call): winners by trade size and a what-if for a size ladder and screen ([--ladder 10,25,…] [--screen 500] [--screen-sizes 10,100,500]; default your settings)
+   chronos narrate       the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start
+   chronos executor import | unlock | lock | status   your own operator key signs trades on this phone (encrypted keystore + key agent)
+   chronos update        get the newest private release for this device, install it, deploy, open the dashboard
+@@ -97,7 +97,7 @@
+       }
+       // the TAP summary goes to a file beside the report you read, and is held against the declared count (2.9.95)
+       const tapFile = path.join(require('os').tmpdir(), `chronos-test-${process.pid}.tap`);
+-      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', '--test-timeout=600000', `--test-reporter=${process.stdout.isTTY ? 'spec' : 'tap'}`, '--test-reporter-destination=stdout', '--test-reporter=tap', `--test-reporter-destination=${tapFile}`, 'test/wiring.test.cjs', 'test/engine.test.cjs', 'test/chain.test.cjs', 'test/realcheck.test.cjs', 'test/v2engine.test.cjs', 'test/mainnet.test.cjs', 'test/autoupdate.test.cjs', 'test/goapi.test.cjs', 'test/cloud.test.cjs', 'test/walletbalances.test.cjs', 'test/phone.test.cjs', 'test/envkeys.test.cjs', 'test/server.test.cjs', 'test/visuals.test.cjs', 'test/alerts.test.cjs', 'test/handoff.test.cjs', 'test/insights.test.cjs', 'test/milestones.test.cjs', 'test/success.test.cjs', 'test/mirror.test.cjs', 'test/indicators.test.cjs', 'test/keys.test.cjs', 'test/keystore.test.cjs', 'test/keyagent.test.cjs', 'test/emailreport.test.cjs', 'test/drivepull.test.cjs', 'test/envbackup.test.cjs', 'test/dataapis.test.cjs', 'test/witness.test.cjs', 'test/narrate.test.cjs', 'test/liquidations.test.cjs', 'test/study.test.cjs', 'test/tune.test.cjs', 'test/fan.test.cjs', 'test/providers.test.cjs', 'test/vpaudit.test.cjs', 'test/vpbrain.test.cjs', 'test/agentteam.test.cjs', 'test/aifree.test.cjs', 'test/team.test.cjs', 'test/tempo.test.cjs', 'test/gas.test.cjs', 'test/chainsignals.test.cjs', 'test/relay.test.cjs', 'test/settingswatch.test.cjs', 'test/roles.test.cjs', 'test/spend.test.cjs', 'test/watchdog.test.cjs', 'test/walletbridge.test.cjs', 'test/releasegate.test.cjs', 'test/strictaudit.test.cjs', 'test/pricefeed.test.cjs', 'test/install.test.cjs', 'test/pricepolicy.test.cjs', 'test/cycles.test.cjs', 'test/poolmath.test.cjs', 'test/blockfeed.test.cjs', 'test/research.test.cjs', 'test/docs.test.cjs', 'test/assist.test.cjs', 'test/resolver.test.cjs', 'test/company.test.cjs', 'test/batch.test.cjs', 'test/realized.test.cjs', 'test/execution.test.cjs', 'test/sync.test.cjs', 'test/agents.test.cjs', 'test/deploy.test.cjs', 'test/payout.test.cjs', 'test/device.test.cjs', 'test/console.test.cjs', 'test/setup.test.cjs', 'test/engine-service.test.cjs', 'test/autopilot.test.cjs', 'test/portal.test.cjs', 'test/oneinch.test.cjs', 'test/vocabulary.test.cjs', 'test/packguard.test.cjs', 'test/gcpguard.test.cjs', 'test/grants.test.cjs', 'test/portguards.test.cjs', 'test/allowwatch.test.cjs', 'test/costbreak.test.cjs', 'test/venues.test.cjs', 'test/ranking.test.cjs', 'test/setupcost.test.cjs', 'test/beat.test.cjs', 'test/sealclean.test.cjs'], { cwd: ROOT, stdio: 'inherit' });
++      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', '--test-timeout=600000', `--test-reporter=${process.stdout.isTTY ? 'spec' : 'tap'}`, '--test-reporter-destination=stdout', '--test-reporter=tap', `--test-reporter-destination=${tapFile}`, 'test/wiring.test.cjs', 'test/engine.test.cjs', 'test/chain.test.cjs', 'test/realcheck.test.cjs', 'test/v2engine.test.cjs', 'test/mainnet.test.cjs', 'test/autoupdate.test.cjs', 'test/goapi.test.cjs', 'test/cloud.test.cjs', 'test/walletbalances.test.cjs', 'test/phone.test.cjs', 'test/envkeys.test.cjs', 'test/server.test.cjs', 'test/visuals.test.cjs', 'test/alerts.test.cjs', 'test/handoff.test.cjs', 'test/insights.test.cjs', 'test/milestones.test.cjs', 'test/success.test.cjs', 'test/mirror.test.cjs', 'test/indicators.test.cjs', 'test/keys.test.cjs', 'test/keystore.test.cjs', 'test/keyagent.test.cjs', 'test/emailreport.test.cjs', 'test/drivepull.test.cjs', 'test/envbackup.test.cjs', 'test/dataapis.test.cjs', 'test/witness.test.cjs', 'test/narrate.test.cjs', 'test/liquidations.test.cjs', 'test/study.test.cjs', 'test/sizes.test.cjs', 'test/screen.test.cjs', 'test/algebra.test.cjs', 'test/tune.test.cjs', 'test/fan.test.cjs', 'test/providers.test.cjs', 'test/vpaudit.test.cjs', 'test/vpbrain.test.cjs', 'test/agentteam.test.cjs', 'test/aifree.test.cjs', 'test/team.test.cjs', 'test/tempo.test.cjs', 'test/gas.test.cjs', 'test/chainsignals.test.cjs', 'test/relay.test.cjs', 'test/settingswatch.test.cjs', 'test/roles.test.cjs', 'test/spend.test.cjs', 'test/watchdog.test.cjs', 'test/walletbridge.test.cjs', 'test/releasegate.test.cjs', 'test/strictaudit.test.cjs', 'test/pricefeed.test.cjs', 'test/install.test.cjs', 'test/pricepolicy.test.cjs', 'test/cycles.test.cjs', 'test/poolmath.test.cjs', 'test/blockfeed.test.cjs', 'test/research.test.cjs', 'test/docs.test.cjs', 'test/assist.test.cjs', 'test/resolver.test.cjs', 'test/company.test.cjs', 'test/batch.test.cjs', 'test/realized.test.cjs', 'test/execution.test.cjs', 'test/sync.test.cjs', 'test/agents.test.cjs', 'test/deploy.test.cjs', 'test/payout.test.cjs', 'test/device.test.cjs', 'test/console.test.cjs', 'test/setup.test.cjs', 'test/engine-service.test.cjs', 'test/autopilot.test.cjs', 'test/portal.test.cjs', 'test/oneinch.test.cjs', 'test/vocabulary.test.cjs', 'test/packguard.test.cjs', 'test/gcpguard.test.cjs', 'test/grants.test.cjs', 'test/portguards.test.cjs', 'test/allowwatch.test.cjs', 'test/costbreak.test.cjs', 'test/venues.test.cjs', 'test/ranking.test.cjs', 'test/setupcost.test.cjs', 'test/beat.test.cjs', 'test/sealclean.test.cjs'], { cwd: ROOT, stdio: 'inherit' });
+       let tap = ''; try { tap = require('fs').readFileSync(tapFile, 'utf8'); require('fs').unlinkSync(tapFile); } catch (_) { /* no summary: the check says so */ }
+       const full = require('../lib/docs.cjs').testRunCheck(tap);
+       console.log(`${full.ok ? '✓' : '✗'} test count: declared ${full.declared}, reported ${full.ran ?? 'none'}, failed ${full.failed ?? '?'}, cancelled ${full.cancelled ?? '?'}, skipped ${full.skipped ?? '?'} · ${full.why}`);
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/docs/ARCHITECTURE.md cZ/docs/ARCHITECTURE.md
+--- cH/docs/ARCHITECTURE.md	2026-12-14 09:39:55.154860932 -0800
++++ cZ/docs/ARCHITECTURE.md	2026-12-18 09:56:12.189993364 -0800
+@@ -113,6 +113,7 @@
+ | `lib/agentmodel.cjs` | Which OpenRouter model the AI agent uses. CHRONOS_AGENT_MODEL if you set one; otherwise the newest Claude Sonnet |
+ | `lib/agents.cjs` | Agents that run inside the engine. What each may do on its own, and what waits for you: |
+ | `lib/agentteam.cjs` | The owner's personal agent team: 'vip' (your assistant) and five standing sub-agents (ops, profit-hunter, coder, |
++| `lib/algebra.cjs` | Algebra V1.9 (Camelot V3, "directional fee") in the engine (2.10.3). |
+ | `lib/allowwatch.cjs` | Allowlist watcher (read-only, never sends): what your deployed contract allows versus what your |
+ | `lib/assist.cjs` | chronos assist: a help agent you can run at any time. It checks this device and its engine, maps what it finds to |
+ | `lib/audit.cjs` | Registry audit as a function: is each pool in src/registry.ts the exchange, pair and fee tier it claims? |
+@@ -198,10 +199,12 @@
+ | `lib/roles.cjs` | Device roles: one primary (your laptop) does the heavy work, the others stand by. |
+ | `lib/safety.cjs` | Safety helpers used everywhere text from outside reaches the screen or a log. |
+ | `lib/scan.cjs` | Orchestration: find every cycle the pools' own prices allow, flip the best ones (other direction, other borrow |
++| `lib/screen.cjs` | Multi-size screening (2.10.3). "It's all in the size": the scan used to screen EVERY route at one size |
+ | `lib/service.cjs` | Runs the engine as a background service with PM2 (which you already use), starts it again at phone boot with |
+ | `lib/session.cjs` | Counts opportunity EPISODES across scans: a route that stays approved for several scans is one opportunity, not many. |
+ | `lib/settingswatch.cjs` | One workspace on every device (sync/workspace-sync.sh): when your .env changes because you edited it on another |
+ | `lib/shadow.cjs` | Shadow test: your contract's exact call against real chain state, with nothing sent. |
++| `lib/sizes.cjs` | chronos study --sizes (2.10.3): the size assessment, read offline from the saved study days (data/study/<day>.json). |
+ | `lib/spend.cjs` | The daily spending cap you approved: one ledger for every cost that a profit does not pay back, per UTC day. |
+ | `lib/strictaudit.cjs` | Strict code audit (chronos audit --strict, release gate step `strict`): a strict ESLint pass over lib/ bin/ tui/ test/ |
+ | `lib/study.cjs` | chronos study (2.9.19 cell K): a read-only historical study of the arbitrage that landed on Arbitrum One, through |
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/docs/COMMANDS.md cZ/docs/COMMANDS.md
+--- cH/docs/COMMANDS.md	2026-12-07 06:26:58.713648819 -0800
++++ cZ/docs/COMMANDS.md	2026-12-18 09:56:12.253993366 -0800
+@@ -44,7 +44,7 @@
+ | `chronos owner connect` | test MetaMask as your owner: opens the page, connects, checks Arbitrum One and owner(); sends nothing |
+ | `chronos progress` | the road to cash: each milestone, verified from the chain, receipts and your checks |
+ | `chronos executor` | save the HSM executor your cloud engine offered (address + KMS key name; nothing to copy) |
+-| `chronos study` | read-only, through your Etherscan key: the top arbitrage contracts of recent days on Arbitrum, the share of winners our own pools could reach, GO / NO-GO; saved as it goes ([--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume]) |
++| `chronos study` | read-only, through your Etherscan key: the top arbitrage contracts of recent days on Arbitrum, the share of winners our own pools could reach, GO / NO-GO; saved as it goes ([--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume]); --sizes: offline, from the saved days (no Etherscan call): winners by trade size and a what-if for a size ladder and screen ([--ladder 10,25,…] [--screen 500] [--screen-sizes 10,100,500]; default your settings) |
+ | `chronos narrate` | the engine explains what it is doing, out loud, live (space pause/resume · n next · r repeat · q quit; your place is kept) · --voices · --from-start |
+ | `chronos update` | get the newest private release for this device, install it, deploy, open the dashboard |
+ | `chronos publish [F]` | publish a release (newest chronos-console*.tgz in Downloads) to your approved devices |
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/docs/CONFIGURATION.md cZ/docs/CONFIGURATION.md
+--- cH/docs/CONFIGURATION.md	2026-12-07 06:26:58.713648819 -0800
++++ cZ/docs/CONFIGURATION.md	2026-12-18 09:56:12.253993366 -0800
+@@ -37,8 +37,9 @@
+ | `GAS_CEILING_GWEI` | 0.001 – 10 | 0.05 | gas gate: no trade above this gas price |
+ | `CHRONOS_PRICE_MAX_AGE_S` | 60 – 172800 (whole) | 90000 | oldest a Chainlink price may be, in seconds, at the block being priced; an older, incomplete or fixed-price source is refused (default 90000 = 24 h heartbeat + 1 h; docs/PRICES.md) |
+ | `GAS_UNITS_ASSUMED` | 100000 – 5000000 | 900000 | gas units for flash loan + 2 swaps (calibrate it) |
+-| `SIZE_LADDER_USD` | 1 – 1000000 | 200,500,1000,2500,5000,10000,25000 | borrow sizes to try; smallest and largest are your limits |
+-| `SCREEN_SIZE_USD` | 1 – 1000000 | 1000 | size used to screen every route |
++| `SIZE_LADDER_USD` | 1 – 1000000 | 10,25,50,100,250,500,1000,2500,5000,10000 | the size ladder: borrow sizes to try; smallest and largest are your limits (2.10.3 suggest from the 3-day study: winners traded $3–$955, their profit kept at $230–$955; chronos study --sizes checks yours) |
++| `SCREEN_SIZE_USD` | 1 – 1000000 | 500 | the screen size: the largest size every route is screened at (inside the ladder; with SCREEN_SIZES_USD unset the screen also tries your smallest rung and a middle rung) |
++| `SCREEN_SIZES_USD` | 1 – 1000000 | 10,100,500 | screen sizes: every route is quoted at each of these and ranked by its best net; dead only when dead at every one. At most 4 (each costs a quote per leg per route), each inside SIZE_LADDER_USD; unset = smallest rung, a middle rung and SCREEN_SIZE_USD |
+ | `SCAN_TOPK` | 1 – 100 (whole) | 12 | routes that get the full size search |
+ | `OPT_REFINE_ITERS` | 0 – 64 (whole) | 16 | refinement steps after the ladder |
+ | `MIN_PROFIT_CAPTURE_BPS` | 0 – 10000 (whole) | 5000 | on-chain minProfit as share of quoted profit |
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/docs/OPERATIONS.md cZ/docs/OPERATIONS.md
+--- cH/docs/OPERATIONS.md	2026-12-14 09:40:06.142385555 -0800
++++ cZ/docs/OPERATIONS.md	2026-12-18 09:56:40.995652781 -0800
+@@ -406,6 +406,14 @@
+ 4. The engine reads which contract it drives every hour. On v2 it borrows from Balancer when Balancer is cheaper and
+    holds enough of the asset (otherwise Aave), swaps directly on pools and pairs of allowed factories (routers
+    elsewhere), and shadow-tests each exact call against your contract before anything is sent, as before.
++5. **Camelot V3 (Algebra, 2.10.3).** Contract v2 already swaps Algebra pools (v3Lookup mode 2, `algebraSwapCallback`).
++   Two owner calls let it: `setFactory(0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B, true, 0)` and
++   `setV3Lookup(0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B, 2)`; `chronos deploy --v2 --plan` lists both, and
++   `chronos deploy --v2` sends them only on your YES. The engine quotes Algebra through Camelot's Quoter (the pool's own
++   dynamic fee, never an assumed one) but keeps its legs **quote-only on each device** until `chronos verify-real`
++   passes its `algebra-math` line (the local Algebra math equal to the chain at one block, both directions); then
++   `chronos service restart`. Until both are done, an Algebra route shows `AWAITING_ALLOWLIST` or `NOT_EXECUTABLE`
++   with the exact fix.
+ 
+ ## Historical study: is it worth it with our pools? (chronos study)
+ 
+@@ -449,6 +457,29 @@
+ says how many of those used only venues our contract can trade. The table "venues the winners use that venues.json
+ lacks" is where to look first on a NO-GO. A verdict marked provisional comes from unfinished days.
+ 
++**Sizes (2.10.3): `chronos study --sizes`.** Offline, from the saved days only (no Etherscan call, no key needed).
++It prints every winner's trade size, gross (kept before gas), gas and net, grouped by size bucket ($0–$1, $1–$5,
++$5–$25, $25–$100, $100–$250, $250–$1000, $1000–$5000, $5000+), for all winners and for those reachable with our pools:
++count, total net, median net and share of the net. Then the **what-if**: how many reachable winners traded inside your
++size ladder (and below or above it), and how many the screen would throw away — the one-size screen at
++`SCREEN_SIZE_USD` against the multi-size screen. A winner was seen at one size only, so its result at another size is
++a model (each winner taken as sized at its own optimum on a concave profit curve), labelled as an estimate.
++
++| Command | What it answers |
++| --- | --- |
++| `chronos study --sizes` | the distribution, and the what-if for your current `SIZE_LADDER_USD`, `SCREEN_SIZE_USD`, `SCREEN_SIZES_USD` |
++| `chronos study --sizes --ladder 10,25,50,100,250,500,1000,2500,5000,10000 --screen 500` | the same for a candidate ladder and screen size, before you change anything |
++| `chronos study --sizes --screen-sizes 10,100,500` | a candidate set of screen sizes |
++
++Saved as `data/study/sizes-<date>.json` (every winner as `[sizeUsd, grossUsd, gasUsd, netUsd, reachable]`); the
++normal study report also carries it under `report.sizes`.
++
++**Multi-size screen (2.10.3).** Every route is quoted at up to 4 screen sizes (default: your smallest rung, a middle
++rung, `SCREEN_SIZE_USD`), ranked by its best net, and benched as dead only when dead at every size. Sizes on ladder
++rungs cost the shortlisted routes nothing extra (the optimiser's quotes come from the same cache); measured on the
++test pools, inner quotes rose about 6% and Multicall3 requests not at all. Check yours on the phone with
++`chronos nodes` (requests per scan and the plan's pacing) before and after the update.
++
+ ## AI: free models first (2.10.1)
+ 
+ Every AI call in Chronos goes through one brain (`lib/llm.cjs`). It uses free open models first, the way Freebuff
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/docs/TESTING.md cZ/docs/TESTING.md
+--- cH/docs/TESTING.md	2026-12-14 09:55:18.102915795 -0800
++++ cZ/docs/TESTING.md	2026-12-18 09:56:12.265993367 -0800
+@@ -26,7 +26,7 @@
+ ## Suite
+ 
+ <!-- GENERATED:tests -->
+-**542 tests in 87 files; 464 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
++**568 tests in 91 files; 467 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+ 
+ | Test file | Tests | Covers |
+ | --- | --- | --- |
+@@ -37,6 +37,7 @@
+ | `test/v2engine.test.cjs` | 12 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
+ | `test/mainnet.test.cjs` | 4 | chronos mainnet: the right next step for every state, nothing skipped, nothing repeated, contract v2 offered only |
+ | `test/autoupdate.test.cjs` | 3 | Automatic updates: installed on the phone when a newer release is published, never while a trade is in flight, |
++| `test/goapi.test.cjs` | 1 | go.sh's Termux:API warning: the app counts as installed when the env var is set OR a bounded battery read answers. |
+ | `test/cloud.test.cjs` | 9 | Chronos on a free cloud server: deploy/cloud/bootstrap.sh run for real in this sandbox (system changes in --dry-run; |
+ | `test/walletbalances.test.cjs` | 4 | chronos balances (lib/walletbalances.cjs): addresses from your settings and keystores, ETH and main tokens on Arbitrum One, |
+ | `test/phone.test.cjs` | 16 | chronos phone and the phone section of chronos doctor. Every termux-* call is bounded and kills its whole process |
+@@ -60,7 +61,10 @@
+ | `test/witness.test.cjs` | 2 | The independent-witness check (2.9.15): Blockscout first, Etherscan V2 (your key) when Blockscout does not answer. |
+ | `test/narrate.test.cjs` | 4 | chronos narrate (2.9.17): the engine's live commentary and the narrator that reads it aloud. Speech is played by |
+ | `test/liquidations.test.cjs` | 7 | chronos liquidations (2.9.18): Aave V3 liquidations read through Etherscan API V2, measured, gated. Etherscan is |
+-| `test/study.test.cjs` | 8 | chronos study (lib/study.cjs): the historical arbitrage study through Etherscan API V2. Etherscan is played by |
++| `test/study.test.cjs` | 9 | chronos study (lib/study.cjs): the historical arbitrage study through Etherscan API V2. Etherscan is played by |
++| `test/sizes.test.cjs` | 5 | chronos study --sizes (2.10.3, lib/sizes.cjs + tui/study.cjs): winners by trade size and the what-if for a ladder |
++| `test/screen.test.cjs` | 7 | Multi-size screening (2.10.3, lib/screen.cjs + lib/scan.cjs): every route is screened at a few sizes over the ladder, |
++| `test/algebra.test.cjs` | 12 | Algebra V1.9 (Camelot V3) in the engine (2.10.3, lib/algebra.cjs): the pool's swap loop ported line by line, its |
+ | `test/tune.test.cjs` | 2 | chronos tune small-trades (2.9.19): research change #1 as one approved decision: shown before → after, applied |
+ | `test/fan.test.cjs` | 8 | Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node |
+ | `test/providers.test.cjs` | 21 | Node providers: each plan's documented limits (Infura and SwiftNodes docs, sources in lib/providers.cjs and |
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/docs/VOCABULARY.md cZ/docs/VOCABULARY.md
+--- cH/docs/VOCABULARY.md	2026-12-06 16:35:24.664068733 -0800
++++ cZ/docs/VOCABULARY.md	2026-12-18 09:56:27.035016431 -0800
+@@ -55,6 +55,7 @@
+ | 25 | unresolved | per condition | `lib/resolver.cjs` | none — a state |
+ | 26 | shipReady | per release | `lib/releasegate.cjs` (Freebuff: lib/shipready.cjs; not in this line yet) | four proofs, re-run |
+ | 27 | strict mode | per file, per module, per tree, at one commit | not in this line yet (the strict audit is being built separately) | the audit's own output at that commit |
++| 28 | size ladder / screen size / screen sizes | per device setting, per scan | `lib/screen.cjs`, `lib/scan.cjs`, `lib/engine.cjs` (`optimizeSize`), `lib/sizes.cjs` | quotes at one block, at each size |
+ 
+ ---
+ 
+@@ -565,6 +566,21 @@
+ 
+ ---
+ 
++## 28. size ladder / screen size / screen sizes
++
++Added in 2.10.3 (owner's finding: "it's all in the size").
++
++- **size ladder** — `SIZE_LADDER_USD`: the borrow sizes (USD at the oracle price) the optimiser tries for a shortlisted
++  route. Its smallest and largest rungs are the owner's size limits: the optimiser never searches outside them
++  (`lib/engine.cjs` `optimizeSize`). A rung is a size, not a trade.
++- **screen size** — `SCREEN_SIZE_USD`: the largest size every route is screened at. It is clamped into the size ladder.
++- **screen sizes** — the few sizes (at most 4) every route is quoted at before the shortlist (`lib/screen.cjs`):
++  `SCREEN_SIZES_USD` when set, else the smallest rung, the rung nearest the geometric middle, and the screen size. A
++  route is ranked by its **best** net across them and is **dead** only when it loses more than `DEAD_LOSS_PCT` of the
++  size at **every** screened size. "Screened net" always names the size it was taken at.
++- Anchor: real quotes at the scan's block, one per size per leg. The study's size what-if (`chronos study --sizes`) is a
++  model of a past winner at another size, never a quote; it says so wherever it prints.
++
+ ## Enforcement
+ 
+ This file is checked, not trusted:
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/algebra.cjs cZ/lib/algebra.cjs
+--- cH/lib/algebra.cjs	1969-12-31 16:00:00.000000000 -0800
++++ cZ/lib/algebra.cjs	2026-12-18 09:58:04.497997380 -0800
+@@ -0,0 +1,186 @@
++'use strict';
++// Algebra V1.9 (Camelot V3, "directional fee") in the engine (2.10.3).
++//
++// Sources, read from the verified contracts on Arbitrum One through Blockscout on 2026-12-15:
++//   pool  0xB1026b8e7276e7AC75410F1fcbbe21796e8f7526 (WETH/USDC) — AlgebraPool.sol "Version: Algebra V1.9-directional-fee",
++//         PriceMovementMath.sol, TickTable.sol, TickManager.sol, base/PoolState.sol
++//   Quoter 0x0Fc73040b26E9bC8514fA028D998E73A254Fa76E — verified "Quoter", constructor factory 0x1a3c9B1d…FD35B (this
++//         venue's factory); IQuoter.quoteExactInputSingle(tokenIn, tokenOut, amountIn, limitSqrtPrice) → (amountOut, fee)
++//
++// What the source says about the fee: it is DYNAMIC and DIRECTIONAL. globalState holds feeZto (token0 → token1) and
++// feeOtz (token1 → token0) in hundredths of a bip (1e-6). At the first swap of each block timestamp the pool writes a
++// timepoint and recomputes both fees (dataStorageOperator.getFees, from volatility and volume) BEFORE pricing that swap.
++// So the fee in globalState is the fee the next swap pays only while no new timepoint is due; it is never assumed:
++//   · the engine quotes Algebra through the Quoter (an eth_call that runs the pool's own swap code at the scan's block,
++//     fee recomputation included) and the Quoter answers the fee it used with every quote;
++//   · the scan reads globalState every scan (lib/live.cjs) and uses the fee of the leg's own direction for the cost
++//     breakdown only; the cycle graph keeps fee 0 there (an upper bound, so a real route is never pruned).
++//
++// swapExactIn below is the pool's own swap loop (_calculateSwapAndLock + PriceMovementMath + TickTable), ported line by
++// line on the integer math of lib/poolmath.cjs. It answers null (never a guess) when it needs a tick-table row or a
++// tick's liquidityDelta it was not given. chronos verify-real (check "algebra-math") reads one block's state from your
++// node and holds this math against the Quoter at that block; only a pass lets algebra legs be sent (gate()).
++const fs = require('fs');
++const path = require('path');
++const { ethers } = require('ethers');
++const PM = require('./poolmath.cjs');
++
++const QUOTER = '0x0fc73040b26e9bc8514fa028d998e73a254fa76e';
++const ABI = {
++  quoter: ['function quoteExactInputSingle(address tokenIn, address tokenOut, uint256 amountIn, uint160 limitSqrtPrice) returns (uint256 amountOut, uint16 fee)', 'function factory() view returns (address)'],
++  pool: ['function globalState() view returns (uint160 price, int24 tick, uint16 feeZto, uint16 feeOtz, uint16 timepointIndex, uint8 communityFeeToken0, uint8 communityFeeToken1, bool unlocked)',
++    'function liquidity() view returns (uint128)', 'function tickSpacing() view returns (int24)', 'function tickTable(int16) view returns (uint256)',
++    'function ticks(int24) view returns (uint128 liquidityTotal, int128 liquidityDelta, uint256 outerFeeGrowth0Token, uint256 outerFeeGrowth1Token, int56 outerTickCumulative, uint160 outerSecondsPerLiquidity, uint32 outerSecondsSpent, bool initialized)'],
++};
++const IQ = new ethers.Interface(ABI.quoter);
++const IP = new ethers.Interface(ABI.pool);
++const FEE_DEN = 1000000n;
++const MAX_FEE = 65535; // uint16
++
++/** the fee a swap in this direction pays per globalState: feeZto when token0 goes in, feeOtz otherwise; null when unknown */
++function feeFor(state, zeroToOne) {
++  if (!state) return null;
++  const f = zeroToOne ? state.feeZto : state.feeOtz;
++  return Number.isInteger(f) && f >= 0 && f <= MAX_FEE ? f : null;
++}
++
++/** globalState's ABI words → { sqrtPriceX96, tick, feeZto, feeOtz, timepointIndex } (data: the eth_call return, hex) */
++function decodeGlobalState(data) {
++  const g = IP.decodeFunctionResult('globalState', data);
++  return { sqrtPriceX96: BigInt(g.price), tick: Number(g.tick), feeZto: Number(g.feeZto), feeOtz: Number(g.feeOtz), timepointIndex: Number(g.timepointIndex) };
++}
++
++// TickTable.nextTickInTheSameRow: rows of 256 raw ticks (row = tick >> 8, bit = tick & 255), NOT compressed by spacing
++function nextTickInTheSameRow(rows, tick, lte) {
++  if (lte) {
++    const row = tick >> 8, bit = tick & 255;
++    if (!rows.has(row)) throw new PM.Miss('tick table row ' + row + ' not loaded');
++    const word = (BigInt(rows.get(row)) << BigInt(255 - bit)) & ((1n << 256n) - 1n); // the 1s at or right of the bit
++    if (word !== 0n) return { next: bound(tick - (255 - msb(word))), initialized: true };
++    return { next: bound(tick - bit), initialized: false };
++  }
++  const t = tick + 1; const row = t >> 8, bit = t & 255;
++  if (!rows.has(row)) throw new PM.Miss('tick table row ' + row + ' not loaded');
++  const word = BigInt(rows.get(row)) >> BigInt(bit); // the 1s at or left of the bit
++  if (word !== 0n) return { next: bound(t + lsb(word)), initialized: true };
++  return { next: bound(t + 255 - bit), initialized: false };
++}
++const msb = (x) => x.toString(2).length - 1;
++const lsb = (x) => msb(x & -x);
++const bound = (t) => Math.max(PM.MIN_TICK, Math.min(PM.MAX_TICK, t));
++
++// PriceMovementMath.movePriceTowardsTarget, exact input only (amountAvailable >= 0)
++function movePriceTowardsTarget(zeroToOne, current, target, liquidity, amountAvailable, fee) {
++  const f = BigInt(fee);
++  const amountA = (to, from) => (zeroToOne ? PM.getAmount0Delta(to, from, liquidity, true) : PM.getAmount1Delta(from, to, liquidity, true));
++  const amountB = (to, from) => (zeroToOne ? PM.getAmount1Delta(to, from, liquidity, false) : PM.getAmount0Delta(from, to, liquidity, false));
++  const afterFee = PM.mulDiv(amountAvailable, FEE_DEN - f, FEE_DEN);
++  let input = amountA(target, current); let price; let feeAmount;
++  if (afterFee >= input) { price = target; feeAmount = PM.mulDivRoundingUp(input, f, FEE_DEN - f); }
++  else {
++    price = PM.getNextSqrtPriceFromInput(current, liquidity, afterFee, zeroToOne);
++    if (target !== price) { input = amountA(price, current); feeAmount = amountAvailable - input; }
++    else feeAmount = PM.mulDivRoundingUp(input, f, FEE_DEN - f);
++  }
++  return { price, input, output: amountB(price, current), feeAmount };
++}
++
++/**
++ * The pool's swap for an exact input, at a given state: { sqrtPriceX96, tick, liquidity, fee (this direction, 1e-6),
++ * rows: Map(row → word), ticks: Map(tick → liquidityDelta) }. The price limit is the one the Quoter and the contract
++ * use (MIN_SQRT_RATIO + 1 / MAX_SQRT_RATIO − 1). → amountOut (BigInt) or null when the state given cannot answer it.
++ */
++function swapExactIn(state, zeroToOne, amountIn) {
++  try {
++    if (!(amountIn > 0n)) return null;
++    const fee = Number(state.fee);
++    if (!Number.isInteger(fee) || fee < 0 || fee >= 1000000) return null; // never a guessed fee
++    const limit = zeroToOne ? PM.MIN_SQRT_RATIO + 1n : PM.MAX_SQRT_RATIO - 1n;
++    let price = BigInt(state.sqrtPriceX96), tick = Number(state.tick), L = BigInt(state.liquidity);
++    if (zeroToOne ? !(limit < price) : !(limit > price)) return null; // 'SPL'
++    let remaining = amountIn, out = 0n;
++    for (let guard = 0; guard < 4096; guard++) {
++      const stepStart = price;
++      const { next, initialized } = nextTickInTheSameRow(state.rows, tick, zeroToOne);
++      const nextPrice = PM.getSqrtRatioAtTick(next);
++      const target = (zeroToOne === (nextPrice < limit)) ? limit : nextPrice;
++      // no liquidity: the pool's own math moves the price to the target without trading (every delta is 0)
++      const st = L > 0n ? movePriceTowardsTarget(zeroToOne, price, target, L, remaining, fee) : { price: target, input: 0n, output: 0n, feeAmount: 0n };
++      price = st.price; remaining -= st.input + st.feeAmount; out += st.output;
++      if (price === nextPrice) {
++        if (initialized) {
++          if (!state.ticks.has(next)) throw new PM.Miss('tick ' + next + ' liquidityDelta not loaded');
++          const d = BigInt(state.ticks.get(next));
++          L = PM.addDelta(L, zeroToOne ? -d : d);
++        }
++        tick = zeroToOne ? next - 1 : next;
++      } else if (price !== stepStart) { tick = PM.getTickAtSqrtRatio(price); break; }
++      if (remaining === 0n || price === limit) break;
++      if (guard === 4095) return null;
++    }
++    return out > 0n ? out : null;
++  } catch (e) { if (e instanceof PM.Miss) return null; throw e; }
++}
++
++// ---- the chain side: one block's state, read through any ethers provider (used by verify-real, never per scan) ----
++/** pool state at `blockTag`: globalState, liquidity, tickSpacing, the tick-table rows around the price, and every initialized tick in them */
++async function readState(provider, pool, blockTag, rowsEachSide = 2) {
++  const call = async (fn, args = []) => IP.decodeFunctionResult(fn, await provider.call({ to: pool, data: IP.encodeFunctionData(fn, args), blockTag }));
++  const gs = decodeGlobalState(await provider.call({ to: pool, data: IP.encodeFunctionData('globalState'), blockTag }));
++  const [liq] = await call('liquidity');
++  const [spacing] = await call('tickSpacing');
++  const rows = new Map(), ticks = new Map();
++  const r0 = gs.tick >> 8;
++  for (let r = r0 - rowsEachSide; r <= r0 + rowsEachSide; r++) {
++    const [w] = await call('tickTable', [r]); rows.set(r, BigInt(w));
++    for (let b = 0; b < 256; b++) {
++      if (((BigInt(w) >> BigInt(b)) & 1n) === 0n) continue;
++      const t = r * 256 + b; const x = await call('ticks', [t]); ticks.set(t, BigInt(x.liquidityDelta));
++    }
++  }
++  return { ...gs, liquidity: BigInt(liq), tickSpacing: Number(spacing), rows, ticks };
++}
++/** the Quoter's answer at `blockTag` → { out, fee } or null when it refuses */
++async function quoteAt(provider, quoter, tokenIn, tokenOut, amountIn, blockTag) {
++  try { const r = IQ.decodeFunctionResult('quoteExactInputSingle', await provider.call({ to: quoter, data: IQ.encodeFunctionData('quoteExactInputSingle', [tokenIn, tokenOut, amountIn, 0]), blockTag })); return { out: BigInt(r.amountOut), fee: Number(r.fee) }; } catch (_) { return null; }
++}
++
++/**
++ * The proof: at ONE block, local math against the Quoter, both directions, a few sizes. When the Quoter's fee differs
++ * from globalState's (a new timepoint was due, so the pool recomputed it), the math is held against the Quoter at the
++ * Quoter's own fee and the drift is reported: equality of the math, never a guessed fee.
++ * → { ok, block, cases: [{ dir, amountIn, quoter, local, feeState, feeQuoter, equal }], why }
++ */
++async function verifyAt(provider, { pool, quoter, token0, token1, amounts0, amounts1, blockTag }) {
++  const st = await readState(provider, pool, blockTag);
++  const cases = [];
++  for (const [zeroToOne, list] of [[true, amounts0], [false, amounts1]]) {
++    for (const a of list) {
++      const q = await quoteAt(provider, quoter, zeroToOne ? token0 : token1, zeroToOne ? token1 : token0, a, blockTag);
++      const feeState = feeFor(st, zeroToOne);
++      const local = q ? swapExactIn({ ...st, fee: q.fee }, zeroToOne, a) : null;
++      cases.push({ dir: zeroToOne ? '0→1' : '1→0', amountIn: a.toString(), quoter: q ? q.out.toString() : null, local: local === null ? null : local.toString(), feeState, feeQuoter: q ? q.fee : null, equal: !!q && local !== null && local === q.out });
++    }
++  }
++  const answered = cases.filter((c) => c.quoter !== null && c.local !== null);
++  const ok = answered.length >= 2 && answered.every((c) => c.equal) && cases.some((c) => c.dir === '0→1' && c.equal) && cases.some((c) => c.dir === '1→0' && c.equal);
++  const bad = cases.filter((c) => !c.equal);
++  return { ok, cases, why: ok ? null : !answered.length ? 'neither the Quoter nor the local math answered at this block' : `${bad.length} case(s) differ or did not answer: ${bad.map((c) => `${c.dir} ${c.amountIn}: quoter ${c.quoter} local ${c.local}`).join('; ').slice(0, 300)}` };
++}
++
++// ---- the gate: algebra legs are sendable only after verify-real recorded a pass ----
++const verifyFile = (dataDir) => path.join(dataDir, 'verify', 'algebra-math.json');
++function recordVerified(dataDir, rec) { const f = verifyFile(dataDir); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify({ ...rec, at: new Date().toISOString() }, null, 1), { mode: 0o600 }); }
++function verified(dataDir) { try { const r = JSON.parse(fs.readFileSync(verifyFile(dataDir), 'utf8')); return r && r.ok === true && Number.isInteger(r.block) && r.block > 0 && r.quoter === QUOTER ? r : null; } catch (_) { return null; } }
++/**
++ * venues → the same list with every algebra venue made quote-only (executable false, with the reason) unless
++ * chronos verify-real has recorded that its math equals the chain (fail closed: no record, no sends).
++ */
++function gate(venues, dataDir) {
++  const ok = verified(dataDir);
++  return (venues || []).map((v) => (v && v.kind === 'algebra' && v.executable && !ok
++    ? { ...v, executable: false, quoteOnlyWhy: 'Algebra math not yet proven against the chain on this device. Fix: chronos verify-real (check algebra-math), then restart the engine' }
++    : v));
++}
++
++module.exports = { QUOTER, ABI, IQ, IP, feeFor, decodeGlobalState, nextTickInTheSameRow, movePriceTowardsTarget, swapExactIn, readState, quoteAt, verifyAt, verifyFile, recordVerified, verified, gate };
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/allowwatch.cjs cZ/lib/allowwatch.cjs
+--- cH/lib/allowwatch.cjs	2026-12-07 06:21:10.685636372 -0800
++++ cZ/lib/allowwatch.cjs	2026-12-15 11:34:37.091008697 -0800
+@@ -23,6 +23,7 @@
+     if (v.kind === 'v2') out.push({ kind: 'factory', id: v.id, address: factory, fee: 'v2', venueKind: 'v2' });
+     else out.push({ kind: 'factory', id: v.id, address: factory, fee: 0, venueKind: v.kind || 'v3' });
+     if (v.kind === 'dromos' || v.kind === 'ramses') out.push({ kind: 'lookup', id: v.id, address: factory, mode: 1 });
++    if (v.kind === 'algebra') out.push({ kind: 'lookup', id: v.id, address: factory, mode: 2 }); // poolByPair (2.10.3)
+   }
+   return out;
+ }
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/catalog.cjs cZ/lib/catalog.cjs
+--- cH/lib/catalog.cjs	2026-12-07 06:24:20.510167369 -0800
++++ cZ/lib/catalog.cjs	2026-12-18 09:57:59.093997187 -0800
+@@ -233,8 +233,9 @@
+   { group: 'Scanner', key: 'GAS_CEILING_GWEI', min: 0.001, max: 10, suggest: '0.05', what: 'gas gate: no trade above this gas price' },
+   { group: 'Scanner', key: 'CHRONOS_PRICE_MAX_AGE_S', min: 60, max: 172800, int: true, suggest: '90000', what: 'oldest a Chainlink price may be, in seconds, at the block being priced; an older, incomplete or fixed-price source is refused (default 90000 = 24 h heartbeat + 1 h; docs/PRICES.md)' },
+   { group: 'Scanner', key: 'GAS_UNITS_ASSUMED', min: 100000, max: 5000000, suggest: '900000', what: 'gas units for flash loan + 2 swaps (calibrate it)' },
+-  { group: 'Scanner', key: 'SIZE_LADDER_USD', list: true, min: 1, max: 1000000, suggest: '200,500,1000,2500,5000,10000,25000', what: 'borrow sizes to try; smallest and largest are your limits' },
+-  { group: 'Scanner', key: 'SCREEN_SIZE_USD', min: 1, max: 1000000, suggest: '1000', what: 'size used to screen every route' },
++  { group: 'Scanner', key: 'SIZE_LADDER_USD', list: true, min: 1, max: 1000000, maxCount: 16, suggest: '10,25,50,100,250,500,1000,2500,5000,10000', what: 'the size ladder: borrow sizes to try; smallest and largest are your limits (2.10.3 suggest from the 3-day study: winners traded $3–$955, their profit kept at $230–$955; chronos study --sizes checks yours)' },
++  { group: 'Scanner', key: 'SCREEN_SIZE_USD', min: 1, max: 1000000, suggest: '500', what: 'the screen size: the largest size every route is screened at (inside the ladder; with SCREEN_SIZES_USD unset the screen also tries your smallest rung and a middle rung)' },
++  { group: 'Scanner', key: 'SCREEN_SIZES_USD', list: true, min: 1, max: 1000000, maxCount: 4, optional: true, suggest: '10,100,500', what: 'screen sizes: every route is quoted at each of these and ranked by its best net; dead only when dead at every one. At most 4 (each costs a quote per leg per route), each inside SIZE_LADDER_USD; unset = smallest rung, a middle rung and SCREEN_SIZE_USD' },
+   { group: 'Scanner', key: 'SCAN_TOPK', min: 1, max: 100, int: true, suggest: '12', what: 'routes that get the full size search' },
+   { group: 'Scanner', key: 'OPT_REFINE_ITERS', min: 0, max: 64, int: true, suggest: '16', what: 'refinement steps after the ladder' },
+   { group: 'Scanner', key: 'MIN_PROFIT_CAPTURE_BPS', min: 0, max: 10000, int: true, suggest: '5000', what: 'on-chain minProfit as share of quoted profit' },
+@@ -262,7 +263,7 @@
+ function checkSetting(s, raw) {
+   const v = String(raw).trim();
+   const one = (x) => { const n = Number(x); if (x === '' || !Number.isFinite(n)) return 'not a number'; if (s.int && !Number.isInteger(n)) return 'must be a whole number'; if (n < s.min || n > s.max) return `must be between ${s.min} and ${s.max}`; return null; };
+-  if (s.list) { const parts = v.split(',').map((x) => x.trim()); for (const p of parts) { const e = one(p); if (e) return `"${p}": ${e}`; } return parts.length ? null : 'empty'; }
++  if (s.list) { const parts = v.split(',').map((x) => x.trim()); if (s.maxCount && parts.length > s.maxCount) return `at most ${s.maxCount} values`; for (const p of parts) { const e = one(p); if (e) return `"${p}": ${e}`; } return parts.length ? null : 'empty'; }
+   return one(v);
+ }
+ module.exports = { SECRETS, SIGNING_KEYS, SETTINGS, checkSetting, testRpc };
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/chain.cjs cZ/lib/chain.cjs
+--- cH/lib/chain.cjs	2026-12-07 06:19:34.833669249 -0800
++++ cZ/lib/chain.cjs	2026-12-18 09:58:06.201997441 -0800
+@@ -39,6 +39,9 @@
+   // so Algebra markets are quote-only: discovered and priced for indicators, never quoted or approved.
+   algebraFactory: ['function poolByPair(address,address) view returns (address)'],
+   algebraPool: ['function globalState() view returns (uint160,int24,uint16,uint16,uint16,uint8,uint8,bool)', 'function liquidity() view returns (uint128)'],
++  // Camelot's Algebra Quoter (verified source, Blockscout 2026-12-15): runs the pool's own swap, dynamic fee included,
++  // and answers the fee it applied (lib/algebra.cjs)
++  algebraQuoter: require('./algebra.cjs').ABI.quoter,
+   // Dromos CL (Slipstream fork, factory 0x88a6… verified 2026-11-27 against the Dromos Labs deployment file).
+   // UniV3-style getPool(tokenA, tokenB, fee) but ORDER-SENSITIVE: both orders are tried at validation.
+   // slot0 word 0 is the Q96 sqrt price (verified live: implied WETH/USDT0 price matched the oracle within 2%).
+@@ -211,7 +214,11 @@
+           } catch (_) { /* factory unreachable, or the pair maps nowhere: dropped */ }
+         }
+         if (!pools.length) return { v, ok: false, why: 'the Algebra factory does not map the listed coins to the listed pool' };
+-        return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
++        // 2.10.3: the Algebra Quoter (code checked above) must answer this venue's factory from its own factory();
++        // a quoter for another deployment would price other pools, so it is dropped and the venue stays unquoted
++        let quoter = null;
++        if (v.quoter) { try { const f = await retry(() => new ethers.Contract(v.quoter, ABI.algebraQuoter, provider).factory()); if (String(f).toLowerCase() === String(v.factory).toLowerCase()) quoter = v.quoter; } catch (_) { quoter = null; } }
++        return { v: { ...v, pools, quoter }, ok: true, kept: pools.length, of: (v.pools || []).length, ...(v.quoter && !quoter ? { why: 'the Algebra Quoter does not serve this factory: quote-only without quotes' } : {}) };
+       }
+       if (v.kind === 'dromos') {
+         // Dromos CL: each listed pool must be returned by the factory's getPool for its coins (either order —
+@@ -313,7 +320,7 @@
+     if (!r.ok) return;
+     try { if (ap.decodeFunctionResult('liquidity', r.data)[0] === 0n) return; } catch (_) { return; }
+     const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
+-    algebraMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'algebra', fee: 0, pair: [tok(coins[0]), tok(coins[1])], address: pl.address.toLowerCase(), executable: v.executable, quoter: null, router: null, factory: (v.factory || '').toLowerCase() });
++    algebraMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'algebra', fee: 0, pair: [tok(coins[0]), tok(coins[1])], address: pl.address.toLowerCase(), executable: v.executable, quoter: v.quoter ? String(v.quoter).toLowerCase() : null, router: null, factory: (v.factory || '').toLowerCase() });
+   })));
+   for (let i = 0; i < tokens.length; i++) for (let j = i + 1; j < tokens.length; j++) {
+     const [a, c] = [tokens[i], tokens[j]];
+@@ -388,15 +395,15 @@
+  */
+ function makeQuoter(provider, counter, batcher) {
+   const b = batcher || new Batcher(provider, { blockTag: 'latest', multicall: false });
+-  const q2 = new ethers.Interface(ABI.quoterV2); const v2 = new ethers.Interface(ABI.v2Router); const cv = new ethers.Interface(ABI.curve);
++  const q2 = new ethers.Interface(ABI.quoterV2); const v2 = new ethers.Interface(ABI.v2Router); const cv = new ethers.Interface(ABI.curve); const aq = new ethers.Interface(ABI.algebraQuoter);
+   const cache = new Map();
+   return function quote(market, tokenIn, tokenOut, amountIn) {
+     const k = `${market.id}|${tokenIn}|${tokenOut}|${amountIn}`;
+     if (cache.has(k)) { counter.cached = (counter.cached || 0) + 1; return cache.get(k); }
+     const p = (async () => {
+-      // Algebra has no verified quoter: its markets are priced for indicators but never quoted.
+-      // Returning null before counting keeps them out of screening without touching quote stats.
+-      if (market.kind === 'algebra') return null;
++      // Algebra without a proven Quoter (validateVenues) is priced for indicators but never quoted.
++      // Returning null before counting keeps it out of screening without touching quote stats.
++      if (market.kind === 'algebra' && !market.quoter) return null;
+       counter.n++;
+       try {
+         if (market.kind === 'curve') {
+@@ -426,6 +433,13 @@
+           const out = BigInt(q2.decodeFunctionResult('quoteExactInputSingle', r.data)[0]);
+           return out > 0n ? out : null;
+         }
++        if (market.kind === 'algebra') {
++          // the pool's own swap code at this block through the Quoter: the dynamic fee is the one the pool computes
++          // itself (never a stored or assumed fee); limit 0 = MIN+1 / MAX-1, the same limit the contract swaps with
++          const r = await b.call(market.quoter, aq.encodeFunctionData('quoteExactInputSingle', [tokenIn, tokenOut, amountIn, 0]));
++          if (!r.ok) { counter.fail++; return null; }
++          try { const out = BigInt(aq.decodeFunctionResult('quoteExactInputSingle', r.data)[0]); return out > 0n ? out : null; } catch (_) { counter.fail++; return null; }
++        }
+         if (market.kind === 'dromos') {
+           // the official MetaQuoter quotes one POOL (not one pair+fee): pool address first, no fee argument.
+           // A quoter serving another factory's pools answers a different pool or reverts: either way the
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/cloudpack.cjs cZ/lib/cloudpack.cjs
+--- cH/lib/cloudpack.cjs	2026-11-22 16:00:00.000000000 -0800
++++ cZ/lib/cloudpack.cjs	2026-12-15 11:30:16.292237251 -0800
+@@ -19,7 +19,7 @@
+   const doc = E.load(envFile);
+   const keys = [...new Set([...C.SETTINGS.map((s) => s.key), ...POLICY.map((p) => p.key), ...DEPLOY_POLICY.map((p) => p.key), ...PUBLIC])].filter((k) => !NEVER.has(k));
+   const lines = []; const missing = [];
+-  for (const k of keys) { const v = E.get(doc, k); if (v === undefined || v === '') { if (C.SETTINGS.some((s) => s.key === k)) missing.push(k); continue; } lines.push(`${k}=${v}`); }
++  for (const k of keys) { const v = E.get(doc, k); if (v === undefined || v === '') { if (C.SETTINGS.some((s) => s.key === k && !s.optional)) missing.push(k); continue; } lines.push(`${k}=${v}`); }
+   return { lines, missing };
+ }
+ function writePack(envFile, dir = null) {
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/config.cjs cZ/lib/config.cjs
+--- cH/lib/config.cjs	2026-11-28 14:20:23.012348020 -0800
++++ cZ/lib/config.cjs	2026-12-18 09:57:56.909997109 -0800
+@@ -80,6 +80,21 @@
+   cfg.DEPTH_MIN_USD = get('DEPTH_MIN_USD') !== undefined && get('DEPTH_MIN_USD') !== '' ? opt('DEPTH_MIN_USD', 1000, 0, 10000000) : undefined; // per side, V2 pairs; unset: max($1,000, 5× smallest size)
+   cfg.PRICE_MAX_AGE_S = opt('CHRONOS_PRICE_MAX_AGE_S', 90000, 60, 172800); // a price feed older than this at the scanned block is refused (lib/pricefeed.cjs)
+   cfg.DEAD_LOSS_PCT = opt('DEAD_LOSS_PCT', 5, 1, 50); // a route losing more than this % of its size at screening is a dead pool, not a gap
++  // optional: the sizes every route is screened at (lib/screen.cjs); unset = smallest rung, a middle rung and
++  // SCREEN_SIZE_USD. Set, each must lie inside the ladder and there may be at most screen.MAX_SIZES (the API budget).
++  {
++    const raw = String(get('SCREEN_SIZES_USD') ?? '').trim();
++    cfg.SCREEN_SIZES_USD = null;
++    if (raw) {
++      const xs = raw.split(',').map((s) => num(s.trim()));
++      const lo = cfg.SIZE_LADDER_USD.length ? Math.min(...cfg.SIZE_LADDER_USD) : null, hi = cfg.SIZE_LADDER_USD.length ? Math.max(...cfg.SIZE_LADDER_USD) : null;
++      const { MAX_SIZES } = require('./screen.cjs');
++      if (xs.some((x) => x === null || x <= 0)) problems.push(`SCREEN_SIZES_USD must be a comma list of USD sizes (got "${raw}"); fix: chronos set SCREEN_SIZES_USD 10,100,500, or clear it for the default`);
++      else if (xs.length > MAX_SIZES) problems.push(`SCREEN_SIZES_USD lists ${xs.length} sizes; at most ${MAX_SIZES} (each one costs a quote per leg for every route): fix: chronos set SCREEN_SIZES_USD with ${MAX_SIZES} or fewer`);
++      else if (lo === null || xs.some((x) => x < lo || x > hi)) problems.push(`SCREEN_SIZES_USD ${raw} must lie inside SIZE_LADDER_USD (${lo}…${hi}): the optimiser never trades outside the ladder; fix: chronos set SCREEN_SIZES_USD with sizes between ${lo} and ${hi}`);
++      else cfg.SCREEN_SIZES_USD = xs;
++    }
++  }
+   if (cfg.MIN_PROFIT_CAPTURE_BPS !== null && (cfg.MIN_PROFIT_CAPTURE_BPS < 0 || cfg.MIN_PROFIT_CAPTURE_BPS > 10000)) problems.push('MIN_PROFIT_CAPTURE_BPS must be 0..10000');
+   cfg.problems = problems;
+   return cfg;
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/contractinfo.cjs cZ/lib/contractinfo.cjs
+--- cH/lib/contractinfo.cjs	2026-12-07 06:16:37.849626615 -0800
++++ cZ/lib/contractinfo.cjs	2026-12-18 09:58:04.857997393 -0800
+@@ -46,6 +46,9 @@
+   if (!f || !f.allowed) return router;
+   if (m.kind === 'v3' && f.v2FeeBps === 0) return 'pool';
+   if ((m.kind === 'dromos' || m.kind === 'ramses') && f.v2FeeBps === 0 && f.lookup === 1) return 'pool';
++  // Algebra (Camelot V3): pool-direct only (no router path), resolved by poolByPair (v3Lookup mode 2); the contract pays
++  // through algebraSwapCallback (ChronosFlashArbV2 _checkV3Pool / algebraSwapCallback)
++  if (m.kind === 'algebra') return f.v2FeeBps === 0 && f.lookup === 2 ? 'pool' : 'none';
+   if (m.kind === 'v2' && f.v2FeeBps > 0) return 'pair';
+   return router;
+ }
+@@ -59,6 +62,10 @@
+   if (m.kind === 'v2') return m.factory ? { call: `setFactory(${m.factory}, true${fee})`, why: 'pair factory not allowlisted (pool-direct swap)' } : (m.router && m.routerUsable !== false ? { call: `setRouter(${m.router}, true)`, why: 'router not allowlisted' } : null);
+   if (m.factory) {
+     const f = info.factories && info.factories[m.factory];
++    if (m.kind === 'algebra') { // Algebra pools resolve by poolByPair (v3Lookup mode 2)
++      if (!f || !f.allowed || f.v2FeeBps !== 0) return { call: `setFactory(${m.factory}, true, 0) + setV3Lookup(${m.factory}, 2)`, why: 'Algebra pool factory not allowlisted' };
++      return { call: `setV3Lookup(${m.factory}, 2)`, why: 'Algebra pools must resolve by poolByPair' };
++    }
+     const cl = m.kind === 'dromos' || m.kind === 'ramses'; // CL pools resolve by tick spacing (v3Lookup mode 1)
+     if (!f || !f.allowed) return { call: `setFactory(${m.factory}, true, 0)${cl ? ` + setV3Lookup(${m.factory}, 1)` : ''}`, why: cl ? 'CL pool factory not allowlisted' : 'pool factory not allowlisted' };
+     if (cl && f.lookup !== 1) return { call: `setV3Lookup(${m.factory}, 1)`, why: 'CL pools must resolve by tick spacing' };
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/deploy.cjs cZ/lib/deploy.cjs
+--- cH/lib/deploy.cjs	2026-12-07 06:16:59.295675047 -0800
++++ cZ/lib/deploy.cjs	2026-12-18 09:58:05.713997424 -0800
+@@ -119,13 +119,13 @@
+   for (const f of (a.v2 && a.v2.factories) || []) {
+     const [ok, fee] = has ? await Promise.all([call(provider, c, 'allowedFactories', [f.address]), call(provider, c, 'v2FeeBps', [f.address])]) : [false, 0n];
+     if (ok && Number(fee) === f.fee) out.kept.push(`${f.id} factory already allowed${f.fee ? ` (fee ${f.fee} bps)` : ''}`);
+-    else out.steps.push({ id: 'factory:' + f.id, title: `setFactory(${f.address}, true, ${f.fee})`, why: f.fee ? `${f.id} pairs swapped directly; fee ${f.fee} bps (measured on-chain, rounded up)${ok ? `, was ${fee}` : ''}` : `${f.id} pools swapped directly`, fn: 'setFactory', args: [f.address, true, f.fee] });
++    else out.steps.push({ id: 'factory:' + f.id, title: `setFactory(${f.address}, true, ${f.fee})`, why: f.fee ? `${f.id} pairs swapped directly; fee ${f.fee} bps (measured on-chain, rounded up)${ok ? `, was ${fee}` : ''}` : `${f.id} pools swapped directly${/algebra/.test(f.id) ? ' (Algebra: the engine sends these legs only after chronos verify-real proves its quotes)' : ''}`, fn: 'setFactory', args: [f.address, true, f.fee] });
+   }
+   // CL factories must ALSO resolve pools by tick spacing (mode 1), or pool-direct legs revert at lookup
+   for (const l of (a.v2 && a.v2.lookups) || []) {
+     let cur = null; try { cur = has ? Number(await call(provider, c, 'v3Lookup', [l.address])) : null; } catch (_) { cur = null; }
+     if (cur === l.mode) out.kept.push(`${l.id} factory lookup already mode ${l.mode}`);
+-    else out.steps.push({ id: 'lookup:' + l.id, title: `setV3Lookup(${l.address}, ${l.mode})`, why: `${l.id} pools resolve by tick spacing (mode ${l.mode})`, fn: 'setV3Lookup', args: [l.address, l.mode] });
++    else out.steps.push({ id: 'lookup:' + l.id, title: `setV3Lookup(${l.address}, ${l.mode})`, why: l.mode === 2 ? `${l.id} pools resolve by poolByPair (mode 2)` : `${l.id} pools resolve by tick spacing (mode ${l.mode})`, fn: 'setV3Lookup', args: [l.address, l.mode] });
+   }
+   // v2.3: the Curve stable pools that passed their on-chain check (coins at their indexes) and are in the token universe
+   for (const p of (a.v2 && a.v2.curvePools) || []) {
+@@ -258,8 +258,12 @@
+  */
+ function v2Factories(venues, okIds, v2Fees) {
+   const out = [], skipped = [];
+-  for (const v of venues.filter((x) => okIds.has(x.id) && x.executable && x.factory)) {
+-    if (v.kind === 'v3') out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: 0 });
++  // Algebra is listed even while the engine keeps it quote-only (lib/algebra.cjs gate): the two owner calls are what
++  // the contract needs before an Algebra leg can be sent at all, and allowing a factory sends nothing by itself (2.10.3)
++  for (const v of venues.filter((x) => okIds.has(x.id) && x.factory && (x.executable || x.kind === 'algebra'))) {
++    if (v.kind === 'algebra') out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: 0 });
++    else if (!v.executable) continue;
++    else if (v.kind === 'v3') out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: 0 });
+     // CL venues (dromos/ramses) trade pool-direct: fee 0 like V3, plus a v3Lookup mode 1 step (see v2Lookups)
+     else if (v.kind === 'dromos' || v.kind === 'ramses') out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: 0 });
+     else if (Number.isFinite(v2Fees[v.id])) out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), fee: CY.contractFee(v2Fees[v.id]) });
+@@ -273,6 +277,8 @@
+   for (const v of venues.filter((x) => okIds.has(x.id) && x.executable && x.factory)) {
+     if (v.kind === 'dromos' || v.kind === 'ramses') out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), mode: 1 });
+   }
++  // Algebra resolves pools by poolByPair: mode 2 (ChronosFlashArbV2 _checkV3Pool), listed like its setFactory above
++  for (const v of venues.filter((x) => okIds.has(x.id) && x.factory && x.kind === 'algebra')) out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), mode: 2 });
+   return out;
+ }
+ 
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/live.cjs cZ/lib/live.cjs
+--- cH/lib/live.cjs	2026-12-07 06:16:38.261626630 -0800
++++ cZ/lib/live.cjs	2026-12-15 11:33:59.758869010 -0800
+@@ -75,7 +75,8 @@
+   const flash = aave.assets.filter((a) => a.flashEnabled).length;
+   step('aave', 'ok', `${aave.assets.length} reserves · ${flash} flash-loanable · premium ${aave.premiumBps} bps${aave.refused.length ? ` · ${aave.refused.length} price(s) refused: ${aave.refused.map((r) => `${r.symbol} (${r.kind})`).join(', ')}` : ''}`);
+   const usable = aave.assets.filter((a) => a.decimals !== null && a.price8 > 0n);
+-  const { good, report } = venuesChecked;
++  // Algebra legs stay quote-only until chronos verify-real has proven its math against the chain here (lib/algebra.cjs)
++  const good = require('./algebra.cjs').gate(venuesChecked.good, DATA); const { report } = venuesChecked;
+   step('venues', good.length ? 'ok' : 'fail', `${good.length}/${report.length} passed on-chain checks`);
+   if (!good.length) throw new Error('no venue passed its on-chain check');
+   // tokens beyond Aave's reserves: nominated by the public token list, confirmed on-chain here
+@@ -163,7 +164,9 @@
+     // Dromos CL shares the slot0 word-0 Q96 sqrt price layout (verified live 2026-11-27: the word-0-implied WETH/USDT0 price matched the Aave oracle within 2%), so it reads through the same call as V3
+     if (m.kind === 'v3' || m.kind === 'dromos' || m.kind === 'ramses') { const r = await sb.call(m.address, IF.v3.encodeFunctionData('slot0')); if (r.ok && r.data.length >= 66) states.set(m.id, { sqrtPriceX96: word(r.data, 0) & ((1n << 160n) - 1n) }); }
+     // Algebra V1: globalState word 0 is the Q96 sqrt price, same layout as Uniswap V3 slot0 word 0
+-    else if (m.kind === 'algebra') { const r = await sb.call(m.address, IF.algebra.encodeFunctionData('globalState')); if (r.ok && r.data.length >= 66) states.set(m.id, { sqrtPriceX96: word(r.data, 0) & ((1n << 160n) - 1n) }); }
++    // 2.10.3: the same read also carries both directional fees (words 2 and 3, 1e-6): the cost breakdown uses the leg's own
++    // direction; quotes never use them (the Quoter runs the pool's fee code itself, lib/algebra.cjs)
++    else if (m.kind === 'algebra') { const r = await sb.call(m.address, IF.algebra.encodeFunctionData('globalState')); if (r.ok && r.data.length >= 66) { const st = { sqrtPriceX96: word(r.data, 0) & ((1n << 160n) - 1n) }; if (r.data.length >= 2 + 64 * 4) { st.feeZto = Number(word(r.data, 2) & 0xffffn); st.feeOtz = Number(word(r.data, 3) & 0xffffn); } states.set(m.id, st); } }
+     else { const r = await sb.call(m.address, IF.v2.encodeFunctionData('getReserves')); if (r.ok && r.data.length >= 130) states.set(m.id, { r0: word(r.data, 0), r1: word(r.data, 1) }); }
+   }));
+   // each V2-style venue's swap fee, derived once from a real quote against real reserves (same block). The deepest
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/realcheck.cjs cZ/lib/realcheck.cjs
+--- cH/lib/realcheck.cjs	2026-12-14 10:03:55.828877751 -0800
++++ cZ/lib/realcheck.cjs	2026-12-15 11:35:17.089888696 -0800
+@@ -263,6 +263,26 @@
+       return bad.length ? { status: FAIL, detail: bad.join('; ') + '. Fix: check the venue entry in venues.json against the venue\'s own docs, then chronos verify-real again' } : { status: PASS, detail: out.join(' · ') };
+     },
+   },
++  'algebra-math': {
++    title: 'Algebra (Camelot V3) local swap math equals the chain at one block: the pool\'s own Quoter and lib/algebra.cjs on the same state, both directions; a pass lets algebra legs be sent',
++    async run(x) {
++      const AL = require('./algebra.cjs'); const p = await x.provider();
++      const v = require('./venues.cjs').loadList().find((y) => y.kind === 'algebra');
++      const pl = v && (v.pools || []).find((q) => q.coins && q.coins.map((c) => c.toLowerCase()).sort().join() === [USDC, WETH].map((c) => c.toLowerCase()).sort().join());
++      if (!v || !pl) return { status: SKIP, detail: 'no Algebra WETH/USDC pool in venues.json' };
++      if (String(v.quoter || '').toLowerCase() !== AL.QUOTER) return { status: FAIL, detail: `venues.json algebra quoter ${v.quoter || 'missing'} is not Camelot's verified Quoter ${AL.QUOTER}. Fix: restore venues.json from your release` };
++      const block = await p.getBlockNumber(); // one block for every read and every quote
++      const [t0, t1] = [USDC, WETH].map((c) => c.toLowerCase()).sort();
++      const wethIs0 = t0 === WETH.toLowerCase();
++      const usdc = [10n, 1000n, 50000n].map((u) => u * 10n ** 6n), weth = [5n * 10n ** 15n, 5n * 10n ** 17n, 25n * 10n ** 18n];
++      const r = await AL.verifyAt(p, { pool: pl.address, quoter: v.quoter, token0: t0, token1: t1, amounts0: wethIs0 ? weth : usdc, amounts1: wethIs0 ? usdc : weth, blockTag: block });
++      const drift = r.cases.filter((c) => c.feeQuoter !== null && c.feeState !== null && c.feeQuoter !== c.feeState).length;
++      const detail = `block ${block} · ${r.cases.filter((c) => c.equal).length}/${r.cases.length} quotes equal to the unit${drift ? ` · fee recomputed at this block on ${drift} (the Quoter's own fee was used, as the pool would)` : ' · globalState fee = Quoter fee'}`;
++      const dir = x.dataDir || require('./live.cjs').DATA;
++      if (r.ok) { try { AL.recordVerified(dir, { ok: true, block, pool: pl.address.toLowerCase(), quoter: AL.QUOTER, cases: r.cases }); } catch (_) { /* reported below */ } return { status: PASS, detail: detail + ' · recorded: algebra legs may be sent after the engine restarts (chronos service restart)' }; }
++      return { status: FAIL, detail: `${detail} · ${r.why}. Algebra stays quote-only. Fix: run chronos verify-real again; if it repeats, run chronos assist and send the report` };
++    },
++  },
+   'allowlist-read': {
+     title: 'your contract\'s allowlist read back for every executable venue (chronos watch-allow)',
+     async run(x) {
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/scan.cjs cZ/lib/scan.cjs
+--- cH/lib/scan.cjs	2026-12-07 06:22:05.676772178 -0800
++++ cZ/lib/scan.cjs	2026-12-18 09:57:53.097996973 -0800
+@@ -7,6 +7,8 @@
+ const CB = require('./costbreak.cjs');
+ const { legMode, blocked } = require('./contractinfo.cjs');
+ const { limiter } = require('./batch.cjs');
++const SC = require('./screen.cjs');
++const AL = require('./algebra.cjs');
+ 
+ const jsonSafe = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'bigint' ? v.toString() : v)));
+ const num = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== undefined && v !== '' ? Number(v) : d);
+@@ -112,22 +114,29 @@
+     return (amount) => E.evaluateCycle({ amount, premiumBps, gasCostAsset: gasAsset, legs: r.edges.map((e) => (a) => quoteLeg(e.m, e.tin, e.tout, a)) });
+   };
+ 
+-  // 3. real quotes at one size for every route (concurrent; the batcher packs them at the scan's block)
++  // 3. real quotes at a few sizes for every route (lib/screen.cjs: the smallest rung, a middle rung, SCREEN_SIZE_USD;
++  // concurrent; the batcher packs them at the scan's block). Ranked by the best net across the sizes (2.10.3).
+   const lim = limiter(Number(cfg.SCAN_PARALLEL || process.env.SCAN_PARALLEL || 64));
+   const progress = (phase, done, total) => { if (deps.onProgress) { try { deps.onProgress({ phase, done, total }); } catch (_) { /* display only */ } } };
+   let screenedDone = 0;
++  const sizesUsd = SC.screenSizes(cfg);
+   progress('screen', 0, routes.length);
+   const screenedRaw = await Promise.all(routes.map((r) => lim(async () => {
+     try {
+-      const amount = E.usdToAsset(cfg.SCREEN_SIZE_USD, r.asset.price8, r.asset.decimals);
+-      if (r.asset.available !== null && amount > r.asset.available) return null;
+-      const res = await mkEval(r, deps.premiumBps)(amount);
+-      if (!res) return null;
+-      const out = { r, screenNetUsd: E.assetToUsd(res.net, r.asset.price8, r.asset.decimals), screenGrossUsd: E.assetToUsd(res.gross, r.asset.price8, r.asset.decimals) };
+-      // a route that loses more than DEAD_LOSS_PCT (5%) of its size at the screening size is no arbitrage: it runs
+-      // through a pool with a price and nothing behind it. The leg that falls furthest below its own price is benched
+-      // when it fills under DEPTH_MIN_FILL at this size, and the route never takes a shortlist slot (2.9.12).
+-      if (out.screenGrossUsd < -num(cfg.DEAD_LOSS_PCT, 5) / 100 * Number(cfg.SCREEN_SIZE_USD)) {
++      const pts = (await Promise.all(sizesUsd.map(async (sizeUsd) => {
++        const amount = E.usdToAsset(sizeUsd, r.asset.price8, r.asset.decimals);
++        if (!(amount > 0n) || (r.asset.available !== null && amount > r.asset.available)) return null;
++        const res = await mkEval(r, deps.premiumBps)(amount);
++        return res ? { sizeUsd, res, netUsd: E.assetToUsd(res.net, r.asset.price8, r.asset.decimals), grossUsd: E.assetToUsd(res.gross, r.asset.price8, r.asset.decimals) } : null;
++      }))).filter(Boolean);
++      const j = SC.judge(pts, num(cfg.DEAD_LOSS_PCT, 5));
++      if (!j) return null;
++      const out = { r, screenNetUsd: j.best.netUsd, screenGrossUsd: j.best.grossUsd, screenSizeUsd: j.best.sizeUsd, deadAt: j.deadAt };
++      // a route that loses more than DEAD_LOSS_PCT (5%) of its size at EVERY screened size is no arbitrage: it runs
++      // through a pool with a price and nothing behind it. The leg that falls furthest below its own price at the
++      // smallest size is benched when it fills under DEPTH_MIN_FILL there, and the route never takes a shortlist slot (2.9.12).
++      if (j.dead) {
++        const res = j.smallest.res;
+         let worst = null;
+         for (let i = 0; i < r.n; i++) { const er = r.edges[i].r; if (!(Number.isFinite(er) && er > 0) || !(res.ins[i] > 0n)) continue; const fill = Number(res.outs[i]) / Number(res.ins[i]) / er; if (!worst || fill < worst.fill) worst = { i, fill }; }
+         if (worst && worst.fill < num(cfg.DEPTH_MIN_FILL, 0.5)) { const e = r.edges[worst.i]; bench.set(e.m.id, { until: Date.now() + num(cfg.DEPTH_BENCH_HOURS, 6) * 3600000, fillPct: Math.round(worst.fill * 1000) / 10, pair: [sym(e.tin), sym(e.tout)], venue: e.m.venueId, at: 'screen' }); }
+@@ -198,12 +207,15 @@
+       // The fee per leg comes from the same model the cycle graph prices with (V3 tier, or the measured V2/Curve fee for
+       // that venue); the probe is only a fallback, and only when it is plausible — an implausible probe is reported as
+       // unknown rather than published as a cost.
+-      const metaFee = (m) => (m.kind === 'v3' ? (Number(m.fee) || 0) / 100
+-        : ['algebra', 'dromos', 'ramses'].includes(m.kind) ? null
++      // Algebra: the fee globalState holds for this leg's own direction this scan (feeZto when token0 goes in), in bps
++      const algFee = (m, tin) => { const f = AL.feeFor(deps.states ? deps.states.get(m.id) : null, String(tin).toLowerCase() === [...m.pair].map((x) => String(x).toLowerCase()).sort()[0]); return f === null ? null : f / 100; };
++      const metaFee = (m, tin) => (m.kind === 'v3' ? (Number(m.fee) || 0) / 100
++        : m.kind === 'algebra' ? algFee(m, tin)
++        : ['dromos', 'ramses'].includes(m.kind) ? null
+         : deps.v2Fees && deps.v2Fees[m.venueId] !== null && deps.v2Fees[m.venueId] !== undefined ? Number(deps.v2Fees[m.venueId]) : null);
+       const costs = CB.decompose({
+         amountUsd: E.assetToUsd(best.amount, r.asset.price8, r.asset.decimals), netUsd, gasUsd: routeGasUsd, loanBps: feeBps,
+-        legs: r.edges.map((e, i) => ({ feeBps: metaFee(e.m) ?? (Number.isFinite(probeCost[i]) && probeCost[i] < 200 ? probeCost[i] : null), impactBps: impacts[i] })),
++        legs: r.edges.map((e, i) => ({ feeBps: metaFee(e.m, e.tin) ?? (Number.isFinite(probeCost[i]) && probeCost[i] < 200 ? probeCost[i] : null), impactBps: impacts[i] })),
+       });
+       const cand = { ...best, netUsd, gasUsd: routeGasUsd, impacts, costs, impact1: impacts[0], impact2: impacts[r.n - 1] }; // gasUsd: the floor is 2× this route's gas
+       // a Curve pool is tradeable only through a v2.3+ contract that allowlists it (there is no router path)
+@@ -300,7 +312,7 @@
+     })(),
+     flashLiquidity: starts.map((a) => ({ symbol: sym(a), aaveUsd: byAddr.get(a).available !== null ? usdOf(a, byAddr.get(a).available) : null, altUsd: altFor(a) ? usdOf(a, alt.available.get(a)) : null })).sort((x, y) => (y.aaveUsd || 0) - (x.aaveUsd || 0)),
+     // before the filters: raw gaps at the screen size, and what each filter blocked (with the best it would have netted)
+-    raw: { screenSizeUsd: cfg.SCREEN_SIZE_USD, grossPositive: screened.filter((x) => x.screenGrossUsd > 0).length, beatsFlashFee: screened.filter((x) => x.screenGrossUsd > 0 && x.screenNetUsd + gasUsdFor(x.r.n) > 0).length, bestGrossUsd: screened.length ? Math.max(...screened.map((x) => x.screenGrossUsd)) : null },
++    raw: { screenSizeUsd: cfg.SCREEN_SIZE_USD, screenSizesUsd: sizesUsd, smallOnly: screened.filter((x) => x.screenSizeUsd < Math.max(...sizesUsd) && x.screenNetUsd > 0).length, grossPositive: screened.filter((x) => x.screenGrossUsd > 0).length, beatsFlashFee: screened.filter((x) => x.screenGrossUsd > 0 && x.screenNetUsd + gasUsdFor(x.r.n) > 0).length, bestGrossUsd: screened.length ? Math.max(...screened.map((x) => x.screenGrossUsd)) : null },
+     blockedBy: (() => {
+       const cat = (why) => (/below floor/.test(why) ? 'profit floor' : /impact/.test(why) ? 'price impact cap' : /NOT_EXECUTABLE/.test(why) ? 'venue not executable' : /STANDBY_GAS/.test(why) ? 'gas ceiling' : /liquidity|flash-loanable/.test(why) ? 'flash liquidity' : /MAX_LEGS/.test(why) ? 'too many legs' : 'other');
+       const t = {};
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/screen.cjs cZ/lib/screen.cjs
+--- cH/lib/screen.cjs	1969-12-31 16:00:00.000000000 -0800
++++ cZ/lib/screen.cjs	2026-12-18 09:57:49.293996837 -0800
+@@ -0,0 +1,70 @@
++'use strict';
++// Multi-size screening (2.10.3). "It's all in the size": the scan used to screen EVERY route at one size
++// (SCREEN_SIZE_USD, catalog 1000), rank by that one net, shortlist SCAN_TOPK and call a route dead when it lost more
++// than DEAD_LOSS_PCT of that one size. A gap that only pays at a small size (thin pools: the 3-day study's winners
++// at $3–$40) lost heavily at $1,000, was called dead and never reached the optimiser; a gap that needs size could be
++// under-ranked. Now each route is screened at a few sizes spread over the ladder, ranked by its best net across them,
++// and called dead only when it is dead at EVERY screened size. The optimiser is unchanged: it still searches only
++// inside SIZE_LADDER_USD.
++//
++// Why three sizes (the smallest rung, a middle rung, SCREEN_SIZE_USD): one per order of magnitude the winners span
++// ($3–$40, $40–$230, $230–$955 in the study). Every screened size is a ladder rung where it can be, so the optimiser
++// asks the same amounts and the quote cache (chain.makeQuoter, keyed by exact amount) answers them for free: a
++// shortlisted route costs no extra quote. A route that is NOT shortlisted costs (sizes − 1) × legs more quotes, all in
++// the scan's Multicall3 batches (see test/screen.test.cjs for the measured calls per scan and the plan pacing).
++// Pure: no network, no clock.
++
++const MAX_SIZES = 4; // the API budget: each extra size is one more quote per leg for every route that is not shortlisted
++
++const finite = (x) => Number.isFinite(x) && x > 0;
++
++/** the rung of `ladder` nearest to `usd` on a log scale (ties go to the larger rung); null when the ladder is empty */
++function nearestRung(ladder, usd) {
++  let best = null;
++  for (const r of ladder) {
++    if (!finite(r)) continue;
++    const d = Math.abs(Math.log(r / usd));
++    if (best === null || d < best.d - 1e-12 || (Math.abs(d - best.d) <= 1e-12 && r > best.r)) best = { r, d };
++  }
++  return best ? best.r : null;
++}
++
++/**
++ * The sizes (USD) every route is screened at, ascending and unique.
++ * SCREEN_SIZES_USD set → exactly those (config.cjs refuses values outside the ladder or more than MAX_SIZES).
++ * Unset → the smallest ladder rung, the rung nearest the geometric middle of [smallest, SCREEN_SIZE_USD], and
++ * SCREEN_SIZE_USD itself (clamped into the ladder, so the screen never ranks a size the optimiser may not trade).
++ * A ladder with no valid rung → [] (the caller screens nothing: fail closed).
++ */
++function screenSizes(cfg) {
++  const ladder = [...new Set((cfg.SIZE_LADDER_USD || []).map(Number).filter(finite))].sort((a, b) => a - b);
++  if (!ladder.length) return [];
++  const lo = ladder[0], hi = ladder[ladder.length - 1];
++  const clamp = (x) => Math.min(hi, Math.max(lo, x));
++  const explicit = Array.isArray(cfg.SCREEN_SIZES_USD) ? cfg.SCREEN_SIZES_USD.map(Number).filter(finite) : [];
++  let out;
++  if (explicit.length) out = explicit.filter((x) => x >= lo && x <= hi).slice(0, MAX_SIZES);
++  else {
++    const top = finite(Number(cfg.SCREEN_SIZE_USD)) ? clamp(Number(cfg.SCREEN_SIZE_USD)) : hi;
++    out = [lo, nearestRung(ladder.filter((r) => r >= lo && r <= top), Math.sqrt(lo * top)), top];
++  }
++  return [...new Set(out.filter(finite))].sort((a, b) => a - b);
++}
++
++/**
++ * One route's screen from its evaluations at each size: [{ sizeUsd, netUsd, grossUsd, res }] (a failed quote is left
++ * out by the caller). Dead per size: gross below −DEAD_LOSS_PCT % of that size. The route is dead only when every
++ * evaluated size is dead (and at least one was evaluated). Ranked by the best net across the sizes.
++ * → null (nothing evaluated) | { dead, best: one point, points, deadAt: sizes that were dead, smallest: the point at the smallest size }
++ */
++function judge(points, deadLossPct = 5) {
++  const pts = (points || []).filter((p) => p && Number.isFinite(p.netUsd) && Number.isFinite(p.grossUsd) && finite(p.sizeUsd)).sort((a, b) => a.sizeUsd - b.sizeUsd);
++  if (!pts.length) return null;
++  const pct = Number.isFinite(Number(deadLossPct)) ? Number(deadLossPct) : 5;
++  const deadAt = pts.filter((p) => p.grossUsd < -(pct / 100) * p.sizeUsd).map((p) => p.sizeUsd);
++  let best = pts[0];
++  for (const p of pts) if (p.netUsd > best.netUsd) best = p;
++  return { dead: deadAt.length === pts.length, best, points: pts, deadAt, smallest: pts[0] };
++}
++
++module.exports = { MAX_SIZES, screenSizes, nearestRung, judge };
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/shadow.cjs cZ/lib/shadow.cjs
+--- cH/lib/shadow.cjs	2026-12-07 06:16:38.823474327 -0800
++++ cZ/lib/shadow.cjs	2026-12-15 11:34:37.089492866 -0800
+@@ -131,6 +131,14 @@
+       fix: fix.length ? 'owner: ' + fix.join(' + ') : undefined,
+     });
+   }
++  // Algebra (Camelot V3) pools: resolved by poolByPair only in lookup mode 2, with fee 0 on the factory (2.10.3)
++  for (const f of new Set(direct.filter((l) => l.v2dex === 2 && l.kind === 'algebra').map((l) => ethers.getAddress(l.factory)))) {
++    const fee = factoryFee[at(f)], lookup = factoryLookup[at(f)];
++    const fix = [];
++    if (fee !== 0) fix.push(`setFactory(${f}, true, 0)`);
++    if (lookup !== 2) fix.push(`setV3Lookup(${f}, 2)`);
++    checks.push({ name: 'Algebra factory: fee 0 and lookup mode 2 (poolByPair)', ok: fee === 0 && lookup === 2, fix: fix.length ? 'owner: ' + fix.join(' + ') : undefined });
++  }
+   // Curve legs: fee packs the pool's coin indexes as (i << 8) | j. They must name this leg's tokenIn and tokenOut;
+   // otherwise exchange() trades the wrong coins (or the contract reverts PoolNotAllowed).
+   for (let n = 0; n < params.legs.length; n++) {
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/sizes.cjs cZ/lib/sizes.cjs
+--- cH/lib/sizes.cjs	1969-12-31 16:00:00.000000000 -0800
++++ cZ/lib/sizes.cjs	2026-12-18 09:58:00.637997242 -0800
+@@ -0,0 +1,117 @@
++'use strict';
++// chronos study --sizes (2.10.3): the size assessment, read offline from the saved study days (data/study/<day>.json).
++// No Etherscan call, no chain read: every number comes from the rows `chronos study` already stored and the prices it
++// stored with them (each row valued by study.value at the Aave oracle's own Chainlink round in force at its block).
++//
++// For every winner (all of them, and those reachable with our own pools separately) it records the trade's size (USD),
++// gross (what the trader kept before gas), gas and net, and reports the distribution by size bucket: count, total net,
++// median net and share of the total net.
++//
++// The what-if line: for a candidate SIZE_LADDER_USD and screen (one size, or several), how many reachable winners'
++// sizes fall inside the ladder, and how many the screen would throw away. A winner was seen at ONE size, so its
++// result at the screen size is a model, never a quote: the trade is taken as sized at its own optimum on a concave
++// profit curve, gross(s) = g·(s/x)·(2 − s/x) for a winner that kept g at size x (the first-order shape of every
++// constant-product or concentrated-liquidity cycle near its best size). That is an estimate and is labelled so.
++const fs = require('fs');
++const path = require('path');
++const S = require('./study.cjs');
++const SC = require('./screen.cjs');
++
++// USD bucket edges: the study's winners span $0.65 to about $955 (median per contract), so the edges split that range
++// by order of magnitude, with the ladder's usual rungs inside it
++const EDGES = [1, 5, 25, 100, 250, 1000, 5000];
++const bucketOf = (usd) => {
++  if (!Number.isFinite(usd) || usd < 0) return 'unknown size';
++  let lo = 0;
++  for (const e of EDGES) { if (usd < e) return `$${lo}–$${e}`; lo = e; }
++  return `$${lo}+`;
++};
++const BUCKETS = [...EDGES.map((e, i) => `$${i ? EDGES[i - 1] : 0}–$${e}`), `$${EDGES[EDGES.length - 1]}+`, 'unknown size'];
++const med = (xs) => { const s = xs.filter(Number.isFinite).sort((a, b) => a - b); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
++const r4 = (x) => (Number.isFinite(x) ? Math.round(x * 1e4) / 1e4 : null);
++
++/** the saved study days in a folder (data/study), oldest first; unreadable files are skipped and named */
++function loadDays(dir) {
++  let names = []; try { names = fs.readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort(); } catch (_) { return { days: [], skipped: [] }; }
++  const days = [], skipped = [];
++  for (const n of names) { try { days.push(JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8'))); } catch (_) { skipped.push(n); } }
++  return { days, skipped };
++}
++
++/** every winner in the saved days → { tx, day, sizeUsd, grossUsd, gasUsd, netUsd, reachable } (study's own valuation and reach rule) */
++function winners(dayFiles, venues) {
++  const reg = S.registryOf(venues || []);
++  const out = [];
++  for (const d of dayFiles || []) {
++    const price = S.pricer(d.prices);
++    for (const w of (d.windows || []).filter((x) => x.done)) {
++      for (const r of w.rows || []) {
++        const v = S.value(r, price);
++        if (!v.winner) continue;
++        const reachable = (r.pools || []).every((p, i) => S.ours(reg, p, (r.factories || [])[i]));
++        out.push({ tx: r.tx, day: d.day, sizeUsd: r4(v.sizeUsd), grossUsd: r4(v.keptUsd), gasUsd: r4(v.gasUsd), netUsd: r4(v.netUsd), reachable });
++      }
++    }
++  }
++  return out;
++}
++
++/** winners → one row per size bucket: count, total net, median net, share of the total net (%) */
++function distribution(ws) {
++  const total = ws.reduce((s, w) => s + (Number.isFinite(w.netUsd) ? w.netUsd : 0), 0);
++  return BUCKETS.map((b) => {
++    const xs = ws.filter((w) => bucketOf(w.sizeUsd) === b);
++    const net = xs.reduce((s, w) => s + w.netUsd, 0);
++    return { bucket: b, count: xs.length, totalNetUsd: r4(net), medianNetUsd: r4(med(xs.map((w) => w.netUsd))), sharePct: total > 0 ? Math.round((net / total) * 1000) / 10 : null, medianSizeUsd: r4(med(xs.map((w) => w.sizeUsd))) };
++  }).filter((x) => x.count > 0);
++}
++
++/** the model: a winner that kept `gross` at size `x` (its optimum) → its gross at size s */
++function grossAt(w, s) { const k = s / w.sizeUsd; return w.grossUsd * k * (2 - k); }
++
++/**
++ * One screen rule applied to one winner (model): dead when the gross at every screened size is below −pct % of that
++ * size; "below zero" when it is not dead but its best net across the sizes is ≤ 0 (it ranks under every positive route).
++ */
++function screenFate(w, sizes, pct) {
++  const pts = sizes.map((s) => ({ s, g: grossAt(w, s) }));
++  if (pts.every((p) => p.g < -(pct / 100) * p.s)) return 'dead';
++  return Math.max(...pts.map((p) => p.g - w.gasUsd)) > 0 ? 'kept' : 'below zero';
++}
++
++/**
++ * The what-if for a candidate ladder and screen, over the reachable winners with a known size.
++ * o: { ladder: [usd], screenSizeUsd, screenSizesUsd (optional), deadLossPct }
++ */
++function whatIf(ws, o) {
++  const ladder = [...new Set((o.ladder || []).map(Number).filter((x) => Number.isFinite(x) && x > 0))].sort((a, b) => a - b);
++  if (!ladder.length) return { ok: false, why: 'no ladder: give --ladder 10,25,… or set SIZE_LADDER_USD' };
++  const pct = Number.isFinite(Number(o.deadLossPct)) ? Number(o.deadLossPct) : 5;
++  const lo = ladder[0], hi = ladder[ladder.length - 1];
++  const single = [Number(o.screenSizeUsd)].filter((x) => Number.isFinite(x) && x > 0);
++  const multi = SC.screenSizes({ SIZE_LADDER_USD: ladder, SCREEN_SIZE_USD: o.screenSizeUsd, SCREEN_SIZES_USD: o.screenSizesUsd || null });
++  const reach = ws.filter((w) => w.reachable && Number.isFinite(w.sizeUsd) && w.sizeUsd > 0 && Number.isFinite(w.grossUsd) && Number.isFinite(w.gasUsd));
++  const count = (sizes) => { const t = { dead: 0, 'below zero': 0, kept: 0, deadNetUsd: 0 }; if (!sizes.length) return null; for (const w of reach) { const f = screenFate(w, sizes, pct); t[f]++; if (f === 'dead') t.deadNetUsd += w.netUsd; } t.deadNetUsd = r4(t.deadNetUsd); return t; };
++  const inside = reach.filter((w) => w.sizeUsd >= lo && w.sizeUsd <= hi);
++  return {
++    ok: true, ladder, deadLossPct: pct, reachableWithSize: reach.length, unsized: ws.filter((w) => w.reachable).length - reach.length,
++    inLadder: inside.length, belowLadder: reach.filter((w) => w.sizeUsd < lo).length, aboveLadder: reach.filter((w) => w.sizeUsd > hi).length,
++    inLadderNetUsd: r4(inside.reduce((s, w) => s + w.netUsd, 0)), reachableNetUsd: r4(reach.reduce((s, w) => s + w.netUsd, 0)),
++    single: { sizesUsd: single, ...count(single) }, multi: { sizesUsd: multi, ...count(multi) },
++    model: 'gross(s) = g·(s/x)·(2 − s/x): each winner taken as sized at its own optimum x; an estimate, not a quote',
++  };
++}
++
++/** the whole assessment from saved days: all winners, reachable winners, their distributions, and the what-if */
++function assess(dayFiles, { venues = [], ladder, screenSizeUsd, screenSizesUsd = null, deadLossPct = 5 } = {}) {
++  const ws = winners(dayFiles, venues);
++  const reach = ws.filter((w) => w.reachable);
++  return {
++    days: (dayFiles || []).map((d) => d.day), winners: ws.length, reachable: reach.length,
++    all: distribution(ws), reach: distribution(reach),
++    whatIf: whatIf(ws, { ladder, screenSizeUsd, screenSizesUsd, deadLossPct }),
++    rows: ws.map((w) => [w.sizeUsd, w.grossUsd, w.gasUsd, w.netUsd, w.reachable ? 1 : 0]), rowColumns: ['sizeUsd', 'grossUsd', 'gasUsd', 'netUsd', 'reachable'],
++  };
++}
++
++module.exports = { EDGES, BUCKETS, bucketOf, loadDays, winners, distribution, grossAt, screenFate, whatIf, assess };
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/study.cjs cZ/lib/study.cjs
+--- cH/lib/study.cjs	2026-12-14 13:22:24.548102436 -0800
++++ cZ/lib/study.cjs	2026-12-18 09:58:01.113997259 -0800
+@@ -226,10 +226,12 @@
+     if (ctx.registryPools.has(p)) { factories.push(null); continue; }
+     if (!ctx.factories.has(p)) {
+       try { ctx.factories.set(p, IF.decodeFunctionResult('factory', await es.callLatest(p, IF.encodeFunctionData('factory')))[0].toLowerCase()); }
+-      catch (e) { if (e instanceof Stop) throw e; ctx.factories.set(p, null); } // no factory() (Balancer's vault, most Curve pools)
++      // no factory() (Balancer's vault, most Curve pools) answers with a revert and is cached; any other failure is not,
++      // so the pool is asked again next time instead of reading as a venue we lack for good (2.10.3)
++      catch (e) { if (e instanceof Stop) throw e; if (/revert|could not decode|BAD_DATA/i.test(String(e && (e.code || '') + ' ' + e.message))) ctx.factories.set(p, null); }
+       ctx.newFactories = true;
+     }
+-    factories.push(ctx.factories.get(p));
++    factories.push(ctx.factories.has(p) ? ctx.factories.get(p) : null);
+   }
+   const keep = new Set([rc.from.toLowerCase(), String(rc.to || '').toLowerCase(), ...(flash ? [flash.receiver] : [])]);
+   const input = tx && typeof tx.input === 'string' ? tx.input : null;
+@@ -331,8 +333,12 @@
+   }
+   return { factories, pools, exec };
+ }
+-const venueOfPool = (reg, p, f, family) => reg.pools.get(p) || (f && reg.factories.get(f)) || (f === R.POOL_MANAGER ? 'uniswap_v4 (not in venues.json)' : f ? `factory ${f}` : family);
+-const ours = (reg, p, f) => reg.pools.has(p) || (!!f && reg.factories.has(f));
++// 2.10.3: compared lowercase on both sides (rows and caches from other tools or older files may carry checksummed
++// addresses, which made a venues.json factory such as dromos_v3 0x88a6… read as "lacking"); a pool whose factory was
++// never read is named by its family and address, never as a venue. cV4 carries the same fix (keep one when merging).
++const lc = (x) => (typeof x === 'string' ? x.toLowerCase() : x);
++const venueOfPool = (reg, p, f0, family) => { const f = lc(f0); return reg.pools.get(lc(p)) || (f && reg.factories.get(f)) || (f === R.POOL_MANAGER ? 'uniswap_v4 (not in venues.json)' : f ? `factory ${f}` : `${family || 'unknown family'} pool ${String(p).slice(0, 10)}… (factory unread)`); };
++const ours = (reg, p, f) => reg.pools.has(lc(p)) || (!!f && reg.factories.has(lc(f)));
+ 
+ /** values one stored row with its day's prices */
+ function value(row, price) {
+@@ -495,4 +501,4 @@
+   return { ok, detail: parts.join(' · ') };
+ }
+ 
+-module.exports = { DOCS, DEFAULTS, GATE, CALLS_PER_DAY, FIX, Stop, classify, Budget, StudyClient, seedFor, windowsFor, rng, toReceipt, flashOf, classifyReceipt, readTx, studyWindow, priceSource, pricePath, pricer, value, aggregate, verdict, registryOf, plan, run, sourceCheck, dayList, SOURCE_TX, ANSWER_UPDATED };
++module.exports = { ours, venueOfPool, DOCS, DEFAULTS, GATE, CALLS_PER_DAY, FIX, Stop, classify, Budget, StudyClient, seedFor, windowsFor, rng, toReceipt, flashOf, classifyReceipt, readTx, studyWindow, priceSource, pricePath, pricer, value, aggregate, verdict, registryOf, plan, run, sourceCheck, dayList, SOURCE_TX, ANSWER_UPDATED };
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/test/algebra.test.cjs cZ/test/algebra.test.cjs
+--- cH/test/algebra.test.cjs	1969-12-31 16:00:00.000000000 -0800
++++ cZ/test/algebra.test.cjs	2026-12-15 11:36:45.093891843 -0800
+@@ -0,0 +1,204 @@
++'use strict';
++// Algebra V1.9 (Camelot V3) in the engine (2.10.3, lib/algebra.cjs): the pool's swap loop ported line by line, its
++// directional dynamic fee never assumed, the Quoter as the engine's quote path, the verify-real proof and the gate that
++// keeps algebra legs quote-only until that proof passed on the device, and the contract calls it needs.
++// Stand-in: fakeAlgebraChain plays the pool and Camelot's Quoter over eth_call. Its real counterpart is the pool
++// 0xB1026b8e… and Quoter 0x0Fc73040… on Arbitrum One, run by chronos verify-real (check algebra-math).
++const test = require('node:test');
++const assert = require('node:assert');
++const fs = require('fs');
++const os = require('os');
++const path = require('path');
++const { ethers } = require('ethers');
++const AL = require('../lib/algebra.cjs');
++const PM = require('../lib/poolmath.cjs');
++const CI = require('../lib/contractinfo.cjs');
++const D = require('../lib/deploy.cjs');
++const E = require('../lib/engine.cjs');
++
++const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'algebra-'));
++const USDC = '0xaf88d065e77c8cc2239327c5edb3a432268e5831', WETH = '0x82af49447d8a07e3bd95bd0d56f35241523fbab1';
++const FACTORY = '0x1a3c9b1d2f0529d97f2afc5136cc23e58f1fd35b';
++const POOL = '0xb1026b8e7276e7ac75410f1fcbbe21796e8f7526';
++
++/** a synthetic pool state from positions [lower, upper, L] (ticks multiples of 60, like the real pool's spacing) */
++function stateFrom(tick, positions, fee) {
++  const rows = new Map(), ticks = new Map(); let L = 0n;
++  for (const [lo, hi, l] of positions) {
++    ticks.set(lo, (ticks.get(lo) || 0n) + l); ticks.set(hi, (ticks.get(hi) || 0n) - l);
++    if (lo <= tick && tick < hi) L += l;
++  }
++  for (const [t, d] of [...ticks]) if (d === 0n) ticks.delete(t);
++  for (const t of ticks.keys()) { const r = t >> 8; rows.set(r, (rows.get(r) || 0n) | (1n << BigInt(t & 255))); }
++  for (let r = (PM.MIN_TICK >> 8); r <= (PM.MAX_TICK >> 8); r++) if (!rows.has(r)) rows.set(r, 0n); // every row: a swap may run far
++  const sqrtPriceX96 = PM.getSqrtRatioAtTick(tick) + 12345678901234567n; // inside the tick, not on it
++  return { sqrtPriceX96, tick: PM.getTickAtSqrtRatio(sqrtPriceX96), liquidity: L, fee, feeZto: fee, feeOtz: fee, rows, ticks };
++}
++/** the same state as a Uniswap V3 pool for lib/poolmath.cjs (spacing 1: its words are then Algebra's raw rows) */
++const asV3 = (s) => ({ sqrtPriceX96: s.sqrtPriceX96, tick: s.tick, liquidity: s.liquidity, fee: s.fee, tickSpacing: 1, words: s.rows, ticks: new Map([...s.ticks].map(([t, d]) => [t, { net: d }])) });
++const POS = [[-887220, 887220, 10n ** 15n], [-600, 600, 10n ** 18n], [-120, 240, 3n * 10n ** 17n], [-1800, -60, 5n * 10n ** 17n], [180, 3000, 2n * 10n ** 18n], [-7680, 7680, 10n ** 16n]];
++
++test('the ported swap loop equals the chain-verified Uniswap V3 port on the same state (same formulas, raw 256-tick rows), across tick crossings, both directions', () => {
++  for (const fee of [100, 500, 2950, 10000]) {
++    const s = stateFrom(30, POS, fee);
++    for (const zeroToOne of [true, false]) {
++      for (const amt of [10n ** 9n, 10n ** 15n, 10n ** 17n, 2n * 10n ** 18n, 7n * 10n ** 18n]) {
++        const a = AL.swapExactIn(s, zeroToOne, amt);
++        const v = PM.swapExactIn(asV3(s), zeroToOne, amt).amountOut;
++        assert.strictEqual(a, v > 0n ? v : null, `fee ${fee} ${zeroToOne ? '0→1' : '1→0'} ${amt}`);
++      }
++    }
++  }
++});
++
++test('TickTable.nextTickInTheSameRow: rows of 256 raw ticks, lte includes the current tick, gt starts at tick + 1', () => {
++  const rows = new Map([[0, (1n << 60n) | (1n << 120n)], [-1, 1n << 196n], [1, 0n]]);
++  assert.deepStrictEqual(AL.nextTickInTheSameRow(rows, 120, true), { next: 120, initialized: true }, 'an initialized current tick is its own next tick going down');
++  assert.deepStrictEqual(AL.nextTickInTheSameRow(rows, 119, true), { next: 60, initialized: true });
++  assert.deepStrictEqual(AL.nextTickInTheSameRow(rows, 59, true), { next: 0, initialized: false }, 'nothing below in the row: the row start');
++  assert.deepStrictEqual(AL.nextTickInTheSameRow(rows, 60, false), { next: 120, initialized: true });
++  assert.deepStrictEqual(AL.nextTickInTheSameRow(rows, 120, false), { next: 255, initialized: false }, 'nothing above in the row: the row end');
++  assert.deepStrictEqual(AL.nextTickInTheSameRow(rows, -1, true), { next: -60, initialized: true }, 'negative ticks: row −1, bit 196');
++  assert.deepStrictEqual(AL.nextTickInTheSameRow(rows, 255, false), { next: 511, initialized: false }, 'tick + 1 opens the next row');
++});
++
++test('the fee is directional and never assumed: feeZto for token0 in, feeOtz for token1 in; a missing or invalid fee answers null', () => {
++  assert.strictEqual(AL.feeFor({ feeZto: 100, feeOtz: 2950 }, true), 100);
++  assert.strictEqual(AL.feeFor({ feeZto: 100, feeOtz: 2950 }, false), 2950);
++  assert.strictEqual(AL.feeFor({ feeZto: 100 }, false), null, 'no feeOtz read: unknown, not 0');
++  assert.strictEqual(AL.feeFor(null, true), null);
++  assert.strictEqual(AL.feeFor({ feeZto: 70000 }, true), null, 'outside uint16: refused');
++  const s = stateFrom(30, POS, 500);
++  assert.ok(AL.swapExactIn({ ...s, fee: 500 }, true, 10n ** 17n) > AL.swapExactIn({ ...s, fee: 3000 }, true, 10n ** 17n), 'a higher fee pays less');
++  assert.strictEqual(AL.swapExactIn({ ...s, fee: undefined }, true, 10n ** 17n), null, 'no fee: no answer');
++  assert.strictEqual(AL.swapExactIn({ ...s, fee: 1000000 }, true, 10n ** 17n), null, 'a 100% fee is not a fee');
++});
++
++test('the math answers null, never a guess, when a tick-table row or a crossed tick was not loaded', () => {
++  const s = stateFrom(30, POS, 500);
++  const rows = new Map([...s.rows].filter(([r]) => r === 0)); // only the current row
++  assert.ok(AL.swapExactIn({ ...s, rows }, false, 10n ** 9n) > 0n, 'a small swap inside the row answers');
++  assert.strictEqual(AL.swapExactIn({ ...s, rows }, false, 7n * 10n ** 18n), null, 'a swap that leaves the loaded rows does not');
++  const ticks = new Map([...s.ticks].filter(([t]) => t !== 240));
++  assert.strictEqual(AL.swapExactIn({ ...s, ticks }, false, 2n * 10n ** 18n), null, 'crossing tick 240 without its liquidityDelta: null');
++  assert.strictEqual(AL.swapExactIn(s, true, 0n), null);
++});
++
++// ---- fakeAlgebraChain: the pool's getters and the Quoter over eth_call, at one block ----
++function fakeAlgebraChain(st, { quoterFee = null, skew = 0n, token0 = USDC, token1 = WETH } = {}) {
++  const IP = AL.IP, IQ = AL.IQ; const calls = [];
++  return {
++    calls,
++    async call({ to, data, blockTag }) {
++      calls.push({ to: to.toLowerCase(), blockTag });
++      if (to.toLowerCase() === AL.QUOTER) {
++        const p = IQ.parseTransaction({ data });
++        if (p.name === 'factory') return IQ.encodeFunctionResult('factory', [FACTORY]);
++        const zeroToOne = p.args[0].toLowerCase() === token0;
++        const fee = quoterFee ?? AL.feeFor(st, zeroToOne);
++        const out = AL.swapExactIn({ ...st, fee }, zeroToOne, BigInt(p.args[2]));
++        if (out === null) throw new Error('execution reverted');
++        return IQ.encodeFunctionResult('quoteExactInputSingle', [out + skew, fee]);
++      }
++      const p = IP.parseTransaction({ data });
++      if (p.name === 'globalState') return IP.encodeFunctionResult('globalState', [st.sqrtPriceX96, st.tick, st.feeZto, st.feeOtz, 7, 0, 0, true]);
++      if (p.name === 'liquidity') return IP.encodeFunctionResult('liquidity', [st.liquidity]);
++      if (p.name === 'tickSpacing') return IP.encodeFunctionResult('tickSpacing', [60]);
++      if (p.name === 'tickTable') return IP.encodeFunctionResult('tickTable', [st.rows.get(Number(p.args[0])) || 0n]);
++      if (p.name === 'ticks') { const d = st.ticks.get(Number(p.args[0])) || 0n; return IP.encodeFunctionResult('ticks', [d < 0n ? -d : d, d, 0, 0, 0, 0, 0, d !== 0n]); }
++      throw new Error('unexpected call ' + p.name);
++    },
++  };
++}
++const ARGS = { pool: POOL, quoter: AL.QUOTER, token0: USDC, token1: WETH, amounts0: [10n ** 9n, 10n ** 16n], amounts1: [10n ** 9n, 10n ** 16n], blockTag: 123 };
++
++test('verify-real proof: at one block the local math equals the Quoter in both directions; every read is pinned to that block', async () => {
++  const st = stateFrom(30, POS, 500); st.feeZto = 400; st.feeOtz = 2950;
++  const chain = fakeAlgebraChain(st);
++  const r = await AL.verifyAt(chain, ARGS);
++  assert.ok(r.ok, r.why); assert.strictEqual(r.cases.length, 4); assert.ok(r.cases.every((c) => c.equal));
++  assert.deepStrictEqual([...new Set(r.cases.map((c) => c.feeQuoter))].sort((a, b) => a - b), [400, 2950], 'each direction carries its own fee');
++  assert.ok(chain.calls.every((c) => c.blockTag === 123), 'one block for every read and quote');
++});
++
++test('verify-real proof fails when the chain and the math differ by one unit, and when nothing answers', async () => {
++  const st = stateFrom(30, POS, 500);
++  const off = await AL.verifyAt(fakeAlgebraChain(st, { skew: 1n }), ARGS);
++  assert.strictEqual(off.ok, false); assert.match(off.why, /differ/);
++  const dead = await AL.verifyAt({ call: async () => { throw new Error('execution reverted'); } }, ARGS).catch((e) => ({ ok: false, why: e.message }));
++  assert.strictEqual(dead.ok, false);
++});
++
++test('a fee the pool recomputes at this block (new timepoint) is the Quoter\'s, not globalState\'s: the math is held at the Quoter\'s fee and the drift reported', async () => {
++  const st = stateFrom(30, POS, 500); // globalState says 500
++  const r = await AL.verifyAt(fakeAlgebraChain(st, { quoterFee: 640 }), ARGS);
++  assert.ok(r.ok, r.why);
++  assert.ok(r.cases.every((c) => c.feeState === 500 && c.feeQuoter === 640), 'drift is visible in every case');
++  // and the same quote at globalState's stale fee would NOT equal the chain: the reason the engine quotes through the Quoter
++  assert.notStrictEqual(AL.swapExactIn({ ...st, fee: 500 }, true, 10n ** 16n), AL.swapExactIn({ ...st, fee: 640 }, true, 10n ** 16n));
++});
++
++test('the gate: algebra legs are quote-only until verify-real recorded a pass with the verified Quoter (fail closed)', () => {
++  const dir = tmp(); const venues = [{ id: 'algebra_v1', kind: 'algebra', executable: true, factory: FACTORY }, { id: 'uniswap_v3', kind: 'v3', executable: true }];
++  let g = AL.gate(venues, dir);
++  assert.strictEqual(g[0].executable, false); assert.match(g[0].quoteOnlyWhy, /chronos verify-real/); assert.strictEqual(g[1].executable, true, 'other venues untouched');
++  fs.mkdirSync(path.join(dir, 'verify'), { recursive: true });
++  fs.writeFileSync(AL.verifyFile(dir), JSON.stringify({ ok: true, block: 5, quoter: '0x' + '12'.repeat(20) }));
++  assert.strictEqual(AL.gate(venues, dir)[0].executable, false, 'a record for another quoter does not count');
++  fs.writeFileSync(AL.verifyFile(dir), JSON.stringify({ ok: false, block: 5, quoter: AL.QUOTER }));
++  assert.strictEqual(AL.gate(venues, dir)[0].executable, false, 'a failed record does not count');
++  fs.writeFileSync(AL.verifyFile(dir), '{not json');
++  assert.strictEqual(AL.gate(venues, dir)[0].executable, false, 'an unreadable record does not count');
++  AL.recordVerified(dir, { ok: true, block: 9, quoter: AL.QUOTER });
++  g = AL.gate(venues, dir);
++  assert.strictEqual(g[0].executable, true); assert.strictEqual(g[0].quoteOnlyWhy, undefined);
++  assert.strictEqual(AL.gate([{ ...venues[0], executable: false }], dir)[0].executable, false, 'a venue the owner marked quote-only stays so');
++});
++
++test('the contract side: pool-direct only with fee 0 and v3Lookup mode 2; the exact owner calls are named; the leg is a V3Pool leg', () => {
++  const m = { id: 'algebra_v1:0xb1026b', venueId: 'algebra_v1', kind: 'algebra', factory: FACTORY, address: POOL, executable: true, router: null, fee: 0, pair: [USDC, WETH] };
++  const info = (f) => ({ kind: 2, factories: { [FACTORY]: f } });
++  assert.strictEqual(CI.legMode(info({ allowed: true, v2FeeBps: 0, lookup: 2 }), m), 'pool');
++  assert.strictEqual(CI.legMode(info({ allowed: true, v2FeeBps: 0, lookup: 1 }), m), 'none', 'mode 1 would ask getPool(a,b,tickSpacing): wrong lookup');
++  assert.strictEqual(CI.legMode(info({ allowed: true, v2FeeBps: 30, lookup: 2 }), m), 'none', 'a V2 fee on the factory would make it a pair');
++  assert.strictEqual(CI.legMode(info({ allowed: false, v2FeeBps: 0, lookup: 2 }), m), 'none');
++  assert.strictEqual(CI.blocked(info(undefined), m).call, `setFactory(${FACTORY}, true, 0) + setV3Lookup(${FACTORY}, 2)`);
++  assert.strictEqual(CI.blocked(info({ allowed: true, v2FeeBps: 0, lookup: 0 }), m).call, `setV3Lookup(${FACTORY}, 2)`);
++  assert.strictEqual(CI.blocked(info({ allowed: true, v2FeeBps: 0, lookup: 2 }), m), null);
++  const rp = E.buildRunParams({ asset: USDC, tokenB: WETH, amount: 10n ** 8n, cand: { contractProfit: 10n ** 5n, premium: 0n, gasUsd: 0.01, outs: [10n ** 16n, 10n ** 8n + 10n ** 5n] }, route: { markets: [m, { ...m, id: 'b' }], path: [USDC, WETH, USDC] }, cfg: { MAX_SLIPPAGE_BPS: 30, MIN_PROFIT_CAPTURE_BPS: 5000, MIN_NET_PROFIT_USD: 0.01, DEADLINE_SECONDS: 60 }, assetPrice8: 10n ** 8n, decimals: 6, nowSec: 1, contract: info({ allowed: true, v2FeeBps: 0, lookup: 2 }) });
++  assert.strictEqual(rp.legs[0].v2dex, 2, 'Dex.V3Pool: the contract swaps the pool and pays it in algebraSwapCallback');
++  assert.strictEqual(rp.legs[0].target, POOL); assert.strictEqual(rp.legs[0].fee, 0, 'mode 2 ignores the fee field');
++});
++
++test('chronos deploy --v2 lists setFactory(0x1a3c…, true, 0) and setV3Lookup(0x1a3c…, 2) for Algebra, even while the engine keeps it quote-only', () => {
++  const venues = [{ id: 'algebra_v1', kind: 'algebra', executable: false, factory: '0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B' }, { id: 'ramses_v3', kind: 'ramses', executable: false, factory: '0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b' }];
++  const ok = new Set(['algebra_v1', 'ramses_v3']);
++  const fx = D.v2Factories(venues, ok, {});
++  assert.deepStrictEqual(fx.factories, [{ id: 'algebra_v1', address: '0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B', fee: 0 }], 'a non-executable non-Algebra venue is still left out');
++  assert.deepStrictEqual(D.v2Lookups(venues, ok), [{ id: 'algebra_v1', address: '0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B', mode: 2 }]);
++  assert.deepStrictEqual(D.v2Lookups(venues, new Set()), [], 'a venue that failed its on-chain check is never listed');
++});
++
++test('the engine quotes Algebra through the Quoter (amountOut, the pool\'s own fee); without a proven Quoter it is never quoted or counted', async () => {
++  const C = require('../lib/chain.cjs'); const { Batcher } = require('../lib/batch.cjs');
++  const st = stateFrom(30, POS, 500); st.feeZto = 300; st.feeOtz = 900;
++  const chain = fakeAlgebraChain(st);
++  const counter = { n: 0, fail: 0 };
++  const q = C.makeQuoter(chain, counter, new Batcher(chain, { blockTag: 77, multicall: false }));
++  const m = { id: 'algebra_v1:0xb1026b', kind: 'algebra', quoter: AL.QUOTER, address: POOL };
++  const out = await q(m, USDC, WETH, 10n ** 16n);
++  assert.strictEqual(out, AL.swapExactIn({ ...st, fee: 300 }, true, 10n ** 16n), 'token0 in: feeZto');
++  assert.strictEqual(await q(m, WETH, USDC, 10n ** 16n), AL.swapExactIn({ ...st, fee: 900 }, false, 10n ** 16n), 'token1 in: feeOtz');
++  assert.strictEqual(counter.n, 2);
++  assert.strictEqual(await q({ ...m, id: 'x', quoter: null }, USDC, WETH, 10n ** 16n), null);
++  assert.strictEqual(counter.n, 2, 'an unquotable Algebra market costs nothing');
++  assert.ok(chain.calls.every((c) => c.blockTag === 77), 'pinned to the scan block');
++});
++
++test('venues.json: algebra_v1 carries the verified Quoter and is executable only behind the gate', () => {
++  const v = require('../lib/venues.cjs').loadList(path.join(__dirname, '..', 'venues.json')).find((x) => x.id === 'algebra_v1');
++  assert.strictEqual(String(v.quoter).toLowerCase(), AL.QUOTER);
++  assert.strictEqual(v.factory.toLowerCase(), FACTORY);
++  assert.strictEqual(AL.gate([v], tmp())[0].executable, false, 'a fresh device: quote-only');
++  assert.ok(ethers.isAddress(v.quoter));
++});
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/test/counterparts.json cZ/test/counterparts.json
+--- cH/test/counterparts.json	2026-12-14 09:54:39.039775291 -0800
++++ cZ/test/counterparts.json	2026-12-18 09:56:12.145212079 -0800
+@@ -737,6 +737,38 @@
+         "engine-heartbeat",
+         "pm2-identity"
+       ]
++    },
++    "fakeAlgebraChain": {
++      "real": "Camelot V3 Algebra pool 0xB1026b8e7276e7AC75410F1fcbbe21796e8f7526 and Camelot's Quoter 0x0Fc73040b26E9bC8514fA028D998E73A254Fa76E on Arbitrum One, read at one block through your node",
++      "checks": [
++        "algebra-math",
++        "cl-quotes-real"
++      ]
++    },
++    "fakeSizedPools": {
++      "real": "real pool quotes at the scan's block through your node (QuoterV2 / getAmountsOut)",
++      "checks": [
++        "real-quote"
++      ]
++    },
++    "fakeMulticallNode": {
++      "real": "Multicall3 0xcA11bde05977b3631167028862bE2a173976CA11 answering aggregate3 of real quotes through your node",
++      "checks": [
++        "multicall3",
++        "real-quote"
++      ]
++    },
++    "fakeStudyDays": {
++      "real": "the study's saved days, read from Arbitrum One through Etherscan API V2 with your key",
++      "checks": [
++        "study-source"
++      ]
++    },
++    "fetch:sizes.test.cjs": {
++      "real": "Etherscan API V2 (chronos study --sizes must never call it: the stand-in fetch throws; the real study's reads are checked by study-source)",
++      "checks": [
++        "study-source"
++      ]
+     }
+   }
+ }
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/test/mutate.cjs cZ/test/mutate.cjs
+--- cH/test/mutate.cjs	2026-12-14 13:56:57.292225646 -0800
++++ cZ/test/mutate.cjs	2026-12-18 09:57:35.116660609 -0800
+@@ -614,6 +614,33 @@
+  ['lib/study.cjs',"if (/too many invalid api key attempts/i.test(t)) return new Stop('throttle'","if (false) return new Stop('throttle'",'an Etherscan 30 s throttle is reported as a bad key',['test/study.test.cjs']],
+  ['lib/study.cjs',"if (/missing or unsupported chainid/i.test(t)) return new Stop('chain'","if (false) return new Stop('chain'",'an unsupported-chainid refusal is not recognised',['test/study.test.cjs']],
+  ['go.sh','|| { command -v termux-battery-status >/dev/null 2>&1 && timeout 8 termux-battery-status >/dev/null 2>&1; } ||','||','update warns Termux:API is missing although the app answers',['test/goapi.test.cjs']],
++ ["lib/screen.cjs","return { dead: deadAt.length === pts.length,","return { dead: deadAt.length > 0,","Z: a route dead at one screen size is benched although it pays at another",["test/screen.test.cjs"]],
++ ["lib/screen.cjs","for (const p of pts) if (p.netUsd > best.netUsd) best = p;","for (const p of pts) if (false) best = p;","Z: the screen ranks by the smallest size, not the best net",["test/screen.test.cjs"]],
++ ["lib/screen.cjs","const top = finite(Number(cfg.SCREEN_SIZE_USD)) ? clamp(Number(cfg.SCREEN_SIZE_USD)) : hi;","const top = finite(Number(cfg.SCREEN_SIZE_USD)) ? Number(cfg.SCREEN_SIZE_USD) : hi;","Z: a screen size outside the ladder is screened unclamped",["test/screen.test.cjs"]],
++ ["lib/screen.cjs",".filter((x) => x >= lo && x <= hi).slice(0, MAX_SIZES);",".filter((x) => x >= lo && x <= hi);","Z: more screen sizes than the API budget allows",["test/screen.test.cjs"]],
++ ["lib/scan.cjs","      if (j.dead) {\n","      if (j.deadAt.length) {\n","Z: the scan benches a route dead at only one size",["test/screen.test.cjs"]],
++ ["lib/scan.cjs","  const sizesUsd = SC.screenSizes(cfg);","  const sizesUsd = [Number(cfg.SCREEN_SIZE_USD)];","Z: the scan screens at one size again",["test/screen.test.cjs"]],
++ ["lib/config.cjs","else if (lo === null || xs.some((x) => x < lo || x > hi)) problems.push(","else if (false) problems.push(","Z: SCREEN_SIZES_USD outside the ladder is accepted",["test/screen.test.cjs"]],
++ ["lib/config.cjs","else if (xs.length > MAX_SIZES) problems.push(","else if (false) problems.push(","Z: more than 4 SCREEN_SIZES_USD accepted",["test/screen.test.cjs"]],
++ ["lib/catalog.cjs","if (s.maxCount && parts.length > s.maxCount) return","if (false) return","Z: the catalog accepts too many list values",["test/screen.test.cjs"]],
++ ["lib/sizes.cjs","const reachable = (r.pools || []).every((p, i) => S.ours(reg, p, (r.factories || [])[i]));","const reachable = true;","Z: --sizes counts every winner as reachable",["test/sizes.test.cjs"]],
++ ["lib/sizes.cjs","return w.grossUsd * k * (2 - k);","return w.grossUsd * k;","Z: the size what-if model is linear (never loses at size)",["test/sizes.test.cjs"]],
++ ["lib/sizes.cjs","if (pts.every((p) => p.g < -(pct / 100) * p.s)) return 'dead';","if (pts.some((p) => p.g < -(pct / 100) * p.s)) return 'dead';","Z: the what-if calls a winner dead at one of several sizes",["test/sizes.test.cjs"]],
++ ["lib/sizes.cjs","for (const e of EDGES) { if (usd < e)","for (const e of EDGES) { if (usd <= e)","Z: a size on a bucket edge lands in the lower bucket",["test/sizes.test.cjs"]],
++ ["lib/sizes.cjs","if (!v.winner) continue;","if (false) continue;","Z: --sizes counts losers as winners",["test/sizes.test.cjs"]],
++ ["lib/study.cjs","const ours = (reg, p, f) => reg.pools.has(lc(p)) || (!!f && reg.factories.has(lc(f)));","const ours = (reg, p, f) => reg.pools.has(p) || (!!f && reg.factories.has(f));","Z: the study lists a checksummed venues.json factory as lacking",["test/sizes.test.cjs"]],
++ ["lib/study.cjs","if (/revert|could not decode|BAD_DATA/i.test(","if (/revert|could not decode|BAD_DATA|timeout/i.test(","Z: the study caches a timed-out factory() read as no factory",["test/sizes.test.cjs"]],
++ ["lib/algebra.cjs","const f = zeroToOne ? state.feeZto : state.feeOtz;","const f = zeroToOne ? state.feeOtz : state.feeZto;","Z: Algebra fee of the other direction",["test/algebra.test.cjs"]],
++ ["lib/algebra.cjs","L = PM.addDelta(L, zeroToOne ? -d : d);","L = PM.addDelta(L, d);","Z: Algebra tick crossing adds liquidity going down",["test/algebra.test.cjs"]],
++ ["lib/algebra.cjs","return { next: bound(tick - bit), initialized: false };","return { next: bound(tick - bit + 1), initialized: false };","Z: Algebra row start off by one",["test/algebra.test.cjs"]],
++ ["lib/algebra.cjs","if (!Number.isInteger(fee) || fee < 0 || fee >= 1000000) return null;","if (false) return null;","Z: Algebra math runs with no fee",["test/algebra.test.cjs"]],
++ ["lib/algebra.cjs","equal: !!q && local !== null && local === q.out });","equal: !!q && local !== null });","Z: Algebra proof passes math that differs from the chain",["test/algebra.test.cjs"]],
++ ["lib/algebra.cjs","return (venues || []).map((v) => (v && v.kind === 'algebra' && v.executable && !ok","return (venues || []).map((v) => (v && v.kind === 'algebra' && v.executable && false","Z: Algebra legs sendable before verify-real proved them",["test/algebra.test.cjs"]],
++ ["lib/algebra.cjs","&& r.quoter === QUOTER ? r : null;","? r : null;","Z: an Algebra proof for another quoter unlocks sends",["test/algebra.test.cjs"]],
++ ["lib/contractinfo.cjs","if (m.kind === 'algebra') return f.v2FeeBps === 0 && f.lookup === 2 ? 'pool' : 'none';","if (m.kind === 'algebra') return f.v2FeeBps === 0 && f.lookup === 1 ? 'pool' : 'none';","Z: Algebra legs built for the tick-spacing lookup",["test/algebra.test.cjs"]],
++ ["lib/deploy.cjs","out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), mode: 2 });","out.push({ id: v.id, address: ethers.getAddress(v.factory.toLowerCase()), mode: 1 });","Z: deploy lists the wrong lookup mode for Algebra",["test/algebra.test.cjs"]],
++ ["lib/deploy.cjs","(x.executable || x.kind === 'algebra'))) {","x.executable)) {","Z: deploy --v2 omits Algebra while it is quote-only",["test/algebra.test.cjs"]],
++ ["lib/chain.cjs","if (market.kind === 'algebra' && !market.quoter) return null;","if (false) return null;","Z: an Algebra market without a proven Quoter is quoted",["test/algebra.test.cjs"]],
+ ];
+ let killed=0, errored=0, survived=0; const baseOk=new Map();
+ const runT=(T)=>cp.spawnSync('node',['--require','./test/isolate.cjs','--test','--test-timeout=600000',...T],{cwd:root,encoding:'utf8'});
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/test/screen.test.cjs cZ/test/screen.test.cjs
+--- cH/test/screen.test.cjs	1969-12-31 16:00:00.000000000 -0800
++++ cZ/test/screen.test.cjs	2026-12-18 09:55:11.273991185 -0800
+@@ -0,0 +1,154 @@
++'use strict';
++// Multi-size screening (2.10.3, lib/screen.cjs + lib/scan.cjs): every route is screened at a few sizes over the ladder,
++// ranked by its best net, dead only when dead at every size; the optimiser stays inside the ladder; and the calls a
++// scan costs stay inside the node plan's pacing. Stand-ins: fakeSizedPools (constant-product pools answering quotes in
++// process) and fakeMulticallNode (a node answering Multicall3 aggregate3 of QuoterV2 calls, counting requests). Their
++// real counterparts are real quotes through your node (checks real-quote, multicall3), run by chronos verify-real.
++const test = require('node:test');
++const assert = require('node:assert');
++const { ethers } = require('ethers');
++const SC = require('../lib/screen.cjs');
++const { runScan } = require('../lib/scan.cjs');
++const PR = require('../lib/providers.cjs');
++
++const USDC = '0xaf88d065e77c8cc2239327c5edb3a432268e5831', WETH = '0x82af49447d8a07e3bd95bd0d56f35241523fbab1', ARB = '0x912ce59144191c1204e64559fe8253a0e49e6548';
++const P8 = { [USDC]: 100000000n, [WETH]: 200000000000n, [ARB]: 50000000n }; // $1, $2000, $0.50 (test data)
++const DEC = { [USDC]: 6, [WETH]: 18, [ARB]: 18 };
++const raw = (tok, usd) => (BigInt(Math.round(usd * 1e6)) * 10n ** BigInt(DEC[tok]) * 100n) / P8[tok];
++const cp = (amtIn, rIn, rOut, feeBps) => { const x = amtIn * BigInt(10000 - feeBps); return (x * rOut) / (rIn * 10000n + x); };
++const CFG = { MIN_NET_PROFIT_USD: 0.01, FLOOR_GAS_MULT: 0, MAX_SLIPPAGE_BPS: 2000, GAS_CEILING_GWEI: 1, GAS_UNITS_ASSUMED: 900000, SCREEN_SIZE_USD: 1000, SCAN_TOPK: 10, OPT_REFINE_ITERS: 8, MIN_PROFIT_CAPTURE_BPS: 5000, SLIPPAGE_PROBE_USD: 1, DEADLINE_SECONDS: 120, SIZE_LADDER_USD: [10, 25, 100, 250, 1000, 2500], DEAD_LOSS_PCT: 5 };
++const ONE = { SCREEN_SIZES_USD: [1000] }; // the screen before 2.10.3: one size
++
++/** constant-product pools (test data): { id, a, b, usdA, usdB, feeBps } — usdX is the USD value of that side's reserve */
++function fakeSizedPools(pools, { states = false } = {}) {
++  const ms = pools.map((p, i) => ({ id: p.id, venueId: 'v' + p.id, kind: 'v3', fee: p.feeBps * 100, pair: [p.a, p.b].sort(), address: '0x' + (i + 1).toString(16).padStart(40, '0'), quoter: '0x' + (i + 101).toString(16).padStart(40, '0'), executable: true, router: '0x' + '11'.repeat(20), r: { [p.a]: raw(p.a, p.usdA), [p.b]: raw(p.b, p.usdB) }, feeBps: p.feeBps }));
++  const quote = (m, tin, tout, amt) => Promise.resolve((() => { const o = cp(amt, m.r[tin], m.r[tout], m.feeBps); return o > 0n ? o : null; })());
++  const st = new Map();
++  if (states) for (const m of ms) { const [t0, t1] = m.pair; const p = Number(m.r[t1]) / Number(m.r[t0]); st.set(m.id, { sqrtPriceX96: BigInt(Math.floor(Math.sqrt(p) * 2 ** 48)) * (1n << 48n) }); }
++  const asset = (a, s) => ({ address: a, symbol: s, decimals: DEC[a], flashEnabled: true, price8: P8[a], available: null, notes: [] });
++  return { markets: ms, quote, ...(states ? { states: st } : {}), assets: [asset(USDC, 'USDC'), asset(WETH, 'WETH'), asset(ARB, 'ARB')], ethUsd: 2000, gasPriceWei: 10000000n, premiumBps: 5, blockNumber: 1, nowSec: 1700000000 };
++}
++// a 5% gap that only pays small: a $2,000-a-side pool against a deep one (at $1,000 it loses ~30%: "dead" at one size)
++const THIN = [{ id: 'thin', a: USDC, b: WETH, usdA: 2000, usdB: 2100, feeBps: 5 }, { id: 'deep', a: USDC, b: WETH, usdA: 20e6, usdB: 20e6, feeBps: 5 }];
++// a 0.3% gap between two deep ARB pools: pays only at size (gas and fees eat it small)
++const BIG = [{ id: 'arbA', a: USDC, b: ARB, usdA: 5e6, usdB: 5.015e6, feeBps: 5 }, { id: 'arbB', a: USDC, b: ARB, usdA: 5e6, usdB: 5e6, feeBps: 5 }];
++
++test('screen sizes: smallest rung, the rung nearest the geometric middle, SCREEN_SIZE_USD (clamped into the ladder); explicit sizes win; at most 4', () => {
++  assert.deepStrictEqual(SC.screenSizes(CFG), [10, 100, 1000]);
++  assert.deepStrictEqual(SC.screenSizes({ SIZE_LADDER_USD: [10, 25, 50, 100, 250, 500, 1000], SCREEN_SIZE_USD: 500 }), [10, 100, 500], 'sqrt(10×500)=70.7: 50 and 100 tie on a log scale, the larger wins');
++  assert.deepStrictEqual(SC.screenSizes({ SIZE_LADDER_USD: [200, 500, 1000], SCREEN_SIZE_USD: 50000 }), [200, 500, 1000], 'a screen size above the ladder is clamped to its top rung');
++  assert.deepStrictEqual(SC.screenSizes({ SIZE_LADDER_USD: [200, 500], SCREEN_SIZE_USD: 50 }), [200], 'below the ladder: its smallest rung');
++  assert.deepStrictEqual(SC.screenSizes({ ...CFG, SCREEN_SIZES_USD: [2500, 25, 25, 1e9, 5] }), [25, 2500], 'explicit, deduplicated, outside the ladder dropped');
++  assert.deepStrictEqual(SC.screenSizes({ ...CFG, SCREEN_SIZES_USD: [10, 25, 100, 250, 1000] }), [10, 25, 100, 250], 'never more than MAX_SIZES');
++  assert.deepStrictEqual(SC.screenSizes({ SIZE_LADDER_USD: [], SCREEN_SIZE_USD: 1000 }), [], 'no ladder: nothing is screened (fail closed)');
++  assert.strictEqual(SC.MAX_SIZES, 4);
++});
++
++test('judge: ranked by the best net across sizes; dead only when dead at every size; nothing evaluated is null', () => {
++  const p = (sizeUsd, grossUsd, netUsd) => ({ sizeUsd, grossUsd, netUsd });
++  const j = SC.judge([p(1000, -300, -300.5), p(10, 0.5, 0.45), p(100, 2, 1.9)], 5);
++  assert.strictEqual(j.dead, false); assert.strictEqual(j.best.sizeUsd, 100); assert.deepStrictEqual(j.deadAt, [1000]); assert.strictEqual(j.smallest.sizeUsd, 10);
++  assert.strictEqual(SC.judge([p(10, -5, -5), p(100, -50, -50)], 5).dead, true, 'dead at every size');
++  assert.strictEqual(SC.judge([p(10, -0.4, -0.45), p(100, -6, -6)], 5).dead, false, 'a 4% loss at $10 is not dead (5%)');
++  assert.strictEqual(SC.judge([p(10, -0.6, -0.65)], 10).dead, false, 'DEAD_LOSS_PCT is honoured');
++  assert.strictEqual(SC.judge([], 5), null); assert.strictEqual(SC.judge([p(10, NaN, 1)], 5), null);
++});
++
++test('a gap that only pays at a small size is now optimised (before: dead at the one screen size, never shortlisted)', async () => {
++  const before = await runScan({ ...CFG, ...ONE }, fakeSizedPools(THIN));
++  assert.ok(!before.candidates.some((c) => c.netUsd > 0), 'one-size screen: the small gap is lost');
++  assert.ok(before.routesDead >= 1, 'it was called dead at $1,000');
++  const after = await runScan(CFG, fakeSizedPools(THIN));
++  const best = after.candidates[0];
++  assert.ok(best && best.netUsd > 0.1, `optimised and profitable: ${best && best.netUsd}`);
++  assert.ok(best.amountUsd >= 10 && best.amountUsd < 250, `sized small, inside the ladder: $${best.amountUsd}`);
++  assert.ok(best.approved, best.reasons.join('; '));
++  assert.deepStrictEqual(after.indicators.raw.screenSizesUsd, [10, 100, 1000]);
++  assert.ok(after.indicators.raw.smallOnly >= 1, 'counted as a gap that pays only below the top screen size');
++});
++
++test('a gap that needs size is not lost: with one shortlist slot it still wins over a small gap, and is sized large', async () => {
++  const w = fakeSizedPools([...THIN, ...BIG]);
++  const r = await runScan({ ...CFG, SCAN_TOPK: 1 }, w);
++  const top = r.candidates[0];
++  assert.ok(top && top.path.includes('ARB'), 'the ARB gap holds the shortlist slot: ' + (top && top.path.join('→')));
++  assert.ok(top.amountUsd >= 1000, `sized at $${top.amountUsd}`);
++  const small = await runScan({ ...CFG, SCAN_TOPK: 1 }, fakeSizedPools(THIN));
++  assert.ok(top.netUsd > small.candidates[0].netUsd, 'the larger net is ranked first');
++  // and the optimiser never leaves the ladder
++  for (const c of r.candidates) assert.ok(c.amountUsd >= 10 * 0.999 && c.amountUsd <= 2500 * 1.001, `$${c.amountUsd} inside 10…2500`);
++});
++
++test('dead routes are still benched: a pool with a price and nothing behind it is dead at every size, its leg benched, never shortlisted', async () => {
++  const w = fakeSizedPools([...THIN, { id: 'empty', a: USDC, b: WETH, usdA: 1, usdB: 1, feeBps: 5 }], { states: true });
++  const bench = new Map(); w.deadPools = bench;
++  const r = await runScan(CFG, w);
++  assert.ok(r.routesDead >= 1, 'a route through the empty pool is dead');
++  assert.ok(bench.has('empty'), 'its leg is benched'); assert.strictEqual(bench.get('empty').at, 'screen');
++  assert.ok(!r.candidates.some((c) => c.legs.some((l) => l.market === 'empty')), 'never shortlisted');
++  assert.ok(r.candidates[0].netUsd > 0, 'the small real gap still wins');
++});
++
++// ---- calls per scan: the real quote path (chain.makeQuoter → Batcher → Multicall3) against fakeMulticallNode ----
++function fakeMulticallNode(world) {
++  const MC = new ethers.Interface(['function aggregate3((address target, bool allowFailure, bytes callData)[] calls) payable returns ((bool success, bytes returnData)[] returnData)']);
++  const Q = new ethers.Interface(require('../lib/chain.cjs').ABI.quoterV2);
++  const byQuoter = new Map(world.markets.map((m) => [m.quoter, m]));
++  const stats = { requests: 0, inner: 0 };
++  return {
++    stats,
++    async call({ data }) {
++      stats.requests++;
++      const calls = MC.decodeFunctionData('aggregate3', data)[0];
++      stats.inner += calls.length;
++      const res = calls.map((c) => {
++        const m = byQuoter.get(c.target.toLowerCase()); const p = Q.decodeFunctionData('quoteExactInputSingle', c.callData)[0];
++        const out = cp(BigInt(p.amountIn), m.r[p.tokenIn.toLowerCase()], m.r[p.tokenOut.toLowerCase()], m.feeBps);
++        return out > 0n ? { success: true, returnData: Q.encodeFunctionResult('quoteExactInputSingle', [out, 0, 0, 0]) } : { success: false, returnData: '0x' };
++      });
++      return MC.encodeFunctionResult('aggregate3', [res]);
++    },
++  };
++}
++async function measured(cfg, pools) {
++  const C = require('../lib/chain.cjs'); const { Batcher } = require('../lib/batch.cjs');
++  const w = fakeSizedPools(pools); const node = fakeMulticallNode(w); const counter = { n: 0, fail: 0, cached: 0 };
++  w.quote = C.makeQuoter(node, counter, new Batcher(node, { blockTag: 1, size: 400, maxSize: 2000 }));
++  const r = await runScan(cfg, w);
++  return { quotes: counter.n, cached: counter.cached, requests: node.stats.requests, r };
++}
++
++test('calls per scan before and after stay within the node plan\'s pacing (measured through the real quote path)', async () => {
++  const pools = [...THIN, ...BIG, { id: 'wa1', a: WETH, b: ARB, usdA: 4e6, usdB: 4e6, feeBps: 30 }, { id: 'wa2', a: WETH, b: ARB, usdA: 3e6, usdB: 3.006e6, feeBps: 5 }];
++  const before = await measured({ ...CFG, ...ONE }, pools);
++  const after = await measured(CFG, pools);
++  // the screen asks (sizes − 1) more quotes per leg of routes outside the shortlist; shortlisted ones reuse the cache
++  assert.ok(after.quotes <= before.quotes * SC.screenSizes(CFG).length, `inner quotes ${before.quotes} → ${after.quotes}`);
++  assert.ok(after.cached > before.cached, 'screen sizes on ladder rungs are answered from the cache by the optimiser');
++  // what the plans bill: Multicall3 eth_calls (one each, whatever their size)
++  assert.ok(after.requests <= before.requests + 3, `eth_calls ${before.requests} → ${after.requests}`);
++  // pacing: the shortest scan interval each free plan allows for this many requests stays at the daemon's floor (a few s)
++  const get = (k) => ({ ALCHEMY_PLAN: 'free', INFURA_PLAN: 'free' })[k];
++  for (const url of ['https://arb-mainnet.g.alchemy.com/v2/x', 'https://arbitrum-mainnet.infura.io/v3/x']) {
++    const iv0 = PR.minScanInterval(url, get, before.requests), iv1 = PR.minScanInterval(url, get, after.requests);
++    assert.ok(iv1 !== null && iv1 <= Math.max(iv0, 1) + 1, `${url.split('/')[2]}: ${iv0} s → ${iv1} s`);
++  }
++  test.diagnostic?.(`calls per scan (synthetic, ${pools.length} pools): quotes ${before.quotes} → ${after.quotes}, eth_calls ${before.requests} → ${after.requests}, cache hits ${before.cached} → ${after.cached}`);
++  console.log(`# CALLS PER SCAN before→after: inner quotes ${before.quotes}→${after.quotes} · Multicall3 eth_calls ${before.requests}→${after.requests} · cache hits ${before.cached}→${after.cached}`);
++});
++
++test('settings: SCREEN_SIZES_USD is optional, inside the ladder, at most 4 (fail closed with the fix); the catalog checks the same', () => {
++  const fs = require('fs'); const os = require('os'); const path = require('path');
++  const { loadConfig } = require('../lib/config.cjs'); const CAT = require('../lib/catalog.cjs');
++  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'scr-')), '.env');
++  const base = 'ARB_RPC_URL=https://x.example\nMIN_NET_PROFIT_USD=0.05\nMAX_SLIPPAGE_BPS=35\nGAS_CEILING_GWEI=0.05\nGAS_UNITS_ASSUMED=900000\nSCREEN_SIZE_USD=500\nSCAN_TOPK=12\nOPT_REFINE_ITERS=16\nMIN_PROFIT_CAPTURE_BPS=5000\nSLIPPAGE_PROBE_USD=10\nDEADLINE_SECONDS=120\nSIZE_LADDER_USD=10,25,100,500,1000\n';
++  const cfg = (extra) => { fs.writeFileSync(f, base + extra); return loadConfig(f); };
++  assert.strictEqual(cfg('').SCREEN_SIZES_USD, null); assert.deepStrictEqual(cfg('').problems, []);
++  assert.deepStrictEqual(cfg('SCREEN_SIZES_USD=10,100,500\n').SCREEN_SIZES_USD, [10, 100, 500]);
++  assert.match(cfg('SCREEN_SIZES_USD=5,100\n').problems.join(), /must lie inside SIZE_LADDER_USD \(10…1000\).*fix: chronos set SCREEN_SIZES_USD/);
++  assert.match(cfg('SCREEN_SIZES_USD=10,25,100,500,1000\n').problems.join(), /at most 4/);
++  assert.match(cfg('SCREEN_SIZES_USD=10,abc\n').problems.join(), /comma list/);
++  const s = CAT.SETTINGS.find((x) => x.key === 'SCREEN_SIZES_USD');
++  assert.strictEqual(CAT.checkSetting(s, '10,100,500'), null); assert.match(CAT.checkSetting(s, '1,2,3,4,5'), /at most 4/); assert.ok(s.optional);
++  assert.deepStrictEqual(SC.screenSizes({ SIZE_LADDER_USD: CAT.SETTINGS.find((x) => x.key === 'SIZE_LADDER_USD').suggest.split(',').map(Number), SCREEN_SIZE_USD: Number(CAT.SETTINGS.find((x) => x.key === 'SCREEN_SIZE_USD').suggest) }), s.suggest.split(',').map(Number), 'the suggested sizes are what the default derives');
++});
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/test/sizes.test.cjs cZ/test/sizes.test.cjs
+--- cH/test/sizes.test.cjs	1969-12-31 16:00:00.000000000 -0800
++++ cZ/test/sizes.test.cjs	2026-12-18 09:55:01.210008215 -0800
+@@ -0,0 +1,106 @@
++'use strict';
++// chronos study --sizes (2.10.3, lib/sizes.cjs + tui/study.cjs): winners by trade size and the what-if for a ladder
++// and screen, offline from the saved study days; and the study no longer lists venues.json factories as "lacking".
++// Stand-in: fakeStudyDays writes synthetic saved day files (rows in study.readTx's shape, prices as stored feed rounds).
++// Its real counterpart is the study reading Arbitrum through Etherscan (check study-source in chronos verify-real).
++const test = require('node:test');
++const assert = require('node:assert');
++const fs = require('fs');
++const os = require('os');
++const path = require('path');
++const SZ = require('../lib/sizes.cjs');
++const S = require('../lib/study.cjs');
++const T = require('../tui/study.cjs');
++
++const WETH = require('../lib/research.cjs').WETH;
++const DROMOS_F = '0x88a60ee77392577c355c0acb2a8d476d5a4ec03a';
++const VENUES = [{ id: 'dromos_v3', kind: 'dromos', executable: true, factory: '0x88a60ee77392577c355C0acb2A8d476D5a4EC03a' }, { id: 'camelot_v2', kind: 'v2', executable: true, factory: '0x6EcCab422D763aC031210895C81787E87B43A652' }];
++const OTHER_F = '0x' + 'ee'.repeat(20);
++
++/** synthetic saved days: each row a winner sized in WETH (price $2000 from one stored feed round), kept and gas in WETH */
++function fakeStudyDays(dir, rows) {
++  fs.mkdirSync(dir, { recursive: true });
++  const e18 = (usd) => (BigInt(Math.round(usd * 1e8)) * 10n ** 10n / 2000n).toString(); // USD → WETH wei at $2000
++  const day = { day: '2026-12-13', status: 'complete', windowsPlanned: 1, windowBlocks: 10, from: 100, to: 199, prices: { [WETH]: { kind: 'feed', decimals: 18, cap: null, points: [[1, '200000000000']] } },
++    windows: [{ i: 0, from: 100, to: 109, done: true, candidates: rows.length, rows: rows.map((r, i) => ({ tx: '0x' + String(i).padStart(64, '0'), block: 150, contract: '0x' + '0a'.repeat(20), pools: r.pools || ['0x' + '01'.repeat(20)], families: ['v3'], factories: r.factories || [DROMOS_F], keptRaw: { [WETH]: e18(r.kept) }, gasWei: e18(r.gas), size: r.size === null ? null : { token: WETH, amount: e18(r.size) }, legs: 2 })) }] };
++  fs.writeFileSync(path.join(dir, day.day + '.json'), JSON.stringify(day));
++  fs.writeFileSync(path.join(dir, 'budget.json'), '{}'); // not a day file: ignored
++  return day;
++}
++const ROWS = [
++  { size: 3, kept: 0.025, gas: 0.02 }, { size: 8, kept: 0.03, gas: 0.02 }, { size: 40, kept: 0.5, gas: 0.02 },
++  { size: 300, kept: 2.0, gas: 0.03 }, { size: 900, kept: 6.0, gas: 0.03 }, { size: 20000, kept: 30, gas: 0.05 },
++  { size: 50, kept: 1.0, gas: 0.02, factories: [OTHER_F] }, // a venue we lack: a winner, not reachable
++  { size: 30, kept: 0.01, gas: 0.02 }, // a loser after gas: not a winner
++  { size: null, kept: 0.2, gas: 0.02 }, // no priced size
++];
++
++test('every winner is recorded with size, gross, gas and net, and the buckets add up (count, total net, median net, share)', () => {
++  const d = fakeStudyDays(fs.mkdtempSync(path.join(os.tmpdir(), 'sz-')), ROWS);
++  const z = SZ.assess([d], { venues: VENUES, ladder: [10, 25, 100, 250, 1000, 2500], screenSizeUsd: 1000 });
++  assert.strictEqual(z.winners, 8); assert.strictEqual(z.reachable, 7);
++  const r = z.rows.find((x) => x[0] === 300);
++  assert.deepStrictEqual(r, [300, 2, 0.03, 1.97, 1], 'size, gross, gas, net, reachable');
++  assert.strictEqual(z.all.reduce((s, b) => s + b.count, 0), 8);
++  const share = z.all.reduce((s, b) => s + b.sharePct, 0); assert.ok(Math.abs(share - 100) < 0.3, 'shares sum to 100%');
++  const b = z.all.find((x) => x.bucket === '$250–$1000'); assert.strictEqual(b.count, 2); assert.strictEqual(b.totalNetUsd, 7.94); assert.strictEqual(b.medianNetUsd, 3.97);
++  assert.ok(z.all.find((x) => x.bucket === 'unknown size'), 'a winner without a priced size is kept, in its own bucket');
++  assert.strictEqual(SZ.bucketOf(0.65), '$0–$1'); assert.strictEqual(SZ.bucketOf(5), '$5–$25'); assert.strictEqual(SZ.bucketOf(9000), '$5000+'); assert.strictEqual(SZ.bucketOf(NaN), 'unknown size');
++  assert.ok(!z.reach.some((x) => x.bucket === '$25–$100' && x.count === 2), 'the unreachable $50 winner is only in "all"');
++});
++
++test('what-if: winners inside the ladder, and how many the one-size screen throws away that the multi-size screen keeps', () => {
++  const d = fakeStudyDays(fs.mkdtempSync(path.join(os.tmpdir(), 'sz-')), ROWS);
++  const w = SZ.assess([d], { venues: VENUES, ladder: [10, 25, 100, 250, 1000, 2500], screenSizeUsd: 1000 }).whatIf;
++  assert.strictEqual(w.reachableWithSize, 6); assert.strictEqual(w.unsized, 1);
++  assert.deepStrictEqual([w.inLadder, w.belowLadder, w.aboveLadder], [3, 2, 1]);
++  assert.deepStrictEqual(w.single.sizesUsd, [1000]); assert.deepStrictEqual(w.multi.sizesUsd, [10, 100, 1000]);
++  assert.ok(w.single.dead >= 3, `the small winners are dead at $1,000 alone (${w.single.dead})`);
++  assert.ok(w.multi.dead < w.single.dead, `fewer dead with several sizes (${w.single.dead} → ${w.multi.dead})`);
++  assert.strictEqual(w.single.dead + w.single['below zero'] + w.single.kept, 6);
++  assert.match(w.model, /estimate, not a quote/);
++  // the model itself: gross at the winner's own size is its gross; at twice the size it is zero; it is concave
++  const x = { sizeUsd: 100, grossUsd: 1, gasUsd: 0 };
++  assert.strictEqual(SZ.grossAt(x, 100), 1); assert.strictEqual(SZ.grossAt(x, 200), 0); assert.ok(SZ.grossAt(x, 1000) < -50);
++  assert.strictEqual(SZ.screenFate(x, [1000], 5), 'dead'); assert.strictEqual(SZ.screenFate(x, [100, 1000], 5), 'kept');
++  assert.strictEqual(SZ.screenFate({ ...x, gasUsd: 2 }, [100], 5), 'below zero');
++  assert.strictEqual(SZ.whatIf([], { ladder: [] }).ok, false, 'no ladder: said, never guessed');
++});
++
++test('chronos study --sizes runs offline from the saved days (no Etherscan call, no key), with your settings or --ladder/--screen', async () => {
++  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'sz-')); fakeStudyDays(path.join(data, 'study'), ROWS);
++  const lines = []; const get = (k) => ({ SIZE_LADDER_USD: '10,25,100,250,1000,2500', SCREEN_SIZE_USD: '1000' })[k];
++  const code = await T.main({ args: ['--sizes'], get, dataDir: data, venues: VENUES, out: (s) => lines.push(s), fetchImpl: () => { throw new Error('no network allowed'); } });
++  assert.strictEqual(code, 0); const txt = lines.join('\n');
++  assert.match(txt, /offline \(no Etherscan call\)/); assert.match(txt, /Winners by trade size \(8 winners, 7 reachable/);
++  assert.match(txt, /What-if, ladder 10,25,100,250,1000,2500: 3 of 6 reachable winners/);
++  assert.match(txt, /one-size screen at 1000: \d+ dead/); assert.match(txt, /multi-size screen at 10,100,1000:/);
++  assert.ok(fs.readdirSync(path.join(data, 'study')).some((f) => /^sizes-.*\.json$/.test(f)), 'saved beside the days');
++  const l2 = []; await T.main({ args: ['--sizes', '--ladder', '5,50,500', '--screen-sizes', '5,500'], get, dataDir: data, venues: VENUES, out: (s) => l2.push(s) });
++  assert.match(l2.join('\n'), /What-if, ladder 5,50,500/); assert.match(l2.join('\n'), /multi-size screen at 5,500:/);
++  const none = []; assert.strictEqual(await T.main({ args: ['--sizes'], get, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'sz-')), venues: VENUES, out: (s) => none.push(s) }), 2);
++  assert.match(none.join('\n'), /Fix: run chronos study/);
++  assert.deepStrictEqual(T.sizeOptions(['--screen', '250'], get).screenSizeUsd, 250);
++});
++
++test('a venues.json factory is never "lacking": addresses compare lowercase; an unread factory is named by family, never as a venue', () => {
++  const reg = S.registryOf(VENUES);
++  assert.ok(S.ours(reg, '0x' + 'AB'.repeat(20), '0x88A60EE77392577C355C0ACB2A8D476D5A4EC03A'), 'a checksummed/upper-case stored factory is ours');
++  assert.ok(S.ours(reg, '0x' + 'ab'.repeat(20), '0x6eccab422d763ac031210895c81787e87b43a652'));
++  assert.ok(!S.ours(reg, '0x' + 'ab'.repeat(20), OTHER_F));
++  assert.strictEqual(S.venueOfPool(reg, '0x' + 'ab'.repeat(20), '0x88A60EE77392577C355C0ACB2A8D476D5A4EC03A', 'v3'), 'dromos_v3');
++  assert.match(S.venueOfPool(reg, '0x' + 'ab'.repeat(20), null, 'v2'), /^v2 pool 0xabababab… \(factory unread\)$/);
++  const d = fakeStudyDays(fs.mkdtempSync(path.join(os.tmpdir(), 'sz-')), [{ size: 50, kept: 1, gas: 0.02, factories: ['0x88A60EE77392577C355C0ACB2A8D476D5A4EC03A'] }, { size: 50, kept: 1, gas: 0.02, factories: [OTHER_F] }]);
++  const rep = S.aggregate([d], { venues: VENUES });
++  assert.deepStrictEqual(rep.venuesLacking.map((v) => v.venue), [`factory ${OTHER_F}`], 'only the factory venues.json really lacks');
++});
++
++test('a factory() read that failed (not a revert) is not cached as "no factory": the study asks again next time', () => {
++  // study.readTx caches null only for an answer that means "no factory()": a revert or undecodable data
++  const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'study.cjs'), 'utf8');
++  const m = src.match(/if \((\/revert[^/]*\/i)\.test\(String\(e && \(e\.code \|\| ''\) \+ ' ' \+ e\.message\)\)\) ctx\.factories\.set\(p, null\)/);
++  assert.ok(m, 'the rule is in readTx');
++  const rule = eval(m[1]); // eslint-disable-line no-eval
++  assert.strictEqual(rule.test(' Etherscan: timeout'), false); assert.strictEqual(rule.test(' Etherscan: execution reverted'), true); assert.strictEqual(rule.test('BAD_DATA x'), true);
++  assert.match(src, /factories\.push\(ctx\.factories\.has\(p\) \? ctx\.factories\.get\(p\) : null\)/);
++});
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/test/vocabulary.test.cjs cZ/test/vocabulary.test.cjs
+--- cH/test/vocabulary.test.cjs	2026-12-06 16:35:18.192119758 -0800
++++ cZ/test/vocabulary.test.cjs	2026-12-18 09:56:27.035252773 -0800
+@@ -12,9 +12,9 @@
+ const V = read('docs/VOCABULARY.md');
+ const codeFiles = (dir) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith('.cjs')).map((f) => ({ file: `${dir}/${f}`, src: read(`${dir}/${f}`) }));
+ 
+-test('the index lists all 27 words, and each has its own section in order', () => {
++test('the index lists all 28 words, and each has its own section in order', () => {
+   const rows = [...V.matchAll(/^\| (\d+) \| ([^|]+) \|/gm)].map((m) => [Number(m[1]), m[2].trim()]);
+-  assert.deepStrictEqual(rows.map((r) => r[0]), Array.from({ length: 27 }, (_, i) => i + 1), 'index rows 1..27');
++  assert.deepStrictEqual(rows.map((r) => r[0]), Array.from({ length: 28 }, (_, i) => i + 1), 'index rows 1..28');
+   let at = 0;
+   for (const [n, word] of rows) {
+     const h = V.indexOf(`\n## ${n}. `, at);
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/tui/study.cjs cZ/tui/study.cjs
+--- cH/tui/study.cjs	2026-11-28 14:14:14.162272238 -0800
++++ cZ/tui/study.cjs	2026-12-15 11:31:44.553487263 -0800
+@@ -4,6 +4,7 @@
+ const fs = require('fs');
+ const path = require('path');
+ const S = require('../lib/study.cjs');
++const SZ = require('../lib/sizes.cjs');
+ 
+ const $ = (v) => (Number.isFinite(v) ? (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) < 0.1 && v !== 0 ? 4 : 2, minimumFractionDigits: 2 }) : '—');
+ const n1 = (v) => (Number.isFinite(v) ? (Math.round(v * 10) / 10).toLocaleString('en-US') : '—');
+@@ -35,7 +36,45 @@
+   out(`\n→ ${r.verdict.line}`);
+ }
+ 
++/** --ladder / --screen / --screen-sizes from the command line, else your settings (SIZE_LADDER_USD, SCREEN_SIZE_USD, SCREEN_SIZES_USD, DEAD_LOSS_PCT) */
++function sizeOptions(a, get = () => undefined) {
++  const list = (v) => String(v ?? '').split(',').map((x) => Number(x.trim())).filter((x) => Number.isFinite(x) && x > 0);
++  const flag = (k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
++  const screen = Number(flag('--screen') ?? get('SCREEN_SIZE_USD'));
++  const dead = Number(get('DEAD_LOSS_PCT'));
++  return { ladder: list(flag('--ladder') ?? get('SIZE_LADDER_USD')), screenSizeUsd: Number.isFinite(screen) && screen > 0 ? screen : null,
++    screenSizesUsd: list(flag('--screen-sizes') ?? get('SCREEN_SIZES_USD')), deadLossPct: Number.isFinite(dead) && dead >= 1 && dead <= 50 ? dead : 5 };
++}
++
++function printSizes(z, out) {
++  const row = (b) => `  ${b.bucket.padEnd(14)} ${String(b.count).padStart(6)} won · net ${$(b.totalNetUsd).padStart(10)} · median ${$(b.medianNetUsd).padStart(9)} · ${b.sharePct ?? 0}% of the net`;
++  out(`\nWinners by trade size (${z.winners} winners, ${z.reachable} reachable with our pools; days ${z.days[0] || '—'} … ${z.days[z.days.length - 1] || '—'}):`);
++  out(' All winners:'); if (!z.all.length) out('  none'); z.all.forEach((b) => out(row(b)));
++  out(' Reachable by us:'); if (!z.reach.length) out('  none'); z.reach.forEach((b) => out(row(b)));
++  const w = z.whatIf;
++  if (!w.ok) { out(`\nWhat-if: ${w.why}`); return; }
++  out(`\nWhat-if, ladder ${w.ladder.join(',')}: ${w.inLadder} of ${w.reachableWithSize} reachable winners traded inside it (${$(w.inLadderNetUsd)} of ${$(w.reachableNetUsd)} net) · ${w.belowLadder} below · ${w.aboveLadder} above${w.unsized ? ` · ${w.unsized} without a priced size` : ''}`);
++  const fate = (x) => (x && x.sizesUsd.length ? `${x.dead} dead (${$(x.deadNetUsd)} net lost) · ${x['below zero']} at or below zero · ${x.kept} kept` : 'no screen size');
++  out(`  one-size screen at ${w.single.sizesUsd.join(',') || '—'}: ${fate(w.single)}`);
++  out(`  multi-size screen at ${w.multi.sizesUsd.join(',') || '—'}: ${fate(w.multi)}`);
++  out(`  (screen at another size is a model: ${w.model}; dead = gross below −${w.deadLossPct}% of the size at every screened size)`);
++}
++
++/** chronos study --sizes: offline, from the saved days only (no Etherscan call, no key needed) */
++function sizesMain({ args: a = [], get, dataDir, venues, out }) {
++  const dir = path.join(dataDir, 'study'); const { days, skipped } = SZ.loadDays(dir);
++  out(`◆ chronos study --sizes · from the saved days in ${dir} · offline (no Etherscan call)`);
++  if (skipped.length) out(`  skipped unreadable: ${skipped.join(', ')}`);
++  if (!days.length) { out('  No saved study days yet. Fix: run chronos study (it saves each day as it goes), then chronos study --sizes'); return 2; }
++  const z = SZ.assess(days, { venues, ...sizeOptions(a, get) });
++  printSizes(z, out);
++  const sf = path.join(dir, `sizes-${new Date().toISOString().slice(0, 10)}.json`);
++  try { fs.writeFileSync(sf, JSON.stringify({ at: new Date().toISOString(), options: sizeOptions(a, get), sizes: z }, null, 1), { mode: 0o600 }); out(`Saved: ${sf}`); } catch (e) { out('Could not save: ' + e.message); }
++  return 0;
++}
++
+ async function main({ args: a = [], get, dataDir, venues, out = (s) => console.log(s), fetchImpl, sleep } = {}) {
++  if (a.includes('--sizes')) return sizesMain({ args: a, get: get || (() => undefined), dataDir, venues, out });
+   const o = args(a); const dir = path.join(dataDir, 'study');
+   let used = 0; try { used = JSON.parse(fs.readFileSync(path.join(dir, 'budget.json'), 'utf8'))[new Date().toISOString().slice(0, 10)] || 0; } catch (_) { used = 0; }
+   const p = S.plan({ ...o, dir, budgetUsed: used });
+@@ -49,9 +88,10 @@
+   if (r.stopped) out(`\n■ Stopped: ${r.stopped.message}\n  Fix: ${r.stopped.fix}\n  Progress is saved${r.files.length ? ' in ' + r.dir : ''}.`);
+   printReport(r.report, out);
+   const sf = path.join(r.dir, `report-${new Date().toISOString().slice(0, 10)}.json`);
+-  try { fs.writeFileSync(sf, JSON.stringify({ at: new Date().toISOString(), options: o, stopped: r.stopped, report: r.report }, null, 1), { mode: 0o600 }); out(`Saved: ${sf} (days: ${r.dir}/<day>.json)`); } catch (e) { out('Could not save the report: ' + e.message); }
++  let sizes = null; try { sizes = SZ.assess(SZ.loadDays(r.dir).days, { venues, ...sizeOptions(a, get) }); } catch (_) { sizes = null; } // offline, from the same saved days
++  try { fs.writeFileSync(sf, JSON.stringify({ at: new Date().toISOString(), options: o, stopped: r.stopped, report: { ...r.report, sizes } }, null, 1), { mode: 0o600 }); out(`Saved: ${sf} (days: ${r.dir}/<day>.json)`); } catch (e) { out('Could not save the report: ' + e.message); }
+   out('Prices: the round of the Aave oracle\'s own Chainlink source in force before each block; a token without one is unpriced (never guessed).');
+   if (r.stopped) return 2; // stopped: nothing decided yet
+   return r.report.verdict.go ? 0 : 3;
+ }
+-module.exports = { main, args, printReport };
++module.exports = { main, args, printReport, printSizes, sizeOptions, sizesMain };
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/venues.json cZ/venues.json
+--- cH/venues.json	2026-12-07 06:16:39.920182411 -0800
++++ cZ/venues.json	2026-12-15 11:34:52.202510722 -0800
+@@ -66,7 +66,8 @@
+     {
+       "id": "algebra_v1",
+       "kind": "algebra",
+-      "executable": false,
++      "executable": true,
++      "quoter": "0x0Fc73040b26E9bC8514fA028D998E73A254Fa76E",
+       "factory": "0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B",
+       "pools": [
+         {
+@@ -78,7 +79,7 @@
+           "name": "WETH/USDC (Algebra V1)"
+         }
+       ],
+-      "source": "Verified on Arbitrum One 2026-11-27: factory source is AlgebraFactory (Etherscan chain 42161); factory.poolByPair(WETH, USDC) returns this pool (the pool itself exposes no token getters on this Algebra version, so the factory mapping is the proof); liquidity is non-zero. No verified Algebra quoter exists, so quote-only: priced for indicators, never quoted or approved — exactly like camelot_v2"
++      "source": "Verified on Arbitrum One 2026-11-27: factory source is AlgebraFactory (Etherscan chain 42161); factory.poolByPair(WETH, USDC) returns this pool (the pool itself exposes no token getters on this Algebra version, so the factory mapping is the proof); liquidity is non-zero. 2.10.3 (Blockscout 2026-12-15): the pool is verified AlgebraPool 'Algebra V1.9-directional-fee' (fee per direction, recomputed at the first swap of each block timestamp); Camelot's Quoter 0x0Fc73040… is verified and was constructed with this factory. Executable in the engine through the Quoter, but lib/algebra.cjs keeps it quote-only on each device until chronos verify-real (algebra-math) proves the local math equals the chain at one block; the contract also needs setFactory(0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B, true, 0) and setV3Lookup(0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B, 2) (chronos deploy --v2 lists them)"
+     },
+     {
+       "id": "dromos_v3",

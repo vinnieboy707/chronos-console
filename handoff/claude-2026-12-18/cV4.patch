@@ -1,0 +1,1441 @@
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/CHANGELOG.md cV4/CHANGELOG.md
+--- cH/CHANGELOG.md	2026-12-14 13:56:57.296001361 -0800
++++ cV4/CHANGELOG.md	2026-12-14 18:01:31.717911618 -0800
+@@ -1,3 +1,9 @@
++## 2.10.3 — unreleased (cell V4)
++- **Uniswap V4 as a quote-only shadow venue** (`uniswap_v4` in venues.json, `"executable": false`, lib/v4.cjs). The live V2 contract cannot swap on V4; ChronosFlashArbV3 can, on hookless static-fee ERC-20 pools. The engine now finds those pools (poolIds hashed from the scan's token pairs × fee/tickSpacing keys, read through StateView), quotes them with V4Quoter by eth_call only, prices them in the cycle search, and reports per scan (`indicators.v4WhatIf`) and over time (`v4WhatIf` in `chronos measure`, the engine status and shadow stats) how many routes and how much net would have needed v3. Never approved, built or sent; never in the verdict. Hooked, dynamic-fee and native-ETH pools are refused with the reason. Addresses from Uniswap's v4 deployments page, verified on Arbitrum One (code and both `poolManager()` back-pointers; re-checked at every start). New real check `v4-quote`: a real V4Quoter quote equals the local StateView estimate within the pool's fee (the recorded fixture matches to the wei, both directions).
++- `chronos study`: a separate "what-if, v3 deployed" line counts V4 hops v3 could trade (each pool's key read once from its Initialize log), with refused and unread pools shown apart; never in the verdict.
++- `chronos study`: venues we have (Dromos, Camelot) no longer show as "lacking". A listed pool kept no factory, a failed `factory()` read was cached for good, and stored addresses were compared case-sensitively; now a listed pool keeps its venue's factory, only a revert is cached, every comparison is lowercase, and an unknown factory reads "factory unread", never a venue name.
++- The block feed never puts a 32-byte poolId into its address filter (one would make the node refuse the whole subscription).
++
+ ## 2.10.2 — 2026-12-14
+ - `chronos update` no longer says the Termux:API app is missing when it is installed and answering (the Google Play Termux build does not set TERMUX_API_VERSION). It now asks the app (one battery read, 8 s at most) before warning.
+ - `chronos study`: every refusal in Etherscan's error docs now gets its own stop and fix. Two were missing: "Too many invalid api key attempts" is a 30-second throttle on your address, not a bad key, so the fix is to wait a minute. "Missing or unsupported chainid" is now named (it would mean a Chronos bug, not your key). The docs links point at Etherscan's current pages.
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/README.md cV4/README.md
+--- cH/README.md	2026-12-14 09:55:18.002915789 -0800
++++ cV4/README.md	2026-12-14 18:01:31.865793939 -0800
+@@ -366,6 +366,7 @@
+ | `uniswap_v2` | v2 | yes | `0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24` | `0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9` |
+ | `pancake_v2` | v2 | yes | `0x8cFe327CEc66d1C090Dd72bd0FF11d690C33a2Eb` | `0x02a84c1b3BBD7401a5f7fa98a384EBC70bB5749E` |
+ | `curve_stable` | curve | yes, through contract v2.3+ (each pool allowlisted) | — (direct pool swaps) | 4 listed pools |
++| `uniswap_v4` | v4 | quote only: the live V2 contract cannot swap on V4; ChronosFlashArbV3 could (measured as the v3 what-if) | — | PoolManager `0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32` |
+ 
+ Every venue is checked on-chain at engine start (factory, router and quoter must agree; for Curve, each pool must hold the coins listed for it); one that fails is not used.
+ <!-- /GENERATED:venues -->
+@@ -378,7 +379,7 @@
+     chronos seal --yes            # sealed and read-only again
+ 
+ <!-- GENERATED:tests -->
+-**542 tests in 87 files; 464 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
++**562 tests in 89 files; 467 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+ 
+ | Test file | Tests | Covers |
+ | --- | --- | --- |
+@@ -389,6 +390,7 @@
+ | `test/v2engine.test.cjs` | 12 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
+ | `test/mainnet.test.cjs` | 4 | chronos mainnet: the right next step for every state, nothing skipped, nothing repeated, contract v2 offered only |
+ | `test/autoupdate.test.cjs` | 3 | Automatic updates: installed on the phone when a newer release is published, never while a trade is in flight, |
++| `test/goapi.test.cjs` | 1 | go.sh's Termux:API warning: the app counts as installed when the env var is set OR a bounded battery read answers. |
+ | `test/cloud.test.cjs` | 9 | Chronos on a free cloud server: deploy/cloud/bootstrap.sh run for real in this sandbox (system changes in --dry-run; |
+ | `test/walletbalances.test.cjs` | 4 | chronos balances (lib/walletbalances.cjs): addresses from your settings and keystores, ETH and main tokens on Arbitrum One, |
+ | `test/phone.test.cjs` | 16 | chronos phone and the phone section of chronos doctor. Every termux-* call is bounded and kills its whole process |
+@@ -412,7 +414,7 @@
+ | `test/witness.test.cjs` | 2 | The independent-witness check (2.9.15): Blockscout first, Etherscan V2 (your key) when Blockscout does not answer. |
+ | `test/narrate.test.cjs` | 4 | chronos narrate (2.9.17): the engine's live commentary and the narrator that reads it aloud. Speech is played by |
+ | `test/liquidations.test.cjs` | 7 | chronos liquidations (2.9.18): Aave V3 liquidations read through Etherscan API V2, measured, gated. Etherscan is |
+-| `test/study.test.cjs` | 8 | chronos study (lib/study.cjs): the historical arbitrage study through Etherscan API V2. Etherscan is played by |
++| `test/study.test.cjs` | 9 | chronos study (lib/study.cjs): the historical arbitrage study through Etherscan API V2. Etherscan is played by |
+ | `test/tune.test.cjs` | 2 | chronos tune small-trades (2.9.19): research change #1 as one approved decision: shown before → after, applied |
+ | `test/fan.test.cjs` | 8 | Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node |
+ | `test/providers.test.cjs` | 21 | Node providers: each plan's documented limits (Infura and SwiftNodes docs, sources in lib/providers.cjs and |
+@@ -465,6 +467,7 @@
+ | `test/allowwatch.test.cjs` | 7 | lib/allowwatch.cjs: the Dromos diff — pure logic, no chain (the chain read-back is proven by the live check). |
+ | `test/costbreak.test.cjs` | 7 |  |
+ | `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |
++| `test/v4.test.cjs` | 18 | Uniswap V4 as a quote-only (shadow) venue: pool keys and refusals, the StateView/V4Quoter reads, the local estimate |
+ | `test/ranking.test.cjs` | 7 | Path-to-profit ranking: the route worth watching is the one whose spread has the fewest basis points left to widen |
+ | `test/setupcost.test.cjs` | 2 | (ported from Freebuff 2.9.x; measured against the V2 artifact this console deploys) |
+ | `test/beat.test.cjs` | 8 | Start-up heartbeat and PM2 identity (ported from Freebuff 2.9.91/2.9.92): a blocked start still leaves a BOOT row, |
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/bin/chronos.cjs cV4/bin/chronos.cjs
+--- cH/bin/chronos.cjs	2026-12-14 13:56:59.734154500 -0800
++++ cV4/bin/chronos.cjs	2026-12-14 17:59:33.542402115 -0800
+@@ -97,7 +97,7 @@
+       }
+       // the TAP summary goes to a file beside the report you read, and is held against the declared count (2.9.95)
+       const tapFile = path.join(require('os').tmpdir(), `chronos-test-${process.pid}.tap`);
+-      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', '--test-timeout=600000', `--test-reporter=${process.stdout.isTTY ? 'spec' : 'tap'}`, '--test-reporter-destination=stdout', '--test-reporter=tap', `--test-reporter-destination=${tapFile}`, 'test/wiring.test.cjs', 'test/engine.test.cjs', 'test/chain.test.cjs', 'test/realcheck.test.cjs', 'test/v2engine.test.cjs', 'test/mainnet.test.cjs', 'test/autoupdate.test.cjs', 'test/goapi.test.cjs', 'test/cloud.test.cjs', 'test/walletbalances.test.cjs', 'test/phone.test.cjs', 'test/envkeys.test.cjs', 'test/server.test.cjs', 'test/visuals.test.cjs', 'test/alerts.test.cjs', 'test/handoff.test.cjs', 'test/insights.test.cjs', 'test/milestones.test.cjs', 'test/success.test.cjs', 'test/mirror.test.cjs', 'test/indicators.test.cjs', 'test/keys.test.cjs', 'test/keystore.test.cjs', 'test/keyagent.test.cjs', 'test/emailreport.test.cjs', 'test/drivepull.test.cjs', 'test/envbackup.test.cjs', 'test/dataapis.test.cjs', 'test/witness.test.cjs', 'test/narrate.test.cjs', 'test/liquidations.test.cjs', 'test/study.test.cjs', 'test/tune.test.cjs', 'test/fan.test.cjs', 'test/providers.test.cjs', 'test/vpaudit.test.cjs', 'test/vpbrain.test.cjs', 'test/agentteam.test.cjs', 'test/aifree.test.cjs', 'test/team.test.cjs', 'test/tempo.test.cjs', 'test/gas.test.cjs', 'test/chainsignals.test.cjs', 'test/relay.test.cjs', 'test/settingswatch.test.cjs', 'test/roles.test.cjs', 'test/spend.test.cjs', 'test/watchdog.test.cjs', 'test/walletbridge.test.cjs', 'test/releasegate.test.cjs', 'test/strictaudit.test.cjs', 'test/pricefeed.test.cjs', 'test/install.test.cjs', 'test/pricepolicy.test.cjs', 'test/cycles.test.cjs', 'test/poolmath.test.cjs', 'test/blockfeed.test.cjs', 'test/research.test.cjs', 'test/docs.test.cjs', 'test/assist.test.cjs', 'test/resolver.test.cjs', 'test/company.test.cjs', 'test/batch.test.cjs', 'test/realized.test.cjs', 'test/execution.test.cjs', 'test/sync.test.cjs', 'test/agents.test.cjs', 'test/deploy.test.cjs', 'test/payout.test.cjs', 'test/device.test.cjs', 'test/console.test.cjs', 'test/setup.test.cjs', 'test/engine-service.test.cjs', 'test/autopilot.test.cjs', 'test/portal.test.cjs', 'test/oneinch.test.cjs', 'test/vocabulary.test.cjs', 'test/packguard.test.cjs', 'test/gcpguard.test.cjs', 'test/grants.test.cjs', 'test/portguards.test.cjs', 'test/allowwatch.test.cjs', 'test/costbreak.test.cjs', 'test/venues.test.cjs', 'test/ranking.test.cjs', 'test/setupcost.test.cjs', 'test/beat.test.cjs', 'test/sealclean.test.cjs'], { cwd: ROOT, stdio: 'inherit' });
++      const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', '--test-timeout=600000', `--test-reporter=${process.stdout.isTTY ? 'spec' : 'tap'}`, '--test-reporter-destination=stdout', '--test-reporter=tap', `--test-reporter-destination=${tapFile}`, 'test/wiring.test.cjs', 'test/engine.test.cjs', 'test/chain.test.cjs', 'test/realcheck.test.cjs', 'test/v2engine.test.cjs', 'test/mainnet.test.cjs', 'test/autoupdate.test.cjs', 'test/goapi.test.cjs', 'test/cloud.test.cjs', 'test/walletbalances.test.cjs', 'test/phone.test.cjs', 'test/envkeys.test.cjs', 'test/server.test.cjs', 'test/visuals.test.cjs', 'test/alerts.test.cjs', 'test/handoff.test.cjs', 'test/insights.test.cjs', 'test/milestones.test.cjs', 'test/success.test.cjs', 'test/mirror.test.cjs', 'test/indicators.test.cjs', 'test/keys.test.cjs', 'test/keystore.test.cjs', 'test/keyagent.test.cjs', 'test/emailreport.test.cjs', 'test/drivepull.test.cjs', 'test/envbackup.test.cjs', 'test/dataapis.test.cjs', 'test/witness.test.cjs', 'test/narrate.test.cjs', 'test/liquidations.test.cjs', 'test/study.test.cjs', 'test/tune.test.cjs', 'test/fan.test.cjs', 'test/providers.test.cjs', 'test/vpaudit.test.cjs', 'test/vpbrain.test.cjs', 'test/agentteam.test.cjs', 'test/aifree.test.cjs', 'test/team.test.cjs', 'test/tempo.test.cjs', 'test/gas.test.cjs', 'test/chainsignals.test.cjs', 'test/relay.test.cjs', 'test/settingswatch.test.cjs', 'test/roles.test.cjs', 'test/spend.test.cjs', 'test/watchdog.test.cjs', 'test/walletbridge.test.cjs', 'test/releasegate.test.cjs', 'test/strictaudit.test.cjs', 'test/pricefeed.test.cjs', 'test/install.test.cjs', 'test/pricepolicy.test.cjs', 'test/cycles.test.cjs', 'test/poolmath.test.cjs', 'test/blockfeed.test.cjs', 'test/research.test.cjs', 'test/docs.test.cjs', 'test/assist.test.cjs', 'test/resolver.test.cjs', 'test/company.test.cjs', 'test/batch.test.cjs', 'test/realized.test.cjs', 'test/execution.test.cjs', 'test/sync.test.cjs', 'test/agents.test.cjs', 'test/deploy.test.cjs', 'test/payout.test.cjs', 'test/device.test.cjs', 'test/console.test.cjs', 'test/setup.test.cjs', 'test/engine-service.test.cjs', 'test/autopilot.test.cjs', 'test/portal.test.cjs', 'test/oneinch.test.cjs', 'test/vocabulary.test.cjs', 'test/packguard.test.cjs', 'test/gcpguard.test.cjs', 'test/grants.test.cjs', 'test/portguards.test.cjs', 'test/allowwatch.test.cjs', 'test/costbreak.test.cjs', 'test/venues.test.cjs', 'test/v4.test.cjs', 'test/ranking.test.cjs', 'test/setupcost.test.cjs', 'test/beat.test.cjs', 'test/sealclean.test.cjs'], { cwd: ROOT, stdio: 'inherit' });
+       let tap = ''; try { tap = require('fs').readFileSync(tapFile, 'utf8'); require('fs').unlinkSync(tapFile); } catch (_) { /* no summary: the check says so */ }
+       const full = require('../lib/docs.cjs').testRunCheck(tap);
+       console.log(`${full.ok ? '✓' : '✗'} test count: declared ${full.declared}, reported ${full.ran ?? 'none'}, failed ${full.failed ?? '?'}, cancelled ${full.cancelled ?? '?'}, skipped ${full.skipped ?? '?'} · ${full.why}`);
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/docs/ARCHITECTURE.md cV4/docs/ARCHITECTURE.md
+--- cH/docs/ARCHITECTURE.md	2026-12-14 09:39:55.154860932 -0800
++++ cV4/docs/ARCHITECTURE.md	2026-12-14 18:01:32.001793944 -0800
+@@ -86,6 +86,7 @@
+ | `uniswap_v2` | v2 | yes | `0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24` | `0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9` |
+ | `pancake_v2` | v2 | yes | `0x8cFe327CEc66d1C090Dd72bd0FF11d690C33a2Eb` | `0x02a84c1b3BBD7401a5f7fa98a384EBC70bB5749E` |
+ | `curve_stable` | curve | yes, through contract v2.3+ (each pool allowlisted) | — (direct pool swaps) | 4 listed pools |
++| `uniswap_v4` | v4 | quote only: the live V2 contract cannot swap on V4; ChronosFlashArbV3 could (measured as the v3 what-if) | — | PoolManager `0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32` |
+ 
+ Every venue is checked on-chain at engine start (factory, router and quoter must agree; for Curve, each pool must hold the coins listed for it); one that fails is not used.
+ <!-- /GENERATED:venues -->
+@@ -213,6 +214,7 @@
+ | `lib/thresholds.cjs` | GO thresholds and scan interval from .env (interval: TUI_REFRESH_SEC, else MEASURE_INTERVAL_SEC, else 20 s). |
+ | `lib/tokens.cjs` | Token discovery: which tokens to look for pools between, beyond Aave's own reserves. |
+ | `lib/v2probe.cjs` | Contract v2's real-protocol probe (source: the contract project's test/ForkProbe.sol). Sent as ONE eth_call with no |
++| `lib/v4.cjs` | Uniswap V4 on Arbitrum One as a QUOTE-ONLY (shadow) venue. Read-only: nothing in this file can sign or send. |
+ | `lib/venues.cjs` | One fail-closed loader for venues.json, the file the owner edits by hand. |
+ | `lib/vocab.cjs` | The words your database accepts (its CHECK constraints). The engine only sends these: agents.event() maps a severity |
+ | `lib/voice.cjs` | The voice for chronos narrate (2.9.17): the text-to-speech already on your device, free and offline-capable. |
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/docs/OPERATIONS.md cV4/docs/OPERATIONS.md
+--- cH/docs/OPERATIONS.md	2026-12-14 09:40:06.142385555 -0800
++++ cV4/docs/OPERATIONS.md	2026-12-14 18:01:22.410850473 -0800
+@@ -449,6 +449,47 @@
+ says how many of those used only venues our contract can trade. The table "venues the winners use that venues.json
+ lacks" is where to look first on a NO-GO. A verdict marked provisional comes from unfinished days.
+ 
++**The v3 what-if (2.10.3).** A second line, never part of the verdict: how many winners (and their kept dollars) would be
++reachable **if ChronosFlashArbV3 were deployed**, i.e. counting a Uniswap V4 hop as ours when its pool is hookless, static-fee
++and ERC-20 on both sides. Each V4 pool's key is read once from the PoolManager's `Initialize` log (one Etherscan call per
++pool, cached in `data/study/cache.json` as `v4keys`). A refused pool (hooked, dynamic fee, native ETH) never counts; a pool
++whose key could not be read counts only in the upper bound shown beside it. Days studied before 2.10.3 carry no V4 keys,
++so their V4 pools show as "key unread" until those days are studied again.
++
++**Venues mislabelled as lacking (fixed in 2.10.3).** A pool listed in venues.json used to be stored with no factory, a
++failed `factory()` read (Etherscan busy, a garbled answer) was cached as "no factory" for good, and stored addresses
++were compared case-sensitively. Any of these made a pool of a venue we have (Dromos, Camelot) show as a family name
++("v3 (Uniswap/Sushi/Camelot-style)") in the lacking table. Now a listed pool keeps its venue's factory, only a revert is
++cached as "no factory", every comparison is lowercase, and a pool whose factory is still unknown is shown as
++`<family> pool 0x… (factory unread)`, never as a venue. If an old `data/study/cache.json` holds such failures, move it
++aside and run `chronos study --resume`: the factories are asked again (finished windows are not re-read).
++
++## Uniswap V4: quote-only shadow venue (2.10.3)
++
++The best competitors route most of their trades through Uniswap V4 pools. Your live contract (V2) uses the V4
++PoolManager only as a flash lender and **cannot swap on a V4 pool**; ChronosFlashArbV3 (prepared, not deployed) can, on
++hookless static-fee ERC-20 pools. So V4 is in venues.json as `uniswap_v4` with `"executable": false`: the engine finds
++and quotes V4 pools, and tells you what they would have paid with v3. Nothing is ever approved, built or sent for a V4
++route.
++
++| What | Where |
++| --- | --- |
++| Addresses | PoolManager `0x360E68fa…9FB32`, StateView `0x76Fd297e…e9990`, V4Quoter `0x8928074C…C5219` (Uniswap's v4 deployments page, Arbitrum One; checked at every start: code, and both `poolManager()` back-pointers) |
++| Pools | not listed: each pair of scan tokens × each `keys` entry (fee/tickSpacing, hooks = 0) is hashed to a poolId and read through StateView; kept when initialized, holding liquidity and its live lpFee equals the key fee |
++| Refused | hooked pools, dynamic-fee pools (0x800000), native-ETH pools (v3 settles ERC-20 only; ETH and WETH are different V4 currencies), malformed keys |
++| Quotes | V4Quoter `quoteExactInputSingle` by eth_call only (through Multicall3 at the scan's block). It is not a view function and is never sent |
++| Per scan | `indicators.v4WhatIf`: routes through V4, how many the same guardrails would approve with v3, their net and the best. A V4 leg under a V4 flash loan is refused (v3 reverts NestedV4) |
++| Over time | `chronos measure` and the engine's `measure_summary.json` / status: `v4WhatIf` episodes, net and a per-day upper bound, counted apart from the GO/NO-GO verdict; the engine's shadow stats carry the same block |
++| Real check | `chronos verify-real` `v4-quote`: one real V4Quoter quote (WETH/USDC 0.05%, both ways) must equal the local StateView estimate within the pool's fee |
++
++**Reading it.** `wouldApproveWithV3` and the v4WhatIf episodes are quotes at one block with no competition, the same
++upper bound as every measure figure, and the pool's protocol fee is already in the quote. Use them to decide whether
++deploying v3 is worth its cost; the decision and any deploy stay yours (a typed YES).
++
++**Limits.** The block feed does not watch V4 swaps (they are logged by the PoolManager, not the pool), so V4 pools are
++re-priced at full scans, not by the fast lane. Only the four conventional fee/tickSpacing pairs are searched; edit
++`keys` to add one. Keep `"executable": false`: the engine refuses the venue otherwise.
++
+ ## AI: free models first (2.10.1)
+ 
+ Every AI call in Chronos goes through one brain (`lib/llm.cjs`). It uses free open models first, the way Freebuff
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/docs/TESTING.md cV4/docs/TESTING.md
+--- cH/docs/TESTING.md	2026-12-14 09:55:18.102915795 -0800
++++ cV4/docs/TESTING.md	2026-12-14 18:01:32.113793948 -0800
+@@ -26,7 +26,7 @@
+ ## Suite
+ 
+ <!-- GENERATED:tests -->
+-**542 tests in 87 files; 464 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
++**562 tests in 89 files; 467 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+ 
+ | Test file | Tests | Covers |
+ | --- | --- | --- |
+@@ -37,6 +37,7 @@
+ | `test/v2engine.test.cjs` | 12 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
+ | `test/mainnet.test.cjs` | 4 | chronos mainnet: the right next step for every state, nothing skipped, nothing repeated, contract v2 offered only |
+ | `test/autoupdate.test.cjs` | 3 | Automatic updates: installed on the phone when a newer release is published, never while a trade is in flight, |
++| `test/goapi.test.cjs` | 1 | go.sh's Termux:API warning: the app counts as installed when the env var is set OR a bounded battery read answers. |
+ | `test/cloud.test.cjs` | 9 | Chronos on a free cloud server: deploy/cloud/bootstrap.sh run for real in this sandbox (system changes in --dry-run; |
+ | `test/walletbalances.test.cjs` | 4 | chronos balances (lib/walletbalances.cjs): addresses from your settings and keystores, ETH and main tokens on Arbitrum One, |
+ | `test/phone.test.cjs` | 16 | chronos phone and the phone section of chronos doctor. Every termux-* call is bounded and kills its whole process |
+@@ -60,7 +61,7 @@
+ | `test/witness.test.cjs` | 2 | The independent-witness check (2.9.15): Blockscout first, Etherscan V2 (your key) when Blockscout does not answer. |
+ | `test/narrate.test.cjs` | 4 | chronos narrate (2.9.17): the engine's live commentary and the narrator that reads it aloud. Speech is played by |
+ | `test/liquidations.test.cjs` | 7 | chronos liquidations (2.9.18): Aave V3 liquidations read through Etherscan API V2, measured, gated. Etherscan is |
+-| `test/study.test.cjs` | 8 | chronos study (lib/study.cjs): the historical arbitrage study through Etherscan API V2. Etherscan is played by |
++| `test/study.test.cjs` | 9 | chronos study (lib/study.cjs): the historical arbitrage study through Etherscan API V2. Etherscan is played by |
+ | `test/tune.test.cjs` | 2 | chronos tune small-trades (2.9.19): research change #1 as one approved decision: shown before → after, applied |
+ | `test/fan.test.cjs` | 8 | Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node |
+ | `test/providers.test.cjs` | 21 | Node providers: each plan's documented limits (Infura and SwiftNodes docs, sources in lib/providers.cjs and |
+@@ -113,6 +114,7 @@
+ | `test/allowwatch.test.cjs` | 7 | lib/allowwatch.cjs: the Dromos diff — pure logic, no chain (the chain read-back is proven by the live check). |
+ | `test/costbreak.test.cjs` | 7 |  |
+ | `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |
++| `test/v4.test.cjs` | 18 | Uniswap V4 as a quote-only (shadow) venue: pool keys and refusals, the StateView/V4Quoter reads, the local estimate |
+ | `test/ranking.test.cjs` | 7 | Path-to-profit ranking: the route worth watching is the one whose spread has the fewest basis points left to widen |
+ | `test/setupcost.test.cjs` | 2 | (ported from Freebuff 2.9.x; measured against the V2 artifact this console deploys) |
+ | `test/beat.test.cjs` | 8 | Start-up heartbeat and PM2 identity (ported from Freebuff 2.9.91/2.9.92): a blocked start still leaves a BOOT row, |
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/blockfeed.cjs cV4/lib/blockfeed.cjs
+--- cH/lib/blockfeed.cjs	2026-12-07 06:19:21.271165952 -0800
++++ cV4/lib/blockfeed.cjs	2026-12-14 18:00:48.817792400 -0800
+@@ -17,13 +17,16 @@
+ /** every configured wss url (deduplicated), from a getter like the .env reader */
+ function wssUrls(get) { return [...new Set(WSS_KEYS.map((k) => get(k)).filter((u) => /^wss:\/\/\S+$/.test(u || '')))]; }
+ 
++// a Uniswap V4 market's `address` is its 32-byte poolId (the pool lives inside the PoolManager): one such entry in an
++// eth_subscribe address filter makes the node refuse the whole subscription, so only 20-byte addresses are watched.
++const onlyAddresses = (pools) => (pools || []).map((a) => String(a).toLowerCase()).filter((a) => /^0x[0-9a-f]{40}$/.test(a));
+ class BlockFeed {
+   /** urls: wss urls · onBlock(n): called once per new block number · log: text sink · connect: (url) => provider (tests) */
+   /** pools: addresses whose Swap events to stream · onSwap(poolAddress): called for each swap in those pools */
+   /** policy(url) → { use, logs, why }: what the provider's plan allows (lib/providers.cjs feedPolicy) */
+   constructor({ urls, onBlock, onSwap = null, pools = [], log = () => {}, connect = null, maxBackoffMs = 30000, policy = null }) {
+     Object.assign(this, { urls, onBlock, onSwap, log, maxBackoffMs });
+-    this.pools = pools.map((a) => a.toLowerCase()); this.swaps = 0;
++    this.pools = onlyAddresses(pools); this.swaps = 0;
+     this.connect = connect || ((u) => new ethers.WebSocketProvider(u, 42161, { staticNetwork: ethers.Network.from(42161) })); // strict-allow: no-timeout — a subscription, not a request: a dropped socket emits close/error and _retry reopens it; scans never wait on it
+     const pol = (u) => { try { return policy ? policy(u) : { use: true, logs: true, why: null }; } catch (_) { return { use: true, logs: true, why: null }; } };
+     this.skipped = [];
+@@ -79,7 +82,7 @@
+     c.p.on(c.filter, (l) => { c.swaps = (c.swaps || 0) + 1; this.swaps++; try { this.onSwap(String(l.address).toLowerCase(), l.blockNumber); } catch (_) { /* the engine handles its own errors */ } });
+   }
+   /** the scanner rediscovered pools: watch the new list on every live connection */
+-  setPools(pools) { this.pools = pools.map((a) => a.toLowerCase()); for (const c of this.conns) if (c.ok) this._subscribe(c); }
++  setPools(pools) { this.pools = onlyAddresses(pools); for (const c of this.conns) if (c.ok) this._subscribe(c); }
+   _retry(c, e) {
+     if (this.stopped || c.retrying) return;
+     c.ok = false; c.fails++; c.why = redact(String((e && (e.shortMessage || e.message)) || e)).slice(0, 80);
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/chain.cjs cV4/lib/chain.cjs
+--- cH/lib/chain.cjs	2026-12-07 06:19:34.833669249 -0800
++++ cV4/lib/chain.cjs	2026-12-14 18:00:54.277792595 -0800
+@@ -8,6 +8,7 @@
+ const { clean, redact } = require('./safety.cjs');
+ const { Batcher } = require('./batch.cjs');
+ const PF = require('./pricefeed.cjs');
++const V4 = require('./v4.cjs');
+ 
+ const AAVE_POOL = '0x794a61358D6845594F94dc1DB02A252b5b4814aD';
+ // Aave address book (https://github.com/aave-dao/aave-address-book/blob/main/src/ts/AaveV3Arbitrum.ts): resolve the Pool from the provider; hardcoded pool is the fallback.
+@@ -180,6 +181,8 @@
+ async function validateVenues(provider, venuesCfg) {
+   const checks = await Promise.all(venuesCfg.venues.map(async (v) => {
+     try {
++      // Uniswap V4 (quote-only): PoolManager / StateView / V4Quoter checked by lib/v4.cjs, keys kept per entry
++      if (v.kind === 'v4') { const c = await V4.validateVenue(provider, v, retry); return c.ok ? { v: { ...v, keys: c.keys }, ok: true, kept: c.keys.length, of: (v.keys || []).length } : { v, ok: false, why: c.why }; }
+       const codes = await Promise.all([v.factory, v.quoter, v.router].filter(Boolean).map(async (a) => [a, await retry(() => provider.getCode(a))]));
+       const missing = codes.find(([, c]) => c === '0x');
+       if (missing) return { v, ok: false, why: 'no code at ' + missing[0] };
+@@ -280,7 +283,7 @@
+ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMin, batcher) {
+   // the flags are part of the key: a venue that becomes executable (or pair-direct only) must not be served from a
+   // cache written under its old flags, or its pools keep the old executable/ready verdict for cacheMin minutes.
+-  const key = tokens.slice().sort().join(',') + '|' + venues.map((v) => `${v.id}:${v.executable ? 1 : 0}:${v.routerUsable === false ? 0 : 1}:${v.factory || (v.pools || []).map((p) => p.address).join('+')}`).sort().join(',');
++  const key = tokens.slice().sort().join(',') + '|' + venues.map((v) => `${v.id}:${v.executable ? 1 : 0}:${v.routerUsable === false ? 0 : 1}:${v.factory || v.poolManager || (v.pools || []).map((p) => p.address).join('+')}${v.kind === 'v4' ? ':' + (v.keys || []).map((k) => k.fee + '/' + k.tickSpacing).join('+') : ''}`).sort().join(',');
+   if (cacheFile && cacheMin > 0) {
+     try {
+       const c = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+@@ -318,7 +321,7 @@
+   for (let i = 0; i < tokens.length; i++) for (let j = i + 1; j < tokens.length; j++) {
+     const [a, c] = [tokens[i], tokens[j]];
+     for (const v of venues) {
+-      if (v.kind === 'curve') continue;
++      if (v.kind === 'curve' || v.kind === 'v4') continue;
+       if (v.kind === 'v3') for (const fee of v.fees) lookups.push({ v, fee, pair: [a, c], call: b.call(v.factory, f3.encodeFunctionData('getPool', [a, c, fee])), dec: (d) => f3.decodeFunctionResult('getPool', d)[0] });
+       else lookups.push({ v, fee: 0, pair: [a, c], call: b.call(v.factory, f2.encodeFunctionData('getPair', [a, c])), dec: (d) => f2.decodeFunctionResult('getPair', d)[0] });
+     }
+@@ -374,7 +377,11 @@
+       const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
+       ramsesMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'ramses', fee: 0, tickSpacing: Number(pl.fee || 0), pair: [tok(coins[0]), tok(coins[1])], address: pl.address.toLowerCase(), executable: v.executable, quoter: v.quoter, router: v.router || null, factory: (v.factory || '').toLowerCase() });
+     })));
+-    markets.push(...curveMarkets, ...algebraMarkets, ...dromosMarkets, ...ramsesMarkets);
++    // Uniswap V4 (quote-only): hookless static-fee pools between the tokens, derived from poolIds and read through
++    // StateView (lib/v4.cjs). Always executable:false — the live contract cannot swap on V4; only v3 could.
++    const v4Markets = [];
++    for (const v of venues.filter((x) => x.kind === 'v4')) v4Markets.push(...(await V4.discover(b, v, tokens)).markets);
++    markets.push(...curveMarkets, ...algebraMarkets, ...dromosMarkets, ...ramsesMarkets, ...v4Markets);
+   markets.sort((x, y) => (x.id < y.id ? -1 : 1));
+   if (cacheFile && cacheMin > 0) {
+     try { fs.mkdirSync(path.dirname(cacheFile), { recursive: true }); fs.writeFileSync(cacheFile, JSON.stringify({ key, at: Date.now(), markets })); } catch (_) { /* cache is optional */ }
+@@ -420,6 +427,18 @@
+             return out > 0n ? out : null;
+           } catch (_) { counter.fail++; return null; }
+         }
++        if (market.kind === 'v4') {
++          // V4Quoter.quoteExactInputSingle is NOT a view: it reverts internally, so it is only ever eth_call'ed through
++          // the batcher (Multicall3 at the scan's block), never sent. A refused key (hooked, dynamic fee, native ETH),
++          // a token outside the key or an amount above uint128 is no quote.
++          const data = V4.quoteCall(market, tokenIn, tokenOut, amountIn);
++          if (!data) { counter.fail++; return null; }
++          const r = await b.call(market.quoter, data);
++          if (!r.ok) { counter.fail++; return null; }
++          const out = V4.decodeQuote(r.data);
++          if (out === null) counter.fail++;
++          return out;
++        }
+         if (market.kind === 'v3') {
+           const r = await b.call(market.quoter, q2.encodeFunctionData('quoteExactInputSingle', [{ tokenIn, tokenOut, amountIn, fee: market.fee, sqrtPriceLimitX96: 0 }]));
+           if (!r.ok) { counter.fail++; return null; }
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/contractinfo.cjs cV4/lib/contractinfo.cjs
+--- cH/lib/contractinfo.cjs	2026-12-07 06:16:37.849626615 -0800
++++ cV4/lib/contractinfo.cjs	2026-12-14 18:00:48.505792389 -0800
+@@ -39,6 +39,9 @@
+  * contract can call (routerUsable !== false; Camelot's swap takes a referrer argument, so it is pair-direct only),
+  * else 'none'. CL legs prefer pool-direct: no router contract in the path. */
+ function legMode(info, m) {
++  // Uniswap V4 is quote-only: neither the live V2 contract nor this console's encoder has a V4 swap leg (only
++  // ChronosFlashArbV3 does), so a V4 market is never tradeable here, whatever the contract read says.
++  if (m && m.kind === 'v4') return 'none';
+   if (m.kind === 'curve') return info && (info.kind === 2 || info.kind === 3) && info.curvePools && info.curvePools[m.address] ? 'curve' : 'none'; // no router path for Curve
+   if (!info || (info.kind !== 2 && info.kind !== 3) || !m.factory || !m.address) return m && m.router && m.routerUsable !== false ? 'router' : 'none';
+   const f = info.factories[m.factory];
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/cycles.cjs cV4/lib/cycles.cjs
+--- cH/lib/cycles.cjs	2026-12-07 06:16:37.863465064 -0800
++++ cV4/lib/cycles.cjs	2026-12-14 18:00:54.525792604 -0800
+@@ -25,11 +25,13 @@
+   }
+   // Algebra V1 pools expose the same Q96 sqrt price as Uniswap V3. Their fee is adaptive per pool and
+   // unknown at read time, so the rate uses fee 0: an upper bound, which never prunes a real route.
+-  if (m.kind === 'v3' || m.kind === 'algebra' || m.kind === 'dromos' || m.kind === 'ramses') {
++  // Uniswap V4 (quote-only) shares the Q96 sqrt price; its static LP fee is known (the protocol fee, if any, only lowers
++  // the real rate further, so lpFee alone keeps the bound an upper bound)
++  if (m.kind === 'v3' || m.kind === 'v4' || m.kind === 'algebra' || m.kind === 'dromos' || m.kind === 'ramses') {
+     if (state.sqrtPriceX96 === undefined || state.sqrtPriceX96 === null) return Infinity;
+     const s = Number(state.sqrtPriceX96) / Q96; const p = s * s; // token1 per token0
+     if (!(p > 0) || !Number.isFinite(p)) return p === 0 ? 0 : Infinity;
+-    const g = m.kind === 'v3' ? 1 - (m.fee || 0) / 1e6 : 1;
++    const g = m.kind === 'v3' || m.kind === 'v4' ? 1 - (m.fee || 0) / 1e6 : 1;
+     return (tokenIn === t0 ? p : 1 / p) * g;
+   }
+   if (state.r0 === undefined || state.r0 === null) return Infinity;
+@@ -58,7 +60,7 @@
+   const info = markets.map((m) => {
+     const [a, b] = m.pair; const st = states.get(m.id);
+     const r = rate(m, a, st, v2Fees ? v2Fees[m.venueId] : undefined); // raw b per raw a, after fee
+-    const feeAdj = m.kind === 'v3' ? (m.fee || 0) / 1e6 : ((m.kind === 'algebra' || m.kind === 'dromos' || m.kind === 'ramses') ? 0 : (v2Fees && v2Fees[m.venueId] ? v2Fees[m.venueId] / 1e4 : 0));
++    const feeAdj = m.kind === 'v3' || m.kind === 'v4' ? (m.fee || 0) / 1e6 : ((m.kind === 'algebra' || m.kind === 'dromos' || m.kind === 'ramses') ? 0 : (v2Fees && v2Fees[m.venueId] ? v2Fees[m.venueId] / 1e4 : 0));
+     return { m, a, b, r: Number.isFinite(r) && r > 0 ? r / (1 - feeAdj) : null };
+   });
+   const byPair = new Map();
+@@ -68,7 +70,7 @@
+   // smallest trade: its "gap" is a price nobody bothers to correct, and it took every shortlist slot (865 of 865
+   // samples on 2026-11-25 lost 98-100%). Only sides with a known USD price are judged; unknown never hides a route.
+   const thinSide = (m) => {
+-    if (!(minSideUsd > 0) || m.kind === 'v3' || m.kind === 'curve' || m.kind === 'dromos' || m.kind === 'ramses') return null;
++    if (!(minSideUsd > 0) || m.kind === 'v3' || m.kind === 'v4' || m.kind === 'curve' || m.kind === 'dromos' || m.kind === 'ramses') return null;
+     const st = states.get(m.id); if (!st || st.r0 === undefined || st.r0 === null) return null;
+     const t0 = m.pair[0] < m.pair[1] ? m.pair[0] : m.pair[1]; const t1 = t0 === m.pair[0] ? m.pair[1] : m.pair[0];
+     const u0 = usdPerRaw.get(t0), u1 = usdPerRaw.get(t1);
+@@ -246,7 +248,7 @@
+   for (const m of markets) {
+     const st = states && states.get(m.id); if (!st) continue;
+     const [a, b] = m.pair; const t0 = a < b ? a : b;
+-    const raw = (m.kind === 'v3' || m.kind === 'dromos' || m.kind === 'ramses') ? rate({ ...m, fee: 0 }, t0, st) : rate(m, t0, st, 0);
++    const raw = (m.kind === 'v3' || m.kind === 'v4' || m.kind === 'dromos' || m.kind === 'ramses') ? rate({ ...m, fee: 0 }, t0, st) : rate(m, t0, st, 0);
+     if (!(raw > 0) || !Number.isFinite(raw)) continue;
+     const k = a < b ? a + '|' + b : b + '|' + a;
+     if (!by.has(k)) by.set(k, []);
+@@ -268,7 +270,7 @@
+   for (const m of markets) {
+     const st = states && states.get(m.id); if (!st) continue;
+     const [a, b] = m.pair; const t0 = a < b ? a : b; const t1 = a < b ? b : a;
+-    const p = (m.kind === 'v3' || m.kind === 'dromos' || m.kind === 'ramses') ? rate({ ...m, fee: 0 }, t0, st) : rate(m, t0, st, 0);
++    const p = (m.kind === 'v3' || m.kind === 'v4' || m.kind === 'dromos' || m.kind === 'ramses') ? rate({ ...m, fee: 0 }, t0, st) : rate(m, t0, st, 0);
+     if (!(p > 0) || !Number.isFinite(p)) continue;
+     const k = t0 + '|' + t1; if (!by.has(k)) by.set(k, { pair: [t0, t1], ps: [] });
+     by.get(k).ps.push(p);
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/daemon.cjs cV4/lib/daemon.cjs
+--- cH/lib/daemon.cjs	2026-12-14 10:13:09.258979468 -0800
++++ cV4/lib/daemon.cjs	2026-12-14 17:54:52.966553136 -0800
+@@ -713,7 +713,7 @@
+       if (S.execInfo && /key agent is not running/.test(S.execInfo.why || '')) notifier.send({ id: 'executor-locked', title: 'Chronos: executor key is locked', text: 'Trading is held (nothing is sent) until you unlock it: open Termux and run chronos executor unlock.', level: 'error', minIntervalMs: 3 * 3600000 }).catch(() => {});
+     }
+     if (!executor && !S.execInfo) S.execInfo = { ready: false, why: kmsKey ? 'set CHRONOS_FLASH_ARB_ADDRESS (your contract) too' : contract ? 'no executor key yet: chronos executor import (your key, on this phone) or cloud/gcp-setup.sh (Cloud KMS)' : 'no contract address set', address: executorAddress };
+-    S.shadowStats = MODE.shadowStats(S.shadowRuns.filter((x) => x.at > freshAfter));
++    S.shadowStats = { ...MODE.shadowStats(S.shadowRuns.filter((x) => x.at > freshAfter)), v4WhatIf: S.session.summary(S.thresholds || {}).v4WhatIf }; // v4WhatIf: what ChronosFlashArbV3 would add (quote-only, never a win)
+     {
+       const before = S.mode.mode;
+       S.mode = MODE.evaluate({ policy: EP.policy, goMinUsdPerDay: S.thresholds.GO_MIN_USD_PER_DAY, maxDailyDrawdownUsd: S.cfg.MAX_DAILY_DRAWDOWN_USD, exec: S.execInfo, shadow: S.shadowStats, live: executor ? executor.today() : null, prev: S.mode, killed: fs.existsSync(killFile) || !!S.safe || (S.shadowUntil || 0) > Date.now(), gasEth: S.execInfo && S.execInfo.gasEth !== undefined ? S.execInfo.gasEth : null });
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/docs.cjs cV4/lib/docs.cjs
+--- cH/lib/docs.cjs	2026-12-14 09:41:27.994866451 -0800
++++ cV4/lib/docs.cjs	2026-12-14 17:55:18.984879219 -0800
+@@ -137,6 +137,7 @@
+     const V = JSON.parse(read('venues.json')).venues;
+     return ['| Venue | Kind | Your contract can trade it | Router | Factory |', '| --- | --- | --- | --- | --- |', ...V.map((v) => v.kind === 'curve'
+       ? `| \`${v.id}\` | curve | yes, through contract v2.3+ (each pool allowlisted) | — (direct pool swaps) | ${(v.pools || []).length} listed pools |`
++      : v.kind === 'v4' ? `| \`${v.id}\` | v4 | quote only: the live V2 contract cannot swap on V4; ChronosFlashArbV3 could (measured as the v3 what-if) | — | PoolManager \`${v.poolManager}\` |`
+       : `| \`${v.id}\` | ${v.kind} | ${v.executable && v.router ? 'yes' : 'quote only'} | ${v.router ? '`' + v.router + '`' : '—'} | \`${v.factory}\` |`), '', 'Every venue is checked on-chain at engine start (factory, router and quoter must agree; for Curve, each pool must hold the coins listed for it); one that fails is not used.'].join('\n');
+   },
+   tests: () => {
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/live.cjs cV4/lib/live.cjs
+--- cH/lib/live.cjs	2026-12-07 06:16:38.261626630 -0800
++++ cV4/lib/live.cjs	2026-12-14 17:54:03.511801149 -0800
+@@ -30,6 +30,7 @@
+ const IF = {
+   erc20: new ethers.Interface(['function decimals() view returns (uint8)', 'function symbol() view returns (string)', 'function balanceOf(address) view returns (uint256)']),
+   v3: new ethers.Interface(['function slot0() view returns (uint160)']),
++  v4: new ethers.Interface(require('./v4.cjs').ABI.stateView),
+   algebra: new ethers.Interface(['function globalState() view returns (uint160,int24,uint16,uint16,uint16,uint8,uint8,bool)']),
+   v2: new ethers.Interface(['function getReserves() view returns (uint112, uint112)']),
+   v2r: new ethers.Interface(['function getAmountsOut(uint256,address[]) view returns (uint256[])']),
+@@ -163,6 +164,8 @@
+     // Dromos CL shares the slot0 word-0 Q96 sqrt price layout (verified live 2026-11-27: the word-0-implied WETH/USDT0 price matched the Aave oracle within 2%), so it reads through the same call as V3
+     if (m.kind === 'v3' || m.kind === 'dromos' || m.kind === 'ramses') { const r = await sb.call(m.address, IF.v3.encodeFunctionData('slot0')); if (r.ok && r.data.length >= 66) states.set(m.id, { sqrtPriceX96: word(r.data, 0) & ((1n << 160n) - 1n) }); }
+     // Algebra V1: globalState word 0 is the Q96 sqrt price, same layout as Uniswap V3 slot0 word 0
++    // Uniswap V4 (quote-only): the pool lives inside the PoolManager; its price is StateView.getSlot0(poolId) word 0
++    else if (m.kind === 'v4') { const r = await sb.call(m.stateView, IF.v4.encodeFunctionData('getSlot0', [m.poolId])); if (r.ok && r.data.length >= 66) states.set(m.id, { sqrtPriceX96: word(r.data, 0) & ((1n << 160n) - 1n) }); }
+     else if (m.kind === 'algebra') { const r = await sb.call(m.address, IF.algebra.encodeFunctionData('globalState')); if (r.ok && r.data.length >= 66) states.set(m.id, { sqrtPriceX96: word(r.data, 0) & ((1n << 160n) - 1n) }); }
+     else { const r = await sb.call(m.address, IF.v2.encodeFunctionData('getReserves')); if (r.ok && r.data.length >= 130) states.set(m.id, { r0: word(r.data, 0), r1: word(r.data, 1) }); }
+   }));
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/pricepolicy-allow.json cV4/lib/pricepolicy-allow.json
+--- cH/lib/pricepolicy-allow.json	2026-12-07 06:16:59.295930766 -0800
++++ cV4/lib/pricepolicy-allow.json	2026-12-14 18:19:00.041479245 -0800
+@@ -838,6 +838,19 @@
+    "name": "grossUsd",
+    "value": "4",
+    "reason": "display only: decimals for a dollar amount (the dead-route line, ported from Freebuff 2.9.65)"
++  },
++  {
++   "file": "lib/realcheck.cjs",
++   "role": "value",
++   "value": "500|10",
++   "reason": "Uniswap V4 pool key of the v4-quote reference pool: fee tier 500 pips (0.05%) and tickSpacing 10, not a price (the quote itself is read live from V4Quoter)"
++  },
++  {
++   "file": "lib/scan.cjs",
++   "role": "value",
++   "name": "netUsd",
++   "value": "0",
++   "reason": "the start of a sum of live-quoted net values (v4WhatIf), not a price"
+   }
+  ]
+ }
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/realcheck.cjs cV4/lib/realcheck.cjs
+--- cH/lib/realcheck.cjs	2026-12-14 10:03:55.828877751 -0800
++++ cV4/lib/realcheck.cjs	2026-12-14 17:57:28.229951520 -0800
+@@ -263,6 +263,31 @@
+       return bad.length ? { status: FAIL, detail: bad.join('; ') + '. Fix: check the venue entry in venues.json against the venue\'s own docs, then chronos verify-real again' } : { status: PASS, detail: out.join(' · ') };
+     },
+   },
++  'v4-quote': {
++    title: 'Uniswap V4 (quote-only): StateView and V4Quoter answer as venues.json says, and a real V4Quoter eth_call equals the local StateView estimate within the pool\'s fee (WETH/USDC 0.05%, both directions, one block)',
++    async run(x) {
++      const V4 = require('./v4.cjs'); const C = require('./chain.cjs'); const p = await x.provider();
++      const v = require('./venues.cjs').loadList().find((y) => y.kind === 'v4');
++      if (!v) return { status: FAIL, detail: 'no uniswap_v4 entry in venues.json. Fix: restore venues.json from your release (chronos update), then chronos verify-real again' };
++      const ok = await V4.validateVenue(p, v, C.retry);
++      if (!ok.ok) return { status: FAIL, detail: `${ok.why}. Fix: compare the uniswap_v4 entry with https://developers.uniswap.org/docs/protocols/v4/deployments.md (Arbitrum One), then chronos verify-real again` };
++      const key = V4.poolKey(WETH, USDC, 500, 10); const m = { kind: 'v4', key, poolId: V4.poolId(key), fee: 500, tickSpacing: 10, stateView: v.stateView, quoter: v.quoter };
++      const block = (await p.getBlock('latest')).number;
++      const pool = await V4.loadPool(p, m, { blockTag: block });
++      if (pool.unsupported) return { status: FAIL, detail: `WETH/USDC 0.05% V4 pool at block ${block}: ${pool.unsupported}. Fix: chronos verify-real again; if it repeats, the pool changed and the venue needs a review` };
++      const out = [], bad = [];
++      for (const [tin, tout, amt, dec, sym] of [[WETH, USDC, 10n ** 16n, 6, 'USDC'], [USDC, WETH, 10n ** 7n, 18, 'WETH']]) {
++        let real = null;
++        try { real = V4.decodeQuote(await p.call({ to: v.quoter, data: V4.quoteCall(m, tin, tout, amt), blockTag: block })); } catch (e) { bad.push(`V4Quoter did not answer (${redact(e.shortMessage || e.message).slice(0, 80)})`); continue; }
++        const local = V4.localQuote(pool, tin, amt); const fee = V4.swapFeePips(pool.protocolFee, pool.lpFee, tin.toLowerCase() === pool.token0);
++        if (real === null) { bad.push('V4Quoter answered no amount'); continue; }
++        if (local === null) { out.push(`${sym}: local estimate unsure (the swap leaves the loaded tick window); real ${ethers.formatUnits(real, dec)}`); continue; }
++        if (!V4.withinFee(local, real, fee)) bad.push(`${sym}: local ${local} vs real ${real} differ by more than the pool's fee (${fee} pips)`);
++        else out.push(`${sym}: real ${ethers.formatUnits(real, dec)}, local ${local === real ? 'equal to the wei' : `within ${fee} pips`}`);
++      }
++      return bad.length ? { status: FAIL, detail: `block ${block}: ${bad.join('; ')}. Fix: run chronos verify-real again; a repeat means lib/v4.cjs math or the venue entry needs a review (V4 stays quote-only either way)` } : { status: PASS, detail: `block ${block} · ${out.join(' · ')}` };
++    },
++  },
+   'allowlist-read': {
+     title: 'your contract\'s allowlist read back for every executable venue (chronos watch-allow)',
+     async run(x) {
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/scan.cjs cV4/lib/scan.cjs
+--- cH/lib/scan.cjs	2026-12-07 06:22:05.676772178 -0800
++++ cV4/lib/scan.cjs	2026-12-14 18:00:49.581792427 -0800
+@@ -199,7 +199,7 @@
+       // that venue); the probe is only a fallback, and only when it is plausible — an implausible probe is reported as
+       // unknown rather than published as a cost.
+       const metaFee = (m) => (m.kind === 'v3' ? (Number(m.fee) || 0) / 100
+-        : ['algebra', 'dromos', 'ramses'].includes(m.kind) ? null
++        : ['algebra', 'dromos', 'ramses', 'v4'].includes(m.kind) ? null
+         : deps.v2Fees && deps.v2Fees[m.venueId] !== null && deps.v2Fees[m.venueId] !== undefined ? Number(deps.v2Fees[m.venueId]) : null);
+       const costs = CB.decompose({
+         amountUsd: E.assetToUsd(best.amount, r.asset.price8, r.asset.decimals), netUsd, gasUsd: routeGasUsd, loanBps: feeBps,
+@@ -211,6 +211,18 @@
+       const rms = r.markets.map(ex);
+       const route = { markets: rms, path: r.path, buy: rms[0], sell: rms[r.n - 1] };
+       const decision = E.decide({ cand, cfg: { ...cfg, MAX_LEGS: contractLegs }, gasGwei, assetUsd: null, route, availableLiquidity: lendable, flashEnabled: useBal ? true : r.asset.flashEnabled });
++      // the v3 what-if (never sent, never approved here): the same guardrails with every Uniswap V4 leg treated as the
++      // ChronosFlashArbV3 V4Pool leg it would be. Only hookless static-fee ERC-20 pools are markets at all (lib/v4.cjs),
++      // and a V4 leg under a V4 flash loan is refused (v3 reverts NestedV4: unlock() is not reentrant).
++      const v4Legs = rms.filter((m) => m.kind === 'v4').length;
++      let v4WhatIf = null;
++      if (v4Legs) {
++        const asV3 = rms.map((m) => (m.kind === 'v4' ? { ...m, executable: true, routeReady: true, pending: null } : m));
++        const wi = E.decide({ cand, cfg: { ...cfg, MAX_LEGS: contractLegs }, gasGwei, assetUsd: null, route: { ...route, markets: asV3, buy: asV3[0], sell: asV3[r.n - 1] }, availableLiquidity: lendable, flashEnabled: useBal ? true : r.asset.flashEnabled });
++        const reasons = wi.reasons.slice();
++        if (useBal && bal.id === 'uniswap_v4') reasons.push('NESTED_V4: a V4 leg cannot run under a V4 flash loan (ChronosFlashArbV3 reverts NestedV4)');
++        v4WhatIf = { legs: v4Legs, approved: reasons.length === 0, reasons, netUsd };
++      }
+       const a = useBal ? null : [deps.v4Flash, deps.morphoFlash, altFor(r.borrow)].find((l) => l && l.available.get(r.borrow) > 0n) || null; // what another lender would give (shown, not used): zero fee first
+       const altOut = a && a.available.get(r.borrow) >= best.amount ? (() => {
+         const fee = E.flashPremium(best.amount, a.feeBps);
+@@ -221,7 +233,7 @@
+       const lk = CY.loopKey(r.edges);
+       const loopSyms = [...syms.slice(lk.at, -1), ...syms.slice(0, lk.at), syms[lk.at]];
+       const out = {
+-        approved: decision.approved, reasons: decision.reasons,
++        approved: decision.approved, reasons: decision.reasons, v4WhatIf,
+         borrowSymbol: syms[0], otherSymbol: syms.slice(1, -1).join('→'),
+         buyOn: r.markets[0].id, sellOn: r.markets[r.n - 1].id,
+         legsCount: r.n, path: syms, pathAddr: r.path,
+@@ -312,6 +324,12 @@
+       }
+       return Object.entries(t).map(([filter, v]) => ({ filter, ...v })).sort((a, b) => b.routes - a.routes);
+     })(),
++    // Uniswap V4 is quote-only: how many optimised routes went through a V4 pool, and how many of them (and how much net)
++    // the same guardrails would have approved if ChronosFlashArbV3 were deployed. Counted apart; never in `approved`.
++    v4WhatIf: (() => {
++      const w = candidates.filter((c) => c.v4WhatIf); const ok = w.filter((c) => c.v4WhatIf.approved);
++      return { routesWithV4: w.length, wouldApproveWithV3: ok.length, netUsd: ok.reduce((t, c) => t + c.netUsd, 0), bestNetUsd: ok.length ? Math.max(...ok.map((c) => c.netUsd)) : null, note: 'quote-only: the live V2 contract cannot swap on V4; these need ChronosFlashArbV3' };
++    })(),
+     flips: candidates.filter((c) => c.flipOf).map((c) => ({ path: c.path, flip: c.flip, netUsd: c.netUsd, approved: c.approved })),
+     best: candidates[0] ? { path: candidates[0].path, legs: candidates[0].legsCount, amountUsd: candidates[0].amountUsd, netUsd: candidates[0].netUsd, altNetUsd: candidates[0].alt ? candidates[0].alt.netUsd : null } : null,
+   };
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/session.cjs cV4/lib/session.cjs
+--- cH/lib/session.cjs	2026-11-22 16:00:00.000000000 -0800
++++ cV4/lib/session.cjs	2026-12-14 18:00:49.825792436 -0800
+@@ -9,7 +9,7 @@
+     : `${c.otherSymbol}>${c.borrowSymbol}|${c.sellOn}|${c.buyOn}`);
+ 
+ class Session {
+-  constructor() { this.startedAt = Date.now(); this.scans = 0; this.errors = 0; this.standby = 0; this.episodes = []; this.blocks = new Set(); this.prev = new Set(); this.open = new Map(); this.closed = []; this.scanMs = []; }
++  constructor() { this.startedAt = Date.now(); this.scans = 0; this.errors = 0; this.standby = 0; this.episodes = []; this.blocks = new Set(); this.prev = new Set(); this.open = new Map(); this.closed = []; this.scanMs = []; this.v4 = { episodes: [], prev: new Set() }; }
+   add(res) {
+     this.scans++;
+     if (Number.isFinite(res.tookMs)) { this.scanMs.push(res.tookMs); if (this.scanMs.length > 200) this.scanMs.shift(); }
+@@ -31,6 +31,16 @@
+     }
+     if (this.closed.length > 500) this.closed.splice(0, this.closed.length - 500);
+     this.prev = now;
++    // the v3 what-if, counted apart: routes refused only because they trade a Uniswap V4 pool (quote-only) that the same
++    // guardrails would approve under ChronosFlashArbV3. Never part of episodes, the verdict or anything sent.
++    const wi = res.candidates.filter((c) => !c.approved && c.v4WhatIf && c.v4WhatIf.approved);
++    const nowV4 = new Set();
++    for (const c of wi) {
++      const k = routeKey(c); if (nowV4.has(k)) continue; nowV4.add(k);
++      if (!this.v4.prev.has(k)) this.v4.episodes.push({ block: res.blockNumber, at: new Date().toISOString(), route: k, netUsd: c.netUsd, amountUsd: c.amountUsd, v4Legs: c.v4WhatIf.legs });
++    }
++    if (this.v4.episodes.length > 5000) this.v4.episodes.splice(0, this.v4.episodes.length - 5000);
++    this.v4.prev = nowV4;
+     return fresh;
+   }
+   error() { this.errors++; }
+@@ -55,7 +65,9 @@
+     else if (!this.episodes.length) verdict = 'NO-GO';
+     else if (!checks) verdict = 'NO THRESHOLDS';
+     else verdict = checks.episodes && checks.blocks && checks.usd ? 'GO TO SHADOW TEST' : 'NO-GO';
+-    return { minutesToProjection: Math.max(0, MIN_MINUTES - minutes), windowHours: hours, scans: this.scans, errors: this.errors, standby: this.standby, episodes: this.episodes.length, distinctBlocks: this.blocks.size, sumNetUsd: sum, perDayUpperBound: perDay, checks, verdict };
++    const v4Sum = this.v4.episodes.reduce((t, e) => t + e.netUsd, 0);
++    const v4WhatIf = { episodes: this.v4.episodes.length, sumNetUsd: v4Sum, perDayUpperBound: minutes >= MIN_MINUTES ? (v4Sum / hours) * 24 : null, note: 'needs ChronosFlashArbV3 (not deployed): not counted in the verdict' };
++    return { v4WhatIf, minutesToProjection: Math.max(0, MIN_MINUTES - minutes), windowHours: hours, scans: this.scans, errors: this.errors, standby: this.standby, episodes: this.episodes.length, distinctBlocks: this.blocks.size, sumNetUsd: sum, perDayUpperBound: perDay, checks, verdict };
+   }
+ }
+ module.exports = { Session, routeKey };
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/study.cjs cV4/lib/study.cjs
+--- cH/lib/study.cjs	2026-12-14 13:22:24.548102436 -0800
++++ cV4/lib/study.cjs	2026-12-14 18:01:01.137792840 -0800
+@@ -20,6 +20,7 @@
+ const R = require('./research.cjs');
+ const L = require('./liquidations.cjs');
+ const { redact } = require('./safety.cjs');
++const V4 = require('./v4.cjs');
+ 
+ // Etherscan's documented limits (https://docs.etherscan.io/rate-limits, re-read 2026-12-14 from the owner's copy): Free plan
+ // 3 calls a second, up to 100,000 calls a day, blocked at the cap (no overage on Free). Arbitrum One (42161) is
+@@ -34,6 +35,9 @@
+ const WETH = R.WETH;
+ const ANSWER_UPDATED = ethers.id('AnswerUpdated(int256,uint256,uint256)');
+ const FEED_LOOKBACK = 345600; // one day of Arbitrum blocks: Chainlink feeds update at least once a day (heartbeat)
++// the PoolManager's first transaction on Arbitrum One (block 304,081,360, 2025-02-08; Blockscout 2026-12-14): no
++// Initialize log can be older, so a poolId's key is searched from there
++const V4_FROM_BLOCK = 304081360;
+ const SOURCE_TX = '0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f';
+ const IF = new ethers.Interface([
+   'function factory() view returns (address)', 'function ADDRESSES_PROVIDER() view returns (address)', 'function getPriceOracle() view returns (address)',
+@@ -206,6 +210,37 @@
+   const res = R.analyze({ events: ev, receipts: new Map([[hash, rc]]), factoryOf: new Map(), venueOf: new Map(), price: () => null, ethPrice8: null }); // classification only: gas is valued later from the feed round in force
+   return res.rows.length ? { row: res.rows[0], flash: fl } : null;
+ }
++/**
++ * A V4 pool (by poolId) → why ChronosFlashArbV3 could not trade it (lib/v4.cjs refuseKey), null when it could, or
++ * 'unknown' when its key could not be read. The key comes from the PoolManager's Initialize log for that poolId (one
++ * Etherscan getLogs call per pool, cached on disk in cache.json v4keys). Never guessed.
++ */
++async function v4KeyWhy(es, id, ctx) {
++  ctx.v4keys = ctx.v4keys || new Map();
++  if (ctx.v4keys.has(id)) return ctx.v4keys.get(id);
++  let why = 'unknown';
++  try {
++    const logs = await es.get({ module: 'logs', action: 'getLogs', address: R.POOL_MANAGER, topic0: V4.INITIALIZE_TOPIC, topic1: id, topic0_1_opr: 'and', fromBlock: String(V4_FROM_BLOCK), toBlock: 'latest', page: '1', offset: '10' });
++    const c = V4.classifyInitLogs(Array.isArray(logs) ? logs : []);
++    const hit = [...c.kept.map((x) => ({ id: x.poolId, why: null })), ...c.refused.map((x) => ({ id: x.poolId, why: x.why }))].find((x) => x.id === id);
++    if (hit) { why = hit.why; ctx.v4keys.set(id, why); ctx.newFactories = true; }
++  } catch (e) { if (e instanceof Stop) throw e; /* unknown: asked again next time */ }
++  return why;
++}
++/**
++ * A pool's factory (lowercase) or null. A pool venues.json lists keeps its venue's own factory (2.10.3: it was stored as
++ * null, so a row's verdict depended on the venues.json of the day it was studied). Only a revert is an answer (no
++ * factory(): Balancer's vault, most Curve pools) and is cached; a failed or garbled answer is not cached, so it is asked
++ * again next time instead of leaving the pool's venue unknown ("lacking") for good.
++ */
++async function poolFactory(es, p, ctx) {
++  if (ctx.registryPools && ctx.registryPools.has(p)) return ctx.registryFactory ? ctx.registryFactory.get(p) || null : null;
++  if (!ctx.factories.has(p)) {
++    try { ctx.factories.set(p, String(IF.decodeFunctionResult('factory', await es.callLatest(p, IF.encodeFunctionData('factory')))[0]).toLowerCase()); ctx.newFactories = true; }
++    catch (e) { if (e instanceof Stop) throw e; if (/revert/i.test(String(e && e.message))) { ctx.factories.set(p, null); ctx.newFactories = true; } }
++  }
++  return ctx.factories.has(p) ? ctx.factories.get(p) : null;
++}
+ /** a candidate → a compact study row (null when it is not an arbitrage). ctx: { factories: Map, baseFees: Map, registryPools: Set } */
+ async function readTx(es, hash, block, ctx) {
+   const raw = await es.proxy('eth_getTransactionReceipt', { txhash: hash });
+@@ -221,21 +256,18 @@
+   const swaps = rc.logs.filter(R.isSwap); const pools = [...new Set(swaps.map(R.poolOf))];
+   const families = pools.map((p) => R.SWAPS[swaps.find((s) => R.poolOf(s) === p).topics[0]]);
+   const factories = [];
++  const v4 = {};
+   for (const p of pools) {
+-    if (p.startsWith('v4:')) { factories.push(R.POOL_MANAGER); continue; }
+-    if (ctx.registryPools.has(p)) { factories.push(null); continue; }
+-    if (!ctx.factories.has(p)) {
+-      try { ctx.factories.set(p, IF.decodeFunctionResult('factory', await es.callLatest(p, IF.encodeFunctionData('factory')))[0].toLowerCase()); }
+-      catch (e) { if (e instanceof Stop) throw e; ctx.factories.set(p, null); } // no factory() (Balancer's vault, most Curve pools)
+-      ctx.newFactories = true;
+-    }
+-    factories.push(ctx.factories.get(p));
++    if (p.startsWith('v4:')) { factories.push(R.POOL_MANAGER); v4[p] = await v4KeyWhy(es, p.slice(3), ctx); continue; }
++    // a pool venues.json lists keeps its venue's own factory (2.10.3: it was stored as null, so a row's verdict depended
++    // on the venues.json of the day it was studied, and a pool later listed differently read as a venue we lack)
++    factories.push(await poolFactory(es, p, ctx));
+   }
+   const keep = new Set([rc.from.toLowerCase(), String(rc.to || '').toLowerCase(), ...(flash ? [flash.receiver] : [])]);
+   const input = tx && typeof tx.input === 'string' ? tx.input : null;
+   return { row: {
+     tx: hash, block: bn, txIndex: a.txIndex, contract: a.contract, sender: a.sender, capital: flash ? 'flash loan' : 'own capital', lender: flash ? flash.lender : null,
+-    legs: a.legs, pools, families, factories, keptRaw: a.keptRaw, unwrappedWei: a.unwrappedWei, gasWei: rc.effectiveGasPrice === null ? null : (rc.gasUsed * rc.effectiveGasPrice).toString(), gas: a.gas,
++    legs: a.legs, pools, families, factories, ...(Object.keys(v4).length ? { v4 } : {}), keptRaw: a.keptRaw, unwrappedWei: a.unwrappedWei, gasWei: rc.effectiveGasPrice === null ? null : (rc.gasUsed * rc.effectiveGasPrice).toString(), gas: a.gas,
+     tipGwei: a.tipGwei, baseFeeGwei: a.baseFeeGwei, maxPriorityGwei: tx && tx.maxPriorityFeePerGas ? Number(BigInt(tx.maxPriorityFeePerGas)) / 1e9 : null,
+     calldataBytes: input === null ? null : Math.max(0, (input.length - 2) / 2), emptyCalldata: input === null ? null : input === '0x', size: sizeOf(rc, keep),
+   } };
+@@ -323,16 +355,31 @@
+ 
+ // ---- the report (pure) ----
+ function registryOf(venues) {
+-  const factories = new Map(), pools = new Map(), exec = new Map();
++  const factories = new Map(), pools = new Map(), exec = new Map(), poolFactory = new Map(); let v4 = null;
+   for (const v of venues || []) {
+     if (typeof v.factory === 'string') factories.set(v.factory.toLowerCase(), v.id);
+-    for (const x of v.pools || []) { const a = String(x.address || x).toLowerCase(); if (/^0x[0-9a-f]{40}$/.test(a)) pools.set(a, v.id); }
++    for (const x of v.pools || []) { const a = String(x.address || x).toLowerCase(); if (/^0x[0-9a-f]{40}$/.test(a)) { pools.set(a, v.id); if (typeof v.factory === 'string') poolFactory.set(a, v.factory.toLowerCase()); } }
++    // Uniswap V4 is quote-only: never "ours" (the live contract cannot swap on it), only counted in the v3 what-if
++    if (v.kind === 'v4' && typeof v.poolManager === 'string' && v.poolManager.toLowerCase() === R.POOL_MANAGER) v4 = v.id;
+     exec.set(v.id, !!v.executable);
+   }
+-  return { factories, pools, exec };
++  return { factories, pools, exec, poolFactory, v4 };
+ }
+-const venueOfPool = (reg, p, f, family) => reg.pools.get(p) || (f && reg.factories.get(f)) || (f === R.POOL_MANAGER ? 'uniswap_v4 (not in venues.json)' : f ? `factory ${f}` : family);
+-const ours = (reg, p, f) => reg.pools.has(p) || (!!f && reg.factories.has(f));
++// stored rows may carry any casing (older files, other tools): compare lowercase, always
++const lc = (x) => (typeof x === 'string' ? x.toLowerCase() : x);
++const venueOfPool = (reg, p0, f0, family) => {
++  const p = lc(p0), f = lc(f0);
++  return reg.pools.get(p) || (f && reg.factories.get(f)) || (f === R.POOL_MANAGER ? (reg.v4 ? `${reg.v4} (quote-only: needs ChronosFlashArbV3)` : 'uniswap_v4 (not in venues.json)') : f ? `factory ${f}` : `${family || 'unknown family'} pool ${String(p).slice(0, 10)}… (factory unread)`);
++};
++const ours = (reg, p, f) => reg.pools.has(lc(p)) || (!!f && reg.factories.has(lc(f)));
++// the v3 what-if: a hop is reachable "if v3 were deployed" when it is ours, or a V4 pool v3 could trade (hookless,
++// static fee, ERC-20). upper: an unknown V4 key counted as tradeable too (the bound, never the headline)
++const oursIfV3 = (reg, r, i, upper = false) => {
++  if (ours(reg, r.pools[i], r.factories[i])) return true;
++  if (!reg.v4 || lc(r.factories[i]) !== R.POOL_MANAGER) return false;
++  const why = r.v4 ? r.v4[r.pools[i]] : undefined;
++  return why === null || (upper && (why === undefined || why === 'unknown'));
++};
+ 
+ /** values one stored row with its day's prices */
+ function value(row, price) {
+@@ -379,8 +426,20 @@
+   const keptW = winners.reduce((s, r) => s + r.keptUsd, 0), keptR = reach.reduce((s, r) => s + r.keptUsd, 0);
+   const reachable = { winners: winners.length, reachable: reach.length, sharePct: winners.length ? Math.round((reach.length / winners.length) * 1000) / 10 : null, keptUsd: keptR, keptSharePct: keptW > 0 ? Math.round((keptR / keptW) * 1000) / 10 : null,
+     perDay: perDay(reach.length), medianNetUsd: med(reach.map((r) => r.netUsd)), executableOnly: reach.filter((r) => r.pools.every((p, i) => reg.exec.get(reg.pools.get(p) || reg.factories.get(r.factories[i])))).length };
++  // what Uniswap V4 adds if ChronosFlashArbV3 were deployed: a separate line, never in the verdict
++  const v3w = winners.filter((r) => r.pools.every((p, i) => oursIfV3(reg, r, i)));
++  const v3u = winners.filter((r) => r.pools.every((p, i) => oursIfV3(reg, r, i, true)));
++  const refusedV4 = {}; let unknownV4 = 0; const seenV4 = new Set();
++  for (const r of winners) r.pools.forEach((p, i) => {
++    if (lc(r.factories[i]) !== R.POOL_MANAGER || seenV4.has(p)) return; seenV4.add(p);
++    const why = r.v4 ? r.v4[p] : undefined;
++    if (why === undefined || why === 'unknown') unknownV4++; else if (why) { const k = why.split(' (')[0].split(':')[0]; refusedV4[k] = (refusedV4[k] || 0) + 1; }
++  });
++  const ifV3 = { winners: v3w.length, addedByV4: v3w.length - reach.length, keptUsd: v3w.reduce((t, r) => t + r.keptUsd, 0), perDay: perDay(v3w.length), medianNetUsd: med(v3w.map((r) => r.netUsd)),
++    winnersUsingV4: winners.filter((r) => r.factories.some((f) => lc(f) === R.POOL_MANAGER)).length, v4Pools: seenV4.size, v4PoolsRefused: refusedV4, v4PoolsKeyUnknown: unknownV4,
++    upperBound: { winners: v3u.length, keptUsd: v3u.reduce((t, r) => t + r.keptUsd, 0) }, inVenues: !!reg.v4 };
+   const unpriced = all.filter((r) => r.unpriced).length;
+-  return { arbitrages: all.length, winners: winners.length, unpriced, perDayWinners: perDay(winners.length), byProfit, byCount, venuesLacking: [...lack.values()].sort((a, b) => b.keptUsd - a.keptUsd || b.txs - a.txs), reachable, daily,
++  return { ifV3, arbitrages: all.length, winners: winners.length, unpriced, perDayWinners: perDay(winners.length), byProfit, byCount, venuesLacking: [...lack.values()].sort((a, b) => b.keptUsd - a.keptUsd || b.txs - a.txs), reachable, daily,
+     verdict: verdict(reachable, { unpriced, arbitrages: all.length, complete: daily.length > 0 && daily.every((d) => d.status === 'complete'), sampled: sampledAll }) };
+ }
+ 
+@@ -417,8 +476,9 @@
+   }
+   const es = new StudyClient(key, { fetchImpl, gapMs, timeoutMs, budget: ledger, sleep });
+   const cacheF = path.join(dir, 'cache.json'); const cache = readJson(cacheF, { factories: {}, sources: {}, blocks: {} });
+-  const ctx = { factories: new Map(Object.entries(cache.factories || {})), baseFees: new Map(), registryPools: registryOf(venues).pools, oracle: cache.oracle || null };
+-  const saveCache = () => writeJson(cacheF, { ...cache, oracle: ctx.oracle, factories: Object.fromEntries(ctx.factories) });
++  const reg0 = registryOf(venues);
++  const ctx = { factories: new Map(Object.entries(cache.factories || {}).map(([k, v]) => [k.toLowerCase(), typeof v === 'string' ? v.toLowerCase() : null])), v4keys: new Map(Object.entries(cache.v4keys || {})), baseFees: new Map(), registryPools: reg0.pools, registryFactory: reg0.poolFactory, oracle: cache.oracle || null };
++  const saveCache = () => writeJson(cacheF, { ...cache, oracle: ctx.oracle, factories: Object.fromEntries(ctx.factories), v4keys: Object.fromEntries(ctx.v4keys) });
+   let current = null;
+   try {
+     for (let k = 0; k < list.length; k++) {
+@@ -481,7 +541,8 @@
+ /** verify-real: the real winner 0xd3248f read through Etherscan, classified; and WETH's Aave price feed read */
+ async function sourceCheck({ key, fetchImpl = fetch, venues = [] }) {
+   const es = new StudyClient(key, { fetchImpl, budget: null });
+-  const ctx = { factories: new Map(), baseFees: new Map(), registryPools: registryOf(venues).pools, oracle: null };
++  const reg0 = registryOf(venues);
++  const ctx = { factories: new Map(), baseFees: new Map(), registryPools: reg0.pools, registryFactory: reg0.poolFactory, oracle: null };
+   const r = await readTx(es, SOURCE_TX, 528356999, ctx);
+   if (!r.row) return { ok: false, detail: r.skipped ? 'Etherscan has no receipt for 0xd3248f…' : 'research.analyze did not classify 0xd3248f… as arbitrage' };
+   const row = r.row; const parts = [`0xd3248f… is an arbitrage by ${row.contract.slice(0, 10)}… (${row.legs} legs, position ${row.txIndex}, tip ${row.tipGwei} gwei)`];
+@@ -495,4 +556,4 @@
+   return { ok, detail: parts.join(' · ') };
+ }
+ 
+-module.exports = { DOCS, DEFAULTS, GATE, CALLS_PER_DAY, FIX, Stop, classify, Budget, StudyClient, seedFor, windowsFor, rng, toReceipt, flashOf, classifyReceipt, readTx, studyWindow, priceSource, pricePath, pricer, value, aggregate, verdict, registryOf, plan, run, sourceCheck, dayList, SOURCE_TX, ANSWER_UPDATED };
++module.exports = { poolFactory, V4_FROM_BLOCK, v4KeyWhy, oursIfV3, venueOfPool, DOCS, DEFAULTS, GATE, CALLS_PER_DAY, FIX, Stop, classify, Budget, StudyClient, seedFor, windowsFor, rng, toReceipt, flashOf, classifyReceipt, readTx, studyWindow, priceSource, pricePath, pricer, value, aggregate, verdict, registryOf, plan, run, sourceCheck, dayList, SOURCE_TX, ANSWER_UPDATED };
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/v4.cjs cV4/lib/v4.cjs
+--- cH/lib/v4.cjs	1969-12-31 16:00:00.000000000 -0800
++++ cV4/lib/v4.cjs	2026-12-14 18:00:48.181792377 -0800
+@@ -0,0 +1,227 @@
++'use strict';
++// Uniswap V4 on Arbitrum One as a QUOTE-ONLY (shadow) venue. Read-only: nothing in this file can sign or send.
++//
++// Why quote-only: the live contract (ChronosFlashArbV2) uses the V4 PoolManager only as a flash lender and cannot swap
++// on a V4 pool. ChronosFlashArbV3 (prepared, not deployed) can, but only on pools that are hookless
++// (hooks == address(0)), static-fee (no 0x800000 flag) and ERC-20 on both sides (it settles with sync → transfer →
++// settle and take(), and measures with balanceOf: native ETH, currency address(0), is not handled). So every V4 market
++// this engine finds is executable:false, and the scan reports what it WOULD have paid if v3 were deployed (scan.cjs
++// v4WhatIf) — never as an approved route.
++//
++// Sources (fetched 2026-12-14):
++//   Addresses: https://developers.uniswap.org/docs/protocols/v4/deployments.md (docs.uniswap.org/contracts/v4/deployments
++//     redirects there). Verified on chain the same day through Blockscout: the three addresses carry verified source
++//     named PoolManager / StateView / V4Quoter, and StateView.poolManager() and V4Quoter.poolManager() both return the
++//     PoolManager. The engine re-checks both back-pointers at every start (validateVenue).
++//   PoolKey, poolId, Initialize, LPFeeLibrary (DYNAMIC_FEE_FLAG 0x800000, MAX_LP_FEE 1e6), ProtocolFeeLibrary
++//     (calculateSwapFee): github.com/uniswap/v4-core. StateView getSlot0/getLiquidity/getTickBitmap/getTickInfo and
++//     IV4Quoter.quoteExactInputSingle(QuoteExactSingleParams{poolKey, zeroForOne, uint128 exactAmount, hookData}) →
++//     (amountOut, gasEstimate): github.com/uniswap/v4-periphery. The quoter is NOT a view function (it reverts
++//     internally): it is only ever eth_call'ed, through the scan's batcher / Multicall3, never sent.
++const { ethers } = require('ethers');
++const PM = require('./poolmath.cjs');
++
++const ZERO = ethers.ZeroAddress;
++const DYNAMIC_FEE_FLAG = 0x800000;
++const MAX_LP_FEE = 1000000;
++const MAX_TICK_SPACING = 32767; // v4-core: tickSpacing in [1, type(int16).max]
++const MAX_U128 = (1n << 128n) - 1n;
++
++const ABI = {
++  stateView: [
++    'function poolManager() view returns (address)',
++    'function getSlot0(bytes32 poolId) view returns (uint160 sqrtPriceX96, int24 tick, uint24 protocolFee, uint24 lpFee)',
++    'function getLiquidity(bytes32 poolId) view returns (uint128)',
++    'function getTickBitmap(bytes32 poolId, int16 wordPos) view returns (uint256)',
++    'function getTickInfo(bytes32 poolId, int24 tick) view returns (uint128 liquidityGross, int128 liquidityNet, uint256 feeGrowthOutside0X128, uint256 feeGrowthOutside1X128)',
++  ],
++  quoter: [
++    'function poolManager() view returns (address)',
++    'function quoteExactInputSingle(((address currency0, address currency1, uint24 fee, int24 tickSpacing, address hooks) poolKey, bool zeroForOne, uint128 exactAmount, bytes hookData) params) returns (uint256 amountOut, uint256 gasEstimate)',
++  ],
++  // PoolId / Currency / IHooks are bytes32 / address-sized, so this encodes the same topic as IPoolManager.Initialize
++  poolManager: ['event Initialize(bytes32 indexed id, address indexed currency0, address indexed currency1, uint24 fee, int24 tickSpacing, address hooks, uint160 sqrtPriceX96, int24 tick)'],
++};
++const SV = new ethers.Interface(ABI.stateView);
++const QI = new ethers.Interface(ABI.quoter);
++const PMI = new ethers.Interface(ABI.poolManager);
++const INITIALIZE_TOPIC = PMI.getEvent('Initialize').topicHash;
++const coder = ethers.AbiCoder.defaultAbiCoder();
++const low = (a) => String(a || '').toLowerCase();
++
++/** PoolKey for two currencies, sorted numerically (currency0 < currency1, as v4-core requires). */
++function poolKey(a, b, fee, tickSpacing, hooks = ZERO) {
++  const x = ethers.getAddress(low(a)), y = ethers.getAddress(low(b));
++  const [c0, c1] = BigInt(x) < BigInt(y) ? [x, y] : [y, x];
++  return { currency0: c0, currency1: c1, fee: Number(fee), tickSpacing: Number(tickSpacing), hooks: ethers.getAddress(low(hooks)) };
++}
++/** PoolIdLibrary.toId: keccak256(abi.encode(PoolKey)) */
++function poolId(k) { return ethers.keccak256(coder.encode(['address', 'address', 'uint24', 'int24', 'address'], [k.currency0, k.currency1, k.fee, k.tickSpacing, k.hooks])); }
++
++/**
++ * Why this pool cannot be a V4 leg of ChronosFlashArbV3 (and so is not worth measuring), or null when it can.
++ * Every reason is the contract's own refusal, so a refused pool is never counted in the v3 what-if.
++ */
++function refuseKey(k) {
++  if (!k) return 'no pool key';
++  if (low(k.hooks) !== ZERO) return `hooked pool (hooks ${k.hooks}): a hook can change the amount, and ChronosFlashArbV3 refuses any leg with a hook (BadLegs)`;
++  if ((Number(k.fee) & DYNAMIC_FEE_FLAG) !== 0) return 'dynamic-fee pool (fee flag 0x800000): the fee is set per swap, and ChronosFlashArbV3 refuses it (BadLegs)';
++  if (!(Number.isInteger(k.fee) && k.fee >= 0 && k.fee <= MAX_LP_FEE)) return `invalid static fee ${k.fee} (a V4 fee is 0..1000000 pips)`;
++  if (!(Number.isInteger(k.tickSpacing) && k.tickSpacing >= 1 && k.tickSpacing <= MAX_TICK_SPACING)) return `invalid tickSpacing ${k.tickSpacing} (1..32767)`;
++  if (low(k.currency0) === ZERO || low(k.currency1) === ZERO) return 'native-ETH pool (currency address(0)): ChronosFlashArbV3 settles ERC-20 only (sync/transfer/settle, take, balanceOf), and V4 treats ETH and WETH as different currencies';
++  if (!(BigInt(k.currency0) < BigInt(k.currency1))) return 'currencies not sorted (currency0 must be below currency1)';
++  return null;
++}
++
++/** an Initialize log → { poolId, key, sqrtPriceX96, tick }; throws on a log that is not one */
++function decodeInitialize(log) {
++  if (!log || !Array.isArray(log.topics) || low(log.topics[0]) !== INITIALIZE_TOPIC) throw new Error('not a PoolManager Initialize log');
++  const e = PMI.parseLog({ topics: log.topics, data: log.data });
++  const key = { currency0: ethers.getAddress(e.args.currency0), currency1: ethers.getAddress(e.args.currency1), fee: Number(e.args.fee), tickSpacing: Number(e.args.tickSpacing), hooks: ethers.getAddress(e.args.hooks) };
++  return { poolId: low(e.args.id), key, sqrtPriceX96: BigInt(e.args.sqrtPriceX96), tick: Number(e.args.tick) };
++}
++/**
++ * Initialize logs → { kept, refused }. kept: hookless static-fee ERC-20 pools (v3 can trade them); refused: every other
++ * pool, with the reason. tokens (optional): only pools whose two currencies are both in it are considered at all.
++ */
++function classifyInitLogs(logs, tokens = null) {
++  const set = tokens ? new Set(tokens.map(low)) : null; const kept = [], refused = [];
++  for (const l of logs || []) {
++    let d; try { d = decodeInitialize(l); } catch (e) { refused.push({ poolId: null, key: null, why: 'unreadable log: ' + String(e.message).slice(0, 60) }); continue; }
++    if (set && ![d.key.currency0, d.key.currency1].every((c) => set.has(low(c)) || low(c) === ZERO)) continue;
++    const why = poolId(d.key) !== d.poolId ? 'the logged poolId is not the hash of the logged key' : refuseKey(d.key);
++    (why ? refused : kept).push(why ? { poolId: d.poolId, key: d.key, why } : d);
++  }
++  return { kept, refused };
++}
++
++/** the swap fee V4 charges in one direction: ProtocolFeeLibrary.calculateSwapFee(protocolFee, lpFee) */
++function swapFeePips(protocolFee, lpFee, zeroForOne) {
++  const p = zeroForOne ? Number(protocolFee) & 0xfff : Number(protocolFee) >> 12;
++  return p === 0 ? Number(lpFee) : p + Number(lpFee) - Math.floor((p * Number(lpFee)) / 1e6);
++}
++
++/**
++ * The venue entry, checked on chain: code at the three addresses, both back-pointers to the PoolManager, at least one
++ * acceptable fee/tickSpacing key, and executable:false (this console encodes no V4 leg; the live contract cannot swap
++ * on V4). → { ok, why?, keys }
++ */
++async function validateVenue(provider, v, retry = (f) => f()) {
++  if (v.executable !== false) return { ok: false, why: 'uniswap_v4 must stay "executable": false: the live V2 contract cannot swap on V4 and this console encodes no V4 leg (only ChronosFlashArbV3 could)' };
++  for (const k of ['poolManager', 'stateView', 'quoter']) if (!/^0x[0-9a-fA-F]{40}$/.test(v[k] || '')) return { ok: false, why: `${k} missing or not an address in venues.json` };
++  const codes = await Promise.all([v.poolManager, v.stateView, v.quoter].map((a) => retry(() => provider.getCode(a))));
++  const i = codes.findIndex((c) => !c || c === '0x');
++  if (i >= 0) return { ok: false, why: 'no code at ' + [v.poolManager, v.stateView, v.quoter][i] };
++  const [sv, q] = await Promise.all([
++    retry(() => new ethers.Contract(v.stateView, ABI.stateView, provider).poolManager()),
++    retry(() => new ethers.Contract(v.quoter, ABI.quoter, provider).poolManager()),
++  ]);
++  if (low(sv) !== low(v.poolManager)) return { ok: false, why: 'StateView.poolManager() is not the configured PoolManager' };
++  if (low(q) !== low(v.poolManager)) return { ok: false, why: 'V4Quoter.poolManager() is not the configured PoolManager' };
++  const keys = []; const dropped = [];
++  for (const k of v.keys || []) {
++    const why = refuseKey({ currency0: '0x0000000000000000000000000000000000000001', currency1: '0x0000000000000000000000000000000000000002', fee: Number(k.fee), tickSpacing: Number(k.tickSpacing), hooks: ZERO });
++    if (why) dropped.push(`${k.fee}/${k.tickSpacing}: ${why}`); else keys.push({ fee: Number(k.fee), tickSpacing: Number(k.tickSpacing) });
++  }
++  if (!keys.length) return { ok: false, why: 'no acceptable fee/tickSpacing key in venues.json' + (dropped.length ? ` (${dropped.join('; ')})` : '') };
++  return { ok: true, keys, dropped };
++}
++
++/**
++ * Hookless static-fee pools between the scan's tokens: every pair × every key is hashed to a poolId and its state read
++ * through StateView (batched). A pool exists when its sqrt price is non-zero; it is kept when it holds liquidity now and
++ * its live lpFee equals its key's fee (a static pool's must). Native-ETH and hooked pools cannot be derived this way and
++ * are never markets. → { markets, refused: [{ poolId, key, why }] }
++ */
++async function discover(b, v, tokens, keys = v.keys || []) {
++  const markets = [], refused = []; const tok = tokens.filter((t) => /^0x[0-9a-fA-F]{40}$/.test(t || '') && low(t) !== ZERO);
++  const jobs = [];
++  for (let i = 0; i < tok.length; i++) for (let j = i + 1; j < tok.length; j++) for (const k of keys) {
++    const key = poolKey(tok[i], tok[j], k.fee, k.tickSpacing);
++    const why = refuseKey(key); if (why) { refused.push({ poolId: null, key, why }); continue; }
++    const id = poolId(key);
++    jobs.push((async () => {
++      const r = await b.call(v.stateView, SV.encodeFunctionData('getSlot0', [id]));
++      if (!r.ok) return;
++      let s; try { s = SV.decodeFunctionResult('getSlot0', r.data); } catch (_) { return; }
++      if (BigInt(s[0]) === 0n) return; // not initialized: no pool under this key
++      if (Number(s[3]) !== key.fee) { refused.push({ poolId: id, key, why: `live lpFee ${Number(s[3])} differs from the key's fee ${key.fee}` }); return; }
++      const l = await b.call(v.stateView, SV.encodeFunctionData('getLiquidity', [id]));
++      if (!l.ok) return;
++      let liq; try { liq = BigInt(SV.decodeFunctionResult('getLiquidity', l.data)[0]); } catch (_) { return; }
++      if (liq === 0n) return;
++      const pair = [tok[i], tok[j]];
++      markets.push({ id: `${v.id}:${key.fee}:${key.tickSpacing}:${id.slice(2, 10)}`, venueId: v.id, kind: 'v4', fee: key.fee, tickSpacing: key.tickSpacing, hooks: ZERO, poolId: id, key,
++        pair, address: id, executable: false, quoter: v.quoter, stateView: v.stateView, poolManager: low(v.poolManager), router: null, factory: null });
++    })());
++  }
++  await Promise.all(jobs);
++  markets.sort((x, y) => (x.id < y.id ? -1 : 1));
++  return { markets, refused };
++}
++
++/** calldata for one V4Quoter quote on this market, or null when the market or the swap is not one v3 could make */
++function quoteCall(market, tokenIn, tokenOut, amountIn) {
++  if (!market || market.kind !== 'v4' || !market.key || refuseKey(market.key)) return null;
++  const a = BigInt(amountIn);
++  if (!(a > 0n) || a > MAX_U128) return null; // exactAmount is uint128
++  const [i, o] = [low(tokenIn), low(tokenOut)]; const [c0, c1] = [low(market.key.currency0), low(market.key.currency1)];
++  if (!((i === c0 && o === c1) || (i === c1 && o === c0))) return null;
++  const k = market.key;
++  return QI.encodeFunctionData('quoteExactInputSingle', [[[k.currency0, k.currency1, k.fee, k.tickSpacing, k.hooks], i === c0, a, '0x']]);
++}
++/** amountOut from a quoteExactInputSingle answer (null when it is not one, or zero) */
++function decodeQuote(data) {
++  try { const out = BigInt(QI.decodeFunctionResult('quoteExactInputSingle', data)[0]); return out > 0n ? out : null; } catch (_) { return null; }
++}
++
++/**
++ * Local pool state through StateView, at ONE block, through Multicall3 (three rounds: slot0 + liquidity, the tick bitmap
++ * words around the current tick, the initialized ticks found). The tick window is bounded to `radius` words each side
++ * of the current word (default 2, the same bound the V3 local engine uses: 5 words × 256 compressed ticks); a swap
++ * that walks past it answers null (unsure), never a guess. → a poolmath-style pool { sqrtPriceX96, tick, liquidity,
++ * tickSpacing, fee (the direction's swap fee is set per quote), words, ticks, protocolFee, lpFee } or { unsupported }.
++ */
++async function loadPool(provider, market, opts = {}) {
++  const block = opts.blockTag !== undefined && opts.blockTag !== null ? Number(opts.blockTag) : (await provider.getBlock('latest')).number;
++  const radius = opts.radius === undefined ? 2 : opts.radius; const sv = market.stateView; const id = market.poolId;
++  const r1 = await PM.multicall(provider, [{ to: sv, data: SV.encodeFunctionData('getSlot0', [id]) }, { to: sv, data: SV.encodeFunctionData('getLiquidity', [id]) }], block, opts);
++  if (!r1[0].ok || !r1[1].ok) return { unsupported: 'StateView read failed', block };
++  const s = SV.decodeFunctionResult('getSlot0', r1[0].data);
++  const pool = { block, poolId: id, sqrtPriceX96: BigInt(s[0]), tick: Number(s[1]), protocolFee: Number(s[2]), lpFee: Number(s[3]), liquidity: BigInt(SV.decodeFunctionResult('getLiquidity', r1[1].data)[0]), tickSpacing: market.tickSpacing, words: new Map(), ticks: new Map(), token0: low(market.key.currency0), token1: low(market.key.currency1) };
++  if (pool.sqrtPriceX96 === 0n) return { unsupported: 'pool not initialized', block };
++  if (pool.lpFee !== market.fee) return { unsupported: `live lpFee ${pool.lpFee} differs from the key's fee ${market.fee}`, block };
++  let c = Math.trunc(pool.tick / pool.tickSpacing); if (pool.tick < 0 && pool.tick % pool.tickSpacing !== 0) c--;
++  const w0 = c >> 8; const ws = []; for (let w = w0 - radius; w <= w0 + radius; w++) ws.push(w);
++  pool.window = [w0 - radius, w0 + radius];
++  const r2 = await PM.multicall(provider, ws.map((w) => ({ to: sv, data: SV.encodeFunctionData('getTickBitmap', [id, w]) })), block, opts);
++  const ticks = [];
++  for (let i = 0; i < ws.length; i++) {
++    if (!r2[i].ok) return { unsupported: 'tick bitmap read failed', block };
++    const bits = BigInt(SV.decodeFunctionResult('getTickBitmap', r2[i].data)[0]); pool.words.set(ws[i], bits);
++    for (let b = bits, k = 0; b !== 0n; b >>= 1n, k++) if (b & 1n) ticks.push(((ws[i] << 8) + k) * pool.tickSpacing);
++  }
++  const r3 = ticks.length ? await PM.multicall(provider, ticks.map((t) => ({ to: sv, data: SV.encodeFunctionData('getTickInfo', [id, t]) })), block, opts) : [];
++  for (let i = 0; i < ticks.length; i++) {
++    if (!r3[i].ok) return { unsupported: 'tick info read failed', block };
++    const t = SV.decodeFunctionResult('getTickInfo', r3[i].data); pool.ticks.set(ticks[i], { gross: BigInt(t[0]), net: BigInt(t[1]) });
++  }
++  return pool;
++}
++
++/** exact-input amount out from local state (V4 swap math = V3's, with the direction's combined swap fee), or null when unsure */
++function localQuote(pool, tokenIn, amountIn) {
++  if (!pool || pool.unsupported) return null;
++  const zeroForOne = low(tokenIn) === pool.token0;
++  if (!zeroForOne && low(tokenIn) !== pool.token1) return null;
++  try { return PM.swapExactIn({ ...pool, fee: swapFeePips(pool.protocolFee, pool.lpFee, zeroForOne) }, zeroForOne, BigInt(amountIn)).amountOut; } catch (_) { return null; }
++}
++
++/** a real quote and a local estimate agree when they differ by no more than the pool's own swap fee on the real amount */
++function withinFee(local, real, feePips) {
++  if (local === null || local === undefined || real === null || real === undefined || !(BigInt(real) > 0n)) return false;
++  const d = BigInt(local) > BigInt(real) ? BigInt(local) - BigInt(real) : BigInt(real) - BigInt(local);
++  return d * 1000000n <= BigInt(real) * BigInt(Math.max(0, Number(feePips)));
++}
++
++module.exports = { ZERO, DYNAMIC_FEE_FLAG, MAX_LP_FEE, MAX_U128, ABI, INITIALIZE_TOPIC, poolKey, poolId, refuseKey, decodeInitialize, classifyInitLogs, swapFeePips, validateVenue, discover, quoteCall, decodeQuote, loadPool, localQuote, withinFee };
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/measure.cjs cV4/measure.cjs
+--- cH/measure.cjs	2026-11-22 16:00:00.000000000 -0800
++++ cV4/measure.cjs	2026-12-14 17:54:52.967153208 -0800
+@@ -50,6 +50,7 @@
+   const summary = { source: 'chronos measure', at: new Date().toISOString(), ...sm, edge: session.edge(), topEpisodes: session.episodes.slice().sort((a, b) => b.netUsd - a.netUsd).slice(0, 10) };
+   fs.writeFileSync(path.join(live.DATA, 'measure_summary.json'), JSON.stringify(summary, null, 2));
+   console.log('\n\n' + JSON.stringify(summary, null, 2));
++  if (sm.v4WhatIf) console.log(`\nIf ChronosFlashArbV3 were deployed (Uniswap V4 legs, quote-only today): ${sm.v4WhatIf.episodes} more episode(s), $${sm.v4WhatIf.sumNetUsd.toFixed(2)} net quoted${sm.v4WhatIf.perDayUpperBound === null ? '' : ` (about $${sm.v4WhatIf.perDayUpperBound.toFixed(2)} a day, upper bound)`}. Not in the verdict above.`);
+   if (sm.errors) console.error(`\n✗ ${sm.errors} scan(s) failed during this run; the result is incomplete.`);
+   console.log('\nHow to read this: an "episode" is one cycle turning net-positive (both borrow directions of the same cycle count once). Quotes are visible to every searcher and Arbitrum orders by priority-fee auction, so the per-day figure is an UPPER BOUND with zero competition. GO only means a shadow test is worth running.');
+ })().catch((e) => { console.error('FAIL-CLOSED:', redact(e.shortMessage || e.message)); process.exit(1); });
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/test/counterparts.json cV4/test/counterparts.json
+--- cH/test/counterparts.json	2026-12-14 09:54:39.039775291 -0800
++++ cV4/test/counterparts.json	2026-12-14 18:19:00.042680847 -0800
+@@ -310,6 +310,12 @@
+       "checks": [
+         "poolmath-real"
+       ]
++    },
++    "v4-arb-weth-usdc-500.json": {
++      "real": "the live Uniswap V4 WETH/USDC 0.05% pool on Arbitrum One (poolId 0xfc7b3ad1…), read through StateView 0x76Fd297e… and quoted by V4Quoter 0x8928074C… (recorded 2026-12-14 via Blockscout, one Multicall3 block)",
++      "checks": [
++        "v4-quote"
++      ]
+     }
+   },
+   "fakes": {
+@@ -737,6 +743,18 @@
+         "engine-heartbeat",
+         "pm2-identity"
+       ]
++    },
++    "fakeV4Chain": {
++      "real": "Uniswap V4 PoolManager + StateView + V4Quoter on Arbitrum One, through your node (Multicall3 at one block)",
++      "checks": [
++        "v4-quote"
++      ]
++    },
++    "feed:v4.test.cjs": {
++      "real": "your Arbitrum websocket node (ARBITRUM_WSS_URL): the block feed's address filter (a V4 poolId is never put into it)",
++      "checks": [
++        "wss-feed"
++      ]
+     }
+   }
+ }
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/test/fixtures/v4-arb-weth-usdc-500.json cV4/test/fixtures/v4-arb-weth-usdc-500.json
+--- cH/test/fixtures/v4-arb-weth-usdc-500.json	1969-12-31 16:00:00.000000000 -0800
++++ cV4/test/fixtures/v4-arb-weth-usdc-500.json	2026-12-14 15:39:46.295388354 -0800
+@@ -0,0 +1,20 @@
++{
++  "_source": {
++    "real": "Arbitrum One (42161), read 2026-12-14 through the Blockscout MCP read_contract tool: one Multicall3 0xcA11bde05977b3631167028862bE2a173976CA11 aggregate3 eth_call (so all four answers are from ONE block, block number not returned by the tool), plus a separate StateView.getSlot0 read a few minutes earlier (same pool). Nothing here is made up.",
++    "calls": ["StateView.getSlot0(poolId)", "StateView.getLiquidity(poolId)", "V4Quoter.quoteExactInputSingle(key, zeroForOne=true, 1e16 WETH, 0x)", "V4Quoter.quoteExactInputSingle(key, zeroForOne=false, 1e7 USDC, 0x)"],
++    "addresses": "PoolManager, StateView and V4Quoter from https://developers.uniswap.org/docs/protocols/v4/deployments.md (docs.uniswap.org/contracts/v4/deployments redirects there), fetched 2026-12-14; Blockscout names them PoolManager / StateView / V4Quoter (verified source) and StateView.poolManager() and V4Quoter.poolManager() both return the PoolManager.",
++    "realCounterpart": "chronos verify-real v4-quote re-reads a live V4Quoter quote and compares it with the local StateView estimate"
++  },
++  "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
++  "stateView": "0x76Fd297e2D437cd7f76d50F01AfE6160f86e9990",
++  "quoter": "0x8928074CA1b241D8Ec02815881c1Af11E8bC5219",
++  "key": { "currency0": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1", "currency1": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", "fee": 500, "tickSpacing": 10, "hooks": "0x0000000000000000000000000000000000000000" },
++  "poolId": "0xfc7b3ad139daaf1e9c3637ed921c154d1b04286f8a82b805a6c352da57028653",
++  "slot0Earlier": { "sqrtPriceX96": "2947653107154758778188449", "tick": -203992, "protocolFee": 512125, "lpFee": 500 },
++  "multicall": {
++    "getSlot0": "0x000000000000000000000000000000000000000000026fc5812af712fb17b6b0fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffce31a000000000000000000000000000000000000000000000000000000000007d07d00000000000000000000000000000000000000000000000000000000000001f4",
++    "getLiquidity": "0x00000000000000000000000000000000000000000000000000056d0b74aea217",
++    "quoteWethIn": { "zeroForOne": true, "exactAmount": "10000000000000000", "return": "0x0000000000000000000000000000000000000000000000000000000000d2be550000000000000000000000000000000000000000000000000000000000008d99" },
++    "quoteUsdcIn": { "zeroForOne": false, "exactAmount": "10000000", "return": "0x0000000000000000000000000000000000000000000000000019ae2ba1ddeaf00000000000000000000000000000000000000000000000000000000000008c59" }
++  }
++}
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/test/mutate.cjs cV4/test/mutate.cjs
+--- cH/test/mutate.cjs	2026-12-14 13:56:57.292225646 -0800
++++ cV4/test/mutate.cjs	2026-12-14 18:00:39.814410982 -0800
+@@ -525,7 +525,7 @@
+  ["tui/deploy.cjs","if (planOnly) {\n      // A fresh deploy's setup calls","if (false) {\n      // A fresh deploy's setup calls","--plan sends the deployment",["test/deploy.test.cjs"]],
+  ["lib/deploy.cjs","fee: CY.contractFee(v2Fees[v.id]) })","fee: Math.min(9999, v2Fees[v.id]) })","V2 fee set from an understated measurement",["test/v2engine.test.cjs"]],
+  ["lib/insights.cjs","return CB.rankClosest(","return ((x) => x)(","not the closest routes uploaded",["test/insights.test.cjs"]],
+- ["lib/cycles.cjs","    if (!(minSideUsd > 0) || m.kind === 'v3' || m.kind === 'curve' || m.kind === 'dromos' || m.kind === 'ramses') return null;","    return null;","thin pools take every shortlist slot again (depth floor off)",["test/cycles.test.cjs"]],
++ ["lib/cycles.cjs","    if (!(minSideUsd > 0) || m.kind === 'v3' || m.kind === 'v4' || m.kind === 'curve' || m.kind === 'dromos' || m.kind === 'ramses') return null;","    return null;","thin pools take every shortlist slot again (depth floor off)",["test/cycles.test.cjs"]],
+  ["lib/venues.cjs","if (seen.has(v.id)) throw","if (false) throw","two venues with one id merge silently",["test/venues.test.cjs"]],
+  ["lib/venues.cjs","if (!doc || typeof doc !== 'object' || Array.isArray(doc) || !Array.isArray(doc.venues)) throw","if (false) throw","a venues file without a venues array loads as empty",["test/venues.test.cjs"]],
+  ["lib/venues.cjs","if (typeof v.id !== 'string' || !v.id.trim()) throw","if (false) throw","a venue without an id loads",["test/venues.test.cjs"]],
+@@ -614,6 +614,34 @@
+  ['lib/study.cjs',"if (/too many invalid api key attempts/i.test(t)) return new Stop('throttle'","if (false) return new Stop('throttle'",'an Etherscan 30 s throttle is reported as a bad key',['test/study.test.cjs']],
+  ['lib/study.cjs',"if (/missing or unsupported chainid/i.test(t)) return new Stop('chain'","if (false) return new Stop('chain'",'an unsupported-chainid refusal is not recognised',['test/study.test.cjs']],
+  ['go.sh','|| { command -v termux-battery-status >/dev/null 2>&1 && timeout 8 termux-battery-status >/dev/null 2>&1; } ||','||','update warns Termux:API is missing although the app answers',['test/goapi.test.cjs']],
++ ["lib/v4.cjs","if (low(k.hooks) !== ZERO) return","if (false) return","V4: a hooked pool is not refused",['test/v4.test.cjs']],
++ ["lib/v4.cjs","if ((Number(k.fee) & DYNAMIC_FEE_FLAG) !== 0) return","if (false) return","V4: a dynamic-fee pool is not refused",['test/v4.test.cjs']],
++ ["lib/v4.cjs","if (low(k.currency0) === ZERO || low(k.currency1) === ZERO) return","if (false) return","V4: a native-ETH pool is not refused",['test/v4.test.cjs']],
++ ["lib/v4.cjs","if (v.executable !== false) return { ok: false,","if (false) return { ok: false,","V4: an executable uniswap_v4 entry is accepted",['test/v4.test.cjs']],
++ ["lib/v4.cjs","if (low(sv) !== low(v.poolManager)) return","if (false) return","V4: a StateView of another PoolManager is accepted",['test/v4.test.cjs']],
++ ["lib/v4.cjs","if (low(q) !== low(v.poolManager)) return","if (false) return","V4: a V4Quoter of another PoolManager is accepted",['test/v4.test.cjs']],
++ ["lib/v4.cjs","return p === 0 ? Number(lpFee) :","return true ? Number(lpFee) :","V4: the protocol fee is left out of the swap fee",['test/v4.test.cjs']],
++ ["lib/v4.cjs","if (!(a > 0n) || a > MAX_U128) return null;","if (!(a > 0n)) return null;","V4: a quote above uint128 is encoded",['test/v4.test.cjs']],
++ ["lib/v4.cjs","if (!((i === c0 && o === c1) || (i === c1 && o === c0))) return null;","if (false) return null;","V4: a quote for a token outside the pool key is encoded",['test/v4.test.cjs']],
++ ["lib/v4.cjs","if (Number(s[3]) !== key.fee) {","if (false) {","V4: a pool whose live lpFee differs from its key becomes a market",['test/v4.test.cjs']],
++ ["lib/v4.cjs","      if (liq === 0n) return;\n","","V4: a pool with no liquidity becomes a market",['test/v4.test.cjs']],
++ ["lib/v4.cjs","pair, address: id, executable: false,","pair, address: id, executable: true,","V4: a V4 market is marked executable",['test/v4.test.cjs']],
++ ["lib/v4.cjs","if (pool.lpFee !== market.fee) return { unsupported:","if (false) return { unsupported:","V4: local state of a pool whose lpFee changed is used",['test/v4.test.cjs']],
++ ["lib/v4.cjs","return d * 1000000n <= BigInt(real) * BigInt(Math.max(0, Number(feePips)));","return true;","V4: any local estimate counts as within the fee",['test/v4.test.cjs']],
++ ["lib/v4.cjs","const why = poolId(d.key) !== d.poolId ? 'the logged poolId is not the hash of the logged key' : refuseKey(d.key);","const why = refuseKey(d.key);","V4: an Initialize log whose id is not its key's hash is kept",['test/v4.test.cjs']],
++ ["lib/contractinfo.cjs","  if (m && m.kind === 'v4') return 'none';\n","","V4: a V4 market can get a router or pool leg",['test/v4.test.cjs']],
++ ["lib/blockfeed.cjs",".filter((a) => /^0x[0-9a-f]{40}$/.test(a));","","V4: a poolId goes into the block feed's address filter",['test/v4.test.cjs']],
++ ["lib/scan.cjs","if (useBal && bal.id === 'uniswap_v4') reasons.push('NESTED_V4","if (false) reasons.push('NESTED_V4","V4: the what-if approves a V4 leg under a V4 flash loan",['test/v4.test.cjs']],
++ ["lib/scan.cjs","(m.kind === 'v4' ? { ...m, executable: true, routeReady: true, pending: null } : m)","({ ...m, executable: true, routeReady: true, pending: null })","V4: the what-if lifts non-V4 venues too",['test/v4.test.cjs']],
++ ["lib/scan.cjs","const reasons = wi.reasons.slice();","const reasons = [];","V4: the what-if skips the other guardrails",['test/v4.test.cjs']],
++ ["lib/session.cjs","const wi = res.candidates.filter((c) => !c.approved && c.v4WhatIf && c.v4WhatIf.approved);","const wi = res.candidates.filter((c) => !c.approved && c.v4WhatIf);","V4: a refused what-if counts as a v3 episode",['test/v4.test.cjs']],
++ ["lib/chain.cjs","if (v.kind === 'v4') { const c = await V4.validateVenue","if (false) { const c = await V4.validateVenue","V4: the venue check skips the V4 contracts",['test/v4.test.cjs']],
++ ["lib/cycles.cjs","const g = m.kind === 'v3' || m.kind === 'v4' ? 1 - (m.fee || 0) / 1e6 : 1;","const g = m.kind === 'v3' ? 1 - (m.fee || 0) / 1e6 : 1;","V4: a V4 pool is priced without its fee",['test/v4.test.cjs']],
++ ["lib/study.cjs","  return why === null || (upper &&","  return true || (upper &&","V4: the study counts refused V4 pools as v3-reachable",['test/v4.test.cjs']],
++ ["lib/study.cjs","const ours = (reg, p, f) => reg.pools.has(lc(p)) || (!!f && reg.factories.has(lc(f)));","const ours = (reg, p, f) => reg.pools.has(p) || (!!f && reg.factories.has(f));","V4: the study calls a venues.json venue lacking when its stored address is checksummed",['test/v4.test.cjs']],
++ ["lib/study.cjs","if (/revert/i.test(String(e && e.message))) { ctx.factories.set(p, null);","if (true) { ctx.factories.set(p, null);","V4: the study caches a failed factory read for good",['test/v4.test.cjs']],
++ ["lib/study.cjs","if (ctx.registryPools && ctx.registryPools.has(p)) return ctx.registryFactory ? ctx.registryFactory.get(p) || null : null;","if (ctx.registryPools && ctx.registryPools.has(p)) return null;","V4: the study stores no factory for a pool venues.json lists",['test/v4.test.cjs']],
++ ["lib/study.cjs","    if (hit) { why = hit.why; ctx.v4keys.set(id, why); ctx.newFactories = true; }","    why = hit ? hit.why : null; ctx.v4keys.set(id, why);","V4: the study treats an unread V4 key as tradeable",['test/v4.test.cjs']],
+ ];
+ let killed=0, errored=0, survived=0; const baseOk=new Map();
+ const runT=(T)=>cp.spawnSync('node',['--require','./test/isolate.cjs','--test','--test-timeout=600000',...T],{cwd:root,encoding:'utf8'});
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/test/v4.test.cjs cV4/test/v4.test.cjs
+--- cH/test/v4.test.cjs	1969-12-31 16:00:00.000000000 -0800
++++ cV4/test/v4.test.cjs	2026-12-14 18:19:14.475811589 -0800
+@@ -0,0 +1,322 @@
++'use strict';
++// Uniswap V4 as a quote-only (shadow) venue: pool keys and refusals, the StateView/V4Quoter reads, the local estimate
++// against a REAL recorded V4Quoter answer, the engine wiring (never executable, never approved, the v3 what-if counted
++// apart) and the study's v3 what-if line. The real counterpart is chronos verify-real v4-quote.
++const test = require('node:test');
++const assert = require('node:assert');
++const { ethers } = require('ethers');
++const V4 = require('../lib/v4.cjs');
++const C = require('../lib/chain.cjs');
++const CY = require('../lib/cycles.cjs');
++const S = require('../lib/study.cjs');
++const R = require('../lib/research.cjs');
++const { legMode } = require('../lib/contractinfo.cjs');
++const { runScan } = require('../lib/scan.cjs');
++const { Session } = require('../lib/session.cjs');
++const { BlockFeed } = require('../lib/blockfeed.cjs');
++const FX = require('./fixtures/v4-arb-weth-usdc-500.json');
++
++const WETH = '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1', USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
++const HOOK = '0x00000000000000000000000000000000000000c0';
++const SV = new ethers.Interface(V4.ABI.stateView); const QI = new ethers.Interface(V4.ABI.quoter); const PMI = new ethers.Interface(V4.ABI.poolManager);
++const MC = new ethers.Interface(['function aggregate3((address target, bool allowFailure, bytes callData)[] calls) payable returns ((bool success, bytes returnData)[] returnData)']);
++const VENUE = require('../lib/venues.cjs').loadList().find((v) => v.kind === 'v4');
++const slot0 = SV.decodeFunctionResult('getSlot0', FX.multicall.getSlot0);
++const LIQ = BigInt(SV.decodeFunctionResult('getLiquidity', FX.multicall.getLiquidity)[0]);
++
++/**
++ * A local stand-in for the V4 contracts on Arbitrum One, answering from the recorded real reads (the fixture): StateView
++ * getSlot0/getLiquidity/getTickBitmap (all-zero words: the recorded swaps did not cross a tick, as the real quote proves)
++ * /getTickInfo, both poolManager() back-pointers and the recorded V4Quoter answers; any other poolId is not initialized.
++ * Through Multicall3 aggregate3 like the engine's reads. Counterpart: verify-real v4-quote.
++ */
++function fakeV4Chain({ stateViewPm = FX.poolManager, quoterPm = FX.poolManager, codeless = null, lpFee = null, liquidity = null } = {}) {
++  const one = (to, data) => {
++    const t = to.toLowerCase(); const sel = data.slice(0, 10);
++    if (t === FX.stateView.toLowerCase()) {
++      const f = SV.getFunction(sel); const args = SV.decodeFunctionData(f, data);
++      if (f.name === 'poolManager') return SV.encodeFunctionResult('poolManager', [stateViewPm]);
++      const known = args[0] === FX.poolId;
++      if (f.name === 'getSlot0') return !known ? SV.encodeFunctionResult('getSlot0', [0, 0, 0, 0]) : lpFee === null ? FX.multicall.getSlot0 : SV.encodeFunctionResult('getSlot0', [slot0[0], slot0[1], slot0[2], lpFee]);
++      if (f.name === 'getLiquidity') return !known ? SV.encodeFunctionResult('getLiquidity', [0]) : liquidity === null ? FX.multicall.getLiquidity : SV.encodeFunctionResult('getLiquidity', [liquidity]);
++      if (f.name === 'getTickBitmap') return SV.encodeFunctionResult('getTickBitmap', [0]);
++      if (f.name === 'getTickInfo') return SV.encodeFunctionResult('getTickInfo', [0, 0, 0, 0]);
++    }
++    if (t === FX.quoter.toLowerCase()) {
++      const f = QI.getFunction(sel);
++      if (f.name === 'poolManager') return QI.encodeFunctionResult('poolManager', [quoterPm]);
++      const p = QI.decodeFunctionData(f, data)[0];
++      if (p.poolKey.hooks !== ethers.ZeroAddress || p.poolKey.fee !== 500n) throw new Error('execution reverted');
++      if (p.zeroForOne && p.exactAmount === BigInt(FX.multicall.quoteWethIn.exactAmount)) return FX.multicall.quoteWethIn.return;
++      if (!p.zeroForOne && p.exactAmount === BigInt(FX.multicall.quoteUsdcIn.exactAmount)) return FX.multicall.quoteUsdcIn.return;
++      throw new Error('execution reverted');
++    }
++    throw new Error('execution reverted');
++  };
++  const provider = {
++    calls: 0,
++    getCode: (a) => Promise.resolve(codeless && a.toLowerCase() === codeless.toLowerCase() ? '0x' : '0x60806040'),
++    getBlock: () => Promise.resolve({ number: 1000, timestamp: 0 }),
++    call: ({ to, data }) => new Promise((resolve, reject) => { try { resolve(callNow(to, data)); } catch (e) { reject(e); } }),
++  };
++  const callNow = (to, data) => {
++    provider.calls++;
++    if (to.toLowerCase() === '0xca11bde05977b3631167028862be2a173976ca11') {
++      const [calls] = MC.decodeFunctionData('aggregate3', data);
++      return MC.encodeFunctionResult('aggregate3', [calls.map((c) => { try { return [true, one(c.target, c.callData)]; } catch (_) { return [false, '0x']; } })]);
++    }
++    return one(to, data);
++  };
++  // a scan batcher in front of it: { ok, data } per call, like lib/batch.cjs
++  provider.batcher = { call: (to, data) => { try { return Promise.resolve({ ok: true, data: one(to, data) }); } catch (_) { return Promise.resolve({ ok: false, data: '0x' }); } } };
++  // ethers.Contract needs a runner with call(); validateVenue builds Contracts on this provider
++  provider.provider = provider;
++  return provider;
++}
++const market = () => ({ id: 'uniswap_v4:500:10:fc7b3ad1', venueId: 'uniswap_v4', kind: 'v4', fee: 500, tickSpacing: 10, key: FX.key, poolId: FX.poolId, pair: [WETH, USDC], address: FX.poolId, executable: false, quoter: FX.quoter, stateView: FX.stateView });
++
++test('pool keys: sorted currencies, and poolId is keccak256(abi.encode(PoolKey)) — the real WETH/USDC 0.05% id', () => {
++  const k = V4.poolKey(USDC, WETH, 500, 10);
++  assert.strictEqual(k.currency0, WETH); assert.strictEqual(k.currency1, USDC);
++  assert.strictEqual(V4.poolId(k), FX.poolId);
++});
++
++test('refusals: hooked, dynamic-fee, native-ETH and malformed keys are refused with the v3 contract\'s reason; a hookless static ERC-20 key is not', () => {
++  assert.strictEqual(V4.refuseKey(FX.key), null);
++  assert.match(V4.refuseKey({ ...FX.key, hooks: HOOK }), /hooked pool/);
++  assert.match(V4.refuseKey({ ...FX.key, fee: 0x800000 }), /dynamic-fee/);
++  assert.match(V4.refuseKey({ ...FX.key, fee: 0x800000 | 500 }), /dynamic-fee/);
++  assert.match(V4.refuseKey(V4.poolKey(ethers.ZeroAddress, USDC, 500, 10)), /native-ETH/);
++  assert.match(V4.refuseKey({ ...FX.key, fee: 1000001 }), /invalid static fee/);
++  assert.match(V4.refuseKey({ ...FX.key, tickSpacing: 0 }), /invalid tickSpacing/);
++  assert.match(V4.refuseKey({ ...FX.key, currency0: USDC, currency1: WETH }), /not sorted/);
++});
++
++test('Initialize logs: hookless static pools kept; hooked, dynamic, native-ETH and forged-id pools refused with reasons', () => {
++  const log = (k, id = V4.poolId(k)) => { const e = PMI.encodeEventLog('Initialize', [id, k.currency0, k.currency1, k.fee, k.tickSpacing, k.hooks, 2n ** 96n, 0]); return { topics: e.topics, data: e.data }; };
++  const good = V4.poolKey(WETH, USDC, 500, 10);
++  const r = V4.classifyInitLogs([log(good), log({ ...good, hooks: HOOK }), log({ ...good, fee: 0x800000 }), log(V4.poolKey(ethers.ZeroAddress, USDC, 500, 10)), log(V4.poolKey(WETH, USDC, 3000, 60), FX.poolId), { topics: ['0x' + '00'.repeat(32)], data: '0x' }]);
++  assert.deepStrictEqual(r.kept.map((x) => x.poolId), [FX.poolId]);
++  assert.deepStrictEqual(r.refused.map((x) => x.why.split(' ')[0]), ['hooked', 'dynamic-fee', 'native-ETH', 'the', 'unreadable']);
++  assert.strictEqual(V4.INITIALIZE_TOPIC, ethers.id('Initialize(bytes32,address,address,uint24,int24,address,uint160,int24)'));
++});
++
++test('swap fee: protocol fee packed 12 bits a direction, combined with the LP fee (the real pool: 125 + 500 pips)', () => {
++  assert.strictEqual(V4.swapFeePips(Number(slot0[2]), Number(slot0[3]), true), 625);
++  assert.strictEqual(V4.swapFeePips(Number(slot0[2]), Number(slot0[3]), false), 625);
++  assert.strictEqual(V4.swapFeePips(0, 500, true), 500);
++  assert.strictEqual(V4.swapFeePips(1000, 3000, true), 1000 + 3000 - 3); // lower 12 bits only, the upper direction is 0
++  assert.strictEqual(V4.swapFeePips(1000 << 12, 3000, true), 3000);
++});
++
++test('local StateView estimate equals the REAL recorded V4Quoter answer to the wei, both directions; withinFee rejects a 1% miss', async () => {
++  const pool = await V4.loadPool(fakeV4Chain(), market(), { blockTag: 1000 });
++  assert.ok(!pool.unsupported, pool.unsupported);
++  assert.strictEqual(pool.liquidity, LIQ); assert.strictEqual(pool.protocolFee, 512125); assert.strictEqual(pool.lpFee, 500);
++  assert.deepStrictEqual(pool.window[1] - pool.window[0], 4, 'two words each side of the current word');
++  const realIn = V4.decodeQuote(FX.multicall.quoteWethIn.return), realUsdc = V4.decodeQuote(FX.multicall.quoteUsdcIn.return);
++  assert.strictEqual(V4.localQuote(pool, WETH, 10n ** 16n), realIn);
++  assert.strictEqual(V4.localQuote(pool, USDC, 10n ** 7n), realUsdc);
++  assert.ok(V4.withinFee(realIn, realIn, 625));
++  assert.ok(!V4.withinFee((realIn * 99n) / 100n, realIn, 625));
++  assert.ok(V4.withinFee(realIn - (realIn * 625n) / 1000000n, realIn, 625));
++  assert.ok(!V4.withinFee(null, realIn, 625));
++  assert.strictEqual(V4.localQuote(pool, '0x' + '12'.repeat(20), 10n), null, 'a token outside the pool');
++  const bad = await V4.loadPool(fakeV4Chain(), { ...market(), fee: 3000 }, { blockTag: 1000 });
++  assert.match(bad.unsupported, /lpFee 500 differs/);
++});
++
++test('quote calldata: only for a v3-tradeable key, the key\'s own tokens and 0 < amount ≤ uint128; direction from the token', () => {
++  const m = market();
++  const d = QI.decodeFunctionData('quoteExactInputSingle', V4.quoteCall(m, WETH, USDC, 5n))[0];
++  assert.strictEqual(d.zeroForOne, true); assert.strictEqual(d.exactAmount, 5n); assert.strictEqual(d.hookData, '0x');
++  assert.strictEqual(QI.decodeFunctionData('quoteExactInputSingle', V4.quoteCall(m, USDC, WETH, 5n))[0].zeroForOne, false);
++  assert.strictEqual(V4.quoteCall({ ...m, key: { ...m.key, hooks: HOOK } }, WETH, USDC, 5n), null);
++  assert.strictEqual(V4.quoteCall(m, WETH, '0x' + '12'.repeat(20), 5n), null);
++  assert.strictEqual(V4.quoteCall(m, WETH, USDC, 0n), null);
++  assert.strictEqual(V4.quoteCall(m, WETH, USDC, V4.MAX_U128 + 1n), null);
++  assert.strictEqual(V4.quoteCall({ ...m, kind: 'v3' }, WETH, USDC, 5n), null);
++});
++
++test('venue check: back-pointers and code verified; executable:true, a wrong PoolManager, missing code and dynamic keys refused', async () => {
++  assert.strictEqual(VENUE.executable, false, 'venues.json keeps uniswap_v4 quote-only');
++  for (const k of ['poolManager', 'stateView', 'quoter']) assert.strictEqual(VENUE[k].toLowerCase(), FX[k].toLowerCase(), `${k} is the verified address`);
++  const ok = await V4.validateVenue(fakeV4Chain(), VENUE);
++  assert.ok(ok.ok, ok.why); assert.strictEqual(ok.keys.length, 4);
++  assert.match((await V4.validateVenue(fakeV4Chain(), { ...VENUE, executable: true })).why, /executable": false/);
++  assert.match((await V4.validateVenue(fakeV4Chain({ stateViewPm: '0x000000000004444c5dc75cB358380D2e3dE08A90' }), VENUE)).why, /StateView\.poolManager/);
++  assert.match((await V4.validateVenue(fakeV4Chain({ quoterPm: '0x000000000004444c5dc75cB358380D2e3dE08A90' }), VENUE)).why, /V4Quoter\.poolManager/);
++  assert.match((await V4.validateVenue(fakeV4Chain({ codeless: FX.quoter }), VENUE)).why, /no code/);
++  const dyn = await V4.validateVenue(fakeV4Chain(), { ...VENUE, keys: [{ fee: 0x800000, tickSpacing: 60 }, { fee: 500, tickSpacing: 10 }] });
++  assert.deepStrictEqual(dyn.keys, [{ fee: 500, tickSpacing: 10 }]); assert.match(dyn.dropped[0], /dynamic-fee/);
++  assert.match((await V4.validateVenue(fakeV4Chain(), { ...VENUE, keys: [{ fee: 0x800000, tickSpacing: 60 }] })).why, /no acceptable/);
++  const vr = await C.validateVenues(fakeV4Chain(), { venues: [VENUE] });
++  assert.deepStrictEqual(vr.report, [{ id: 'uniswap_v4', ok: true, executable: false, pools: '4 of 4' }]);
++});
++
++test('discovery: every pair × key hashed and read through StateView; only the initialized pool with liquidity becomes a market, never executable', async () => {
++  const f = fakeV4Chain();
++  const r = await V4.discover(f.batcher, VENUE, [WETH, USDC, '0x' + '12'.repeat(20)]);
++  assert.strictEqual(r.markets.length, 1);
++  const m = r.markets[0];
++  assert.strictEqual(m.poolId, FX.poolId); assert.strictEqual(m.kind, 'v4'); assert.strictEqual(m.executable, false); assert.strictEqual(m.fee, 500); assert.strictEqual(m.router, null); assert.strictEqual(m.factory, null);
++  const viaChain = await C.discoverMarkets(f, [VENUE], [WETH, USDC], null, null, 0, f.batcher);
++  assert.deepStrictEqual(viaChain.map((x) => x.poolId), [FX.poolId]);
++  const empty = await V4.discover(fakeV4Chain({ liquidity: 0 }).batcher, VENUE, [WETH, USDC]);
++  assert.strictEqual(empty.markets.length, 0, 'no liquidity, no market');
++  const odd = await V4.discover(fakeV4Chain({ lpFee: 3000 }).batcher, VENUE, [WETH, USDC]);
++  assert.strictEqual(odd.markets.length, 0); assert.match(odd.refused[0].why, /live lpFee 3000 differs/);
++});
++
++test('the engine quotes a V4 market through V4Quoter eth_call only; a refused key or a revert is no quote', async () => {
++  const f = fakeV4Chain(); const counter = { n: 0, fail: 0 };
++  const q = C.makeQuoter(f, counter, f.batcher);
++  assert.strictEqual(await q(market(), WETH, USDC, 10n ** 16n), V4.decodeQuote(FX.multicall.quoteWethIn.return));
++  assert.strictEqual(await q({ ...market(), id: 'h', key: { ...FX.key, hooks: HOOK } }, WETH, USDC, 10n ** 16n), null);
++  assert.strictEqual(await q(market(), WETH, USDC, 123n), null, 'the quoter reverted');
++  assert.strictEqual(counter.fail, 2);
++});
++
++test('never tradeable: legMode is none for V4 even on a v3 contract that allows everything; the block feed never watches a poolId', () => {
++  const info = { kind: 3, factories: new Proxy({}, { get: () => ({ allowed: true, v2FeeBps: 0, lookup: 1 }) }), curvePools: {} };
++  assert.strictEqual(legMode(info, { ...market(), factory: '0x' + 'aa'.repeat(20), router: '0x' + 'bb'.repeat(20) }), 'none');
++  assert.strictEqual(legMode(null, market()), 'none');
++  const bf = new BlockFeed({ urls: [], onBlock: () => {}, onSwap: () => {}, pools: [FX.poolId, '0x' + 'AB'.repeat(20)] });
++  assert.deepStrictEqual(bf.pools, ['0x' + 'ab'.repeat(20)]);
++  bf.setPools([FX.poolId]); assert.deepStrictEqual(bf.pools, []);
++});
++
++test('pricing: a V4 pool\'s marginal rate carries its static LP fee like V3', () => {
++  const st = { sqrtPriceX96: BigInt(slot0[0]) };
++  const m = market(); const r0 = CY.rate({ ...m, fee: 0 }, WETH.toLowerCase() < USDC.toLowerCase() ? WETH : USDC, st);
++  const m2 = { ...m, pair: [WETH, USDC] };
++  assert.ok(Math.abs(CY.rate(m2, WETH, st) / CY.rate({ ...m2, fee: 0 }, WETH, st) - (1 - 500 / 1e6)) < 1e-12);
++  assert.ok(r0 > 0 && Number.isFinite(r0));
++});
++
++// ---- the scan: a V4 route is NOT_EXECUTABLE, never approved, and counted as the v3 what-if ----
++const cp = (amtIn, rIn, rOut, feeBps) => { const x = amtIn * BigInt(10000 - feeBps); return (x * rOut) / (rIn * 10000n + x); };
++const W = WETH.toLowerCase(), U = USDC.toLowerCase();
++function v4World(kindB = 'v4') {
++  const mk = (id, kind, exec, usdc, weth) => ({ id, venueId: kind === 'v4' ? 'uniswap_v4' : id, kind, fee: 500, pair: [U, W].sort(), address: id, executable: exec, router: kind === 'v4' ? null : '0x' + '11'.repeat(20), p: { usdc, weth, feeBps: 5 } });
++  const markets = [mk('A', 'v3', true, 19_000_000n * 10n ** 6n, 10_000n * 10n ** 18n), mk('B', kindB, kindB !== 'v4', 20_000_000n * 10n ** 6n, 10_000n * 10n ** 18n)];
++  const quote = (m, tin, tout, amt) => { const i = tin === U; const out = cp(amt, i ? m.p.usdc : m.p.weth, i ? m.p.weth : m.p.usdc, m.p.feeBps); return Promise.resolve(out > 0n ? out : null); };
++  const asset = (address, symbol, decimals, price8) => ({ address, symbol, decimals, flashEnabled: true, price8, available: null, notes: [] });
++  return { assets: [asset(U, 'USDC', 6, 100000000n), asset(W, 'WETH', 18, 200000000000n)], ethUsd: 2000, gasPriceWei: 20000000n, premiumBps: 5, markets, quote, blockNumber: 7, nowSec: 1700000000 };
++}
++const CFG = { MIN_NET_PROFIT_USD: 0.35, MAX_SLIPPAGE_BPS: 35, GAS_CEILING_GWEI: 0.05, GAS_UNITS_ASSUMED: 900000, SCREEN_SIZE_USD: 1000, SCAN_TOPK: 10, OPT_REFINE_ITERS: 24, MIN_PROFIT_CAPTURE_BPS: 5000, SLIPPAGE_PROBE_USD: 10, DEADLINE_SECONDS: 120, SIZE_LADDER_USD: [200, 500, 1000, 2500, 5000, 10000, 25000, 50000] };
++
++test('scan: a profitable route through a V4 pool is refused NOT_EXECUTABLE, never approved, and counted (net too) as the v3 what-if', async () => {
++  const res = await runScan(CFG, v4World('v4'));
++  assert.strictEqual(res.approved, 0);
++  const top = res.candidates[0];
++  assert.ok(top.netUsd > 0); assert.ok(top.reasons.some((r) => /NOT_EXECUTABLE: .*uniswap_v4/.test(r)), JSON.stringify(top.reasons));
++  assert.ok(!top.runParams, 'no call is ever built for a V4 route');
++  assert.strictEqual(top.v4WhatIf.approved, true, JSON.stringify(top.v4WhatIf)); assert.strictEqual(top.v4WhatIf.legs, 1);
++  const w = res.indicators.v4WhatIf;
++  assert.strictEqual(w.wouldApproveWithV3, res.candidates.filter((c) => c.v4WhatIf && c.v4WhatIf.approved).length);
++  assert.ok(w.wouldApproveWithV3 >= 1 && w.routesWithV4 >= w.wouldApproveWithV3);
++  assert.ok(Math.abs(w.netUsd - res.candidates.filter((c) => c.v4WhatIf && c.v4WhatIf.approved).reduce((t, c) => t + c.netUsd, 0)) < 1e-9);
++  // the same world with B as an executable V3 pool: approved for real, and no what-if at all
++  const v3 = await runScan(CFG, v4World('v3'));
++  assert.ok(v3.approved >= 1); assert.strictEqual(v3.indicators.v4WhatIf.routesWithV4, 0); assert.strictEqual(v3.candidates[0].v4WhatIf, null);
++});
++
++test('scan what-if keeps every other guardrail: a V4 route below the floor is not a v3 win, and a V4 flash loan under a V4 leg is refused (NestedV4)', async () => {
++  const low = await runScan({ ...CFG, MIN_NET_PROFIT_USD: 1e9 }, v4World('v4'));
++  assert.ok(low.candidates.every((c) => !c.v4WhatIf || !c.v4WhatIf.approved)); assert.strictEqual(low.indicators.v4WhatIf.wouldApproveWithV3, 0);
++  const d = v4World('v4');
++  const vault = '0x' + '44'.repeat(20);
++  d.v4Flash = { id: 'uniswap_v4', feeBps: 0, vault, available: new Map([[U, 10n ** 30n], [W, 10n ** 30n]]) };
++  d.contract = { kind: 2, v4: vault, factories: {}, maxLegs: 4 };
++  const nested = await runScan(CFG, d);
++  const c = nested.candidates.find((x) => x.flash.provider === 'uniswap_v4' && x.v4WhatIf);
++  assert.ok(c, 'a route borrowed from V4');
++  assert.strictEqual(c.v4WhatIf.approved, false); assert.ok(c.v4WhatIf.reasons.some((r) => /NESTED_V4/.test(r)));
++  // a route that also needs another venue the contract cannot call stays refused: only V4 legs are lifted
++  const mixed = v4World('v4'); mixed.markets[0].executable = false;
++  const mr = await runScan(CFG, mixed);
++  assert.ok(mr.candidates.length && mr.candidates.every((x) => x.v4WhatIf && !x.v4WhatIf.approved && x.v4WhatIf.reasons.some((r) => /NOT_EXECUTABLE: .*\bA\b/.test(r))));
++});
++
++test('session: v3 what-if episodes are counted apart and never enter episodes or the verdict', () => {
++  const s = new Session();
++  const c = { approved: false, legsCount: 2, borrowSymbol: 'USDC', otherSymbol: 'WETH', buyOn: 'A', sellOn: 'B', netUsd: 2.5, amountUsd: 1000, v4WhatIf: { approved: true, legs: 1 } };
++  s.add({ blockNumber: 1, status: 'SCANNED', candidates: [c, { ...c, borrowSymbol: 'WETH', otherSymbol: 'USDC', buyOn: 'B', sellOn: 'A' }] });
++  s.add({ blockNumber: 2, status: 'SCANNED', candidates: [c] });
++  s.add({ blockNumber: 3, status: 'SCANNED', candidates: [{ ...c, v4WhatIf: { approved: false, legs: 1 } }] });
++  s.add({ blockNumber: 4, status: 'SCANNED', candidates: [c] });
++  const sm = s.summary({});
++  assert.strictEqual(sm.episodes, 0); assert.strictEqual(sm.v4WhatIf.episodes, 2, 'one per opening, both directions once'); assert.strictEqual(sm.v4WhatIf.sumNetUsd, 5);
++});
++
++// ---- the study ----
++const VENUES = require('../lib/venues.cjs').loadList();
++const DROMOS = VENUES.find((v) => v.id === 'dromos_v3'), CAMELOT = VENUES.find((v) => v.id === 'camelot_v2');
++const price = { [R.WETH]: { kind: 'feed', decimals: 18, cap: null, points: [[1, '200000000000']] } };
++const row = (pools, factories, more = {}) => ({ tx: '0x' + Math.random().toString(16).slice(2).padEnd(64, '0'), block: 10, txIndex: 1, contract: '0x' + 'cc'.repeat(20), sender: '0x' + 'dd'.repeat(20), capital: 'own capital', lender: null, legs: pools.length, pools, families: pools.map(() => 'v3 (Uniswap/Sushi/Camelot-style)'), factories, keptRaw: { [R.WETH]: '1000000000000000' }, gasWei: '1000000000000', gas: 1, ...more });
++const day = (rows) => ({ day: '2026-12-01', from: 1, to: 1000, windowsPlanned: 1, status: 'complete', prices: price, windows: [{ i: 0, from: 1, to: 100, done: true, candidates: rows.length, rows }] });
++
++test('study: venues.json venues are never "lacking" whatever the stored casing — Dromos and Camelot by factory, a listed pool by address', () => {
++  const unlistedDromos = '0x' + '77'.repeat(20), camelotPair = '0x' + '78'.repeat(20);
++  const rows = [row([unlistedDromos, camelotPair], [DROMOS.factory, CAMELOT.factory]), // checksummed, as an older cache or tool may store them
++    row([DROMOS.pools[0].address, camelotPair.toUpperCase().replace('0X', '0x')], [null, CAMELOT.factory.toLowerCase()])];
++  const rep = S.aggregate([day(rows)], { venues: VENUES });
++  assert.deepStrictEqual(rep.venuesLacking, []);
++  assert.strictEqual(rep.reachable.reachable, 2);
++  assert.strictEqual(S.venueOfPool(S.registryOf(VENUES), unlistedDromos, DROMOS.factory, 'x'), 'dromos_v3');
++  assert.match(S.venueOfPool(S.registryOf(VENUES), '0x' + '79'.repeat(20), null, 'v3 (Uniswap/Sushi/Camelot-style)'), /factory unread/, 'an unread factory is never shown as a venue name');
++});
++
++test('study: a listed pool keeps its venue\'s factory; a failed factory read is not cached, a revert is', async () => {
++  const listed = DROMOS.pools[0].address.toLowerCase();
++  const reg = S.registryOf(VENUES);
++  assert.strictEqual(reg.poolFactory.get(listed), DROMOS.factory.toLowerCase());
++  assert.strictEqual(reg.v4, 'uniswap_v4');
++  const IFF = new ethers.Interface(['function factory() view returns (address)']);
++  let answer = 'fail'; let calls = 0;
++  const es = { callLatest: () => { calls++; if (answer === 'fail') return Promise.reject(new Error('Etherscan: server busy')); if (answer === 'revert') return Promise.reject(new Error('Etherscan: execution reverted')); return Promise.resolve(IFF.encodeFunctionResult('factory', [CAMELOT.factory])); } };
++  const ctx = { factories: new Map(), registryPools: reg.pools, registryFactory: reg.poolFactory };
++  assert.strictEqual(await S.poolFactory(es, listed, ctx), DROMOS.factory.toLowerCase()); assert.strictEqual(calls, 0, 'a listed pool is not asked');
++  const p = '0x' + '78'.repeat(20);
++  assert.strictEqual(await S.poolFactory(es, p, ctx), null); assert.ok(!ctx.factories.has(p), 'a failed read is not cached');
++  answer = 'ok'; assert.strictEqual(await S.poolFactory(es, p, ctx), CAMELOT.factory.toLowerCase()); assert.strictEqual(calls, 2);
++  answer = 'revert'; const q = '0x' + '79'.repeat(20);
++  assert.strictEqual(await S.poolFactory(es, q, ctx), null); assert.ok(ctx.factories.has(q), 'a revert is an answer'); await S.poolFactory(es, q, ctx); assert.strictEqual(calls, 3);
++});
++
++test('study: the v3 what-if line counts V4 hops v3 could trade, apart from today\'s reachable; refused and unknown keys never count (upper bound only)', () => {
++  const pm = R.POOL_MANAGER; const ours = '0x' + '77'.repeat(20);
++  const good = 'v4:' + FX.poolId, hooked = 'v4:0x' + 'ab'.repeat(32), unknown = 'v4:0x' + 'cd'.repeat(32);
++  const rows = [
++    row([ours, good], [DROMOS.factory, pm], { v4: { [good]: null } }),
++    row([ours, hooked], [DROMOS.factory, pm], { v4: { [hooked]: 'hooked pool (hooks 0x…): a hook can change the amount' } }),
++    row([ours, unknown], [DROMOS.factory, pm], { v4: { [unknown]: 'unknown' } }),
++    row([ours, '0x' + '79'.repeat(20)], [DROMOS.factory, CAMELOT.factory]),
++  ];
++  const rep = S.aggregate([day(rows)], { venues: VENUES });
++  assert.strictEqual(rep.reachable.reachable, 1, 'V4 is not reachable today');
++  assert.strictEqual(rep.ifV3.winners, 2); assert.strictEqual(rep.ifV3.addedByV4, 1);
++  assert.strictEqual(rep.ifV3.winnersUsingV4, 3); assert.strictEqual(rep.ifV3.v4Pools, 3);
++  assert.deepStrictEqual(rep.ifV3.v4PoolsRefused, { 'hooked pool': 1 }); assert.strictEqual(rep.ifV3.v4PoolsKeyUnknown, 1);
++  assert.strictEqual(rep.ifV3.upperBound.winners, 3);
++  assert.ok(!rep.verdict.line.includes('V4'), 'the verdict is today\'s contract only');
++  assert.ok(rep.venuesLacking.some((v) => /uniswap_v4 \(quote-only/.test(v.venue)));
++  const without = S.aggregate([day(rows)], { venues: VENUES.filter((v) => v.kind !== 'v4') });
++  assert.strictEqual(without.ifV3.winners, 1); assert.strictEqual(without.ifV3.inVenues, false);
++});
++
++test('study: a V4 pool\'s key comes from its Initialize log (one call, cached); a failed lookup is unknown and asked again', async () => {
++  const e = PMI.encodeEventLog('Initialize', [FX.poolId, FX.key.currency0, FX.key.currency1, 500, 10, ethers.ZeroAddress, 2n ** 96n, 0]);
++  let calls = 0; let fail = false;
++  const es = { get: (q) => { calls++; if (fail) return Promise.reject(new Error('Etherscan unreachable')); assert.strictEqual(q.topic1, FX.poolId); assert.strictEqual(q.fromBlock, String(S.V4_FROM_BLOCK)); return Promise.resolve([{ topics: e.topics, data: e.data }]); } };
++  const ctx = {};
++  assert.strictEqual(await S.v4KeyWhy(es, FX.poolId, ctx), null);
++  assert.strictEqual(await S.v4KeyWhy(es, FX.poolId, ctx), null); assert.strictEqual(calls, 1, 'cached');
++  fail = true; const other = '0x' + 'ab'.repeat(32);
++  assert.strictEqual(await S.v4KeyWhy(es, other, ctx), 'unknown'); assert.strictEqual(await S.v4KeyWhy(es, other, ctx), 'unknown'); assert.strictEqual(calls, 3, 'not cached');
++  fail = false; es.get = () => Promise.resolve([]); assert.strictEqual(await S.v4KeyWhy(es, '0x' + 'ef'.repeat(32), ctx), 'unknown', 'no Initialize log found: unknown, never tradeable');
++  const h = PMI.encodeEventLog('Initialize', [other, FX.key.currency0, FX.key.currency1, 500, 10, HOOK, 2n ** 96n, 0]);
++  fail = false; es.get = () => Promise.resolve([{ topics: h.topics, data: h.data }]);
++  assert.strictEqual(await S.v4KeyWhy(es, other, ctx), 'the logged poolId is not the hash of the logged key');
++});
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/tui/study.cjs cV4/tui/study.cjs
+--- cH/tui/study.cjs	2026-11-28 14:14:14.162272238 -0800
++++ cV4/tui/study.cjs	2026-12-14 17:56:19.671278121 -0800
+@@ -30,6 +30,12 @@
+   if (!r.venuesLacking.length) out('  none'); else for (const v of r.venuesLacking.slice(0, 15)) out(`  ${v.venue}: ${v.txs} winning tx, ${v.swaps} swaps, ${$(v.keptUsd)} kept`);
+   const x = r.reachable;
+   out(`\nReachable by us (every pool in venues.json): ${x.reachable} of ${x.winners} winners (${x.sharePct ?? 0}%) · ${$(x.keptUsd)} of their kept (${x.keptSharePct ?? 0}%) · about ${n1(x.perDay)} a day · median net ${$(x.medianNetUsd)} · ${x.executableOnly} only on venues our contract can trade`);
++  const w = r.ifV3;
++  if (w) {
++    const ref = Object.entries(w.v4PoolsRefused || {}).map(([k, n]) => `${n} ${k}`).join(', ');
++    out(`\nWhat-if, ChronosFlashArbV3 deployed (Uniswap V4 hookless static-fee ERC-20 pools tradeable; NOT in the verdict): ${w.winners} of ${x.winners} winners (+${w.addedByV4} over today) · ${$(w.keptUsd)} kept · about ${n1(w.perDay)} a day · median net ${$(w.medianNetUsd)}`);
++    out(`  V4: ${w.winnersUsingV4} winners used ${w.v4Pools} V4 pool(s)${ref ? ` · refused for v3: ${ref}` : ''}${w.v4PoolsKeyUnknown ? ` · ${w.v4PoolsKeyUnknown} with an unread key (upper bound ${w.upperBound.winners} winners, ${$(w.upperBound.keptUsd)})` : ''}${w.inVenues ? '' : ' · uniswap_v4 is not in venues.json, so none counted'}`);
++  }
+   out('\nDaily totals (seen in the sampled windows; "a day" scales by blocks sampled):');
+   for (const d of r.daily) out(`  ${d.day} ${d.status === 'complete' ? '✓' : d.status}: ${d.windows}/${d.windowsPlanned} windows · ${d.candidates} multi-pool · ${d.arbitrages} arb · ${d.winners} won (${d.reachableWinners} reachable) · net ${$(d.netUsd)} · ≈${n1(d.perDay.winners)} winners/day`);
+   out(`\n→ ${r.verdict.line}`);
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/venues.json cV4/venues.json
+--- cH/venues.json	2026-12-07 06:16:39.920182411 -0800
++++ cV4/venues.json	2026-12-14 17:55:07.377780189 -0800
+@@ -239,6 +239,34 @@
+         }
+       ],
+       "source": "Curve API pool lists (research/venues-v23.md, accepted 2026-11-25); each pool's coins are checked on chain at start and a pool that does not match is dropped. Tradeable only through contract v2.3+ that allowlists the pool."
++    },
++    {
++      "id": "uniswap_v4",
++      "kind": "v4",
++      "executable": false,
++      "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
++      "stateView": "0x76Fd297e2D437cd7f76d50F01AfE6160f86e9990",
++      "quoter": "0x8928074CA1b241D8Ec02815881c1Af11E8bC5219",
++      "keys": [
++        {
++          "fee": 100,
++          "tickSpacing": 1
++        },
++        {
++          "fee": 500,
++          "tickSpacing": 10
++        },
++        {
++          "fee": 3000,
++          "tickSpacing": 60
++        },
++        {
++          "fee": 10000,
++          "tickSpacing": 200
++        }
++      ],
++      "note": "QUOTE-ONLY (shadow). The live V2 contract 0x31837899Aa8e17a5EF802A17e86149216545D076 uses the V4 PoolManager only as a flash lender and CANNOT swap on a V4 pool, so every V4 route is NOT_EXECUTABLE and is never approved or sent. ChronosFlashArbV3 (3.2.0, prepared, not deployed) CAN swap on hookless, static-fee, ERC-20/ERC-20 V4 pools: the scan reports those routes as the v3 what-if (indicators.v4WhatIf, measure summary v4WhatIf). Keep executable false: the engine refuses this venue otherwise.",
++      "source": "Addresses: Uniswap's official v4 deployments page (https://developers.uniswap.org/docs/protocols/v4/deployments.md; docs.uniswap.org/contracts/v4/deployments redirects there), fetched 2026-12-14. Verified on Arbitrum One 2026-12-14 via Blockscout: verified source named PoolManager / StateView / V4Quoter at these addresses; StateView.poolManager() and V4Quoter.poolManager() both return the PoolManager (re-checked at every start). Pools are not listed: each pair of scan tokens is hashed with each key (hooks = address(0)) into a poolId and read through StateView; a pool counts only when initialized, holding liquidity and its live lpFee equals the key fee. Key 500/10 verified on chain 2026-12-14 (WETH/USDC poolId 0xfc7b3ad1…: sqrtPrice non-zero, lpFee 500, protocolFee 125 pips each way, a real V4Quoter quote matched the local StateView estimate to the wei); 100/1, 3000/60, 10000/200 are the conventional pairings, read the same way, not yet seen on chain by this cell. Hooked, dynamic-fee and native-ETH pools cannot be derived this way and are refused (lib/v4.cjs refuseKey)."
+     }
+   ]
+ }

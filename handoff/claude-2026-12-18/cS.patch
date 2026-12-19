@@ -1,0 +1,254 @@
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/seqfeed.cjs cS/lib/seqfeed.cjs
+--- cH/lib/seqfeed.cjs	1969-12-31 16:00:00.000000000 -0800
++++ cS/lib/seqfeed.cjs	2026-12-14 18:31:58.509859265 -0800
+@@ -0,0 +1,162 @@
++'use strict';
++// Arbitrum sequencer feed client (2.10.3, speed pack B). Read-only: it only listens. The feed publishes every block the
++// sequencer orders, as it orders it, before nodes serve that block over RPC. Each transaction's target and calldata are
++// matched against the pools and routers of our own venues; the pools it touches are re-quoted at once (the engine's
++// fast lane) instead of waiting for the next block from our node. "Feed lead" is measured for every block seen on both:
++// ms between the feed message and our websocket node announcing the same block.
++// Off by default: CHRONOS_SEQUENCER_FEED=on. It carries every Arbitrum transaction, so on mobile data it costs data.
++// Format (read 2026-12-14): docs.arbitrum.io "How to read the sequencer feed" (BroadcastMessage → messages[] →
++// { sequenceNumber, message: { message: { header: { kind }, l2Msg (base64) }, delayedMessagesRead }, signature });
++// L2 block = sequenceNumber + 22207817 on Arbitrum One. l2Msg decoding follows the Nitro source the page links to
++// (arbos/incomingmessage.go ParseL2Transactions, arbos/util/util.go): L1 kind 3 = L2 message; its first byte is the L2
++// kind: 4 = one signed transaction (RLP / typed envelope), 3 = batch of [8-byte big-endian length][segment] repeated,
++// nested at most 16 deep; anything else carries no user transaction we can use. Feed url: docs.arbitrum.io node-
++// providers / chain-info, Arbitrum One: wss://arb1-feed.arbitrum.io/feed.
++// UNVERIFIED here: this build machine cannot reach the feed host; the decoder is proven on the docs' own sample message
++// and the live format is checked on your device by `chronos verify-real` (check sequencer-feed).
++const fs = require('fs');
++const path = require('path');
++const { ethers } = require('ethers');
++const { redact } = require('./safety.cjs');
++
++const FEED_URL = 'wss://arb1-feed.arbitrum.io/feed';
++const SOURCES = Object.freeze({ format: 'https://docs.arbitrum.io/run-arbitrum-node/sequencer/read-sequencer-feed', url: 'https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info' });
++const GENESIS = 22207817; // Arbitrum One: L2 block = feed sequence number + this (docs)
++const L1_L2MESSAGE = 3, L2_BATCH = 3, L2_SIGNED = 4, MAX_L2 = 256 * 1024, MAX_DEPTH = 16;
++const MAX_POOLS_PER_TX = 64, MAX_LEADS = 500, MAX_PENDING = 2000;
++
++const enabled = (get) => String(get('CHRONOS_SEQUENCER_FEED') ?? '').trim().toLowerCase() === 'on';
++
++/** l2Msg bytes → raw signed transactions (Uint8Array[]); kinds that carry none → [] ; malformed → throws */
++function l2Txs(b, depth = 0) {
++  if (!b || !b.length) return [];
++  if (b.length > MAX_L2) throw new Error('l2 message too large');
++  const kind = b[0];
++  if (kind === L2_SIGNED) return [b.subarray(1)];
++  if (kind !== L2_BATCH) return [];
++  if (depth >= MAX_DEPTH) throw new Error('batch nested deeper than 16');
++  const out = []; let i = 1;
++  while (i + 8 <= b.length) {
++    const len = Number(new DataView(b.buffer, b.byteOffset + i, 8).getBigUint64(0, false)); i += 8;
++    if (len > MAX_L2 || i + len > b.length) break; // Nitro: an unreadable segment ends the batch
++    out.push(...l2Txs(b.subarray(i, i + len), depth + 1)); i += len;
++  }
++  return out;
++}
++
++/** one raw signed transaction → { hash, to, selector, data, chainId } (null when it cannot be decoded) */
++function txOf(raw) {
++  try {
++    const t = ethers.Transaction.from(ethers.hexlify(raw));
++    return { hash: t.hash, to: t.to ? t.to.toLowerCase() : null, data: t.data, selector: t.data && t.data.length >= 10 ? t.data.slice(0, 10) : null, chainId: t.chainId };
++  } catch (_) { return null; }
++}
++
++/** a feed frame (string or parsed) → { blocks: [{ seq, block, txs }], skipped } (txs of non-user messages: []) */
++function decodeFrame(frame) {
++  const m = typeof frame === 'string' ? JSON.parse(frame) : frame;
++  if (!m || typeof m !== 'object' || !Number.isInteger(m.version)) throw new Error('not a feed message (no version)');
++  const blocks = []; let skipped = 0;
++  for (const fm of Array.isArray(m.messages) ? m.messages : []) {
++    const seq = Number(fm && fm.sequenceNumber); const inner = fm && fm.message && fm.message.message;
++    if (!Number.isSafeInteger(seq) || !inner || !inner.header) { skipped++; continue; }
++    let txs = [];
++    if (inner.header.kind === L1_L2MESSAGE && typeof inner.l2Msg === 'string') {
++      try { txs = l2Txs(Buffer.from(inner.l2Msg, 'base64')).map(txOf).filter(Boolean); } catch (_) { skipped++; }
++    }
++    blocks.push({ seq, block: seq + GENESIS, txs });
++  }
++  return { blocks, skipped };
++}
++
++/** our venues' pools and routers → which pools a sequenced transaction touches */
++class Matcher {
++  constructor(markets = []) { this.set(markets); }
++  set(markets) {
++    this.pools = new Set(); this.routers = new Map();
++    for (const m of markets) {
++      const a = String(m.address || '').toLowerCase(); if (!/^0x[0-9a-f]{40}$/.test(a)) continue; this.pools.add(a);
++      const r = String(m.router || '').toLowerCase(); const pair = (m.pair || []).map((x) => String(x).toLowerCase().replace(/^0x/, ''));
++      if (/^0x[0-9a-f]{40}$/.test(r) && pair.length === 2) { if (!this.routers.has(r)) this.routers.set(r, []); this.routers.get(r).push({ pool: a, pair }); }
++    }
++  }
++  /** → pool addresses: the target is a pool; a router whose calldata names both tokens of its pool; any calldata word that is one of our pools */
++  touched(tx) {
++    const out = new Set(); if (!tx) return [];
++    const to = tx.to; const data = String(tx.data || '0x').toLowerCase();
++    if (to && this.pools.has(to)) out.add(to);
++    if (to && this.routers.has(to)) for (const p of this.routers.get(to)) if (data.includes(p.pair[0]) && data.includes(p.pair[1])) out.add(p.pool);
++    for (let i = 10; i + 64 <= data.length && out.size < MAX_POOLS_PER_TX; i += 64) {
++      const w = data.slice(i, i + 64); if (!w.startsWith('000000000000000000000000')) continue;
++      const a = '0x' + w.slice(24); if (this.pools.has(a)) out.add(a);
++    }
++    return [...out].slice(0, MAX_POOLS_PER_TX);
++  }
++}
++
++const pctl = (xs, p) => { const s = xs.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : null; };
++
++class SeqFeed {
++  /** onPools(pools[], block): pools our venues hold that a sequenced tx touched · WS: WebSocket class (tests) · file: status json */
++  constructor({ url = FEED_URL, matcher, onPools = () => {}, log = () => {}, WS = null, now = () => Date.now(), file = null, chainId = 42161 }) {
++    Object.assign(this, { url, matcher, onPools, log, now, file, chainId });
++    this.WS = WS || (() => { try { return require('ws'); } catch (_) { return null; } })() || globalThis.WebSocket || null;
++    this.ws = null; this.up = false; this.stopped = false; this.fails = 0; this.why = null; this.refused = false;
++    this.frames = 0; this.txs = 0; this.matched = 0; this.lastBlock = 0; this.badFrames = 0;
++    this.feedAt = new Map(); this.leads = []; this.savedAt = 0;
++  }
++  start() { if (this.WS) this._open(); else this.why = 'no websocket client'; return this; }
++  stop() { this.stopped = true; this.up = false; try { if (this.ws) this.ws.close(); } catch (_) { /* closing */ } }
++  setMarkets(markets) { if (this.matcher) this.matcher.set(markets); }
++  /** a frame from the feed (also called directly by tests) */
++  onFrame(text, at = this.now()) {
++    let d; try { d = decodeFrame(text); } catch (e) { this.badFrames++; this.why = 'undecodable frame: ' + String(e.message).slice(0, 60); return; }
++    this.frames++;
++    for (const b of d.blocks) {
++      // fail closed: a transaction signed for another chain means this is not Arbitrum One's feed
++      if (b.txs.some((t) => t.chainId !== undefined && t.chainId !== null && BigInt(t.chainId) !== 0n && BigInt(t.chainId) !== BigInt(this.chainId))) { this._refuse(`feed carries transactions for chain ${b.txs.find((t) => BigInt(t.chainId) !== BigInt(this.chainId)).chainId}, not Arbitrum One: ignored`); return; }
++      if (b.block > this.lastBlock) this.lastBlock = b.block;
++      if (!this.feedAt.has(b.block)) { this.feedAt.set(b.block, at); if (this.feedAt.size > MAX_PENDING) this.feedAt.delete(this.feedAt.keys().next().value); }
++      this.txs += b.txs.length;
++      const pools = new Set(); for (const t of b.txs) for (const p of (this.matcher ? this.matcher.touched(t) : [])) pools.add(p);
++      if (pools.size) { this.matched += pools.size; try { this.onPools([...pools], b.block); } catch (_) { /* the engine handles its own errors */ } }
++    }
++    this._save();
++  }
++  /** our node announced block n: feed lead = how much earlier the feed had it */
++  observeBlock(n, at = this.now()) {
++    const t = this.feedAt.get(Number(n)); if (t === undefined) return null;
++    this.feedAt.delete(Number(n)); const lead = at - t; this.leads.push(lead); if (this.leads.length > MAX_LEADS) this.leads.shift(); return lead;
++  }
++  status() {
++    return { up: this.up, refused: this.refused, frames: this.frames, badFrames: this.badFrames, txs: this.txs, poolsMatched: this.matched, lastBlock: this.lastBlock || null, fails: this.fails, why: this.why,
++      lead: { n: this.leads.length, p50Ms: pctl(this.leads, 0.5), p90Ms: pctl(this.leads, 0.9) } };
++  }
++  _save(force = false) {
++    if (!this.file || (!force && this.now() - this.savedAt < 30000)) return; this.savedAt = this.now();
++    try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file + '.tmp', JSON.stringify({ at: this.now(), ...this.status() }), { mode: 0o600 }); fs.renameSync(this.file + '.tmp', this.file); } catch (_) { /* in memory still */ }
++  }
++  _refuse(why) { this.refused = true; this.why = why; this.log('sequencer feed: ' + why); this._save(true); this.stop(); }
++  _open() {
++    if (this.stopped) return;
++    let ws; try { ws = new this.WS(this.url); } catch (e) { this._retry(e); return; } // strict-allow: no-timeout — a subscription, not a request: a dropped socket emits close/error and _retry reopens it; nothing waits on it
++    this.ws = ws;
++    const on = (ev, fn) => (typeof ws.on === 'function' ? ws.on(ev, fn) : ws.addEventListener(ev, fn));
++    on('open', () => { this.up = true; this.fails = 0; this.why = null; this.log('sequencer feed connected'); });
++    on('message', (ev) => { const at = this.now(); const s = typeof ev === 'string' ? ev : ev && ev.data !== undefined ? String(ev.data) : String(ev); this.onFrame(s, at); });
++    on('close', () => this._retry(new Error('closed')));
++    on('error', (e) => this._retry(e));
++  }
++  _retry(e) {
++    if (this.stopped || this.retrying) return;
++    this.up = false; this.fails++; this.why = redact(String((e && e.message) || e)).slice(0, 80);
++    try { if (this.ws) this.ws.close(); } catch (_) { /* closing */ }
++    this.retrying = true; const wait = Math.min(60000, 1000 * 2 ** Math.min(this.fails - 1, 6));
++    setTimeout(() => { this.retrying = false; this._open(); }, wait).unref?.();
++  }
++}
++
++/** read the status the engine wrote (chronos latency) */
++function readStatus(file) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return null; } }
++
++module.exports = { FEED_URL, SOURCES, GENESIS, enabled, l2Txs, txOf, decodeFrame, Matcher, SeqFeed, readStatus, MAX_POOLS_PER_TX };
+diff -ruN -x node_modules -x data -x vendor -x '*.tgz' -x .git cH/lib/sequencer.cjs cS/lib/sequencer.cjs
+--- cH/lib/sequencer.cjs	1969-12-31 16:00:00.000000000 -0800
++++ cS/lib/sequencer.cjs	2026-12-14 18:31:19.437857868 -0800
+@@ -0,0 +1,84 @@
++'use strict';
++// Direct submission to Arbitrum's sequencer (2.10.3, speed pack A). Under Priority Gas Auctions the sequencer orders
++// each 125 ms round by priority fee, then by arrival: a trade must reach it inside the round it was found in. With
++// EXEC_SEQUENCER_SUBMIT=on (default off) the executor sends the same signed bytes to the sequencer endpoint AND to every
++// node it already uses, all at once; the first acceptance wins. A node answering "already known" is told about a
++// transaction it already holds: that counts as accepted. Any other refusal is a refusal, and if no lane accepts, the
++// send fails exactly as before. Nothing here signs: it only forwards bytes the key agent / KMS already signed.
++// Source (read 2026-12-14): docs.arbitrum.io node-providers and chain-info pages, Arbitrum One row:
++//   sequencer endpoint https://arb1-sequencer.arbitrum.io/rpc · "Unlike the RPC URLs, the sequencer endpoints support
++//   only eth_sendRawTransaction and eth_sendRawTransactionConditional calls."
++const SEQUENCER_URL = 'https://arb1-sequencer.arbitrum.io/rpc';
++const SOURCES = Object.freeze({
++  endpoint: 'https://docs.arbitrum.io/build-decentralized-apps/reference/node-providers',
++  chainInfo: 'https://docs.arbitrum.io/for-devs/dev-tools-and-resources/chain-info',
++});
++const TIMEOUT_MS = 5000;
++// node wordings for "I already have this exact transaction" (geth: already known; others: known transaction / already
++// imported / AlreadyKnown). "nonce too low" is NOT one of them: that is a different transaction with our nonce.
++const DUP = /already known|known transaction|already imported|alreadyknown|transaction already exists|tx already in mempool/i;
++
++/** EXEC_SEQUENCER_SUBMIT: only the exact word "on" turns it on (unset, empty, anything else: off) */
++const enabled = (get) => String(get('EXEC_SEQUENCER_SUBMIT') ?? '').trim().toLowerCase() === 'on';
++
++/** every message an error (ethers, JSON-RPC, fetch) may carry */
++function messagesOf(e) {
++  if (!e) return '';
++  const parts = [e.shortMessage, e.message, e.info && e.info.error && e.info.error.message, e.error && e.error.message, e.rpc && e.rpc.message];
++  return parts.filter((x) => typeof x === 'string').join(' | ');
++}
++const isDuplicate = (e) => DUP.test(messagesOf(e));
++
++/** one eth_sendRawTransaction to a plain JSON-RPC url → { hash } (throws the node's refusal) */
++async function postRaw(url, raw, { fetchFn = globalThis.fetch, timeoutMs = TIMEOUT_MS } = {}) {
++  const res = await fetchFn(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_sendRawTransaction', params: [raw] }), signal: AbortSignal.timeout(timeoutMs) });
++  let j = null; try { j = await res.json(); } catch (_) { j = null; }
++  if (j && j.error) { const err = new Error(String(j.error.message || 'refused')); err.rpc = j.error; throw err; }
++  if (!res.ok) throw new Error(`HTTP ${res.status}`);
++  if (!j || typeof j.result !== 'string') throw new Error('no transaction hash in the answer');
++  return { hash: j.result };
++}
++
++/** the sequencer lane (only built when EXEC_SEQUENCER_SUBMIT=on) */
++const sequencerLane = (opts = {}) => ({ name: 'sequencer', send: (raw) => postRaw(opts.url || SEQUENCER_URL, raw, opts) });
++/** a node the executor already uses (ethers provider) */
++const providerLane = (p, name) => ({ name, send: (raw) => p.broadcastTransaction(raw).then((r) => ({ hash: r && r.hash })) });
++
++/**
++ * Same signed bytes to every lane at once. → { ok: true, by, duplicate, ms } on the first acceptance, else
++ * { ok: false, errors: [{ lane, error }] }. A lane that answers with a different hash is a refusal (fail closed).
++ */
++async function race(raw, hash, lanes, { now = () => Date.now() } = {}) {
++  const t0 = now(); const want = String(hash).toLowerCase();
++  const one = (l) => Promise.resolve().then(() => l.send(raw)).then(
++    (r) => {
++      if (r && typeof r.hash === 'string' && r.hash.toLowerCase() !== want) throw Object.assign(new Error(`${l.name} answered a different hash`), { lane: l.name });
++      return { by: l.name, duplicate: false };
++    },
++    (e) => { if (isDuplicate(e)) return { by: l.name, duplicate: true }; throw Object.assign(e instanceof Error ? e : new Error(String(e)), { lane: l.name }); });
++  try { const w = await Promise.any(lanes.map(one)); return { ok: true, ...w, ms: now() - t0 }; } catch (agg) {
++    const errs = agg && agg.errors ? agg.errors : [agg];
++    return { ok: false, errors: errs.map((e) => ({ lane: e.lane || '?', error: e })), ms: now() - t0 };
++  }
++}
++
++/**
++ * Real check / latency probe, never sends a transaction: asks eth_chainId. The docs say the endpoint takes only
++ * eth_sendRawTransaction(Conditional), so a JSON-RPC refusal proves it answers; 0xa4b1 (42161) proves the chain too.
++ * → { reachable, chainId|null, ms, detail }
++ */
++async function probe({ url = SEQUENCER_URL, fetchFn = globalThis.fetch, timeoutMs = TIMEOUT_MS, now = () => Date.now() } = {}) {
++  const t0 = now();
++  try {
++    const res = await fetchFn(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }), signal: AbortSignal.timeout(timeoutMs) });
++    const ms = now() - t0; let j = null; try { j = await res.json(); } catch (_) { j = null; }
++    if (j && typeof j.result === 'string') {
++      let id = null; try { id = Number(BigInt(j.result)); } catch (_) { id = null; }
++      return id === 42161 ? { reachable: true, chainId: 42161, ms, detail: `answers as chain 42161 in ${ms} ms` } : { reachable: false, chainId: id, ms, detail: `answers as chain ${id}, not Arbitrum One: do not send there` };
++    }
++    if (j && j.error) return { reachable: true, chainId: null, ms, detail: `answers in ${ms} ms and refuses eth_chainId (${String(j.error.message || j.error.code).slice(0, 60)}), as documented: it takes only eth_sendRawTransaction` };
++    return { reachable: false, chainId: null, ms, detail: `HTTP ${res.status} with no JSON-RPC answer` };
++  } catch (e) { return { reachable: false, chainId: null, ms: now() - t0, detail: 'not reachable: ' + String((e && e.message) || e).slice(0, 80) }; }
++}
++
++module.exports = { SEQUENCER_URL, SOURCES, TIMEOUT_MS, enabled, isDuplicate, messagesOf, postRaw, sequencerLane, providerLane, race, probe };

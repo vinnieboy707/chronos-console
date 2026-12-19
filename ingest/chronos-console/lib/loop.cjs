@@ -22,7 +22,8 @@ function loopMode(engineMode) { return engineMode === 'LIVE' ? 'live' : 'shadow'
 /**
  * One heartbeat row (lib/beat.cjs rowFor) as a project event. A pass is kind heartbeat; a BOOT row is kind status,
  * because a boot is not a pass and the loop's health must never read it as a running engine (beat.cjs isLive).
- * The key is the run and the pass (and the phase for a boot row), so one pass is one event.
+ * The key is the run and the pass (and the phase for a boot row), so one pass is one event. The device's role and what
+ * it acts as (lib/daemon.cjs portalDetail) ride along: loop_feedback names the standby that should act from them.
  */
 function heartbeatEvent(row, runId) {
   const d = (row && row.detail) || {};
@@ -34,7 +35,7 @@ function heartbeatEvent(row, runId) {
     severity: d.blocked ? 'warn' : 'info',
     mode: loopMode(row && row.mode),
     subject: (boot ? `boot: ${phase}${d.blocked ? ' (blocked)' : ''}` : `pass ${pass}`).slice(0, 200),
-    payload: { service: (row && row.service) || null, engineMode: (row && row.mode) || null, pass, lastBlock: Number.isFinite(d.lastBlock) ? d.lastBlock : null, version: (row && row.version) || null, ...(boot ? { phase } : {}), ...(d.blocked ? { blocked: redact(String(d.blocked)).slice(0, 300) } : {}) },
+    payload: { service: (row && row.service) || null, engineMode: (row && row.mode) || null, pass, ...(d.role === 'primary' || d.role === 'standby' ? { role: d.role } : {}), ...(d.acting === 'primary' || d.acting === 'standby' ? { acting: d.acting } : {}), lastBlock: Number.isFinite(d.lastBlock) ? d.lastBlock : null, version: (row && row.version) || null, ...(boot ? { phase } : {}), ...(d.blocked ? { blocked: redact(String(d.blocked)).slice(0, 300) } : {}) },
     idempotency_key: `hb:${runId}:${pass}${boot ? ':' + phase : ''}`.slice(0, 128),
   };
 }

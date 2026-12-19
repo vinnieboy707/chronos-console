@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.14.0**.
+Version **2.16.0**.
 <!-- /GENERATED:version -->
 
 ## Where settings live
@@ -201,6 +201,9 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `CHAINSTACK_ARB_URL` | Connection | your Chainstack Arbitrum node url (https://….core.chainstack.com/…) | tested (live where the service allows) |
 | `ONEINCH_API_KEY` | Data services | your 1inch Business API key (business.1inch.com/portal; one key covers every 1inch API): routing, prices and liquidity sources on Arbitrum. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
 | `ETHERSCAN_API_KEY` | Data services | your Etherscan API key (etherscan.io/myapikey; API V2 covers Arbitrum One with chainid=42161): competitor trades, contract and pool lookups, receipts. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
+| `UNISWAP_API_KEY` | Data services | your Uniswap Trading API key (developers.uniswap.org/dashboard): chronos uniswapx reads open UniswapX orders with it, in the x-api-key header only. Tested with one read-only GET of open orders | tested (live where the service allows) |
+| `BLOCKSCOUT_API_KEY` | Data services | your Blockscout API key (starts proapi_, from dev.blockscout.com; free: 5 req/s, 100k credits a day, every chain but Base): the first explorer lib/explorers.cjs asks on Arbitrum One, Ethereum and OP. Tested with a read-only call on Arbitrum One | tested (live where the service allows) |
+| `ROUTESCAN_API_KEY` | Data services | optional Routescan API key (routescan.io; free): raises Routescan from the keyless 2 req/s and 10,000 calls a day to 5 req/s and 100k. Sent in the apikey header. Tested with a read-only call on Ethereum | tested (live where the service allows) |
 | `GETBLOCK_API_KEY` | Connection | your GetBlock API key: the access token of an Arbitrum One endpoint in your GetBlock dashboard (create the endpoint for Arbitrum mainnet; the key is the long string after the host). Tested against Arbitrum One at GETBLOCK_REGION | tested (live where the service allows) |
 | `GETBLOCK_REGION` | Connection | where your GetBlock endpoint was created: us-east-1 (New York, default), eu-central-1 (Frankfurt) or ap-southeast-1 (Singapore) | tested (live where the service allows) |
 | `GETBLOCK_ARB_URL` | Connection | your GetBlock Arbitrum One endpoint (https://shared.<region>.getblock.io/<access token>/, from your GetBlock dashboard; paced inside GETBLOCK_PLAN) | tested (live where the service allows) |
@@ -238,6 +241,9 @@ to `.env` with mode 600. They never appear in logs, the dashboard or the portal.
 | `CHRONOS_FAST_BUDGET_PCT` | Connection | the share of the month's CU the fast lane may spend (default 30): the watchdog interval is stretched so full scans fit the rest, so pacing and the lane always add up to the same month | tested (live where the service allows) |
 | `CHRONOS_CU_BUDGET_MONTH` | Connection | the month's provider capacity in CU (default 30000000 = Alchemy free tier); full scans and fast re-checks stop when it is spent, and the log shows the spend | tested (live where the service allows) |
 | `CHRONOS_AGENT_MAX_TX_ETH` | Execution | the most worst-case gas (gas limit × max fee) the phone key agent signs for one trade (default 0.05 ETH; read at chronos executor unlock) | tested (live where the service allows) |
+| `EXEC_SEQUENCER_SUBMIT` | Execution | off (default); on: every trade is also sent straight to Arbitrum One's sequencer endpoint (arb1-sequencer.arbitrum.io, from docs.arbitrum.io), beside your nodes and the public RPC. It forwards only the bytes the executor recorded after every check, once; it never signs (lib/seqsubmit.cjs) | tested (live where the service allows) |
+| `EXEC_PGA_BID` | Execution | off (default); on: the priority-fee bid rises toward what rivals paid in the last 8 blocks (one eth_feeHistory per send), never above the fresh surplus over your floor. Arbitrum One orders each 125 ms round by priority fee (PGA). A fee history that cannot be read refuses the send (lib/pgabid.cjs) | tested (live where the service allows) |
+| `EXEC_PGA_PERCENTILE` | Execution | with EXEC_PGA_BID=on: which percentile of each block's priority fees counts as the rivals' rate (default 90; 50 to 99) | tested (live where the service allows) |
 | `PAYOUT_WALLET_ADDRESS` | Wallet addresses (public) | where profit is paid | tested (live where the service allows) |
 | `TAX_RESERVE_VAULT` | Wallet addresses (public) | Policy T1 tax reserve address | tested (live where the service allows) |
 | `GAS_WALLET_ADDRESS` | Wallet addresses (public) | wallet that pays gas | tested (live where the service allows) |
@@ -259,6 +265,7 @@ generated from the same lists.
 | `CHRONOS_API_JITTER_MS` | 75 | deterministic jitter added to every pacer gap (ms, 0-2000) |
 | `CHRONOS_ETHERSCAN_DAY_CAP` | 80000 | calls a UTC day to api.etherscan.io before every further call is refused until 00:00 UTC (80% of the free tier's 100,000; 0 refuses every call) |
 | `CHRONOS_BLOCKSCOUT_DAY_CAP` | 80000 | calls a UTC day to api.blockscout.com before every further call is refused until 00:00 UTC (80% of 100,000 credits, one credit a call assumed) |
+| `CHRONOS_ROUTESCAN_DAY_CAP` | 8000 | calls a UTC day to api.routescan.io before every further call is refused until 00:00 UTC (80% of the keyless 10,000 a day per IP) |
 | `CHRONOS_BLOCKSCOUT_INSTANCE_DAY_CAP` | 10000 | calls a UTC day to each Blockscout instance host (arbitrum., base., optimism.blockscout.com); no daily figure is published, so the default is a conservative choice |
 | `CHRONOS_API_GAP_MULT` | 1 | multiplier on every pacer gap (1-5; raise it when a provider throttles you) |
 | `SCAN_CONCURRENCY` | 6 | parallel chain reads during market discovery |
@@ -300,6 +307,7 @@ generated from the same lists.
 | `CHRONOS_POOLSTATE_FULL_SEC` | 30 | pool states: every pool is read again at least once per this many seconds, whatever the block count (a judgment value) |
 | `CHRONOS_POOLSTATE_SILENT_SEC` | 20 | pool states: with no Swap/Sync log for this many seconds the log stream counts as silent and every tick reads every pool until it speaks again (a judgment value) |
 | `CHRONOS_DECISIONS_POLL_SEC` | 300 | your decisions reach the engine by a push on Supabase Realtime (topic chronos-decisions) that makes it read them at once; while a proposal waits, it also reads them on its own every this many seconds, for a missed push or a socket that is down (a judgment value; 30 at the least) |
+| `SCREEN_SIZES_USD` | smallest rung, a middle rung, SCREEN_SIZE_USD | the sizes every route is screened at (lib/screen.cjs): each route is quoted at each one, ranked by its best netExpected, and dead only when dead at every one. At most 4 (each costs a quote per leg for every route that is not shortlisted), each inside SIZE_LADDER_USD; a bad value stops the engine with the fix |
 
 ### Where things are
 

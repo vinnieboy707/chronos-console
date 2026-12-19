@@ -9,8 +9,9 @@
 //   requirements reports only: contract/flash-loan requirement failures with the owner call that fixes them.
 //   diagnosis   reports only: an AI explanation of a new error (agentllm.cjs). It never runs anything.
 //   loop        the project loop's instructions to this engine (pollInstructions): runs one only when its action names
-//               a handler the engine already allowlists (restart_feed → restart-feed), closes it done with what the
-//               handler said, and closes every other refused without running anything.
+//               a handler the engine already allowlists (restart_feed → restart-feed), or is one of LOOP_ALIASES mapped
+//               onto such handlers (restart → reinit then restart-feed), closes it done with what the handlers said,
+//               and closes every other refused without running anything.
 // Never possible for any agent: touching the signing key, sending funds, changing contract code, raising a limit
 // without your approval. Approvals carry only a reference; the action is stored here, so the cloud can say yes or
 // no but cannot change what is done.
@@ -35,6 +36,11 @@ function decisionsPollMs(get) {
   return Math.max(30, Number.isFinite(v) && v > 0 ? v : DECISIONS_POLL_SEC) * 1000;
 }
 const APPLIABLE = new Set(POLICY.map((p) => p.key)); // only execution-policy keys, each checked against its bounds
+// a loop action with no handler of its own name, mapped onto handlers the engine already allowlists (never a new one,
+// never one that sends, signs or changes a limit). 'restart' is what loop_feedback (server/migrations/
+// 2026-12-15-loop-feedback.sql) asks of a quiet engine: re-initialise the chain connection, then reconnect the block feeds.
+// Each handler still has to be in the caller's allowlist (the daemon's TEAM_ACTIONS); one that is not is skipped.
+const LOOP_ALIASES = Object.freeze({ restart: Object.freeze(['reinit', 'restart-feed']) });
 
 function validChange(key, value) {
   if (!APPLIABLE.has(key)) return `${key} is not a setting agents may change`;
@@ -205,10 +211,13 @@ class Agents {
    * The project loop (server/migrations/2026-12-14-project-loop.sql): read the open instructions to chronos and close
    * each one. `act` is the engine's allowlisted handler (the daemon's doAction) and `actions` the names it may run; an
    * instruction's action is a handler name with underscores (restart_feed → restart-feed). Anything else is closed
-   * refused and nothing is run. Each id is handled once: when its close does not reach the cloud, the close is sent
-   * again next time without running the handler again.
+   * refused and nothing is run. An action in LOOP_ALIASES runs its handlers in order (each only if allowlisted): done
+   * when at least one answered, refused when all failed. `me` is this engine's heartbeat service name: when the
+   * instruction's payload names the standby that should act (a restart to a quiet chronos), the result says whether
+   * this engine is that standby, so the owner can see which device answered. Each id is handled once: when its close
+   * does not reach the cloud, the close is sent again next time without running the handlers again.
    */
-  async pollInstructions({ act = null, actions = [] } = {}) {
+  async pollInstructions({ act = null, actions = [], me = null } = {}) {
     const t = this.now();
     if (!this.sync || !this.sync.enabled || typeof this.sync.call !== 'function' || t < this.nextInstructions) return [];
     this.nextInstructions = t + 60000;
@@ -233,12 +242,27 @@ class Agents {
       let h = handled[id];
       if (!h) {
         const action = String((ins && ins.action) || '');
-        const name = /^[a-z][a-z0-9_]{1,47}$/.test(action) ? action.replace(/_/g, '-') : null;
-        if (!name || !allowed.has(name) || typeof act !== 'function') h = { status: 'refused', result: { why: 'no handler for this action' } };
-        else {
+        const valid = /^[a-z][a-z0-9_]{1,47}$/.test(action);
+        const alias = valid && Object.prototype.hasOwnProperty.call(LOOP_ALIASES, action) ? LOOP_ALIASES[action] : null;
+        const names = !valid ? [] : (alias || [action.replace(/_/g, '-')]).filter((n) => allowed.has(n));
+        if (!names.length || typeof act !== 'function') h = { status: 'refused', result: { why: 'no handler for this action' } };
+        else if (!alias) {
+          const name = names[0];
           try { h = { status: 'done', result: { handler: name, outcome: redact(String(await act(name) ?? '')).slice(0, 300) } }; }
           catch (e) { h = { status: 'refused', result: { why: 'the handler failed', handler: name, error: redact(e.message || String(e)).slice(0, 300) } }; }
+        } else {
+          const ran = [];
+          for (const name of names) {
+            try { ran.push({ handler: name, outcome: redact(String(await act(name) ?? '')).slice(0, 200) }); }
+            catch (e) { ran.push({ handler: name, error: redact(e.message || String(e)).slice(0, 200) }); }
+          }
+          const ok = ran.filter((r) => r.outcome !== undefined);
+          h = ok.length
+            ? { status: 'done', result: { handler: names.join('+'), outcome: ok.map((r) => `${r.handler}: ${r.outcome}`).join(' · ').slice(0, 300), handlers: ran } }
+            : { status: 'refused', result: { why: 'the handler failed', handler: names.join('+'), handlers: ran } };
         }
+        const asked = ins && ins.payload && typeof ins.payload.standby === 'string' ? ins.payload.standby.slice(0, 120) : null;
+        if (asked) h.result = { ...h.result, standby: asked, by: me ? String(me).slice(0, 120) : null, isNamedStandby: !!me && asked === me };
         h.at = t; h.action = action.slice(0, 48);
         handled[id] = h; this.save();
         this.event('loop', h.status === 'done' ? 'info' : 'warning', 'instruction', `instruction ${id} ${h.action}: ${h.status}${h.result.outcome ? ' · ' + h.result.outcome : h.result.why ? ' · ' + h.result.why : ''}`, { action: h.status === 'done' ? h.result.handler : null, outcome: h.status === 'done' ? 'done' : 'none' });
@@ -276,4 +300,4 @@ class Agents {
     } catch (e) { this.log('diagnosis failed: ' + redact(e.message)); }
   }
 }
-module.exports = { Agents, validChange, APPLIABLE, decisionsPollMs, DECISIONS_POLL_SEC, PUSH_GAP_MS };
+module.exports = { Agents, validChange, APPLIABLE, LOOP_ALIASES, decisionsPollMs, DECISIONS_POLL_SEC, PUSH_GAP_MS };

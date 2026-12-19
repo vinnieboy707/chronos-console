@@ -15,7 +15,7 @@ test('the audit reads the real contract and reports its scope', () => {
   const a = CAP.audit();
   assert.strictEqual(a.ok, true);
   assert.deepStrictEqual(a.contract.sources, ['AaveV3', 'BalancerV2', 'MorphoBlue', 'UniswapV4'], 'the four flash-loan sources in enum Source');
-  assert.deepStrictEqual(a.contract.dexKinds, ['UniV3Router', 'UniV2Router', 'V3Pool', 'V2Pair', 'CurvePool', 'V4Pool']);
+  assert.deepStrictEqual(a.contract.dexKinds, ['UniV3Router', 'UniV2Router', 'V3Pool', 'V2Pair', 'CurvePool', 'V4Pool', 'UniV3RouterLegacy', 'CurveCryptoPool']);
   assert.strictEqual(a.contract.maxLegs, 5, 'MAX_LEGS comes from the source, not from a comment');
   assert.strictEqual(a.console.venues, 12, 'twelve venues in venues.json');
   assert.ok(a.console.notExecutable.length > 0, 'quote-only venues are named, not hidden');

@@ -27,8 +27,8 @@ columns the portal changes.
 | --- | --- | --- | --- |
 | `/functions/v1/release` | GET | anyone (no secrets) | `?f=go.sh`, `?f=device.cjs`: the installer and device helper of the newest release |
 | `/functions/v1/release` | POST | `enroll`: anyone proving its key; others: an enrolled device, signed | `enroll`, `status`, `latest`, `executor_offer`, `executors`, `download`, `publish` |
-| `/functions/v1/ingest` | POST | an approved device, signed | `{table, rows}` for the tables below; `pool_moves` rows are also broadcast on Realtime topic `chronos-pool-moves` (the price-move relay). `{loop: 'event', rows}` (1 to 100) writes each row through `loop_event_write` as project `chronos` (never taken from the body) and answers one result per row |
-| `/functions/v1/decisions` | POST | an approved device, signed | `list`, `ack`, `instructions`, `close` |
+| `/functions/v1/ingest` | POST | an approved device, signed | `{table, rows}` for the tables below; `pool_moves` rows are also broadcast on Realtime topic `chronos-pool-moves` (the price-move relay). `{loop: 'event', rows}` (1 to 100) writes each row through `loop_event_write` as the signing device's project (`devices.project`, `chronos` until the owner assigns another; never taken from the body) and answers one result per row |
+| `/functions/v1/decisions` | POST | an approved device, signed | `list`, `ack`, `instructions`, `close`, `instructions`, `close` |
 | `/functions/v1/insights` | POST | an approved device, signed | `{}` → the 24 h path to profit across your engines (closest routes, what stops them), the road to mainnet step by step, engines the watchdog reports silent, and `chain`: the policies, competitors, venues and chain signals (indicators with verdicts) from every engine's studied trades |
 | `/functions/v1/alerts` | POST | an approved device, signed | one alert as JSON (the default for `CHRONOS_ALERT_WEBHOOK_URL` and `CHRONOS_WEBHOOK_URL`); escalations, errors, money made or lost and the verify-real test are kept in `reports` (kind `alert`), the rest answered `{kept:false}` |
 | `/functions/v1/vault` | POST | an approved device, signed | `{name, secret}` for `resend_api_key` or `alert_email` only, written to Supabase Vault through `chronos_set_secret`; the value is never logged or returned |
@@ -93,6 +93,109 @@ The words in the checked columns (outcomes, severities, modes, stages, statuses,
 To recreate the database in a new, empty Supabase project, run `server/schema.sql` in its SQL editor, then deploy the
 six functions from `server/functions/` (ingest, insights, alerts, decisions, release, vault) (Supabase dashboard → Edge Functions, or `supabase functions deploy`), with
 JWT verification off (they check device signatures themselves).
+
+## The project loop
+
+The loop is applied as tracked migrations, in filename order, after `server/schema.sql` (`chronos migrate --print`
+prints them; `deploy/loop-deploy.sh` at the repository root applies them and deploys the functions that changed):
+
+| File | What it adds |
+| --- | --- |
+| `server/migrations/2026-12-14-project-loop.sql` | `loop_projects`, `project_events`, `project_instructions`, the three doors (`loop_event_write`, `loop_instruction_write`, `loop_instruction_close`), the `loop_health` view and the daily prune |
+| `server/migrations/2026-12-15-income-ledger.sql` | `income_ledger`, its one door `income_record_execution()`, the `income_on_execution` trigger on `executions`, and the views `income_totals` and `income_not_counted` |
+| `server/migrations/2026-12-15-loop-devices.sql` | `devices.project` (default `chronos`, a foreign key to `loop_projects`) and `loop_device_assign(code, project, approve)` for the owner |
+| `server/migrations/2026-12-15-loop-feedback.sql` | `loop_feedback()`, run by pg_cron every 5 minutes (job `chronos-loop-feedback`) |
+| `server/migrations/2026-12-15-loop-join.sql` | `loop_project_join(project, purpose, kinds, expected_seconds, instruction_limit_hours)` and the `cascade` project (Cascade parcel leads; kinds `heartbeat`, `lead_batch`, `parcel_match`, `defect_found`, `alert`, `status`; not watched yet) |
+
+`loop_feedback()` reads `loop_health` and opens at most one instruction per project and action, always through
+`loop_instruction_write`: a quiet project that has reported before gets `restart` (for `chronos` the payload names the
+standby that should act, the first by name of those heard in 24 hours, as `lib/roles.cjs` takes over); a project with
+an error event in the last hour gets `investigate`; an instruction left open past its project's
+`instruction_limit_hours` is escalated to `honeycomb` (one `escalate` naming every stuck project) and then expired.
+Each new instruction files one alert in `reports`, which the existing `chronos_email_report` trigger emails through
+`chronos_email` (Resend, key in Vault); a repeat of the same project and action inside 24 hours is filed but not
+emailed. The same action is not opened again for a project while one the loop opened closed inside that project's
+window. The engine answers `restart` only with handlers it already allowlists (`reinit`, then `restart-feed`;
+`lib/agents.cjs` `LOOP_ALIASES`); nothing the loop does can send, sign or change a limit.
+
+### Which project a device speaks for
+
+Every approved device speaks for exactly one project: its `devices.project`. The ingest function's `{loop:'event'}`
+path writes each row as that project, and the decisions function's `instructions` and `close` ops read and close that
+project's instructions; neither ever takes a project from the request body. Every device enrolled before this column
+existed, and every new one, is `chronos` until the owner moves it with
+`select public.loop_device_assign('<pairing code>', '<project>', true);` (the last argument also approves it). Which
+event kinds a project may write is checked by `loop_event_write` against `loop_projects.kinds`.
+
+### A second program enrolls a device and signs a loop event
+
+This is the whole contract another program (the Base keeper, `aave-keeper-base`) needs; `lib/device.cjs` and
+`lib/sync.cjs` are the engine's own implementation of it.
+
+1. **Key.** One Ed25519 key pair per device, made on the device and never sent (`lib/device.cjs:26-39`, Node
+   `crypto.generateKeyPairSync('ed25519')`). The public key goes on the wire as the base64 of its DER SubjectPublicKeyInfo
+   (`createPublicKey(sk).export({ type: 'spki', format: 'der' }).toString('base64')`, 60 characters; the server accepts
+   `^[A-Za-z0-9+/=]{40,120}$`). A signature is `crypto.sign(null, Buffer.from(message), sk)` in base64 (64 bytes raw).
+2. **Enroll** (once, unsigned headers): `POST https://<ref>.supabase.co/functions/v1/release` with body
+   `{"op":"enroll","name":"<name>","pubkey":"<spki base64>","ts":"<ms>","sig":"<base64>"}`, where `ts` is
+   `String(Date.now())` (13 digits, within 60 s of the server clock) and `sig` signs the string
+   `enroll.<ts>.<pubkey>.<name>` (`server/functions/release/index.ts:56-68`, `lib/device.cjs:51-54`). Use a name of at most
+   64 characters from `[A-Za-z0-9_ .@-]`: the server stores the name with other characters removed, but checks the
+   signature over the name as sent. The answer is `{ok, id, status: 'pending', code}`; `code` is the pairing code.
+3. **The owner approves it as the project**, in the SQL editor or the portal:
+   `select public.loop_device_assign('<code>', 'keeper', true);`. Until then every signed call answers 403.
+4. **Sign every call** (`lib/sync.cjs:17-20`): body = the exact JSON bytes sent; headers `content-type: application/json`,
+   `x-device-pub: <spki base64>`, `x-chronos-ts: <String(Date.now())>`, `x-chronos-sig: <base64 Ed25519 over
+   "<ts>.<body>">`. No `apikey` or `Authorization` header: the functions are deployed with JWT verification off and check
+   this signature instead (`server/functions/ingest/auth.ts:11-26`: 13-digit ts within 60 s, signature, an approved
+   device found by its public key). Bodies up to 1,000,000 characters for ingest, 10,000 for decisions.
+5. **Write loop events**: `POST https://<ref>.supabase.co/functions/v1/ingest` with
+   `{"loop":"event","rows":[...]}`, 1 to 100 rows (`server/functions/ingest/index.ts:109-127`). Each row:
+   `kind` (`^[a-z][a-z0-9_]{1,47}$`, and one of the project's `loop_projects.kinds`), `mode` (`live`, `shadow` or
+   `mock`; required), optional `severity` (`debug`, `info`, `warn`, `error`, `fatal`; default `info`), `subject` (text,
+   at most 200), `payload` (an object, at most 8000 characters as JSON; the server adds `device`), `correlation_id`
+   (a uuid) and `idempotency_key` (1 to 128 characters; the same key is stored once per project). The answer is
+   `200 {ok: true, project, results: [...]}` with one result per row: `{ok: true, id, duplicate}` or
+   `{ok: false, code, ...}` (`bad_row` with `why`, `kind_not_allowed` with `allowed`, `project_disabled`, `bad_mode`,
+   `bad_field`). A heartbeat is kind `heartbeat`; the loop counts a project quiet after `expected_seconds` without one.
+6. **Read and close instructions**: `POST https://<ref>.supabase.co/functions/v1/decisions` with `{"op":"instructions"}`
+   (answers `{ok, project, instructions: [{id, action, reason, payload, created_at}]}`, oldest first, at most 20) and
+   `{"op":"close","id":<id>,"status":"done"|"refused","result":{...}}` (`server/functions/decisions/index.ts:37-56`).
+   An instruction is closed once; closing is the project's feedback.
+
+### A new project joins the loop
+
+One row and one device, both the owner's, in the Supabase SQL editor:
+
+1. `select public.loop_project_join('<name>', '<purpose>', array['heartbeat', 'status', ...], <expected_seconds or null>);`
+   The name is 2 to 32 lowercase letters, digits or `_`; every kind has the event kind's shape; a watched project
+   (`expected_seconds` set) must be allowed `heartbeat`. A join never overwrites: the same row again answers
+   `duplicate`, a different one `exists`.
+2. The program enrolls a device and signs its calls exactly as in the section above, then
+   `select public.loop_device_assign('<pairing code>', '<name>', true);`.
+
+From then on its events land as that project, `loop_health` shows it, and `loop_feedback()` asks it to restart or
+investigate. A project that runs on no schedule yet stays unwatched (`expected_seconds` null); when it does, set it:
+`update public.loop_projects set expected_seconds = <seconds>, updated_at = now() where project = '<name>';`.
+
+`cascade` (Cascade parcel leads) is the first project to join this way. Its IngestionWorker is not in this repository:
+the only copy here is the frozen snapshot under `history/hydra-termux/versions/v2.0.0-2026-10-23-vault/`, which is a
+record and is not run, so nothing publishes `lead_batch` yet. The program that runs it writes one event per batch:
+`{"kind":"lead_batch","mode":"live","subject":"<n> leads, <county>","payload":{"county":"...","leads":<n>},
+"idempotency_key":"lb:<batch id>"}`.
+
+### Income
+
+Every confirmed execution (status `success`, a receipt block and a `net_usd`, which only `lib/realized.cjs` writes from
+the receipt and your contract's `Arbitrage` event) books one `income_ledger` row: business `chronos`, mode `live`,
+currency `USD`, the amount, a tax reserve of 30 % of a positive amount rounded up to the sixth decimal (zero on a loss)
+and what is kept. One row per transaction, ever: the first confirmed figure is kept. Each booking writes one
+`income_recorded` event to the loop (project `chronos`, mode `live`, idempotency key `income:<tx hash>`).
+
+The portal reads `income_totals` (owner only): one row per business, currency, source and tax-reserve rule with
+`entries`, `amount`, `tax_reserve`, `keep`, `first_at` and `last_at`. Source `execution` is this ledger, mode `live`
+only; source `manual` is your Other income ledger (`revenue_entries`), with the reserve you entered or, when you entered
+none, the same 30 % rounded up to the cent. Shadow and mock rows are never income: `income_not_counted` shows them apart.
 
 ## Checking the live project
 

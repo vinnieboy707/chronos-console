@@ -193,29 +193,33 @@ test('a handler that fails is closed refused with its error; a close that fails 
 });
 
 // ── the routes ───────────────────────────────────────────────────────────────────────────────────────────────────
-function loopValidator() {
-  const src = read('server/functions/ingest/index.ts');
-  const start = src.indexOf('const LOOP_KINDS'); const end = src.indexOf('\n}\n', src.indexOf('function loopRowProblem')) + 3;
-  assert.ok(start > 0 && end > start, 'the ingest route defines its loop row check');
+function routePart(file, from, to, names) {
+  const src = read(file);
+  const start = src.indexOf(from); const end = src.indexOf('\n}\n', src.indexOf(to)) + 3;
+  assert.ok(start > 0 && end > start, `${file} defines ${names.join(', ')}`);
   // the route's own lines, with the TypeScript types stripped by Node, loaded as a module: the same text Deno runs
   const js = require('module').stripTypeScriptTypes(src.slice(start, end));
-  const file = path.join(tmp(), 'ingest-loop-check.cjs');
-  fs.writeFileSync(file, `'use strict';\n${js}\nmodule.exports = { loopRowProblem, LOOP_KINDS };\n`);
-  return require(file);
+  const out = path.join(tmp(), `${path.basename(path.dirname(file))}-part.cjs`);
+  fs.writeFileSync(out, `'use strict';\n${js}\nmodule.exports = { ${names.join(', ')} };\n`);
+  return require(out);
 }
+const loopValidator = () => routePart('server/functions/ingest/index.ts', 'const LOOP_KIND =', 'function loopRowProblem', ['loopRowProblem', 'LOOP_KIND']);
 
-test('the ingest route checks each loop row field by field, as the database door does', () => {
-  const { loopRowProblem: p, LOOP_KINDS } = loopValidator();
+test('the ingest route checks each loop row field by field; which kinds a project may write is the door\'s check', () => {
+  const { loopRowProblem: p, LOOP_KIND } = loopValidator();
+  // every kind any project may write has the shape the route takes, so the door, not the route, decides by project
   const sql = read('server/migrations/2026-12-14-project-loop.sql');
-  const kinds = sql.match(/\('chronos', [^\n]*\n\s*array\[([^\]]+)\]/)[1].split(',').map((x) => x.trim().replace(/'/g, ''));
-  assert.deepStrictEqual(LOOP_KINDS, kinds, 'the route accepts exactly the kinds the migration gives chronos');
+  const kinds = [...sql.matchAll(/array\[([^\]]+)\]/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().replace(/'/g, '')));
+  assert.ok(kinds.length > 20 && kinds.includes('liquidation_sent') && kinds.includes('heartbeat'));
+  for (const k of kinds) assert.ok(LOOP_KIND.test(k), k);
   const ok = { kind: 'heartbeat', severity: 'info', mode: 'shadow', subject: 'pass 1', payload: { pass: 1 }, idempotency_key: 'hb:x:1' };
   assert.strictEqual(p(ok), null);
   assert.strictEqual(p({ kind: 'alert', mode: 'live' }), null, 'severity, subject and payload are optional');
+  assert.strictEqual(p({ ...ok, kind: 'liquidation_sent' }), null, 'a keeper kind passes the route; the door checks it against the device project');
   assert.strictEqual(p(LOOP.heartbeatEvent(passRow(1), 'r')), null, 'what the engine sends is accepted');
   assert.strictEqual(p(LOOP.alertEvent({ id: 'a', title: 't', text: 'x', level: 'error' }, { mode: 'LIVE' })), null);
   const bad = [
-    [null, /object/], [[ok], /object/], [{ ...ok, kind: 'liquidation_sent' }, /kind/], [{ ...ok, kind: undefined }, /kind/],
+    [null, /object/], [[ok], /object/], [{ ...ok, kind: 'Heartbeat' }, /kind/], [{ ...ok, kind: undefined }, /kind/], [{ ...ok, kind: 'x' }, /kind/], [{ ...ok, kind: 'a'.repeat(49) }, /kind/], [{ ...ok, kind: 'drop table' }, /kind/],
     [{ ...ok, severity: 'critical' }, /severity/], [{ ...ok, mode: undefined }, /mode/], [{ ...ok, mode: 'LIVE' }, /mode/],
     [{ ...ok, subject: 'x'.repeat(201) }, /subject/], [{ ...ok, subject: 5 }, /subject/],
     [{ ...ok, payload: [] }, /payload/], [{ ...ok, payload: null }, /payload/], [{ ...ok, payload: 'x' }, /payload/], [{ ...ok, payload: { x: 'y'.repeat(8001) } }, /payload/],
@@ -225,21 +229,40 @@ test('the ingest route checks each loop row field by field, as the database door
   assert.strictEqual(p({ ...ok, subject: 'x'.repeat(200), correlation_id: '123e4567-e89b-12d3-a456-426614174000' }), null);
 });
 
-test('the routes fix the project to chronos and never take it from the body', () => {
+// Stand-in for the service-role Supabase client (real: supabase-js against your project, where
+// tooling/test/project-loop-steps.pg.test.mjs runs the same devices.project column and doors on a real Postgres).
+function fakeDb(answer) { return { from: (t) => ({ select: (c) => ({ eq: (k, v) => ({ maybeSingle: async () => answer(t, c, k, v) }) }) }) }; }
+
+test('both routes take the project from the signing device row, never from the body', async () => {
+  for (const file of ['server/functions/ingest/index.ts', 'server/functions/decisions/index.ts']) {
+    const { loopProjectOf } = routePart(file, 'async function loopProjectOf', 'async function loopProjectOf', ['loopProjectOf']);
+    const asked = [];
+    const db = fakeDb((t, c, k, v) => { asked.push([t, c, k, v]); return { data: { project: 'keeper' }, error: null }; });
+    assert.deepStrictEqual(await loopProjectOf(db, 'dev-1'), { project: 'keeper' }, file);
+    assert.deepStrictEqual(asked, [['devices', 'project', 'id', 'dev-1']], 'read by the device id the signature proved');
+    // before 2026-12-15-loop-devices.sql there is no column: every device is chronos, as it was
+    assert.deepStrictEqual(await loopProjectOf(fakeDb(() => ({ data: null, error: { message: 'column devices.project does not exist' } })), 'd'), { project: 'chronos' });
+    // any other failure is an error, never a guess
+    assert.match((await loopProjectOf(fakeDb(() => ({ data: null, error: { message: 'connection refused' } })), 'd')).error, /connection refused/);
+    assert.match((await loopProjectOf(fakeDb(() => ({ data: null, error: null })), 'd')).error, /no project/);
+  }
   const ing = read('server/functions/ingest/index.ts'); const dec = read('server/functions/decisions/index.ts');
-  assert.match(ing, /const LOOP_PROJECT = 'chronos';/);
-  assert.match(ing, /db\.rpc\('loop_event_write', \{\n\s+p_project: LOOP_PROJECT,/);
+  assert.match(ing, /const lp = await loopProjectOf\(db, a\.device\);\n\s+if \('error' in lp\) return out\(503,/);
+  assert.match(ing, /db\.rpc\('loop_event_write', \{\n\s+p_project: lp\.project,/);
   assert.match(ing, /body\.rows\.length === 0 \|\| body\.rows\.length > 100\) return out\(400, \{ error: 'rows 1\.\.100' \}\)/);
   assert.match(ing, /p_payload: \{ \.\.\.\(r\.payload \?\? \{\}\), device: a\.device \}/, 'the device is the signer, never what the row claims');
-  assert.doesNotMatch(ing + dec, /(body|b|r)\.project\b/, 'no route reads a project from the body');
-  assert.match(dec, /const LOOP_PROJECT = 'chronos';/);
-  assert.match(dec, /from\('project_instructions'\)\.select\('id,action,reason,payload,created_at'\)\.eq\('to_project', LOOP_PROJECT\)\.eq\('status', 'open'\)[^\n]*\.limit\(20\)/);
-  assert.match(dec, /db\.rpc\('loop_instruction_close', \{ p_id: b\.id, p_project: LOOP_PROJECT, p_status: b\.status, p_result: result \}\)/);
+  assert.doesNotMatch(ing + dec, /(body|b|r)\.project\b|project_of_device|LOOP_PROJECT/, 'no route reads a project from the body');
+  assert.match(dec, /from\('project_instructions'\)\.select\('id,action,reason,payload,created_at'\)\.eq\('to_project', loopProject\)\.eq\('status', 'open'\)[^\n]*\.limit\(20\)/);
+  assert.match(dec, /db\.rpc\('loop_instruction_close', \{ p_id: b\.id, p_project: loopProject, p_status: b\.status, p_result: result \}\)/);
   assert.match(dec, /if \(b\.status !== 'done' && b\.status !== 'refused'\)/);
   // the doors exist with the arguments the routes pass
   const sql = read('server/migrations/2026-12-14-project-loop.sql');
   for (const a of ['p_project', 'p_kind', 'p_severity', 'p_mode', 'p_subject', 'p_payload', 'p_correlation_id', 'p_idempotency_key']) assert.match(sql.match(/function public\.loop_event_write\(([\s\S]*?)\) returns/)[1], new RegExp(a));
   for (const a of ['p_id', 'p_project', 'p_status', 'p_result']) assert.match(sql.match(/function public\.loop_instruction_close\(([^)]*)\)/)[1], new RegExp(a));
+  // the column the routes read
+  assert.match(read('server/migrations/2026-12-15-loop-devices.sql'), /alter table public\.devices add column if not exists project text not null default 'chronos'\n\s+references public\.loop_projects \(project\);/);
+  // the auth helpers are untouched: the project lookup lives in the two loop routes only
+  for (const f of ['alerts', 'insights', 'vault', 'decisions']) assert.strictEqual(read(`server/functions/${f}/auth.ts`), read('server/functions/ingest/auth.ts'));
 });
 
 test('the daemon mirrors through the one signed client and answers instructions only with its allowlisted handlers', () => {
@@ -247,7 +270,7 @@ test('the daemon mirrors through the one signed client and answers instructions 
   assert.match(d, /createLoopMirror\(\{ sync, /, 'the mirror reuses the engine sync client (same device key)');
   assert.match(d, /createBeat\(\{[^\n]*mirror: projectLoop\.heartbeat \}\)/);
   assert.match(d, /mirrorAlerts\(notifier, projectLoop\)/);
-  assert.match(d, /pollInstructions\(\{ act: doAction, actions: TEAM_ACTIONS \}\)/);
+  assert.match(d, /pollInstructions\(\{ act: doAction, actions: TEAM_ACTIONS, me: 'chronos-engine@' \+ DV\.engineName\(\) \}\)/);
   const list = d.match(/const TEAM_ACTIONS = \[([^\]]+)\]/)[1].split(',').map((x) => x.trim().replace(/'/g, ''));
   assert.ok(list.includes('restart-feed'));
   for (const a of list) assert.match(d, new RegExp(`case '${a}':`), `${a} has a handler in doAction`);
@@ -285,4 +308,88 @@ test('before the loop functions are deployed: instructions are asked for once an
   await a.pollInstructions({ act, actions: ACTIONS });
   assert.strictEqual(sync.calls.length, 2, 'asked again after the hour');
   assert.strictEqual(lines.filter((l) => /decisions function does not know the loop yet/.test(l)).length, 1, 'and said only once');
+});
+
+// ── step 3: the loop on a timer asks a quiet engine to restart ─────────────────────────────────────────────────────
+test('restart maps onto the allowlisted reinit and restart-feed, in order, and is done when one of them answered', async () => {
+  const { LOOP_ALIASES } = require('../lib/agents.cjs');
+  assert.deepStrictEqual([...LOOP_ALIASES.restart], ['reinit', 'restart-feed']);
+  const daemonActions = read('lib/daemon.cjs').match(/const TEAM_ACTIONS = \[([^\]]+)\]/)[1].split(',').map((x) => x.trim().replace(/'/g, ''));
+  for (const [alias, names] of Object.entries(LOOP_ALIASES)) for (const n of names) assert.ok(daemonActions.includes(n), `${alias} → ${n} is a handler the daemon already allowlists`);
+  for (const n of Object.values(LOOP_ALIASES).flat()) assert.ok(!/send|sign|payout|deploy|approve|withdraw|restart-engine|shadow-only/.test(n), `${n} reaches no money path`);
+  // the setup's reinit throws (no node reachable); restart-feed answers: done, and both outcomes are kept
+  const s = instructionSetup([{ id: 41, action: 'restart', reason: 'no heartbeat for 1200 s', payload: { standby: 'chronos-engine@phone-a' } }]);
+  const done = await s.a.pollInstructions({ act: s.act, actions: ACTIONS, me: 'chronos-engine@phone-a' });
+  assert.deepStrictEqual(s.ran, ['reinit', 'restart-feed']);
+  assert.strictEqual(done[0].status, 'done');
+  assert.strictEqual(s.closes[0].result.handler, 'reinit+restart-feed');
+  assert.match(s.closes[0].result.outcome, /^restart-feed: feeds reconnected$/);
+  assert.deepStrictEqual(s.closes[0].result.handlers, [{ handler: 'reinit', error: 'no node reachable' }, { handler: 'restart-feed', outcome: 'feeds reconnected' }]);
+  assert.deepStrictEqual([s.closes[0].result.standby, s.closes[0].result.by, s.closes[0].result.isNamedStandby], ['chronos-engine@phone-a', 'chronos-engine@phone-a', true]);
+});
+
+test('restart: every handler failing closes it refused; none allowlisted closes it refused with nothing run', async () => {
+  const s = instructionSetup([{ id: 42, action: 'restart', payload: { standby: 'chronos-engine@phone-a' } }]);
+  const fail = async (n) => { s.ran.push(n); throw new Error(`${n} failed`); };
+  await s.a.pollInstructions({ act: fail, actions: ACTIONS, me: 'chronos-engine@laptop' });
+  assert.strictEqual(s.closes[0].status, 'refused');
+  assert.strictEqual(s.closes[0].result.why, 'the handler failed');
+  assert.strictEqual(s.closes[0].result.isNamedStandby, false, 'another device answered: the result says so');
+  const n = instructionSetup([{ id: 43, action: 'restart' }]);
+  await n.a.pollInstructions({ act: n.act, actions: ['scan-now'] });
+  assert.deepStrictEqual(n.ran, []);
+  assert.deepStrictEqual(n.closes[0], { op: 'close', id: 43, status: 'refused', result: { why: 'no handler for this action' } });
+  // an alias name is never looked up on the prototype
+  const p = instructionSetup([{ id: 44, action: 'constructor' }, { id: 45, action: 'to_string' }]);
+  await p.a.pollInstructions({ act: p.act, actions: ACTIONS });
+  assert.deepStrictEqual(p.ran, []);
+});
+
+test('the heartbeat carries the device role, so the loop can name the standby; the daemon writes it', () => {
+  const ev = LOOP.heartbeatEvent(passRow(5, 'SHADOW', { role: 'standby', acting: 'primary' }), 'r');
+  assert.deepStrictEqual([ev.payload.role, ev.payload.acting], ['standby', 'primary']);
+  const odd = LOOP.heartbeatEvent(passRow(6, 'SHADOW', { role: 'boss', acting: 1 }), 'r');
+  assert.ok(!('role' in odd.payload) && !('acting' in odd.payload), 'only the two known roles are carried');
+  const { portalDetail } = require('../lib/daemon.cjs');
+  assert.deepStrictEqual((({ role, acting }) => ({ role, acting }))(portalDetail({ role: 'standby', acting: 'standby' }, tmp())), { role: 'standby', acting: 'standby' });
+  assert.deepStrictEqual((({ role, acting }) => ({ role, acting }))(portalDetail({}, tmp())), { role: 'primary', acting: 'primary' }, 'no role file is a primary (lib/roles.cjs read)');
+  assert.match(read('lib/daemon.cjs'), /detail: \{ boot: true, phase, pid: process\.pid, role: S\.role === 'standby' \? 'standby' : 'primary', acting: S\.acting === 'standby' \? 'standby' : 'primary'/);
+});
+
+test('the timer (2026-12-15-loop-feedback.sql) asks for restart, investigate and escalate, and names no money table', () => {
+  const sql = read('server/migrations/2026-12-15-loop-feedback.sql');
+  for (const a of ["'restart'", "'investigate'", "'escalate'"]) assert.ok(sql.includes(a), a);
+  assert.match(sql, /cron\.schedule\('chronos-loop-feedback', '\*\/5 \* \* \* \*', 'select public\.loop_feedback\(\)'\)/);
+  assert.match(sql, /public\.loop_instruction_write\(/, 'every instruction goes through the door');
+  assert.match(sql, /insert into public\.reports \(day, kind, title, body, critical\)/, 'the email goes the way every Chronos email goes');
+  assert.doesNotMatch(sql.replace(/--[^\n]*/g, ''), /\b(executions|payouts|fee_ledger|chain_trade_intents|council_votes|approvals|net\.http_post)\b/);
+});
+
+// ── step 4: the income ledger ────────────────────────────────────────────────────────────────────────────────────
+test('the income ledger books only a confirmed fill, live only, 30 % to the tax reserve, and says so on the loop', () => {
+  const sql = read('server/migrations/2026-12-15-income-ledger.sql');
+  const code = sql.replace(/--[^\n]*/g, '');
+  assert.match(code, /if x\.status <> 'success' or x\.receipt_block is null then/, 'only a receipt-confirmed execution');
+  assert.match(code, /if x\.net_usd is null then return/, 'never a figure without the realized net_usd');
+  assert.match(code, /'chronos', 'execution', lower\(x\.tx_hash\), 'live', 'USD'/, 'an on-chain execution is live, in US dollars');
+  assert.match(code, /p_tax_rate_bps integer default 3000/, 'policy T1: 30 %');
+  assert.match(code, /from public\.income_ledger where mode = 'live'/, 'the totals count live only');
+  assert.match(code, /loop_event_write\('chronos', 'income_recorded', 'info', 'live'/);
+  assert.match(code, /'income:' \|\| lower\(x\.tx_hash\)/, 'one event per transaction');
+  assert.match(code, /constraint income_ledger_once unique \(source, source_ref\)/);
+  assert.doesNotMatch(code, /\b(shadow_runs|opportunities|route_stats)\b/, 'a quote or a shadow run never reaches the ledger');
+  // the split matches lib/payout.cjs split(): rounded up, so the reserve is never short
+  assert.match(read('lib/payout.cjs'), /\(net8 \* BigInt\(taxBps\) \+ 9999n\) \/ 10000n/);
+  assert.match(code, /ceil\(v_amount \* p_tax_rate_bps \/ 10000\.0 \* 1000000\) \/ 1000000/);
+});
+
+// ── step 9: new projects join ────────────────────────────────────────────────────────────────────────────────────
+test('cascade joins through the same door any new project uses, never overwriting a project that exists', () => {
+  const sql = read('server/migrations/2026-12-15-loop-join.sql');
+  assert.match(sql, /r := public\.loop_project_join\('cascade', 'Cascade parcel leads[^']*',\n\s+array\['heartbeat', 'lead_batch', 'parcel_match', 'defect_found', 'alert', 'status'\], null, 24\);/);
+  assert.match(sql, /return jsonb_build_object\('ok', false, 'code', 'exists'/, 'a join never overwrites');
+  assert.doesNotMatch(sql.replace(/--[^\n]*/g, ''), /on conflict \(project\) do update|update public\.loop_projects/);
+  // the IngestionWorker in this repository is a frozen history snapshot, not code that runs: it is not wired, and the docs say so
+  assert.match(read('docs/API.md'), /Its IngestionWorker is not in this repository/);
+  assert.ok(fs.existsSync(path.join(ROOT, '..', '..', 'history', 'hydra-termux', 'versions', 'v2.0.0-2026-10-23-vault', 'arbitrage_engine', 'workers', 'ingestion_worker.py')));
 });

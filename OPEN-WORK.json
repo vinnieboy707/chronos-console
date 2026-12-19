@@ -566,6 +566,101 @@
       "proof": "Deployed live Supabase cgahfflzotplqsanetbb on 2026-12-18: alerts v6 updated 10:46:32Z, decisions v6 updated 10:46:55Z, ingest v7 updated 10:48:26Z, all ACTIVE with verify_jwt=false (readback 2026-12-18T11:06:41Z / 03:06:41 PST); node bin/chronos.cjs release-check --record-deployed wrote ingest/chronos-console/server/DEPLOYED.json at 2026-12-18T11:07:21.214Z."
     },
     {
+      "id": "port-uniswap-v4-quote-only-venue",
+      "title": "Port Uniswap V4 pools onto main as a quote-only (shadow) venue",
+      "state": "done",
+      "opened": "2026-12-18T18:33:42.996Z",
+      "owner": "any-agent (Claude Duo session or Freebuff)",
+      "next": "handoff/claude-2026-12-18/cV4.patch: diff vs the 2.10 line (cH). Rebuild on main 2.13+/2.15: discover hookless static-fee V4 pools on Arbitrum via PoolManager Initialize, read StateView getSlot0/getLiquidity/getTickBitmap/getTickInfo via Multicall3 at one block, quote via V4Quoter eth_call only (never sent), executable:false, shadow reports count opportunities needing V4. Arbitrum addresses only from docs.uniswap.org deployments, verified on chain. Realcheck v4-quote. Tests + planted bugs, all KILLED.",
+      "progress": [
+        {
+          "at": "2026-12-18T18:33:42.996Z",
+          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
+        }
+      ],
+      "estimateMin": 240,
+      "dependsOn": [],
+      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cV4.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed.",
+      "closed": "2026-12-18T21:59:37.999Z",
+      "proof": "PR #36: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
+    },
+    {
+      "id": "port-size-assessment-multisize-screen",
+      "title": "Size assessment (chronos study --sizes) and multi-size screening on main",
+      "state": "done",
+      "opened": "2026-12-18T18:33:42.996Z",
+      "owner": "any-agent (Claude Duo session or Freebuff)",
+      "next": "handoff/claude-2026-12-18/cZ.patch. Owner finding: profit depends on trade size. scan.cjs screens every route at one SCREEN_SIZE_USD and the dead-route rule uses that one size, so small-size-only gaps never reach the optimiser. Screen at a few ladder sizes, rank by best net, dead only if dead at every size, stay within API pacing (measure calls/scan before/after). Reconcile with claude/loan-sizing (2.14) and maxLoan caps (2.11.1). Make algebra_v1 (Camelot V3 0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B) executable only after an algebra-math realcheck proves local math equals chain. Tests + planted bugs.",
+      "progress": [
+        {
+          "at": "2026-12-18T18:33:42.996Z",
+          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
+        }
+      ],
+      "estimateMin": 180,
+      "dependsOn": [],
+      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cZ.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed.",
+      "closed": "2026-12-18T22:02:17.959Z",
+      "proof": "PR #37: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
+    },
+    {
+      "id": "port-uniswapx-measurement",
+      "title": "Port chronos uniswapx (read-only UniswapX fill measurement) onto main",
+      "state": "done",
+      "opened": "2026-12-18T18:33:42.996Z",
+      "owner": "any-agent (Claude Duo session or Freebuff)",
+      "next": "handoff/claude-2026-12-18/cX.patch (21 tests, 21 planted bugs, all KILLED on the 2.10 line). Reactor V3DutchOrderReactor 0xB274d5F4b833b61B340b654d600A864fB604a87c (Arbitrum, Dutch_V3). Never sends. Note: claude/2.15.0 may already port this; check that branch first and skip if present.",
+      "progress": [
+        {
+          "at": "2026-12-18T18:33:42.996Z",
+          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
+        }
+      ],
+      "estimateMin": 90,
+      "dependsOn": [],
+      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cX.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed.",
+      "closed": "2026-12-18T22:04:53.328Z",
+      "proof": "PR #38: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
+    },
+    {
+      "id": "contracts-v33-and-liquidator-v2",
+      "title": "Finish contract v3.3.0 (Curve crypto leg, V4 hooks allowlist, Aave default lender) and FlashLiquidator v2",
+      "state": "done",
+      "opened": "2026-12-18T18:33:42.996Z",
+      "owner": "any-agent (Claude Duo session or Freebuff)",
+      "next": "handoff/claude-2026-12-18/cC2.patch on top of handoff/claude-2026-12-18/cK.patch (v3 3.2.0, R1-R6). Liquidator v2: Aave V3 flash loan primary (Balancer winding down), Ownable2Step, oracle price bound on the collateral swap, rescueToken to owner only, operator checks. Reconcile with chronos-arb-contracts ChronosFlashArbV4 (being audited on claude/v4-audit-fixes). Never deploy. Slither + tests + planted bugs.",
+      "progress": [
+        {
+          "at": "2026-12-18T18:33:42.996Z",
+          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
+        }
+      ],
+      "estimateMin": 300,
+      "dependsOn": [],
+      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cC2.patch (on top of cK.patch); the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed.",
+      "closed": "2026-12-18T22:29:21.600Z",
+      "proof": "PR #39: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
+    },
+    {
+      "id": "speed-pack-remaining",
+      "title": "Speed pack items not in race/batch-b-speed: direct sequencer submit, sequencer feed, PGA-aware tip, chronos latency",
+      "state": "done",
+      "opened": "2026-12-18T18:33:42.996Z",
+      "owner": "any-agent (Claude Duo session or Freebuff)",
+      "next": "handoff/claude-2026-12-18/cS.patch (barely started). Arbitrum One now runs PGA (docs.arbitrum.io/how-arbitrum-works/timeboost): priority fee orders transactions in 125 ms rounds, ties by arrival. Get the sequencer endpoint and feed URL from docs.arbitrum.io. Tip never makes a trade net-negative (test). Off by default. Check race/batch-b-speed first and do only what it lacks.",
+      "progress": [
+        {
+          "at": "2026-12-18T18:33:42.996Z",
+          "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
+        }
+      ],
+      "estimateMin": 180,
+      "dependsOn": [],
+      "route": "Route taken: Claude's helper cell did partial work on the old 2.10 line and saved it as handoff/claude-2026-12-18/cS.patch; the patch cannot be applied as-is because main (2.13+) differs, so the route is a port onto main by any agent (a Claude Duo session or Freebuff), one PR per item, reviewed by Claude before merge. No owner action is needed.",
+      "closed": "2026-12-18T22:52:18.998Z",
+      "proof": "PR #40: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -779,6 +874,87 @@
         }
       ],
       "estimateMin": 90
+    },
+    {
+      "id": "project-loop-steps-3-9-and-the-income-ledger-are",
+      "title": "Project loop steps 3-9 and the income ledger are not on the live project yet",
+      "state": "open",
+      "opened": "2026-12-15T06:58:19.312Z",
+      "next": "owner, once the loop PRs are merged, from the repository root on the laptop: sh deploy/loop-deploy.sh --dry-run, then sh deploy/loop-deploy.sh (type the project ref when asked), then commit the two files it names",
+      "route": "Tried from this workspace: no Supabase access token is here and none may be stored or printed (AGENTS.md); the script was run end to end against a local stand-in for the Management API (test/loopdeploy.test.cjs) and the SQL on a real Postgres 16 (tooling/test/project-loop-steps.pg.test.mjs); the live apply needs the owner's token",
+      "progress": [
+        {
+          "at": "2026-12-18T12:06:10.769Z",
+          "note": "2026-12-18: stack #21-#25 merged with main 4cf293e (which made the 2026-12-14 project-loop migration safe on live honeycomb tables); generated files regenerated and resealed on each branch; still not deployed, waiting on the PRs to merge"
+        },
+        {
+          "at": "2026-12-18T22:07:38.791Z",
+          "note": "2026-12-18: 2.15.0 release prep (branch claude/release-2.15.0): release-check --fresh passes 14 of 16; the two failures are this deploy only: server step (decisions, ingest differ from server/DEPLOYED.json since loop step 5 merged) and test/releasegate.test.cjs test 1. 2.15.0 stays a candidate until loop-deploy.sh runs and the record is committed."
+        }
+      ],
+      "estimateMin": 15,
+      "dependsOn": []
+    },
+    {
+      "id": "shared-handoff-and-release-process-for-claude-an",
+      "title": "Shared handoff and release process for Claude and Freebuff",
+      "state": "open",
+      "opened": "2026-12-18T20:25:31Z",
+      "next": "merge #35 after #39 and #40 land",
+      "route": "kit 1.0.3 built and tested here, installed in the five sibling repos on claude/handoff-protocol",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-18T20:25:42Z",
+          "note": "claude: kit 1.0.3: claims, one handoff entry per commit, device and workspace stamp, hooks, wrapup, strict release-check; commit moment gains handoff; R6 rule with 6 mapped tests"
+        },
+        {
+          "at": "2026-12-18T22:21:46Z",
+          "note": "claude: kit 1.0.4: pre-push checks only commits new to the remote, so merging main no longer blocks a push"
+        }
+      ],
+      "estimateMin": 30,
+      "claim": {
+        "agent": "claude",
+        "device": "claude-cloud",
+        "branch": "claude/handoff-protocol",
+        "at": "2026-12-18T22:21:46Z",
+        "expires": "2026-12-19T02:21:46Z"
+      }
+    },
+    {
+      "id": "seven-silent-catches-block-the-strict-release-au",
+      "title": "Seven silent catches block the strict release audit",
+      "state": "open",
+      "opened": "2026-12-18T20:25:31Z",
+      "next": "Give each empty catch a handled path or a one-line comment saying why: ingest/chronos-console/lib/live.cjs lines 162 and 336 (sealed: chronos unlock first, then reseal), ingest/chronos-console/test/walletbridge.test.cjs:119, tooling/chain-history/venue-deep.cjs:85, tooling/lib/tune-history.mjs lines 19, 25, 37; then node .agents/handoff.mjs audit --all exits 0",
+      "route": "found by node .agents/handoff.mjs audit --all --list on 2026-12-18; not fixed in the protocol PR because live.cjs is sealed and resealing needs the suite, which needs npm ci (owner yes)",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 20
+    },
+    {
+      "id": "pr-20-loan-sizing-merge-main-and-carry-it-as-2-1",
+      "title": "PR 20 loan sizing: merge main and carry it as 2.16.0",
+      "state": "open",
+      "opened": "2026-12-19T04:15:11Z",
+      "next": "Chenzo reviews PR 20 and decides whether to merge it; the server decisions and ingest functions need his deploy and release-check --record-deployed (same failure on plain main)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-19T04:15:16Z",
+          "note": "claude: Merged main (2.15.0, 35 commits) into PR 20; version 2.16.0; in-cap measure now prices with the lender chosen at each size (mkEvalLenders + meter); sizeBound names lender liquidity when the lenders' most cut the ladder; sizebound test updated to main's ladder (lender's most is tried) plus a new case"
+        }
+      ],
+      "estimateMin": 60,
+      "claim": {
+        "agent": "claude",
+        "device": "claude-cloud",
+        "branch": "claude/loan-sizing-cell",
+        "at": "2026-12-19T04:15:16Z",
+        "expires": "2026-12-19T08:15:16Z"
+      }
     }
   ]
 }
