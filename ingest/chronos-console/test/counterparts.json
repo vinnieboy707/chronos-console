@@ -135,6 +135,62 @@
         "wss-feed",
         "venues-real"
       ]
+    },
+    "MockCurveCryptoPool": {
+      "real": "Curve Twocrypto-NG / Tricrypto-NG pools on Arbitrum One (listed by the factories in lib/v3real.cjs): coins(uint256) and the uint256-index exchange / get_dy",
+      "checks": [
+        "curve-crypto-real"
+      ]
+    },
+    "MockV4SwapManager": {
+      "real": "the Uniswap V4 PoolManager on Arbitrum One (venues.json uniswap_v4.poolManager): unlock / swap / sync / settle / take, and extsload of a pool's slot0 under keccak256(PoolId, 6)",
+      "checks": [
+        "v4-pools-real"
+      ]
+    },
+    "MockRouterV1": {
+      "real": "the executable Uniswap-V3-style routers in venues.json (SwapRouter V1 and PancakeSwap V3): the 8-field exactInputSingle with a deadline",
+      "checks": [
+        "legacy-router-real"
+      ]
+    },
+    "MockPoolFactory": {
+      "real": "Uniswap / Sushi / Pancake V3 factories in venues.json (getPool by fee)",
+      "checks": [
+        "venues-real"
+      ]
+    },
+    "MockLyingV3Pool": {
+      "real": "the real V3 pools those factories return (attack stand-in: a real pool calls back with the data it was given and checks its own input balance)",
+      "checks": [
+        "venues-real",
+        "real-quote"
+      ]
+    },
+    "MockLyingAave": {
+      "real": "Aave V3 Pool 0x794a61358D6845594F94dc1DB02A252b5b4814aD (attack stand-in: the real pool calls back once, with the loan it was asked for and its caller as initiator)",
+      "checks": [
+        "liquidator-v2-real",
+        "aave-reads"
+      ]
+    },
+    "MockLiqPool": {
+      "real": "Aave V3 Pool 0x794a61358D6845594F94dc1DB02A252b5b4814aD: flashLoanSimple and liquidationCall",
+      "checks": [
+        "liquidator-v2-real"
+      ]
+    },
+    "MockAaveOracle": {
+      "real": "the Aave V3 price oracle (read through the pool's addresses provider): getAssetPrice in an 8-decimal base",
+      "checks": [
+        "liquidator-v2-real"
+      ]
+    },
+    "MockSwapRouter02": {
+      "real": "Uniswap SwapRouter02 0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45: exactInput and multicall(deadline, data) (attack mode: the real router enforces amountOutMinimum)",
+      "checks": [
+        "liquidator-v2-real"
+      ]
     }
   },
   "fixtures": {
@@ -280,6 +336,25 @@
         "live-price-gate"
       ]
     },
+    "uniswapx-orders.json": {
+      "real": "Uniswap Trading API GET https://trade-api.gateway.uniswap.org/v1/orders with your UNISWAP_API_KEY in the x-api-key header (open Dutch_V3 orders). UNVERIFIED stand-in: built by hand from the documented schema (developers.uniswap.org openapi.json) and the V3DutchOrder ABI of github.com/Uniswap/UniswapX; no real response was recorded. It stays unverified until chronos verify-real --only uniswapx-orders passes on the phone",
+      "verified": false,
+      "checks": [
+        "uniswapx-orders"
+      ]
+    },
+    "uniswapx-fills.json": {
+      "real": "the UniswapX V3DutchOrderReactor 0xB274d5F4b833b61B340b654d600A864fB604a87c on Arbitrum One (Blockscout: verified as V3DutchOrderReactor, emits logs), its Fill logs read through api.etherscan.io (V2, chainid 42161); the fixture holds 10 real logs recorded 2026-12-14 through Blockscout",
+      "checks": [
+        "uniswapx-fills"
+      ]
+    },
+    "v4-arb-weth-usdc-500.json": {
+      "real": "the live Uniswap V4 WETH/USDC 0.05% pool on Arbitrum One (poolId 0xfc7b3ad1…), read through StateView 0x76Fd297e… and quoted by V4Quoter 0x8928074C… (recorded 2026-12-14 through Blockscout in one Multicall3 call; addresses and the quoter's call shape rechecked 2026-12-18)",
+      "checks": [
+        "v4-quote"
+      ]
+    },
     "arb-0xd3248f.json": {
       "real": "the live Arbitrum One chain: transaction 0xd3248f32…b00f (block 528,356,999) as read by chronos research (lib/research.cjs run, on the phone as primary device every RESEARCH_EVERY_MIN), through your node and re-readable on Blockscout",
       "checks": [
@@ -293,18 +368,6 @@
         "study-source"
       ]
     },
-    "uniswapx-fills.json": {
-      "real": "the UniswapX V3DutchOrderReactor 0xB274d5F4b833b61B340b654d600A864fB604a87c on Arbitrum One, its Fill logs read through api.etherscan.io (V2, chainid 42161); the fixture holds 10 real logs recorded 2026-12-14 through Blockscout",
-      "checks": [
-        "uniswapx-fills"
-      ]
-    },
-    "uniswapx-orders.json": {
-      "real": "Uniswap Trading API GET https://trade-api.gateway.uniswap.org/v1/orders with your UNISWAP_API_KEY (open Dutch_V3 orders; UNVERIFIED stand-in built from the documented schema, trade-api.gateway.uniswap.org was not reachable from the build machine)",
-      "checks": [
-        "uniswapx-orders"
-      ]
-    },
     "keystore-2101-executor.json": {
       "real": "your executor keystore on the phone (data/keystore/executor.json), written by 2.10.1's keystore.cjs in the same standard scrypt/AES-128-CTR format; this fixture is a throwaway key made for the test, never funded",
       "checks": [
@@ -313,6 +376,50 @@
     }
   },
   "fakes": {
+    "fakeSequencer": {
+      "real": "Arbitrum One's direct sequencer endpoint https://arb1-sequencer.arbitrum.io/rpc (docs.arbitrum.io node-providers and chain-info pages); verify-real asks it eth_chainId only and sends no transaction",
+      "checks": [
+        "sequencer-endpoint"
+      ]
+    },
+    "fakeSequencerProbe": {
+      "real": "the same sequencer endpoint, timed by chronos latency with eth_chainId only (refused as documented, or 42161)",
+      "checks": [
+        "sequencer-endpoint"
+      ]
+    },
+    "fakeFeeHistoryNode": {
+      "real": "your Arbitrum node's eth_feeHistory (the last 8 blocks at EXEC_PGA_PERCENTILE), read-only",
+      "checks": [
+        "pga-fee-history"
+      ]
+    },
+    "fakeRpcNode": {
+      "real": "your Arbitrum nodes (ARB_RPC_URL and the others you set) and Arbitrum's public RPC, timed by chronos latency with eth_chainId and eth_blockNumber",
+      "checks": [
+        "rpc-is-arbitrum",
+        "backup-nodes"
+      ]
+    },
+    "fakeFeedSocket": {
+      "real": "Arbitrum's sequencer feed wss://arb1-feed.arbitrum.io/feed, listened to (never written to) by chronos latency",
+      "checks": [
+        "sequencer-feed"
+      ]
+    },
+    "fakeV4Node": {
+      "real": "the deployed ChronosFlashArbV4 on Arbitrum One answering eth_call (code at the address, paused, operators, maxLoan, VAULT, balancerV3Vault, and execute/executeFrom simulated from your executor); the calldata itself is checked against solc's ABI of the real Solidity in the same test file",
+      "checks": [
+        "contract-deployed",
+        "contract-v2-probe"
+      ]
+    },
+    "fakeLenderReads": {
+      "real": "balanceOf at the Balancer V3 vault and a Uniswap V3 pool, and a Uniswap V2 pair's reserves, on Arbitrum One through the scan-block Multicall3 batcher (lib/live.cjs balanceOf), fed to the same lib/lenders.cjs table",
+      "checks": [
+        "flash-lenders"
+      ]
+    },
     "server:socketPath.test.cjs": {
       "real": "the key agent socket on your phone (lib/keyagent.cjs through lib/socketPath.cjs), probed by chronos verify-real: unlocked and answering at the path the engine computes",
       "checks": [
@@ -793,6 +900,67 @@
         "device-service"
       ]
     },
+    "fetch:uniswapx.test.cjs": {
+      "real": "Uniswap's Trading API and api.etherscan.io (V2) answering chronos uniswapx",
+      "checks": [
+        "uniswapx-orders",
+        "uniswapx-fills"
+      ]
+    },
+    "fakeTradingApi": {
+      "real": "Uniswap Trading API GET https://trade-api.gateway.uniswap.org/v1/orders with your UNISWAP_API_KEY in the x-api-key header",
+      "checks": [
+        "uniswapx-orders"
+      ]
+    },
+    "fakeReactorEtherscan": {
+      "real": "api.etherscan.io (V2, chainid 42161) with your ETHERSCAN_API_KEY: the head and the UniswapX reactor's Fill logs, through chronos liquidations' Etherscan reader",
+      "checks": [
+        "uniswapx-fills"
+      ]
+    },
+    "fakeFillChain": {
+      "real": "Arbitrum One through your RPC for chronos uniswapx: the Aave oracle's prices, the live price gate, the venues' own quoters on executable pools, the node's gas price and the reactor's feeController()",
+      "checks": [
+        "aave-reads",
+        "live-price-gate",
+        "venues-real",
+        "real-quote",
+        "uniswapx-orders"
+      ]
+    },
+    "fakeSizedPools": {
+      "real": "Uniswap V3 pools on Arbitrum One quoted through your node at every screen size, at one block",
+      "checks": [
+        "screen-sizes",
+        "real-quote"
+      ]
+    },
+    "fakeMulticallNode": {
+      "real": "Multicall3 on Arbitrum One through your node, batching QuoterV2 calls at the scan's block",
+      "checks": [
+        "multicall3",
+        "screen-sizes"
+      ]
+    },
+    "fakeV4Chain": {
+      "real": "the Uniswap V4 PoolManager (code, Initialize logs), StateView and V4Quoter on Arbitrum One, through your node: chronos verify-real v4-quote checks the three addresses and compares a real V4Quoter quote with the StateView estimate at one block",
+      "checks": [
+        "v4-quote"
+      ]
+    },
+    "fakeExplorers": {
+      "real": "api.blockscout.com, the Blockscout instances (arbitrum., eth., base., optimism.blockscout.com), api.routescan.io, api.etherscan.io (V2) and the Solana nodes (SOL_RPC_URL, api.mainnet-beta.solana.com)",
+      "checks": [
+        "explorers"
+      ]
+    },
+    "fetch:explorers.test.cjs": {
+      "real": "every explorer lib/explorers.cjs asks on Arbitrum One, answering the explorers check",
+      "checks": [
+        "explorers"
+      ]
+    },
     "fakeSendNode": {
       "real": "your Arbitrum nodes (ARB_RPC_URL and the broadcast list) on the live send path: the latest block, the pending nonce, the chain id, one broadcast per node, the receipt and the one block read of a reverted send",
       "checks": [
@@ -816,28 +984,6 @@
       "real": "api.etherscan.io (V2) answering chronos study on Arbitrum One",
       "checks": [
         "study-source"
-      ]
-    },
-    "fakeTradingApi": {
-      "real": "Uniswap Trading API GET https://trade-api.gateway.uniswap.org/v1/orders with your UNISWAP_API_KEY in the x-api-key header",
-      "checks": [
-        "uniswapx-orders"
-      ]
-    },
-    "fakeFillChain": {
-      "real": "Arbitrum One through your RPC for chronos uniswapx: the Aave oracle's checked prices, the venues' own quoters on executable pools, the node's gas price and the reactor's feeController()",
-      "checks": [
-        "aave-reads",
-        "venues-real",
-        "real-quote",
-        "uniswapx-orders"
-      ]
-    },
-    "fetch:uniswapx.test.cjs": {
-      "real": "api.etherscan.io (V2) and Uniswap's Trading API answering chronos uniswapx",
-      "checks": [
-        "uniswapx-orders",
-        "uniswapx-fills"
       ]
     },
     "server:walletbalances.test.cjs": {

@@ -128,7 +128,8 @@ class Executor {
       if (worstBaseUsd > remaining) return { sent: false, reason: 'MAX_DAILY_GAS_USD: a revert now could exceed today\'s gas-loss cap' };
       if (this.spend) { const a = this.spend.allow('gas-loss', worstBaseUsd); if (!a.ok) return { sent: false, reason: a.why }; }
       const minTipUsd = weiToUsd(gasLimit * BigInt(Math.round(P.EXEC_TIP_MIN_GWEI * 1e9)), px.ethPrice8);
-      const wantTipUsd = Math.max((profitUsd * P.EXEC_TIP_SHARE_BPS) / 10000, minTipUsd);
+      const shareTipUsd = Math.max((profitUsd * P.EXEC_TIP_SHARE_BPS) / 10000, minTipUsd);
+      const wantTipUsd = this.pga ? await this.pga.wantTipUsd({ provider: this.provider, latestBlock: block.number, gasLimit, ethPrice8: px.ethPrice8, shareTipUsd, surplusUsd: netBeforeTip - floor }) : shareTipUsd; // EXEC_PGA_BID=on: raised toward rivals, capped at the surplus (lib/pgabid.cjs)
       const tipBudgetUsd = Math.max(0, Math.min(wantTipUsd, netBeforeTip - floor, remaining - worstBaseUsd, this.spend ? this.spend.room() - worstBaseUsd : Infinity)); // a reverted send pays its bid too
       const tipPerGas = gasLimit > 0n ? usdToWei(tipBudgetUsd, px.ethPrice8) / gasLimit : 0n;
       // The contract's minProfit came from the scan; the bid comes from this fresher simulation. Before signing, the

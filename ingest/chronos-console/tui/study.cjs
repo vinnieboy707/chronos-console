@@ -1,5 +1,5 @@
 'use strict';
-// chronos study [--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume]: the read-only historical
+// chronos study --winners [--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume]: the read-only historical
 // study in lib/study.cjs, planned, run and printed in words; saved to data/study/<day>.json as it goes. Nothing is sent.
 const fs = require('fs');
 const path = require('path');
@@ -39,9 +39,9 @@ async function main({ args: a = [], get, dataDir, venues, out = (s) => console.l
   const o = args(a); const dir = path.join(dataDir, 'study');
   let used = 0; try { used = JSON.parse(fs.readFileSync(path.join(dir, 'budget.json'), 'utf8'))[new Date().toISOString().slice(0, 10)] || 0; } catch (_) { used = 0; }
   const p = S.plan({ ...o, dir, budgetUsed: used });
-  out(`◆ chronos study · Arbitrum One · last ${o.days} day(s) · ${o.windows} windows × ${o.windowBlocks} blocks a day · read-only (Etherscan API V2; nothing is sent)`);
+  out(`◆ chronos study --winners · Arbitrum One · last ${o.days} day(s) · ${o.windows} windows × ${o.windowBlocks} blocks a day · read-only (Etherscan API V2; nothing is sent)`);
   out(`  Plan: about ${p.calls.toLocaleString('en-US')} Etherscan calls (≈${p.perDayCalls.toLocaleString('en-US')} per history day), ${dur(p.seconds)} at 3 calls a second`);
-  out(`  Budget: ${o.budget.toLocaleString('en-US')} calls a day (${used.toLocaleString('en-US')} used today); this run takes ${Math.round(p.todayShare * 100)}% of what is left today${p.calendarDays > 1 ? `, so it needs ${p.calendarDays} days: run chronos study --resume each day` : ''}`);
+  out(`  Budget: ${o.budget.toLocaleString('en-US')} calls a day (${used.toLocaleString('en-US')} used today); this run takes ${Math.round(p.todayShare * 100)}% of what is left today${p.calendarDays > 1 ? `, so it needs ${p.calendarDays} days: run chronos study --winners --resume each day` : ''}`);
   if (o.budgetCapped) out(`  (--budget lowered to Etherscan's documented free cap, ${S.DOCS.dailyCap.toLocaleString('en-US')} a day)`);
   if (p.windowsDone) out(`  Already saved: ${p.windowsDone} windows, ${p.daysComplete} day(s) complete`);
   out(`  Limits: Etherscan Free = ${S.DOCS.perSecond} calls/s, ${S.DOCS.dailyCap.toLocaleString('en-US')} calls/day (${S.DOCS.rateUrl}, read ${S.DOCS.fetched})`);

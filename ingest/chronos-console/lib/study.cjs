@@ -47,16 +47,16 @@ const scrub = (s) => redact(String(s ?? '').replace(/apikey=[^&\s]*/gi, 'apikey=
 
 // ---- stops: every limit or refusal ends the run cleanly, with its fix ----
 const FIX = {
-  plan: `Etherscan says your key's plan does not cover Arbitrum One. Its docs (${DOCS.chainsUrl}, read ${DOCS.fetched}) list Arbitrum One as "Free Tier Available", so check the key is an Etherscan key (not Arbiscan's old one): chronos set ETHERSCAN_API_KEY. If Etherscan moved Arbitrum to paid plans, a Lite plan covers it. Progress is saved: chronos study --resume`,
-  daily: `Etherscan's daily cap for your key is used up (Free: ${DOCS.dailyCap.toLocaleString('en-US')} calls a day, ${DOCS.rateUrl}). It resets at 00:00 UTC; then: chronos study --resume`,
-  rate: 'Etherscan refused for going over 3 calls a second twice in a row: another program is probably using the same key. Stop it (or wait a minute), then: chronos study --resume',
+  plan: `Etherscan says your key's plan does not cover Arbitrum One. Its docs (${DOCS.chainsUrl}, read ${DOCS.fetched}) list Arbitrum One as "Free Tier Available", so check the key is an Etherscan key (not Arbiscan's old one): chronos set ETHERSCAN_API_KEY. If Etherscan moved Arbitrum to paid plans, a Lite plan covers it. Progress is saved: chronos study --winners --resume`,
+  daily: `Etherscan's daily cap for your key is used up (Free: ${DOCS.dailyCap.toLocaleString('en-US')} calls a day, ${DOCS.rateUrl}). It resets at 00:00 UTC; then: chronos study --winners --resume`,
+  rate: 'Etherscan refused for going over 3 calls a second twice in a row: another program is probably using the same key. Stop it (or wait a minute), then: chronos study --winners --resume',
   chain: 'Etherscan says the chainid is missing or not supported (one chain per call, docs.etherscan.io/common-error-messages). This is a Chronos bug, not your key: run chronos assist and send the report',
-  throttle: 'Etherscan briefly throttles an address after more than 5 invalid-key attempts in 30 s (docs.etherscan.io/common-error-messages). Wait one minute, check the key with chronos set ETHERSCAN_API_KEY, then: chronos study --resume',
-  key: 'Etherscan rejected the key: chronos set ETHERSCAN_API_KEY (a new key can take a few minutes to start working), then chronos study --resume',
-  network: 'Etherscan did not answer (twice). Check this phone\'s connection, then: chronos study --resume',
-  daycap: 'This device\'s Etherscan day cap (lib/daycap.cjs, shared by every Etherscan caller) is used up. It resets at 00:00 UTC; then: chronos study --resume. To allow more, set CHRONOS_ETHERSCAN_DAY_CAP (at most the documented 100,000 a day)',
-  budget: 'Today\'s study budget is spent. Tomorrow (UTC): chronos study --resume; or allow more today with --budget N (at most the documented daily cap)',
-  other: 'Run chronos study --resume; if the same message comes back, run chronos assist',
+  throttle: 'Etherscan briefly throttles an address after more than 5 invalid-key attempts in 30 s (docs.etherscan.io/common-error-messages). Wait one minute, check the key with chronos set ETHERSCAN_API_KEY, then: chronos study --winners --resume',
+  key: 'Etherscan rejected the key: chronos set ETHERSCAN_API_KEY (a new key can take a few minutes to start working), then chronos study --winners --resume',
+  network: 'Etherscan did not answer (twice). Check this phone\'s connection, then: chronos study --winners --resume',
+  daycap: 'This device\'s Etherscan day cap (lib/daycap.cjs, shared by every Etherscan caller) is used up. It resets at 00:00 UTC; then: chronos study --winners --resume. To allow more, set CHRONOS_ETHERSCAN_DAY_CAP (at most the documented 100,000 a day)',
+  budget: 'Today\'s study budget is spent. Tomorrow (UTC): chronos study --winners --resume; or allow more today with --budget N (at most the documented daily cap)',
+  other: 'Run chronos study --winners --resume; if the same message comes back, run chronos assist',
 };
 class Stop extends Error { constructor(kind, message, fix = FIX[kind] || FIX.other) { super(scrub(message)); this.kind = kind; this.fix = fix; } }
 /** an Etherscan message → the stop it means (null when it is not a limit or refusal) */
@@ -393,9 +393,9 @@ function verdict(reach, { unpriced = 0, arbitrages = 0, complete = true, sampled
   const n = Math.round(reach.perDay * 10) / 10, m = reach.medianNetUsd;
   const go = sampled > 0 && reach.perDay >= GATE.reachablePerDay && Number.isFinite(m) && m >= GATE.medianNetUsd;
   const ms = Number.isFinite(m) ? '$' + m.toFixed(m < 0.1 ? 4 : 2) : 'none';
-  if (!sampled) return { go: false, line: 'NO VERDICT YET: no window has been studied (chronos study --resume)', gate: GATE, reachablePerDay: 0, medianNetUsd: null, provisional: true };
+  if (!sampled) return { go: false, line: 'NO VERDICT YET: no window has been studied (chronos study --winners --resume)', gate: GATE, reachablePerDay: 0, medianNetUsd: null, provisional: true };
   const notes = [];
-  if (!complete) notes.push('provisional: not every day is finished (chronos study --resume)');
+  if (!complete) notes.push('provisional: not every day is finished (chronos study --winners --resume)');
   if (unpriced) notes.push(`${unpriced} of ${arbitrages} arbitrages unpriced (left out, never guessed)`);
   const line = go ? `GO: ${n} winning arbitrages a day were reachable with our pools, at a median of ${ms} net (gate: ${GATE.reachablePerDay} a day at $${GATE.medianNetUsd.toFixed(2)})`
     : `NO-GO: ${n} winning arbitrages a day were reachable with our pools (gate ${GATE.reachablePerDay}), at a median of ${ms} net (gate $${GATE.medianNetUsd.toFixed(2)}); ${reach.reachable} of ${reach.winners} winners seen (${reach.sharePct ?? 0}%) used only our pools`;
@@ -414,10 +414,10 @@ async function run({ key, days = DEFAULTS.days, windows = DEFAULTS.windows, wind
   const list = dayList(days, now); const files = list.map((d) => path.join(dir, d + '.json'));
   const loadDays = () => files.map((f, i) => readJson(f, null) || { day: list[i], windows: [], windowsPlanned: windows, windowBlocks, status: 'not started' });
   const finish = (stopped) => { ledger.save(); const reverts = readJson(path.join(dir, 'reverts.json'), {}); const ds = loadDays(); return { report: aggregate(ds, { venues, reverts: reverts.contracts || {} }), stopped, files: files.filter((f) => fs.existsSync(f)), dir, callsToday: ledger.used() }; };
-  if (!key) return finish({ kind: 'key', message: 'no ETHERSCAN_API_KEY', fix: 'chronos set ETHERSCAN_API_KEY (a free key from etherscan.io/myapikey), then chronos study' });
+  if (!key) return finish({ kind: 'key', message: 'no ETHERSCAN_API_KEY', fix: 'chronos set ETHERSCAN_API_KEY (a free key from etherscan.io/myapikey), then chronos study --winners' });
   if (!resume) {
     const had = files.filter((f) => { const x = readJson(f, null); return x && (x.windows || []).some((w) => w.done); });
-    if (had.length) return finish({ kind: 'exists', message: `progress already saved for ${had.length} of these days`, fix: 'chronos study --resume continues it (same windows); to start over, move the data/study folder aside first' });
+    if (had.length) return finish({ kind: 'exists', message: `progress already saved for ${had.length} of these days`, fix: 'chronos study --winners --resume continues it (same windows); to start over, move the data/study folder aside first' });
   }
   const es = new StudyClient(key, { fetchImpl, gapMs, timeoutMs, budget: ledger, sleep });
   const cacheF = path.join(dir, 'cache.json'); const cache = readJson(cacheF, { factories: {}, sources: {}, blocks: {} });

@@ -166,6 +166,23 @@ const CHECKS = {
       return { status: FAIL, detail: `no witness answered: ${tried.join(' · ')}${ek ? '' : ' · fix: chronos set ETHERSCAN_API_KEY (a second witness)'}` };
     },
   },
+  'explorers': {
+    title: 'every block explorer you can ask on Arbitrum One answers, and two of them agree on the chain head (lib/explorers.cjs)',
+    async run(x) {
+      // one head read from each usable explorer (keyless Blockscout instance and Routescan, plus the keyed Blockscout API
+      // and Etherscan V2 when their keys are set), then the second route: two different explorers must agree within 240
+      // blocks. One answer alone is reported as unconfirmed, never as a pass.
+      const X = require('./explorers.cjs');
+      const ex = new X.Explorers({ chain: 42161, get: x.get, fetchImpl: x.fetchImpl || fetch });
+      const rows = await ex.probe(); const up = rows.filter((r) => r.ok); const asked = rows.filter((r) => r.asked);
+      const line = rows.map((r) => (r.ok ? `${r.name} block ${r.head}` : r.asked ? `${r.name}: ${redact(r.why || '').slice(0, 60)}` : `${r.name} not asked (${r.why})`)).join(' · ');
+      if (!asked.length) return { status: SKIP, detail: line };
+      if (!up.length) return { status: FAIL, detail: `no explorer answered: ${line}` };
+      if (up.length < 2) return { status: FAIL, detail: `only one explorer answered, so nothing confirms it: ${line} · fix: chronos set BLOCKSCOUT_API_KEY or chronos set ETHERSCAN_API_KEY (a second route)` };
+      const heads = up.map((r) => r.head); const spread = Math.max(...heads) - Math.min(...heads);
+      return spread <= 240 ? { status: PASS, detail: `${up.length} of ${rows.length} explorers answer and agree within ${spread} blocks: ${line}` } : { status: FAIL, detail: `explorers disagree by ${spread} blocks: ${line}` };
+    },
+  },
   'multicall3': {
     title: 'Multicall3 answers on the real chain',
     async run(x) {
@@ -207,6 +224,41 @@ const CHECKS = {
         const eth = r.prices['ETH/USD'];
         return { status: PASS, detail: `block ${b.number} · ETH $${eth.price} (${eth.ageSec}s old) · TWAP ${r.divergenceBps.toFixed(1)} bps · Aave ${r.aaveDivergenceBps.toFixed(1)} bps from Chainlink` };
       } catch (e) { return { status: FAIL, detail: e.gate ? e.gate.reasons.join('; ').slice(0, 200) : redact(e.shortMessage || e.message).slice(0, 160) }; }
+    },
+  },
+  'flash-lenders': {
+    // The real counterpart of the scan's stubbed lender reads (test/lenders.test.cjs): the same lib/lenders.cjs table
+    // fed from Arbitrum One through the scan's own Multicall3 batcher at one block. Balancer V3's vault holds USDC, the
+    // Uniswap V3 WETH/USDC 0.05% pool (found through its factory) holds USDC, and the Uniswap V2 WETH/USDC pair has
+    // reserves; each is then offered as a USDC lender by the table, with the fee the contract would repay.
+    title: 'flash lenders on the real chain: Balancer V3 vault, a Uniswap V3 pool and a Uniswap V2 pair hold USDC and price as lenders',
+    async run(x) {
+      const B = require('./batch.cjs'); const LN = require('./lenders.cjs'); const p = await x.provider();
+      const blk = await p.getBlock('latest');
+      const b = new B.Batcher(p, { blockTag: blk.number, multicall: await B.multicallAvailable(p) });
+      const I = new ethers.Interface(['function balanceOf(address) view returns (uint256)', 'function getPool(address,address,uint24) view returns (address)', 'function getPair(address,address) view returns (address)', 'function getReserves() view returns (uint112,uint112,uint32)']);
+      const one = async (to, fn, args = []) => { const r = await b.call(to, I.encodeFunctionData(fn, args)); if (!r.ok) throw new Error(`${fn} reverted at ${to}`); return I.decodeFunctionResult(fn, r.data); };
+      const ven = (id) => V.loadList().find((v) => v.id === id);
+      try {
+        const usdc = USDC.toLowerCase(); const weth = WETH.toLowerCase();
+        const pool = String((await one(ven('uniswap_v3').factory, 'getPool', [WETH, USDC, 500]))[0]).toLowerCase();
+        const pair = String((await one(ven('uniswap_v2').factory, 'getPair', [WETH, USDC]))[0]).toLowerCase();
+        const [vaultBal, poolBal, res] = await Promise.all([one(USDC, 'balanceOf', [LN.BALANCER_V3_VAULT]), one(USDC, 'balanceOf', [pool]), one(pair, 'getReserves')]);
+        const f3 = ven('uniswap_v3').factory.toLowerCase(); const f2 = ven('uniswap_v2').factory.toLowerCase();
+        const deps = {
+          premiumBps: 5, aave: { available: null, flashEnabled: true },
+          contract: { kind: 3, version: '4.2.0', balancerV3Vault: LN.BALANCER_V3_VAULT, factories: { [f3]: { allowed: true, v2FeeBps: 0, lookup: 0 }, [f2]: { allowed: true, v2FeeBps: 30, lookup: 0 } } },
+          balancerV3Flash: { id: 'balancer_v3', feeBps: 0, vault: LN.BALANCER_V3_VAULT, available: new Map([[usdc, BigInt(vaultBal[0])]]) },
+          markets: [{ id: 'uv3', venueId: 'uniswap_v3', kind: 'v3', fee: 500, factory: f3, address: pool, pair: [weth, usdc] }, { id: 'uv2', venueId: 'uniswap_v2', kind: 'v2', factory: f2, address: pair, pair: [weth, usdc] }],
+          states: new Map([['uv2', { r0: BigInt(res[0]), r1: BigInt(res[1]) }]]),
+        };
+        const t = LN.table({ asset: usdc, deps, poolBalance: () => BigInt(poolBal[0]) });
+        const ids = t.map((l) => l.id);
+        const want = ['balancer_v3', 'v3_pool_flash', 'v2_pair_flash'].filter((id) => !ids.includes(id));
+        if (want.length) return { status: FAIL, detail: `block ${blk.number}: not offered as USDC lenders: ${want.join(', ')} (vault ${vaultBal[0]}, pool ${poolBal[0]}, pair reserves ${res[0]}/${res[1]})` };
+        const usd = (v) => `$${(Number(v) / 1e6).toFixed(0)}`;
+        return { status: PASS, detail: `block ${blk.number} · USDC lendable: Balancer V3 ${usd(vaultBal[0])} (0 bps) · Uniswap V3 0.05% pool ${usd(poolBal[0])} (5 bps) · Uniswap V2 pair ${usd(t.find((l) => l.id === 'v2_pair_flash').available)} (30 bps)` };
+      } catch (e) { return { status: FAIL, detail: redact(e.shortMessage || e.message).slice(0, 160) }; }
     },
   },
   'venues-real': {
@@ -408,6 +460,26 @@ const CHECKS = {
         : { status: FAIL, detail: `${out.frames} frame(s) but no transaction decoded: the batch format changed (lib/seqfeed.cjs)` };
     },
   },
+  'sequencer-endpoint': {
+    title: 'Arbitrum One\'s direct sequencer endpoint answers from here (EXEC_SEQUENCER_SUBMIT): eth_chainId only, refused as documented or 42161; no transaction is sent',
+    async run() {
+      const SQ = require('./seqsubmit.cjs');
+      const p = await SQ.probe();
+      return p.reachable ? { status: PASS, detail: `${p.detail} (${SQ.SOURCES.endpoint})` } : { status: FAIL, detail: `${p.detail}: the documented endpoint ${SQ.SEQUENCER_URL} did not answer; leave EXEC_SEQUENCER_SUBMIT off` };
+    },
+  },
+  'pga-fee-history': {
+    title: 'your node reports recent priority fees (eth_feeHistory) fresh enough for the PGA bid (EXEC_PGA_BID); read-only',
+    async run(x) {
+      const PGA = require('./pgabid.cjs');
+      const p = await x.provider();
+      const latest = Number(BigInt(await p.send('eth_blockNumber', [])));
+      try {
+        const r = await PGA.readRivalTip(p, { percentile: PGA.percentileFrom(x.get), latestBlock: latest });
+        return { status: PASS, detail: `p${PGA.percentileFrom(x.get)} priority fee over the last ${PGA.BLOCKS} blocks: up to ${r.rivalTipPerGas} wei per gas · history ends at block ${r.lastBlock}, head ${latest}` };
+      } catch (e) { return { status: FAIL, detail: redact(e.message).slice(0, 160) + ': leave EXEC_PGA_BID off on this node' }; }
+    },
+  },
   'device-service': {
     title: 'your release service (Supabase) knows this device',
     async run() {
@@ -495,36 +567,6 @@ const CHECKS = {
       return { status: r.ok ? PASS : FAIL, detail: redact(r.detail).slice(0, 300) };
     },
   },
-  'uniswapx-orders': {
-    title: 'chronos uniswapx reads Uniswap\'s Trading API for real: GET /v1/orders (open Dutch_V3) answers with the documented schema (requestId, orders[] with encodedOrder, signature, nonce, orderId, orderStatus, chainId, type); each Arbitrum order decodes as a V3DutchOrder on the documented reactor',
-    async run(x) {
-      const key = x.get('UNISWAP_API_KEY'); if (!key) return { status: SKIP, detail: 'no UNISWAP_API_KEY (chronos set UNISWAP_API_KEY)' };
-      const U = require('./uniswapx.cjs');
-      try {
-        const r = await U.fetchOpen({ key, fetchImpl: x.fetchImpl || fetch, pages: 1 });
-        const bad = r.orders.map((o) => ({ o, c: U.checkOrder(o) })).filter((y) => y.c.skip);
-        const detail = `${r.seen} open order(s) in 1 request · ${r.orders.length} Dutch_V3 on Arbitrum One · ${r.malformed.length} without the documented fields · ${bad.length} that do not decode on ${U.REACTOR.slice(0, 10)}…${bad.length ? ` (${bad[0].c.skip})` : ''}`;
-        return { status: r.malformed.length || bad.length ? FAIL : PASS, detail: redact(detail) + (r.seen ? '' : ' · no open order right now: the schema of the envelope was checked, run it again later for an order') };
-      } catch (e) {
-        if (e instanceof U.Refusal) return { status: e.kind === 'network' ? SKIP : FAIL, detail: `${e.message} · fix: ${e.fix}` };
-        throw e;
-      }
-    },
-  },
-  'uniswapx-fills': {
-    title: 'chronos uniswapx reads the UniswapX V3DutchOrderReactor on Arbitrum One through Etherscan: the reactor emits Fill(orderHash, filler, swapper, nonce) logs in the last day',
-    async run(x) {
-      const key = x.get('ETHERSCAN_API_KEY'); if (!key) return { status: SKIP, detail: 'no ETHERSCAN_API_KEY (chronos set ETHERSCAN_API_KEY)' };
-      const U = require('./uniswapx.cjs');
-      try {
-        const h = await U.history({ key, days: 1, dataDir: x.dataDir, fetchImpl: x.fetchImpl || fetch });
-        return { status: h.fills > 0 ? PASS : FAIL, detail: h.fills > 0 ? `${h.fills} Fill logs in the last day by ${h.fillers} filler(s) (blocks ${h.from}–${h.to})` : `no Fill log on ${U.REACTOR} in the last day: the reactor may have moved; check the UniswapX deployments page and run chronos assist` };
-      } catch (e) {
-        if (e instanceof U.Refusal) return { status: FAIL, detail: `${e.message} · fix: ${e.fix}` };
-        throw e;
-      }
-    },
-  },
   'portal-grants': {
     title: 'every table and view server/schema.sql revokes from anon is closed to a signed-out visitor in the deployed database',
     async run(x) {
@@ -581,6 +623,121 @@ const CHECKS = {
         const found = (m.data || []).some((y) => y.id === model);
         return found ? { status: PASS, detail: `key accepted · model ${model} exists${am.chosen ? ' (newest Claude Sonnet, chosen for you)' : ''}` } : { status: FAIL, detail: `model ${model} is not offered by OpenRouter` };
       } finally { clearTimeout(t); }
+    },
+  },
+  // contract v3 3.3.0 and FlashLiquidatorV2 stand-ins (test/mocks/V33Mocks.sol) against the real systems: lib/v3real.cjs
+  'curve-crypto-real': {
+    title: 'Curve crypto pools on Arbitrum One answer the uint256-index family contract v3 3.3.0 calls (coins(uint256), get_dy(uint256,…)) and refuse the stable int128 one (reads only)',
+    async run(x) {
+      const R = require('./v3real.cjs');
+      const r = await R.curveCryptoCheck(await x.provider(), R.CURVE_CRYPTO_FACTORIES.arbitrum);
+      return r.ok ? { status: PASS, detail: r.rows.join(' · ') } : { status: FAIL, detail: r.why };
+    },
+  },
+  'v4-pools-real': {
+    title: 'the Uniswap V4 PoolManager on Arbitrum One: a real pool key hashes to its PoolId and extsload finds its price, as contract v3 checks before a V4 leg (reads only)',
+    async run(x) {
+      const R = require('./v3real.cjs');
+      const r = await R.v4PoolCheck(await x.provider(), R.v4Manager());
+      if (r.skip) return { status: SKIP, detail: r.detail };
+      return r.ok ? { status: PASS, detail: r.detail } : { status: FAIL, detail: r.detail };
+    },
+  },
+  'legacy-router-real': {
+    title: 'every executable Uniswap-V3-style router in venues.json has the 8-field exactInputSingle contract v3 sends for Dex 0 and Dex 6 (UniV3RouterLegacy) (reads only)',
+    async run(x) {
+      const r = await require('./v3real.cjs').legacyRouterCheck(await x.provider());
+      return r.ok ? { status: PASS, detail: r.rows.join(' · ') } : { status: FAIL, detail: r.why };
+    },
+  },
+  'liquidator-v2-real': {
+    title: 'the real Aave V3 pool, its oracle and SwapRouter02 on Arbitrum One have what FlashLiquidatorV2 calls: flashLoanSimple, liquidationCall, a small premium, USDC and WETH prices, exactInput and multicall(deadline) (reads only)',
+    async run(x) {
+      const R = require('./v3real.cjs'); const N = require('./networks.cjs').NETWORKS.arbitrum;
+      const r = await R.liquidatorCheck(await x.provider(), { pool: N.aavePool, router: N.uniswapV3Router, assets: [R.ARB_USDC, N.weth] });
+      return r.ok ? { status: PASS, detail: r.rows.join(' · ') } : { status: FAIL, detail: r.why };
+    },
+  },
+  'uniswapx-orders': {
+    // the real counterpart of test/fixtures/uniswapx-orders.json (UNVERIFIED stand-in built from the documented schema)
+    title: 'chronos uniswapx reads Uniswap\'s Trading API for real: GET /v1/orders (open Dutch_V3) answers with the documented schema (requestId, orders[] with encodedOrder, signature, nonce, orderId, orderStatus, chainId, type); each Arbitrum order decodes as a V3DutchOrder on the documented reactor',
+    async run(x) {
+      const key = x.get('UNISWAP_API_KEY'); if (!key) return { status: SKIP, detail: 'no UNISWAP_API_KEY (chronos set UNISWAP_API_KEY)' };
+      const U = require('./uniswapx.cjs');
+      try {
+        const r = await U.fetchOpen({ key, fetchImpl: x.fetchImpl || fetch, pages: 1 });
+        const bad = r.orders.map((o) => ({ o, c: U.checkOrder(o) })).filter((y) => y.c.skip);
+        const detail = `${r.seen} open order(s) in 1 request · ${r.orders.length} Dutch_V3 on Arbitrum One · ${r.malformed.length} without the documented fields · ${bad.length} that do not decode on ${U.REACTOR.slice(0, 10)}…${bad.length ? ` (${bad[0].c.skip})` : ''}`;
+        return { status: r.malformed.length || bad.length ? FAIL : PASS, detail: redact(detail) + (r.seen ? '' : ' · no open order right now: only the envelope was checked, run it again later for an order') };
+      } catch (e) {
+        if (e instanceof U.Refusal) return { status: e.kind === 'network' ? SKIP : FAIL, detail: `${e.message} · fix: ${e.fix}` };
+        throw e;
+      }
+    },
+  },
+  'uniswapx-fills': {
+    title: 'chronos uniswapx reads the UniswapX V3DutchOrderReactor on Arbitrum One through Etherscan: the reactor emits Fill(orderHash, filler, swapper, nonce) logs in the last day',
+    async run(x) {
+      const key = x.get('ETHERSCAN_API_KEY'); if (!key) return { status: SKIP, detail: 'no ETHERSCAN_API_KEY (chronos set ETHERSCAN_API_KEY)' };
+      const U = require('./uniswapx.cjs');
+      try {
+        const h = await U.history({ key, days: 1, fetchImpl: x.fetchImpl || fetch });
+        return { status: h.fills > 0 ? PASS : FAIL, detail: h.fills > 0 ? `${h.fills} Fill logs in the last day by ${h.fillers} filler(s) (blocks ${h.from}–${h.to})` : `no Fill log on ${U.REACTOR} in the last day: the reactor may have moved; check the UniswapX deployments page and run chronos assist` };
+      } catch (e) {
+        if (e instanceof U.Refusal) return { status: FAIL, detail: `${e.message} · fix: ${e.fix}` };
+        throw e;
+      }
+    },
+  },
+  'screen-sizes': {
+    title: 'multi-size screening on the real chain: 1 USDC → WETH leg quoted at every screen size in one batch, at one block',
+    async run(x) {
+      // the scan's own path (lib/chain.cjs makeQuoter → lib/batch.cjs Batcher → Multicall3) at your screen sizes:
+      // every size answers, more in gives more out, and out per unit falls as the size grows (price impact). The
+      // stand-ins in test/screen.test.cjs (fakeSizedPools, fakeMulticallNode) answer with the same shape.
+      const C = require('./chain.cjs'); const B = require('./batch.cjs'); const SC = require('./screen.cjs'); const p = await x.provider();
+      const v = V.loadList().find((y) => y.kind === 'v3' && y.quoter && /uni/i.test(y.id || y.name || ''));
+      if (!v) return { status: FAIL, detail: 'no Uniswap V3 quoter in venues.json' };
+      const list = (k) => String((x.get && x.get(k)) || '').split(',').map(Number).filter((n) => Number.isFinite(n) && n > 0);
+      const ladder = list('SIZE_LADDER_USD');
+      const sizes = SC.screenSizes({ SIZE_LADDER_USD: ladder.length ? ladder : [200, 500, 1000], SCREEN_SIZE_USD: Number((x.get && x.get('SCREEN_SIZE_USD')) || 1000), SCREEN_SIZES_USD: list('SCREEN_SIZES_USD') });
+      if (sizes.length < 2) return { status: FAIL, detail: `screen sizes ${sizes.join(',') || 'none'}: fewer than two, nothing to compare` };
+      const blk = await p.getBlockNumber();
+      const stats = { batches: 0, calls: 0, fallbacks: 0, rpc: 0 }; const counter = { n: 0, fail: 0 };
+      const q = C.makeQuoter(p, counter, new B.Batcher(p, { blockTag: blk, multicall: await B.multicallAvailable(p), stats }));
+      const m = { id: 'verify:uni-500', kind: 'v3', quoter: v.quoter, fee: 500, pair: [WETH, USDC] };
+      const amts = sizes.map((s) => BigInt(Math.round(s)) * 10n ** 6n); // USDC is $1 a unit (6 decimals): sizes in whole USD
+      const outs = await Promise.all(amts.map((a) => q(m, USDC, WETH, a)));
+      if (outs.some((o) => !(typeof o === 'bigint' && o > 0n))) return { status: FAIL, detail: `block ${blk}: no quote at ${sizes.filter((_, i) => !(outs[i] > 0n)).map((s) => '$' + s).join(', ')}` };
+      for (let i = 1; i < outs.length; i++) {
+        if (!(outs[i] > outs[i - 1])) return { status: FAIL, detail: `block ${blk}: $${sizes[i]} gave no more WETH than $${sizes[i - 1]}` };
+        if (outs[i] * amts[i - 1] > outs[i - 1] * amts[i]) return { status: FAIL, detail: `block ${blk}: WETH per USDC rose from $${sizes[i - 1]} to $${sizes[i]} (no price impact: not a real pool answer)` };
+      }
+      return { status: PASS, detail: `block ${blk} · ${sizes.length} sizes ($${sizes.join(', $')}) quoted in ${stats.rpc} request(s) · ${counter.n} quote(s) · out per unit falls with size` };
+    },
+  },
+  // Uniswap V4 quote-only pools (lib/v4.cjs): the stand-ins in test/v4quote.test.cjs (fakeV4Chain, the recorded
+  // fixture v4-arb-weth-usdc-500.json) play the PoolManager, StateView and V4Quoter. This asks the real ones: the three
+  // addresses from venues.json (taken from Uniswap's v4 deployments page) must hold code and point back at the
+  // PoolManager, and at ONE block a real V4Quoter quote, both ways, must equal the local StateView estimate within the
+  // pool's own swap fee. eth_call only: the quoter is not a view function and nothing is sent.
+  'v4-quote': {
+    title: 'Uniswap V4 on Arbitrum One: the PoolManager, StateView and V4Quoter addresses check out, and a real V4Quoter quote (WETH/USDC 0.05%, both ways) equals the local StateView estimate within the pool fee',
+    async run(x) {
+      const V4 = require('./v4.cjs');
+      const v = V.loadList().find((y) => y.id === 'uniswap_v4');
+      if (!v || !v.stateView || !v.quoter) return { status: FAIL, detail: 'venues.json has no uniswap_v4 entry with stateView and quoter' };
+      const p = await x.provider();
+      const chk = await V4.checkAddresses(p, v);
+      if (!chk.ok) return { status: FAIL, detail: chk.why };
+      const block = await p.getBlockNumber();
+      const { Batcher } = require('./batch.cjs');
+      const b = new Batcher(p, { blockTag: block, multicall: true });
+      const key = { currency0: WETH, currency1: USDC, fee: 500, tickSpacing: 10, hooks: V4.ZERO };
+      const rows = await V4.quoteVsState({ call: (to, data) => b.call(to, data), venue: v, key, amounts: [{ zeroForOne: true, amountIn: 10n ** 16n }, { zeroForOne: false, amountIn: 10n ** 7n }] });
+      const show = (r) => `${r.zeroForOne ? '0.01 WETH→USDC' : '10 USDC→WETH'}: quoter ${r.real === null ? 'no answer' : String(r.real)}, local ${r.local === null ? 'none' : String(r.local)}, fee ${r.feePips ?? '?'} pips`;
+      const bad = rows.filter((r) => !r.ok);
+      return bad.length ? { status: FAIL, detail: `block ${block}: ${bad.map(show).join('; ')}` } : { status: PASS, detail: `block ${block}: ${rows.map(show).join('; ')}` };
     },
   },
 };

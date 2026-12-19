@@ -9,6 +9,7 @@ const ENV_KEYS = [
   { key: 'CHRONOS_API_JITTER_MS', kind: 'advanced', def: '75', what: 'deterministic jitter added to every pacer gap (ms, 0-2000)' },
   { key: 'CHRONOS_ETHERSCAN_DAY_CAP', kind: 'advanced', def: '80000', what: 'calls a UTC day to api.etherscan.io before every further call is refused until 00:00 UTC (80% of the free tier\'s 100,000; 0 refuses every call)' },
   { key: 'CHRONOS_BLOCKSCOUT_DAY_CAP', kind: 'advanced', def: '80000', what: 'calls a UTC day to api.blockscout.com before every further call is refused until 00:00 UTC (80% of 100,000 credits, one credit a call assumed)' },
+  { key: 'CHRONOS_ROUTESCAN_DAY_CAP', kind: 'advanced', def: '8000', what: 'calls a UTC day to api.routescan.io before every further call is refused until 00:00 UTC (80% of the keyless 10,000 a day per IP)' },
   { key: 'CHRONOS_BLOCKSCOUT_INSTANCE_DAY_CAP', kind: 'advanced', def: '10000', what: 'calls a UTC day to each Blockscout instance host (arbitrum., base., optimism.blockscout.com); no daily figure is published, so the default is a conservative choice' },
   { key: 'CHRONOS_API_GAP_MULT', kind: 'advanced', def: '1', what: 'multiplier on every pacer gap (1-5; raise it when a provider throttles you)' },
   { key: 'SCAN_CONCURRENCY', kind: 'advanced', def: '6', what: 'parallel chain reads during market discovery' },
@@ -50,6 +51,7 @@ const ENV_KEYS = [
   { key: 'CHRONOS_POOLSTATE_FULL_SEC', kind: 'advanced', def: '30', what: 'pool states: every pool is read again at least once per this many seconds, whatever the block count (a judgment value)' },
   { key: 'CHRONOS_POOLSTATE_SILENT_SEC', kind: 'advanced', def: '20', what: 'pool states: with no Swap/Sync log for this many seconds the log stream counts as silent and every tick reads every pool until it speaks again (a judgment value)' },
   { key: 'CHRONOS_DECISIONS_POLL_SEC', kind: 'advanced', def: '300', what: 'your decisions reach the engine by a push on Supabase Realtime (topic chronos-decisions) that makes it read them at once; while a proposal waits, it also reads them on its own every this many seconds, for a missed push or a socket that is down (a judgment value; 30 at the least)' },
+  { key: 'SCREEN_SIZES_USD', kind: 'advanced', def: 'smallest rung, a middle rung, SCREEN_SIZE_USD', what: 'the sizes every route is screened at (lib/screen.cjs): each route is quoted at each one, ranked by its best netExpected, and dead only when dead at every one. At most 4 (each costs a quote per leg for every route that is not shortlisted), each inside SIZE_LADDER_USD; a bad value stops the engine with the fix' },
   // where things are
   { key: 'ENV_FILE', kind: 'location', def: 'found automatically', what: 'path of your .env (the service sets it for the engine)' },
   { key: 'CHRONOS_WORKSPACE', kind: 'location', def: 'the folder holding your .env', what: 'workspace folder' },

@@ -9,7 +9,7 @@ const routeKey = (c) => (c.legsCount > 2 && c.cycleKey ? `${(c.loopPath || c.pat
     : `${c.otherSymbol}>${c.borrowSymbol}|${c.sellOn}|${c.buyOn}`);
 
 class Session {
-  constructor() { this.startedAt = Date.now(); this.scans = 0; this.errors = 0; this.standby = 0; this.episodes = []; this.blocks = new Set(); this.prev = new Set(); this.open = new Map(); this.closed = []; this.scanMs = []; }
+  constructor() { this.startedAt = Date.now(); this.scans = 0; this.errors = 0; this.standby = 0; this.episodes = []; this.blocks = new Set(); this.prev = new Set(); this.open = new Map(); this.closed = []; this.scanMs = []; this.v4 = { episodes: [], prev: new Set() }; }
   add(res) {
     this.scans++;
     if (Number.isFinite(res.tookMs)) { this.scanMs.push(res.tookMs); if (this.scanMs.length > 200) this.scanMs.shift(); }
@@ -31,6 +31,17 @@ class Session {
     }
     if (this.closed.length > 500) this.closed.splice(0, this.closed.length - 500);
     this.prev = now;
+    // routes that needed a quote-only Uniswap V4 pool (lib/scan.cjs v4QuoteOnlyOf): episodes of their own, never approved
+    // and never part of the verdict, so the owner can weigh a contract that trades those pools on measured numbers.
+    const v4Now = new Set();
+    for (const c of res.candidates.filter((x) => !x.approved && x.v4QuoteOnly && x.v4QuoteOnly.counts)) {
+      const k = routeKey(c);
+      if (v4Now.has(k)) continue;
+      v4Now.add(k);
+      if (!this.v4.prev.has(k)) this.v4.episodes.push({ block: res.blockNumber, at: new Date().toISOString(), route: k, netUsd: c.netUsd, amountUsd: c.amountUsd });
+    }
+    this.v4.prev = v4Now;
+    if (this.v4.episodes.length > 2000) this.v4.episodes.splice(0, this.v4.episodes.length - 2000);
     return fresh;
   }
   error() { this.errors++; }
@@ -55,7 +66,9 @@ class Session {
     else if (!this.episodes.length) verdict = 'NO-GO';
     else if (!checks) verdict = 'NO THRESHOLDS';
     else verdict = checks.episodes && checks.blocks && checks.usd ? 'GO TO SHADOW TEST' : 'NO-GO';
-    return { minutesToProjection: Math.max(0, MIN_MINUTES - minutes), windowHours: hours, scans: this.scans, errors: this.errors, standby: this.standby, episodes: this.episodes.length, distinctBlocks: this.blocks.size, sumNetUsd: sum, perDayUpperBound: perDay, checks, verdict };
+    const v4Sum = this.v4.episodes.reduce((s, e) => s + e.netUsd, 0);
+    const v4QuoteOnly = { episodes: this.v4.episodes.length, sumNetUsd: v4Sum, perDayUpperBound: minutes >= MIN_MINUTES ? (v4Sum / hours) * 24 : null, inVerdict: false };
+    return { minutesToProjection: Math.max(0, MIN_MINUTES - minutes), windowHours: hours, scans: this.scans, errors: this.errors, standby: this.standby, episodes: this.episodes.length, distinctBlocks: this.blocks.size, sumNetUsd: sum, perDayUpperBound: perDay, checks, verdict, v4QuoteOnly };
   }
 }
 module.exports = { Session, routeKey };

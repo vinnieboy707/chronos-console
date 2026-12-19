@@ -3,7 +3,8 @@
 // adjustment, exclusivity, the Trading API client (key refusal, header-only key, paging, schema, errors), pricing on
 // our pools (unpriced left out, exclusive apart, every cost subtracted), the reactor's fill history and the verdict.
 // Stand-ins: test/fixtures/uniswapx-orders.json (UNVERIFIED, from the documented schema), uniswapx-fills.json (10 real
-// Fill logs), a fake fetch and fakeFillChain. Their real counterparts: chronos verify-real --only uniswapx-orders,uniswapx-fills.
+// Fill logs), fakeTradingApi, fakeReactorEtherscan and fakeFillChain. Their real counterparts: chronos verify-real --only
+// uniswapx-orders,uniswapx-fills (test/counterparts.json). Every expected net here is a calculation, never a fill.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -11,6 +12,7 @@ const os = require('os');
 const path = require('path');
 const { ethers } = require('ethers');
 const X = require('../lib/uniswapx.cjs');
+const DC = require('../lib/daycap.cjs');
 
 const ORDERS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'uniswapx-orders.json'), 'utf8'));
 const FILLS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'uniswapx-fills.json'), 'utf8'));
@@ -18,6 +20,7 @@ const KEY = 'TESTKEY_uniswapx_0123456789abcdef';
 const EKEY = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ01234567';
 const E18 = 10n ** 18n;
 const noSleep = () => Promise.resolve();
+const capOf = (file, cap) => new DC.DayCap({ file, get: (k) => (k === 'CHRONOS_ETHERSCAN_DAY_CAP' ? cap : undefined), log: () => {}, note: () => {} });
 const reply = (status, body) => ({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) });
 const curve = (blocks, amts) => ({ relativeBlocks: blocks.reduce((a, b, i) => a | (BigInt(b) << BigInt(16 * i)), 0n), relativeAmounts: amts.map(BigInt) });
 const MAX = (1n << 256n) - 1n;
@@ -106,6 +109,8 @@ test('the live part refuses without UNISWAP_API_KEY, says which chronos set fixe
   const seen = [];
   await assert.rejects(X.fetchOpen({ key: '', fetchImpl: fakeTradingApi({ seen }) }), (e) => e instanceof X.Refusal && e.kind === 'key' && /chronos set UNISWAP_API_KEY/.test(e.fix));
   assert.strictEqual(seen.length, 0);
+  const entry = require('../lib/catalog.cjs').SECRETS.find((x) => x.key === 'UNISWAP_API_KEY');
+  assert.ok(entry && entry.secret === true, 'UNISWAP_API_KEY is in the settings catalog as a secret (chronos set takes it; its value is never shown)');
 });
 test('open orders: the key goes in x-api-key only, pages follow the cursor, other chains and malformed orders are dropped', async () => {
   const seen = [];
@@ -143,30 +148,30 @@ function fakeFillChain({ quotes = {}, gasUsd = 0.05, feeController = false, pric
 }
 const get = (m) => (k) => m[k];
 const W = X.WETH.toLowerCase(), U = X.USDC.toLowerCase();
-test('pricing: profit per order after gas and the flash fee; exclusive apart; unpriced, expired and foreign orders left out', async () => {
+test('pricing: expected net per order after gas and the flash fee; exclusive apart; unpriced, expired and foreign orders left out', async () => {
   const fc = fakeFillChain({ quotes: { [`${W}>${U}`]: 3010n * 10n ** 6n, [`${U}>${W}`]: E18 - 10n ** 15n } });
   const r = await X.run({ get: get({ UNISWAP_API_KEY: KEY, GAS_UNITS_ASSUMED: '900000' }), fetchImpl: fakeTradingApi(), chain: fc.ctx, sleep: noSleep });
   const by = Object.fromEntries(r.live.rows.map((x) => [x.orderId.slice(0, 4), x]));
   const a1 = by['0xa1'];
   assert.strictEqual(a1.status, 'priced'); assert.strictEqual(a1.required, String(2957500000n), '2950 decayed + 7.5 fee output');
   assert.ok(Math.abs(a1.surplusUsd - 52.5) < 1e-6); assert.ok(Math.abs(a1.flashFeeUsd - 1.5) < 1e-6, '5 bps of $3,000');
-  assert.ok(Math.abs(a1.netUsd - (52.5 - 0.05 - 1.5)) < 1e-6); assert.strictEqual(a1.profitable, true);
+  assert.ok(Math.abs(a1.netExpectedUsd - (52.5 - 0.05 - 1.5)) < 1e-6); assert.strictEqual(a1.positive, true);
   assert.strictEqual(by['0xa2'].status, 'exclusive'); assert.strictEqual(by['0xa2'].overrideBps, 0); assert.strictEqual(by['0xa2'].blocksLeft, 10);
   assert.strictEqual(by['0xa3'].status, 'exclusive'); assert.strictEqual(by['0xa3'].overrideBps, 25);
   assert.strictEqual(by['0xb1'].status, 'unpriced', 'a token without a checked price is never estimated'); assert.match(by['0xb1'].why, /input token/);
   assert.strictEqual(by['0xb2'].status, 'unsupported'); assert.strictEqual(by['0xb3'].status, 'expired');
-  const b4 = by['0xb4']; assert.strictEqual(b4.status, 'priced'); assert.strictEqual(b4.native, true); assert.strictEqual(b4.profitable, false, 'quote below what is owed');
+  const b4 = by['0xb4']; assert.strictEqual(b4.status, 'priced'); assert.strictEqual(b4.native, true); assert.strictEqual(b4.positive, false, 'quote below what is owed');
   assert.ok(b4.surplusUsd < 0);
   assert.ok(!fc.calls.some(([a]) => a === '0x1111111111111111111111111111111111111111'), 'an unpriced order is never quoted');
   const s = r.live.summary;
-  assert.deepStrictEqual([s.priced, s.profitable, s.exclusive, s.unpriced, s.expired, s.sharePct], [2, 1, 2, 1, 1, 50]);
+  assert.deepStrictEqual([s.priced, s.positive, s.exclusive, s.unpriced, s.expired, s.sharePct], [2, 1, 2, 1, 1, 50]);
   assert.strictEqual(r.verdict.go, false); assert.match(r.verdict.line, /NO VERDICT YET: 2 fillable/);
 });
 test('pricing: a set protocol fee controller is charged its documented maximum (5 bps); no route is reported as such', async () => {
   const fc = fakeFillChain({ feeController: true, quotes: { [`${W}>${U}`]: 3010n * 10n ** 6n } });
   const r = await X.run({ get: get({ UNISWAP_API_KEY: KEY, GAS_UNITS_ASSUMED: '900000' }), fetchImpl: fakeTradingApi(), chain: fc.ctx, sleep: noSleep });
   const a1 = r.live.rows.find((x) => x.orderId.startsWith('0xa1'));
-  assert.ok(Math.abs(a1.protocolFeeUsd - 1.5) < 1e-6, 'max(3000, 2957.5) × 5 bps'); assert.ok(Math.abs(a1.netUsd - (52.5 - 0.05 - 1.5 - 1.5)) < 1e-6);
+  assert.ok(Math.abs(a1.protocolFeeUsd - 1.5) < 1e-6, 'max(3000, 2957.5) × 5 bps'); assert.ok(Math.abs(a1.netExpectedUsd - (52.5 - 0.05 - 1.5 - 1.5)) < 1e-6);
   assert.strictEqual(r.live.rows.find((x) => x.orderId.startsWith('0xb4')).status, 'no route');
 });
 test('pricing: no gas price means unpriced, and no GAS_UNITS_ASSUMED refuses the live part with its fix', async () => {
@@ -177,12 +182,11 @@ test('pricing: no gas price means unpriced, and no GAS_UNITS_ASSUMED refuses the
 });
 
 // ---- history: the reactor's Fill logs through Etherscan ----
-function fakeEtherscan({ logs = FILLS.logs, seen = [] } = {}) {
+function fakeReactorEtherscan({ logs = FILLS.logs, seen = [] } = {}) {
   return (url) => {
     const q = new URL(url).searchParams; seen.push(q);
     const j = (o) => Promise.resolve(reply(200, o));
     if (q.get('module') === 'proxy' && q.get('action') === 'eth_blockNumber') return j({ jsonrpc: '2.0', id: 1, result: '0x' + (533372300).toString(16) });
-    if (q.get('module') === 'block') return j({ status: '1', message: 'OK', result: '533000000' });
     if (q.get('module') === 'logs') {
       const f = Number(q.get('fromBlock')), t = Number(q.get('toBlock'));
       const r = logs.filter((l) => l.address === q.get('address').toLowerCase() && l.topics[0] === q.get('topic0') && Number(BigInt(l.blockNumber)) >= f && Number(BigInt(l.blockNumber)) <= t);
@@ -191,14 +195,19 @@ function fakeEtherscan({ logs = FILLS.logs, seen = [] } = {}) {
     return j({ status: '0', message: 'NOTOK', result: 'unexpected call' });
   };
 }
-test('history: fills, distinct fillers and the top fillers\' share from the reactor\'s Fill logs (10 real logs)', async () => {
-  const seen = []; const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ux-'));
-  const h = await X.history({ key: EKEY, days: 1, dataDir: dir, fetchImpl: fakeEtherscan({ seen }), sleep: noSleep, gapMs: 0 });
+test('history: fills, distinct fillers and the top fillers\' share from the reactor\'s Fill logs (10 real logs), every call on the shared day cap', async () => {
+  const seen = []; const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ux-')), 'daycap.json');
+  const h = await X.history({ key: EKEY, days: 1, fetchImpl: fakeReactorEtherscan({ seen }), gapMs: 0, cap: capOf(file) });
   assert.deepStrictEqual([h.fills, h.fillers, h.top[0].filler, h.top[0].count, h.top[0].sharePct, h.top3SharePct, h.hhi], [10, 3, '0x225a38bc71102999dd13478bfabd7c4d53f2dc17', 4, 40, 100, 3400]);
   assert.ok(seen.every((q) => q.get('chainid') === '42161'));
   assert.strictEqual(seen.find((q) => q.get('module') === 'logs').get('address').toLowerCase(), X.REACTOR.toLowerCase());
-  const ledger = JSON.parse(fs.readFileSync(path.join(dir, 'study', 'budget.json'), 'utf8'));
-  assert.strictEqual(Object.values(ledger)[0], h.calls, 'calls counted in the study\'s own daily Etherscan budget');
+  const ledger = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.strictEqual(ledger.hosts['api.etherscan.io'].used, h.calls, 'every Etherscan call counted on the day cap handed in');
+  assert.strictEqual(h.calls, seen.length);
+  const none = []; const full = capOf(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ux-')), 'daycap.json'), '0');
+  await assert.rejects(X.history({ key: EKEY, days: 1, fetchImpl: fakeReactorEtherscan({ seen: none }), gapMs: 0, cap: full }),
+    (e) => e instanceof X.Refusal && e.kind === 'budget' && /CHRONOS_ETHERSCAN_DAY_CAP/.test(e.fix));
+  assert.strictEqual(none.length, 0, 'at the day cap nothing is sent');
 });
 test('history: a log from another contract or event is not a fill, and a duplicate is counted once', () => {
   const l = FILLS.logs[0];
@@ -206,7 +215,7 @@ test('history: a log from another contract or event is not a fill, and a duplica
   assert.strictEqual(f.length, 1);
 });
 test('history works with ETHERSCAN_API_KEY alone; with no key at all both parts refuse with their chronos set', async () => {
-  const r = await X.run({ get: get({ ETHERSCAN_API_KEY: EKEY }), fetchImpl: fakeEtherscan(), sleep: noSleep });
+  const r = await X.run({ get: get({ ETHERSCAN_API_KEY: EKEY }), fetchImpl: fakeReactorEtherscan(), sleep: noSleep, gapMs: 0 });
   assert.strictEqual(r.live, null); assert.match(r.liveRefused.fix, /chronos set UNISWAP_API_KEY/); assert.strictEqual(r.history.fills, 10);
   const lines = []; const code = await require('../tui/uniswapx.cjs').main({ args: [], get: get({}), out: (s) => lines.push(s), fetchImpl: () => Promise.reject(new Error('no call expected')) });
   assert.strictEqual(code, 2); const txt = lines.join('\n');
@@ -214,14 +223,16 @@ test('history works with ETHERSCAN_API_KEY alone; with no key at all both parts 
 });
 test('history: an Etherscan refusal stops with Etherscan\'s fix, pointed at chronos uniswapx', async () => {
   const f = () => Promise.resolve(reply(200, { status: '0', message: 'NOTOK', result: 'Invalid API Key' }));
-  await assert.rejects(X.history({ key: EKEY, days: 1, fetchImpl: f, sleep: noSleep, gapMs: 0 }), (e) => e.kind === 'key' && /chronos set ETHERSCAN_API_KEY/.test(e.fix) && !/study --resume/.test(e.fix));
+  await assert.rejects(X.history({ key: EKEY, days: 1, fetchImpl: f, gapMs: 0 }), (e) => e.kind === 'key' && /chronos set ETHERSCAN_API_KEY/.test(e.fix) && /chronos uniswapx/.test(e.fix));
+  const t = () => Promise.resolve(reply(200, { status: '0', message: 'NOTOK', result: 'Too many invalid api key attempts, please try again later' }));
+  await assert.rejects(X.history({ key: EKEY, days: 1, fetchImpl: t, gapMs: 0 }), (e) => e.kind === 'throttle' && /wait a minute/.test(e.fix), 'a 30 s throttle is not a bad key');
 });
 
 // ---- verdict ----
-test('verdict: GO at ≥10% profitable with a median of ≥ $0.10; NO-GO below either; no verdict on too few orders', () => {
-  const sum = (priced, profitable, med) => ({ priced, profitable, sharePct: Math.round((profitable / priced) * 1000) / 10, medianWinNetUsd: med, unpriced: 0, exclusive: 0 });
+test('verdict: GO at ≥10% with a positive expected net and a median of ≥ $0.10; NO-GO below either; no verdict on too few orders', () => {
+  const sum = (priced, positive, med) => ({ priced, positive, sharePct: Math.round((positive / priced) * 1000) / 10, medianWinNetExpectedUsd: med, unpriced: 0, exclusive: 0 });
   assert.strictEqual(X.verdict(sum(10, 1, 0.10)).go, true);
-  assert.strictEqual(X.verdict(sum(20, 1, 5)).go, false, '5% profitable');
+  assert.strictEqual(X.verdict(sum(20, 1, 5)).go, false, '5% positive');
   assert.strictEqual(X.verdict(sum(10, 5, 0.09)).go, false, 'median below $0.10');
   assert.match(X.verdict(sum(9, 9, 5)).line, /^NO VERDICT YET/);
   assert.match(X.verdict(null, { fills: 3, fillers: 2, days: 1, top3SharePct: 100 }).line, /history only.*3 fills by 2 fillers/);

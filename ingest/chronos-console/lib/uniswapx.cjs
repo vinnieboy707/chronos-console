@@ -1,6 +1,6 @@
 'use strict';
-// chronos uniswapx (2.10.3, cell X): a READ-ONLY measurement of whether filling UniswapX orders on Arbitrum One would
-// pay Chronos. Nothing is signed, sent or deployed: GET requests to Uniswap's Trading API and Etherscan, and eth_calls.
+// chronos uniswapx (unreleased): a READ-ONLY measurement of whether filling UniswapX orders on Arbitrum One would pay
+// Chronos. Nothing is signed, sent or deployed: GET requests to Uniswap's Trading API and Etherscan, and eth_calls.
 //
 // Sources (read 2026-12-14):
 //  · Orders: Trading API "Get gasless order status", GET https://trade-api.gateway.uniswap.org/v1/orders, header x-api-key
@@ -22,8 +22,12 @@
 //    (src/base/ReactorEvents.sol). `filler` is msg.sender of the reactor: the filler's contract.
 //  · Protocol fee: BaseReactor injects fee outputs when feeController is set, each at most MAX_FEE_BPS = 5
 //    (src/base/ProtocolFees.sol). When it is set, the most it can take is charged (a bound, never a guess).
-// Prices: the Aave oracle's prices, checked against their Chainlink feeds (lib/chain.cjs readAave). A token without one
-// is unpriced: its order is left out, never estimated. Gas: your GAS_UNITS_ASSUMED × the node's gas price × WETH's price.
+// Prices: the Aave oracle's prices at one block (lib/chain.cjs readAave), and only after the live price gate passes at
+// that block (lib/livePriceGate.cjs: Chainlink fresh, sequencer up, TWAP and the Aave WETH price agree). A token Aave
+// does not price is unpriced: its order is left out, never estimated. Gas: GAS_UNITS_ASSUMED × the node's gas price ×
+// WETH's price. Every expected net here is a calculation at one block (netExpected, VOCABULARY.md §5), never a fill.
+// History goes through the same Etherscan V2 reader as chronos liquidations (lib/liquidations.cjs EtherscanV2): its
+// pacing (3 calls a second), its range splitting past 1,000 logs, and the shared per-host day cap (lib/daycap.cjs).
 const { ethers } = require('ethers');
 const { redact } = require('./safety.cjs');
 
@@ -42,7 +46,7 @@ const DOCS = {
   repo: 'https://github.com/Uniswap/UniswapX (commit 4003bedf)', gapMs: 250, // 4 requests a second: under the 4/s the filler docs allow and the 6/s of the key
 };
 const DEFAULTS = { pages: 5, limit: 50, days: 7, timeoutMs: 20000 };
-const GATE = { profitableSharePct: 10, medianNetUsd: 0.10, minPriced: 10 };
+const GATE = { positiveSharePct: 10, medianNetExpectedUsd: 0.10, minPriced: 10 };
 const REQUIRED = ['encodedOrder', 'signature', 'nonce', 'orderId', 'orderStatus', 'chainId', 'type'];
 
 const ORDER_T = 'tuple(tuple(address reactor,address swapper,uint256 nonce,uint256 deadline,address additionalValidationContract,bytes additionalValidationData) info,address cosigner,uint256 startingBaseFee,'
@@ -216,21 +220,21 @@ async function priceOrder(x, decoded, ctx) {
   const diff = q.amountOut - required; const surplusUsd = diff < 0n ? -usd(-diff, pOut) : usd(diff, pOut);
   const flashFeeUsd = (inUsd * Number(ctx.premiumBps || 0)) / 1e4;
   const protocolFeeUsd = ctx.feeController ? (Math.max(inUsd, reqUsd) * Number(MAX_FEE_BPS)) / 1e4 : 0;
-  const netUsd = surplusUsd - ctx.gasUsd - flashFeeUsd - protocolFeeUsd;
-  return { ...row, status: 'priced', route: q.route, quotedOut: q.amountOut.toString(), inputUsd: inUsd, requiredUsd: reqUsd, surplusUsd, gasUsd: ctx.gasUsd, flashFeeUsd, protocolFeeUsd, netUsd, profitable: netUsd > 0 };
+  const netExpectedUsd = surplusUsd - ctx.gasUsd - flashFeeUsd - protocolFeeUsd;
+  return { ...row, status: 'priced', route: q.route, quotedOut: q.amountOut.toString(), inputUsd: inUsd, requiredUsd: reqUsd, surplusUsd, gasUsd: ctx.gasUsd, flashFeeUsd, protocolFeeUsd, netExpectedUsd, positive: netExpectedUsd > 0 };
 }
 
 const med = (xs) => { const s = xs.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
-/** rows → counts, profit per order, the share profitable after gas, the exclusive ones apart */
+/** rows → counts, expected net per order, the share with a positive expected net after every cost, the exclusive ones apart */
 function summarize(rows) {
   const by = (s) => rows.filter((r) => r.status === s);
-  const priced = by('priced'), win = priced.filter((r) => r.profitable);
-  return { orders: rows.length, priced: priced.length, profitable: win.length, sharePct: priced.length ? Math.round((win.length / priced.length) * 1000) / 10 : null,
-    medianNetUsd: med(priced.map((r) => r.netUsd)), medianWinNetUsd: med(win.map((r) => r.netUsd)), totalWinNetUsd: win.reduce((s, r) => s + r.netUsd, 0),
+  const priced = by('priced'), win = priced.filter((r) => r.positive);
+  return { orders: rows.length, priced: priced.length, positive: win.length, sharePct: priced.length ? Math.round((win.length / priced.length) * 1000) / 10 : null,
+    medianNetExpectedUsd: med(priced.map((r) => r.netExpectedUsd)), medianWinNetExpectedUsd: med(win.map((r) => r.netExpectedUsd)), totalWinNetExpectedUsd: win.reduce((s, r) => s + r.netExpectedUsd, 0),
     exclusive: by('exclusive').length, unpriced: by('unpriced').length, noRoute: by('no route').length, expired: by('expired').length, unsupported: by('unsupported').length };
 }
 
-// ---- history: the reactor's Fill logs (Etherscan V2, through study's StudyClient: its budget, pacing and stops) ----
+// ---- history: the reactor's Fill logs (Etherscan V2 through chronos liquidations' reader: its pacing, paging and day cap) ----
 function fillsOf(logs) {
   const fills = []; const seen = new Set();
   for (const l of logs || []) {
@@ -246,26 +250,34 @@ function competition(fills, { days = null, top = 5 } = {}) {
   const hhi = fills.length ? Math.round(ranked.reduce((s, r) => s + (r.count / fills.length) ** 2, 0) * 10000) : null;
   return { fills: fills.length, fillers: ranked.length, perDay: days ? Math.round((fills.length / days) * 10) / 10 : null, top: ranked.slice(0, top), top3SharePct: ranked.slice(0, 3).reduce((s, r) => s + r.sharePct, 0), hhi };
 }
-async function history({ key, days = DEFAULTS.days, dataDir = null, fetchImpl = fetch, now = Date.now(), sleep, gapMs } = {}) {
+/** an error from the Etherscan reader → a Refusal with its own fix (the words are Etherscan's, read 2026-12-14) */
+function etherscanRefusal(e) {
+  const DC = require('./daycap.cjs');
+  if (e instanceof DC.DayCapError) return new Refusal('budget', e.message, `wait for 00:00 UTC, or raise ${e.env} in your .env; then chronos uniswapx --history-only`);
+  const t = String((e && e.message) || e);
+  if (/too many invalid api key attempts/i.test(t)) return new Refusal('throttle', 'Etherscan: too many invalid API key attempts (a 30-second throttle on your address)', 'wait a minute, then chronos uniswapx');
+  if (/invalid api key|missing\/invalid api key/i.test(t)) return new Refusal('key', 'Etherscan refused the key (Invalid API Key)', 'chronos set ETHERSCAN_API_KEY (a working key from etherscan.io/myapikey), then chronos uniswapx');
+  if (/rate limit|HTTP 429/i.test(t)) return new Refusal('rate', 'Etherscan: rate limit reached', 'another program may be using the same key: wait a minute, then chronos uniswapx');
+  return new Refusal('other', `Etherscan: ${redact(t).slice(0, 100)}`, 'run chronos uniswapx again; if it persists run chronos assist');
+}
+/**
+ * The reactor's Fill logs over the last `days` through Etherscan V2 (chainid 42161) → competition. The reader is
+ * chronos liquidations' (pacing, splitting a range that fills a 1,000-log page, the shared day cap: `cap`, default the
+ * process-wide one). Throws Refusal; never sends anything.
+ */
+async function history({ key, days = DEFAULTS.days, fetchImpl = fetch, gapMs = 350, cap = null } = {}) {
   if (!key) throw new Refusal('key', 'no ETHERSCAN_API_KEY on this device', 'chronos set ETHERSCAN_API_KEY (a free key from etherscan.io/myapikey), then chronos uniswapx');
-  const S = require('./study.cjs'); const path = require('path');
-  // the study's own per-day ledger: Etherscan calls made here count against the same daily budget (never a second one)
-  const budget = new S.Budget(dataDir ? path.join(dataDir, 'study', 'budget.json') : null, S.DEFAULTS.budget);
-  const es = new S.StudyClient(key, { fetchImpl, budget, ...(sleep ? { sleep } : {}), ...(gapMs !== undefined ? { gapMs } : {}) });
+  const L = require('./liquidations.cjs');
+  const es = new L.EtherscanV2(key, CHAIN_ID, { fetchImpl, gapMs, cap });
   try {
-    const to = Number(BigInt(await es.proxy('eth_blockNumber')));
-    const from = await es.blockAt(Math.floor(now / 1000) - days * 86400);
+    const to = await es.head();
+    const from = Math.max(0, to - Math.round(days * L.CHAINS.arbitrum.blocksPerDay));
     const logs = await es.logs(REACTOR, FILL_TOPIC, from, to);
-    budget.save();
-    return { from, to, days, calls: es.calls, truncated: es.truncated, ...competition(fillsOf(logs), { days }) };
-  } catch (e) {
-    budget.save();
-    if (e instanceof S.Stop) throw new Refusal(e.kind, e.message, e.fix.replace(/chronos study --resume/g, 'chronos uniswapx'));
-    throw new Refusal('other', `Etherscan: ${redact(e.message).slice(0, 100)}`, 'run chronos uniswapx again; if it persists run chronos assist');
-  }
+    return { from, to, days, calls: es.calls, via: es.via, ...competition(fillsOf(logs), { days }) };
+  } catch (e) { throw etherscanRefusal(e); }
 }
 
-/** GO only when enough fillable orders were priced, ≥10% of them pay after every cost, at a median of ≥ $0.10 net */
+/** GO only when enough fillable orders were priced, ≥10% of them have a positive expected net after every cost, at a median of ≥ $0.10 */
 function verdict(sum, hist) {
   const notes = [];
   if (hist) notes.push(`competition: ${hist.fills} fills by ${hist.fillers} fillers in ${hist.days} days, top 3 took ${hist.top3SharePct.toFixed(1)}%`);
@@ -274,10 +286,10 @@ function verdict(sum, hist) {
   const tail = notes.length ? ' · ' + notes.join(' · ') : '';
   if (!sum) return { go: false, provisional: true, line: `NO VERDICT: open orders were not read${hist ? ' (history only)' : ''}` + tail };
   if (sum.priced < GATE.minPriced) return { go: false, provisional: true, line: `NO VERDICT YET: ${sum.priced} fillable order(s) priced, the gate needs ${GATE.minPriced}; run chronos uniswapx again later${tail}` };
-  const m = sum.medianWinNetUsd;
-  const go = sum.sharePct >= GATE.profitableSharePct && Number.isFinite(m) && m >= GATE.medianNetUsd;
+  const m = sum.medianWinNetExpectedUsd;
+  const go = sum.sharePct >= GATE.positiveSharePct && Number.isFinite(m) && m >= GATE.medianNetExpectedUsd;
   const ms = Number.isFinite(m) ? '$' + m.toFixed(2) : 'none';
-  const line = `${go ? 'GO' : 'NO-GO'}: ${sum.profitable} of ${sum.priced} fillable orders (${sum.sharePct}%) pay after gas, the flash fee and any protocol fee, at a median of ${ms} net (gate: ${GATE.profitableSharePct}% at $${GATE.medianNetUsd.toFixed(2)})`;
+  const line = `${go ? 'GO' : 'NO-GO'}: ${sum.positive} of ${sum.priced} fillable orders (${sum.sharePct}%) have a positive expected net (one block, a calculation, not a fill) after gas, the flash fee and any protocol fee, at a median expected net of ${ms} (gate: ${GATE.positiveSharePct}% at $${GATE.medianNetExpectedUsd.toFixed(2)})`;
   return { go, provisional: false, line: line + tail, gate: GATE };
 }
 
@@ -290,7 +302,13 @@ async function chainContext({ get, venues, gasUnits }) {
   const multicall = await multicallAvailable(provider); const lim = C.limiter(8);
   const head = await provider.getBlock('latest');
   const aave = await C.readAave(provider, lim, await C.resolveAavePool(provider), new Batcher(provider, { blockTag: head.number, multicall }));
-  const prices = new Map(); for (const a of aave.assets) if (a.decimals !== null && a.price8 > 0n && !a.priceRefused) prices.set(a.address, { price8: a.price8, decimals: a.decimals });
+  const prices = new Map(); for (const a of aave.assets) if (a.decimals !== null && a.price8 > 0n) prices.set(a.address, { price8: a.price8, decimals: a.decimals });
+  // the live price gate at the same block: Chainlink fresh, sequencer up, TWAP agrees, the Aave WETH price within bounds.
+  // It throws (fail closed) when any rule fails: nothing is priced on prices that are stale, unsure or unchecked.
+  const wethP = prices.get(WETH.toLowerCase());
+  const gateB = new Batcher(provider, { blockTag: head.number, multicall });
+  try { await require('./livePriceGate.cjs').enforce({ call: async (to, data) => { const r = await gateB.call(to, data); if (!r.ok) throw new Error('eth_call reverted'); return r.data; }, block: head, aaveEthUsd: wethP ? Number(wethP.price8) / 1e8 : null }); }
+  catch (e) { throw new Refusal('prices', redact(e.message).slice(0, 200), 'nothing is priced on unchecked prices: run chronos verify-real --only live-price-gate, then chronos uniswapx again'); }
   const { good } = await C.validateVenues(provider, { venues });
   const exec = good.filter((v) => v.executable);
   const R = new ethers.Contract(REACTOR, ['function feeController() view returns (address)'], provider);
@@ -325,7 +343,7 @@ async function chainContext({ get, venues, gasUnits }) {
  * own with its fix; neither ever sends anything. → { live: { summary, rows, ... } | null, liveRefused, history | null,
  * historyRefused, verdict }
  */
-async function run({ get, venues = [], dataDir = null, days = DEFAULTS.days, pages = DEFAULTS.pages, historyOnly = false, fetchImpl = fetch, chain = chainContext, sleep, now } = {}) {
+async function run({ get, venues = [], days = DEFAULTS.days, pages = DEFAULTS.pages, historyOnly = false, fetchImpl = fetch, chain = chainContext, sleep, gapMs, cap = null } = {}) {
   const res = { live: null, liveRefused: null, history: null, historyRefused: null };
   if (!historyOnly) {
     try {
@@ -342,10 +360,10 @@ async function run({ get, venues = [], dataDir = null, days = DEFAULTS.days, pag
       res.liveRefused = { kind: e.kind, message: e.message, fix: e.fix };
     }
   }
-  try { res.history = await history({ key: get('ETHERSCAN_API_KEY'), days, dataDir, fetchImpl, ...(now ? { now } : {}), ...(sleep ? { sleep } : {}) }); }
+  try { res.history = await history({ key: get('ETHERSCAN_API_KEY'), days, fetchImpl, cap, ...(gapMs !== undefined ? { gapMs } : {}) }); }
   catch (e) { if (!(e instanceof Refusal)) throw e; res.historyRefused = { kind: e.kind, message: e.message, fix: e.fix }; }
   res.verdict = verdict(res.live && res.live.summary, res.history);
   return res;
 }
 
-module.exports = { CHAIN_ID, API, REACTOR, FILL_TOPIC, WETH, USDC, NATIVE, DOCS, DEFAULTS, GATE, ORDER_T, REQUIRED, Refusal, mulDivDown, mulDivUp, boundedSub, element, locate, decay, decodeOrder, resolve, fetchOpen, checkOrder, priceOrder, summarize, fillsOf, competition, history, verdict, chainContext, run };
+module.exports = { CHAIN_ID, API, REACTOR, FILL_TOPIC, WETH, USDC, NATIVE, DOCS, DEFAULTS, GATE, ORDER_T, REQUIRED, Refusal, mulDivDown, mulDivUp, boundedSub, element, locate, decay, decodeOrder, resolve, fetchOpen, checkOrder, priceOrder, summarize, fillsOf, competition, etherscanRefusal, history, verdict, chainContext, run };

@@ -25,6 +25,16 @@ test('release gate: all sixteen checks, in order; the shipped server is what was
   assert.strictEqual(G.check({ only: ['no-such-check'] }).results.length, 0);
 });
 
+test('a check name that is no step fails the gate: nothing ran, so nothing passed', () => {
+  // `chronos release-check --help` ran zero checks and printed "✓ release gate passed"
+  const none = G.check({ only: ['no-such-check'] });
+  assert.deepStrictEqual([none.results.length, none.unknown, none.ok], [0, ['no-such-check'], false]);
+  const mixed = G.check({ only: ['version', '--help'] });
+  assert.deepStrictEqual([mixed.results.map((x) => [x.id, x.ok]), mixed.unknown, mixed.ok], [[['version', true]], ['--help'], false]);
+  const one = G.check({ only: ['version'] });
+  assert.deepStrictEqual([one.unknown, one.ok], [[], true]);
+});
+
 test('the default branch is measured in CHANGELOG order, and only the release in preparation may be missing from it', () => {
   const order = ['2.9.63', '2.9.62', '2.9.61', '2.9.60'];
   assert.deepStrictEqual(RB.versions('## 2.9.63 — a\n## 2.9.62 — b\n\n## not a version\n## 2.9\n'), ['2.9.63', '2.9.62']);
