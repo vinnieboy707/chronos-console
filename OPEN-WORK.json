@@ -1684,12 +1684,16 @@
       "title": "Explorers: add OKLink and a trace source",
       "state": "open",
       "opened": "2026-12-19T17:58:32.949Z",
-      "next": "wire keyless RPCs and free-key providers into lib/endpoints.cjs with routing by capability",
+      "next": "owner on device: chronos endpoints --probe, chronos explorers --probe (settles Routescan on Arbitrum/Base), chronos set OKLINK_API_KEY, chronos set HELIUS_API_KEY, chronos verify-real public-fallbacks free-keys; then close this item with that output",
       "route": "docs only in this PR (docs/EXPLORERS-GAPS.md); code changes to lib/explorers.cjs need tests, planted bugs and an owner-held key, which this cell cannot create",
       "progress": [
         {
           "at": "2026-12-19T21:01:11Z",
           "note": "claude: claim: free endpoints per chain (Cell E)"
+        },
+        {
+          "at": "2026-12-19T21:29:13Z",
+          "note": "claude: free endpoints per chain: lib/endpoints.cjs routes logs/receipts/traces/source/balances/Solana history over your node, free keys (Alchemy/Infura on all chains), keyless nodes (Base dRPC; Ethereum PublicNode/dRPC/1RPC) and explorers (OKLink new, Helius new on Solana); PublicNode Arbitrum out of the log route (403); sequencers send-only; OKLINK_API_KEY and HELIUS_API_KEY settings; day caps and gaps; chronos endpoints; realchecks public-fallbacks (Ethereum + fresh block) and free-keys; 16 planted bugs killed"
         }
       ],
       "estimateMin": 180,
@@ -1697,8 +1701,8 @@
         "agent": "claude",
         "device": "claude-cloud",
         "branch": "claude/free-endpoints",
-        "at": "2026-12-19T21:01:11Z",
-        "expires": "2026-12-20T01:01:11Z"
+        "at": "2026-12-19T21:29:13Z",
+        "expires": "2026-12-20T01:29:13Z"
       }
     }
   ]

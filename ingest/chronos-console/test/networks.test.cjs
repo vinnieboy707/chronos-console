@@ -95,7 +95,11 @@ test('every keyless fallback is measured, and says the range it accepts', () => 
   assert.deepStrictEqual(N.fallbackRpcs('arbitrum', {}).map((e) => e.name).slice(0, 4), ['Arbitrum sequencer', 'PublicNode', 'dRPC', 'LlamaRPC']);
   assert.ok(!N.fallbackRpcs('arbitrum', {}).some((e) => /Ankr/.test(e.name)), 'Ankr refuses keyless calls, so it is not in the chain');
   assert.ok(N.fallbackRpcs('arbitrum', { ANKR_ARB_URL: 'https://rpc.ankr.com/arbitrum?key=k' }).some((e) => /Ankr/.test(e.name)), 'your own Ankr url puts it back');
-  assert.deepStrictEqual(N.fallbackRpcs('base', {}).map((e) => e.name), ['Base (base.org)', 'PublicNode']);
+  assert.deepStrictEqual(N.fallbackRpcs('base', {}).map((e) => e.name), ['Base (base.org)', 'PublicNode', 'dRPC']);
+  assert.strictEqual(N.fallbackRpcs('arbitrum', {}).find((e) => e.name === 'PublicNode').logsBlocks, 0, 'PublicNode Arbitrum answered eth_getLogs with HTTP 403: no log read is routed there');
+  assert.deepStrictEqual(N.fallbackRpcs(N.READ_CHAINS.ethereum, {}).map((e) => e.name), ['PublicNode', 'dRPC', '1RPC', 'LlamaRPC'], 'Ethereum has its own keyless list');
+  assert.strictEqual(N.resolve('ethereum'), null, 'Ethereum is read, never resolved as a chain to trade');
+  assert.deepStrictEqual(N.fallbackRpcs('base', { ALCHEMY_API_KEY: 'a'.repeat(32) })[0].name, 'Alchemy (ALCHEMY_API_KEY)', 'a free key you set is a node on every chain it serves, before the keyless ones');
   assert.strictEqual(N.fallbackRpcs('base', {})[0].logsBlocks, 0, 'base.org answers head/eth_call but refuses logs: the log reader moves on');
   assert.strictEqual(N.fallbackRpcs('base', {})[1].logsBlocks, 10000, 'base-rpc.publicnode.com accepts 10,000 blocks');
   assert.strictEqual(N.fallbackRpcs('arbitrum', {}).find((e) => e.name === 'LlamaRPC').answers, false, 'a listed endpoint that did not answer is never asked');
@@ -105,7 +109,8 @@ test('every keyless fallback is measured, and says the range it accepts', () => 
 
 test('the node you set is asked first, once, and the measured endpoints follow it', () => {
   const eps = N.fallbackRpcs('base', { BASE_RPC_URL: 'https://mainnet.base.org' });
-  assert.strictEqual(eps.length, 2, 'the same url is never asked twice');
+  assert.strictEqual(eps.length, 3, 'the same url is never asked twice');
+  assert.strictEqual(new Set(eps.map((e) => e.url)).size, eps.length);
   assert.deepStrictEqual([eps[0].name, eps[0].url], ['BASE_RPC_URL', 'https://mainnet.base.org']);
   const mine = N.fallbackRpcs('arbitrum', { ARB_RPC_URL: 'https://arb-one.example/rpc' });
   assert.strictEqual(mine[0].url, 'https://arb-one.example/rpc', 'what you pay for answers first');

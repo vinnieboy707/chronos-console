@@ -114,6 +114,7 @@ numbers) plus `SIZE_LADDER_USD` (one list). Missing or non-numeric ⇒ refuse to
 pacer imports, so the number it waits and the number `COMPONENTS.md` prints are one value: alchemy.com 250 ms ·
 api.etherscan.io 350 ms · api.blockscout.com 220 ms · arbitrum.blockscout.com 220 ms · eth.blockscout.com 220 ms ·
 base.blockscout.com 220 ms · optimism.blockscout.com 220 ms · api.routescan.io 500 ms · openrouter.ai 1000 ms ·
+oklink.com 420 ms · helius-rpc.com 125 ms · drpc.org 50 ms · publicnode.com 120 ms · 1rpc.io 120 ms ·
 lite-api.jup.ag 1100 ms · api.mainnet-beta.solana.com 250 ms · api.firecrawl.dev 1000 ms · supabase.co 120 ms ·
 default 120 ms.
 

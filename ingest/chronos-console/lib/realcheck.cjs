@@ -80,7 +80,7 @@ const CHECKS = {
     async run(x) {
       const N = require('./networks.cjs');
       const bad = [], good = [], skipped = [];
-      for (const net of [N.NETWORKS.arbitrum, N.NETWORKS.base]) {
+      for (const net of [N.NETWORKS.arbitrum, N.NETWORKS.base, N.READ_CHAINS.ethereum]) {
         const eps = N.fallbackRpcs(net, x.get);
         for (const ep of eps) {
           if (net.rpcEnv.includes(ep.name)) continue; // your own node: 'backup-nodes' checks it
@@ -88,11 +88,14 @@ const CHECKS = {
           // dead endpoint must not cost a scan a timeout. Any endpoint this table claims is GOOD is enforced below.
           if (ep.answers === false) { skipped.push(`${ep.name} (${net.name}) did not answer when measured: ${ep.note || 'no answer'}`); continue; }
           try {
-            const r = await fetch(ep.url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(12000), body: JSON.stringify([{ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }, { jsonrpc: '2.0', id: 2, method: 'eth_blockNumber', params: [] }]) });
+            const r = await fetch(ep.url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(12000), body: JSON.stringify([{ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }, { jsonrpc: '2.0', id: 2, method: 'eth_blockNumber', params: [] }, { jsonrpc: '2.0', id: 4, method: 'eth_getBlockByNumber', params: ['latest', false] }]) });
             const txt = await r.text();
             if (!r.ok || /"error"/.test(txt)) { bad.push(`${ep.name} (${net.name}): ${r.status} ${redact(txt).replace(/\s+/g, ' ').slice(0, 70)}`); continue; }
-            const j = JSON.parse(txt); const id = j.find((y) => y.id === 1), head = j.find((y) => y.id === 2);
+            const j = JSON.parse(txt); const id = j.find((y) => y.id === 1), head = j.find((y) => y.id === 2), blk = j.find((y) => y.id === 4);
             if (!id || BigInt(id.result) !== BigInt(net.id)) { bad.push(`${ep.name}: answers chain ${id ? BigInt(id.result) : '?'}, not ${net.id}`); continue; }
+            // a fresh block, not only the right chain: a node stuck minutes behind answers chain id perfectly well
+            const age = blk && blk.result && blk.result.timestamp ? Math.floor(Date.now() / 1000) - Number(BigInt(blk.result.timestamp)) : null;
+            if (age === null || age > 300) { bad.push(`${ep.name} (${net.name}): latest block ${age === null ? 'not answered' : `${age} s old (stale)`}`); continue; }
             const width = Number.isFinite(ep.logsBlocks) ? ep.logsBlocks : 10000;
             if (!width) { good.push(`${ep.name} ${net.name} block ${Number(BigInt(head.result))} · head and eth_call only (logs refused: see lib/networks.cjs)`); continue; }
             const to = Number(BigInt(head.result)); const from = Math.max(0, to - width + 1);
@@ -181,6 +184,36 @@ const CHECKS = {
       if (up.length < 2) return { status: FAIL, detail: `only one explorer answered, so nothing confirms it: ${line} · fix: chronos set BLOCKSCOUT_API_KEY or chronos set ETHERSCAN_API_KEY (a second route)` };
       const heads = up.map((r) => r.head); const spread = Math.max(...heads) - Math.min(...heads);
       return spread <= 240 ? { status: PASS, detail: `${up.length} of ${rows.length} explorers answer and agree within ${spread} blocks: ${line}` } : { status: FAIL, detail: `explorers disagree by ${spread} blocks: ${line}` };
+    },
+  },
+  // The free keyed providers (lib/endpoints.cjs FREE_KEYS that lib/explorers.cjs asks): with its key set, each answers
+  // a read-only head on every chain it serves; OKLink's head is then held against the keyless Blockscout or Routescan
+  // head (the second route). An absent key is SKIP with the one-line command that sets it, never a failure.
+  'free-keys': {
+    title: 'each free keyed provider you set (OKLink on Ethereum, Arbitrum One and Base; Helius on Solana) answers a fresh head, confirmed by a second explorer (lib/explorers.cjs)',
+    async run(x) {
+      const X = require('./explorers.cjs'); const good = [], bad = [], off = [];
+      const has = (k) => !!String(x.get(k) || '').trim();
+      if (!has('OKLINK_API_KEY')) off.push('OKLink off: chronos set OKLINK_API_KEY');
+      else for (const chain of [42161, 8453, 1]) {
+        const ex = new X.Explorers({ chain, get: x.get, fetchImpl: x.fetchImpl || fetch });
+        const rows = await ex.probe(); const ok = rows.find((r) => r.id === 'oklink'); const other = rows.find((r) => r.ok && r.id !== 'oklink');
+        if (!ok || !ok.ok) { bad.push(`OKLink ${X.CHAINS[chain]}: ${redact((ok && ok.why) || 'not asked').slice(0, 60)}`); continue; }
+        if (!other) { bad.push(`OKLink ${X.CHAINS[chain]} block ${ok.head}, but no second explorer answered to confirm it`); continue; }
+        if (Math.abs(ok.head - other.head) > 240) { bad.push(`OKLink ${X.CHAINS[chain]} block ${ok.head} disagrees with ${other.name} ${other.head}`); continue; }
+        good.push(`OKLink ${X.CHAINS[chain]} block ${ok.head} (${other.name} ${other.head})`);
+      }
+      if (!has('HELIUS_API_KEY')) off.push('Helius off: chronos set HELIUS_API_KEY');
+      else {
+        const ex = new X.Explorers({ chain: X.SOLANA, get: x.get, fetchImpl: x.fetchImpl || fetch });
+        const rows = await ex.probe(); const h = rows.find((r) => r.id === 'helius'); const p = rows.find((r) => r.ok && r.id !== 'helius');
+        if (!h || !h.ok) bad.push(`Helius: ${redact((h && h.why) || 'not asked').slice(0, 60)}`);
+        else if (p && Math.abs(h.head - p.head) > 600) bad.push(`Helius slot ${h.head} disagrees with ${p.name} ${p.head}`);
+        else good.push(`Helius slot ${h.head}${p ? ` (${p.name} ${p.head})` : ' (no second Solana node answered)'}`);
+      }
+      const note = off.length ? ` · ${off.join(' · ')}` : '';
+      if (!good.length && !bad.length) return { status: SKIP, detail: `no free key set${note}` };
+      return bad.length ? { status: FAIL, detail: bad.join('; ') + note } : { status: PASS, detail: good.join(' · ') + note };
     },
   },
   'multicall3': {

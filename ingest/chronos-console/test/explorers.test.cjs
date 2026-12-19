@@ -44,19 +44,26 @@ const mk = (o = {}, e = {}) => new X.Explorers({ chain: 42161, get: env(e), fetc
 
 test('the catalog: each chain lists every explorer, says which are asked, and never asks a paid-only one', () => {
   const arb = X.plan(42161, env({}));
-  assert.deepStrictEqual(arb.map((e) => e.id), ['blockscout-api', 'blockscout-instance', 'routescan', 'etherscan']);
+  assert.deepStrictEqual(arb.map((e) => e.id), ['blockscout-api', 'blockscout-instance', 'routescan', 'oklink', 'etherscan']);
+  assert.match(arb.find((e) => e.id === 'oklink').why, /needs OKLINK_API_KEY/, 'OKLink without its key is off, and says which setting turns it on');
   assert.deepStrictEqual(arb.filter((e) => e.usable).map((e) => e.id), ['blockscout-instance', 'routescan'], 'keyless: the instance and Routescan');
   assert.match(arb.find((e) => e.id === 'etherscan').why, /needs ETHERSCAN_API_KEY/);
   const keyed = X.plan(42161, env({ ETHERSCAN_API_KEY: KEY_E, BLOCKSCOUT_API_KEY: KEY_B }));
   assert.strictEqual(keyed.filter((e) => e.usable).length, 4);
   const base = X.plan(8453, env({ ETHERSCAN_API_KEY: KEY_E, BLOCKSCOUT_API_KEY: KEY_B }));
   assert.match(base.find((e) => e.id === 'etherscan').why, /paid-plan only/); assert.match(base.find((e) => e.id === 'blockscout-api').why, /paid-plan only/);
+  assert.deepStrictEqual(X.plan(8453, env({ OKLINK_API_KEY: 'k'.repeat(36), ETHERSCAN_API_KEY: KEY_E, BLOCKSCOUT_API_KEY: KEY_B })).filter((e) => e.usable).map((e) => e.id), ['blockscout-instance', 'routescan', 'oklink'], 'OKLink is the free keyed reader on Base: the keyed Blockscout API and Etherscan stay paid-only there');
+  assert.strictEqual(X.plan(10, env({ OKLINK_API_KEY: 'k'.repeat(36) })).find((e) => e.id === 'oklink').usable, false, 'OKLink is not asked on a chain it was not read to serve');
   assert.strictEqual(base.find((e) => e.id === 'blockscout-instance').url, 'https://base.blockscout.com/api');
   assert.strictEqual(X.plan(1, env({})).find((e) => e.id === 'blockscout-instance').url, 'https://eth.blockscout.com/api');
   assert.match(X.plan(10, env({ ETHERSCAN_API_KEY: KEY_E })).find((e) => e.id === 'etherscan').why, /paid-plan only/);
   assert.strictEqual(X.plan(42161, env({ CHRONOS_BLOCKSCOUT_URL: 'off' })).find((e) => e.id === 'blockscout-instance').usable, false);
   assert.deepStrictEqual(X.plan('solana', env({})).filter((e) => e.usable).map((e) => e.id), ['sol-public']);
   assert.deepStrictEqual(X.plan('solana', env({ SOL_RPC_URL: 'https://sol.example' })).filter((e) => e.usable).map((e) => e.id), ['sol-rpc', 'sol-public']);
+  const hel = X.plan('solana', env({ HELIUS_API_KEY: 'h'.repeat(36) }));
+  assert.deepStrictEqual(hel.filter((e) => e.usable).map((e) => e.id), ['helius', 'sol-public'], 'Helius is asked first on Solana once its key is set');
+  assert.ok(!hel.some((e) => String(e.url).includes('h'.repeat(36))), 'the Helius key never sits in a url the plan returns');
+  assert.match(X.plan('solana', env({})).find((e) => e.id === 'helius').why, /chronos set HELIUS_API_KEY/);
   assert.throws(() => X.plan(56, env({})), /no explorers known for chain 56/);
   const text = X.describe(env({ ETHERSCAN_API_KEY: KEY_E }));
   assert.match(text, /Arbitrum One \(42161\)/); assert.match(text, /Solana/); assert.ok(!text.includes(KEY_E), 'a key value never appears in the listing');
@@ -153,7 +160,7 @@ test('probe asks each usable explorer once and names the ones it skipped', async
   const calls = [];
   const rows = await mk({ calls, down: ['api.routescan.io'] }).probe();
   assert.strictEqual(calls.length, 2);
-  assert.deepStrictEqual(rows.map((r) => [r.id, r.asked, r.ok]), [['blockscout-api', false, false], ['blockscout-instance', true, true], ['routescan', true, false], ['etherscan', false, false]]);
+  assert.deepStrictEqual(rows.map((r) => [r.id, r.asked, r.ok]), [['blockscout-api', false, false], ['blockscout-instance', true, true], ['routescan', true, false], ['oklink', false, false], ['etherscan', false, false]]);
   assert.match(rows[0].why, /needs BLOCKSCOUT_API_KEY/);
 });
 

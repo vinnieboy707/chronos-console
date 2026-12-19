@@ -44,6 +44,22 @@ const TABLE = {
     source: 'lib/explorers.cjs: Routescan keyless free tier, 2 req/s and 10,000 calls/day per IP (docs.routescan.io/plans-and-limits/rate-limits)',
     judgment: null,
   },
+  // 2.17.x free endpoints (lib/endpoints.cjs): a monthly figure is spread over 31 days, then the same 80% headroom
+  'www.oklink.com': {
+    published: Math.floor(1000000 / 31), cap: headroom(1000000 / 31), env: 'CHRONOS_OKLINK_DAY_CAP', read: (get) => get('CHRONOS_OKLINK_DAY_CAP'),
+    source: 'lib/explorers.cjs: OKLink free plan, 1,000,000 calls at 3 calls/s (oklink.com/docs/en, read 2026-12-19)',
+    judgment: 'the part of the docs read gives no period for the 1,000,000 calls: it is spread as if monthly (32,258 a day); lower CHRONOS_OKLINK_DAY_CAP if your dashboard shows a smaller allowance',
+  },
+  'helius-rpc.com': {
+    published: Math.floor(1000000 / 31), cap: headroom(1000000 / 31), env: 'CHRONOS_HELIUS_DAY_CAP', read: (get) => get('CHRONOS_HELIUS_DAY_CAP'),
+    source: 'lib/explorers.cjs: Helius free plan, 1M credits a month, 1 credit per standard RPC call (helius.dev/docs/billing, read 2026-12-19)',
+    judgment: '1M credits a month spread over 31 days; a 100-credit Enhanced API call is never made by Chronos',
+  },
+  '1rpc.io': {
+    published: 200, cap: headroom(200), env: 'CHRONOS_1RPC_DAY_CAP', read: (get) => get('CHRONOS_1RPC_DAY_CAP'),
+    source: 'lib/networks.cjs PUBLIC_RPCS[1]: 1RPC public tier, 200 requests a day (chainstack.com/learn/compare/free-ethereum-rpc, read 2026-12-19)',
+    judgment: null,
+  },
   // the per-instance hosts (arbitrum., eth., base., optimism.blockscout.com) publish no daily figure that this repository
   // records; they serve keyless and challenge non-browser clients. A self-hosted CHRONOS_BLOCKSCOUT_URL is not capped.
   'blockscout.com': {

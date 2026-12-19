@@ -28,6 +28,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | Component | Kind | What it is for | Where | Variable names it owns |
 | --- | --- | --- | --- | --- |
 | **1inch** | DEX aggregator | routing, prices and liquidity sources on Arbitrum One | `lib/oneinch.cjs` | `ONEINCH_` |
+| **1RPC** | Chain node | a keyless Ethereum read endpoint of last resort (200 requests a day) — public tier 200 requests a day, 50-block logs (chainstack.com, read 2026-12-19); day cap CHRONOS_1RPC_DAY_CAP | `lib/networks.cjs` | — |
 | **Alchemy** | Chain node | primary Arbitrum One reads and the block feed | `lib/providers.cjs` | `ALCHEMY_API_KEY`, `ALCHEMY_RPC_URL`, `ALCHEMY_WSS_URL` |
 | **Ankr** | Chain node | Arbitrum (and Base) node; its keyless path now refuses calls without a key | `lib/providers.cjs` | `ANKR_ARB_URL`, `ANKR_PLAN` |
 | **Anthropic** | AI provider | the VP's analyst when its key is the one in use | `lib/agents.cjs` | `ANTHROPIC_API_KEY` |
@@ -49,15 +50,17 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **GitHub** | Tooling | pushing sealed commits (assistant-only; the engine never reads it) | `tooling (GITHUB_TOKEN)` | `GITHUB_TOKEN` |
 | **Gmail** | Tooling | reading the owner's mail when asked (assistant-only: an integration, not a variable) | `assistant integrations` | — |
 | **Google Drive** | Object storage | the env-file pull on update and the release mirror | `lib/drivepull.cjs` | `GOOGLE_DRIVE_FOLDER_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `CHRONOS_DRIVE_ENV_FOLDER` |
+| **Helius** | Chain node | Solana reads and address history (getSignaturesForAddress), asked before SOL_RPC_URL and the public node — free plan 1M credits a month, RPC 10 req/s, 1 credit a call (helius.dev/docs/billing, read 2026-12-19); day cap CHRONOS_HELIUS_DAY_CAP | `lib/explorers.cjs` | `HELIUS_API_KEY` |
 | **HeritageDeed** | Data API | catalogued deed lookup (enabled only when its key is set) | `lib/dataapis.cjs` | `HERITAGEDEED_API_KEY` |
 | **IDScan** | Data API | catalogued identity-document lookup (enabled only when its keys are set) | `lib/dataapis.cjs` | `IDSCAN_API_KEY`, `IDSCAN_BEARER_TOKEN` |
 | **Infura** | Chain node | an Arbitrum node you own, paced inside its daily credits | `lib/providers.cjs` | `INFURA_API_KEY`, `INFURA_PLAN` |
 | **Jupiter** | DEX aggregator | Solana quotes pinned to one venue at a time, so two venues can be compared at the same block — the lite plan needs no key and allows 60 quotes a minute; a scan asks one a second | `lib/solana.cjs` | `SOL_QUOTE_URL`, `SOL_SCAN_` |
 | **LlamaRPC** | Chain node | a keyless Arbitrum option: listed and named, but measured as not answering — no TLS answer on 2026-12-05: kept as the last try so a failure names LlamaRPC | `lib/networks.cjs` | — |
+| **OKLink** | Chain indexer | a third explorer on Ethereum, Arbitrum One and Base (head, receipts, logs): the only free keyed reader on Base — free plan 1,000,000 calls at 3 calls/s, key in the Ok-Access-Key header (oklink.com/docs/en, read 2026-12-19); day cap CHRONOS_OKLINK_DAY_CAP | `lib/explorers.cjs` | `OKLINK_API_KEY` |
 | **OP Mainnet** | Chain | read-only: registry entry and shared contract addresses; no contract deployed here yet | `lib/networks.cjs` | `OP_RPC_URL`, `OPTIMISM_RPC_URL` |
 | **OpenAI** | AI provider | an alternate model for the VP and Genie | `lib/agents.cjs` | `OPENAI_API_KEY` |
 | **OpenRouter** | AI provider | the default model route, with a key rotation of up to five keys | `lib/agents.cjs` | `OPENROUTER_API_KEY` |
-| **PublicNode** | Chain node | keyless Arbitrum (100-block logs; an archive token for more) and Base (10,000-block logs) reads | `lib/providers.cjs` | — |
+| **PublicNode** | Chain node | keyless Arbitrum (head and eth_call only: eth_getLogs answered HTTP 403), Base (10,000-block logs) and Ethereum reads | `lib/providers.cjs` | — |
 | **QuickNode** | Chain node | an Arbitrum node you own (no published per-call cost, so it is never a burst member) | `lib/providers.cjs` | — |
 | **RapidAPI** | Data API | catalogued marketplace gateway (enabled only when its key is set) | `lib/dataapis.cjs` | `RAPIDAPI_KEY` |
 | **Resend** | Email | the report and alert mail the Supabase functions send | `server/functions + Supabase Vault` | `resend_api_key` |
@@ -78,6 +81,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | Component | Page (rows) | Batch | Range (blocks) | Cache | Gap | Timeout | Attempts |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **1inch** | 100 | 1 | — | 300000 ms | — | 15000 ms | 1 |
+| **1RPC** | 1000 | 1 | 50 | — | 120 ms | 15000 ms | 1 |
 | **Alchemy** | 1000 | 100 | 10000 | — | 250 ms | 15000 ms | 1 |
 | **Ankr** | 1000 | 100 | 100 | — | — | 15000 ms | 1 |
 | **Arbitrum One** | 1000 | 100 | 10000 | — | — | 15000 ms | 1 |
@@ -87,19 +91,21 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **CarsXE** | 100 | 1 | — | 600000 ms | — | 15000 ms | 1 |
 | **Chainstack** | 1000 | 100 | 100 | — | — | 15000 ms | 1 |
 | **Data.gov** | 1000 | 1 | — | 600000 ms | — | 15000 ms | 1 |
-| **dRPC** | 1000 | 3 | 100 | — | — | 15000 ms | 1 |
+| **dRPC** | 1000 | 3 | 100 | — | 50 ms | 15000 ms | 1 |
 | **Etherscan V2** | 1000 | 1 | — | — | 350 ms | 15000 ms | 1 |
 | **Firecrawl** | — | 1 | — | — | 1000 ms | 30000 ms | 1 |
 | **GetBlock** | 1000 | 100 | 10000 | — | — | 15000 ms | 1 |
 | **Google Drive** | 1000 | 1 | — | — | — | 30000 ms | 1 |
+| **Helius** | 1000 | 1 | — | — | 125 ms | 10000 ms | 1 |
 | **HeritageDeed** | 100 | 1 | — | 600000 ms | — | 15000 ms | 1 |
 | **IDScan** | 100 | 1 | — | 600000 ms | — | 15000 ms | 1 |
 | **Infura** | 1000 | 100 | 10000 | — | — | 15000 ms | 1 |
 | **Jupiter** | 1 | 1 | — | — | 1100 ms | 15000 ms | 1 |
 | **LlamaRPC** | 1000 | 1 | 0 | — | — | 15000 ms | 1 |
+| **OKLink** | 1000 | 1 | — | — | 420 ms | 10000 ms | 1 |
 | **OP Mainnet** | 1000 | 100 | 0 | — | — | 15000 ms | 1 |
 | **OpenRouter** | — | 1 | — | — | 1000 ms | 60000 ms | 1 |
-| **PublicNode** | 1000 | 1 | 100 | — | — | 15000 ms | 1 |
+| **PublicNode** | 1000 | 1 | — | — | 120 ms | 15000 ms | 1 |
 | **QuickNode** | 1000 | 100 | 10000 | — | — | 15000 ms | 1 |
 | **RapidAPI** | 100 | 1 | — | 600000 ms | — | 15000 ms | 1 |
 | **Routescan** | 1000 | 1 | — | — | 500 ms | 10000 ms | 1 |

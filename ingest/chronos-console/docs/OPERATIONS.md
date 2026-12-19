@@ -332,6 +332,17 @@ awake, start or install the engine service, create the device key), in order, ve
 `x-chronos-signature: t=<unix seconds>,v1=<HMAC-SHA256 of "t.body">`. Text is redacted; the same event is not sent
 twice within a minute.
 
+## Free endpoints: what each chain reads from, and the keys that add more
+
+`chronos endpoints` lists, per chain (Arbitrum One, Base, Ethereum, Solana) and data type (logs, receipts, traces,
+source, balances, Solana history), every free endpoint in the order it is asked, its published limit, its pace and its
+day cap, and the free keys you have not set. Set a free key with its one-line command (hidden prompt, tested with one
+read-only call): `chronos set OKLINK_API_KEY`, `chronos set HELIUS_API_KEY`. Without a key that provider is off and
+the next endpoint answers. `chronos endpoints --probe` asks each node for its chain id and a block no older than 5
+minutes; `chronos verify-real public-fallbacks free-keys` is the full real check. A node that refuses a read is passed
+over, never retried hot; eth_getLogs goes only to nodes whose measured width covers the range; the Arbitrum and Base
+sequencer endpoints are send-only and are never read.
+
 ## Troubleshooting
 
 `chronos assist` checks your device and engine, finds which of these rows apply, and shows the fix. Ask it a question

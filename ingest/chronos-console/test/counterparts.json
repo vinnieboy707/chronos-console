@@ -997,6 +997,20 @@
       "checks": [
         "executor-agent"
       ]
+    },
+    "fakeEndpoints": {
+      "real": "the keyless nodes in lib/networks.cjs PUBLIC_RPCS on Arbitrum One, Base and Ethereum (arb1.arbitrum.io, arbitrum-one.publicnode.com, arbitrum.drpc.org, mainnet.base.org, base-rpc.publicnode.com, base.drpc.org, ethereum-rpc.publicnode.com, eth.drpc.org, 1rpc.io), asked for chain id, a fresh block and the eth_getLogs width by verify-real public-fallbacks; OKLink (www.oklink.com) and Helius (mainnet.helius-rpc.com) with your free keys, asked by verify-real free-keys",
+      "checks": [
+        "public-fallbacks",
+        "free-keys"
+      ]
+    },
+    "fetch:endpoints.test.cjs": {
+      "real": "every free endpoint lib/endpoints.cjs routes: the keyless nodes (public-fallbacks) and the free keyed OKLink and Helius (free-keys)",
+      "checks": [
+        "public-fallbacks",
+        "free-keys"
+      ]
     }
   }
 }

@@ -54,6 +54,7 @@ const HELP = `
   chronos payout        move your contract's confirmed profit: T1 reserve to TAX_RESERVE_VAULT, rest to PAYOUT_WALLET_ADDRESS
   chronos research [h]  what flash-loan arbitrage actually landed on Arbitrum in the last h hours (default 2): contracts, legs, venues, gas, kept
   chronos explorers [chain] [--probe]  read-only: every block explorer per chain (Arbitrum One, Ethereum, Base, OP Mainnet, Solana), which are asked and why not; --probe asks each one for the chain head once and checks two agree
+  chronos endpoints [chain] [--probe|--json]  read-only: every free endpoint per chain (Arbitrum One, Base, Ethereum, Solana) and data type (logs, receipts, traces, source, balances, Solana history), which are configured, how each is paced, and the free keys not set with the one-line chronos set for each; --probe asks each node for its chain id and a fresh block
   chronos oneinch      the slow loop, run now: 1inch's routable sources against venues.json (a family we lack is flagged) and its fee-on-transfer tokens (the full list is in data/live/oneinch.json); never called by a scan, a quote or a send
   chronos service …     background engine: install | status | start | stop | restart | logs | uninstall
   chronos logs [n]      every log this device writes in one view (engine out/err, crash, errors, notifications, update, key agent, Drive), newest last; exit 1 when a tail holds an error
@@ -1021,6 +1022,33 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
         console.log(`    → ${up.length} answered${spread === null ? (up.length ? ': one answer, nothing confirms it' : '') : spread <= 240 ? `, agreeing within ${spread}` : `, DISAGREEING by ${spread}`}\n`);
         if (up.length < 2 || spread > 240) bad++;
       }
+      process.exit(bad ? 1 : 0);
+    }
+    case 'endpoints': {
+      // read-only: every free endpoint per chain and data type (lib/endpoints.cjs), paced at what limit, and the free keys
+      // not set with the one-line chronos set for each; --probe asks each usable node for its chain id and a fresh block
+      const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
+      const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
+      const EP = require('../lib/endpoints.cjs');
+      const want = rest.find((a) => !a.startsWith('--'));
+      const c = want ? EP.chainOf(want) : null;
+      if (want && !c) { console.log(`  unknown chain ${want} (known: ${Object.keys(EP.CHAINS).join(', ')})`); process.exit(2); }
+      const chains = c ? [c.key] : Object.keys(EP.CHAINS);
+      if (rest.includes('--json')) { console.log(JSON.stringify({ chains: Object.fromEntries(chains.map((k) => [k, Object.fromEntries(EP.TYPES.map((t) => [t, EP.plan(k, t, get).rows.map(({ url, ...r }) => r)]))])), missingKeys: EP.missingKeys(get).map((k) => ({ env: k.env, command: k.command, what: k.what })) }, null, 2)); process.exit(0); }
+      console.log('\n◆ CHRONOS endpoints — every free endpoint per chain and data type, best first (keys by name only)\n');
+      console.log(EP.describe(get, chains));
+      if (!rest.includes('--probe')) { console.log('\n  --probe asks each usable node once for its chain id and its latest block (two calls each, paced and counted by the day cap)\n'); process.exit(0); }
+      const R = new EP.EndpointReader({ get }); let bad = 0;
+      console.log('\n  probe:');
+      for (const k of chains.filter((x) => x !== 'solana')) {
+        const ch = EP.chainOf(k);
+        for (const row of EP.plan(k, 'balances', get).rows.filter((r) => r.kind === 'rpc' && r.usable)) {
+          const r = await R.probeNode(row, ch.id);
+          if (!r.ok) bad++;
+          console.log(`    ${r.ok ? '✓' : '✗'} ${ch.name.padEnd(13)} ${row.name.padEnd(28)} ${r.ok ? `block ${r.head}, ${r.ageSec} s old` : require('../lib/safety.cjs').redact(r.why || '')}`);
+        }
+      }
+      console.log(bad ? `\n  ${bad} node(s) did not answer as expected: each read moves past them to the next endpoint\n` : '\n  every usable node answered its own chain with a fresh block\n');
       process.exit(bad ? 1 : 0);
     }
     case 'oneinch': {

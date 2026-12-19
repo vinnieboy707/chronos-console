@@ -23,19 +23,36 @@ const PR = require('./providers.cjs');
 //   · note — what it refused, in its own words, so `chronos nodes`/`verify-real` repeat the fact rather than a guess.
 //   · needsKey — its keyless path now demands a key (Ankr, measured: -32000 "You must authenticate your request"); it
 //     is kept so the refusal is named, and used only when the matching env url is set.
+//   · caps (2.17.x free endpoints, read 2026-12-19) — what else the endpoint is for: ws (a keyless websocket url or
+//     null), batch (largest JSON-RPC batch, null = not published), perSec / perDay (the published keyless rate, null =
+//     none published: lib/apipace.cjs DEFAULT gap applies), source (where the numbers were read) and measured (the day
+//     the endpoint was asked from a real host, or null: the sandbox that added it could not reach it, so verify-real
+//     public-fallbacks on the owner's device is the proof). lib/endpoints.cjs routes each data type by these fields.
+//   · Send-only endpoints (the Arbitrum and Base sequencers) are NOT here: they take eth_sendRawTransaction only, so a
+//     read routed to one would be refused. lib/endpoints.cjs SEND_ONLY names them and keeps them out of every read.
 // Blockscout is deliberately NOT here: it is an index, not a node (no eth_call), so it can carry lookups and the
 // independent witness but never a chain read that needs eth_call. lib/blockscout.cjs owns that list.
 const PUBLIC_RPCS = {
   42161: [
-    { name: 'Arbitrum sequencer', url: 'https://arb1.arbitrum.io/rpc', logsBlocks: 10000, note: 'results capped at 10,000 logs per query ("logs matched by query exceeds limit of 10000")' },
-    { name: 'PublicNode', url: 'https://arbitrum-one.publicnode.com', logsBlocks: 100, note: 'wider ranges and unfiltered logs are refused (-32701 needs an address; wider ranges need a personal archive token)' },
-    { name: 'dRPC', url: 'https://arbitrum.drpc.org', logsBlocks: 100, note: 'free plan: eth_getLogs ranges over 100 blocks are refused' },
-    { name: 'LlamaRPC', url: 'https://arbitrum.llamarpc.com', logsBlocks: 0, answers: false, note: 'did not answer from the measuring host on 2026-12-05 (TLS connection closed), so it is listed and named but never asked: verify-real prints it on every run' },
-    { name: 'Ankr', url: 'https://rpc.ankr.com/arbitrum', logsBlocks: 100, needsKey: true, keyEnv: ['ANKR_ARB_URL', 'ANKR_API_KEY'], note: 'keyless calls refused: -32000 "You must authenticate your request with an API key" (2026-12-05)' },
+    { name: 'Arbitrum sequencer', url: 'https://arb1.arbitrum.io/rpc', logsBlocks: 10000, note: 'results capped at 10,000 logs per query ("logs matched by query exceeds limit of 10000")', ws: null, batch: null, perSec: null, perDay: null, measured: '2026-12-05', source: 'docs.arbitrum.io/build-decentralized-apps/reference/node-providers (read 2026-12-19): "do not support WebSocket", "No uptime, latency, or rate-limit guarantees"' },
+    // PublicNode answered an address-filtered 100-block eth_getLogs on 2026-12-05, but the research module was then
+    // answered HTTP 403 on eth_getLogs here: a log read is never routed to it again (0), head and eth_call still are.
+    { name: 'PublicNode', url: 'https://arbitrum-one.publicnode.com', logsBlocks: 0, note: 'eth_getLogs refused: HTTP 403 to the research module (after a 100-block address-filtered range answered on 2026-12-05; wider ranges need a personal archive token, -32701 without an address), so it carries head and eth_call only', ws: null, batch: null, perSec: null, perDay: null, measured: '2026-12-05', source: 'lib/providers.cjs publicnode (no published rate)' },
+    { name: 'dRPC', url: 'https://arbitrum.drpc.org', logsBlocks: 100, note: 'free plan: eth_getLogs ranges over 100 blocks are refused', ws: null, batch: 3, perSec: 25, perDay: null, measured: '2026-12-05', source: 'drpc.org/docs/howitworks/ratelimiting (free 25 RPS, batch 3, 2 s timeout)' },
+    { name: 'LlamaRPC', url: 'https://arbitrum.llamarpc.com', logsBlocks: 0, answers: false, note: 'did not answer from the measuring host on 2026-12-05 (TLS connection closed), so it is listed and named but never asked: verify-real prints it on every run', ws: null, batch: null, perSec: null, perDay: null, measured: '2026-12-05', source: 'measured' },
+    { name: 'Ankr', url: 'https://rpc.ankr.com/arbitrum', logsBlocks: 100, needsKey: true, keyEnv: ['ANKR_ARB_URL', 'ANKR_API_KEY'], note: 'keyless calls refused: -32000 "You must authenticate your request with an API key" (2026-12-05)', ws: null, batch: 10, perSec: 30, perDay: null, measured: '2026-12-05', source: 'ankr.com/docs/rpc-service/service-plans' },
   ],
   8453: [
-    { name: 'Base (base.org)', url: 'https://mainnet.base.org', logsBlocks: 0, note: 'answers head and eth_call, but refuses eth_getLogs with -32011 "request limit reached" (measured 2026-12-05): the log reader uses the next endpoint, so a logs read never burns requests here' },
-    { name: 'PublicNode', url: 'https://base-rpc.publicnode.com', logsBlocks: 10000, note: 'a logs query must name an address (-32701); up to 10,000 blocks answered' },
+    { name: 'Base (base.org)', url: 'https://mainnet.base.org', logsBlocks: 0, note: 'answers head and eth_call, but refuses eth_getLogs with -32011 "request limit reached" (measured 2026-12-05): the log reader uses the next endpoint, so a logs read never burns requests here; no debug, trace or txpool namespaces (docs.base.org)', ws: null, batch: null, perSec: null, perDay: null, measured: '2026-12-05', source: 'docs.base.org/base-chain/quickstart/connecting-to-base (read 2026-12-19): "free, rate limited, and best effort", read-request limit lowered 2026-10-08' },
+    { name: 'PublicNode', url: 'https://base-rpc.publicnode.com', logsBlocks: 10000, note: 'a logs query must name an address (-32701); up to 10,000 blocks answered', ws: null, batch: null, perSec: null, perDay: null, measured: '2026-12-05', source: 'measured; no published rate' },
+    { name: 'dRPC', url: 'https://base.drpc.org', logsBlocks: 100, note: 'dRPC free terms (all chains): eth_getLogs ranges over 100 blocks are refused, batches of 3', ws: null, batch: 3, perSec: 25, perDay: null, measured: null, source: 'drpc.org/docs/howitworks/ratelimiting (free 25 RPS, 50M CU per 30 days, batch 3)' },
+  ],
+  // Ethereum is a read-only chain here (chronos balances, explorer witnesses): READ_CHAINS.ethereum, never resolve().
+  1: [
+    { name: 'PublicNode', url: 'https://ethereum-rpc.publicnode.com', logsBlocks: 5000, note: 'no published cap; a 5,000-block WETH query answered in a third-party test (chainstack.com, 2026-12-02)', ws: 'wss://ethereum-rpc.publicnode.com', batch: null, perSec: null, perDay: null, measured: null, source: 'chainstack.com/learn/compare/free-ethereum-rpc (read 2026-12-19; tested 2026-12-02, re-checked 2026-12-16)' },
+    { name: 'dRPC', url: 'https://eth.drpc.org', logsBlocks: 100, note: 'free plan: eth_getLogs ranges over 100 blocks refused; batches of 3', ws: null, batch: 3, perSec: 25, perDay: null, measured: null, source: 'drpc.org/docs/howitworks/ratelimiting; chainstack.com/learn/compare/free-ethereum-rpc' },
+    { name: '1RPC', url: 'https://1rpc.io/eth', logsBlocks: 50, note: 'public tier 200 requests a day, 50-block logs, no websocket (WSS handshake refused with HTTP 400)', ws: null, batch: null, perSec: null, perDay: 200, measured: null, source: 'chainstack.com/learn/compare/free-ethereum-rpc (read 2026-12-19)' },
+    { name: 'LlamaRPC', url: 'https://eth.llamarpc.com', logsBlocks: 0, answers: false, note: 'did not answer: HTTP 525 on every call (chainstack.com test, 2026-12-02), so it is named but never asked', ws: null, batch: null, perSec: null, perDay: null, measured: null, source: 'chainstack.com/learn/compare/free-ethereum-rpc' },
   ],
 };
 
@@ -80,6 +97,11 @@ const A = {
   },
 };
 
+// Chains read but never traded or resolved by name (resolve() keeps refusing them): fallbackRpcs takes the object.
+const READ_CHAINS = {
+  ethereum: { name: 'Ethereum', id: 1, native: 'ETH', rpcEnv: ['ETH_RPC_URL'], publicRpcs: PUBLIC_RPCS[1], aavePool: '0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2', deployed: false },
+};
+
 const ALIASES = { arb: 'arbitrum', 'arbitrum-one': 'arbitrum', op: 'optimism', 'op-mainnet': 'optimism', eth: null };
 
 /**
@@ -99,7 +121,8 @@ function fallbackRpcs(chain, get = () => undefined) {
     if (!/^https:\/\//.test(url)) return;
     const key = url.replace(/\/+$/, '').toLowerCase();
     if (seen.has(key)) return; seen.add(key);
-    out.push({ name: e.name, url, logsBlocks: Number.isFinite(e.logsBlocks) ? e.logsBlocks : 10000, ...(e.answers === false ? { answers: false } : {}), ...(e.note ? { note: e.note } : {}) });
+    const caps = {}; for (const k of ['ws', 'batch', 'perSec', 'perDay', 'measured', 'keyEnv']) if (e[k] !== undefined && e[k] !== null) caps[k] = e[k];
+    out.push({ name: e.name, url, logsBlocks: Number.isFinite(e.logsBlocks) ? e.logsBlocks : 10000, ...(e.answers === false ? { answers: false } : {}), ...(e.note ? { note: e.note } : {}), ...caps });
   };
   // a node you set is asked at the width its own plan allows (SwiftNodes free and Chainstack's developer plan cap logs at
   // 100 blocks; Alchemy publishes no block cap, so the reader's 10,000 default stands): asking for 10,000 and eating the
@@ -107,6 +130,12 @@ function fallbackRpcs(chain, get = () => undefined) {
   for (const envKey of net.rpcEnv) {
     const url = String(read(envKey) || '').trim();
     if (url) add({ name: envKey, url, logsBlocks: PR.logsMaxBlocks(url, read) || 10000 });
+  }
+  // a free-tier key you already set (ALCHEMY_API_KEY, INFURA_API_KEY) is a node on this chain too, at its documented
+  // endpoint and its free plan's log width; the key's own plan budget (lib/providers.cjs, lib/cubudget.cjs) absorbs it
+  for (const [envKey, f] of Object.entries(PR.FREE_KEY_RPC)) {
+    const k = String(read(envKey) || '').trim(); const mk = f.urls[net.id];
+    if (mk && /^[A-Za-z0-9_-]{8,128}$/.test(k)) add({ name: `${f.name} (${envKey})`, url: mk(k), logsBlocks: f.logsBlocks, perSec: f.perSec, keyEnv: [envKey], note: f.note });
   }
   for (const p of net.publicRpcs || []) {
     if (!p.needsKey) { add(p); continue; }
@@ -190,4 +219,4 @@ function tradeable(net, env = {}) {
   return { ok: true, address: addr };
 }
 
-module.exports = { NETWORKS: A, ALIASES, CONTRACTS, READ_ONLY, PUBLIC_RPCS, resolve, list, verify, guard, tradeable, fallbackRpcs };
+module.exports = { NETWORKS: A, READ_CHAINS, ALIASES, CONTRACTS, READ_ONLY, PUBLIC_RPCS, resolve, list, verify, guard, tradeable, fallbackRpcs };
