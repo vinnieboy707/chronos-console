@@ -75,7 +75,10 @@ test('device: enrolling with the release service unreachable is an error, never 
   await assert.rejects(DV.enroll('box.example'), /./);
 });
 
-test('service: without PM2 every control is refused by name, and status says so instead of guessing', async () => {
+test('service: without PM2 every control is refused by name, and status says so instead of guessing', async (t) => {
+  // "without PM2" is made true here rather than assumed: a machine that has pm2 on PATH (a dev box, the Oracle CI runner)
+  // used to fail this test. Only node's own folder stays on PATH, so pm2 cannot be found whatever is installed.
+  const saved = process.env.PATH; process.env.PATH = require('path').dirname(process.execPath); t.after(() => { process.env.PATH = saved; });
   assert.throws(() => SV.control('start'), /PM2 not found/, 'no package manager means nothing is started');
   const st = await SV.statusAsync();
   assert.strictEqual(st.pm2, false); assert.strictEqual(st.installed, false); assert.strictEqual(st.status, null);

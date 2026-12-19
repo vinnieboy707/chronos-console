@@ -1,11 +1,11 @@
 {
   "note": "what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration",
-  "at": "2026-12-18T11:07:21.214Z",
+  "at": "2026-12-19T02:26:23.192Z",
   "schema": "ebda0101607a1265d2b15ad29292c3cd538a93153436c0059ec63475190bf761",
   "functions": {
     "alerts": "91608c0787d38c10b46c2a1e4c93a28281fe36ddf1fd0af85efbb77523e8c65e",
-    "decisions": "1772e0ffb20b1dd297999e15a6f2c8a0641d45ca611b4e224d17f5d924275c0d",
-    "ingest": "8833c4ef86199982812dec27ff18cceeb5ffb82f8ec8c6f6a2517c1f16fea98a",
+    "decisions": "7981d14e31c0738746748bab3771a2b5a4037f3abc9c60c68ebfa2fd5cb7083c",
+    "ingest": "8e83ca15479289f6e788c0c7f58c89dfbff902ff4e0dc62c0fa9bd948d475e01",
     "insights": "c9fc7434d54a95da0a9809a0a7eac15164a43d7b075e932096f50e8ca477762c",
     "release": "e3f858c9f5bf981f61ba283b69bfef99da0e2c110d346f0d948d679da3e4cba1",
     "vault": "5f1d199c598efd9f3d73e6c38278ab69f9a43683b2f1d23362244c73ae77b3a6"
