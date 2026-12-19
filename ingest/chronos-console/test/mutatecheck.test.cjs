@@ -61,7 +61,7 @@ test('a planted bug whose tests fail on the unmutated code is an ERROR, not a ki
     fs.writeFileSync(path.join(tmp, 'test', 'isolate.cjs'), '');
     fs.writeFileSync(path.join(tmp, 'lib', 'x.cjs'), 'module.exports = 1;\n');
     fs.writeFileSync(path.join(tmp, 'test', 'x.test.cjs'), "require('node:test')('fails anyway', () => { throw new Error('red on the real code'); });\n");
-    fs.writeFileSync(path.join(tmp, 'test', 'y.test.cjs'), "const t = require('node:test'); const a = require('node:assert'); t('one', () => a.strictEqual(require('../lib/x.cjs'), 1));\n");
+    fs.writeFileSync(path.join(tmp, 'test', 'y.test.cjs'), "const t = require('node:test'); const a = require('node:assert'); t('one', () => a.strictEqual(require(\'../lib/x.cjs\'), 1));\n");
     // the harness from mutate.cjs with a two-entry list: one judged against a red test set, one that kills
     const body = SRC.slice(SRC.indexOf('\n];\nlet killed') + 4);
     fs.writeFileSync(path.join(tmp, 'test', 'mutate.cjs'), SRC.slice(0, SRC.indexOf('const M=[') + 'const M=['.length) + "\n ['lib/x.cjs','module.exports = 1;','module.exports = 2;','judged on red tests',['test/x.test.cjs']],\n ['lib/x.cjs','module.exports = 1;','module.exports = 2;','caught',['test/y.test.cjs']],\n];\n" + body);
