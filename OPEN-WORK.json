@@ -661,6 +661,32 @@
       "proof": "PR #40: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
     },
     {
+      "id": "shared-handoff-and-release-process-for-claude-an",
+      "title": "Shared handoff and release process for Claude and Freebuff",
+      "state": "done",
+      "opened": "2026-12-18T20:25:31Z",
+      "next": "Chenzo merges the pull request; Freebuff takes the final-pass items",
+      "route": "kit 1.0.3 built and tested here, installed in the five sibling repos on claude/handoff-protocol",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-18T20:25:42Z",
+          "note": "claude: kit 1.0.3: claims, one handoff entry per commit, device and workspace stamp, hooks, wrapup, strict release-check; commit moment gains handoff; R6 rule with 6 mapped tests"
+        },
+        {
+          "at": "2026-12-18T22:21:46Z",
+          "note": "claude: kit 1.0.4: pre-push checks only commits new to the remote, so merging main no longer blocks a push"
+        },
+        {
+          "at": "2026-12-19T01:10:06Z",
+          "note": "claude: chore: handoff kit 1.1.0 and this repo's final-pass config"
+        }
+      ],
+      "estimateMin": 30,
+      "closed": "2026-12-19T01:10:06Z",
+      "proof": "PR #35 merged as 29a6d60 on 2026-12-19; kit 1.0.4 on main; kit 1.1.0 in this PR"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -896,33 +922,6 @@
       "dependsOn": []
     },
     {
-      "id": "shared-handoff-and-release-process-for-claude-an",
-      "title": "Shared handoff and release process for Claude and Freebuff",
-      "state": "open",
-      "opened": "2026-12-18T20:25:31Z",
-      "next": "merge #35 after #39 and #40 land",
-      "route": "kit 1.0.3 built and tested here, installed in the five sibling repos on claude/handoff-protocol",
-      "owner": "claude",
-      "progress": [
-        {
-          "at": "2026-12-18T20:25:42Z",
-          "note": "claude: kit 1.0.3: claims, one handoff entry per commit, device and workspace stamp, hooks, wrapup, strict release-check; commit moment gains handoff; R6 rule with 6 mapped tests"
-        },
-        {
-          "at": "2026-12-18T22:21:46Z",
-          "note": "claude: kit 1.0.4: pre-push checks only commits new to the remote, so merging main no longer blocks a push"
-        }
-      ],
-      "estimateMin": 30,
-      "claim": {
-        "agent": "claude",
-        "device": "claude-cloud",
-        "branch": "claude/handoff-protocol",
-        "at": "2026-12-18T22:21:46Z",
-        "expires": "2026-12-19T02:21:46Z"
-      }
-    },
-    {
       "id": "seven-silent-catches-block-the-strict-release-au",
       "title": "Seven silent catches block the strict release audit",
       "state": "open",
@@ -932,6 +931,50 @@
       "owner": "claude",
       "progress": [],
       "estimateMin": 20
+    },
+    {
+      "id": "final-pass-9-surviving-mutants-in-the-no-deps-su",
+      "title": "Final pass: 9 surviving mutants in the no-deps suites",
+      "state": "open",
+      "opened": "2026-12-19T01:08:47Z",
+      "next": "Write tests that kill these 9 mutants (run: node .agents/handoff.mjs final-pass 0.0.0-final-pass --agent claude --dry --list). tooling unit 4/6 killed: tooling/lib/scan-run.mjs:207 (|| to &&, totalRealCandidates reduce) and tooling/lib/scan-run.mjs:70 (> to <=, block advancing check). chronos money path 23/30 killed: lib/gatecache.cjs:43 (&& to ||), lib/liqpolicy.cjs:137 (canExecute false to true when the contract file cannot be read), lib/sizes.cjs:101 (|| to &&, money formatter), lib/cubudget.cjs:51 (&& to ||), lib/gates.cjs:37 (ok false to true when no edge is measured), lib/money.cjs:61 (&& to ||), lib/spend.cjs:41 (|| to &&, record guard); all under ingest/chronos-console/. Also: tooling/test/burst-chaos.test.cjs tests a mock defined inside the test, not lib/fan.cjs; give it its real counterpart.",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 90
+    },
+    {
+      "id": "final-pass-5-code-files-state-no-purpose",
+      "title": "Final pass: 5 code files state no purpose",
+      "state": "open",
+      "opened": "2026-12-19T01:08:47Z",
+      "next": "Add a purpose line (opening comment, 4+ words) to: ingest/chronos-console/contract/ChronosFlashArb.sol, ingest/chronos-console/web/center/index.html, tooling/.eslintrc.strict.cjs, tooling/api/scrape/route.ts, tooling/lib/supabase.mjs.",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 20
+    },
+    {
+      "id": "final-pass-37-code-files-no-test-names",
+      "title": "Final pass: 37 code files no test names",
+      "state": "open",
+      "opened": "2026-12-19T01:08:47Z",
+      "next": "Write a test that names each file, or add it to finalPass.untested with an honest reason: ingest/chronos-console/{calibrate_gas.cjs, cloud/mainnet-cloud.sh, lib/system.cjs, measure.cjs, registry_fix.cjs, server/migrations/2026-12-05-ai-monitor.sql, server/portal-etherscan-footer.html, sync/laptop-setup.sh, sync/workspace-sync.sh}; scripts/check-agent-rules.mjs; tooling/{.eslintrc.strict.cjs, autorelease.sh, run-all.mjs, verify-providers.mjs, deadpool-backtest/backtest.cjs}; tooling/chain-history/{dromos-census.cjs, venue-deep.cjs, venue-hunt.cjs, edge-evidence/oracle-lag.cjs, edge-evidence/v4-probe.cjs, edge-evidence/v4-quoter-probe.cjs, edge-evidence/validate-v4-math.cjs, edge-evidence/verify-venues.cjs}; tooling/lib/{agent-bridge.mjs, apex-compliance.mjs, check-env.mjs, competitor-intel.mjs, firecrawl.mjs, honeycomb-export.mjs, observability.mjs, pdfcheck.py, policy-consistency.mjs, profit-paths.mjs, settings-drift.mjs, test-validity.mjs, tune-history.mjs, verify-remote.mjs}.",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 240
+    },
+    {
+      "id": "final-pass-170-doc-references-point-at-nothing",
+      "title": "Final pass: 170 doc references point at nothing",
+      "state": "open",
+      "opened": "2026-12-19T01:08:47Z",
+      "next": "Fix or reword 170 backticked paths in 47 docs (full list: final-pass --dry --list). Most: ingest/chronos-console/CHANGELOG.md (40), HANDOFF.md (12: POLICY-MATRIX.md, OPERATING-POLICIES.md, API-QUOTA-POLICY.md, FEEDBACK-POLICY.md, chain-history/POLICIES.md were merged away), ingest/chronos-console/README.md (9, runtime data/ files), POLICIES.md (9), deploy/KIT.md (8), COMPONENTS.md (7), tooling/org/waves/2026-11-30-consolidation.md (7). Kinds: runtime files under data/ and .env that are never tracked (reword as runtime paths), merged-away policy files (point at POLICIES.md), FINAL.md (exists only on final: AGENTS.md:44, CONTRIBUTING.md:87-97, RELEASING.md:95, .agents/AGENTS-BLOCK.md:42), provenance.json (RELEASING.md:28,128).",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 120
     }
   ]
 }
