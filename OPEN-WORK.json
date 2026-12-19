@@ -808,7 +808,8 @@
      "at": "2026-12-18T18:33:42.996Z",
      "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
     }
-   ]
+   ],
+   "route": "Partial work is in handoff/claude-2026-12-18/cV4.patch (2.10-line base). Route: port onto main by hand following next; no owner action blocks it."
   },
   {
    "id": "port-size-assessment-multisize-screen",
@@ -822,7 +823,8 @@
      "at": "2026-12-18T18:33:42.996Z",
      "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
     }
-   ]
+   ],
+   "route": "Partial work is in handoff/claude-2026-12-18/cZ.patch (2.10-line base). Route: port onto main by hand following next; no owner action blocks it."
   },
   {
    "id": "port-uniswapx-measurement",
@@ -836,7 +838,8 @@
      "at": "2026-12-18T18:33:42.996Z",
      "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
     }
-   ]
+   ],
+   "route": "Partial work is in handoff/claude-2026-12-18/cX.patch (2.10-line base). Route: port onto main by hand following next; no owner action blocks it."
   },
   {
    "id": "contracts-v33-and-liquidator-v2",
@@ -850,12 +853,13 @@
      "at": "2026-12-18T18:33:42.996Z",
      "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
     }
-   ]
+   ],
+   "route": "Partial work is in handoff/claude-2026-12-18/cC2.patch (2.10-line base). Route: port onto main by hand following next; no owner action blocks it."
   },
   {
    "id": "speed-pack-remaining",
    "title": "Speed pack items not in race/batch-b-speed: direct sequencer submit, sequencer feed, PGA-aware tip, chronos latency",
-   "state": "open",
+   "state": "done",
    "opened": "2026-12-18T18:33:42.996Z",
    "owner": "any-agent (Claude Duo session or Freebuff)",
    "next": "handoff/claude-2026-12-18/cS.patch (barely started). Arbitrum One now runs PGA (docs.arbitrum.io/how-arbitrum-works/timeboost): priority fee orders transactions in 125 ms rounds, ties by arrival. Get the sequencer endpoint and feed URL from docs.arbitrum.io. Tip never makes a trade net-negative (test). Off by default. Check race/batch-b-speed first and do only what it lacks.",
@@ -863,8 +867,14 @@
     {
      "at": "2026-12-18T18:33:42.996Z",
      "note": "Handed off by Claude (VP) to save Claude usage. Claude reviews the PR before merge. Standing rules: every mock has a real counterpart and realcheck; on failure try another route; on success verify by a second route; one-line owner commands; never deploy/send/publish."
+    },
+    {
+     "at": "2026-12-19T00:40:13.040Z",
+     "note": "closed: delivered by PR #40"
     }
-   ]
+   ],
+   "closed": "2026-12-19T00:40:13.040Z",
+   "proof": "PR #40 merged to main 2026-12-18: direct sequencer lane, PGA-aware bid, chronos latency (all off by default)"
   },
   {
    "id": "shared-handoff-and-release-process-for-claude-an",
