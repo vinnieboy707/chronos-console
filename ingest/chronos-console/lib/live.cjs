@@ -164,7 +164,7 @@ async function snapshot(cfg, st, provider = st.provider, o = {}) {
   // at this block; where the feed exists, the override changes nothing and the full gate runs.
   const wethUsd = oracleRead.then(() => { const w = st.assets.find((a) => a.address === WETH); return w && w.price8 ? Number(w.price8) / 1e8 : null; });
   const gateRun = PG.enforce({ call: gateCall(batcher), getCode: gateCode(provider, block), block, addressOverride: addressOverride(), aaveEthUsd: wethUsd });
-  gateRun.catch(() => {}); // awaited below; this only stops a rejection that lands first from being reported as unhandled
+  gateRun.catch(() => { /* awaited below; this only stops a rejection that lands first from being reported as unhandled */ });
   await oracleRead;
   const weth = st.assets.find((a) => a.address === WETH);
   if (weth && !weth.price8 && weth.priceUnread) throw new Error('the Aave oracle could not be read for WETH (the call failed twice at this block); cannot convert gas to USD (fail-closed). This is an RPC failure, not a missing price source: check the node in ARB_RPC_URL (chronos doctor); the next scan tries again');
@@ -339,7 +339,7 @@ async function allowlistLogs(provider, address, block, now) {
  */
 async function contractInfo(provider, address, markets, opts = {}) {
   if (!isAddress(String(address || ''))) return null;
-  while (CINFO.inflight) await CINFO.inflight.catch(() => {}); // one read at a time; the next caller takes its result
+  while (CINFO.inflight) await CINFO.inflight.catch(() => { /* one read at a time: the caller that started it reports its error; this one takes the next result */ });
   const now = Number.isFinite(opts.now) ? opts.now : Date.now();
   const ttl = Number.isFinite(opts.ttlMs) ? opts.ttlMs : CONTRACT_INFO_TTL_MS;
   const every = Number.isFinite(opts.logEveryMs) ? opts.logEveryMs : ALLOWLOG_EVERY_MS;

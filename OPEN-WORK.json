@@ -949,14 +949,18 @@
         {
           "at": "2026-12-19T01:28:03Z",
           "note": "claude: OPEN-WORK.json: the 2.15.0 item gets its estimate, dependencies and route (the plan test needs them)"
+        },
+        {
+          "at": "2026-12-19T01:31:54Z",
+          "note": "claude: two .catch(() => {}) in lib/live.cjs carry their reason inside the handler, so the kit's strict audit sees no silent catch on files this release changed"
         }
       ],
       "claim": {
         "agent": "claude",
         "device": "claude-cloud",
         "branch": "claude/2.15.0",
-        "at": "2026-12-19T01:28:03Z",
-        "expires": "2026-12-19T05:28:03Z"
+        "at": "2026-12-19T01:31:54Z",
+        "expires": "2026-12-19T05:31:54Z"
       },
       "estimateMin": 30,
       "dependsOn": []

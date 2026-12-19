@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-19T01:08:14.878Z",
+  "sealedAt": "2026-12-19T01:31:48.138Z",
   "node": "v22.23.5",
   "files": {
     "bin/chronos.cjs": "2fe490bb058334dc7a708b6f69a09f4dc7ed39431380deabe3c9321d946d4450",
@@ -120,7 +120,7 @@
     "lib/lenders.cjs": "014be9b1f8824557082dfeba7f36a35892033e704dc1dd7c50a7b62ec9fabd1a",
     "lib/liqpolicy.cjs": "597057f828abb3eb80333030dc7f440312e8b7a2a2b51d1d803fa87e4fd05c3d",
     "lib/liquidations.cjs": "4e0dd17649edbe7943af8898b7ded786d5749d3ceeecc9c4c93c70218ba38472",
-    "lib/live.cjs": "1b448af82350b992947d782f663e365f01b2b64a029f004a7affc32f17cebd9f",
+    "lib/live.cjs": "73a8ecaedc3475d149c5a438161b4552e8749950671e6f0bc6b0cc7a92ff0b2d",
     "lib/livePriceGate.cjs": "48df1ae7f40ea95bbd442b0279942c5d28182cb65042ea2493037c54772377f2",
     "lib/livestate.cjs": "1d827e091d3058c4e78bde8d5640b2415950703d69d18f38e718c66acd9e1c40",
     "lib/llm.cjs": "d68058e49c85d917157c446cf9e1aae5e89003d8e68299aac6d877d6be797781",
