@@ -661,6 +661,36 @@
       "proof": "PR #40: full suite passes except the release gate 'shipped server' (owner's Supabase deploy); its planted bugs all caught; merged on the owner's yes 2026-12-18"
     },
     {
+      "id": "shared-handoff-and-release-process-for-claude-an",
+      "title": "Shared handoff and release process for Claude and Freebuff",
+      "state": "done",
+      "opened": "2026-12-18T20:25:31Z",
+      "next": "Chenzo merges the pull request; Freebuff takes the final-pass items",
+      "route": "kit 1.0.3 built and tested here, installed in the five sibling repos on claude/handoff-protocol",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-18T20:25:42Z",
+          "note": "claude: kit 1.0.3: claims, one handoff entry per commit, device and workspace stamp, hooks, wrapup, strict release-check; commit moment gains handoff; R6 rule with 6 mapped tests"
+        },
+        {
+          "at": "2026-12-18T20:28:13Z",
+          "note": "claude: docs: final branch target for chronos-console (FINAL.md from README and ENTERPRISE.md, seven strictest gates added)"
+        },
+        {
+          "at": "2026-12-18T22:21:46Z",
+          "note": "claude: kit 1.0.4: pre-push checks only commits new to the remote, so merging main no longer blocks a push"
+        },
+        {
+          "at": "2026-12-19T01:10:06Z",
+          "note": "claude: chore: handoff kit 1.1.0 and this repo's final-pass config"
+        }
+      ],
+      "estimateMin": 30,
+      "closed": "2026-12-19T01:10:06Z",
+      "proof": "PR #35 merged as 29a6d60 on 2026-12-19; kit 1.0.4 on main; kit 1.1.0 in this PR"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -896,36 +926,6 @@
       "dependsOn": []
     },
     {
-      "id": "shared-handoff-and-release-process-for-claude-an",
-      "title": "Shared handoff and release process for Claude and Freebuff",
-      "state": "done",
-      "opened": "2026-12-18T20:25:31Z",
-      "next": "Chenzo merges the pull request; Freebuff takes the final-pass items",
-      "route": "kit 1.0.3 built and tested here, installed in the five sibling repos on claude/handoff-protocol",
-      "owner": "claude",
-      "progress": [
-        {
-          "at": "2026-12-18T20:25:42Z",
-          "note": "claude: kit 1.0.3: claims, one handoff entry per commit, device and workspace stamp, hooks, wrapup, strict release-check; commit moment gains handoff; R6 rule with 6 mapped tests"
-        },
-        {
-          "at": "2026-12-18T20:28:13Z",
-          "note": "claude: docs: final branch target for chronos-console (FINAL.md from README and ENTERPRISE.md, seven strictest gates added)"
-        },
-        {
-          "at": "2026-12-18T22:21:46Z",
-          "note": "claude: kit 1.0.4: pre-push checks only commits new to the remote, so merging main no longer blocks a push"
-        },
-        {
-          "at": "2026-12-19T01:10:06Z",
-          "note": "claude: chore: handoff kit 1.1.0 and this repo's final-pass config"
-        }
-      ],
-      "estimateMin": 30,
-      "closed": "2026-12-19T01:10:06Z",
-      "proof": "PR #35 merged as 29a6d60 on 2026-12-19; kit 1.0.4 on main; kit 1.1.0 in this PR"
-    },
-    {
       "id": "seven-silent-catches-block-the-strict-release-au",
       "title": "Seven silent catches block the strict release audit",
       "state": "open",
@@ -935,29 +935,6 @@
       "owner": "claude",
       "progress": [],
       "estimateMin": 20
-    },
-    {
-      "id": "pr-20-loan-sizing-merge-main-and-carry-it-as-2-1",
-      "title": "PR 20 loan sizing: merge main and carry it as 2.16.0",
-      "state": "open",
-      "opened": "2026-12-19T04:15:11Z",
-      "next": "Chenzo reviews PR 20 and decides whether to merge it; the server decisions and ingest functions need his deploy and release-check --record-deployed (same failure on plain main)",
-      "route": "not started",
-      "owner": "claude",
-      "progress": [
-        {
-          "at": "2026-12-19T04:15:16Z",
-          "note": "claude: Merged main (2.15.0, 35 commits) into PR 20; version 2.16.0; in-cap measure now prices with the lender chosen at each size (mkEvalLenders + meter); sizeBound names lender liquidity when the lenders' most cut the ladder; sizebound test updated to main's ladder (lender's most is tried) plus a new case"
-        }
-      ],
-      "estimateMin": 60,
-      "claim": {
-        "agent": "claude",
-        "device": "claude-cloud",
-        "branch": "claude/loan-sizing-cell",
-        "at": "2026-12-19T04:15:16Z",
-        "expires": "2026-12-19T08:15:16Z"
-      }
     },
     {
       "id": "final-pass-9-surviving-mutants-in-the-no-deps-su",
@@ -1002,6 +979,590 @@
       "owner": "claude",
       "progress": [],
       "estimateMin": 120
+    },
+    {
+      "id": "pr-20-loan-sizing-merge-main-and-carry-it-as-2-1",
+      "title": "PR 20 loan sizing: merge main and carry it as 2.16.0",
+      "state": "open",
+      "opened": "2026-12-19T04:15:11Z",
+      "next": "Chenzo reviews PR 20 and decides whether to merge it; the server decisions and ingest functions need his deploy and release-check --record-deployed (same failure on plain main)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-19T04:15:16Z",
+          "note": "claude: Merged main (2.15.0, 35 commits) into PR 20; version 2.16.0; in-cap measure now prices with the lender chosen at each size (mkEvalLenders + meter); sizeBound names lender liquidity when the lenders' most cut the ladder; sizebound test updated to main's ladder (lender's most is tried) plus a new case"
+        }
+      ],
+      "estimateMin": 60,
+      "claim": {
+        "agent": "claude",
+        "device": "claude-cloud",
+        "branch": "claude/loan-sizing-cell",
+        "at": "2026-12-19T04:15:16Z",
+        "expires": "2026-12-19T08:15:16Z"
+      }
+    },
+    {
+      "id": "ready-chenzo-review-the-key-agent-signing-allowl",
+      "title": "Ready (Chenzo): review the key agent signing allowlist for executeFrom",
+      "state": "open",
+      "opened": "2026-12-19T04:31:10Z",
+      "next": "verify: read `lib/keyagent.cjs:38-55`; reply yes/no on the item · first step: Review the key agent signing allowlist: since 4.2.0 it signs V3/V4 execute and V4 executeFrom (4 selectors)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 15
+    },
+    {
+      "id": "ready-chenzo-gas-only-operator-for-the-ethereum-",
+      "title": "Ready (Chenzo): gas-only operator for the Ethereum liquidator",
+      "state": "open",
+      "opened": "2026-12-19T04:31:10Z",
+      "next": "verify: Etherscan read of operators() on 0xeD36Fb8eb38804bf3E9685aeEc9190E36BDeC0Fa shows only the new gas wallet · first step: Give the Ethereum liquidator 0xeD36…C0Fa a gas-only operator instead of the funded payout wallet, and raise its profit floor against sandwiching",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 20
+    },
+    {
+      "id": "ready-refuse-look-alike-addresses-address-poison",
+      "title": "Ready: refuse look-alike addresses (address poisoning)",
+      "state": "open",
+      "opened": "2026-12-19T04:31:10Z",
+      "next": "verify: a test in test/ feeds 0xf98c14801d55be138b2ddce17454621566b2c362 as the operator and the deploy plan refuses it · first step: Refuse a look-alike address: operator, payout and owner addresses must equal the configured value exactly, and a warning names any address that shares the first and last hex digits with a known wallet (dust sender 0xf98c1480… mimics gas wallet 0xf98C2648…)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 60
+    },
+    {
+      "id": "ready-run-slither-on-v3-3-3-0-and-flashliquidato",
+      "title": "Ready: run Slither on V3 3.3.0 and FlashLiquidatorV2",
+      "state": "open",
+      "opened": "2026-12-19T04:31:10Z",
+      "next": "verify: `slither ingest/chronos-console/contracts/v3/ChronosFlashArbV3.sol` and the liquidator: zero unexplained high/medium · first step: Run Slither (and the forge fuzz suite) on ChronosFlashArbV3 3.3.0 and FlashLiquidatorV2 and file every high/medium finding",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 90
+    },
+    {
+      "id": "ready-chenzo-independent-audit-of-v4-4-2-0-befor",
+      "title": "Ready (Chenzo): independent audit of V4 4.2.0 before scaling",
+      "state": "open",
+      "opened": "2026-12-19T04:31:11Z",
+      "next": "verify: an audit report in the contracts repo with every finding closed or accepted in writing · first step: Commission an independent audit of ChronosFlashArbV4 4.2.0 (and FlashLiquidatorV2) before capital above the daily caps is committed",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
+    },
+    {
+      "id": "ready-gcpguard-fixtures-trip-the-secret-scan",
+      "title": "Ready: gcpguard fixtures trip the secret scan",
+      "state": "open",
+      "opened": "2026-12-19T04:31:11Z",
+      "next": "verify: `node .agents/handoff.mjs release-check 0.0.0 --no-gates` shows \"no secrets tracked\" ✓ · first step: Make release-check row 11 (no secrets) pass without loosening it: build the fake keys in test/gcpguard.test.cjs at run time (string joins) so no tracked file holds a key-shaped literal",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
+    },
+    {
+      "id": "ready-warn-on-every-command-when-a-raw-key-is-se",
+      "title": "Ready: warn on every command when a raw key is set",
+      "state": "open",
+      "opened": "2026-12-19T04:31:11Z",
+      "next": "verify: with GAS_WALLET_PRIVATE_KEY=x set, `node bin/chronos.cjs help` prints the warning; a test asserts it · first step: Print a warning on every chronos command when a raw signing key is in the environment (bin/chronos.cjs:124-128 says \"warn loudly\" but only deploy/payout/executor/owner react)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
+    },
+    {
+      "id": "ready-executor-bid-cap-refuses-trades-just-above",
+      "title": "Ready: executor bid cap refuses trades just above the floor",
+      "state": "open",
+      "opened": "2026-12-19T04:31:11Z",
+      "next": "verify: a new test in test/execution.test.cjs or test/pgabid.test.cjs: bid at cap → sim2 passes and minProfit ≥ worst gas + bid + floor · first step: Fix the bid-cap refusal: cap the priority-fee bid at profit − worst-case base gas (gasLimit × 2 × baseFee) − floor, not netBeforeTip − floor (lib/executor.cjs:102), with a test that a trade whose bid hits the cap is sent and still keeps the floor; waits on Chenzo's yes (money path)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 60
+    },
+    {
+      "id": "ready-chenzo-decide-pr-43-tip-floor-test",
+      "title": "Ready (Chenzo): decide PR 43 (tip floor test)",
+      "state": "open",
+      "opened": "2026-12-19T04:31:11Z",
+      "next": "verify: PR #43 merged; `node .agents/handoff.mjs final-pass … --dry` shows the planted bug caught · first step: Decide PR #43 (test that kills the surviving planted bug \"priority-fee bid eats into the floor\")",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 5
+    },
+    {
+      "id": "ready-356-public-functions-say-nothing-151-no-te",
+      "title": "Ready: 356 public functions say nothing, 151 no test calls",
+      "state": "open",
+      "opened": "2026-12-19T04:31:11Z",
+      "next": "verify: `final-pass x --agent claude --dry --only functions` prints ✓ · first step: Say what each public function does: 356 of 1145 have no comment, docstring or NatSpec; 151 are called by no test (list: `final-pass x --agent claude --dry --only functions --list`)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 480
+    },
+    {
+      "id": "ready-full-suite-and-integrity-in-the-final-pass",
+      "title": "Ready: full suite and integrity in the final pass (needs npm ci)",
+      "state": "open",
+      "opened": "2026-12-19T04:31:11Z",
+      "next": "verify: `cd ingest/chronos-console && npm ci && cd ../.. && node .agents/handoff.mjs final-pass <v> --agent claude` prints ALL CHECKS PASS · first step: Add the full chronos-console suite (node bin/chronos.cjs test, 192 files), tooling/integrity.mjs and the read-only chronos CLI tools to finalPass, and run the final pass on a machine with `npm ci`",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 120
+    },
+    {
+      "id": "ready-preflight-checks-the-v3-3-3-0-token-allowl",
+      "title": "Ready: preflight checks the V3 3.3.0 token allowlist",
+      "state": "open",
+      "opened": "2026-12-19T04:31:12Z",
+      "next": "verify: a test in test/execution.test.cjs: unlisted tokenOut → preflight names \"token allowed\" · first step: Preflight checks the V3 3.3.0 token allowlist: allowedTokens(asset) and every leg tokenOut, with the setToken fix line",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 45
+    },
+    {
+      "id": "ready-chronos-encode-builds-executefrom-for-v4-l",
+      "title": "Ready: chronos encode builds executeFrom for V4 lenders",
+      "state": "open",
+      "opened": "2026-12-19T04:31:12Z",
+      "next": "verify: test: encode.build with lender balancer_v3 decodes back as executeFrom · first step: lib/encode.cjs builds executeFrom for sources 4-6 (V4 4.2.0)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 60
+    },
+    {
+      "id": "ready-chronos-encode-emits-dex-6-and-dex-7-legs",
+      "title": "Ready: chronos encode emits Dex 6 and Dex 7 legs",
+      "state": "open",
+      "opened": "2026-12-19T04:31:12Z",
+      "next": "verify: test: a legacy-router leg and a Curve crypto leg round-trip through build() · first step: lib/encode.cjs emits Dex 6 (UniV3RouterLegacy) and Dex 7 (CurveCryptoPool) legs",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 60
+    },
+    {
+      "id": "ready-seqfeed-reads-the-l1-block-number-as-the-b",
+      "title": "Ready: seqfeed reads the L1 block number as the block",
+      "state": "open",
+      "opened": "2026-12-19T04:31:12Z",
+      "next": "verify: a test with a recorded feed message asserts the L2 block · first step: Confirm what lib/seqfeed.cjs:110 reads: Arbitrum feed header.blockNumber is documented as the L1 block number; use the L2 number if so",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
+    },
+    {
+      "id": "ready-aave-premium-rounding-and-native-eth-v4-lo",
+      "title": "Ready: Aave premium rounding and native-ETH V4 loan guard",
+      "state": "open",
+      "opened": "2026-12-19T04:31:12Z",
+      "next": "verify: tests for both in test/lenders.test.cjs · first step: Executor rounds the Aave premium the way the contract does (half up), and refuses a Uniswap V4 loan in native ETH explicitly",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 45
+    },
+    {
+      "id": "ready-v2engine-deploy-plan-test-hung-once",
+      "title": "Ready: v2engine deploy-plan test hung once",
+      "state": "open",
+      "opened": "2026-12-19T04:31:12Z",
+      "next": "verify: the file passes 50 runs in a row under `node --test` · first step: Find the cause of the one hang in test/v2engine.test.cjs \"deploy plan for v2\"",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 45
+    },
+    {
+      "id": "ready-realized-profit-reads-the-v4-trade-event",
+      "title": "Ready: realized profit reads the V4 trade event",
+      "state": "open",
+      "opened": "2026-12-19T04:31:12Z",
+      "next": "verify: a test that parses a V4 receipt log and books its profit · first step: Confirm ChronosFlashArbV4 4.2.0 emits the legacy Arbitrage(asset,amount,premium,profit) event; if not, teach lib/realized.cjs and lib/executor.cjs:143 its event",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
+    },
+    {
+      "id": "ready-burst-chaos-test-must-exercise-the-real-li",
+      "title": "Ready: burst-chaos test must exercise the real lib/fan.cjs",
+      "state": "open",
+      "opened": "2026-12-19T04:31:13Z",
+      "next": "verify: the test imports lib/fan.cjs and fails when fan.cjs breaks · first step: tooling/test/burst-chaos.test.cjs tests a mock defined inside the test, not lib/fan.cjs: add the real counterpart",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 45
+    },
+    {
+      "id": "ready-an-offline-kit-run-reached-base-rpc-hosts",
+      "title": "Ready: an offline kit run reached Base RPC hosts",
+      "state": "open",
+      "opened": "2026-12-19T04:31:13Z",
+      "next": "verify: the kit runs here with no [agent-proxy] connection lines · first step: Make the offline checks offline: during the 04:25Z kit runs something tried four public Base RPC hosts (blocked by the sandbox); find it and stub it or mark it as a network test",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
+    },
+    {
+      "id": "ready-chenzo-deploy-v4-4-2-0-on-arbitrum",
+      "title": "Ready (Chenzo): deploy V4 4.2.0 on Arbitrum",
+      "state": "open",
+      "opened": "2026-12-19T04:31:13Z",
+      "next": "verify: Arbiscan shows the contract; `chronos doctor` names it; MAINNET-STATE.md updated · first step: Deploy ChronosFlashArbV4 4.2.0 on Arbitrum: CREATE (hot key), configure() (cold owner), check(); same executor wallet (your words \"Keep wallet the same\")",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 60
+    },
+    {
+      "id": "ready-chenzo-verify-v4-on-arbiscan",
+      "title": "Ready (Chenzo): verify V4 on Arbiscan",
+      "state": "open",
+      "opened": "2026-12-19T04:31:13Z",
+      "next": "verify: Arbiscan shows \"Contract Source Code Verified\" · first step: Verify V4 on Arbiscan with verify/ChronosFlashArbV4.standard-input.json",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 15
+    },
+    {
+      "id": "ready-chenzo-run-the-fork-tests-on-a-real-arbitr",
+      "title": "Ready (Chenzo): run the fork tests on a real Arbitrum RPC",
+      "state": "open",
+      "opened": "2026-12-19T04:31:13Z",
+      "next": "verify: `forge test --fork-url $ARB_RPC_URL` in chronos-arb-contracts: all pass · first step: Run the fork tests (LendersForkTest and the fork suite) against your Arbitrum RPC",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
+    },
+    {
+      "id": "ready-chenzo-run-chronos-verify-real-and-an-exec",
+      "title": "Ready (Chenzo): run chronos verify-real and an executor dry run",
+      "state": "open",
+      "opened": "2026-12-19T04:31:13Z",
+      "next": "verify: each check prints pass; the uniswapx-orders fixture flips to \"verified\": true · first step: Run `chronos verify-real` (v4-quote, screen-sizes, uniswapx-orders, uniswapx-fills, sequencer-endpoint, pga-fee-history, curve-crypto-real, v4-pools-real, legacy-router-real, liquidator-v2-real) and an executor/scanner dry run on your RPC",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
+    },
+    {
+      "id": "ready-factory-allowlist-plan-for-v2-sushi-and-pa",
+      "title": "Ready: factory allowlist plan for V2, Sushi and Pancake",
+      "state": "open",
+      "opened": "2026-12-19T04:31:13Z",
+      "next": "verify: `chronos deploy --plan` lists setFactory with the measured fee for each · first step: Prepare the allowlist plan for Uniswap V2, Sushi V2, PancakeSwap V2 and Sushi V3 factories with addresses and fees read on chain (PancakeSwap V2 fee on Arbitrum unconfirmed); Chenzo signs it",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 60
+    },
+    {
+      "id": "ready-make-camelot-algebra-v1-executable",
+      "title": "Ready: make Camelot algebra_v1 executable",
+      "state": "open",
+      "opened": "2026-12-19T04:31:13Z",
+      "next": "verify: venues.json algebra_v1 executable; lib/chain.cjs:430 returns a quote; realcheck passes · first step: Camelot/Algebra: read their flash fees, add an Algebra quote path and an algebra-math realcheck so algebra_v1 becomes executable",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 180
+    },
+    {
+      "id": "ready-second-lender-contract-for-dodo-euler-silo",
+      "title": "Ready: second lender contract for DODO, Euler, Silo, Dolomite",
+      "state": "open",
+      "opened": "2026-12-19T04:31:14Z",
+      "next": "verify: compiled, unit- and fork-tested in chronos-arb-contracts · first step: Second lender contract for DODO V2, Euler V2, Silo V2 and Dolomite (V4 is at 24,247 of 24,576 bytes)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 480
+    },
+    {
+      "id": "ready-chenzo-retire-old-base-and-arbitrum-liquid",
+      "title": "Ready (Chenzo): retire old Base and Arbitrum liquidators",
+      "state": "open",
+      "opened": "2026-12-19T04:31:14Z",
+      "next": "verify: each retired contract shows paused/owner-withdrawn on the explorer · first step: Base liquidators v1-v3: pause or retire; retire the Arbitrum copy 0x1a3e…402CE; decide on Balancer V2 (winding down)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
+    },
+    {
+      "id": "ready-chenzo-decide-chronos-arb-contracts-pr-3",
+      "title": "Ready (Chenzo): decide chronos-arb-contracts PR 3",
+      "state": "open",
+      "opened": "2026-12-19T04:31:14Z",
+      "next": "verify: PR #3 merged or closed with a reason · first step: Decide chronos-arb-contracts PR #3 (4.1.0 audit fixes) now that V4 4.2.0 is on main",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 10
+    },
+    {
+      "id": "ready-oracle-staleness-guard-in-flashliquidatorv",
+      "title": "Ready: oracle staleness guard in FlashLiquidatorV2",
+      "state": "open",
+      "opened": "2026-12-19T04:31:14Z",
+      "next": "verify: a forge test with a stale feed reverts · first step: FlashLiquidatorV2: guard the Aave oracle price (compare with the Chainlink source updatedAt or a second source) before liquidating",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 90
+    },
+    {
+      "id": "ready-chenzo-v3-role-rules-like-v4",
+      "title": "Ready (Chenzo): V3 role rules like V4",
+      "state": "open",
+      "opened": "2026-12-19T04:31:14Z",
+      "next": "verify: your yes/no on the item; if yes, a V3 build with the rule and its tests · first step: Decide whether V3 3.3.0 adopts V4's role rules (owner and operator as constructor args; operator must not be owner)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 10
+    },
+    {
+      "id": "ready-re-measure-the-v4-quote-gap",
+      "title": "Ready: re-measure the V4 quote gap",
+      "state": "open",
+      "opened": "2026-12-19T04:31:14Z",
+      "next": "verify: a dated measurement in docs/EDGE-EVIDENCE.md · first step: Re-measure the V4 quote gap now that #36 counts the 12.5 bps protocol fee",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 60
+    },
+    {
+      "id": "ready-measure-multi-size-and-v4-backfill-costs",
+      "title": "Ready: measure multi-size and V4 backfill costs",
+      "state": "open",
+      "opened": "2026-12-19T04:31:14Z",
+      "next": "verify: numbers recorded in the item with the command output · first step: Measure two unmeasured costs: multi-size screening in the fast lane and the first V4 Initialize-log backfill (chronos calls before/after)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 45
+    },
+    {
+      "id": "ready-name-v4-as-the-live-contract-after-deploy",
+      "title": "Ready: name V4 as the live contract after deploy",
+      "state": "open",
+      "opened": "2026-12-19T04:31:15Z",
+      "next": "verify: `node scripts/check-agent-rules.mjs` passes and names the V4 address · first step: After the V4 deploy: update the live contract in AGENTS.md (safety table says V2 0x3183…D076), MAINNET-STATE.md and ENTERPRISE.md E6/E20",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 20
+    },
+    {
+      "id": "ready-chenzo-choose-the-24-7-host-and-run-a-rest",
+      "title": "Ready (Chenzo): choose the 24/7 host and run a restart drill",
+      "state": "open",
+      "opened": "2026-12-19T04:31:15Z",
+      "next": "verify: a dated drill line in docs/OPERATIONS.md with the restart time and the alert · first step: Pick the 24/7 host (laptop vdizzle, phone, or the Google Cloud VM + KMS script) and run a restart drill: stop the engine, see it come back and the alert arrive",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 45
+    },
+    {
+      "id": "ready-backup-and-restore-runbook-for-data",
+      "title": "Ready: backup and restore runbook for data/",
+      "state": "open",
+      "opened": "2026-12-19T04:31:15Z",
+      "next": "verify: a test restores a backup into a fresh data dir and reads the journal · first step: Add backup and restore to docs/OPERATIONS.md for data/ (executions.jsonl, spend.json, exec_state.json, keystore) and a `chronos backup` check that the copy restores",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 90
+    },
+    {
+      "id": "ready-runbook-covers-v4-and-the-key-agent",
+      "title": "Ready: runbook covers V4 and the key agent",
+      "state": "open",
+      "opened": "2026-12-19T04:31:15Z",
+      "next": "verify: docs/OPERATIONS.md names V4 and the key agent in Incident response · first step: Runbook for V4 and the key agent: deploy/pause/rollback for V4 4.2.0, and \"executor key suspected compromised\" when the key agent (not KMS) signs (chronos executor lock, setOperator false)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 45
+    },
+    {
+      "id": "ready-alerts-for-revert-streak-stuck-trade-low-g",
+      "title": "Ready: alerts for revert streak, stuck trade, low gas",
+      "state": "open",
+      "opened": "2026-12-19T04:31:15Z",
+      "next": "verify: a test per signal in test/ asserts the alert call · first step: Alert on the money signals: a revert streak, a pending trade older than 10 min, the daily spend cap reached, the executor gas below EXEC_MIN_GAS_ETH; each with a test that the alert fires",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 90
+    },
+    {
+      "id": "ready-chenzo-merge-pr-45-kit-1-2-0-and-readiness",
+      "title": "Ready (Chenzo): merge PR 45 (kit 1.2.0 and readiness)",
+      "state": "open",
+      "opened": "2026-12-19T04:31:15Z",
+      "next": "verify: PR #45 merged · first step: Merge PR #45 (handoff kit 1.2.0 and this list) after review",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 10
+    },
+    {
+      "id": "ready-chenzo-tag-a-baseline-so-pre-hook-commits-",
+      "title": "Ready (Chenzo): tag a baseline so pre-hook commits leave the range",
+      "state": "open",
+      "opened": "2026-12-19T04:31:15Z",
+      "next": "verify: `release-check <next>` row \"every commit handed off\" ✓ · first step: Tag a baseline release on main (2.16.0) after the kit is merged, so the 10 commits made before the hooks fall outside the next release range",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 10
+    },
+    {
+      "id": "ready-strict-lint-and-type-check-to-zero-warning",
+      "title": "Ready: strict lint and type check to zero warnings",
+      "state": "open",
+      "opened": "2026-12-19T04:31:16Z",
+      "next": "verify: both commands exit 0 on final · first step: Install the strict lint and type check in tooling devDependencies and get `eslint -c tooling/.eslintrc.strict.cjs --max-warnings 0` and `tsc -p tooling/jsconfig.strict.json --noEmit` to zero",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 240
+    },
+    {
+      "id": "ready-integrity-mjs-to-pass",
+      "title": "Ready: integrity.mjs to PASS",
+      "state": "open",
+      "opened": "2026-12-19T04:31:16Z",
+      "next": "verify: `node tooling/integrity.mjs` prints PASS · first step: tooling/integrity.mjs to PASS: 1 contradiction, 1 drift, 470 untested functions, 11 dead exports",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 240
+    },
+    {
+      "id": "ready-sbom-for-shipped-archives",
+      "title": "Ready: SBOM for shipped archives",
+      "state": "open",
+      "opened": "2026-12-19T04:31:16Z",
+      "next": "verify: release-finish writes an SBOM next to provenance.json · first step: SBOM (CycloneDX) and SHA-256 provenance for each shipped archive",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 60
+    },
+    {
+      "id": "ready-chenzo-choose-a-licence",
+      "title": "Ready (Chenzo): choose a licence",
+      "state": "open",
+      "opened": "2026-12-19T04:31:16Z",
+      "next": "verify: release-check row \"file LICENSE\" ✓ · first step: Choose a licence (or \"all rights reserved\" for a sale) and add LICENSE",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 15
+    },
+    {
+      "id": "ready-chenzo-approve-the-final-md-goal",
+      "title": "Ready (Chenzo): approve the FINAL.md goal",
+      "state": "open",
+      "opened": "2026-12-19T04:31:16Z",
+      "next": "verify: FINAL.md loses the \"Draft for Chenzo to edit\" line · first step: Approve or edit the goal text in FINAL.md (draft)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 20
+    },
+    {
+      "id": "ready-chenzo-terms-of-use-and-risk-disclosure",
+      "title": "Ready (Chenzo): terms of use and risk disclosure",
+      "state": "open",
+      "opened": "2026-12-19T04:31:16Z",
+      "next": "verify: a TERMS.md reviewed by you (and counsel if you choose) · first step: Terms of use and a risk disclosure for anyone who runs or buys Chronos (no profit promise, user holds keys, chain risks)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 60
+    },
+    {
+      "id": "ready-docs-name-35-functions-that-do-not-exist",
+      "title": "Ready: docs name 35 functions that do not exist",
+      "state": "open",
+      "opened": "2026-12-19T04:31:16Z",
+      "next": "verify: `final-pass x --dry --only functions` shows 0 doc names missing · first step: Fix the 35 function names the docs mention that do not exist (e.g. COMPONENTS.md:166 chronos_email())",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 90
+    },
+    {
+      "id": "ready-enterprise-md-evidence-for-e7-and-e21-is-w",
+      "title": "Ready: ENTERPRISE.md evidence for E7 and E21 is wrong",
+      "state": "open",
+      "opened": "2026-12-19T04:31:17Z",
+      "next": "verify: test/enterprise.test.cjs checks that each evidence file contains the named behaviour · first step: Correct ENTERPRISE.md evidence: E7 says met while releasegate \"shipped server\" fails; E21 (kill switch) points at lib/safety.cjs, which holds only redaction helpers",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
+    },
+    {
+      "id": "ready-docs-say-only-kms-signs-the-key-agent-sign",
+      "title": "Ready: docs say only KMS signs, the key agent signs too",
+      "state": "open",
+      "opened": "2026-12-19T04:31:17Z",
+      "next": "verify: grep finds no KMS-only claim; vocabulary test passes · first step: Say the key agent signs too: lib/executor.cjs:7 says \"the executor key never leaves Cloud KMS\" and `chronos help` says LIVE sends are \"signed by your Google Cloud HSM key\"; since 2.9.11 the phone key agent also signs",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 20
+    },
+    {
+      "id": "ready-bump-tmp-in-the-console-lockfile-dependabo",
+      "title": "Ready: bump tmp in the console lockfile (Dependabot high)",
+      "state": "open",
+      "opened": "2026-12-19T04:31:58Z",
+      "next": "verify: cd ingest/chronos-console && npm audit --audit-level=high exits 0 and Dependabot shows 0 open alerts for that lockfile · first step: bump tmp to >= 0.2.6 (alerts #4 high, #1 low) and add npm audit --audit-level=high to the gates",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
+    },
+    {
+      "id": "ready-archived-history-lockfiles-carry-448-of-45",
+      "title": "Ready: archived history lockfiles carry 448 of 450 Dependabot alerts",
+      "state": "open",
+      "opened": "2026-12-19T04:31:59Z",
+      "next": "verify: Dependabot open alerts list only lockfiles that ship · first step: confirm nothing under history/hydra-termux runs, then add an ignore rule to .github/dependabot.yml (dismissing them is Chenzo's)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
     }
   ]
 }
