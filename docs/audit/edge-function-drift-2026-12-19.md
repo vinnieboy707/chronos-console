@@ -29,3 +29,18 @@ Read-only audit of the seven live Supabase edge functions in project `cgahfflzot
 
 - Live ESZIP bundle bytes were not decompressed or compared to repo text (the read-only body tool returns binary and truncates). The `insights`, `release`, `vault`, and `alerts` matches rest on the recorded `DEPLOYED.json` fingerprint and live `updated_at`; `decisions`, `ingest`, and `relay-agent` mismatches rest on the same record plus git timestamps.
 - No function was invoked; no write or deploy was made.
+
+## Addendum — 2026-12-19T17:20Z (after the owner-approved deploy)
+
+This audit predates the deploy of the same day. With the owner's YES, `decisions` and `ingest` were deployed from
+`ingest/chronos-console/server/functions` and read back byte-identical to the repository source; their fingerprints are
+recorded in `ingest/chronos-console/server/DEPLOYED.json` (`at` 2026-12-19T02:26:23.192Z): `decisions`
+`7981d14e31c0…` and `ingest` `8e83ca154792…`, the repo HEAD fingerprints this audit named. Finding 1 is closed for
+both functions.
+
+`relay-agent` (finding 2) is **not reconciled and not deployed**. Its source lives in `honeycomb-mcp-server`, not here.
+A read-only recheck from the 2.17.0 merge session could not read the live function (the Supabase read was refused for
+that session's account and the project host is not reachable from its network), so its live state is unverified since
+2026-12-19T11:04Z, when it was stale. Owner action, one line, on a machine with the Supabase CLI logged in:
+`supabase functions list --project-ref cgahfflzotplqsanetbb` — compare relay-agent's version and updated time with
+`3cac83f` in `honeycomb-mcp-server`; a deploy waits for the owner's YES.

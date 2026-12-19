@@ -58,6 +58,12 @@ Every entry below states its anchor. An entry whose anchor cannot be produced is
 | 35 | collateral | per account, per reserve | `lib/liqpolicy.cjs:87` | `getUserReserveData` |
 | 36 | kill switch | per engine, per moment | `lib/indicators.cjs:102` | the operator's own stop input |
 | 37 | fail closed | per money path | `lib/daemon.cjs:43` | the refusal and its exit code |
+| 38 | bid share | per send | `EXEC_TIP_SHARE_BPS`, `lib/executor.cjs` | the receipt's effective gas price |
+| 39 | size bound / in-cap size | per route, per scan | `lib/scan.cjs` (`sizeBound`, `inCap`) | quotes at one block |
+| 40 | race telemetry | per send | `lib/racetel.cjs`, `data/race.jsonl` | the receipt's block and position |
+| 41 | day cap | per host, per UTC day | `lib/daycap.cjs` | the call counter on this device |
+| 42 | escaped / ambiguous planted bug | per planted bug | `test/mutate.cjs` | the file on disk |
+| 43 | legacy key agent | per device | `lib/keyagent.cjs` (`legacyStatus`) | its socket answering `status` |
 
 **Words 28–37 are shared with the keeper.** They arrived with the liquidation bid (`lib/liqpolicy.cjs`) and the executor, and their definitions here are the same meaning as `docs/VOCABULARY.md` in the aave-keeper-base repository. A change to one is a change to both in one commit series.
 
@@ -669,6 +675,66 @@ strict mode; any unqualified `strict` as a status word (say **strict mode**, so 
 **Anchor.** The refusal and its exit code.
 
 **Banned.** `best effort`, `graceful`, `safe default`, and a caught error that continues with a default value.
+
+## 38. bid share
+
+**Definition.** **Bid share** (`EXEC_TIP_SHARE_BPS`) is the share of a trade's **gross** profit offered as priority fee (§31), at least `EXEC_TIP_MIN_GWEI` per gas, never more than the surplus above the floor (§6) and never more than today's gas-loss room. Since 2.11.1; before, the same setting was a share of the surplus above the floor (default 5000). A value set under the old meaning is kept and named once by `chronos upgrade-notes` after an install.
+
+**Scope.** Per send.
+
+**Anchor.** The bid in `lib/executor.cjs` and the receipt's effective gas price.
+
+**Banned.** `tip share` for the surplus meaning; `share of profit` without saying gross.
+
+## 39. size bound / in-cap size
+
+**Definition.** **Size bound** is the limit the chosen size of an optimised route sat on: `ladder-top`, `ladder-bottom`, `contract-cap`, `lender-liquidity`, or none inside the ladder. **In-cap size** is the largest size a route refused only by the price impact cap could take inside that cap, measured, never sent.
+
+**Scope.** Per route, per scan.
+
+**Anchor.** The quotes of that scan, at its block.
+
+**Banned.** `max size` without naming which bound.
+
+## 40. race telemetry
+
+**Definition.** **Race telemetry** is one line per sent trade in `data/race.jsonl`: time from the pool swap seen to the send, the block it was sent at, the block and position it landed in, its bid and its outcome.
+
+**Scope.** Per send.
+
+**Anchor.** The receipt (block, index) and the send time on this device.
+
+**Banned.** `latency` without its two ends.
+
+## 41. day cap
+
+**Definition.** **Day cap** is the number of calls a UTC day this device makes to one data API host (Etherscan, Blockscout) before every further call is refused until 00:00 UTC. `chronos study` takes from the same cap as every other Etherscan caller.
+
+**Scope.** Per host, per UTC day, per device.
+
+**Anchor.** The call counter file on this device.
+
+**Banned.** `rate limit` for the day cap (a rate limit is per second).
+
+## 42. escaped / ambiguous planted bug
+
+**Definition.** An **escaped** planted bug is one whose anchor is gone from its file while its bug text is there: the code holds the bug. An **ambiguous** anchor occurs more than once in its file. Both fail `MUTANT_CHECK=1 node test/mutate.cjs` and the release gate's `planted-bugs` step. A planted bug whose tests fail on the unmutated code, or that does not parse, is an **ERROR**, never a kill.
+
+**Scope.** Per planted bug.
+
+**Anchor.** The file on disk.
+
+**Banned.** `caught` for an ERROR.
+
+## 43. legacy key agent
+
+**Definition.** A **legacy key agent** is a key agent started by 2.10.x, still running on the phone at its old socket (`~/.chronos/agent/a-….sock`). This version never signs through it (the engine holds trading until `chronos executor unlock`); unlock and lock stop it; status names it.
+
+**Scope.** Per device.
+
+**Anchor.** Its socket answering `status`.
+
+**Banned.** `unlocked` for a legacy key agent.
 
 ## Enforcement
 

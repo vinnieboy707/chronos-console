@@ -70,6 +70,8 @@ step 4 "sealing the code and the library, locking it read-only"
 chmod u+w SEAL.json 2>/dev/null || true
 node bin/chronos.cjs seal --yes
 echo "✓ to change code on purpose: chronos unlock → edit → chronos test → chronos seal"
+# settings whose meaning changed under a value you set (one line each; nothing is changed)
+node bin/chronos.cjs upgrade-notes || true
 
 case " $* " in
   *" --no-auto "*) step 5 "installed (autopilot skipped)"; node bin/chronos.cjs doctor || true; echo "Next: chronos autopilot   (or chronos setup)" ;;

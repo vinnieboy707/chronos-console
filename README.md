@@ -69,14 +69,14 @@ Checked 2 December 2026 against this tree, not from memory:
 <!-- GENERATED:counts -->
 | Count | Value | Where it comes from |
 | --- | --- | --- |
-| Tests | 1390 in 193 files | `test/manifest.cjs` |
-| Planted bugs | 526 | `test/mutate.cjs` |
-| Verify-real checks | 41 | `lib/realcheck.cjs` |
+| Tests | 1440 in 202 files | `test/manifest.cjs` |
+| Planted bugs | 635 | `test/mutate.cjs` |
+| Verify-real checks | 43 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
-| Environment names | 69 | `lib/envkeys.cjs` |
+| Environment names | 70 | `lib/envkeys.cjs` |
 | Required numbers | 10 | `lib/config.cjs` |
 | Venues | 12 | `venues.json` |
-| Sealed code files | 268 | `lib/integrity.cjs` |
+| Sealed code files | 274 | `lib/integrity.cjs` |
 | Sealed libraries | 7 | the lockfile's runtime closure |
 <!-- /GENERATED:counts -->
 - **Site:** live at `https://chronos-arbitrum-flash-loan-arbitrage-oet5ct.freebuff.site`, HTTP 200, served from
@@ -130,10 +130,6 @@ node bin/chronos.cjs verify-real            # every stand-in's real counterpart,
 
 A release follows [docs/RELEASING.md](ingest/chronos-console/docs/RELEASING.md) in full: change, test, bump, document,
 `seal --yes`, `build`, `release-check --fresh`, `rehearse`, publish, and `main` tagged at the released tree.
-
-While GitHub Actions is blocked on this account, the gate runs on the owner's Oracle Always Free VM instead:
-[ci/oracle/README.md](ci/oracle/README.md) (one-line install; results as GitHub commit statuses `chronos-ci/gate`,
-`chronos-ci/mutate`, `chronos-ci/forge`).
 
 ## Rules this repository works under
 

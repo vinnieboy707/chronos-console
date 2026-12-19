@@ -15,6 +15,7 @@ async function run(d) {
   if (sub === 'import') return importKey(d);
   if (sub === 'unlock') return unlock(d);
   if (sub === 'lock') {
+    for (const x of await KA.retireLegacy(dataDir)) log(`Stopped the key agent 2.10.x left running for ${x.address} (it held your key in memory; this version never signs through it).`);
     const st = await KA.status(dataDir); if (!st) { log('The key agent is not running: already locked.'); return 0; }
     await KA.call(dataDir, { op: 'stop' }).catch(() => null);
     log(`Locked. ${st.address} signs nothing until chronos executor unlock (the engine holds trading meanwhile).`); return 0;
@@ -23,6 +24,8 @@ async function run(d) {
     const ks = KS.executorAddress(dataDir); const st = await KA.status(dataDir);
     log(ks ? `Executor keystore: ${ks} (encrypted, this phone only)` : 'No executor keystore here: chronos executor import');
     log(st ? `Key agent: unlocked · ${st.signed} signed · up ${Math.round(st.upSec / 60)} min · contract ${st.contract}` : 'Key agent: locked (not running): chronos executor unlock');
+    const old = await KA.legacyStatus(dataDir);
+    if (old) log(`A key agent from 2.10.x is still running for ${old.status.address}: this version does not sign through it. chronos executor unlock stops it and starts this version's (or chronos executor lock).`);
     if (!ks || !d.verify) return st ? 0 : 1;
     const r = await d.verify(); const x = r.results.find((y) => y.id === 'executor-agent');
     log(`Real-chain check: ${x ? `${x.status} · ${x.detail}` : 'not run'}`); return x && x.status === 'pass' ? 0 : 1;
@@ -61,6 +64,7 @@ async function unlock(d) {
   if (!ks) { log('No executor keystore here: chronos executor import'); return 1; }
   const contract = get('CHRONOS_FLASH_ARB_ADDRESS');
   if (!isAddress(contract || '')) { log('No contract yet (CHRONOS_FLASH_ARB_ADDRESS): chronos mainnet'); return 1; }
+  for (const x of await KA.retireLegacy(dataDir)) log(`Stopped the key agent 2.10.x left running for ${x.address}; unlocking this version's agent instead.`);
   const st = await KA.status(dataDir);
   if (st) { log(`Already unlocked: ${st.address} for contract ${st.contract}.`); return 0; }
   let pass = d.pass || null;

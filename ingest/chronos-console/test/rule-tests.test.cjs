@@ -69,7 +69,9 @@ test('R1: a key-shaped string is redacted from a log line and a public address s
 test('R1: no key-shaped secret sits in a tracked code file', () => {
   const dirs = ['lib', 'bin', 'tui'];
   // Public curve constants are not secrets. The secp256k1 group order is printed in every ECDSA reference.
-  const PUBLIC = new Set(['0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141']);
+  // A public mainnet transaction hash is not a secret either: chronos study --winners checks its Etherscan path against the
+  // winner 0xd3248f… on Arbitrum One (lib/study.cjs SOURCE_TX), readable by anyone on arbiscan.io.
+  const PUBLIC = new Set(['0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141', '0xd3248f32286e6fff948db782542f76d9db1a9410716a92e637a6f6982eabb00f']);
   const findings = [];
   const walk = (dir) => {
     for (const name of fs.readdirSync(dir)) {

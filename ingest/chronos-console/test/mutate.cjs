@@ -2,23 +2,6 @@
 const fs=require('fs'),cp=require('child_process'),path=require('path');
 const root=process.argv[2];
 const M=[
- ['lib/seqsubmit.cjs','if (tx.chainId !== CHAIN_ID) throw refuse(','if (false) throw refuse(','the sequencer lane forwards a transaction signed for another chain',['test/seqsubmit.test.cjs']],
- ['lib/seqsubmit.cjs','if (tx.to !== this.contract) throw refuse(','if (false) throw refuse(','the sequencer lane forwards a transaction to a destination that is not your contract',['test/seqsubmit.test.cjs']],
- ['lib/seqsubmit.cjs','if (tx.value !== 0n) throw refuse(','if (false) throw refuse(','the sequencer lane forwards a transaction that sends ETH',['test/seqsubmit.test.cjs']],
- ['lib/seqsubmit.cjs','if (recorded !== tx.hash) throw refuse(\'record\'','if (false) throw refuse(\'record\'','the sequencer lane forwards bytes the executor never recorded (no check behind them)',['test/seqsubmit.test.cjs']],
- ['lib/seqsubmit.cjs','if (this.sent.has(tx.hash)) throw refuse(\'once\'','if (false) throw refuse(\'once\'','the sequencer lane resends a transaction it already sent',['test/seqsubmit.test.cjs']],
- ['lib/seqsubmit.cjs','this.sent.add(tx.hash); // marked before the post','// marked before the post','a send that failed is posted again on the next call',['test/seqsubmit.test.cjs']],
- ['lib/seqsubmit.cjs','if (body.result.toLowerCase() !== tx.hash) {','if (false) {','a sequencer answer with another hash counts as accepted',['test/seqsubmit.test.cjs']],
- ['lib/seqsubmit.cjs','if (url !== SEQUENCER_URL && !testOnly) throw','if (false) throw','the sequencer lane can be pointed at any host',['test/seqsubmit.test.cjs']],
- ['lib/rawtx.cjs','function keccak256(data) { return \'0x\' + sponge256(toBytes(data), 0x01)','function keccak256(data) { return \'0x\' + sponge256(toBytes(data), 0x06)','the lane hashes with SHA3 padding, so no recorded hash ever matches the real one',['test/seqsubmit.test.cjs']],
- ['lib/rawtx.cjs','if (big(r) === 0n || big(s) === 0n) throw','if (false) throw','an unsigned transaction reads as signed',['test/seqsubmit.test.cjs']],
- ['lib/pgabid.cjs','const tipUsd = Math.min(want, cap);','const tipUsd = want;','the PGA bid follows rivals past the surplus over your floor (a landed trade can net less than the floor, or lose)',['test/pgabid.test.cjs']],
- ['lib/pgabid.cjs','const cap = Number.isFinite(surplusUsd) ? Math.max(0, surplusUsd) : 0;','const cap = Number.isFinite(surplusUsd) ? surplusUsd : 0;','a trade with no surplus bids a negative amount',['test/pgabid.test.cjs']],
- ['lib/pgabid.cjs','if (lastBlock < latestBlock - MAX_STALE_BLOCKS) throw','if (false) throw','a stale fee history sets the bid',['test/pgabid.test.cjs']],
- ['lib/pgabid.cjs','return Number(units + 2n) / 1e8;','return Number(units - 2n) / 1e8;','the PGA bid rounds below the rivals\' rate it set out to beat',['test/pgabid.test.cjs']],
- ['lib/executor.cjs','surplusUsd: netBeforeTip - floor }) : shareTipUsd;','surplusUsd: Infinity }) : shareTipUsd;','the executor hands the PGA bid no surplus cap',['test/pgabid.test.cjs']],
- ['lib/latency.cjs','if (chain !== 42161n) return { ok: false','if (false) return { ok: false','chronos latency times a node on another chain as if it were Arbitrum One',['test/latency.test.cjs']],
- ['lib/latency.cjs','const domainOf = (url) => { try { return new URL(url).hostname.split(\'.\').slice(-2).join(\'.\'); }','const domainOf = (url) => { try { return url; }','chronos latency prints node urls with their keys',['test/latency.test.cjs']],
  ['lib/engine.cjs','const ceilDiv = (a, b) => (a + b - 1n) / b;','const ceilDiv = (a, b) => 0n * a / b;','premium becomes zero'],
  ['lib/engine.cjs',"if (gasGwei > cfg.GAS_CEILING_GWEI) reasons.push","if (false) reasons.push",'gas gate removed'],
  ['lib/engine.cjs',"if (ms.some((m) => !m.executable)) reasons.push","if (false) reasons.push",'executable check removed'],
@@ -33,7 +16,7 @@ const M=[
  ['lib/scan.cjs',"return !!(x && x.flashEnabled && x.price8","return !!(x && x.price8",'non-flash assets allowed'],
  ['lib/chain.cjs',"if (unitR[0] !== 100000000n) throw","if (false) throw",'oracle unit check removed',['test/chain.test.cjs']],
  ['lib/chain.cjs',"if (qf.toLowerCase() !== v.factory.toLowerCase())","if (false)",'quoter/factory cross-check removed'],
- ['lib/chain.cjs',"} catch (_) { counter.fail++; return null; }","} catch (_) { counter.fail++; return 0n; }",'an undecodable Ramses quoter answer returns 0 instead of null',['test/chain.test.cjs','test/batch.test.cjs']],
+ ['lib/chain.cjs',"rq.decodeFunctionResult('quoteExactInputSingle', r.data)[0]);\n            return out > 0n ? out : null;\n          } catch (_) { counter.fail++; return null; }","rq.decodeFunctionResult('quoteExactInputSingle', r.data)[0]);\n            return out > 0n ? out : null;\n          } catch (_) { counter.fail++; return 0n; }",'an undecodable Ramses quoter answer returns 0 instead of null',['test/chain.test.cjs','test/batch.test.cjs']],
  ['lib/chain.cjs',"if (i < 0 || j < 0 || i === j) { counter.fail++; return null; }","if (i < 0 || j < 0 || i === j) { counter.fail++; return 0n; }",'a Curve leg with an impossible coin index returns 0 instead of null',['test/chain.test.cjs']],
  ['lib/batch.cjs',"this.p.call({ to: this.address, data, blockTag: this.blockTag })","this.p.call({ to: this.address, data })",'batched quotes not pinned to the scan block',['test/batch.test.cjs']],
  ['lib/batch.cjs',"it.resolve({ ok: !!res[i].success, data: res[i].returnData })","it.resolve({ ok: true, data: res[i].returnData })",'a reverted call is treated as an answer',['test/batch.test.cjs']],
@@ -91,7 +74,7 @@ const M=[
  ['lib/agents.cjs',"if (!REF.test(ref) || !this.st.proposals[ref]) { this.dstat.ignored++; return false; }","if (!REF.test(ref)) { this.dstat.ignored++; return false; }",'a decisions push for any ref (anyone with the publishable key can broadcast) makes the engine read',['test/decisionpush.test.cjs']],
  ['lib/relay.cjs',"try { if (x.onJoin) x.onJoin(); }","try { }",'a decision pushed while the socket was down is never read on reconnect',['test/decisionpush.test.cjs']],
  ['lib/mode.cjs',"bad: today.sent >= (P.GUARD_MIN_SENDS || 5) && today.netUsd <= 0,","bad: false,",'profit guard removed',['test/agents.test.cjs']],
- ['lib/agentllm.cjs',"logTail().slice(-40).map(redact)","logTail().slice(-40)",'node urls sent to the AI provider',['test/agents.test.cjs']],
+ ['lib/agentllm.cjs',"\n      const user = `Problem id: ${problem.id}\\nMessage: ${redact(problem.msg)}\\nRecent log (redacted):\\n${logTail().slice(-40).map(redact)","\n      const user = `Problem id: ${problem.id}\\nMessage: ${redact(problem.msg)}\\nRecent log (redacted):\\n${logTail().slice(-40)",'node urls sent to the AI provider',['test/agents.test.cjs']],
  ['lib/deploy.cjs',"if (!a.ownerPinned) throw new Error(`${out.contract} is owned by","if (false) throw new Error(`${out.contract} is owned by",'deploy sets up a contract owned by someone else',['test/deploy.test.cjs']],
  ['tui/deploy.cjs',"if (pinned && unlocked.toLowerCase() !== pinned.toLowerCase())","if (false)",'a key that is not the pinned owner deploys anyway',['test/deploy.test.cjs']],
  ['lib/deploy.cjs',"if (!code || code === '0x') throw","if (false) throw",'deploy accepts an address with no contract',['test/deploy.test.cjs']],
@@ -122,7 +105,6 @@ const M=[
  ['lib/scan.cjs',"|| (cfg.GAS_UNITS_ASSUMED * n) / 2","|| cfg.GAS_UNITS_ASSUMED",'longer routes charged 2-leg gas',['test/cycles.test.cjs']],
  ['lib/engine.cjs',"tokenOut: path[i + 1]","tokenOut: path[1]",'legs send to the wrong token',['test/cycles.test.cjs','test/engine.test.cjs']],
  ['lib/scan.cjs',"const pool0 = deps.onlyKeys ? found.cycles.filter","const pool0 = false ? found.cycles.filter",'fast re-check quotes everything',['test/cycles.test.cjs']],
- ['lib/scan.cjs',"flash: L.describe(bal, best.amount, best.premium), alt: altOut,","flash: { ...L.describe(bal, best.amount, best.premium), provider: altOut ? altOut.provider : bal.id }, alt: altOut,",'Balancer shown as what your contract uses',['test/cycles.test.cjs']],
  ['lib/scan.cjs',"|| (moved && c.edges.some((e) => moved.has(e.m.id)))","",'fast lane ignores pools that just moved',['test/cycles.test.cjs']],
  ['lib/scan.cjs',"if (cs.length === 1) { const k = cs[0]; t[k].onlyThis++;","if (false) { const k = cs[0]; t[k].onlyThis++;",'blocked-by view hides what a filter cost',['test/cycles.test.cjs']],
  ['lib/blockfeed.cjs',"if (id !== 42161n) {","if (false) {",'a feed on another chain drives the engine',['test/blockfeed.test.cjs']],
@@ -161,28 +143,12 @@ const M=[
  ['lib/poolstate.cjs',"if (!pr || pr.full || !pr.kept) return { res, deps, requoted: false };","if (!pr || pr.full || pr.kept) return { res, deps, requoted: false };",'a route approved on kept (cached) pool states is acted on without a fresh full read',['test/poolstate.test.cjs']],
  ['lib/poolstate.cjs',"const keep = ELIGIBLE.has(m.kind) && st !== undefined","const keep = st !== undefined",'Curve, V4 and other pools whose events are not subscribed are kept as if a log would have said they moved',['test/poolstate.test.cjs']],
  ['lib/contractinfo.cjs',"if (m.kind === 'v2' && f.v2FeeBps > 0) return 'pair';","if (m.kind === 'v2') return 'pair';",'V2 pair swapped directly under a factory set up for V3 pools',['test/cycles.test.cjs','test/v2engine.test.cjs']],
- ['lib/lenders.cjs',"deps.altFlash && c.vault && lc(c.vault) === lc(deps.altFlash.vault));","deps.altFlash);",'borrows from a Balancer vault the contract does not use',['test/cycles.test.cjs','test/lenders.test.cjs']],
- ['lib/lenders.cjs',"  return BigInt(amount) <= l.available;","  return true;",'a lender is handed a size it does not hold (route sized past the lender instead of using Aave)',['test/cycles.test.cjs','test/lenders.test.cjs']],
- ['lib/lenders.cjs',"if (!m || !m.address || legAddrs.has(lc(m.address))) continue;","if (!m || !m.address) continue;",'a pool or pair lends to a route it is a leg of (locked while it lends: the trade reverts)',['test/lenders.test.cjs']],
- ['lib/lenders.cjs',"if (!hasV4Leg) fixed(deps.v4Flash,","fixed(deps.v4Flash,",'a Uniswap V4 loan chosen under a V4 swap leg (NestedV4)',['test/lenders.test.cjs']],
- ['lib/lenders.cjs',"if (l.feeKind === 'v2') { const f = BigInt(l.feeBps); return ceilDiv(a * 10000n, 10000n - f) - a; }","",'a V2 pair loan priced at its bps fee, under what the contract repays',['test/lenders.test.cjs']],
- ['lib/lenders.cjs',"(fee === bestFee && (RANK[l.id] < RANK[best.id]","(fee === bestFee && (RANK[l.id] > RANK[best.id]",'Aave is not the default when fees tie; Balancer V2 first among free lenders',['test/lenders.test.cjs']],
- ['lib/lenders.cjs',"if (!perCallLenders(c)) return out;","",'pools, pairs and Balancer V3 offered to a contract without executeFrom',['test/lenders.test.cjs']],
- ['lib/scan.cjs',"...(sizes.some((a) => a > lendCap) ? [lendCap] : [])","",'the lender\'s whole balance is never tried as a size',['test/lenders.test.cjs']],
- ['lib/engine.cjs',"lender: named ? String(lender) : ZERO_ADDRESS, call: named ? 'executeFrom' : 'execute' });","lender: ZERO_ADDRESS, call: 'execute' });",'a per-call lender sent through execute() with no lender (BadSource)',['test/lenders.test.cjs']],
  ['lib/engine.cjs',"if (v2) Object.assign(out, { v: 2, source });","if (v2) Object.assign(out, { v: 2, source: 0 });",'Balancer route sent as an Aave loan',['test/cycles.test.cjs']],
  ['lib/shadow.cjs',"ok: !!vault && !!flash && String(vault).toLowerCase() === String(flash.vault).toLowerCase() }","ok: true }",'preflight ignores which Balancer vault the contract uses',['test/v2engine.test.cjs']],
- ['lib/shadow.cjs',"if (zero || !ethers.isAddress(given)) throw new Error(`source ${source} is named per call","if (false) throw new Error(`source ${source} is named per call",'a per-call lender (4–6) encoded with no lender address (BadSource on chain)',['test/v4call.test.cjs']],
- ['lib/shadow.cjs',"  if (!zero) throw new Error(`source ${source} is a fixed lender","  if (false) throw new Error(`source ${source} is a fixed lender",'a fixed lender (0–3) sent with a lender address (BadSource on chain)',['test/v4call.test.cjs']],
- ['lib/shadow.cjs',"  if (source >= FIXED_SOURCES) {\n    if (zero","  if (source > FIXED_SOURCES) {\n    if (zero",'Balancer V3 (source 4) sent through execute() instead of executeFrom',['test/v4call.test.cjs']],
- ['lib/shadow.cjs',"const data = IFACE4.encodeFunctionData('executeFrom', [call.source, call.lender, p.asset,","const data = IFACE4.encodeFunctionData('executeFrom', [call.source, p.asset, call.lender,",'executeFrom arguments out of order: the lender and the asset swapped',['test/v4call.test.cjs']],
- ['lib/shadow.cjs',"{ name: 'the call names the lender the scan chose', ok: !flash || !flash.lender || lc(flash.lender) === lc(perCall.lender) }","{ name: 'the call names the lender the scan chose', ok: true }",'preflight sends a per-call loan to a lender the scan did not choose',['test/v4call.test.cjs']],
- ['lib/shadow.cjs',"ok: !params.legs.some((l) => lc(l.target) === lc(perCall.lender)) }","ok: true }",'a pool or pair that is a leg of the route is asked to lend to it',['test/v4call.test.cjs']],
- ['lib/keyagent.cjs',", SH.V4_SELECTORS.execute, SH.V4_SELECTORS.executeFrom]);","]);",'the key agent refuses every V3/V4 trade (execute and executeFrom unsigned)',['test/v4call.test.cjs']],
  ['lib/deploy.cjs',"fee: CY.contractFee(v2Fees[v.id]) })","fee: Math.min(9999, v2Fees[v.id]) })",'V2 fee set from an understated measurement',['test/v2engine.test.cjs']],
  ['lib/deploy.cjs',"if (ok && Number(fee) === f.fee) out.kept.push","if (ok) out.kept.push",'a wrong V2 fee on the contract left in place',['test/v2engine.test.cjs']],
  ['lib/integrity.cjs',", 'contract/ChronosFlashArbV2.json', 'contract/ChronosFlashArbV2.sol'","",'contract v2 shipped unsealed',['test/deploy.test.cjs']],
- ['lib/sync.cjs',"      if (!permanent(e)) throw e;","      throw e;",'one refused row blocks everything queued behind it',['test/sync.test.cjs']],
+ ['lib/sync.cjs',"return rows.length; }\n    catch (e) {\n      if (!permanent(e)) throw e;","return rows.length; }\n    catch (e) {\n      throw e;",'one refused row blocks everything queued behind it',['test/sync.test.cjs']],
  ['lib/vocab.cjs',"const outcome = OUTCOMES.includes(row.outcome) ? row.outcome : 'none';","const outcome = row.outcome;",'sends outcomes the database refuses',['test/sync.test.cjs']],
  ['lib/phone.cjs',"else if (s.status === 'online' && !s.foreign) add('engine running', true,","else if (true) add('engine running', true,",'a stopped engine reported as running',['test/phone.test.cjs']],
  ['lib/phone.cjs',"const rest = a >= 0 && b > a ? t.slice(0, a) + t.slice(b + HOOK_END.length).replace(/^\\n/, '') : t;","const rest = t;",'the Termux hook written again on every run',['test/phone.test.cjs']],
@@ -205,12 +171,12 @@ const M=[
  ['lib/insights.cjs',"  if (Number.isFinite(c.netUsd) && c.netUsd <= 0) return 'gas';\n","",'routes losing to gas blamed on something else',['test/insights.test.cjs']],
  ['lib/insights.cjs',"return CB.rankClosest(","return ((x) => x)(",'not the closest routes uploaded',['test/insights.test.cjs']],
  ['lib/insights.cjs',"size_usd: num(c.amountUsd), gross_usd: num(c.grossUsd),","size_usd: c.amountUsd || 0, gross_usd: c.grossUsd || 0,",'unmeasured costs uploaded as zero',['test/insights.test.cjs']],
- ['server/functions/ingest/index.ts',"    for (const r of rows) r.device = a.device;\n","",'route stats not tied to the engine that measured them',['test/server.test.cjs']],
+ ['server/functions/ingest/index.ts',"return { error: 'bad route_stats row' };\n    for (const r of rows) r.device = a.device;\n","return { error: 'bad route_stats row' };\n",'route stats not tied to the engine that measured them',['test/server.test.cjs']],
  ['lib/milestones.cjs',"const ok = ADDR.test(a || '') && c && c.kind === 2;","const ok = ADDR.test(a || '') && c && c.kind >= 1;",'a v1 contract reported as contract v2 deployed',['test/milestones.test.cjs']],
  ['lib/milestones.cjs',"&& !quiet(quietHours, localHour)","",'reminders sent during your quiet hours',['test/milestones.test.cjs']],
  ['lib/milestones.cjs',"st.done[m.id] = { at: x.now, evidence: m.evidence, tookMs: x.now - startedAt }; delete st.nudged[m.id];","st.done[m.id] = { at: x.now, evidence: m.evidence, tookMs: x.now - startedAt };",'a verified step keeps its old reminder count',['test/milestones.test.cjs']],
  ['lib/milestones.cjs',"    } else if (!m.done && was) {","    } else if (false) {",'a step that stops holding is not reported',['test/milestones.test.cjs']],
- ['lib/success.cjs',"    if (was === null) st.best = { netUsd: best, at: x.now };\n","",'the first look announced as a record',['test/success.test.cjs']],
+ ['lib/success.cjs',"    if (was === null) st.best = { netUsd: best, at: x.now };\n","    if (false) st.best = { netUsd: best, at: x.now };\n",'the first look announced as a record',['test/success.test.cjs']],
  ['lib/success.cjs',"    if (!c.approved || !Number.isFinite(c.netUsd)) continue;","    if (!Number.isFinite(c.netUsd)) continue;",'routes that failed a rule put in the playbook',['test/success.test.cjs']],
  ['lib/success.cjs',"  const short = 2 * L.dayFailures - L.daySuccesses;\n  let push","  const short = L.dayFailures - L.daySuccesses;\n  let push",'one success per failure accepted as enough',['test/success.test.cjs']],
  ['lib/success.cjs',"  ok(wins.length);\n","  ok(wins.length + 1);\n",'a success counted that did not happen',['test/success.test.cjs']],
@@ -260,6 +226,8 @@ const M=[
  ['lib/llm.cjs',"if (this.spend) { const a = this.spend.allow('ai', this.callUsd); if (!a.ok) throw new Error(a.why); }","",'AI calls ignore the daily spending cap',['test/spend.test.cjs']],
  ['lib/roles.cjs',"if (!lastDbOkAt || now - lastDbOkAt > SEND_DB_MS) return","if (false) return",'a cut-off primary keeps sending',['test/roles.test.cjs']],
  ['lib/executor.cjs',"if (status === 'reverted') { this.stats.reverted++;","if (false) { this.stats.reverted++;",'a late revert is not counted',['test/execution.test.cjs']],
+ ['lib/executor.cjs',"finally { if (!handedOff) this.inFlight = null; }","finally { this.inFlight = null; }",'the in-flight hold is dropped when execute returns: a second trade is sent while the first has no receipt',['test/execbackground.test.cjs']],
+ ['lib/executor.cjs',"    } catch (_) { return null; } // unknown, not \"no rivals\"","    } catch (_) { return []; } // unknown, not \"no rivals\"",'a failed rival read is stored as "no rivals"',['test/execbackground.test.cjs']],
  ['lib/watchdog.cjs',"  finally { process.kill(pid, 'SIGKILL'); }","  finally { void pid; }",'the watchdog never ends a stalled engine',['test/watchdog.test.cjs']],
  ['lib/walletbridge.cjs',"if (parts[0] !== token) return send(res, 404, 'text/plain', 'not found');","",'MetaMask bridge served without its secret link',['test/walletbridge.test.cjs']],
  ['lib/walletbridge.cjs',"if (!o || o !== origin) return send(res, 403, 'text/plain', 'forbidden');","",'another website can drive the MetaMask bridge',['test/walletbridge.test.cjs']],
@@ -316,7 +284,7 @@ const M=[
  ['lib/drivepull.cjs',"  if (/invalid_grant|token.*(expired|revoked)","  if (/no-such-message/.test(all) && /invalid_grant|token.*(expired|revoked)",'an expired Drive sign-in shows as a bare error',['test/drivepull.test.cjs']],
  ['lib/drivepull.cjs',"  if (/Duplicate object found|duplicate/i.test(all)) return { fatal: false,","  if (/Duplicate object found|duplicate/i.test(all)) return { fatal: true,",'a harmless duplicate name fails the update check',['test/drivepull.test.cjs']],
  ['lib/catalog.cjs',"    if (r.status === 401 || r.status === 402 || r.status === 403) return { ok: false, msg: `the service refused","    if (false) return { ok: false, msg: `the service refused",'a refused API key is saved as if it worked',['test/dataapis.test.cjs']],
- ['lib/catalog.cjs',", {}, (b) => /\"result\":\"0x[0-9a-f]+\"/i.test(b))",", {})",'an Etherscan "Invalid API Key" answer counts as a pass',['test/dataapis.test.cjs']],
+ ['lib/catalog.cjs',"v2/api?chainid=42161&module=proxy&action=eth_blockNumber&apikey=${encodeURIComponent(k)}`, {}, (b) => /\"result\":\"0x[0-9a-f]+\"/i.test(b))","v2/api?chainid=42161&module=proxy&action=eth_blockNumber&apikey=${encodeURIComponent(k)}`, {})",'an Etherscan "Invalid API Key" answer counts as a pass',['test/dataapis.test.cjs']],
  ['lib/realcheck.cjs',"        if (behind > 240) bad.push(","        if (Math.abs(behind) > 40) bad.push(",'a witness indexing a few seconds behind fails verify-real again',['test/witness.test.cjs']],
  ['lib/realcheck.cjs',"      if (ek) { const ES","      if (false) { const ES",'no second witness when Blockscout wants a key',['test/witness.test.cjs']],
  ['lib/research.cjs',"venues.filter((v) => typeof v.factory === 'string').map(","venues.map(",'research stops on the Curve venue again (empty chain_trades)',['test/research.test.cjs']],
@@ -441,7 +409,6 @@ const M=[
  ['lib/scan-hardcoded-prices.cjs',"const isTest = (rel) => /(^|\\/)(test|tests|__tests__|fixtures|mocks)\\//.test(rel) || /\\.test\\.[cm]?[jt]s$/.test(rel);","const isTest = () => true;",'every price constant is classed as a test one, so production code is never flagged',['test/hardcodedprices.test.cjs']],
  ['lib/releasegate.cjs',"if (prod.length || s.status !== 0) return { ok: false,","if (false) return { ok: false,",'the release gate passes with a hardcoded price in production code',['test/hardcodedprices.test.cjs']],
  ['lib/releasegate.cjs',"if (!Array.isArray(hits)) return { ok: false, detail: `the price scan did not run","if (!Array.isArray(hits)) return { ok: true, detail: `the price scan did not run",'a price scan that did not run passes the release gate',['test/hardcodedprices.test.cjs']],
- ['lib/releasegate.cjs',"return { ok: !unknown.length && results.length > 0 && results.every((r) => r.ok),","return { ok: results.every((r) => r.ok),",'a release gate asked for a check that does not exist runs nothing and reports passed',['test/releasegate.test.cjs']],
  ['lib/realcheck.cjs',"} catch (e) { return { status: FAIL, detail: e.gate ? e.gate.reasons.join('; ').slice(0, 200)","} catch (e) { return { status: PASS, detail: e.gate ? e.gate.reasons.join('; ').slice(0, 200)",'chronos verify-real reports a failing live price gate as a pass',['test/livepricegate.test.cjs']],
  ['lib/engine.cjs',"const sizeBound = best.amount === maxAmt ? 'ladder-top' : best.amount === minAmt ? 'ladder-bottom' : null;","const sizeBound = null;",'a best size on the ladder top or bottom is not flagged',['test/sizebound.test.cjs']],
  ['lib/engine.cjs',"imps.every((x) => x !== null && x !== undefined && x <= capBps)","imps.every((x) => x !== null && x !== undefined)",'the in-cap search ignores the impact cap',['test/sizebound.test.cjs']],
@@ -458,6 +425,88 @@ const M=[
  ['lib/scan.cjs',"deps.onlyKeys ? 'fast lane' :","false ? 'fast lane' :",'the in-cap search runs in the fast lane',['test/sizebound.test.cjs']],
  ['lib/scan.cjs',"candidates.some((c) => c.approved) ? 'an approved route is waiting'","false ? 'an approved route is waiting'",'the in-cap search delays a scan that has an approved route',['test/sizebound.test.cjs']],
  ['lib/scan.cjs',"catch (e) { inCap.failed++;","catch (e) { throw e; inCap.failed++;",'a failed in-cap measurement aborts the whole scan',['test/sizebound.test.cjs']],
+ // 2.15.0: ported from the 2.10 line with chronos study, research, balances, uniswapx and go.sh
+ ["lib/research.cjs","(toA === ZERO || toA === WETH)) { burns.push({ who: fromA, amt }); continue; }","(toA === ZERO || toA === WETH)) { burns.push({ who: fromA, amt }); }","a WETH unwrap counted as tokens leaving (the real winner 0xd3248f dropped)",["test/research.test.cjs"]],
+ ["lib/research.cjs","if (i >= 0) burns[i].used = true; else unwrapped += w.amt;","unwrapped += w.amt;","a Withdrawal and its burn counted as two unwraps",["test/research.test.cjs"]],
+ ["lib/research.cjs","if (!v || f === WETH || t === WETH) continue;","if (!v || t === WETH) continue;","the ETH payout of an unwrap counted again as kept",["test/research.test.cjs"]],
+ ["lib/research.cjs","if (k === WETH && fromA === ZERO && keep.has(toA)) continue; ","","a wrap (WETH mint) counted as tokens arriving",["test/research.test.cjs"]],
+ ["lib/research.cjs","  [T.v4Swap]: 'v4 (Uniswap PoolManager)',\n","","Uniswap V4 swaps not read",["test/research.test.cjs"]],
+ ["lib/research.cjs","const poolOf = (l) => (l.topics[0] === T.v4Swap ? 'v4:' + String(l.topics[1]).toLowerCase() : String(l.address).toLowerCase());","const poolOf = (l) => String(l.address).toLowerCase();","every V4 pool taken as one pool (the PoolManager)",["test/research.test.cjs"]],
+ ["lib/research.cjs","Number.isInteger(Number(r.index)) ? Number(r.index) :","Number.isInteger(Number(r.index)) ? Number(r.blockNumber) :","block position read from the wrong field",["test/research.test.cjs"]],
+ ["lib/research.cjs","BigInt(r.effectiveGasPrice) - BigInt(r.baseFee) : null;","BigInt(r.effectiveGasPrice) : null;","priority tip reported as the whole gas price",["test/research.test.cjs"]],
+ ["lib/study.cjs","let v = BigInt(p.points[at][1]);","let v = BigInt(p.points[0][1]);","a row priced with the oldest feed round, not the one in force at its block",["test/study.test.cjs"]],
+ ["lib/study.cjs","const reach = r.pools.every((p, i) => ours(reg, p, r.factories[i]));","const reach = r.pools.some((p, i) => ours(reg, p, r.factories[i]));","an arbitrage counted reachable when only one of its pools is ours",["test/study.test.cjs"]],
+ ["lib/study.cjs","reach.perDay >= GATE.reachablePerDay && Number.isFinite(m) && m >= GATE.medianNetUsd","reach.perDay > GATE.reachablePerDay && Number.isFinite(m) && m >= GATE.medianNetUsd","the verdict needs more than 50 a day instead of at least 50",["test/study.test.cjs"]],
+ ["lib/study.cjs","if (u >= this.limit) throw new Stop('budget'","if (u > this.limit) throw new Stop('budget'","one call over the daily budget",["test/study.test.cjs"]],
+ ["lib/study.cjs","if (d.windows.some((x) => x.i === w.i && x.done)) continue;","","--resume reads finished windows again",["test/study.test.cjs"]],
+ ["lib/study.cjs","if (!e.queryTimeout || from >= to || depth > 24) throw e;","throw e;","a query timeout stops the day instead of splitting the range",["test/study.test.cjs"]],
+ ["lib/study.cjs","if (attempt >= 1) throw e instanceof Stop","if (attempt >= 5) throw e instanceof Stop","a rate limit retried five times instead of stopping after one retry",["test/study.test.cjs"]],
+ ["lib/study.cjs","  if (/Free API access is not supported/i.test(t)) return new Stop('plan', 'Etherscan: Free API access is not supported for this chain');\n","","the free-plan refusal not recognised (no plan fix shown)",["test/study.test.cjs"]],
+ ["lib/study.cjs","const cands = [...byTx].filter(([, x]) => x.pools.size >= 2);","const cands = [...byTx].filter(([, x]) => x.pools.size >= 1);","every one-pool swap read as a candidate (budget wasted on receipts)",["test/study.test.cjs"]],
+ ["lib/study.cjs","const seedFor = (day, windows, windowBlocks) => hash32(`chronos-study:${day}:${windows}:${windowBlocks}`);","const seedFor = (day, windows, windowBlocks) => hash32(`chronos-study:${windows}:${windowBlocks}`);","every day draws the same windows",["test/study.test.cjs"]],
+ ["lib/study.cjs","const perDay = (n) => (sampledAll && nDays ? (n / sampledAll) * (blocksAll / nDays) : 0);","const perDay = (n) => n;","counts a day not scaled from the blocks sampled",["test/study.test.cjs"]],
+ ["lib/research.cjs","const gasUsd = ethOk && r.effectiveGasPrice","const gasUsd = (ethPrice8 = ethPrice8 || 0n, true) && r.effectiveGasPrice","no live ETH price lets gas count as $0 in research",["test/research.test.cjs"]],
+ ["lib/walletbalances.cjs","if (c.startsWith('0xef0100') && c.length === 2 + 6 + 40)","if (c.startsWith('0xef01'))","an EIP-7702 delegation is recognised by a short prefix (a contract starting 0xef01… is called a smart account)",["test/walletbalances.test.cjs"]],
+ ["lib/walletbalances.cjs","  if (c === '0x') return { kind: 'wallet' };\n","","a plain wallet is shown as a contract",["test/walletbalances.test.cjs"]],
+ ["lib/walletbalances.cjs","for (const [sym, dec, b] of toks) if (b > 0n) held.push(`${sym} ${ethers.formatUnits(b, dec)}`);","for (const [sym, , b] of toks) if (b > 0n) held.push(`${sym} ${ethers.formatUnits(b, 18)}`);","token balances are shown with 18 decimals whatever the token (USDC off by 10^12)",["test/walletbalances.test.cjs"]],
+ ["lib/walletbalances.cjs","  } catch (e) {\n    return { name: net.name, chainId: net.chainId, node: node.from, error:","  } catch (e) {\n    throw e; // eslint-disable-line no-unreachable\n    return { name: net.name, chainId: net.chainId, node: node.from, error:","one network failing stops chronos balances for every network",["test/walletbalances.test.cjs"]],
+ ["lib/walletbalances.cjs","providerFor = (url, chainId) => require(\'./chain.cjs\').fixedProvider(url, { chainId, timeoutMs: TIMEOUT_MS })","providerFor = (url, chainId) => require(\'./chain.cjs\').fixedProvider(url, { chainId })","chronos balances requests lose their 45 s timeout setting",["test/walletbalances.test.cjs"]],
+ ["lib/walletbalances.cjs","if (/^https:\\/\\//.test(v)) return { url: v, from: k };","if (v) return { url: v, from: k };","a non-https node setting is used for balances",["test/walletbalances.test.cjs"]],
+ ["lib/walletbalances.cjs","for (const k of ['PAYOUT_WALLET_ADDRESS', 'TAX_RESERVE_VAULT']) add(k,","for (const k of ['TAX_RESERVE_VAULT']) add(k,","the payout wallet is left out of chronos balances",["test/walletbalances.test.cjs"]],
+ ["lib/walletbalances.cjs","    try { owner = await new ethers.Contract(contract.toLowerCase(), ['function owner() view returns (address)'], provider).owner(); }","    try { owner = null; }","the owner is never read from the contract when no owner keystore is here",["test/walletbalances.test.cjs"]],
+ ["lib/walletbalances.cjs","return r.addresses.length && r.networks.some((n) => !n.error) ? 0 : 1;","return 0;","chronos balances exits 0 when no network answered",["test/walletbalances.test.cjs"]],
+ ["lib/study.cjs","if (/too many invalid api key attempts/i.test(t)) return new Stop('throttle'","if (false) return new Stop('throttle'","an Etherscan 30 s throttle is reported as a bad key",["test/study.test.cjs"]],
+ ["lib/study.cjs","if (/missing or unsupported chainid/i.test(t)) return new Stop('chain'","if (false) return new Stop('chain'","an unsupported-chainid refusal is not recognised",["test/study.test.cjs"]],
+ ["go.sh","|| { command -v termux-battery-status >/dev/null 2>&1 && timeout 8 termux-battery-status >/dev/null 2>&1; } ||","||","update warns Termux:API is missing although the app answers",["test/goapi.test.cjs"]],
+ ["lib/live.cjs", "    if (!r.ok) r = await batcher.call(oAddr, q);\n", "", "a failed Aave oracle read is not retried at the scan block", ["test/livepricegate.test.cjs"]],
+ ["lib/live.cjs", "if (weth && !weth.price8 && weth.priceUnread) throw", "if (false) throw", "a WETH oracle read that failed twice is reported as no price", ["test/livepricegate.test.cjs"]],
+ ["lib/study.cjs", "throw new Stop('daycap', e.message);", "throw e;", "the study day cap surfaces as a raw error without its fix", ["test/study.test.cjs"]],
+ ["lib/study.cjs", "try { (this.cap || require(\'./daycap.cjs\').shared()).take('https://api.etherscan.io/v2/api'); }", "try { }", "the study ignores the shared Etherscan day cap", ["test/study.test.cjs"]],
+ ["lib/releasegate.cjs", "/MISSING|not found|ESCAPED|AMBIGUOUS/i", "/MISSING|not found/i", "the gate passes an escaped or ambiguous planted bug", ["test/mutatecheck.test.cjs"]],
+ ["lib/chain.cjs", "  meter(p, url, get);\n  return p;", "  return p;", "chronos balances reads go uncounted by the call meter", ["test/walletbalances.test.cjs"]],
+ ["lib/upgradenotes.cjs", "const old = isVersion(from) ? cmp(from, OLD_MEANING_BEFORE) < 0 : (Number.isFinite(v) && v > OLD_STYLE_ABOVE);", "const old = Number.isFinite(v) && v > OLD_STYLE_ABOVE;", "an old-meaning tip share below 20% gets no upgrade note", ["test/compat2101.test.cjs"]],
+ ["lib/upgradenotes.cjs", "if (raw !== undefined && String(raw).trim() !== '') {", "if (true) {", "an unset tip share gets an upgrade note", ["test/compat2101.test.cjs"]],
+ ["install.sh", "node bin/chronos.cjs upgrade-notes || true\n", "", "install prints no upgrade notes", ["test/compat2101.test.cjs"]],
+ ["lib/keyagent.cjs", "if (r && r.stopped) out.push({ sock, address: st.address });", "out.push({ sock, address: st.address });", "a legacy agent is reported stopped without asking it to stop", ["test/compat2101.test.cjs"]],
+ ["lib/keyagent.cjs", "const name = 'a-' + crypto.createHash('sha256').update(real).digest('hex').slice(0, 12) + '.sock';", "const name = 'a-' + crypto.createHash('sha256').update(dataDir).digest('hex').slice(0, 16) + '.sock';", "the 2.10.x agent socket is looked for in the wrong place", ["test/compat2101.test.cjs"]],
+ ["tui/executorkey.cjs", "  for (const x of await KA.retireLegacy(dataDir)) log(`Stopped the key agent 2.10.x left running for ${x.address}; unlocking", "  for (const x of []) log(`Stopped the key agent 2.10.x left running for ${x.address}; unlocking", "unlock leaves the 2.10.x agent running with the key in memory", ["test/compat2101.test.cjs"]],
+ ["tui/executorkey.cjs", "    for (const x of await KA.retireLegacy(dataDir)) log(`Stopped the key agent 2.10.x left running for ${x.address} (it held", "    for (const x of []) log(`Stopped the key agent 2.10.x left running for ${x.address} (it held", "lock leaves the 2.10.x agent running with the key in memory", ["test/compat2101.test.cjs"]],
+ // merged from main (2.15.0 candidate, uniswapx, sizes, lenders, v4 quotes, contract v3.3.0, speed pack)
+ ['lib/seqsubmit.cjs','if (tx.chainId !== CHAIN_ID) throw refuse(','if (false) throw refuse(','the sequencer lane forwards a transaction signed for another chain',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','if (tx.to !== this.contract) throw refuse(','if (false) throw refuse(','the sequencer lane forwards a transaction to a destination that is not your contract',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','if (tx.value !== 0n) throw refuse(','if (false) throw refuse(','the sequencer lane forwards a transaction that sends ETH',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','if (recorded !== tx.hash) throw refuse(\'record\'','if (false) throw refuse(\'record\'','the sequencer lane forwards bytes the executor never recorded (no check behind them)',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','if (this.sent.has(tx.hash)) throw refuse(\'once\'','if (false) throw refuse(\'once\'','the sequencer lane resends a transaction it already sent',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','this.sent.add(tx.hash); // marked before the post','// marked before the post','a send that failed is posted again on the next call',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','if (body.result.toLowerCase() !== tx.hash) {','if (false) {','a sequencer answer with another hash counts as accepted',['test/seqsubmit.test.cjs']],
+ ['lib/seqsubmit.cjs','if (url !== SEQUENCER_URL && !testOnly) throw','if (false) throw','the sequencer lane can be pointed at any host',['test/seqsubmit.test.cjs']],
+ ['lib/rawtx.cjs','function keccak256(data) { return \'0x\' + sponge256(toBytes(data), 0x01)','function keccak256(data) { return \'0x\' + sponge256(toBytes(data), 0x06)','the lane hashes with SHA3 padding, so no recorded hash ever matches the real one',['test/seqsubmit.test.cjs']],
+ ['lib/rawtx.cjs','if (big(r) === 0n || big(s) === 0n) throw','if (false) throw','an unsigned transaction reads as signed',['test/seqsubmit.test.cjs']],
+ ['lib/pgabid.cjs','const tipUsd = Math.min(want, cap);','const tipUsd = want;','the PGA bid follows rivals past the surplus over your floor (a landed trade can net less than the floor, or lose)',['test/pgabid.test.cjs']],
+ ['lib/pgabid.cjs','const cap = Number.isFinite(surplusUsd) ? Math.max(0, surplusUsd) : 0;','const cap = Number.isFinite(surplusUsd) ? surplusUsd : 0;','a trade with no surplus bids a negative amount',['test/pgabid.test.cjs']],
+ ['lib/pgabid.cjs','if (lastBlock < latestBlock - MAX_STALE_BLOCKS) throw','if (false) throw','a stale fee history sets the bid',['test/pgabid.test.cjs']],
+ ['lib/pgabid.cjs','return Number(units + 2n) / 1e8;','return Number(units - 2n) / 1e8;','the PGA bid rounds below the rivals\' rate it set out to beat',['test/pgabid.test.cjs']],
+ ['lib/executor.cjs','surplusUsd: netBeforeTip - floor }) : shareTipUsd;','surplusUsd: Infinity }) : shareTipUsd;','the executor hands the PGA bid no surplus cap',['test/pgabid.test.cjs']],
+ ['lib/latency.cjs','if (chain !== 42161n) return { ok: false','if (false) return { ok: false','chronos latency times a node on another chain as if it were Arbitrum One',['test/latency.test.cjs']],
+ ['lib/latency.cjs','const domainOf = (url) => { try { return new URL(url).hostname.split(\'.\').slice(-2).join(\'.\'); }','const domainOf = (url) => { try { return url; }','chronos latency prints node urls with their keys',['test/latency.test.cjs']],
+ ['lib/scan.cjs',"flash: L.describe(bal, best.amount, best.premium), alt: altOut,","flash: { ...L.describe(bal, best.amount, best.premium), provider: altOut ? altOut.provider : bal.id }, alt: altOut,",'Balancer shown as what your contract uses',['test/cycles.test.cjs']],
+ ['lib/lenders.cjs',"deps.altFlash && c.vault && lc(c.vault) === lc(deps.altFlash.vault));","deps.altFlash);",'borrows from a Balancer vault the contract does not use',['test/cycles.test.cjs','test/lenders.test.cjs']],
+ ['lib/lenders.cjs',"  return BigInt(amount) <= l.available;","  return true;",'a lender is handed a size it does not hold (route sized past the lender instead of using Aave)',['test/cycles.test.cjs','test/lenders.test.cjs']],
+ ['lib/lenders.cjs',"if (!m || !m.address || legAddrs.has(lc(m.address))) continue;","if (!m || !m.address) continue;",'a pool or pair lends to a route it is a leg of (locked while it lends: the trade reverts)',['test/lenders.test.cjs']],
+ ['lib/lenders.cjs',"if (!hasV4Leg) fixed(deps.v4Flash,","fixed(deps.v4Flash,",'a Uniswap V4 loan chosen under a V4 swap leg (NestedV4)',['test/lenders.test.cjs']],
+ ['lib/lenders.cjs',"if (l.feeKind === 'v2') { const f = BigInt(l.feeBps); return ceilDiv(a * 10000n, 10000n - f) - a; }","",'a V2 pair loan priced at its bps fee, under what the contract repays',['test/lenders.test.cjs']],
+ ['lib/lenders.cjs',"(fee === bestFee && (RANK[l.id] < RANK[best.id]","(fee === bestFee && (RANK[l.id] > RANK[best.id]",'Aave is not the default when fees tie; Balancer V2 first among free lenders',['test/lenders.test.cjs']],
+ ['lib/lenders.cjs',"if (!perCallLenders(c)) return out;","",'pools, pairs and Balancer V3 offered to a contract without executeFrom',['test/lenders.test.cjs']],
+ ['lib/scan.cjs',"...(sizes.some((a) => a > lendCap) ? [lendCap] : [])","",'the lender\'s whole balance is never tried as a size',['test/lenders.test.cjs']],
+ ['lib/engine.cjs',"lender: named ? String(lender) : ZERO_ADDRESS, call: named ? 'executeFrom' : 'execute' });","lender: ZERO_ADDRESS, call: 'execute' });",'a per-call lender sent through execute() with no lender (BadSource)',['test/lenders.test.cjs']],
+ ['lib/shadow.cjs',"if (zero || !ethers.isAddress(given)) throw new Error(`source ${source} is named per call","if (false) throw new Error(`source ${source} is named per call",'a per-call lender (4–6) encoded with no lender address (BadSource on chain)',['test/v4call.test.cjs']],
+ ['lib/shadow.cjs',"  if (!zero) throw new Error(`source ${source} is a fixed lender","  if (false) throw new Error(`source ${source} is a fixed lender",'a fixed lender (0–3) sent with a lender address (BadSource on chain)',['test/v4call.test.cjs']],
+ ['lib/shadow.cjs',"  if (source >= FIXED_SOURCES) {\n    if (zero","  if (source > FIXED_SOURCES) {\n    if (zero",'Balancer V3 (source 4) sent through execute() instead of executeFrom',['test/v4call.test.cjs']],
+ ['lib/shadow.cjs',"const data = IFACE4.encodeFunctionData('executeFrom', [call.source, call.lender, p.asset,","const data = IFACE4.encodeFunctionData('executeFrom', [call.source, p.asset, call.lender,",'executeFrom arguments out of order: the lender and the asset swapped',['test/v4call.test.cjs']],
+ ['lib/shadow.cjs',"{ name: 'the call names the lender the scan chose', ok: !flash || !flash.lender || lc(flash.lender) === lc(perCall.lender) }","{ name: 'the call names the lender the scan chose', ok: true }",'preflight sends a per-call loan to a lender the scan did not choose',['test/v4call.test.cjs']],
+ ['lib/shadow.cjs',"ok: !params.legs.some((l) => lc(l.target) === lc(perCall.lender)) }","ok: true }",'a pool or pair that is a leg of the route is asked to lend to it',['test/v4call.test.cjs']],
+ ['lib/keyagent.cjs',", SH.V4_SELECTORS.execute, SH.V4_SELECTORS.executeFrom]);","]);",'the key agent refuses every V3/V4 trade (execute and executeFrom unsigned)',['test/v4call.test.cjs']],
+ ['lib/releasegate.cjs',"return { ok: !unknown.length && results.length > 0 && results.every((r) => r.ok),","return { ok: results.every((r) => r.ok),",'a release gate asked for a check that does not exist runs nothing and reports passed',['test/releasegate.test.cjs']],
  // contract v3 3.2.0/3.3.0, FlashLiquidatorV2 and the deploy artifact-source check (cell contracts-v33, 2026-12-18)
  ["contracts/v3/ChronosFlashArbV3.sol", "if (!allowedTokens[asset]) revert TokenNotAllowed(asset);", "", "v3 R1: a loan asset the owner never allowed is borrowed", ["test/contractv3.test.cjs"]],
  ["contracts/v3/ChronosFlashArbV3.sol", "if (!allowedTokens[l.tokenOut]) revert TokenNotAllowed(l.tokenOut);", "", "v3 R1: a leg may output a token the owner never allowed", ["test/contractv3.test.cjs"]],
@@ -592,7 +641,9 @@ const M=[
  ['lib/session.cjs','!x.approved && x.v4QuoteOnly && x.v4QuoteOnly.counts','!x.approved && x.v4QuoteOnly','V4 quote-only: a refused what-if counts as an episode',['test/v4quote.test.cjs']],
  ['lib/session.cjs','if (!this.v4.prev.has(k)) this.v4.episodes.push','this.v4.episodes.push','V4 quote-only: a route still open counts again every scan',['test/v4quote.test.cjs']],
 ];
-let killed=0, ran=0, missing=0;
+let killed=0, ran=0, missing=0, escaped=0, ambiguous=0, errored=0;
+const baseOk=new Map(); // test set → does it pass on the unmutated code (2.10.2 cell V, ported in 2.15.0)
+const runT=(T)=>cp.spawnSync('node',['--require','./test/isolate.cjs','--test','--test-timeout=600000',...T],{cwd:root,encoding:'utf8',env:ENV});
 // A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and
 // puts it back after. Without this the harness dies on EACCES exactly on the tree you ship, and a run that never
 // started looks like a run that failed.
@@ -611,18 +662,31 @@ for (const [f,a,b,name,tests] of M){
   if(process.env.MUTANT_ONLY && !process.env.MUTANT_ONLY.split('|').some((n)=>name.includes(n))) continue;
   const file=path.join(root,f);
   const src=fs.readFileSync(file,'utf8');
+  // an escaped planted bug is one left in the code: its anchor is gone and its bug text is there (a run killed before it
+  // restored the file, or a bug pasted by hand). It fails this check and the gate's planted-bugs step (2.10.2 cell V).
+  if(!src.includes(a) && b && !a.includes(b) && src.includes(b)){escaped++;console.log('ESCAPED  '+name+' ('+f+' holds the planted bug, not the code it replaces: put the anchor back)');continue;}
   if(!src.includes(a)){console.log('MISSING  '+name);missing++;continue;}
+  // an anchor found more than once plants the bug only in its first copy and can hide an untested twin
+  if(src.split(a).length>2){ambiguous++;console.log('AMBIGUOUS '+name+' (anchor occurs '+(src.split(a).length-1)+' times in '+f+'; make it unique)');continue;}
   if(process.env.MUTANT_CHECK) continue; // only check that every pattern still exists
+  const T=tests||['test/engine.test.cjs','test/chain.test.cjs'], key=T.join(' ');
+  // a test set that already fails on the real code 'catches' every bug: judge nothing against it
+  if(!baseOk.has(key)){ const ok=runT(T).status===0; baseOk.set(key,ok); if(!ok) console.log('BASELINE FAILS without any bug: '+key); }
+  if(!baseOk.get(key)){ errored++; console.log('ERROR    '+name+' (its tests fail on the unmutated code)'); continue; }
+  // a planted bug that does not parse is 'caught' by the module failing to load, which proves nothing
+  if(f.endsWith('.cjs')){ try{ require('vm').compileFunction(src.replace(a,b).replace(/^#!.*/,''),['exports','require','module','__filename','__dirname']); }catch(e){ errored++; console.log('ERROR    '+name+' (the planted bug does not parse: '+e.message+')'); continue; } }
   const mode=modeOf(file);
   ran++;
   pending=[file,src,mode]; fs.writeFileSync(JOURNAL,JSON.stringify({file,src,mode})); put(file,src.replace(a,b),mode);
-  const r=cp.spawnSync('node',['--require','./test/isolate.cjs','--test','--test-timeout=600000',...(tests||['test/engine.test.cjs','test/chain.test.cjs'])],{cwd:root,encoding:'utf8',env:ENV});
+  const r=runT(T);
   restore();
   const dead=r.status!==0; if(dead)killed++;
   console.log((dead?'KILLED   ':'SURVIVED ')+name);
 }
-console.log(killed+'/'+(ran||M.length)+' caught');
+console.log(killed+'/'+(ran||M.length)+' caught'+(errored?', '+errored+' could not be judged (ERROR)':''));
 if(missing) console.log(missing+' anchor(s) missing');
+if(ambiguous) console.log(ambiguous+' AMBIGUOUS anchor(s)');
+if(escaped) console.log(escaped+' ESCAPED planted bug(s): the code holds a planted bug');
 // A survivor is a test that cannot fail, and a missing anchor is a check that stopped checking: exit 1 so a green
 // run means zero survivors, not just a loop that finished. (The release gate uses MUTANT_CHECK=1 and reads this.)
-process.exitCode=(ran-killed+missing)?1:0;
+process.exitCode=(ran-killed+missing+escaped+ambiguous+errored)?1:0;

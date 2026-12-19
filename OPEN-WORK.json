@@ -977,6 +977,42 @@
       "estimateMin": 120
     },
     {
+      "id": "2-15-0-combined-release-race-speed-loan-sizing-2",
+      "title": "2.15.0 combined release: race speed, loan sizing, 2.10 line ports, 2.10.1 compatibility",
+      "state": "open",
+      "opened": "2026-12-19T01:24:21Z",
+      "next": "VP reviews PR #47 (2.17.0) and merges; owner checks relay-agent: supabase functions list --project-ref cgahfflzotplqsanetbb",
+      "route": "Merged race speed and loan sizing, ported what main lacked from the 2.10 line, proved 2.10.1 compatibility, verified (suite, planted bugs, gate, CI steps locally, archive and install). What is left is the review and merge of the PR, and the owner's server deploy (decisions, ingest) that the gate's server step waits for.",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-19T01:24:27Z",
+          "note": "claude: merge origin/main (#35 shared handoff kit 1.0.4) into claude/2.15.0; CHANGELOG conflict resolved (kit section kept as a part of 2.15.0); the 24 earlier 2.15.0 commits predate the kit on main and are listed with device and time in handoff/LOG.md"
+        },
+        {
+          "at": "2026-12-19T01:28:03Z",
+          "note": "claude: OPEN-WORK.json: the 2.15.0 item gets its estimate, dependencies and route (the plan test needs them)"
+        },
+        {
+          "at": "2026-12-19T01:31:54Z",
+          "note": "claude: two .catch(() => {}) in lib/live.cjs carry their reason inside the handler, so the kit's strict audit sees no silent catch on files this release changed"
+        },
+        {
+          "at": "2026-12-19T17:19:38Z",
+          "note": "claude: merge origin/main (2.16.0 loan sizing, kit 1.2.x, Oracle CI, edge-drift audit) into claude/2.15.0 as 2.17.0: scan.cjs and sizebound test take main's loan sizing; mutate.cjs union (635, no duplicates, every anchor once); OPEN-WORK union (128 items); CHANGELOG main's sections plus 2.17.0; generated docs and SEAL regenerated; DEPLOYED.json keeps the 2026-12-19 deploy; drift audit addendum (decisions/ingest current, relay-agent unverified)"
+        }
+      ],
+      "claim": {
+        "agent": "claude",
+        "device": "claude-cloud",
+        "branch": "claude/2.15.0",
+        "at": "2026-12-19T17:19:38Z",
+        "expires": "2026-12-19T21:19:38Z"
+      },
+      "estimateMin": 30,
+      "dependsOn": []
+    },
+    {
       "id": "pr-20-loan-sizing-merge-main-and-carry-it-as-2-1",
       "title": "PR 20 loan sizing: merge main and carry it as 2.16.0",
       "state": "open",

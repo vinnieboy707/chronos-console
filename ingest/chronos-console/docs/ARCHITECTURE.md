@@ -5,7 +5,7 @@
 <!-- /GENERATED:nav -->
 
 <!-- GENERATED:version -->
-Version **2.16.0**.
+Version **2.17.0**.
 <!-- /GENERATED:version -->
 
 ## Purpose and limits
@@ -172,6 +172,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/executoraddr.cjs` | Which address signs a trade. It is the one in .env, or this device's executor keystore (its address is public: it is |
 | `lib/explorers.cjs` | EXPLORERS: every block explorer Chronos can ask, per chain, behind one reader that falls back when one refuses. |
 | `lib/fan.cjs` | Burst mode (2.9.13): every read a scan makes is spread over all your nodes at once, as fast as they answer. |
+| `lib/fastgate.cjs` | The fast lane's start gate, out of the daemon loop so it can be tested on its own. |
 | `lib/fixers.cjs` | Automatic fixes for the checklist. Every fix keeps a backup and checks its own result; if anything is uncertain |
 | `lib/foresight.cjs` | Foresight: every prompt is handled 10 steps ahead, truthfully, easily, fast, with |
 | `lib/frontier.cjs` | Frontier: the pools the scanner cannot value, priced from their own contracts. |
@@ -238,6 +239,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/profit.cjs` | "Running smoothly" means profiting. This is the path from where you are to verified on-chain profit. |
 | `lib/provenance.cjs` | Where the deployed ChronosFlashArbV2 came from: compile the shipped artifact's own source with the pinned compiler |
 | `lib/providers.cjs` | What each node provider can do for Chronos, from its own documentation (sources below, checked 2026-11-25), so the |
+| `lib/racetel.cjs` | Race telemetry: one JSON line per sent trade, written when it settles, to data/race.jsonl. |
 | `lib/rawtx.cjs` | Read a signed transaction's bytes without a library: Keccak-256 (the hash Ethereum uses) and the RLP envelope of an |
 | `lib/realcheck.cjs` | The real counterpart of every stand-in in the test suite. The tests use local stand-ins (a local chain, test |
 | `lib/realized.cjs` | Realized profit, from receipts only. A transaction counts when it is confirmed (status 1) and YOUR ChronosFlashArb |
@@ -277,6 +279,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/startup.cjs` | The engine's start-up connection loop (lib/daemon.cjs): a dead node or no network is retried, never fatal. Each |
 | `lib/statusreport.cjs` | STATUS REPORT — the full-disclosure document: where the code is, what it achieved, how complete each part is, what it |
 | `lib/strict.cjs` | Strict-mode safety net: every silent failure class gets one fail-closed helper. |
+| `lib/study.cjs` | chronos study (2.9.19 cell K): a read-only historical study of the arbitrage that landed on Arbitrum One, through |
 | `lib/success.cjs` | Building on success, with the same care as handling failure. Every cycle the VP spends one pass on problems |
 | `lib/sync.cjs` | Engine -> Supabase sync. One-way, signed, and never in the way of trading: a failure here is logged and |
 | `lib/syntax.cjs` | SYNTAX — one implementation of "every shipped file parses". The release gate, the trigger script and the shipReady |
@@ -291,6 +294,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/timeline.cjs` | TIMELINE — the order of operations, written twice and proved once. |
 | `lib/tokens.cjs` | Token discovery: which tokens to look for pools between, beyond Aave's own reserves. |
 | `lib/uniswapx.cjs` | chronos uniswapx (unreleased): a READ-ONLY measurement of whether filling UniswapX orders on Arbitrum One would pay |
+| `lib/upgradenotes.cjs` | Upgrade notes (2.15.0): one line each for a setting whose MEANING changed while your value stayed in your .env. |
 | `lib/v2probe.cjs` | Contract v2's real-protocol probe (source: the contract project's test/ForkProbe.sol). Sent as ONE eth_call with no |
 | `lib/v3real.cjs` | Real counterparts (chronos verify-real) of the contract v3 3.3.0 and FlashLiquidatorV2 stand-ins in |
 | `lib/v4.cjs` | Uniswap V4 on Arbitrum One, read-only. A V4 pool is not an address: every pool lives inside one PoolManager |
@@ -299,6 +303,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/voice.cjs` | The voice for chronos narrate (2.9.17): the text-to-speech already on your device, free and offline-capable. |
 | `lib/vpagent.cjs` | The VP's analyst: an AI agent (lib/llm.cjs: every AI key in turn) that works a question to a decision with real |
 | `lib/vpaudit.cjs` | The VP's audit after every task it completes (a setting applied or verified, a delegation done, a milestone gained or |
+| `lib/walletbalances.cjs` | chronos balances: read-only. ETH and the main tokens held by your owner wallet, your executor, your contract (and |
 | `lib/walletbridge.cjs` | MetaMask (or any browser wallet) as your owner wallet, without your private key ever leaving the wallet. |
 | `lib/watchdog.cjs` | The hang watchdog. The engine's main loop calls beat() on every pass. A separate thread (worker_threads) watches |
 | `lib/webhook.cjs` | Alert webhook: incidents, resolution attempts, verifications and escalations are POSTed as JSON to the https url you |
@@ -317,6 +322,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `tui/prompt.cjs` | Small interactive prompts for the setup screens: arrow-key menus, masked secret entry, validated input. |
 | `tui/research.cjs` | `chronos research [hours]`: the flash-loan arbitrage that actually landed on Arbitrum One recently, read through your |
 | `tui/setup.cjs` | chronos setup — guided, interactive setup in the terminal. |
+| `tui/study.cjs` | chronos study --winners [--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume]: the read-only historical |
 | `tui/tune.cjs` | chronos tune small-trades \| undo (2.9.19): research change #1 (2026-11-26), as one decision you approve. |
 | `tui/uniswapx.cjs` | chronos uniswapx [--days 7] [--pages 5] [--history-only]: the read-only UniswapX fill measurement in |
 | `tui/widgets.cjs` | Dashboard building blocks: boxes, tables, bars, money and status chips drawn with the shared ANSI theme. |

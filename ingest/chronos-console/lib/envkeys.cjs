@@ -5,6 +5,7 @@
 // that is in none of these lists, or if a variable listed here is no longer read. Documented in CONFIGURATION.md.
 const ENV_KEYS = [
   // advanced tuning (leave unset unless you have a reason)
+  { key: 'CHRONOS_FROM_VERSION', kind: 'platform', def: 'unset', what: 'the version installed before this one; go.sh passes it to install.sh so chronos upgrade-notes can tell a setting made under an older meaning' },
   { key: 'CHRONOS_API_JITTER_MS', kind: 'advanced', def: '75', what: 'deterministic jitter added to every pacer gap (ms, 0-2000)' },
   { key: 'CHRONOS_ETHERSCAN_DAY_CAP', kind: 'advanced', def: '80000', what: 'calls a UTC day to api.etherscan.io before every further call is refused until 00:00 UTC (80% of the free tier\'s 100,000; 0 refuses every call)' },
   { key: 'CHRONOS_BLOCKSCOUT_DAY_CAP', kind: 'advanced', def: '80000', what: 'calls a UTC day to api.blockscout.com before every further call is refused until 00:00 UTC (80% of 100,000 credits, one credit a call assumed)' },
