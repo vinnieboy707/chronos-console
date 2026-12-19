@@ -40,6 +40,7 @@ const HELP = `
   chronos ask "…"       ask the VP's analyst (docs, logs, mind-state, Blockscout, allowlisted web; read-only)
   chronos archive       the VP's documentation archive: search <words> · sync (copies your Drive documents, never secrets)
   chronos nodes         every node and websocket: provider, plan limits (from their docs), its turn in the scans (alias: providers)
+  chronos latency       round trips from this device to your nodes, Arbitrum's public RPC and its sequencer endpoint, and the sequencer feed's open time and frame gap (read-only: sends nothing; [N] [--feed-sec S] [--no-feed] [--json])
   chronos caps          what the V3 contract supports against what this console can do with it (sources, DEX kinds, legs, encoder, gaps)
   chronos encode        build the V3 execute(...) call for a route and a lender: --route <file> (or -), then --simulate (eth_call, nothing sent) or --send (owner key, typed YES)
   chronos markets       dYdX v4 perpetuals from the public indexer (read-only, no key) — --limit N, --symbol BTC-USD
@@ -101,7 +102,7 @@ const HELP = `
   chronos assist [Q]    help agent: finds every problem, says what is fixed automatically and what needs you; answers Q (--fix: run the safe fixes, each verified)
   chronos test          run the test suite
   chronos strict        scrutinise every file in strict mode: the directive first, every relative require resolved to one exact file inside the console, no bare catch or error listener, no generated code (--json; exits 1 on any finding)
-  chronos t0 [--sweep]  the money tier (32 files) file by file: the test that fails when the file is cut, or the named gap and what would close it (--sweep runs every cut)
+  chronos t0 [--sweep]  the money tier (every T0 file) file by file: the test that fails when the file is cut, or the named gap and what would close it (--sweep runs every cut)
   chronos phone         keep the engine running on this phone: starts it, restarts it whenever Termux opens, wake lock, boot start, battery setting, checks it reaches your portal
   chronos beat          the newest heartbeat row in your portal, its age in minutes; exits 1 when it is older than --stale-min (default 5 minutes). The engine writes that row on every change of mode, status or pause, and at least once a minute. Needs SUPABASE_URL and SUPABASE_SECRET_KEY (the sb_secret_ key; the legacy SUPABASE_SERVICE_KEY still works)
   chronos watch-logs    one review of the logs and the portal: incidents, heartbeat, stuck queue, error lines, stale narration; §15 says every 30 min (—loop)
@@ -690,6 +691,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
     case 'registry-fix': return run('registry_fix.cjs', rest);
     case 'audit': return run('registry_audit.cjs', rest);
     case 'gas': return run('calibrate_gas.cjs', rest);
+    case 'latency': { let code; try { code = await require('../lib/latency.cjs').main(rest); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.message || String(e)) + ' (read-only: nothing was sent)'); code = 1; } process.exit(code); }
     case 'test': {
       // @openzeppelin/contracts is Solidity only (no JS entry to resolve): the provenance test reads its package.json
       // and its .sol files straight off disk, so the presence of the package is the check.
