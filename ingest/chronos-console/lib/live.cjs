@@ -258,6 +258,8 @@ async function snapshot(cfg, st, provider = st.provider, o = {}) {
   return {
     assets: st.assets, ethUsd: Number(weth.price8) / 1e8, gasPriceWei: BigInt(gp), premiumBps: aave.premiumBps,
     markets: st.markets, quote: C.makeQuoter(provider, counter, batcher), counter, rpcMs, batchStats: stats, done: keep,
+    // balanceOf at the scan block, batched: what a per-call lender (Balancer V3 vault, a V3-style pool) holds (lib/lenders.cjs)
+    balanceOf: async (token, holder) => { const r = await batcher.call(token, IF.erc20.encodeFunctionData('balanceOf', [holder])); if (!r.ok) return null; try { return BigInt(IF.erc20.decodeFunctionResult('balanceOf', r.data)[0]); } catch (_) { return null; } },
     blockNumber: block.number, nowSec: block.timestamp, contract, priceGate,
     poolRead: plan ? require('./poolstate.cjs').summary(plan) : { block: block.number, full: true, why: 'every pool', read: st.markets.length, kept: 0 },
     states, prevStates, v2Fees: st.v2Fees, altFlash, morphoFlash, v4Flash, deadPools: st.deadPools || (st.deadPools = loadBench()), saveBench, tokenInfo: st.tokenInfo || new Map(),

@@ -334,6 +334,17 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       log(`executor ${ksAddr}: signs on this phone through the key agent${(await require('./keyagent.cjs').status(DATA)) ? ' (unlocked)' : ' (locked: run chronos executor unlock)'}`);
     }
   }
+  // speed pack, both off by default: EXEC_SEQUENCER_SUBMIT=on adds Arbitrum's direct sequencer endpoint as one more
+  // broadcast lane (lib/seqsubmit.cjs: it forwards only the bytes the executor recorded after every check; it never
+  // signs), and EXEC_PGA_BID=on raises the priority-fee bid toward what rivals pay, capped at the surplus above your
+  // floor (lib/pgabid.cjs). A new array: broadcastProviders (and secondProvider, a read node) stay as they were.
+  if (executor) {
+    try {
+      if (require('./seqsubmit.cjs').enabled(envGet)) { executor.broadcast = [...executor.broadcast, new (require('./seqsubmit.cjs').SequencerLane)({ contract: contract.address, dataDir: DATA, log })]; log('sequencer lane on: every trade is also sent straight to arb1-sequencer.arbitrum.io'); }
+      executor.pga = require('./pgabid.cjs').fromEnv(envGet, { log });
+      if (executor.pga) log(`PGA bid on: the bid rises toward the p${executor.pga.percentile} priority fee of the last ${require('./pgabid.cjs').BLOCKS} blocks, never above the surplus over your floor`);
+    } catch (e) { executor = null; S.execInfo = { executorReady: false, why: 'speed pack setting refused: ' + redact(e.message) }; log(S.execInfo.why); } // a bad setting stops sending; it never sends with a half-built executor
+  }
   // the executor hand-off, so nothing is copied by hand: the engine that holds the KMS key (your cloud VM) tells your
   // other approved devices its address, derived from the key's own public key; your phone picks it up (chronos
   // mainnet, and a notification here). Both sides are approved devices of yours; nothing secret is sent.

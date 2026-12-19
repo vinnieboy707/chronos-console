@@ -8,6 +8,8 @@ const CB = require('./costbreak.cjs');
 const { legMode, blocked, flashKind } = require('./contractinfo.cjs');
 const { limiter } = require('./batch.cjs');
 const GATES = require('./gates.cjs');
+const SC = require('./screen.cjs');
+const L = require('./lenders.cjs');
 
 const jsonSafe = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'bigint' ? v.toString() : v)));
 const num = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== undefined && v !== '' ? Number(v) : d);
@@ -15,6 +17,15 @@ const num = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== undefin
 async function runScan(cfg, deps) {
   const t0 = Date.now();
   const byAddr = new Map(deps.assets.map((a) => [a.address.toLowerCase(), a]));
+  // Balancer V3 (V4 4.2.0, source 4): what the vault the owner set on the contract holds of each flash-loanable asset,
+  // read once per scan when the snapshot did not bring it. No vault set on the contract: that lender is off.
+  if (!deps.balancerV3Flash && typeof deps.balanceOf === 'function' && L.perCallLenders(deps.contract) && deps.contract.balancerV3Vault) {
+    const vault = String(deps.contract.balancerV3Vault).toLowerCase(); const available = new Map();
+    await Promise.all(deps.assets.filter((a) => a.flashEnabled && a.decimals !== null).map(async (a) => {
+      try { const v = await deps.balanceOf(a.address, vault); if (typeof v === 'bigint') available.set(a.address, v); } catch (_) { /* unread: not offered */ }
+    }));
+    deps = { ...deps, balancerV3Flash: { id: 'balancer_v3', feeBps: 0, available, vault } };
+  }
   const info = deps.tokenInfo || new Map();
   const sym = (a) => ((byAddr.get(a) || {}).symbol || (info.get(a) || {}).symbol || a.slice(0, 8));
   const gasGwei = Number(deps.gasPriceWei) / 1e9;
@@ -39,7 +50,8 @@ async function runScan(cfg, deps) {
     const holds = (l) => !!(l && l.available && l.available.get(a) > 0n);
     return [holds(alt) && k.vault === alt.vault ? alt : null,
       holds(deps.morphoFlash) && k.morpho === deps.morphoFlash.vault ? deps.morphoFlash : null,
-      holds(deps.v4Flash) && k.v4 === deps.v4Flash.vault ? deps.v4Flash : null]
+      holds(deps.v4Flash) && k.v4 === deps.v4Flash.vault ? deps.v4Flash : null,
+      holds(deps.balancerV3Flash) && L.perCallLenders(k) && k.balancerV3Vault && String(k.balancerV3Vault).toLowerCase() === String(deps.balancerV3Flash.vault).toLowerCase() ? deps.balancerV3Flash : null]
       .filter(Boolean).sort((x, y) => x.feeBps - y.feeBps);
   };
   const cheapestBps = (a) => { const l = usableLenders(a)[0]; return Math.min(deps.premiumBps, l ? l.feeBps : Infinity); };
@@ -49,6 +61,9 @@ async function runScan(cfg, deps) {
   // adapter flag and Curve has no path (it has no router).
   const routeReadyNow = (m) => (deps.contract ? legMode(deps.contract, m) !== 'none' : !!m.executable && m.kind !== 'curve');
   const whyPending = (m) => (routeReadyNow(m) ? null : blocked(deps.contract, m, deps.v2Fees));
+  // leg quotes asked of the quoter, by phase (the screen, then everything after it); the quoter's cache may still answer
+  // some without a call. Measurement only: reported as indicators.raw.legQuotes.
+  const legQuotes = { screen: 0, after: 0 }; let legPhase = 'screen';
   // A pair-direct V2 leg is paid what the deployed contract's own formula asks for at v2FeeBps[factory] — the measured
   // fee plus one (cycles.contractFee) — not what the pair would pay at its real fee: the contract pays the pair the
   // whole amountIn and asks for that output, so the pair keeps the difference. Quoting the pair's own best output here
@@ -65,6 +80,7 @@ async function runScan(cfg, deps) {
         return Promise.resolve(out > 0n ? out : null);
       }
     }
+    legQuotes[legPhase]++;
     return deps.quote(m, tin, tout, amt);
   };
 
@@ -112,23 +128,53 @@ async function runScan(cfg, deps) {
     const gasAsset = E.usdToAsset(gasUsdFor(r.n, r.markets.map((m) => m.kind), lender), r.asset.price8, r.asset.decimals);
     return (amount) => E.evaluateCycle({ amount, premiumBps, gasCostAsset: gasAsset, legs: r.edges.map((e) => (a) => quoteLeg(e.m, e.tin, e.tout, a)) });
   };
+  // what the in-cap measure needs for a candidate (route, lenders, ladder, probe), kept off the returned JSON
+  const inCapCtx = new WeakMap();
+
+  // the same cycle priced with the lender chosen at each size: that lender's own fee (lib/lenders.cjs premium) and its gas
+  // meter (optional): counts every leg quote this evaluator asks for, so a measurement pass can state its own cost
+  const mkEvalLenders = (r, lenders, meter = null) => {
+    const legs = r.edges.map((e) => (a) => { if (meter) meter.quotes++; return quoteLeg(e.m, e.tin, e.tout, a); });
+    return async (amount) => {
+      const p = L.pick(lenders, amount);
+      if (!p) return null;
+      const gasAsset = E.usdToAsset(gasUsdFor(r.n, r.markets.map((m) => m.kind), p.lender.id), r.asset.price8, r.asset.decimals);
+      const res = await E.evaluateCycle({ amount, premiumBps: 0, premiumFn: () => p.premium, gasCostAsset: gasAsset, legs });
+      return res ? { ...res, lender: p.lender } : null;
+    };
+  };
+
+  // Can any lender other than Aave fund a route borrowing this asset? A fixed lender that holds some, or (V4 4.2.0) a
+  // pool or pair the contract may borrow from: those are sized after the shortlist, so they keep the route in the screen.
+  const mayLend = (asset, routeMarkets) => L.table({ asset, deps: { ...deps, aave: { available: 0n, flashEnabled: false } }, routeMarkets, poolBalance: () => 1n }).some((l) => l.id !== 'aave_v3');
 
   // 3. real quotes at one size for every route (concurrent; the batcher packs them at the scan's block)
+  //    Multi-size screening: no longer one size. Every route is quoted at a few sizes (lib/screen.cjs: the smallest
+  //    rung, a middle rung and SCREEN_SIZE_USD, or SCREEN_SIZES_USD) and ranked by its best netExpected across them.
+  //    A size above the deployed contract's maxLoan for the asset is replaced by the cap, as in the optimiser.
   const lim = limiter(Number(cfg.SCAN_PARALLEL || process.env.SCAN_PARALLEL || 64));
   const progress = (phase, done, total) => { if (deps.onProgress) { try { deps.onProgress({ phase, done, total }); } catch (_) { /* display only */ } } };
   let screenedDone = 0;
+  const sizesUsd = SC.screenSizes(cfg);
   progress('screen', 0, routes.length);
   const screenedRaw = await Promise.all(routes.map((r) => lim(async () => {
     try {
-      const amount = E.usdToAsset(cfg.SCREEN_SIZE_USD, r.asset.price8, r.asset.decimals);
-      if (r.asset.available !== null && amount > r.asset.available) return null;
-      const res = await mkEval(r, deps.premiumBps)(amount);
-      if (!res) return null;
-      const out = { r, screenNetUsd: E.assetToUsd(res.net, r.asset.price8, r.asset.decimals), screenGrossUsd: E.assetToUsd(res.gross, r.asset.price8, r.asset.decimals) };
-      // a route that loses more than DEAD_LOSS_PCT (5%) of its size at the screening size is no arbitrage: it runs
-      // through a pool with a price and nothing behind it. The leg that falls furthest below its own price is benched
-      // when it fills under DEPTH_MIN_FILL at this size, and the route never takes a shortlist slot (2.9.12).
-      if (out.screenGrossUsd < -num(cfg.DEAD_LOSS_PCT, 5) / 100 * Number(cfg.SCREEN_SIZE_USD)) {
+      const capOf = deps.contract && deps.contract.maxLoan ? deps.contract.maxLoan[String(r.borrow).toLowerCase()] : undefined;
+      const want = sizesUsd.map((s) => ({ s, a: E.usdToAsset(s, r.asset.price8, r.asset.decimals) }));
+      const amounts = SC.capAmounts(want.map((w) => w.a), capOf).filter((a) => r.asset.available === null || a <= r.asset.available || mayLend(r.borrow, r.markets)); // Aave short: another lender may fund it (#41)
+      const usdAt = (a) => { const w = want.find((x) => x.a === a); return w ? w.s : E.assetToUsd(a, r.asset.price8, r.asset.decimals); };
+      const pts = (await Promise.all(amounts.map(async (amount) => {
+        const res = await mkEval(r, deps.premiumBps)(amount);
+        return res ? { sizeUsd: usdAt(amount), res, netUsd: E.assetToUsd(res.net, r.asset.price8, r.asset.decimals), grossUsd: E.assetToUsd(res.gross, r.asset.price8, r.asset.decimals) } : null;
+      }))).filter(Boolean);
+      const j = SC.judge(pts, num(cfg.DEAD_LOSS_PCT, 5));
+      if (!j) return null;
+      const out = { r, j, screenNetUsd: j.best.netUsd, screenGrossUsd: j.best.grossUsd, screenSizeUsd: j.best.sizeUsd };
+      // a route that loses more than DEAD_LOSS_PCT (5%) of its size at EVERY screened size is no arbitrage: it runs
+      // through a pool with a price and nothing behind it. The leg that falls furthest below its own price at the
+      // smallest size is benched when it fills under DEPTH_MIN_FILL there, and the route never takes a shortlist slot.
+      if (j.dead) {
+        const res = j.smallest.res;
         let worst = null;
         for (let i = 0; i < r.n; i++) { const er = r.edges[i].r; if (!(Number.isFinite(er) && er > 0) || !(res.ins[i] > 0n)) continue; const fill = Number(res.outs[i]) / Number(res.ins[i]) / er; if (!worst || fill < worst.fill) worst = { i, fill }; }
         if (worst && worst.fill < num(cfg.DEPTH_MIN_FILL, 0.5)) { const e = r.edges[worst.i]; bench.set(e.m.id, { until: Date.now() + num(cfg.DEPTH_BENCH_HOURS, 6) * 3600000, fillPct: Math.round(worst.fill * 1000) / 10, pair: [sym(e.tin), sym(e.tout)], venue: e.m.venueId, at: 'screen' }); }
@@ -137,6 +183,8 @@ async function runScan(cfg, deps) {
       return out;
     } finally { progress('screen', ++screenedDone, routes.length); }
   })));
+  legPhase = 'after';
+  const screenTally = SC.tally(screenedRaw.map((x) => (x ? x.j : null)), sizesUsd);
   const deadRoutes = screenedRaw.filter((x) => x && x.dead).length;
   const screened = screenedRaw.filter((x) => x && !x.dead);
   screened.sort((a, b) => b.screenNetUsd - a.screenNetUsd || a.r.idx - b.r.idx);
@@ -144,6 +192,20 @@ async function runScan(cfg, deps) {
   const top = screened.slice(0, cfg.SCAN_TOPK);
   const inTop = new Set(top.map((x) => CY.keyOf(x.r.c)));
   for (const x of screened) if (x.r.c.flipOf && inTop.has(x.r.c.flipOf) && !inTop.has(CY.keyOf(x.r.c))) { top.push(x); inTop.add(CY.keyOf(x.r.c)); }
+
+  // what each V3-style pool that may lend a shortlisted borrow asset holds of it (V4 4.2.0 only; balanceOf at the pool,
+  // at this scan's block). Cheapest tier first, SCAN_LENDER_POOLS (default 6) per asset. A V2 pair needs no read: its
+  // reserves were read with the pool prices. Without a balanceOf reader no pool is offered as a lender.
+  const poolBal = new Map();
+  if (typeof deps.balanceOf === 'function' && L.perCallLenders(deps.contract)) {
+    const want = [];
+    for (const b of new Set(top.map((x) => String(x.r.borrow).toLowerCase()))) {
+      for (const m of L.poolsToRead({ asset: b, deps, limit: num(cfg.SCAN_LENDER_POOLS, 6) })) want.push([m, b]);
+    }
+    await Promise.all(want.map(async ([m, b]) => {
+      try { const v = await deps.balanceOf(b, m.address); if (typeof v === 'bigint') poolBal.set(`${String(m.address).toLowerCase()}|${b}`, v); } catch (_) { /* unread: that pool is not offered as a lender */ }
+    }));
+  }
 
   // 4. full optimisation + guardrails on the shortlist
   const optLim = limiter(Math.max(8, Number(cfg.SCAN_TOPK) || 8));
@@ -160,28 +222,35 @@ async function runScan(cfg, deps) {
       if (contractCap === 0n) return null; // the contract does not lend this asset
       const ladderAll = cfg.SIZE_LADDER_USD.map((u) => E.usdToAsset(u, r.asset.price8, r.asset.decimals)).filter((a) => a > 0n);
       const sizes = contractCap === undefined ? ladderAll : [...new Set([...ladderAll.filter((a) => a <= contractCap), ...(ladderAll.some((a) => a > contractCap) ? [contractCap] : [])])].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
-      const fits = (cap) => sizes.filter((a) => cap === null || cap === undefined || a <= cap);
-      // the lender: zero fee first. Uniswap V4, Morpho Blue or Balancer when the deployed contract borrows from that
-      // exact one, it is cheaper than Aave and holds enough of this asset; the cheapest first, then the one holding more.
-      // Aave (5 bps) only when none of them can lend the size.
-      const usable = [altFor(r.borrow) && flashKind(deps.contract) && deps.contract.vault && alt.vault === deps.contract.vault ? alt : null,
-        deps.morphoFlash && deps.morphoFlash.available.get(r.borrow) > 0n && flashKind(deps.contract) && deps.contract.morpho === deps.morphoFlash.vault ? deps.morphoFlash : null,
-        deps.v4Flash && deps.v4Flash.available.get(r.borrow) > 0n && flashKind(deps.contract) && deps.contract.v4 === deps.v4Flash.vault ? deps.v4Flash : null]
-        .filter((l) => l && l.feeBps < deps.premiumBps && fits(l.available.get(r.borrow)).length)
-        .sort((x, y) => x.feeBps - y.feeBps || (y.available.get(r.borrow) > x.available.get(r.borrow) ? 1 : -1));
-      const bal = usable[0] || null;
-      const useBal = !!bal; // a lender other than Aave (Balancer or Morpho); too dry for the smallest size → Aave
-      const feeBps = useBal ? bal.feeBps : deps.premiumBps;
-      const lendable = useBal ? bal.available.get(r.borrow) : r.asset.available;
-      const ladder = fits(lendable);
+      // the lender (lib/lenders.cjs): every one the deployed contract can borrow this asset from — Aave, Balancer V2,
+      // Morpho Blue, Uniswap V4 and, on V4 4.2.0, Balancer V3, a V3-style pool and a V2 pair (named per call) — and at
+      // each size the one that repays least and holds enough (Aave on a tie, Balancer V2 last). A pool or pair that is a
+      // leg of this route never lends to it, and a V4 loan never runs under a V4 leg (NestedV4). The ladder stops at the
+      // most any of them can lend, and tries that amount itself; it never starts below the smallest rung.
+      const lenders = L.table({ asset: r.borrow, deps: { ...deps, aave: { available: r.asset.available, flashEnabled: r.asset.flashEnabled } }, routeMarkets: r.markets, poolBalance: (m) => poolBal.get(`${String(m.address).toLowerCase()}|${String(r.borrow).toLowerCase()}`) });
+      const lendCap = L.maxLendable(lenders);
+      if (lendCap !== null && (!sizes.length || lendCap < sizes[0])) return null;
+      const ladder = lendCap === null ? sizes : [...new Set([...sizes.filter((a) => a <= lendCap), ...(sizes.some((a) => a > lendCap) ? [lendCap] : [])])].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
       if (!ladder.length) return null;
-      const lenderId = useBal ? bal.id : 'aave_v3'; const routeGasUsd = gasUsdFor(r.n, r.markets.map((m) => m.kind), lenderId); // this route's own gas
-      const best = await E.optimizeSize(mkEval(r, feeBps, lenderId), ladder, cfg.OPT_REFINE_ITERS);
+      const best = await E.optimizeSize(mkEvalLenders(r, lenders), ladder, cfg.OPT_REFINE_ITERS);
       if (!best) return null;
+      const bal = best.lender; // the lender chosen at the best size
+      const useBal = bal.id !== 'aave_v3';
+      const feeBps = bal.feeBps;
+      const lendable = bal.available === undefined ? null : bal.available;
+      const lenderId = bal.id; const routeGasUsd = gasUsdFor(r.n, r.markets.map((m) => m.kind), lenderId); // this route's own gas
+      // which limit the chosen size sits on (measurement only): the ladder's top is named for what made it the top —
+      // the lenders' most cut rungs off (and was tried itself), or the contract's maxLoan replaced the rungs above it
+      const lendCut = lendCap !== null && sizes.some((a) => a > lendCap);
+      const sizeBound = best.sizeBound !== 'ladder-top' ? best.sizeBound
+        : lendCut ? 'lender-liquidity'
+        : contractCap !== undefined && ladder[ladder.length - 1] === contractCap && ladderAll.some((a) => a > contractCap) ? 'contract-cap'
+        : 'ladder-top';
       // price impact per leg against a small probe pushed through the same legs
       const probe = E.usdToAsset(cfg.SLIPPAGE_PROBE_USD, r.asset.price8, r.asset.decimals);
       const impacts = [];
       const probeCost = []; // per-leg pool fee in bps, measured: a tiny probe against the pool's own marginal price
+      const probeIO = []; // each leg's probe in and out, so impact can be measured again at another size
       let pin = probe;
       for (let i = 0; i < r.n; i++) {
         const pout = pin ? await quoteLeg(r.edges[i].m, r.edges[i].tin, r.edges[i].tout, pin) : null;
@@ -197,6 +266,7 @@ async function runScan(cfg, deps) {
         // the pool's own charge at this leg: what a tiny probe keeps against the marginal price (its impact is tiny)
         probeCost.push(Number.isFinite(got) ? Math.max(0, (1 - got) * 1e4) : null);
         impacts.push(pout ? E.impactBps({ amountIn: best.ins[i], amountOut: best.outs[i], probeIn: pin, probeOut: pout }) : null);
+        probeIO.push(pout ? { pin, pout } : null);
         pin = pout || null;
       }
       const netUsd = E.assetToUsd(best.net, r.asset.price8, r.asset.decimals);
@@ -217,7 +287,7 @@ async function runScan(cfg, deps) {
       const ex = (m) => { const routeReady = routeReadyNow(m); return { ...m, routeReady, pending: routeReady ? null : blocked(deps.contract, m, deps.v2Fees) }; };
       const rms = r.markets.map(ex);
       const route = { markets: rms, path: r.path, buy: rms[0], sell: rms[r.n - 1] };
-      const decision = E.decide({ cand, cfg: { ...cfg, MAX_LEGS: contractLegs }, gasGwei, assetUsd: null, route, availableLiquidity: lendable, flashEnabled: useBal ? true : r.asset.flashEnabled });
+      const decision = E.decide({ cand, cfg: { ...cfg, MAX_LEGS: contractLegs }, gasGwei, assetUsd: null, route, availableLiquidity: lendable, flashEnabled: bal.flashEnabled !== false });
       const a = useBal ? null : [deps.v4Flash, deps.morphoFlash, altFor(r.borrow)].find((l) => l && l.available.get(r.borrow) > 0n) || null; // what another lender would give (shown, not used): zero fee first
       const altOut = a && a.available.get(r.borrow) >= best.amount ? (() => {
         const fee = E.flashPremium(best.amount, a.feeBps);
@@ -232,19 +302,20 @@ async function runScan(cfg, deps) {
         borrowSymbol: syms[0], otherSymbol: syms.slice(1, -1).join('→'),
         buyOn: r.markets[0].id, sellOn: r.markets[r.n - 1].id,
         legsCount: r.n, path: syms, pathAddr: r.path,
-        legs: r.edges.map((e, i) => ({ market: e.m.id, venue: e.m.venueId, kind: e.m.kind, from: syms[i], to: syms[i + 1], fee: e.m.fee || 0, probeCostBps: Number.isFinite(probeCost[i]) ? Math.round(probeCost[i] * 100) / 100 : null, impactBps: impacts[i], sendable: !!rms[i].executable, routeReady: rms[i].routeReady, pending: rms[i].pending })),
+        legs: r.edges.map((e, i) => ({ market: e.m.id, venue: e.m.venueId, kind: e.m.kind, from: syms[i], to: syms[i + 1], fee: e.m.fee || 0, probeCostBps: Number.isFinite(probeCost[i]) ? Math.round(probeCost[i] * 100) / 100 : null, impactBps: impacts[i], sendable: !!rms[i].executable, routeReady: rms[i].routeReady, pending: rms[i].pending, ...(e.m.quoteOnly ? { quoteOnly: true } : {}) })),
         costs,
         breakEvenBps: costs.totalBps, shortBps: costs.shortBps, mustFall: costs.mustFall,
         spotEdgeBps: Number.isFinite(r.c.spot) ? Math.round((r.c.spot / thr(r.borrow) - 1) * 1e5) / 10 : null,
         key: CY.keyOf(r.c), cycleKey: lk.key, loopPath: loopSyms, flip: r.c.flip || null, flipOf: r.c.flipOf || null,
-        amountUsd: E.assetToUsd(best.amount, r.asset.price8, r.asset.decimals),
+        amountUsd: E.assetToUsd(best.amount, r.asset.price8, r.asset.decimals), sizeBound,
         grossUsd: E.assetToUsd(best.gross, r.asset.price8, r.asset.decimals),
         floorUsd: E.floorUsd(cfg, routeGasUsd),
         premiumUsd, gasUsdAssumed: routeGasUsd, netUsd, impact1: impacts[0], impact2: impacts[r.n - 1], impacts,
-        flash: useBal ? { provider: bal.id, feeBps: bal.feeBps, vault: bal.vault, available: String(lendable) } : { provider: 'aave_v3', feeBps: deps.premiumBps }, alt: altOut,
+        flash: L.describe(bal, best.amount, best.premium), alt: altOut,
         quote: { amount: best.amount, outs: best.outs, out1: best.out1, out2: best.out2, premium: best.premium, contractProfit: best.contractProfit, net: best.net },
       };
-      if (decision.approved) out.runParams = E.buildRunParams({ asset: r.borrow, tokenB: r.path[1], amount: best.amount, cand, route, cfg, assetPrice8: r.asset.price8, decimals: r.asset.decimals, nowSec: deps.nowSec, contract: deps.contract || null, source: !useBal ? 0 : bal.id === 'uniswap_v4' ? 3 : bal.id === 'morpho_blue' ? 2 : 1, v2Fees: deps.v2Fees || null });
+      inCapCtx.set(out, { r, lenders, lo: ladder[0], hi: best.amount, probeIO });
+      if (decision.approved) out.runParams = E.buildRunParams({ asset: r.borrow, tokenB: r.path[1], amount: best.amount, cand, route, cfg, assetPrice8: r.asset.price8, decimals: r.asset.decimals, nowSec: deps.nowSec, contract: deps.contract || null, source: bal.source, lender: bal.lender, v2Fees: deps.v2Fees || null });
       return out;
     } finally { progress('optimise', ++optDone, top.length); }
   })));
@@ -276,6 +347,41 @@ async function runScan(cfg, deps) {
   }
   gateBars.sort((a, b) => a - b);
   costGate.medianBarBps = gateBars.length ? Math.round(gateBars[Math.floor(gateBars.length / 2)] * 10) / 10 : null;
+
+  // In-cap measure (measurement only; never approves, resizes or sends). A route refused ONLY because its net-best size
+  // breaks MAX_SLIPPAGE_BPS is searched once more for the largest size inside the cap, between the ladder's smallest
+  // size and the refused size, with the same quotes (this scan's block and batcher) and the same impact measure
+  // (E.impactBps against the probe already quoted). The answer is recorded beside the refusal (inCapSizeUsd,
+  // inCapNetUsd, inCapImpactBps); `approved`, `reasons` and `runParams` are never touched. Bounded: the top
+  // INCAP_SEARCH_TOP such routes by net after gas (default 3, never more than 5), INCAP_SEARCH_ROUNDS bisection rounds
+  // (default 6, never more than 6), so at most top × (rounds + 1) × legs extra quotes a scan. 0 turns it off.
+  const IMPACT_ONLY = /^leg \d+ impact -?\d+ bps > cap /;
+  const capTop = Math.max(0, Math.min(5, Math.floor(num(cfg.INCAP_SEARCH_TOP ?? process.env.INCAP_SEARCH_TOP, 3))));
+  const capRounds = Math.max(0, Math.min(6, Math.floor(num(cfg.INCAP_SEARCH_ROUNDS ?? process.env.INCAP_SEARCH_ROUNDS, 6))));
+  // Never in the fast lane, and never while an approved route waits on this scan's answer: the search's rounds are
+  // sequential quotes, and a measurement must not delay a send.
+  const eligible = candidates.filter((c) => !c.approved && c.reasons.length && c.reasons.every((x) => IMPACT_ONLY.test(x)) && inCapCtx.has(c));
+  const inCapSkip = deps.onlyKeys ? 'fast lane' : candidates.some((c) => c.approved) ? 'an approved route is waiting' : null;
+  const chosen = inCapSkip ? [] : [...eligible].sort((a, b) => b.netUsd - a.netUsd).slice(0, capTop);
+  const inCap = { eligible: eligible.length, searched: 0, found: 0, quotes: 0, evals: 0, failed: 0, maxRounds: capRounds, maxRoutes: capTop, skipped: inCapSkip };
+  await Promise.all(chosen.map((c) => optLim(async () => {
+    const x = inCapCtx.get(c); const { r } = x;
+    const meter = { quotes: 0 };
+    const impactsAt = (res) => x.probeIO.map((p, i) => (p ? E.impactBps({ amountIn: res.ins[i], amountOut: res.outs[i], probeIn: p.pin, probeOut: p.pout }) : null));
+    // a measurement, not a money path: a failed quote here ends this route's measurement, is recorded on the route
+    // (inCapError) and counted (inCap.failed), and never costs the scan its other routes or changes a verdict
+    let s;
+    try { s = await E.inCapSize(mkEvalLenders(r, x.lenders, meter), impactsAt, x.lo, x.hi, Number(cfg.MAX_SLIPPAGE_BPS), capRounds); }
+    catch (e) { inCap.failed++; inCap.quotes += meter.quotes; c.inCapQuotes = meter.quotes; c.inCapSizeUsd = null; c.inCapNetUsd = null; c.inCapImpactBps = null; c.inCapImpacts = null; c.inCapError = String((e && e.message) || e).replace(/https?:\/\/\S+/g, '[rpc-url]').slice(0, 160); return; }
+    inCap.searched++; inCap.quotes += meter.quotes; inCap.evals += s.evals;
+    c.inCapQuotes = meter.quotes; c.inCapRounds = s.rounds;
+    if (!s.found) { c.inCapSizeUsd = null; c.inCapNetUsd = null; c.inCapImpactBps = null; c.inCapImpacts = null; return; }
+    inCap.found++;
+    c.inCapSizeUsd = E.assetToUsd(s.found.amount, r.asset.price8, r.asset.decimals);
+    c.inCapNetUsd = E.assetToUsd(s.found.net, r.asset.price8, r.asset.decimals);
+    c.inCapImpacts = s.impacts;
+    c.inCapImpactBps = Math.max(...s.impacts);
+  })));
   candidates.sort((a, b) => b.netUsd - a.netUsd || (a.borrowSymbol + a.buyOn + a.sellOn + a.path.join() < b.borrowSymbol + b.buyOn + b.sellOn + b.path.join() ? -1 : 1));
 
   if (deps.done) deps.done();
@@ -322,7 +428,7 @@ async function runScan(cfg, deps) {
     // every pair's price this block (the direction model's input: lib/direction.cjs)
     prices: deps.states ? CY.pairPrices(deps.markets, deps.states).map((x) => ({ key: x.pair.join('|'), pair: x.pair.map(sym), p: x.p, pools: x.pools })) : [],
     movedPools: deps.states && deps.prevStates ? CY.moves(deps.markets, deps.states, deps.prevStates).length : null,
-    breakEven: { gasUsdByLegs: [2, 3, 4].map((n) => ({ legs: n, gasUsd: gasUsdFor(n) })), flashFeeBps: { aave_v3: deps.premiumBps, ...(alt ? { [alt.id]: alt.feeBps } : {}), ...(deps.morphoFlash ? { [deps.morphoFlash.id || 'morpho_blue']: deps.morphoFlash.feeBps } : {}), ...(deps.v4Flash ? { [deps.v4Flash.id || 'uniswap_v4']: deps.v4Flash.feeBps } : {}) }, gasGwei, gasCeilingGwei: cfg.GAS_CEILING_GWEI, minNetUsd: cfg.MIN_NET_PROFIT_USD },
+    breakEven: { gasUsdByLegs: [2, 3, 4].map((n) => ({ legs: n, gasUsd: gasUsdFor(n) })), flashFeeBps: { aave_v3: deps.premiumBps, ...(alt ? { [alt.id]: alt.feeBps } : {}), ...(deps.morphoFlash ? { [deps.morphoFlash.id || 'morpho_blue']: deps.morphoFlash.feeBps } : {}), ...(deps.v4Flash ? { [deps.v4Flash.id || 'uniswap_v4']: deps.v4Flash.feeBps } : {}), ...(deps.balancerV3Flash ? { [deps.balancerV3Flash.id || 'balancer_v3']: deps.balancerV3Flash.feeBps } : {}) }, gasGwei, gasCeilingGwei: cfg.GAS_CEILING_GWEI, minNetUsd: cfg.MIN_NET_PROFIT_USD },
     // the answer to "which cost has to fall": averaged over every optimised route, and which cost dominates each one
     costModel: (() => {
       const cs = candidates.map((c) => c.costs).filter(Boolean);
@@ -334,7 +440,7 @@ async function runScan(cfg, deps) {
     })(),
     flashLiquidity: starts.map((a) => ({ symbol: sym(a), aaveUsd: byAddr.get(a).available !== null ? usdOf(a, byAddr.get(a).available) : null, altUsd: altFor(a) ? usdOf(a, alt.available.get(a)) : null })).sort((x, y) => (y.aaveUsd || 0) - (x.aaveUsd || 0)),
     // before the filters: raw gaps at the screen size, and what each filter blocked (with the best it would have netted)
-    raw: { screenSizeUsd: cfg.SCREEN_SIZE_USD, grossPositive: screened.filter((x) => x.screenGrossUsd > 0).length, beatsFlashFee: screened.filter((x) => x.screenGrossUsd > 0 && x.screenNetUsd + gasUsdFor(x.r.n) > 0).length, bestGrossUsd: screened.length ? Math.max(...screened.map((x) => x.screenGrossUsd)) : null },
+    raw: { screenSizeUsd: cfg.SCREEN_SIZE_USD, screenSizesUsd: sizesUsd, smallOnly: screenTally.smallOnly, rescued: screenTally.rescued, bySize: screenTally.bySize, legQuotes: { ...legQuotes }, grossPositive: screened.filter((x) => x.screenGrossUsd > 0).length, beatsFlashFee: screened.filter((x) => x.screenGrossUsd > 0 && x.screenNetUsd + gasUsdFor(x.r.n) > 0).length, bestGrossUsd: screened.length ? Math.max(...screened.map((x) => x.screenGrossUsd)) : null },
     blockedBy: (() => {
       const cat = (why) => (/below floor/.test(why) ? 'profit floor' : /cost bar/.test(why) ? 'cost bar' : /venue coverage/.test(why) ? 'venue coverage' : /impact/.test(why) ? 'price impact cap' : /NOT_EXECUTABLE/.test(why) ? 'venue not executable' : /STANDBY_GAS/.test(why) ? 'gas ceiling' : /liquidity|flash-loanable/.test(why) ? 'flash liquidity' : /MAX_LEGS/.test(why) ? 'too many legs' : 'other');
       const t = {};
@@ -347,6 +453,9 @@ async function runScan(cfg, deps) {
       return Object.entries(t).map(([filter, v]) => ({ filter, ...v })).sort((a, b) => b.routes - a.routes);
     })(),
     flips: candidates.filter((c) => c.flipOf).map((c) => ({ path: c.path, flip: c.flip, netUsd: c.netUsd, approved: c.approved })),
+    // which limit each optimised route's chosen size sat on (null = inside the ladder), and the in-cap measure's cost
+    sizeBound: candidates.reduce((t, c) => { const k = c.sizeBound || 'interior'; t[k] = (t[k] || 0) + 1; return t; }, {}),
+    inCap,
     best: candidates[0] ? { path: candidates[0].path, legs: candidates[0].legsCount, amountUsd: candidates[0].amountUsd, netUsd: candidates[0].netUsd, altNetUsd: candidates[0].alt ? candidates[0].alt.netUsd : null } : null,
   };
   // Stale-thin signal (lib/gates.cjs, read-only): the one pattern the study rewarded (LSETH paid three times, ~$86).
@@ -379,6 +488,8 @@ async function runScan(cfg, deps) {
   }
   indicators.staleThin = staleThin.slice(0, 5);
   indicators.costGate = costGate;
+  // Uniswap V4 quote-only pools (lib/v4.cjs discoverQuoteOnly): the routes that needed one, never approved.
+  indicators.v4QuoteOnly = v4QuoteOnlyOf(candidates, (() => { try { return require('./v4.cjs').status(); } catch (_) { return null; } })());
   if (typeof deps.saveBench === 'function') { try { deps.saveBench(bench); } catch (_) { /* best effort */ } }
   return jsonSafe({
     blockNumber: deps.blockNumber, quotesPinnedToBlock: deps.blockNumber, nowSec: deps.nowSec,
@@ -392,4 +503,25 @@ async function runScan(cfg, deps) {
   });
 }
 
-module.exports = { runScan, jsonSafe };
+/**
+ * Routes through a quote-only V4 pool (a leg with quoteOnly). One COUNTS as an opportunity that needed V4 when every
+ * other leg is route-ready, it clears the cost bar and its quoted amount after all costs reaches the floor: the only
+ * thing missing is a contract that can trade that pool. Each such candidate gets c.v4QuoteOnly; it is never approved
+ * here and never enters the verdict (lib/session.cjs counts its episodes apart).
+ */
+function v4QuoteOnlyOf(candidates, discovery = null) {
+  const routes = [];
+  for (const c of candidates || []) {
+    if (!Array.isArray(c.legs) || !c.legs.some((l) => l.quoteOnly)) continue;
+    const others = c.legs.every((l) => l.quoteOnly || l.routeReady);
+    const costs = !String(c.gateRejected || '').startsWith('cost bar');
+    const floor = Number.isFinite(c.netUsd) && Number.isFinite(c.floorUsd) && c.netUsd > 0 && c.netUsd >= c.floorUsd;
+    c.v4QuoteOnly = { otherLegsRouteReady: others, clearsCostBar: costs, clearsFloor: floor, counts: others && costs && floor };
+    routes.push(c);
+  }
+  const counted = routes.filter((c) => c.v4QuoteOnly.counts && !c.approved);
+  const best = counted.reduce((b, c) => (b === null || c.netUsd > b.netUsd ? c : b), null);
+  return { routes: routes.length, counted: counted.length, sumNetUsd: counted.reduce((s, c) => s + c.netUsd, 0), best: best ? { path: best.path, netUsd: best.netUsd, pools: best.legs.filter((l) => l.quoteOnly).map((l) => l.market) } : null, discovery };
+}
+
+module.exports = { runScan, jsonSafe, v4QuoteOnlyOf };

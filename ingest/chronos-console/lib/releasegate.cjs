@@ -231,7 +231,9 @@ function check({ only = null, log = () => {}, fresh = false } = {}) {
       else if (!hit) GC.drop(cache, id); // a failure is never stored
     }
   }
-  return { ok: results.every((r) => r.ok), results, cached: results.filter((r) => / \(cached: /.test(r.detail || '')).length };
+  // A name that is no step (a typo, or `--help`) used to run nothing and report "passed": an empty list is not a pass.
+  const unknown = only ? only.filter((x) => !STEPS.some(([id]) => id === x)) : [];
+  return { ok: !unknown.length && results.length > 0 && results.every((r) => r.ok), results, unknown, cached: results.filter((r) => / \(cached: /.test(r.detail || '')).length };
 }
 
 function recordDeployed() { const f = serverFingerprint(); fs.writeFileSync(path.join(ROOT, 'server', 'DEPLOYED.json'), JSON.stringify({ note: 'what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration', at: new Date().toISOString(), ...f }, null, 2) + '\n'); return f; }

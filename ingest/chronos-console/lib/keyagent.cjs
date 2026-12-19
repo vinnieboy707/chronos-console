@@ -9,7 +9,7 @@
 //   · it answers only on a socket file in data/keystore (folder 700, socket 600: only your Termux user can reach it;
 //     when that path is over the Unix socket length limit, a short one in $TMPDIR/chronos-<uid>/, lib/socketPath.cjs),
 //     and it signs only what a trade needs: chain 42161, to YOUR contract (fixed when you unlock), no ETH attached,
-//     the contract's execute() and nothing else, at most 0.05 ETH of worst-case gas each, at most 30 a minute. A
+//     the contract's execute() (or V4's executeFrom) and nothing else, at most 0.05 ETH of worst-case gas each, at most 30 a minute. A
 //     transfer, an approval, a message signature or a call to any other address is refused, even from the engine.
 //   · every signature is logged (data/keystore/agent.log: time, hash; no key material).
 // The engine talks to it through AgentSigner (an ethers signer, used exactly like the KMS signer).
@@ -33,10 +33,11 @@ const LOCKED = 'executor key is locked (the key agent is not running on this pho
 const sockOf = (dataDir) => resolveSocketPath(dataDir);
 const logOf = (dataDir) => require('./logs.cjs').logPath(dataDir, 'key-agent');
 
-/** the selectors the agent will sign: the execute() of contract v1 and v2, read from their ABIs */
+/** the selectors the agent will sign: the trade calls of contract v1, v2 and V3/V4 (execute, and V4 4.2.0's executeFrom
+ * for the lenders named per call), read from their ABIs and the V4 signatures — never an owner, transfer or approve call */
 function executeSelectors() {
   const SH = require('./shadow.cjs');
-  return new Set([SH.IFACE.getFunction('execute').selector, SH.IFACE2.getFunction('execute').selector]);
+  return new Set([SH.IFACE.getFunction('execute').selector, SH.IFACE2.getFunction('execute').selector, SH.V4_SELECTORS.execute, SH.V4_SELECTORS.executeFrom]);
 }
 
 /** the signing policy; → null when the transaction may be signed, else why not */

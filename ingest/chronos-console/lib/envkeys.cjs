@@ -18,6 +18,8 @@ const ENV_KEYS = [
   { key: 'CHRONOS_AUTOPUSH', kind: 'advanced', def: 'off', what: 'on: chronos autoseal pushes after a green commit (still needs GITHUB_TOKEN; off by default)' },
   { key: 'CHRONOS_GATE_CACHE', kind: 'advanced', def: 'on', what: 'on: a gate step whose inputs are byte-identical to its last passing run reuses that verdict (shown as cached); off or --fresh: every step runs' },
   { key: 'CHRONOS_TEST_CONCURRENCY', kind: 'advanced', def: 'the machine\'s cores (2-4)', what: 'test files node runs at once; the suite is isolated per file, so higher is faster (2 cores: ~134 s instead of ~253 s)' },
+  { key: 'INCAP_SEARCH_TOP', kind: 'advanced', def: '3', what: 'refused routes per scan (by net after gas, 0-5) that the in-cap measure searches for the largest size inside the price impact cap; 0 turns it off. A measure only: nothing is approved or sent from it' },
+  { key: 'INCAP_SEARCH_ROUNDS', kind: 'advanced', def: '6', what: 'bisection rounds of the in-cap measure (0-6); each round quotes the route once more' },
   { key: 'QUOTE_BATCH', kind: 'advanced', def: '100', what: 'calls per Multicall3 batch to start with (it grows per node while the node accepts full batches)' },
   { key: 'SCAN_MAX_POOL_DEVIATION_BPS', kind: 'advanced', def: '2000', what: 'a pool priced more than this far from the Aave oracle (or its pair\'s other pools) is broken (drained or abandoned) and left out of routing' },
   { key: 'QUOTE_BATCH_MAX', kind: 'advanced', def: '500', what: 'most quote calls packed into one Multicall3 eth_call (fewer billed calls; a node that refuses gets smaller batches)' },
@@ -48,6 +50,7 @@ const ENV_KEYS = [
   { key: 'CHRONOS_POOLSTATE_FULL_SEC', kind: 'advanced', def: '30', what: 'pool states: every pool is read again at least once per this many seconds, whatever the block count (a judgment value)' },
   { key: 'CHRONOS_POOLSTATE_SILENT_SEC', kind: 'advanced', def: '20', what: 'pool states: with no Swap/Sync log for this many seconds the log stream counts as silent and every tick reads every pool until it speaks again (a judgment value)' },
   { key: 'CHRONOS_DECISIONS_POLL_SEC', kind: 'advanced', def: '300', what: 'your decisions reach the engine by a push on Supabase Realtime (topic chronos-decisions) that makes it read them at once; while a proposal waits, it also reads them on its own every this many seconds, for a missed push or a socket that is down (a judgment value; 30 at the least)' },
+  { key: 'SCREEN_SIZES_USD', kind: 'advanced', def: 'smallest rung, a middle rung, SCREEN_SIZE_USD', what: 'the sizes every route is screened at (lib/screen.cjs): each route is quoted at each one, ranked by its best netExpected, and dead only when dead at every one. At most 4 (each costs a quote per leg for every route that is not shortlisted), each inside SIZE_LADDER_USD; a bad value stops the engine with the fix' },
   // where things are
   { key: 'ENV_FILE', kind: 'location', def: 'found automatically', what: 'path of your .env (the service sets it for the engine)' },
   { key: 'CHRONOS_WORKSPACE', kind: 'location', def: 'the folder holding your .env', what: 'workspace folder' },
