@@ -32,6 +32,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **Ankr** | Chain node | Arbitrum (and Base) node; its keyless path now refuses calls without a key | `lib/providers.cjs` | `ANKR_ARB_URL`, `ANKR_PLAN` |
 | **Anthropic** | AI provider | the VP's analyst when its key is the one in use | `lib/agents.cjs` | `ANTHROPIC_API_KEY` |
 | **Arbitrum One** | Chain | the chain this install trades on: contract, venues, Aave and Morpho reads | `lib/networks.cjs` | `ARB_RPC_URL`, `ARBITRUM_RPC_URL`, `RPC_URL`, `ARB_PRIVATE_RPC`, `ARB_RPC_URL_2`, `ARB_RPC_URL_3`, `ARB_RPC_URL_4`, `ARB_RPC_URL_5`, `ARB_WSS_URL`, `ARBITRUM_WSS_URL`, `ARBITRUM_WSS_URL_2` |
+| **Arbitrum sequencer** | Chain endpoint | speed pack, off by default: trades also sent straight to arb1-sequencer.arbitrum.io (once, only the bytes the executor recorded), and the PGA priority-fee bid read from your own node (one eth_feeHistory per send) — the endpoint takes only eth_sendRawTransaction(Conditional) (docs.arbitrum.io node-providers); chronos latency and verify-real ask it eth_chainId only | `lib/seqsubmit.cjs, lib/pgabid.cjs` | `EXEC_SEQUENCER_SUBMIT`, `EXEC_PGA_BID`, `EXEC_PGA_PERCENTILE` |
 | **Base** | Chain | read-only: Aave pool, Uniswap and Morpho addresses; no contract deployed here yet — logs are read from PublicNode at up to 10,000 blocks; base.org refuses eth_getLogs (-32011), so it carries head and eth_call only | `lib/networks.cjs` | `BASE_RPC_URL` |
 | **Blockscout** | Chain indexer | the independent witness: chain head, a contract, balances, receipts — per-instance hosts answer 403 to non-browser clients and the multichain API answers 402 without a key (measured 2026-12-05): it is the witness, never the reader | `lib/blockscout.cjs` | `CHRONOS_BLOCKSCOUT_URL`, `BLOCKSCOUT_API_KEY` |
 | **Bykaranteli** | Derivatives data | funding and basis readings for the derivatives checks | `lib/dataapis.cjs` | `BYKARANTELI_API_KEY` |
@@ -64,6 +65,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **Supabase** | Database and storage | Postgres, PostgREST, Realtime, Storage and Vault behind the portal and the engine — PostgREST answers at most 1,000 rows: page with limit/offset rather than asking again for everything | `lib/supabase.cjs + server/` | `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_KEY`, `CHRONOS_PORTAL_URL`, `CHRONOS_PORTAL_PUBLISHABLE_KEY`, `CHRONOS_SYNC_URL`, `CHRONOS_RELEASE_BASE`, `CHRONOS_RELAY` |
 | **SwiftNodes** | Chain node | an Arbitrum node you own, paced inside its monthly requests — the free plan caps eth_getLogs at 100 blocks; a paid plan is read at its own cap (lib/providers.cjs) | `lib/providers.cjs` | `SWIFTNODES_API_KEY`, `SWIFTNODES_PLAN` |
 | **Termux:API** | Device | the phone: notifications, speech and the key agent behind its signature | `lib/notify.cjs` | `CHRONOS_VOICE_ENGINE` |
+| **Uniswap Trading API** | Order book | read-only: open UniswapX Dutch_V3 orders on Arbitrum One for chronos uniswapx (nothing is signed or sent) — at most --pages requests per run (default 5), 4 a second | `lib/uniswapx.cjs` | `UNISWAP_API_KEY` |
 | **Veryfi** | Data API | catalogued document-capture lookup (enabled only when its keys are set) | `lib/dataapis.cjs` | `VERYFI_CLIENT_ID`, `VERYFI_USERNAME`, `VERYFI_API_KEY` |
 | **Wallets you control** | On-chain addresses | gas wallet, payout wallet, tax reserve and operating treasury (public addresses, never keys) | `lib/payout.cjs` | `GAS_WALLET_ADDRESS`, `PAYOUT_WALLET_ADDRESS`, `TAX_RESERVE_VAULT`, `OPERATING_TREASURY`, `CHRONOS_FLASH_ARB_ADDRESS`, `CONTRACT_ADDRESS`, `CHRONOS_EXECUTOR_ADDRESS` |
 | **Webhooks you own** | Outbound alerts | your own alert endpoint: HMAC-signed, device-signed when it is this project's function | `lib/webhook.cjs` | `CHRONOS_ALERT_WEBHOOK_URL`, `CHRONOS_ALERT_WEBHOOK_SECRET`, `CHRONOS_WEBHOOK_URL`, `ARB_WEBHOOK_URL` |
@@ -103,6 +105,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **Solana** | 1 | 1 | — | — | 250 ms | 15000 ms | 1 |
 | **Supabase** | 1000 | 100 | — | — | 120 ms | 15000 ms | 1 |
 | **SwiftNodes** | 1000 | 20 | 100 | — | — | 15000 ms | 1 |
+| **Uniswap Trading API** | 50 | 1 | — | — | 250 ms | 20000 ms | 1 |
 | **Veryfi** | 100 | 1 | — | 600000 ms | — | 15000 ms | 1 |
 <!-- /GENERATED:calls -->
 

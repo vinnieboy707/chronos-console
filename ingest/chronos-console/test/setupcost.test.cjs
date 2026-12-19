@@ -30,7 +30,9 @@ test('the fresh-deploy setup table is what the shipped artifact\'s own setters c
     setV3Lookup: ['0x88a60ee77392577c355C0acb2A8d476D5a4EC03a', 1],
     setCurvePool: ['0x7f90122BF0700F9E7e1F688fe926940E8839F353', true],
     setMaxLoan: [USDC, 30005220609n],
+    setToken: [USDC, true],
   };
+  assert.deepStrictEqual(Object.keys(cases).sort(), Object.keys(D.SETUP_GAS).sort(), 'every setter in the table is measured here, and every setter measured here is in the table');
   for (const [fn, args] of Object.entries(cases)) {
     const r = await (await s.sendTransaction({ to: addr, data: I.encodeFunctionData(fn, args) })).wait();
     assert.strictEqual(r.gasUsed, D.SETUP_GAS[fn], `${fn} costs ${r.gasUsed} gas; SETUP_GAS says ${D.SETUP_GAS[fn]} — update the table with the measured number`);

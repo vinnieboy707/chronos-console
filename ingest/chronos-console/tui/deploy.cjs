@@ -102,7 +102,10 @@ async function runDeploy({ planOnly = false, v1 = false, v2 = false, v3 = false,
   const ownerBal = await provider.getBalance(ownerAddr);
   log(`\nOwner wallet ${ownerAddr}${from ? ` (key from ${from} in your .env)` : ''} · balance ${eth(ownerBal)}${usd(ethPrice8 ? Number((ownerBal * ethPrice8) / 10n ** 18n) / 1e8 : null)}`);
 
-  const pl = await D.plan({ provider, owner: ownerAddr, ownerPinned: Boolean(pinned), label: art.contract, aavePool: live.AAVE, contract, executor, routers, assets, maxLadderUsd, headroomPct: policy.MAX_LOAN_HEADROOM_PCT, topUpEth: policy.EXEC_GAS_TOPUP_ETH, v2: v2cfg });
+  // contract v3 3.3.0 (R1): the loan asset and every leg's output must be allowed; every token an executable market trades
+  // is one a leg can output. A build without setToken gets no token steps (tokens stays null).
+  const tokens = D.tokenAllowlist(art) ? [...traded].sort().map((t) => ({ address: ethers.getAddress(t), symbol: ((st.tokenInfo && st.tokenInfo.get(t)) || {}).symbol || null })) : null;
+  const pl = await D.plan({ provider, owner: ownerAddr, ownerPinned: Boolean(pinned), label: art.contract, aavePool: live.AAVE, contract, executor, routers, assets, tokens, maxLadderUsd, headroomPct: policy.MAX_LOAN_HEADROOM_PCT, topUpEth: policy.EXEC_GAS_TOPUP_ETH, v2: v2cfg });
   for (const k of pl.kept) log('  ✓ ' + k);
   for (const n of pl.notes) log('  ! ' + n);
   const record = (r) => { try { fs.mkdirSync(live.DATA, { recursive: true }); fs.appendFileSync(path.join(live.DATA, 'deployments.jsonl'), JSON.stringify(r) + '\n', { mode: 0o600 }); } catch (_) { /* the receipt is on-chain either way */ } };

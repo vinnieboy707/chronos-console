@@ -89,5 +89,143 @@
     "tooling/integrity-fixtures/**",
     "handoff/claude-2026-12-18/**"
   ],
-  "conventional": true
+  "conventional": true,
+  "finalPass": {
+    "tools": [
+      {
+        "name": "check-agent-rules",
+        "run": "node scripts/check-agent-rules.mjs",
+        "break": {
+          "remove": [
+            "AGENTS.md"
+          ]
+        }
+      },
+      {
+        "name": "check-rule-tests",
+        "run": "node scripts/check-rule-tests.mjs",
+        "break": {
+          "remove": [
+            "docs/skills/rule-tests.json"
+          ]
+        }
+      },
+      {
+        "name": "open-work ledger",
+        "run": "node tooling/openwork.mjs check",
+        "break": {
+          "write": {
+            "OPEN-WORK.json": "{\"version\":1,\"items\":[{\"id\":\"broken\",\"title\":\"an open item with no next action\",\"state\":\"open\",\"opened\":\"2026-12-19T00:00:00.000Z\",\"estimateMin\":5,\"dependsOn\":[]}]}\n"
+          }
+        }
+      },
+      {
+        "name": "plan order",
+        "run": "node tooling/plan.mjs check",
+        "break": {
+          "write": {
+            "OPEN-WORK.json": "{\"version\":1,\"items\":[{\"id\":\"broken\",\"title\":\"depends on an item that does not exist\",\"state\":\"open\",\"opened\":\"2026-12-19T00:00:00.000Z\",\"next\":\"n\",\"estimateMin\":5,\"dependsOn\":[\"no-such-item\"]}]}\n"
+          }
+        }
+      },
+      {
+        "name": "tooling-strict (node --check of tooling/lib)",
+        "run": "cd tooling && npm run check",
+        "break": {
+          "write": {
+            "tooling/lib/tiers.mjs": "export const = ;\n"
+          }
+        }
+      },
+      {
+        "name": "test registry audit (strict)",
+        "run": "node tooling/audit.mjs --strict",
+        "break": {
+          "write": {
+            "ingest/chronos-console/test/zz-unregistered.test.cjs": "'use strict';\n// A test file that test/manifest.cjs does not register: audit --strict must refuse it.\nconst test = require('node:test');\nconst assert = require('node:assert');\ntest('registered nowhere', () => { assert.ok(true); });\n"
+          }
+        }
+      }
+    ],
+    "tests": [
+      {
+        "name": "tooling unit (no deps)",
+        "run": "node --test tooling/test/scan-guard.test.mjs tooling/test/webhooks.test.mjs tooling/test/burst-chaos.test.cjs",
+        "perFile": "node --test {file}",
+        "files": [
+          "tooling/test/scan-guard.test.mjs",
+          "tooling/test/webhooks.test.mjs",
+          "tooling/test/burst-chaos.test.cjs"
+        ],
+        "targets": [
+          "tooling/lib/scan-run.mjs",
+          "tooling/lib/webhooks.mjs"
+        ],
+        "plant": [
+          {
+            "file": "tooling/lib/webhooks.mjs",
+            "find": "if (Math.abs(now - ts) > maxSkewSec) return false;",
+            "replace": "if (Math.abs(now - ts) > maxSkewSec * 1000) return false;"
+          },
+          {
+            "file": "tooling/lib/scan-run.mjs",
+            "find": "verdict: 'degenerate-cycle',",
+            "replace": "verdict: 'candidate',"
+          }
+        ]
+      },
+      {
+        "name": "chronos-console money path (no deps)",
+        "run": "node --test ingest/chronos-console/test/spend.test.cjs ingest/chronos-console/test/costbreak.test.cjs ingest/chronos-console/test/cubudget.test.cjs ingest/chronos-console/test/liqpolicy.test.cjs ingest/chronos-console/test/pgabid.test.cjs ingest/chronos-console/test/gates.test.cjs ingest/chronos-console/test/scancost.test.cjs ingest/chronos-console/test/sizes.test.cjs ingest/chronos-console/test/ranking.test.cjs ingest/chronos-console/test/gatecache.test.cjs",
+        "perFile": "node --test {file}",
+        "files": [
+          "ingest/chronos-console/test/spend.test.cjs",
+          "ingest/chronos-console/test/costbreak.test.cjs",
+          "ingest/chronos-console/test/cubudget.test.cjs",
+          "ingest/chronos-console/test/liqpolicy.test.cjs",
+          "ingest/chronos-console/test/pgabid.test.cjs",
+          "ingest/chronos-console/test/gates.test.cjs",
+          "ingest/chronos-console/test/scancost.test.cjs",
+          "ingest/chronos-console/test/sizes.test.cjs",
+          "ingest/chronos-console/test/ranking.test.cjs",
+          "ingest/chronos-console/test/gatecache.test.cjs"
+        ],
+        "targets": [
+          "ingest/chronos-console/lib/spend.cjs",
+          "ingest/chronos-console/lib/costbreak.cjs",
+          "ingest/chronos-console/lib/cubudget.cjs",
+          "ingest/chronos-console/lib/liqpolicy.cjs",
+          "ingest/chronos-console/lib/pgabid.cjs",
+          "ingest/chronos-console/lib/gates.cjs",
+          "ingest/chronos-console/lib/scancost.cjs",
+          "ingest/chronos-console/lib/sizes.cjs",
+          "ingest/chronos-console/lib/money.cjs",
+          "ingest/chronos-console/lib/gatecache.cjs"
+        ],
+        "plant": [
+          {
+            "file": "ingest/chronos-console/lib/liqpolicy.cjs",
+            "find": "if (keptUsd < p.LIQ_MIN_KEPT_USD)",
+            "replace": "if (keptUsd < -p.LIQ_MIN_KEPT_USD)"
+          },
+          {
+            "file": "ingest/chronos-console/lib/costbreak.cjs",
+            "find": "? floor : 0) - net)",
+            "replace": "? floor : 0) + net)"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "file": "scripts/check-rule-tests.mjs",
+        "says": "its own canary (a deliberately broken entry) is rejected by the same validator",
+        "verify": "node scripts/check-rule-tests.mjs | grep -q 'canary rejected as it must'"
+      }
+    ],
+    "untested": {},
+    "minKill": 0.9,
+    "mutantsPerFile": 5,
+    "maxTargets": 40
+  }
 }
