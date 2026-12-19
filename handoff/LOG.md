@@ -21,3 +21,4 @@ One line per commit: `<ISO time> | device <hostname> | <agent> | <commit> | <one
 2026-12-18T16:48:19-08:00 | device vm | claude (cell M, Chronos honeycomb) | 4f8f169 | 2.15.0: reseal over the shipped library bundle (vendor/deps.tgz); library hashes equal main's
 2026-12-18T16:57:16-08:00 | device vm | claude (cell M, Chronos honeycomb) | 8cb70e7 | 2.15.0: catch the surviving main planted bug 'priority-fee bid eats into the floor' with an EXEC_TIP_SHARE_BPS=8000 executor case; upgrade note and CHANGELOG say an old-s
 2026-12-18T17:08:15-08:00 | device vm | claude (cell M, Chronos honeycomb) | 8fc806b | 2.15.0: planted bugs judgeable while the server deploy is pending: the server-deployed assertion moves unchanged to test/serverdeployed.test.cjs; a non-parsing planted bu
+2026-12-19T01:23:51Z | device vm | claude (cell M, Chronos honeycomb) | e669e4b | handoff/LOG.md: one stamped line per 2.15.0 commit
