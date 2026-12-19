@@ -1563,6 +1563,72 @@
       "owner": "claude",
       "progress": [],
       "estimateMin": 30
+    },
+    {
+      "id": "ready-bring-the-2-10-x-phone-features-into-main-",
+      "title": "Ready: bring the 2.10.x phone features into main (11 lib files)",
+      "state": "open",
+      "opened": "2026-12-19T04:40:23Z",
+      "next": "Port or drop agentteam, chatbridge, cloud, envbackup, failclosed, poolmath, pricefeed, pricepolicy, strictaudit, study, walletbalances; verify each exists on main or has a DECISIONS entry (READINESS R-ENG-1)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 240
+    },
+    {
+      "id": "ready-chenzo-publish-2-10-2-the-weth-oracle-read",
+      "title": "Ready (Chenzo): publish 2.10.2, the WETH oracle-read fix",
+      "state": "open",
+      "opened": "2026-12-19T04:40:23Z",
+      "next": "Yes to install the strict lint tools and to publish claude/2.10.2-weth-source 51607b7 (READINESS R-ENG-2)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 30
+    },
+    {
+      "id": "ready-record-the-trade-size-amountusd-into-run-p",
+      "title": "Ready: record the trade size (amountUsd into run params)",
+      "state": "open",
+      "opened": "2026-12-19T04:40:23Z",
+      "next": "Pass cand.amountUsd in buildRunParams; test that a settled trade has a non-null sizeUsd (READINESS R-ENG-3)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 45
+    },
+    {
+      "id": "ready-chenzo-keep-phone-h8s8-awake-wake-lock-bat",
+      "title": "Ready (Chenzo): keep phone H8S8 awake (wake lock, battery, child processes)",
+      "state": "open",
+      "opened": "2026-12-19T04:40:24Z",
+      "next": "Set the three Android settings; verify 48 h of heartbeats with no gap over 10 min (READINESS R-ENG-4)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 20
+    },
+    {
+      "id": "ready-chenzo-unlock-the-executor-key-after-scans",
+      "title": "Ready (Chenzo): unlock the executor key after scans pass",
+      "state": "open",
+      "opened": "2026-12-19T04:40:24Z",
+      "next": "Scans pass on the release device, then his YES (READINESS R-ENG-5)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 10
+    },
+    {
+      "id": "ready-get-approved-routes-again-with-the-in-cap-",
+      "title": "Ready: get approved routes again with the in-cap size measure",
+      "state": "open",
+      "opened": "2026-12-19T04:40:24Z",
+      "next": "Run 2.16.x on a device; scan log shows in-cap sizes and one approved route (READINESS R-ENG-6)",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [],
+      "estimateMin": 120
     }
   ]
 }
