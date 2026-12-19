@@ -1587,11 +1587,23 @@
       "title": "Ready: record the trade size (amountUsd into run params)",
       "state": "open",
       "opened": "2026-12-19T04:40:23Z",
-      "next": "Pass cand.amountUsd in buildRunParams; test that a settled trade has a non-null sizeUsd (READINESS R-ENG-3)",
+      "next": "write a failing test that a settled trade records a non-null sizeUsd",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
-      "estimateMin": 45
+      "progress": [
+        {
+          "at": "2026-12-19T04:45:22Z",
+          "note": "claude: chore: claim"
+        }
+      ],
+      "estimateMin": 45,
+      "claim": {
+        "agent": "claude",
+        "device": "claude-cloud",
+        "branch": "claude/ready-fixes-1",
+        "at": "2026-12-19T04:45:22Z",
+        "expires": "2026-12-19T08:45:22Z"
+      }
     },
     {
       "id": "ready-chenzo-keep-phone-h8s8-awake-wake-lock-bat",
