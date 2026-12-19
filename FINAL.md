@@ -60,6 +60,8 @@ shipped build), E16 (server endpoints authenticate a device) and E20 (the upgrad
 - The live contract is an older build than the sealed artifact (`README.md` status line; `MAINNET-STATE.md`).
 - GitHub Actions is billing-locked, so every gate runs locally or on a self-hosted runner (PR #32 proposes an Oracle
   Always Free runner).
+- Every task from today to 100% (score 47/100), each with its owner, verify line and check time: `READINESS.md`,
+  generated 2026-12-19T04:31:06Z by Claude; its new tasks are the `ready-…` items in `OPEN-WORK.json`.
 
 ## Building final together (Claude and Freebuff)
 
