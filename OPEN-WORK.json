@@ -687,6 +687,72 @@
       "proof": "PR #35 merged as 29a6d60 on 2026-12-19; kit 1.0.4 on main; kit 1.1.0 in this PR"
     },
     {
+      "id": "ready-refuse-look-alike-addresses-address-poison",
+      "title": "Ready: refuse look-alike addresses (address poisoning)",
+      "state": "done",
+      "opened": "2026-12-19T04:31:10Z",
+      "next": "write failing tests: deploy preflight, payout and chronos set refuse a look-alike of a known wallet",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-19T04:55:02Z",
+          "note": "claude: chore: claim"
+        },
+        {
+          "at": "2026-12-19T05:06:43Z",
+          "note": "claude: lib/lookalike.cjs refuses look-alike owner, operator, payout, vault and set-wallet addresses"
+        }
+      ],
+      "estimateMin": 60,
+      "closed": "2026-12-19T05:06:43Z",
+      "proof": "red 2026-12-19T04:56:02Z and 04:56:20Z, green 6/6 04:57:07Z, 6 mutants red 05:02:23Z, real chronos set refused the dust sender 04:57:24Z"
+    },
+    {
+      "id": "ready-preflight-checks-the-v3-3-3-0-token-allowl",
+      "title": "Ready: preflight checks the V3 3.3.0 token allowlist",
+      "state": "done",
+      "opened": "2026-12-19T04:31:12Z",
+      "next": "write a failing preflight test for an unlisted V3 tokenOut",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-19T04:48:03Z",
+          "note": "claude: chore: claim"
+        },
+        {
+          "at": "2026-12-19T04:54:56Z",
+          "note": "claude: preflight checks the V3 3.3.0 token allowlist for the asset and every leg output, fail closed"
+        }
+      ],
+      "estimateMin": 45,
+      "closed": "2026-12-19T04:54:56Z",
+      "proof": "red 4/5 2026-12-19T04:48:43Z, green 5/5 04:48:55Z, 3 mutants red 04:54:31Z"
+    },
+    {
+      "id": "ready-record-the-trade-size-amountusd-into-run-p",
+      "title": "Ready: record the trade size (amountUsd into run params)",
+      "state": "done",
+      "opened": "2026-12-19T04:40:23Z",
+      "next": "write a failing test that a settled trade records a non-null sizeUsd",
+      "route": "not started",
+      "owner": "claude",
+      "progress": [
+        {
+          "at": "2026-12-19T04:45:22Z",
+          "note": "claude: chore: claim"
+        },
+        {
+          "at": "2026-12-19T04:47:58Z",
+          "note": "claude: buildRunParams sets amountUsd so trade rows record sizeUsd"
+        }
+      ],
+      "estimateMin": 45,
+      "closed": "2026-12-19T04:47:58Z",
+      "proof": "red 3/3 2026-12-19T04:46:33Z, green 3/3 04:46:38Z, mutant red 04:47:11Z"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -1022,17 +1088,6 @@
       "estimateMin": 20
     },
     {
-      "id": "ready-refuse-look-alike-addresses-address-poison",
-      "title": "Ready: refuse look-alike addresses (address poisoning)",
-      "state": "open",
-      "opened": "2026-12-19T04:31:10Z",
-      "next": "verify: a test in test/ feeds 0xf98c14801d55be138b2ddce17454621566b2c362 as the operator and the deploy plan refuses it · first step: Refuse a look-alike address: operator, payout and owner addresses must equal the configured value exactly, and a warning names any address that shares the first and last hex digits with a known wallet (dust sender 0xf98c1480… mimics gas wallet 0xf98C2648…)",
-      "route": "not started",
-      "owner": "claude",
-      "progress": [],
-      "estimateMin": 60
-    },
-    {
       "id": "ready-run-slither-on-v3-3-3-0-and-flashliquidato",
       "title": "Ready: run Slither on V3 3.3.0 and FlashLiquidatorV2",
       "state": "open",
@@ -1119,17 +1174,6 @@
       "owner": "claude",
       "progress": [],
       "estimateMin": 120
-    },
-    {
-      "id": "ready-preflight-checks-the-v3-3-3-0-token-allowl",
-      "title": "Ready: preflight checks the V3 3.3.0 token allowlist",
-      "state": "open",
-      "opened": "2026-12-19T04:31:12Z",
-      "next": "verify: a test in test/execution.test.cjs: unlisted tokenOut → preflight names \"token allowed\" · first step: Preflight checks the V3 3.3.0 token allowlist: allowedTokens(asset) and every leg tokenOut, with the setToken fix line",
-      "route": "not started",
-      "owner": "claude",
-      "progress": [],
-      "estimateMin": 45
     },
     {
       "id": "ready-chronos-encode-builds-executefrom-for-v4-l",
@@ -1581,17 +1625,6 @@
       "owner": "claude",
       "progress": [],
       "estimateMin": 30
-    },
-    {
-      "id": "ready-record-the-trade-size-amountusd-into-run-p",
-      "title": "Ready: record the trade size (amountUsd into run params)",
-      "state": "open",
-      "opened": "2026-12-19T04:40:23Z",
-      "next": "Pass cand.amountUsd in buildRunParams; test that a settled trade has a non-null sizeUsd (READINESS R-ENG-3)",
-      "route": "not started",
-      "owner": "claude",
-      "progress": [],
-      "estimateMin": 45
     },
     {
       "id": "ready-chenzo-keep-phone-h8s8-awake-wake-lock-bat",

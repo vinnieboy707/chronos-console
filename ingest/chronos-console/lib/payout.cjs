@@ -16,6 +16,7 @@ const ERC20 = new ethers.Interface(['function transfer(address,uint256) returns 
 const ARB = new ethers.Interface(['function withdraw(address,uint256)']);
 const HASH = /^0x[0-9a-fA-F]{64}$/;
 
+/** The block of the last confirmed payout in data/payouts.jsonl, or 0 when there is none. */
 function lastPayoutBlock(dataDir) {
   let b = 0;
   try { for (const l of fs.readFileSync(path.join(dataDir, 'payouts.jsonl'), 'utf8').split('\n')) { try { const j = JSON.parse(l); if (j.state === 'confirmed' && j.block > b) b = j.block; } catch (_) { /* skip */ } } } catch (_) { /* none yet */ }
@@ -65,8 +66,14 @@ function split({ rows, taxBps, gasWei, ethPrice8 }) {
   return { rows: out, total8, gas8, net8, tax8 };
 }
 
-/** Transactions, in order: withdraw to the owner, reserve to the vault, the rest to the payout wallet. */
-function txs({ rows, contract, owner, vault, payout }) {
+/**
+ * Transactions, in order: withdraw to the owner, reserve to the vault, the rest to the payout wallet. Throws, before
+ * building any, when the owner, the vault or the payout wallet looks like a known wallet without being it
+ * (known: lib/lookalike.cjs knownWallets; address poisoning, READINESS R-SEC-5).
+ */
+function txs({ rows, contract, owner, vault, payout, known = [] }) {
+  const LA = require('./lookalike.cjs');
+  LA.assertNotLookalike(owner, known, 'owner wallet'); LA.assertNotLookalike(vault, known, 'tax reserve'); LA.assertNotLookalike(payout, known, 'payout wallet');
   const list = [];
   for (const r of rows) {
     list.push({ id: 'withdraw:' + r.symbol, title: `withdraw ${ethers.formatUnits(r.amount, r.decimals)} ${r.symbol} to your owner wallet`, tx: { to: contract, data: ARB.encodeFunctionData('withdraw', [r.address, r.amount]) }, kind: 'withdraw', token: r, amount: r.amount, to: owner });

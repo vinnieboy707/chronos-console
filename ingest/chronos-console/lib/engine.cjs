@@ -15,6 +15,7 @@ function usdToAsset(usd, price8, decimals) {
   const usd8 = BigInt(Math.round(usd * 1e8));
   return (usd8 * 10n ** BigInt(decimals)) / price8;
 }
+/** USD value (a Number) of `amount` raw units of an asset with `decimals`, at price8 = USD × 1e8. */
 function assetToUsd(amount, price8, decimals) {
   return Number((amount * price8) / 10n ** BigInt(decimals)) / 1e8;
 }
@@ -184,6 +185,8 @@ function router02For(venueId) {
  * v2: `source` 0 = Aave, 1 = Balancer, 2 = Morpho Blue, 3 = Uniswap V4 (cand.premium is that source's fee); a Curve leg is
  * Dex.CurvePool (4) on an allowlisted pool, its coin indexes packed in `fee` as (i << 8) | j; each other leg is a direct pool/pair swap when the
  * contract allows that market's factory as that kind, otherwise the venue's router (contractinfo.legMode).
+ * amountUsd: the loan's size in USD at the scan's price (assetToUsd). It is bookkeeping, never encoded on-chain: the
+ * executor writes it as sizeUsd on the journal's sent and settled trade rows (READINESS R-ENG-3).
  */
 function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, decimals, nowSec, contract = null, source = 0, v2Fees = null, lender = null }) {
   const slip = BigInt(Math.floor(cfg.MAX_SLIPPAGE_BPS));
@@ -246,7 +249,7 @@ function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, 
     }
     return leg;
   });
-  const out = { asset, amount: amount.toString(), minProfit: minProfit.toString(), deadline: nowSec + cfg.DEADLINE_SECONDS, legs };
+  const out = { asset, amount: amount.toString(), minProfit: minProfit.toString(), deadline: nowSec + cfg.DEADLINE_SECONDS, legs, amountUsd: assetToUsd(amount, assetPrice8, decimals) };
   if (v2) Object.assign(out, { v: 2, source });
   // V4 4.2.0: sources 4–6 (Balancer V3, a V3 pool, a V2 pair) name their lender per call through executeFrom; 0–3 pass
   // address(0). A per-call source without a lender address is never built: the contract would revert BadSource.

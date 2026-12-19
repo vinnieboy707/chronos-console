@@ -1,6 +1,7 @@
 'use strict';
 // Shadow test: your contract's exact call against real chain state, with nothing sent.
-//  preflight() checks every requirement ChronosFlashArb and the flash-loan provider impose for this exact call.
+//  preflight() checks every requirement ChronosFlashArb and the flash-loan provider impose for this exact call,
+//              including a v3 (3.3.0+) contract's token allowlist: the loan asset and every leg's tokenOut.
 //  simulate()  runs execute(...) as an eth_call from your executor and returns the profit the contract itself computes
 //              (its return value) or the contract's own error, decoded. v1: execute(asset, amount, minProfit, deadline,
 //              5-field legs) · v2: + source and a direct-swap leg · v3: source + the shipped artifact's 7-field leg.
@@ -113,6 +114,9 @@ const encodeExecute = (p) => (p.v === 3
 /**
  * Every requirement for this exact call, read at one block.
  * aave: { pool, flashEnabled, availableLiquidity|null } from the scanner's reading of the Aave reserve.
+ * A v3 call whose shipped ABI has the token allowlist (ChronosFlashArbV3 3.3.0 R1) also checks allowedTokens for the
+ * loan asset and every leg's tokenOut (the contract reverts TokenNotAllowed otherwise), naming setToken(token, true)
+ * for each one missing. If the contract cannot answer allowedTokens, the check fails closed (READINESS R-COR-8).
  */
 async function preflight({ provider, contract, executor, params, aave, flash = null, blockTag = 'latest' }) {
   const v2 = params.v === 2;
@@ -151,6 +155,13 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
   const factoryFee = factories.map((_, i) => Number(fstate[i * 3 + 1]));
   const factoryLookup = factories.map((_, i) => Number(fstate[i * 3 + 2]));
   const amount = BigInt(params.amount);
+  // ChronosFlashArbV3 3.3.0 R1: the loan asset and every leg's output must be on the owner's token allowlist. Asked only
+  // when the interface this call is encoded with has allowedTokens (v1 and v2 have none). A read that fails is null and
+  // fails the check: a contract that cannot say a token is allowed is not assumed to allow it.
+  const tokenList = v3 && !!ifaceFor(params).getFunction('allowedTokens');
+  const tokens = tokenList ? [...new Set([params.asset, ...params.legs.map((l) => l.tokenOut)].map((t) => ethers.getAddress(t)))] : [];
+  const tokenOk = await Promise.all(tokens.map((t) => c.allowedTokens(t, o).then((x) => x === true, () => null)));
+  const tokenUnread = tokens.filter((_, i) => tokenOk[i] === null);
   const morphoOf = morpho ? await c.MORPHO(o).catch(() => null) : null;
   const v4Of = v4loan ? await c.V4(o).catch(() => null) : null;
   // A V4 loan holds the PoolManager's unlock, which is not reentrant, so a V4 swap leg under it is refused with NestedV4.
@@ -181,6 +192,13 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
     { name: 'every router allowed', ok: allowed.every(Boolean), fix: routers.filter((_, i) => !allowed[i]).map((r) => `owner: setRouter(${r}, true)`).join('; ') },
     ...(v2 ? [{ name: 'every pool/pair factory allowed', ok: factoryOk.every(Boolean), fix: factories.filter((_, i) => !factoryOk[i]).map((f) => `owner: setFactory(${f}, true, fee)`).join('; ') }] : []),
     ...(curvePools.length ? [{ name: 'every Curve pool allowed', ok: curveAllowed.every(Boolean), fix: curvePools.filter((_, i) => !curveAllowed[i]).map((p) => `owner: setCurvePool(${p}, true)`).join('; ') }] : []),
+    ...(tokenList ? [{
+      name: 'every token allowed (the loan asset and each leg output)',
+      ok: tokenOk.every((x) => x === true),
+      fix: tokenUnread.length
+        ? `${contract} answered no allowedTokens(${tokenUnread.join(', ')}): it is not a build with the token allowlist, or the node failed; not sent`
+        : tokens.filter((_, i) => tokenOk[i] === false).map((t) => `owner: setToken(${t}, true)`).join('; '),
+    }] : []),
     { name: 'amount within maxLoan for the asset', ok: amount <= cap, fix: `owner: setMaxLoan(${params.asset}, ≥ ${amount})` },
     { name: 'legs within MAX_LEGS', ok: params.legs.length <= Number(maxLegs) },
     { name: 'minProfit above zero (reverts instead of losing)', ok: BigInt(params.minProfit) > 0n },

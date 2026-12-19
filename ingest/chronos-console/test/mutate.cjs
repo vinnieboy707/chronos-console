@@ -591,6 +591,16 @@ const M=[
  ['lib/scan.cjs','const others = c.legs.every((l) => l.quoteOnly || l.routeReady);','const others = true;','V4 quote-only: a route with another unsendable leg counts as needing V4',['test/v4quote.test.cjs']],
  ['lib/session.cjs','!x.approved && x.v4QuoteOnly && x.v4QuoteOnly.counts','!x.approved && x.v4QuoteOnly','V4 quote-only: a refused what-if counts as an episode',['test/v4quote.test.cjs']],
  ['lib/session.cjs','if (!this.v4.prev.has(k)) this.v4.episodes.push','this.v4.episodes.push','V4 quote-only: a route still open counts again every scan',['test/v4quote.test.cjs']],
+ ['lib/engine.cjs','legs, amountUsd: assetToUsd(amount, assetPrice8, decimals) };','legs };','R-ENG-3: buildRunParams drops the trade size, so every trade row has sizeUsd null',['test/tradesize.test.cjs']],
+ ['lib/shadow.cjs','      ok: tokenOk.every((x) => x === true),','      ok: true,','R-COR-8: preflight passes a token the V3 allowlist refuses',['test/preflighttokens.test.cjs']],
+ ['lib/shadow.cjs','.then((x) => x === true, () => null)','.then((x) => x === true, () => true)','R-COR-8: preflight fails open when allowedTokens cannot be read',['test/preflighttokens.test.cjs']],
+ ['lib/shadow.cjs',"const tokenList = v3 && !!ifaceFor(params).getFunction('allowedTokens');",'const tokenList = false;','R-COR-8: preflight never asks the V3 token allowlist',['test/preflighttokens.test.cjs']],
+ ['lib/lookalike.cjs','return b !== a && a.slice(0, ENDS) === b.slice(0, ENDS) && a.slice(-ENDS) === b.slice(-ENDS);','return false;','R-SEC-5: no address is ever a look-alike',['test/lookalike.test.cjs']],
+ ['lib/lookalike.cjs','const ENDS = 3;','const ENDS = 4;','R-SEC-5: only a 4-and-4 match counts, so the real dust sender (4 and 3) passes',['test/lookalike.test.cjs']],
+ ['lib/lookalike.cjs','return b !== a && a.slice(0, ENDS)','return a.slice(0, ENDS)','R-SEC-5: an address matches itself as a look-alike, so your own wallets are refused',['test/lookalike.test.cjs']],
+ ['lib/deploy.cjs',"refusals.push('look-alike address: ' + r);",'void r;','R-SEC-5: the deploy plan takes a look-alike owner or operator',['test/lookalike.test.cjs']],
+ ['lib/payout.cjs',"LA.assertNotLookalike(payout, known, 'payout wallet');",'','R-SEC-5: payout sends to a look-alike payout wallet',['test/lookalike.test.cjs']],
+ ['lib/payout.cjs',"LA.assertNotLookalike(vault, known, 'tax reserve');",'','R-SEC-5: payout sends the T1 reserve to a look-alike vault',['test/lookalike.test.cjs']],
 ];
 let killed=0, ran=0, missing=0;
 // A sealed tree is read-only (0444, lib/integrity.cjs chmods it in place), so a write takes the mode first and

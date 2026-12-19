@@ -193,4 +193,7 @@ module.exports = { files: [
   'test/screen.test.cjs',
   'test/sizes.test.cjs',
   'test/v4quote.test.cjs',
+  'test/tradesize.test.cjs',
+  'test/preflighttokens.test.cjs',
+  'test/lookalike.test.cjs',
 ] };

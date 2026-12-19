@@ -222,17 +222,18 @@ async function plan(a) {
   return out;
 }
 
+const CHAIN_ID = 42161;
 /**
  * What `chronos deploy` states before it asks for YES, in one screen: which contract, the owner and operator it will be
- * born with, the gas bill at the current base fee, and the conditions it refuses (five, counting a .env key named as
- * owner without --owner). Pure: no chain, no key.
+ * born with, the gas bill at the current base fee, and the conditions it refuses (six, counting a .env key named as
+ * owner without --owner, and an owner or operator that looks like a known wallet without being it: lib/lookalike.cjs,
+ * READINESS R-SEC-5). Pure: no chain, no key.
  * It returns two lists: `refusals` stop this run before the YES; `warnings` are the refusals a real run would stop on
  * but this one cannot, because it sends nothing (`--plan`) — so the plan and the run it prices never say different things.
- * a: { art, owner, ownerPinned, signer, executor, chainId, ethPrice8, ownerFromEnv, sending, gas: { baseFee, deployWei, deployGas, setup[{title,gas}], setupWei, totalWei, valueWei } }
+ * a: { art, owner, ownerPinned, signer, executor, chainId, ethPrice8, ownerFromEnv, sending, known: [{ name, address }] (lookalike.knownWallets), gas: { baseFee, deployWei, deployGas, setup[{title,gas}], setupWei, totalWei, valueWei } }
  */
-const CHAIN_ID = 42161;
 function preflight(a) {
-  const { art, owner, executor, signer = null, chainId = CHAIN_ID, gas = null, ownerFromEnv = null, sending = true } = a || {};
+  const { art, owner, executor, signer = null, chainId = CHAIN_ID, gas = null, ownerFromEnv = null, sending = true, known = [] } = a || {};
   const lines = [];
   const refusals = [];
   const warnings = [];
@@ -261,7 +262,9 @@ function preflight(a) {
   }
   if (chainId !== CHAIN_ID) refusals.push(`wrong chain: this deploys on Arbitrum One (${CHAIN_ID}), the node answered ${chainId}`);
   if (a.ownerPinned && signer && low(owner) !== low(signer)) refusals.push(`--owner ${owner} is not the key you unlocked (${signer}): the constructor sets the owner to whoever deploys, so pin the key that signs`);
-  lines.push('refuses    owner == operator · zero owner · any chain but 42161 · the engine key (executor) named as owner · a .env key as owner without --owner');
+  // address poisoning: an owner or operator that shares its ends with a known wallet without being it (R-SEC-5)
+  for (const r of require('./lookalike.cjs').refusals([{ role: 'owner', address: owner }, { role: 'operator', address: executor }, ...(a.operators || []).map((x) => ({ role: 'operator', address: x }))], known)) refusals.push('look-alike address: ' + r);
+  lines.push('refuses    owner == operator · zero owner · any chain but 42161 · the engine key (executor) named as owner · a .env key as owner without --owner · an owner or operator that is a look-alike of a known wallet');
   return { lines, refusals, warnings };
 }
 
