@@ -20,6 +20,54 @@ const iface3 = () => require('./encode.cjs').load().iface;
 // object encoded with it would build a different function's calldata and revert (or worse, match nothing) on the contract
 // that ships in contracts/v3.
 const ifaceFor = (p) => (p && p.v === 3 ? iface3() : p && p.v === 2 ? IFACE2 : IFACE);
+// ChronosFlashArbV4 4.2.0 (chronos-arb-contracts ce59339, src/ChronosFlashArbV4.sol) is kind 3 here: the same execute()
+// as V3 (same 7-field Leg, so the same selector 0x5bd1cb5a), plus executeFrom(source, lender, …) for the lenders the caller
+// names per call. The signatures are the contract's own, copied from its source and checked against solc's ABI in
+// test/v4call.test.cjs. Enums encode as uint8. Sources 0–3 (AaveV3, BalancerV2, MorphoBlue, UniswapV4) are fixed lenders
+// and must go through execute(): executeFrom with a nonzero lender for them reverts BadSource. Sources 4–6 (BalancerV3,
+// V3PoolFlash, V2PairFlash) must go through executeFrom with the lender the scanner recorded (flash.lender).
+const V4_LEG_TUPLE = '(uint8,address,address,uint24,int24,address,uint256)[]';
+const V4_SIGNATURES = Object.freeze({
+  execute: `execute(uint8,address,uint256,uint256,uint256,${V4_LEG_TUPLE})`,
+  executeFrom: `executeFrom(uint8,address,address,uint256,uint256,uint256,${V4_LEG_TUPLE})`,
+});
+const V4_LEG = '(uint8 dex, address target, address tokenOut, uint24 fee, int24 tickSpacing, address hook, uint256 minOut)[] legs';
+const IFACE4 = new ethers.Interface([
+  `function execute(uint8 source, address asset, uint256 amount, uint256 minProfit, uint256 deadline, ${V4_LEG}) returns (uint256 profit)`,
+  `function executeFrom(uint8 source, address lender, address asset, uint256 amount, uint256 minProfit, uint256 deadline, ${V4_LEG}) returns (uint256 profit)`,
+  'function balancerV3Vault() view returns (address)',
+  'error BadSource()', 'error BadCaller()', 'error SameRole()', 'error OwnerIsDeployer()',
+]);
+// the selectors from the exact signature strings (keccak256, ethers.id); a fragment that drifted from them refuses to load
+const V4_SELECTORS = Object.freeze(Object.fromEntries(Object.entries(V4_SIGNATURES).map(([k, sig]) => [k, ethers.id(sig).slice(0, 10)])));
+for (const k of Object.keys(V4_SIGNATURES)) {
+  const f = IFACE4.getFunction(k);
+  if (f.format('sighash') !== V4_SIGNATURES[k] || f.selector !== V4_SELECTORS[k]) throw new Error(`the V4 ${k} fragment is not ${V4_SIGNATURES[k]}: refusing to load an encoder that would build another function's call`);
+}
+const V4_LEG_NAMES = IFACE4.getFunction('executeFrom').inputs[6].arrayChildren.components.map((c) => c.name);
+const FIXED_SOURCES = 4; // 0–3 are named by the contract; 4–6 by the caller
+const MAX_SOURCE = 6;
+
+/**
+ * Which ChronosFlashArbV4 function a kind-3 params object must call, and with what source and lender. Refuses (throws)
+ * rather than guessing: a source outside 0–6, a per-call source (4–6) without a nonzero lender address, a fixed source
+ * (0–3) with a nonzero lender, or a recorded `call` that disagrees with the source.
+ */
+function v4Call(p) {
+  const raw = p.source === undefined || p.source === null ? 0 : p.source;
+  const source = Number(raw);
+  if (!Number.isInteger(source) || source < 0 || source > MAX_SOURCE) throw new Error(`source ${raw} is not one of ChronosFlashArbV4's lenders (0–${MAX_SOURCE}): refusing to encode`);
+  const given = p.lender === undefined || p.lender === null || p.lender === '' ? null : String(p.lender);
+  const zero = !given || given.toLowerCase() === ethers.ZeroAddress;
+  if (source >= FIXED_SOURCES) {
+    if (zero || !ethers.isAddress(given)) throw new Error(`source ${source} is named per call: executeFrom needs the lender's address (flash.lender) and got ${given || 'none'}; the contract would revert BadSource — refusing to encode`);
+    if (p.call !== undefined && p.call !== 'executeFrom') throw new Error(`source ${source} must be sent through executeFrom, but the params say ${p.call}: refusing to encode`);
+    return { fn: 'executeFrom', source, lender: ethers.getAddress(given) };
+  }
+  if (!zero) throw new Error(`source ${source} is a fixed lender: it goes through execute(), which takes no lender, and ${given} was given (executeFrom with a lender for 0–3 reverts BadSource) — refusing to encode`);
+  if (p.call !== undefined && p.call !== 'execute') throw new Error(`source ${source} must be sent through execute, but the params say ${p.call}: refusing to encode`);
+  return { fn: 'execute', source, lender: ethers.ZeroAddress };
+}
 const CURVE_COINS = ['function coins(uint256) view returns (address)'];
 
 function revertData(e) {
@@ -32,7 +80,7 @@ function revertData(e) {
 /** The contract's own error (Unprofitable, Slippage, NotOperator, …) with its arguments, or the node's message. */
 function decodeError(e) {
   const d = revertData(e);
-  const ifaces = [IFACE2, IFACE];
+  const ifaces = [IFACE4, IFACE2, IFACE];
   try { ifaces.unshift(iface3()); } catch (_) { /* no artifact on this install: the v1/v2 errors still decode */ }
   if (d && d.length >= 10) for (const I of ifaces) { try { const x = I.parseError(d); if (x) return `${x.name}(${x.args.map(String).join(', ')})`; } catch (_) { /* not this contract's */ } }
   return String((e && (e.shortMessage || e.message)) || e).split('\n')[0].slice(0, 160);
@@ -49,7 +97,14 @@ const encodeExecute = (p) => (p.v === 3
       if (missing.length) throw new Error(`v3 leg is missing ${missing.join(', ')}: refusing to encode a partial struct`);
       return names.map((n) => l[n]);
     });
-    return iface.encodeFunctionData('execute', [Number(p.source) || 0, p.asset, p.amount, p.minProfit, p.deadline, legs]);
+    const call = v4Call(p);
+    if (call.fn === 'execute') return iface.encodeFunctionData('execute', [call.source, p.asset, p.amount, p.minProfit, p.deadline, legs]);
+    // executeFrom: the artifact (V3) has no such function, so the V4 fragment encodes it, with the legs in V4's field order
+    if (names.join() !== V4_LEG_NAMES.join()) throw new Error(`the shipped Leg (${names.join(', ')}) is not V4's (${V4_LEG_NAMES.join(', ')}): refusing to encode executeFrom`);
+    const data = IFACE4.encodeFunctionData('executeFrom', [call.source, call.lender, p.asset, p.amount, p.minProfit, p.deadline, legs]);
+    const back = IFACE4.decodeFunctionData('executeFrom', data);
+    if (Number(back[0]) !== call.source || back[1] !== call.lender || back[2].toLowerCase() !== String(p.asset).toLowerCase() || back[3] !== BigInt(p.amount) || back[6].length !== legs.length) throw new Error('the executeFrom call does not decode back to what was built: refusing to return it');
+    return data;
   })()
   : p.v === 2
     ? IFACE2.encodeFunctionData('execute', [p.source || 0, p.asset, p.amount, p.minProfit, p.deadline, p.legs.map((l) => [l.v2dex, l.target, l.tokenOut, l.fee, l.minOut])])
@@ -80,6 +135,9 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
   const balancer = (v2 || v3) && source === 1;
   const morpho = (v2 || v3) && source === 2;
   const v4loan = v3 && source === 3;
+  // ChronosFlashArbV4 4.2.0 per-call lenders (4 Balancer V3, 5 a V3-style pool, 6 a V2 pair): the call names the lender,
+  // so the checks are about that address, never Aave's. v4Call refuses a per-call source without its lender.
+  const perCall = v3 && source >= FIXED_SOURCES ? v4Call(params) : null;
   const [code, block, paused, isOp, cap, pool, maxLegs, vault, ...rest] = await Promise.all([
     provider.getCode(contract, blockTag), provider.getBlock(blockTag), c.paused(o), c.operators(executor, o), c.maxLoan(params.asset, o), c.POOL(o), c.MAX_LEGS(o), v2 || v3 ? c.VAULT(o) : null,
     ...routers.map((r) => c.allowedRouters(r, o)),
@@ -97,7 +155,14 @@ async function preflight({ provider, contract, executor, params, aave, flash = n
   const v4Of = v4loan ? await c.V4(o).catch(() => null) : null;
   // A V4 loan holds the PoolManager's unlock, which is not reentrant, so a V4 swap leg under it is refused with NestedV4.
   const nestedV4 = v4loan && params.legs.some((l) => l.dex === 5);
-  const lender = morpho
+  const b3Of = perCall && perCall.source === 4 ? await new ethers.Contract(contract, IFACE4, provider).balancerV3Vault(o).catch(() => null) : null;
+  const lc = (x) => String(x || '').toLowerCase();
+  const lender = perCall
+    ? [{ name: 'the call names the lender the scan chose', ok: !flash || !flash.lender || lc(flash.lender) === lc(perCall.lender) },
+      ...(perCall.source === 4 ? [{ name: 'contract borrows from this Balancer V3 vault (balancerV3Vault)', ok: !!b3Of && b3Of !== ethers.ZeroAddress && lc(b3Of) === lc(perCall.lender), fix: `owner: setBalancerV3Vault(${perCall.lender})` }]
+        : [{ name: 'the lending pool or pair is not a leg of this route (it is locked while it lends)', ok: !params.legs.some((l) => lc(l.target) === lc(perCall.lender)) }]),
+      { name: 'the lender holds enough to lend', ok: !!flash && (flash.available === null || flash.available === undefined || amount <= BigInt(flash.available)) }]
+    : morpho
     ? [{ name: 'contract borrows from this Morpho Blue', ok: !!morphoOf && !!flash && String(morphoOf).toLowerCase() === String(flash.vault).toLowerCase() },
       { name: 'Morpho Blue holds enough to lend', ok: !!flash && (flash.available === null || flash.available === undefined || amount <= BigInt(flash.available)) }]
     : v4loan
@@ -179,7 +244,7 @@ async function simulate({ provider, contract, executor, params, blockTag = 'late
   let profit;
   try {
     const ret = await provider.call({ ...tx, blockTag });
-    profit = ifaceFor(params).decodeFunctionResult('execute', ret)[0];
+    profit = params.v === 3 && v4Call(params).fn === 'executeFrom' ? IFACE4.decodeFunctionResult('executeFrom', ret)[0] : ifaceFor(params).decodeFunctionResult('execute', ret)[0];
   } catch (e) { return { ok: false, error: decodeError(e), data }; }
   let gas = null;
   try { gas = await provider.estimateGas(tx); } catch (e) { return { ok: false, error: 'gas estimate failed: ' + decodeError(e), data, profit }; }
@@ -204,4 +269,4 @@ async function run({ provider, contract, executor, cand, aave, px, floorUsd, blo
   return { ...base, ok: true, win: netUsd >= floorUsd, stage: 'done', block: pf.block, profit: sim.profit.toString(), profitUsd, gas: sim.gas.toString(), gasUsd, netUsd };
 }
 
-module.exports = { preflight, simulate, run, decodeError, IFACE, IFACE2 };
+module.exports = { preflight, simulate, run, decodeError, encodeExecute, v4Call, IFACE, IFACE2, IFACE4, V4_SIGNATURES, V4_SELECTORS };

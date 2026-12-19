@@ -60,3 +60,43 @@ shipped build), E16 (server endpoints authenticate a device) and E20 (the upgrad
 - The live contract is an older build than the sealed artifact (`README.md` status line; `MAINNET-STATE.md`).
 - GitHub Actions is billing-locked, so every gate runs locally or on a self-hosted runner (PR #32 proposes an Oracle
   Always Free runner).
+- Every task from today to 100% (score 47/100), each with its owner, verify line and check time: `READINESS.md`,
+  generated 2026-12-19T04:31:06Z by Claude; its new tasks are the `ready-…` items in `OPEN-WORK.json`.
+
+## Building final together (Claude and Freebuff)
+
+- Each gap to final is a `final-…` item in `OPEN-WORK.json`, claimed on `main` with
+  `node .agents/handoff.mjs claim <id> --agent <claude|freebuff>` before anyone works on it. The final pass's own
+  findings are `final-pass-…` items, worked the same way.
+- Fixes land on `main` first. Freebuff pushes its fixes straight to `main` (the push must parse and hold no conflict
+  markers); Claude opens pull requests into `main`.
+- Whoever closes a gap merges `main` into `final`, updates that gap's row or line here with the command that proves it
+  and its result, and writes a handoff note (`node .agents/handoff.mjs note … --done "<proof>"`).
+- Freebuff checks where `final` stands with `node .agents/handoff.mjs final-pass final --agent freebuff --dry`; only
+  Claude's run (`final-pass final --agent claude`) writes the record, and Claude records the pass when the gap table is
+  empty.
+- On `final` the final pass asks for more than on `main`: 90% of mutants caught (`minKill` 0.9), 5 mutants per file,
+  40 target files (`.agents/config.json`, `finalPass`).
+- The goal text above stays a draft until Chenzo approves it.
+
+## Final pass on final today
+
+`node .agents/handoff.mjs final-pass final --agent claude --dry --list` on 5d12d33, 2026-12-19, 29 s, in the cloud copy
+without `npm ci` (so the full chronos-console suite, `tooling/integrity.mjs` and the chronos CLI are not in this run):
+
+| Check | Result |
+|---|---|
+| tool handoff check | broke as it should (exit 1) |
+| tool check-agent-rules | broke as it should (exit 1) |
+| tool check-rule-tests | broke as it should (exit 1) |
+| tool open-work ledger | broke as it should (exit 1) |
+| tool plan order | broke as it should (exit 1) |
+| tool tooling-strict (node --check of tooling/lib) | broke as it should (exit 1) |
+| tool test registry audit (strict) | broke as it should (exit 1) |
+| tests tooling unit (no deps) | fails: caught 5 of 10 mutants (50%, needs 90%); every test file went red with its canary, both planted bugs caught |
+| tests chronos-console money path (no deps) | fails: caught 34 of 50 mutants (68%, needs 90%); every test file went red with its canary, both planted bugs caught |
+| files do what they say | fails: 5 files state no purpose, 37 files no test names, 163 doc references point at nothing |
+
+The open items for these are `final-pass-9-surviving-mutants-in-the-no-deps-su`,
+`final-pass-5-code-files-state-no-purpose`, `final-pass-37-code-files-no-test-names` and
+`final-pass-170-doc-references-point-at-nothing` (counted on `main`, where `FINAL.md` does not exist, hence 170).

@@ -28,7 +28,7 @@ function gasCostUsd({ gasPriceWei, gasUnits, ethUsd }) {
  * One cycle: borrow `amount`, swap through every leg in order, end in the borrowed asset. legs = [quoteFn(amountIn)].
  * Returns null if any quote fails. ins/outs are per leg; out1 = first leg's output, out2 = what comes back.
  */
-async function evaluateCycle({ amount, legs, premiumBps, gasCostAsset }) {
+async function evaluateCycle({ amount, legs, premiumBps, gasCostAsset, premiumFn = null }) {
   const ins = [], outs = [];
   let x = amount;
   for (const q of legs) {
@@ -36,7 +36,8 @@ async function evaluateCycle({ amount, legs, premiumBps, gasCostAsset }) {
     if (o === null || o === undefined || o <= 0n) return null;
     ins.push(x); outs.push(o); x = o;
   }
-  const premium = flashPremium(amount, premiumBps);
+  // the lender's own fee at this size (lib/lenders.cjs premium: pips for a V3 pool, the V2 pair's repay formula), else bps
+  const premium = premiumFn ? premiumFn(amount) : flashPremium(amount, premiumBps);
   const gross = x - amount;                    // before flash premium and gas
   const contractProfit = gross - premium;      // what the contract's own profit check sees (gas is paid in ETH)
   const net = contractProfit - gasCostAsset;   // real economics
@@ -83,7 +84,44 @@ async function optimizeSize(evalFn, ladderIn, iters, { points = 8 } = {}) {
     lo = bk === 0 ? lo : xs[bk - 1];
     hi = bk === points - 1 ? hi : xs[bk + 1];
   }
-  return best;
+  // Which limit the chosen size sits on, so a clipped search is visible: 'ladder-top' (a larger size was never tried;
+  // a one-rung ladder counts as its top), 'ladder-bottom' (a smaller size was never tried), null (inside the ladder).
+  // Refinement points are strictly between two rungs, so only a rung can sit on a bound. Measurement only.
+  const sizeBound = best.amount === maxAmt ? 'ladder-top' : best.amount === minAmt ? 'ladder-bottom' : null;
+  return { ...best, sizeBound };
+}
+
+/**
+ * The largest size whose every leg stays within the impact cap, searched between `lo` (the ladder's smallest size) and
+ * `hi` (a size that broke the cap). Measurement only: nothing here approves, sizes or sends a trade.
+ * evalFn(size) → evaluateCycle result or null; impactsAt(result) → per-leg impact in bps (null = not measured).
+ * Bisection, one quote of the route per round: at most rounds + 1 evaluations. A failed quote counts as over the cap,
+ * so a size that could not be quoted is never reported. Assumes impact grows with size (true of a constant-product
+ * pool and of a concentrated pool within one tick range); the answer is within (hi - lo) / 2^rounds below the boundary.
+ * Returns { found: result|null, impacts, evals, rounds }.
+ */
+async function inCapSize(evalFn, impactsAt, lo, hi, capBps, rounds) {
+  const within = (res) => {
+    if (!res) return null;
+    const imps = impactsAt(res);
+    return Array.isArray(imps) && imps.length && imps.every((x) => x !== null && x !== undefined && x <= capBps) ? imps : null;
+  };
+  let evals = 0, used = 0;
+  const ev = async (x) => { evals++; return evalFn(x); };
+  if (!(lo > 0n) || !(hi > lo)) return { found: null, impacts: null, evals, rounds: used };
+  const r0 = await ev(lo);
+  const i0 = within(r0);
+  if (!i0) return { found: null, impacts: null, evals, rounds: used }; // the smallest size already breaks the cap
+  let good = { res: r0, imps: i0 };
+  let a = lo, b = hi; // a: within the cap; b: over it (or not quotable)
+  for (let k = 0; k < rounds && b - a > 1n; k++) {
+    used++;
+    const mid = a + (b - a) / 2n;
+    const rm = await ev(mid);
+    const im = within(rm);
+    if (im) { good = { res: rm, imps: im }; a = mid; } else b = mid;
+  }
+  return { found: good.res, impacts: good.imps, evals, rounds: used };
 }
 
 /** Price impact of a leg versus a small probe, in bps (positive = worse than the probe price). */
@@ -147,7 +185,7 @@ function router02For(venueId) {
  * Dex.CurvePool (4) on an allowlisted pool, its coin indexes packed in `fee` as (i << 8) | j; each other leg is a direct pool/pair swap when the
  * contract allows that market's factory as that kind, otherwise the venue's router (contractinfo.legMode).
  */
-function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, decimals, nowSec, contract = null, source = 0, v2Fees = null }) {
+function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, decimals, nowSec, contract = null, source = 0, v2Fees = null, lender = null }) {
   const slip = BigInt(Math.floor(cfg.MAX_SLIPPAGE_BPS));
   const floorAsset = usdToAsset(floorUsd(cfg, cand.gasUsd), assetPrice8, decimals);
   let minProfit = (cand.contractProfit * BigInt(Math.floor(cfg.MIN_PROFIT_CAPTURE_BPS))) / BPS;
@@ -170,6 +208,7 @@ function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, 
     if (v3) {
       const tokenOut = path[i + 1];
       if (m.kind === 'v4') {
+        if (m.quoteOnly) throw new Error(`${m.id}: a quote-only V4 pool is never encoded as a leg (it is measured, not sent)`);
         if (!contract.v4) throw new Error(`${m.id}: this contract has no V4 PoolManager, so a V4 leg cannot be encoded`);
         const pm = String(m.poolManager || contract.v4).toLowerCase();
         if (pm !== String(contract.v4).toLowerCase()) throw new Error(`${m.id}: its PoolManager is not this contract's V4 (${contract.v4})`);
@@ -209,8 +248,14 @@ function buildRunParams({ asset, tokenB, amount, cand, route, cfg, assetPrice8, 
   });
   const out = { asset, amount: amount.toString(), minProfit: minProfit.toString(), deadline: nowSec + cfg.DEADLINE_SECONDS, legs };
   if (v2) Object.assign(out, { v: 2, source });
-  if (v3) Object.assign(out, { v: 3, source });
+  // V4 4.2.0: sources 4–6 (Balancer V3, a V3 pool, a V2 pair) name their lender per call through executeFrom; 0–3 pass
+  // address(0). A per-call source without a lender address is never built: the contract would revert BadSource.
+  if (v3) {
+    const named = Number(source) > 3;
+    if (named && !(lender && /^0x[0-9a-fA-F]{40}$/.test(String(lender)) && String(lender) !== ZERO_ADDRESS)) throw new Error(`source ${source} is named per call and needs its lender's address`);
+    Object.assign(out, { v: 3, source, lender: named ? String(lender) : ZERO_ADDRESS, call: named ? 'executeFrom' : 'execute' });
+  }
   return out;
 }
 
-module.exports = { BPS, floorUsd, flashPremium, usdToAsset, assetToUsd, gasCostUsd, evaluateCycle, evaluateRoundTrip, optimizeSize, impactBps, decide, buildRunParams };
+module.exports = { BPS, floorUsd, flashPremium, usdToAsset, assetToUsd, gasCostUsd, evaluateCycle, evaluateRoundTrip, optimizeSize, inCapSize, impactBps, decide, buildRunParams };
