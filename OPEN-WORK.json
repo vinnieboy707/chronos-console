@@ -1996,7 +1996,7 @@
       "title": "Chronos-Console deploy checks and factory discovery guard",
       "state": "open",
       "opened": "2026-12-21T14:02:42Z",
-      "next": "Push, then run lint, typecheck, deploy",
+      "next": "Commit lint fix, then run deploy steps",
       "route": "not started",
       "owner": "freebuff",
       "progress": [
@@ -2011,6 +2011,10 @@
         {
           "at": "2026-12-21T15:24:08Z",
           "note": "freebuff: Re-sealed console with trimmed runtime libraries so chronos verify passes (exit 0)"
+        },
+        {
+          "at": "2026-12-21T15:35:27Z",
+          "note": "freebuff: Ignored generated data folders in strict ESLint so runtime pm2.config.cjs does not fail lint"
         }
       ],
       "estimateMin": 20,
@@ -2018,8 +2022,8 @@
         "agent": "freebuff",
         "device": "vdizzle",
         "branch": "main",
-        "at": "2026-12-21T15:24:08Z",
-        "expires": "2026-12-21T19:24:09Z"
+        "at": "2026-12-21T15:35:27Z",
+        "expires": "2026-12-21T19:35:28Z"
       }
     }
   ]

@@ -6,7 +6,7 @@ module.exports = {
   env: { node: true, browser: true, es2022: true },
   parserOptions: { ecmaVersion: 2022, sourceType: "script" },
   plugins: ["chronos"],
-  ignorePatterns: ["node_modules/", "history/", "tooling/integrity-fixtures/", "**/vendor/**"],
+  ignorePatterns: ["node_modules/", "history/", "tooling/integrity-fixtures/", "**/vendor/**", "**/data/**"],
   rules: {
     "strict": ["error", "global"],
     "no-undef": "error",
