@@ -12,7 +12,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
-    "eslint": "^8.57.1",
+    "eslint": "^10.17.0",
     "eslint-plugin-chronos": "file:lib/eslint-plugin-chronos",
     "typescript": "^5.6.3"
   }
