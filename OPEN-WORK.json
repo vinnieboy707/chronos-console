@@ -1480,11 +1480,23 @@
       "title": "Ready: strict lint and type check to zero warnings",
       "state": "open",
       "opened": "2026-12-19T04:31:16Z",
-      "next": "verify: both commands exit 0 on final · first step: Install the strict lint and type check in tooling devDependencies and get `eslint -c tooling/.eslintrc.strict.cjs --max-warnings 0` and `tsc -p tooling/jsconfig.strict.json --noEmit` to zero",
+      "next": "Install strict lint/type tools, record baseline failures, fix causes and wire npm run verify.",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
-      "estimateMin": 240
+      "progress": [
+        {
+          "at": "2026-12-21T03:58:58Z",
+          "note": "freebuff: Claimed strict lint/typecheck/verify work for the whole repository; baseline test run started."
+        }
+      ],
+      "estimateMin": 240,
+      "claim": {
+        "agent": "freebuff",
+        "device": "freebuff-cloud",
+        "branch": "main",
+        "at": "2026-12-21T03:58:58Z",
+        "expires": "2026-12-21T07:58:58Z"
+      }
     },
     {
       "id": "ready-integrity-mjs-to-pass",
