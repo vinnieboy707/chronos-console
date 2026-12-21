@@ -1,6 +1,6 @@
 {
-  "sealedAt": "2026-12-21T15:21:43.131Z",
-  "node": "v20.19.2",
+  "sealedAt": "2026-12-21T16:36:10.314Z",
+  "node": "v26.10.0",
   "files": {
     "bin/chronos.cjs": "4df99e6adb2698b613f06ba4eaba0897c8d4a3b693c3b67677b16f68e023c810",
     "calibrate_gas.cjs": "7fd07c966b2bb824a6045e5a4ea8b40316a11ce87ad712d9f5edbebf6282f651",
@@ -226,7 +226,7 @@
     "registry_audit.cjs": "1f587cec07a5f7d0ff06d69866b8c430b4a08b054e7b23121223a0c74f831fbf",
     "registry_fix.cjs": "07e292174a0bedeecb180d23c08bb6567c6e8a9dbd0760b2f8d6159ff216264c",
     "scan.cjs": "9303ba62871033a7181c8dcafbe4b835d5ef27b302650009fbaa5c483d412efd",
-    "server/DEPLOYED.json": "e63b950207ecce10cf65a4561f77d751dd351282d9a7e43bf6b6af375fa8eb28",
+    "server/DEPLOYED.json": "c81c09afa6f92c9043b5aff257b3963f0fee3f5f73472166677923682aebb288",
     "server/functions/alerts/auth.ts": "00fa4a84280e18157362786d19bfd8816b1d1aa8d191a5cc94903e473a12c906",
     "server/functions/alerts/index.ts": "2c65ad5e45c0838c8e1b9a50084845c786b25a029367f42af1206b1242d86626",
     "server/functions/decisions/auth.ts": "00fa4a84280e18157362786d19bfd8816b1d1aa8d191a5cc94903e473a12c906",

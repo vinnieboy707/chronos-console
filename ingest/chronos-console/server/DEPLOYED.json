@@ -1,13 +1,13 @@
 {
   "note": "what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration",
-  "at": "2026-12-19T02:26:23.192Z",
+  "at": "2026-12-21T16:36:01.107Z",
   "schema": "ebda0101607a1265d2b15ad29292c3cd538a93153436c0059ec63475190bf761",
   "functions": {
-    "alerts": "91608c0787d38c10b46c2a1e4c93a28281fe36ddf1fd0af85efbb77523e8c65e",
-    "decisions": "7981d14e31c0738746748bab3771a2b5a4037f3abc9c60c68ebfa2fd5cb7083c",
-    "ingest": "8e83ca15479289f6e788c0c7f58c89dfbff902ff4e0dc62c0fa9bd948d475e01",
-    "insights": "c9fc7434d54a95da0a9809a0a7eac15164a43d7b075e932096f50e8ca477762c",
-    "release": "e3f858c9f5bf981f61ba283b69bfef99da0e2c110d346f0d948d679da3e4cba1",
-    "vault": "5f1d199c598efd9f3d73e6c38278ab69f9a43683b2f1d23362244c73ae77b3a6"
+    "alerts": "e304094ed6b69b7a13e59013bea964ac8ac582b2456dd49bbc772014299a690b",
+    "decisions": "f07069d7e16d07c8adbd3d1258f7e5f77f4971529be677f98a8e6f9bf0b57fbf",
+    "ingest": "439d339a220d8bcef4ac1613f0c3dd08e27d51719e92452bbe2f17553886653e",
+    "insights": "584697017b96a01b924ca71f61d70ac6ab04bb85af71c64dd3f514e95dbd8d7a",
+    "release": "5718422dc49d2a5cefab47a9711dd5a95cb725b7f8219613a9ffffaf8041f18f",
+    "vault": "105fb3773db9c7543b8c0872d41d3a0dd94dc7af8c756bf5a678628b77ff2fc6"
   }
 }
