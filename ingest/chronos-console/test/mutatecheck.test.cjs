@@ -17,7 +17,7 @@ const env = () => Object.fromEntries(Object.entries(process.env).filter(([k]) =>
 
 function copyTree(extra = []) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-mutcheck-'));
-  for (const f of new Set([...FILES, 'test/mutate.cjs', ...extra])) { const d = path.join(tmp, f); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), d); }
+  for (const f of new Set([...FILES, 'test/mutate.cjs', ...extra])) { const d = path.join(tmp, f); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), d); fs.chmodSync(d, 0o644); } // a sealed tree copies read-only; the copy must be editable
   return tmp;
 }
 const check = (tmp, more = {}) => spawnSync(process.execPath, [path.join(tmp, 'test', 'mutate.cjs'), tmp], { encoding: 'utf8', env: { ...env(), MUTANT_CHECK: '1', ...more } });

@@ -2003,6 +2003,10 @@
         {
           "at": "2026-12-21T14:03:37Z",
           "note": "freebuff: Guard discoverMarkets so only V2/V3 factories get pair lookups (red: factory-less Algebra venue threw invalid address target undefined; green: no throw, 0 markets); update seal and changelog; record check results and blocked deploy"
+        },
+        {
+          "at": "2026-12-21T14:37:18Z",
+          "note": "freebuff: Make three check-suite tests hermetic: go.sh warning uses bash --norc --noprofile; no-PM2 service check uses an empty PATH; planted-bug copy makes copied sealed files writable. Red before: exit 1 each; green after: exit 0 each. engine-service end-to-end passed alone (210s)."
         }
       ],
       "estimateMin": 20,
@@ -2010,8 +2014,8 @@
         "agent": "freebuff",
         "device": "vdizzle",
         "branch": "main",
-        "at": "2026-12-21T14:03:37Z",
-        "expires": "2026-12-21T18:03:38Z"
+        "at": "2026-12-21T14:37:18Z",
+        "expires": "2026-12-21T18:37:18Z"
       }
     }
   ]

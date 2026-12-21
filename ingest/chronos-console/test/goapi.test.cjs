@@ -8,7 +8,7 @@ function run(env, fake) {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'goapi-'));
   if (fake) { fs.writeFileSync(path.join(bin, 'termux-battery-status'), `#!/bin/sh\n${fake}\n`); fs.chmodSync(path.join(bin, 'termux-battery-status'), 0o755); }
   const sys = ['/usr/bin', '/bin'].join(':');
-  return execFileSync('bash', ['-c', line], { env: { PATH: `${bin}:${sys}`, ...env }, encoding: 'utf8' });
+  return execFileSync('bash', ['--norc', '--noprofile', '-c', line], { env: { PATH: `${bin}:${sys}`, ...env }, encoding: 'utf8' });
 }
 test('go.sh: no false "Termux:API not installed" when the app answers without TERMUX_API_VERSION (Google Play build)', () => {
   assert.ok(line, 'the warning line is in go.sh');
