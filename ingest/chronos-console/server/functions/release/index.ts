@@ -14,7 +14,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 //        {op:'publish', version, sha256, notes, data_b64, bootstrap}   new release (devices you allowed to publish only);
 //                                       bootstrap = its go.sh and lib/device.cjs, served by GET from then on
 const out = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-const db = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+const db = () => createClient(Deno.env.get('SUPABASE_URL')!, (Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))!, { auth: { persistSession: false } });
 const b64d = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const enc = new TextEncoder();
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');

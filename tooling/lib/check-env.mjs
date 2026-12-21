@@ -15,12 +15,12 @@ const TIERS = [
     id: 'T1-read-only',
     title: 'Read-only chain access (safe: nothing is signed)',
     keys: [
-      ['ARB_RPC_URL', 'primary Arbitrum One HTTPS RPC'],
+      ['ARB_ONE_RPC', 'primary Arbitrum One HTTPS RPC (legacy ARB_RPC_URL accepted)'],
       ['ARB_RPC_URL_2', 'second provider (failover + independent balance check)'],
-      ['ARBITRUM_WSS_URL', 'block feed (newHeads / Fast Feed)'],
+      ['ARB_ONE_WSS', 'block feed (newHeads / Fast Feed; legacy ARBITRUM_WSS_URL accepted)'],
       ['ETHERSCAN_API_KEY', 'competitor trades, receipts, Blockscout witness fallback'],
       ['SUPABASE_URL', 'portal database URL'],
-      ['SUPABASE_SERVICE_KEY', 'server-side only; never in a frontend bundle'],
+      ['SUPABASE_SECRET_KEY', 'server-side write key; never in a frontend bundle (legacy SUPABASE_SERVICE_KEY accepted)'],
     ],
   },
   {
@@ -75,13 +75,22 @@ if (fs.existsSync(examplePath)) {
   for (const m of fs.readFileSync(examplePath, 'utf8').matchAll(/^# ([A-Z][A-Z0-9_]{2,})=/gm)) known.add(m[1]);
 }
 
+const ENV_ALIASES = {
+  ARB_ONE_RPC: ['ARB_ONE_RPC', 'ARBITRUM_RPC_URL'],
+  ARB_ONE_WSS: ['ARB_ONE_WSS', 'ARB_WSS_URL'],
+  SUPABASE_SECRET_KEY: ['SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SERVICE_ROLE_KEY'],
+  SUPABASE_PUBLISHABLE_KEY: ['SUPABASE_ANON_KEY'],
+};
 const has = (k) => {
-  const v = process.env[k] ?? file.get(k);
-  return typeof v === 'string' && v.length > 0 && !/^(off)$/i.test(v) ? 'set' : 'missing';
+  for (const name of [k, ...(ENV_ALIASES[k] || [])]) {
+    const v = process.env[name] ?? file.get(name);
+    if (typeof v === 'string' && v.length > 0 && !/^(off)$/i.test(v)) return 'set';
+  }
+  return 'missing';
 };
 // A provider API key alone is a usable RPC: lib/providers.cjs builds that provider's Arbitrum url from it.
 const RPC_ALTERNATIVES = ['ALCHEMY_API_KEY', 'INFURA_API_KEY', 'SWIFTNODES_API_KEY', 'GETBLOCK_API_KEY'];
-const hasRpc = () => has('ARB_RPC_URL') === 'set' || RPC_ALTERNATIVES.some((k) => has(k) === 'set');
+const hasRpc = () => has('ARB_ONE_RPC') === 'set' || RPC_ALTERNATIVES.some((k) => has(k) === 'set');
 
 const report = {
   root: ROOT,
@@ -93,7 +102,7 @@ const report = {
     return { id: t.id, title: t.title, set, total: rows.length, rows };
   }),
 };
-report.rpc = { direct: has('ARB_RPC_URL') === 'set', providerKey: RPC_ALTERNATIVES.filter((k) => has(k) === 'set') };
+report.rpc = { direct: has('ARB_ONE_RPC') === 'set', providerKey: RPC_ALTERNATIVES.filter((k) => has(k) === 'set') };
 report.ready = {
   'read-only scan': report.tiers[0].set + (report.rpc.direct || report.rpc.providerKey.length ? 1 : 0) === report.tiers[0].total,
   'live trading': report.tiers[0].set === report.tiers[0].total && report.tiers[1].set === report.tiers[1].total,

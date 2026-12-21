@@ -188,7 +188,7 @@ const STAGES = [
     trigger: 'chronos set SUPABASE_URL',
     async verify(ctx) {
       const url = String(ctx.get('SUPABASE_URL') || '').trim();
-      const key = String(ctx.get('SUPABASE_SERVICE_KEY') || '').trim();
+      const key = String(ctx.get('SUPABASE_SECRET_KEY') || ctx.get('SUPABASE_SERVICE_KEY') || '').trim();
       if (!url && !key) return bad('SUPABASE_URL and SUPABASE_SERVICE_KEY are both empty', 'chronos set SUPABASE_URL', { ownerOnly: true });
       if (!url) return bad('SUPABASE_URL is empty', 'chronos set SUPABASE_URL', { ownerOnly: true });
       if (!key) return bad('SUPABASE_SERVICE_KEY is empty', 'chronos set SUPABASE_SERVICE_KEY', { ownerOnly: true });

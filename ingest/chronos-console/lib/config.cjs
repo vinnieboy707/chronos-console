@@ -5,6 +5,28 @@ const { isAddress } = require('./addr.cjs');
 const fs = require('fs');
 const path = require('path');
 
+// Chenzo's exact secret names are primary. Legacy names stay fallbacks.
+const ENV_ALIASES = {
+  ARB_ONE_RPC: ['ARB_ONE_RPC', 'ARB_RPC_URL', 'ARBITRUM_RPC_URL', 'RPC_URL', 'ALCHEMY_RPC_URL'],
+  ARB_ONE_WSS: ['ARB_ONE_WSS', 'ARBITRUM_WSS_URL', 'ARB_WSS_URL', 'ALCHEMY_WSS_URL'],
+  SOL_RPC: ['SOL_RPC', 'SOL_RPC_URL', 'SOLANA_RPC_URL', 'SOLANA_RPC_PRIMARY'],
+  SUPABASE_SECRET_KEY: ['SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SERVICE_ROLE_KEY'],
+  SUPABASE_PUBLISHABLE_KEY: ['SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY', 'CHRONOS_PORTAL_PUBLISHABLE_KEY'],
+};
+
+/** Copy the first set accepted name into every accepted spelling so old readers keep working. */
+function applyAliases(env) {
+  if (!env || typeof env !== 'object') return env;
+  for (const group of Object.values(ENV_ALIASES)) {
+    const win = group.find((k) => env[k] !== undefined && String(env[k]).trim() !== '');
+    if (win === undefined) continue;
+    for (const k of group) if (env[k] === undefined || String(env[k]).trim() === '') env[k] = env[win];
+  }
+  return env;
+}
+
+applyAliases(process.env);
+
 /** VALUE, "VALUE", 'VALUE', and VALUE # comment all read as VALUE (same as dotenv). */
 function parseValue(raw) {
   const v = raw.trim();
@@ -22,10 +44,10 @@ function parseEnvFile(file) {
     const m = l.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
     if (m) out[m[1]] = parseValue(m[2]);
   }
-  return out;
+  return applyAliases(out);
 }
 
-const RPC_KEYS = ['ARB_RPC_URL', 'ARBITRUM_RPC_URL', 'RPC_URL', 'ALCHEMY_RPC_URL'];
+const RPC_KEYS = ['ARB_ONE_RPC', 'ARB_RPC_URL', 'ARBITRUM_RPC_URL', 'RPC_URL', 'ALCHEMY_RPC_URL'];
 
 const REQUIRED_NUMBERS = {
   MIN_NET_PROFIT_USD: 'net profit floor per trade (USD)',
@@ -112,4 +134,4 @@ function loadConfig(envPath, overrides = {}) {
   return cfg;
 }
 
-module.exports = { loadConfig, parseEnvFile, parseValue, RPC_KEYS, REQUIRED_NUMBERS, REQUIRED_LISTS };
+module.exports = { loadConfig, parseEnvFile, parseValue, applyAliases, ENV_ALIASES, RPC_KEYS, REQUIRED_NUMBERS, REQUIRED_LISTS };

@@ -24,7 +24,7 @@ const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 const CHRONOS = path.resolve(opt('--dir', 'ingest/chronos-console'));
 const OUT = path.resolve(opt('--out', 'tooling/schema/scan-opportunities.json'));
-const RPC = opt('--rpc', process.env.ARB_RPC_URL || 'https://arb1.arbitrum.io/rpc');
+const RPC = opt('--rpc', process.env.ARB_ONE_RPC || process.env.ARB_RPC_URL || 'https://arb1.arbitrum.io/rpc');
 const LOOPS = Number(opt('--loop', '1')) || 1;
 const GAP = Number(opt('--gap', '15')) * 1000;
 const AS_JSON = args.includes('--json');
@@ -168,7 +168,7 @@ function judge(scan) {
 }
 
 function runOnce(i) {
-  const env = { ...process.env, ARB_RPC_URL: RPC };
+  const env = { ...process.env, ARB_ONE_RPC: RPC, ARB_RPC_URL: RPC };
   for (const [k, v] of Object.entries(POLICY)) if (!env[k]) env[k] = v;
   const t0 = Date.now();
   const r = spawnSync(process.execPath, ['bin/chronos.cjs', 'scan'], { cwd: CHRONOS, env, encoding: 'utf8', timeout: 280000 });

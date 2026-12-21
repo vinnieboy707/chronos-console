@@ -6,7 +6,7 @@ const b64d = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const enc = new TextEncoder();
 const PUB = /^[A-Za-z0-9+/=]{40,120}$/;
 export const out = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-export const service = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+export const service = () => createClient(Deno.env.get('SUPABASE_URL')!, (Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))!, { auth: { persistSession: false } });
 /** The raw body and the device's id if the request is signed by an approved device, otherwise a Response to send back. */
 export async function authentic(req: Request, maxBody = 1_000_000): Promise<{ raw: string; device: string } | Response> {
   if (req.method !== 'POST') return out(405, { error: 'POST only' });

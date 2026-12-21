@@ -94,7 +94,7 @@ function prepare(body: any, a: { device: string }): Prepared {
 
 // the price-move relay: every engine listening on Realtime topic chronos-pool-moves gets the moved pools at once
 async function broadcastMoves(rows: any[]): Promise<boolean> {
-  const base = Deno.env.get('SUPABASE_URL')!, key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const base = Deno.env.get('SUPABASE_URL')!, key = (Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))!;
   const messages = rows.map((r: any) => ({ topic: 'chronos-pool-moves', event: 'moves', payload: { block: r.block, pools: r.pools, at: new Date().toISOString() }, private: false }));
   const b = await fetch(`${base}/realtime/v1/api/broadcast`, { method: 'POST', headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ messages }) }).catch(() => null);
   return !!(b && b.ok);

@@ -74,7 +74,7 @@ async function run({ file, get, fetchImpl, log = () => {}, host = os.hostname(),
   if (hit) { log(`refused: the handoff text looks like it contains a secret (${hit}); remove it and try again (nothing was sent)`); return 1; }
   const row = buildRow({ text, version, host, day });
   try {
-    await postReport({ url: get('SUPABASE_URL'), key: get('SUPABASE_SERVICE_KEY'), row, fetchImpl });
+    await postReport({ url: get('SUPABASE_URL'), key: get('SUPABASE_SECRET_KEY') || get('SUPABASE_SERVICE_KEY'), row, fetchImpl });
   } catch (e) { log('✗ ' + e.message + ' (nothing was sent)'); return 1; }
   log(`✓ handoff filed: "${row.title.slice(0, 80)}" for ${day} (reports kind handoff, nothing secret inside)`);
   return 0;

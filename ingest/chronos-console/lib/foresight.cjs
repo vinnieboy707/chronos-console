@@ -153,7 +153,7 @@ const CONNECTIONS = [
     // does it answer, and does the one table the handoff needs exist? Logic mirrors realcheck's table check —
     // 200 with rows (or an empty array) means the table is there; 404/PGRST205/42P01 means it is missing.
     probe: async (get) => {
-      const u = get('SUPABASE_URL'); const k = get('SUPABASE_SERVICE_KEY');
+      const u = get('SUPABASE_URL'); const k = get('SUPABASE_SECRET_KEY') || get('SUPABASE_SERVICE_KEY');
       if (!u) return { status: 'no-key', detail: 'SUPABASE_URL not set' };
       const base = String(u).replace(/\/+$/, '');
       const h = await fetchJson(base + '/auth/v1/health', k ? { headers: { apikey: k } } : {});

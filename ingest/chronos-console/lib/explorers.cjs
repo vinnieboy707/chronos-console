@@ -74,7 +74,7 @@ const EVM = [
 ];
 
 const SOL = [
-  { id: 'sol-rpc', name: 'Your Solana RPC', keyEnv: null, url: (get) => { const v = String(get('SOL_RPC_URL') || '').trim(); return /^https:\/\//.test(v) ? v : null; }, limits: 'your node plan' },
+  { id: 'sol-rpc', name: 'Your Solana RPC', keyEnv: null, url: (get) => { const v = String(get('SOL_RPC') || get('SOL_RPC_URL') || '').trim(); return /^https:\/\//.test(v) ? v : null; }, limits: 'your node plan' },
   { id: 'sol-public', name: 'Solana public RPC', keyEnv: null, url: () => SOLANA_PUBLIC, limits: '100 req/10 s per IP, not for production' },
 ];
 
@@ -96,7 +96,7 @@ function defaultGet(k) { return process.env[k]; }
  */
 function plan(chain = 42161, get = defaultGet) {
   if (chain === SOLANA) {
-    return SOL.map((e) => { const url = e.url(get); return { id: e.id, name: e.name, url, usable: !!url, why: url ? null : 'SOL_RPC_URL is not set', tier: 'free', limits: e.limits, source: null }; });
+    return SOL.map((e) => { const url = e.url(get); return { id: e.id, name: e.name, url, usable: !!url, why: url ? null : 'SOL_RPC_URL is not set (accepted names: SOL_RPC or SOL_RPC_URL)', tier: 'free', limits: e.limits, source: null }; });
   }
   const id = Number(chain);
   if (!CHAINS[id]) throw new ExplorerError(`no explorers known for chain ${chain} (known: ${Object.keys(CHAINS).join(', ')}, solana)`);

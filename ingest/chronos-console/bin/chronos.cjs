@@ -557,7 +557,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
         let memory = null; try { memory = require('../lib/geniehistory.cjs').digest(live.DATA); } catch (_) { /* no history */ }
         const L = E.build(b, { host, memory });
         if (rest.includes('--dry')) { console.log(L.text); console.log('\n  (dry run: nothing was sent; drop --dry to email it)'); return; }
-        const r = await E.send({ url: get('SUPABASE_URL'), key: get('SUPABASE_SERVICE_KEY'), row: E.row(b, L, { host }) });
+        const r = await E.send({ url: get('SUPABASE_URL'), key: get('SUPABASE_SECRET_KEY') || get('SUPABASE_SERVICE_KEY'), row: E.row(b, L, { host }) });
         console.log(r.ok ? `✓ emailed "${L.subject}" through your project (Resend; the key stays in Vault)` : `✗ ${r.why}\n  needs SUPABASE_URL and SUPABASE_SERVICE_KEY in .env, and resend_api_key + alert_email in Supabase Vault (chronos vault set …)`);
         process.exit(r.ok ? 0 : 1);
       }
@@ -586,7 +586,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       }
       if (sub === 'push') {
         const HIST = require('../lib/geniehistory.cjs');
-        const r = await HIST.push({ dataDir: live.DATA, url: get('SUPABASE_URL'), key: get('SUPABASE_SERVICE_KEY') });
+        const r = await HIST.push({ dataDir: live.DATA, url: get('SUPABASE_URL'), key: get('SUPABASE_SECRET_KEY') || get('SUPABASE_SERVICE_KEY') });
         console.log(r.ok ? `✓ ${r.turns} turn(s) copied to genie_threads + genie_messages (thread ${r.thread.slice(0, 8)})` : `✗ ${r.why}\n  needs SUPABASE_URL and SUPABASE_SERVICE_KEY, and the two tables: chronos genie tables prints the sql`);
         process.exit(r.ok ? 0 : 1);
       }
