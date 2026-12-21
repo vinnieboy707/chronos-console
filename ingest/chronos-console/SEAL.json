@@ -1,6 +1,6 @@
 {
-  "sealedAt": "2026-12-21T04:31:03.957Z",
-  "node": "v24.22.1",
+  "sealedAt": "2026-12-21T15:21:43.131Z",
+  "node": "v20.19.2",
   "files": {
     "bin/chronos.cjs": "4df99e6adb2698b613f06ba4eaba0897c8d4a3b693c3b67677b16f68e023c810",
     "calibrate_gas.cjs": "7fd07c966b2bb824a6045e5a4ea8b40316a11ce87ad712d9f5edbebf6282f651",
@@ -278,7 +278,7 @@
     "web/center/style.css": "d3e0cd125e267be5481db3ccb363d9ca279247efe2e94d1d67b442f4d2591ad7"
   },
   "deps": {
-    "digest": "b70b07d076158a90ce16b54a7c4bdd14d6a0487717531d2be512cf911ea0d9bc",
+    "digest": "7848d752d069eb0520c38657e23feed67ff8c39d97f2c53b28cc4890e25c70e4",
     "packages": 7,
     "paths": [
       "node_modules/@adraffy/ens-normalize",
