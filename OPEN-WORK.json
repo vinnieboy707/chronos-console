@@ -1990,6 +1990,29 @@
         }
       ],
       "estimateMin": 120
+    },
+    {
+      "id": "chronos-console-deploy-checks-and-factory-discov",
+      "title": "Chronos-Console deploy checks and factory discovery guard",
+      "state": "open",
+      "opened": "2026-12-21T14:02:42Z",
+      "next": "Chenzo: add SUPABASE_ACCESS_TOKEN to project Secrets, run sh deploy/loop-deploy.sh --yes, run node bin/chronos.cjs release-check --record-deployed, verify alerts/decisions/ingest live and read server/DEPLOYED.json",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-21T14:03:37Z",
+          "note": "freebuff: Guard discoverMarkets so only V2/V3 factories get pair lookups (red: factory-less Algebra venue threw invalid address target undefined; green: no throw, 0 markets); update seal and changelog; record check results and blocked deploy"
+        }
+      ],
+      "estimateMin": 20,
+      "claim": {
+        "agent": "freebuff",
+        "device": "vdizzle",
+        "branch": "main",
+        "at": "2026-12-21T14:03:37Z",
+        "expires": "2026-12-21T18:03:38Z"
+      }
     }
   ]
 }

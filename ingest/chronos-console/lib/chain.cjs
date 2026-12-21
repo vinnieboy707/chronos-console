@@ -332,7 +332,10 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
   for (let i = 0; i < tokens.length; i++) for (let j = i + 1; j < tokens.length; j++) {
     const [a, c] = [tokens[i], tokens[j]];
     for (const v of venues) {
-      if (v.kind === 'curve') continue;
+      // Pair enumeration through a factory only applies to V2/V3 factories. Curve and V4 have no factory here
+      // (V4 is discovered from PoolManager logs below); Algebra, Dromos and Ramses are discovered from their
+      // listed pools. Passing them into b.call(v.factory, ...) sends an undefined target and crashes discovery.
+      if (v.kind !== 'v3' && v.kind !== 'v2') continue;
       if (v.kind === 'v3') for (const fee of v.fees) lookups.push({ v, fee, pair: [a, c], call: b.call(v.factory, f3.encodeFunctionData('getPool', [a, c, fee])), dec: (d) => f3.decodeFunctionResult('getPool', d)[0] });
       else lookups.push({ v, fee: 0, pair: [a, c], call: b.call(v.factory, f2.encodeFunctionData('getPair', [a, c])), dec: (d) => f2.decodeFunctionResult('getPair', d)[0] });
     }

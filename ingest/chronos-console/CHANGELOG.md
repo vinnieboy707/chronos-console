@@ -1,3 +1,7 @@
+## Unreleased — factory discovery guard
+
+`lib/chain.cjs` `discoverMarkets` now sends pair lookups only to V2 and V3 factories. Algebra, Dromos and Ramses pools come from their listed pools; Curve and V4 have no factory here. A factory-less Algebra venue no longer sends `undefined` as the multicall target and crashes discovery with `invalid address`. The seal matches the change. No transaction is sent.
+
 ## 2.17.0 — 2026-12-19T17:15:00Z (2.16.0 plus the 2.15.0 work: race speed, the 2.10 line's commands, the oracle retry, 2.10.1 compatibility)
 2.17.0 is 2.16.0 with the work of the 2.15.0 pull request added on top. The 2.15.0 pull request was never merged; main moved on to 2.16.0 (loan sizing) in the meantime, so the same work arrives now as 2.17.0. Loan sizing is exactly 2.16.0's (see 2.16.0 below). The sections below marked Unreleased were already in 2.16.0's code and ship with this version. From now on there is one Chronos line: the separate 2.10 line is no longer published. Nothing here sends a transaction, deploys a contract or changes your keys or your .env.
 
