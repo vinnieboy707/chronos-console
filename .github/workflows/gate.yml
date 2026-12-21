@@ -20,7 +20,7 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # the gate's default-branch check reads origin/main; a single-commit clone has no such ref and the check
           # would answer "not checked" instead of comparing this version with the default branch
