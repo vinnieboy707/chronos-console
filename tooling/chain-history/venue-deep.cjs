@@ -24,7 +24,7 @@ const MAJORS = new Set([
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const encAddr = (a) => a.toLowerCase().replace(/^0x/, '').padStart(64, '0');
 const pad = (n, w = 64) => BigInt(n).toString(16).padStart(w, '0');
-const ALLP = '0x1e3dd18b', LEN = '0x574f2ba3', GETPAIR = '0xe6a43905', T0 = '0x0dfe1681', T1 = '0xd21220a7', RES = '0x0902f1ac', FAC = '0xc45a0155';
+const ALLP = '0x1e3dd18b', _LEN = '0x574f2ba3', GETPAIR = '0xe6a43905', T0 = '0x0dfe1681', T1 = '0xd21220a7', RES = '0x0902f1ac', FAC = '0xc45a0155';
 
 async function rpcCall(method, params) {
   const res = await fetch(RPC, {
@@ -82,7 +82,7 @@ async function main() {
         const res = await ec(p.pair, RES); await sleep(250);
         const r0 = BigInt('0x' + res.slice(2, 66)), r1 = BigInt('0x' + res.slice(66, 130));
         let back = '';
-        try { back = addrOf(await ec(p.pair, FAC)); await sleep(250); } catch (_) {}
+        try { back = addrOf(await ec(p.pair, FAC)); await sleep(250); } catch (_) { /* no factory() back-pointer: leave empty */ }
         if (gp.toLowerCase() === p.pair.toLowerCase()) majors.push({ ...p, r0: r0.toString(), r1: r1.toString(), backOk: back.toLowerCase() === t.factory.toLowerCase() });
       } catch (_) { /* skip */ }
     }

@@ -64,7 +64,7 @@ function resolveSocketPath(dataDir, opts = {}) {
   const fits = Buffer.byteLength(original, 'utf8') <= max;
   if (fits && !onSharedStorage(real)) return original;
   const base = opts.tmpdir || process.env.TMPDIR || os.tmpdir();
-  const uid = opts.uid != null ? opts.uid : uidOf();
+  const uid = (opts.uid !== null && opts.uid !== undefined) ? opts.uid : uidOf();
   const hash = crypto.createHash('sha256').update(real).digest('hex').slice(0, 16);
   const short = path.join(path.resolve(base), `chronos-${uid}`, `ka-${hash}.sock`);
   if (Buffer.byteLength(short, 'utf8') > max) {

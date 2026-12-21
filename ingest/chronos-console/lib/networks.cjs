@@ -9,7 +9,7 @@
 //
 // Nothing here is taken on trust: `verify()` asks the chain itself for its id and for code at each address, so a wrong
 // or dead address comes back as a failed check with the name of the contract, not as a working venue.
-const { ethers } = require('ethers');
+const { ethers: _ethers } = require('ethers');
 const PR = require('./providers.cjs');
 
 // Keyless public endpoints per chain, measured from this repository's host on 2026-12-05 (the probe is recorded in

@@ -100,8 +100,8 @@ async function runMainnet(d) {
 function realDeps() {
   const live = require('../lib/live.cjs');
   const envFile = live.findEnvFile();
-  const { parseEnvFile, loadConfig } = require('../lib/config.cjs');
-  const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? (parseEnvFile(live.findEnvFile() || envFile)[k] || '') : '');
+  const { parseEnvFile, loadConfig, resolveEnvKey } = require('../lib/config.cjs');
+  const get = (k) => resolveEnvKey((name) => (process.env[name] !== undefined ? process.env[name] : envFile ? (parseEnvFile(live.findEnvFile() || envFile)[name] || '') : ''), k);
   const CLI = path.join(__dirname, '..', 'bin', 'chronos.cjs');
   return {
     get, log: (s) => process.stdout.write(s + '\n'), version: require('../package.json').version,

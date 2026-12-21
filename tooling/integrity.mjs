@@ -18,7 +18,7 @@
  * and only with --write. The live leg is read-only or not run, with the reason printed.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,8 +26,8 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WRAPPER = resolve(HERE, '..');
 const CONSOLE = join(WRAPPER, 'ingest', 'chronos-console');
-const MAP_JSON = join(WRAPPER, 'MAP.json');
-const MAP_MD = join(WRAPPER, 'MAP.md');
+const _MAP_JSON = join(WRAPPER, 'MAP.json');
+const _MAP_MD = join(WRAPPER, 'MAP.md');
 const ALLOW_FILE = join(HERE, 'integrity-allow.json');
 const BUDGET_FILE = join(HERE, 'integrity-budget.json');
 const SHA = (text) => createHash('sha256').update(text).digest('hex');
@@ -177,7 +177,7 @@ function refusalsOf(text, body, bodyStart) {
 }
 
 /** Exported names of one module, with their local definition. */
-function exportsOf(text, file) {
+function exportsOf(text, _file) {
   const out = [];
   const seen = new Set();
   const add = (exported, local, index) => {
@@ -868,5 +868,5 @@ function selfTest() {
 
 const argv = process.argv.slice(2);
 if (argv.includes('--self-test')) selfTest();
-else if (argv.includes('--live')) liveCatalog({ live: true }).then((live) => report(run({ write: argv.includes('--write'), liveResult: live }), live));
+else if (argv.includes('--live')) liveCatalog({ live: true }).then((live) => report(run({ write: argv.includes('--write'), liveResult: live }), live)).catch((e) => { console.error('integrity live failed: ' + (e && e.message ? e.message : e)); process.exitCode = 1; });
 else report(run({ write: argv.includes('--write') }));

@@ -40,10 +40,10 @@ test('without a model key the step says so and offers no invented answer', async
 
 test('a step that moves money is never executed here', async () => {
   const lines = [];
-  let executed = 0;
+  let _executed = 0;
   const r = await G.run({
     state: { value: (k) => (k === 'ARB_RPC_URL' || k === 'ARB_PRIVATE_RPC' || k === 'SUPABASE_URL' || k === 'SUPABASE_SERVICE_KEY' || k === 'ETHERSCAN_API_KEY' || k === 'OPENROUTER_API_KEY' ? 'set' : '') },
-    tty: true, links: false, out: (l) => lines.push(l), ask: async () => { executed++; return ''; }, draft: async () => 'draft',
+    tty: true, links: false, out: (l) => lines.push(l), ask: async () => { _executed++; return ''; }, draft: async () => 'draft',
   });
   assert.ok(lines.some((l) => /moves money: the guide will not run this/.test(l)));
   assert.ok(r.answers.some((a) => a.id === 'deploy'), 'the deploy step is offered, not taken');

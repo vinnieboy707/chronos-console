@@ -70,7 +70,7 @@ class Batcher {
     const items = this.q.splice(0, this.size);
     if (!items.length) return;
     if (this.q.length) this.timer = setImmediate(() => this._flush());
-    if (!this.multicall) { for (const it of items) this.lim(() => this._one(it.target, it.data)).then(it.resolve, (e) => it.resolve({ ok: false, data: '0x' })); return; } // _one never rejects; the reject arm is a never-again guard so a limiter failure can never leave a quote hanging
+    if (!this.multicall) { for (const it of items) this.lim(() => this._one(it.target, it.data)).then(it.resolve, (_e) => it.resolve({ ok: false, data: '0x' })); return; } // _one never rejects; the reject arm is a never-again guard so a limiter failure can never leave a quote hanging
     this.lim(() => this._multi(items, { left: this.splitMax }));
   }
   /** calls the split budget could not reach: failed, never a number */

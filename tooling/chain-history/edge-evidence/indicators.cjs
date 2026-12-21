@@ -101,7 +101,7 @@ const SEL = ABI.encodeFunctionData('slot0');
   for (const p of Object.values(pools)) {
     if (!p.token0 || !p.token1) continue;
     const pr0 = meta.prices[p.token0], pr1 = meta.prices[p.token1];
-    if (!pr0 || pr0.usd == null || !pr1 || pr1.usd == null) continue;
+    if (!pr0 || (pr0.usd === null || pr0.usd === undefined) || !pr1 || (pr1.usd === null || pr1.usd === undefined)) continue;
     const k = [p.token0, p.token1].sort().join('|');
     if (!pairOf.has(k)) pairOf.set(k, []);
     pairOf.get(k).push(p);
@@ -155,7 +155,7 @@ const SEL = ABI.encodeFunctionData('slot0');
       topics: [[ethers.id('Swap(address,address,int256,int256,uint160,uint128,int24)'), ethers.id('Swap(address,uint256,uint256,uint256,uint256,address)')]],
     }]).catch(() => []);
     const lastBlock = logs.length ? Math.max(...logs.map((l) => parseInt(l.blockNumber, 16))) : null;
-    return { block, kind, pools_read: mids.length, divergence_bps: +divBps.toFixed(2), swaps_in_runup: logs.length, blocks_since_last_swap: lastBlock == null ? '' : block - lastBlock };
+    return { block, kind, pools_read: mids.length, divergence_bps: +divBps.toFixed(2), swaps_in_runup: logs.length, blocks_since_last_swap: (lastBlock === null || lastBlock === undefined) ? '' : block - lastBlock };
   }
 
   const out = [];

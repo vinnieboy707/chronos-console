@@ -91,7 +91,7 @@ function matches(branch, patterns) { return patterns.some((p) => globToRe(p).tes
  * baseline and with deleted branches dropped).
  */
 function diffHeads(tested, now, patterns, { baseline = true } = {}) {
-  const first = tested == null;
+  const first = (tested === null || tested === undefined);
   const prev = { ...(tested || {}) };
   const todo = [];
   for (const b of Object.keys(prev)) if (!(b in now)) delete prev[b];
@@ -138,7 +138,7 @@ function parseGate(yml) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const t = /^\s+timeout-minutes:\s*(\d+)/.exec(line);
-    if (t && timeoutMin == null) timeoutMin = Number(t[1]);
+    if (t && (timeoutMin === null || timeoutMin === undefined)) timeoutMin = Number(t[1]);
     const item = /^(\s*)- (\w[\w-]*):\s*(.*)$/.exec(line);
     if (item) { cur = { name: null, run: null, cwd: '.', uses: null, indent: item[1].length + 2 }; steps.push(cur); }
     if (!cur) continue;
@@ -383,7 +383,7 @@ async function once(cfg, opts = {}) {
       try { now = lsRemote(repo); } catch (e) { say(`${repo.name}: cannot list branches (${redact(e.message).split('\n')[0]}). Fix: check the clone access in ci/oracle/README.md step 3.`); continue; }
       const prev = state.repos[repo.name] && state.repos[repo.name].tested;
       const d = diffHeads(prev, now, repo.patterns, { baseline: cfg.baseline });
-      say(`${repo.name} (${repo.slug}): ${Object.keys(now).length} heads, ${d.todo.length} to test${prev == null && cfg.baseline ? ' (first run: only main, the others are recorded as seen)' : ''}`);
+      say(`${repo.name} (${repo.slug}): ${Object.keys(now).length} heads, ${d.todo.length} to test${(prev === null || prev === undefined) && cfg.baseline ? ' (first run: only main, the others are recorded as seen)' : ''}`);
       if (!opts.dry) { state.repos[repo.name] = { tested: d.tested }; writeJson(cfg.state, state); }
       for (const head of d.todo) {
         say(`→ ${repo.name} ${head.branch} ${head.sha.slice(0, 7)} (${head.reason})`);

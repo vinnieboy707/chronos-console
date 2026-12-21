@@ -9,7 +9,7 @@ const D = require('../lib/deploy.cjs');
 const live = require('../lib/live.cjs');
 const V = require('../lib/venues.cjs');
 const ENV = require('../lib/envfile.cjs');
-const { loadConfig, parseEnvFile } = require('../lib/config.cjs');
+const { loadConfig, parseEnvFile, resolveEnvKey } = require('../lib/config.cjs');
 const { SIGNING_KEYS } = require('../lib/catalog.cjs');
 const { redact } = require('../lib/safety.cjs');
 const integrity = require('../lib/integrity.cjs');
@@ -25,7 +25,7 @@ async function runDeploy({ planOnly = false, v1 = false, v2 = false, v3 = false,
   const S = svc || require('../lib/service.cjs');
   const envFile = live.findEnvFile();
   if (!envFile) { log('No .env found. Run: chronos setup'); return 2; }
-  const get = (k) => (process.env[k] !== undefined ? process.env[k] : parseEnvFile(envFile)[k]);
+  const get = (k) => resolveEnvKey((name) => (process.env[name] !== undefined ? process.env[name] : parseEnvFile(envFile)[name]), k);
   // --owner pins the account that must own the contract: the key you unlock has to be it, and with --plan no key is
   // asked at all (the plan is priced from that address; nothing is signed).
   if (owner !== null && owner !== undefined && String(owner).trim() !== '' && !isAddress(String(owner).trim())) {

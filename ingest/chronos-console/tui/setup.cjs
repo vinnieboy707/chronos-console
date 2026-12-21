@@ -425,4 +425,4 @@ if (require.main === module) runSetup().then((ctx) => {
   if (ctx.summary.length) { console.log('◆ Came online during this setup:'); for (const n of ctx.summary) console.log('  ✓ ' + n); }
   console.log('Setup closed. Open the dashboard with: chronos');
   process.exit(0);
-});
+}).catch((e) => { console.error('setup failed: ' + (e && e.message ? e.message : e)); process.exit(1); });

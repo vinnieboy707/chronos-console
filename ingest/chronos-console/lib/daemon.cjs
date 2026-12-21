@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const live = require('./live.cjs');
 const V = require('./venues.cjs');
-const { loadConfig, parseEnvFile } = require('./config.cjs');
+const { loadConfig, parseEnvFile, resolveEnvKey } = require('./config.cjs');
 const { runScan } = require('./scan.cjs');
 const { Session } = require('./session.cjs');
 const history = require('./history.cjs');
@@ -164,7 +164,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const envFile = live.findEnvFile(); S.envFile = envFile;
   // device role (lib/roles.cjs): a standby reads a few settings differently (no AI calls, no tempo); .env unchanged
   const ROLES = require('./roles.cjs'); S.role = ROLES.read(); S.acting = S.role === 'standby' ? 'standby' : 'primary'; S.roleWhy = null;
-  const envGetRaw = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? parseEnvFile(envFile)[k] : undefined);
+  const envGetRaw = (k) => resolveEnvKey((name) => (process.env[name] !== undefined ? process.env[name] : envFile ? parseEnvFile(envFile)[name] : undefined), k);
   const envGet = (k) => (S.acting === 'standby' && ROLES.STANDBY_ENV[k] !== undefined ? ROLES.STANDBY_ENV[k] : envGetRaw(k));
   const notifier = createNotifier({ webhook: require('./hookurl.cjs').effective(envGet, 'CHRONOS_WEBHOOK_URL'), dataDir: DATA });
   // portal access = this device's approval. Enrolling is idempotent: an approved phone stays approved; a new engine
@@ -552,7 +552,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   let nextNearMiss = 0, nextScan = 0, nextNodes = Date.now() + 120000, nextRealized = 0, lastVerdict = null, scans = 0;
   // incident resolver: researched resolutions in order, each verified, never repeated; then the AI agent (allowlisted
   // actions only); then you. Every step goes to the log, the portal (agent activity), your phone and your webhook.
-  const { Resolver, ACTIONS } = require('./resolver.cjs');
+  const { Resolver, ACTIONS: _ACTIONS } = require('./resolver.cjs');
   const webhook = require('./webhook.cjs').createWebhook({ url: require('./hookurl.cjs').effective(envGet, 'CHRONOS_ALERT_WEBHOOK_URL'), secret: envGet('CHRONOS_ALERT_WEBHOOK_SECRET'), version: require('../package.json').version, log });
   // which contract you deployed (v1/v2), its Balancer vault and the factories it allows: read hourly, used to build
   // only calls that contract accepts (lib/contractinfo.cjs). Unknown → v1 calls.

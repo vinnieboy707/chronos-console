@@ -3,8 +3,8 @@
 // The real Genie runs in your terminal, where the owner keystore and the executor live. This page has no key, no wallet,
 // no write route and no way to sign: it reads the same fixed /api/state the live panel uses and answers a small set of
 // questions from that data plus the policy facts in this file. If a value is unknown it says unknown.
+'use strict';
 (function () {
-  'use strict';
 
   var FACTS = {
     steps: 'Six steps remain: cloud, keys, service, pack, executor, KMS. The walkthrough above lists each one, in order, with its command.',
@@ -63,7 +63,7 @@
       b.addEventListener('click', function () {
         var q = b.getAttribute('data-genie');
         say('…');
-        read().then(function () { say(answer(q)); });
+        read().then(function () { say(answer(q)); }).catch(function () { say('unknown'); });
       });
     });
     var ask = $('#genie-ask');
@@ -77,11 +77,11 @@
         : /left|next|step|deploy/.test(text) ? 'steps'
         : 'state';
       say('…');
-      read().then(function () { say(answer(q)); });
+      read().then(function () { say(answer(q)); }).catch(function () { say('unknown'); });
     });
     read().then(function (b) {
       if (status) status.textContent = b ? 'Genie is reading the chain. Ask a question.' : 'The live read is unavailable; answers will say unknown rather than guess.';
-    });
+    }).catch(function () { if (status) status.textContent = 'The live read is unavailable; answers will say unknown rather than guess.'; });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -84,7 +84,7 @@ class ExplorerError extends Error {
 
 const hostOf = (u) => { try { return new URL(u).hostname; } catch (_) { return 'unknown host'; } };
 // a reason is clipped and any apikey=… is masked, so a provider that echoes the request url cannot leak the key
-const clip = (s, n = 90) => String(s == null ? '' : s).replace(/(apikey|api-key|api_key)=[^&\s"']+/gi, '$1=…').replace(/\s+/g, ' ').slice(0, n);
+const clip = (s, n = 90) => String((s === null || s === undefined) ? '' : s).replace(/(apikey|api-key|api_key)=[^&\s"']+/gi, '$1=…').replace(/\s+/g, ' ').slice(0, n);
 const isHash = (h) => /^0x[0-9a-fA-F]{64}$/.test(String(h));
 const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(String(a));
 

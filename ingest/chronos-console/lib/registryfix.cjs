@@ -3,8 +3,8 @@
 // report success unless a second audit comes back clean. The original file is copied before anything is written.
 // deps.audit lets a test drive the whole backup/re-audit path with an independent oracle instead of a chain.
 const fs = require('fs');
-const path = require('path');
-const { parseRegistry, auditRegistry, corrected, sameVenue } = require('./audit.cjs');
+const _path = require('path');
+const { parseRegistry: _parseRegistry, auditRegistry, corrected, sameVenue } = require('./audit.cjs');
 
 /** which flagged entries the chain can actually repair: those with a suggested address that differs from the claim */
 function repairable(results = []) {

@@ -16,7 +16,6 @@
 //   HONEYCOMB_MIN_FILES    number   default 6    — a change-set touching more files than this must be split
 //   HONEYCOMB_MIN_PARTS    number   default 2    — two or more independent parts always means split
 import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 

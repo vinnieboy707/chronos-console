@@ -131,7 +131,7 @@ test('copy picks the command each platform has', () => {
 });
 
 test('a missing clipboard command is reported, not thrown', () => {
-  const r = I.copy('x', { platform: 'linux', env: {}, spawn: (cmd) => ({ status: null, error: 'ENOENT' }) });
+  const r = I.copy('x', { platform: 'linux', env: {}, spawn: (_cmd) => ({ status: null, error: 'ENOENT' }) });
   assert.strictEqual(r.ok, false);
   assert.match(r.why, /no clipboard command answered/);
   assert.ok(r.tries.every((t) => typeof t === 'string'));

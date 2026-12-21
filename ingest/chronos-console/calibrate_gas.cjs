@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // Turns your real confirmed transactions into measured gas numbers. Usage: node calibrate_gas.cjs 0xHASH [0xHASH ...]
-const path = require('path');
+const _path = require('path');
 const { ethers } = require('ethers');
 const { loadConfig } = require('./lib/config.cjs');
 const C = require('./lib/chain.cjs');

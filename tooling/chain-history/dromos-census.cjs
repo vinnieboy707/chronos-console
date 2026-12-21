@@ -60,7 +60,7 @@ async function mapPool(items, fn) {
         } catch (_) { /* next spacing */ }
       }
     }
-    return { address: ethers.getAddress(a), token0: ethers.getAddress(t0), token1: ethers.getAddress(t1), tickSpacing: ts, fee: ts == null ? null : (fees[ts] ?? null), liquidity: liq.toString(), factoryOk: f.toLowerCase() === FACTORY.toLowerCase(), sqrtPriceX96: s0[0].toString() };
+    return { address: ethers.getAddress(a), token0: ethers.getAddress(t0), token1: ethers.getAddress(t1), tickSpacing: ts, fee: (ts === null || ts === undefined) ? null : (fees[ts] ?? null), liquidity: liq.toString(), factoryOk: f.toLowerCase() === FACTORY.toLowerCase(), sqrtPriceX96: s0[0].toString() };
   });
 
   const tokens = [...new Set(details.flatMap((d) => (d.__error ? [] : [d.token0, d.token1])))];
@@ -77,7 +77,7 @@ async function mapPool(items, fn) {
   for (const d of details) {
     if (d.__error) continue;
     const m0 = meta[d.token0], m1 = meta[d.token1];
-    if (m0 && m1 && m0.decimals != null && m1.decimals != null) {
+    if (m0 && m1 && (m0.decimals !== null && m0.decimals !== undefined) && (m1.decimals !== null && m1.decimals !== undefined)) {
       const px = (Number(BigInt(d.sqrtPriceX96)) / 2 ** 96) ** 2;
       d.price1per0 = px * 10 ** (m0.decimals - m1.decimals);
     }

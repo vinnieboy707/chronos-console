@@ -20,7 +20,7 @@ const DATA = process.env.CHRONOS_DATA_DIR || path.join(CONSOLE, 'data');
 const OUT = path.join(ROOT, 'org', 'reports');
 const stateFile = (dataDir = DATA) => path.join(dataDir, 'reports.json');
 const n = (v) => Number(v || 0).toLocaleString('en-US');
-const mark = (ok, part) => (ok ? 'ok' : part ? 'part' : 'no');
+const _mark = (ok, part) => (ok ? 'ok' : part ? 'part' : 'no');
 const short = (s, len = 96) => (String(s || '').length > len ? String(s).slice(0, len - 1) + '…' : String(s || ''));
 
 const readState = (dataDir = DATA) => {
@@ -145,7 +145,7 @@ function weeklySections(f) {
         table: {
           cols: [{ w: 4 }, { w: 1.4, align: 'right' }, { w: 1.4, align: 'right' }, { w: 1.6, align: 'right' }, { w: 3 }],
           head: ['Credential', 'Calls', 'Errors', 'p95 ms', 'Last use'],
-          rows: f.telemetry.byKey.map((k) => [k.id, n(k.calls), n(k.failed), k.p95 == null ? '—' : n(k.p95), k.lastAt || '—']),
+          rows: f.telemetry.byKey.map((k) => [k.id, n(k.calls), n(k.failed), (k.p95 === null || k.p95 === undefined) ? '—' : n(k.p95), k.lastAt || '—']),
         },
       } : { callout: { tone: 'warn', title: 'Nothing has used a key on this device', lines: ['The engine has not run here. On the device that runs it, the same table shows which key was spent and when.'] } }),
     },

@@ -7,7 +7,7 @@
 //   * when no model key is set the draft is absent and the guide says so out loud; it never invents an answer.
 const fs = require('fs');
 const path = require('path');
-const EP = require('./envprofile.cjs');
+const _EP = require('./envprofile.cjs');
 
 const DATA = process.env.CHRONOS_DATA_DIR || path.join(__dirname, '..', 'data');
 const progressFile = (dataDir = DATA) => path.join(dataDir, 'guide.json');

@@ -165,7 +165,7 @@ test('quote-only Algebra venue: priced for indicators, never ranked or approved'
   const droM = { id: 'dro_stub:pool', venueId: 'dro_stub', kind: 'dromos', fee: 0, pair: [U, W], address: '0x30c83aaecc7ceabea96b881a62729a1df366efd5', executable: false, quoter: '0x1dDfeC5058180C207F55BB77D95AcDd0d8227868', router: '0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418', factory: '0x88a60ee77392577c355C0acb2A8d476D5a4EC03a' };
   const ramM = { id: 'ram_stub:pool', venueId: 'ram_stub', kind: 'ramses', fee: 0, tickSpacing: 100, pair: [U, W], address: '0xA9e604D04b959b973E306103DD4C5312BF2c7f9E', executable: false, quoter: '0x00d4FeA3Dd90C4480992f9c7Ea13b8a6A8F7E124', router: null, factory: '0xd0019e86edB35E1fedaaB03aED5c3c60f115d28b' };
   const v2M = { id: 'v2_stub:pair', venueId: 'v2_stub', kind: 'v2', fee: 30, pair: [U, W], address: '0x3333333333333333333333333333333333333333', executable: true, router: '0x4444444444444444444444444444444444444444', factory: '0x5555555555555555555555555555555555555555' };
-  const states = new Map([
+  const _states = new Map([
     // Algebra: 1 USDC buys 5e8 raw WETH units (~2000 USDC per WETH); V2 pays ~1% more the other way
     ['alg_stub:pool', { sqrtPriceX96: BigInt(Math.floor(Math.sqrt(5e8) * 2 ** 96)) }],
     ['v2_stub:pair', { r0: 1000000n * 10n ** 6n, r1: 505n * 10n ** 18n }],

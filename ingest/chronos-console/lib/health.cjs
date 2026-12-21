@@ -3,7 +3,7 @@
 // The dashboard shows a red banner while this list is non-empty, rings the terminal bell for each new problem,
 // and appends it (redacted) to data/errors.log.
 const fs = require('fs');
-const path = require('path');
+const _path = require('path');
 const { redact } = require('./safety.cjs');
 
 function problems(S) {

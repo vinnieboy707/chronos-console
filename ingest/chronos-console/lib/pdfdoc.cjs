@@ -30,7 +30,7 @@ const C = {
 /** a JS string as WinAnsi bytes: transliterated where the encoding has no glyph, '?' when even that fails */
 function encode(s) {
   let out = '';
-  for (const ch of String(s == null ? '' : s)) out += TRANSLIT[ch] !== undefined ? TRANSLIT[ch] : ch;
+  for (const ch of String((s === null || s === undefined) ? '' : s)) out += TRANSLIT[ch] !== undefined ? TRANSLIT[ch] : ch;
   const bytes = [];
   for (const ch of out) {
     const code = ch.codePointAt(0);
@@ -57,7 +57,7 @@ function measure(text, size, style = 'regular') {
 
 /** inline markup: **bold** and `mono`; anything else is body text */
 function runsOf(text, style = 'regular') {
-  const parts = String(text == null ? '' : text).split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter((x) => x !== '');
+  const parts = String((text === null || text === undefined) ? '' : text).split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter((x) => x !== '');
   const out = [];
   for (const p of parts) {
     if (/^\*\*.+\*\*$/.test(p)) out.push({ text: p.slice(2, -2), style: 'bold' });
@@ -112,7 +112,7 @@ function wrapRuns(runs, size, width) {
 }
 
 /** the plain text of a line of runs, for tests and for the header check */
-const textOf = (line) => line.map((r) => r.text).join('');
+const _textOf = (line) => line.map((r) => r.text).join('');
 
 function build(doc = {}, opts = {}) {
   const stamp = opts.stamp || new Date().toISOString().slice(0, 10);
@@ -183,7 +183,7 @@ function build(doc = {}, opts = {}) {
         rect(x, y - height + 4, 2.4, height, c.tone === 'bad' ? C.bad : c.tone === 'warn' ? C.warn : c.tone === 'ok' ? C.ok : C.accent);
         const label = String(c.label || '').toUpperCase();
         drawLine([{ text: label, style: 'bold' }], x + 9, y - 8, 6.6, C.sub);
-        const valueRuns = wrapRuns(runsOf(String(c.value == null ? '-' : c.value)), 14, w - 18);
+        const valueRuns = wrapRuns(runsOf(String((c.value === null || c.value === undefined) ? '-' : c.value)), 14, w - 18);
         drawLine(valueRuns[0], x + 9, y - 24, 14, C.ink);
         if (c.note) {
           const nr = wrapRuns(runsOf(String(c.note)), 6.8, w - 18);
@@ -224,7 +224,7 @@ function build(doc = {}, opts = {}) {
     const MARKS = new Set(['ok', 'no', 'part']);
     const layoutRow = (cells, style) => {
       const parts = cells.map((cell, i) => {
-        const raw = String(cell == null ? '' : cell);
+        const raw = String((cell === null || cell === undefined) ? '' : cell);
         // a status column draws a mark, never the word: the word is for the terminal, the mark is for the page
         if (style !== 'head' && MARKS.has(raw)) return { mark: raw };
         return { lines: wrapRuns(runsOf(raw, style === 'head' ? 'bold' : 'regular'), style === 'head' ? 7.9 : size, widths[i] - pad * 2) };
@@ -437,7 +437,7 @@ function build(doc = {}, opts = {}) {
 }
 
 /** PDF 1.4: fonts, then a content stream and a page object per page, then the page tree and the catalog */
-function serialise(pages, doc, opts) {
+function serialise(pages, doc, _opts) {
   const objs = [];
   const add = (s) => { objs.push(s); return objs.length; };
   const f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');

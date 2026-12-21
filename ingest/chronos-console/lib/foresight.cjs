@@ -93,7 +93,7 @@ function preflight({ envFile, cfg, integrity } = {}) {
   return { ok: risks.length === 0, risks, unknowns: unknowns({ envFile, cfg, integrity }), params, apipace, steps: plan10('task', { apipace }) };
 }
 
-function easeOneCommand(suggest) {
+function _easeOneCommand(suggest) {
   return String(suggest || '').slice(0, 300);
 }
 

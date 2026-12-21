@@ -90,7 +90,7 @@ const has = (k) => {
 };
 // A provider API key alone is a usable RPC: lib/providers.cjs builds that provider's Arbitrum url from it.
 const RPC_ALTERNATIVES = ['ALCHEMY_API_KEY', 'INFURA_API_KEY', 'SWIFTNODES_API_KEY', 'GETBLOCK_API_KEY'];
-const hasRpc = () => has('ARB_ONE_RPC') === 'set' || RPC_ALTERNATIVES.some((k) => has(k) === 'set');
+const _hasRpc = () => has('ARB_ONE_RPC') === 'set' || RPC_ALTERNATIVES.some((k) => has(k) === 'set');
 
 const report = {
   root: ROOT,

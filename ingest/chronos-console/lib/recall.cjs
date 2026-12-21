@@ -19,14 +19,14 @@ const KEYISH_RE = /\b[A-Za-z0-9_-]{32,}\b/g;
 /** a secret is scrubbed; a public address or transaction hash is a detail and is kept exactly */
 const scrub = (s) => String(s).replace(URL_RE, '[url]').replace(KEYISH_RE, (m) => (/^0x[0-9a-fA-F]{40,64}$/.test(m) ? m : '[redacted]'));
 const words = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9_.\-]+/g, ' ').split(' ').filter((w) => w.length > 2 && !STOP.has(w));
-const clip = (s, n) => { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+const clip = (s, n) => { const t = String((s === null || s === undefined) ? '' : s).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 const ago = (ms) => (ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))} s` : ms < 3600000 ? `${Math.round(ms / 60000)} min` : `${(ms / 3600000).toFixed(1)} h`);
 
 const json = (v) => JSON.stringify(v, (_, x) => (typeof x === 'bigint' ? String(x) : x));
 const entry = (source, ref, text) => ({ source, ref, sha: sha(text).slice(0, 16), text: scrub(text) });
 /** one value in as many entries as it needs — every character is kept, the ref says which part */
 function chunks(source, ref, text, out) {
-  if (text == null || text === '') return;
+  if ((text === null || text === undefined) || text === '') return;
   const t = scrub(String(text)); const n = Math.ceil(t.length / CHUNK) || 1;
   for (let i = 0; i < n; i++) out.push(entry(source, n > 1 ? `${ref} (part ${i + 1}/${n})` : ref, t.slice(i * CHUNK, (i + 1) * CHUNK)));
 }
@@ -51,7 +51,7 @@ const PUBLIC = [
   { id: 'etherscan', name: 'Etherscan v2 (public Arbitrum index)', needs: 'ETHERSCAN_API_KEY' },
 ];
 
-function ingestLocal({ dataDir, get = () => undefined, workspace = null, includeDocs = true, now = Date.now() } = {}) {
+function ingestLocal({ dataDir, get: _get = () => undefined, workspace = null, includeDocs = true, now = Date.now() } = {}) {
   const entries = []; const coverage = []; const seen = new Set();
   const mark = (id, state, records, why, extra = {}) => coverage.push({ id, name: (LOCAL.find((s) => s.id === id) || {}).name || id, state, records, why: why || null, ...extra });
 

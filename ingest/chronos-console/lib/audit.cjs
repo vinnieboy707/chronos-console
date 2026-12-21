@@ -4,7 +4,7 @@ const { isAddress } = require('./addr.cjs');
 const fs = require('fs');
 const { ethers } = require('ethers');
 const C = require('./chain.cjs');
-const { clean, redact } = require('./safety.cjs');
+const { clean, redact: _redact } = require('./safety.cjs');
 
 function parseRegistry(src) {
   // "x", 'x' or `x`; quoted or bare keys; the pool address may be named address, pool or poolAddress

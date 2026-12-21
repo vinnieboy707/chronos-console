@@ -9,7 +9,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');           // ingest/chronos-console
 const REPO = path.join(ROOT, '..', '..');          // the repository root (site/ lives here, not in the console)
-const rel = (abs) => path.relative(REPO, abs).split(path.sep).join('/');
+const _rel = (abs) => path.relative(REPO, abs).split(path.sep).join('/');
 const absOf = (file) => path.join(REPO, file);
 const exists = (file) => { try { return fs.statSync(absOf(file)).isFile(); } catch (e) { return false; } };
 const readText = (file) => fs.readFileSync(absOf(file), 'utf8');

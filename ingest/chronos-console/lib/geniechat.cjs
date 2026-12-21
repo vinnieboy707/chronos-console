@@ -3,7 +3,7 @@
 // It answers from the signed engine state, the company's decisions and the troubleshooting guide. With an AI key it asks
 // the brain (lib/llm.cjs: every provider in turn); with no key, or every key resting, it answers from those same facts
 // itself. It never invents a dollar amount, never claims a fix it did not make, and never runs or sends anything.
-const A = require('./assist.cjs');
+const _A = require('./assist.cjs');
 
 const PERSONA = `You are Genie, the voice of Chronos: a real flash-loan arbitrage engine on Arbitrum One, owned and run by
 one person from a phone. You are fluent, warm, exact and brief by default; you expand only where the detail changes a
@@ -56,7 +56,7 @@ const FOLLOW = [
 
 const PICK = (arr, n) => arr[Math.abs(n) % arr.length];
 const hash = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
-const clip = (s, n) => { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+const clip = (s, n) => { const t = String((s === null || s === undefined) ? '' : s).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 
 /** the shared facts that bear on a question: the same store every cell, agent and department reads */
 function learnedFor(q, learned = [], n = 3) {
@@ -133,7 +133,7 @@ function context(b, findings = [], docs = [], extra = {}) {
 }
 
 /** the answer with no AI: the same facts, phrased for the question, varied by turn */
-function deterministic(q, { brief, findings = [], docs = [], now = Date.now(), seq = 0, memory = null, shared = [], roster = [] } = {}) {
+function deterministic(q, { brief, findings = [], docs = [], now: _now = Date.now(), seq = 0, memory = null, shared = [], roster = [] } = {}) {
   const b = brief || { headline: 'No engine state yet.', sections: [], next: [], tone: 'bad', settings: {}, version: '?' };
   const intent = detect(q);
   const open = PICK(OPEN, hash(q) + seq);

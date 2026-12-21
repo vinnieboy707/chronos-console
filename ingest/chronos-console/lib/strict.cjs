@@ -14,7 +14,7 @@ const ROOT = path.join(__dirname, '..');
 const SCAN = ['lib', 'bin', 'tui', 'test']; // every folder that carries code, plus the loose scripts at the root
 
 const suppressed = new Map(); // where -> count
-function noteSuppressed(where, err) {
+function noteSuppressed(where, _err) {
   const n = (suppressed.get(where) || 0) + 1;
   suppressed.set(where, n);
   // Log every occurrence in tests/dev; in the engine the caller passes log().

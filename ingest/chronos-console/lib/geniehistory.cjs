@@ -14,7 +14,7 @@ const FILE = (dataDir) => path.join(DIR(dataDir), 'memory.jsonl');
 const META = (dataDir) => path.join(DIR(dataDir), 'thread.json');
 const STOP = new Set('the a an and or of to in on for is are be it this that with as by at from your you not no if then than when what which can its into each every one do does did how why where who'.split(' '));
 const words = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
-const clean = (s, n = 4000) => redact(String(s == null ? '' : s)).slice(0, n);
+const clean = (s, n = 4000) => redact(String((s === null || s === undefined) ? '' : s)).slice(0, n);
 const link = (p, payload) => crypto.createHash('sha256').update(p + payload).digest('hex').slice(0, 16);
 const ago = (ms) => (ms < 0 ? 'just now' : ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))} s ago` : ms < 3600000 ? `${Math.round(ms / 60000)} min ago` : ms < 86400000 ? `${(ms / 3600000).toFixed(1)} h ago` : `${Math.round(ms / 86400000)} day(s) ago`);
 

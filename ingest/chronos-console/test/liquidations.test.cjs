@@ -59,7 +59,7 @@ test('liquidations: bonus, gas and kept from each LiquidationCall, the auction s
 test('a range that fills a page is split until every log is read; no key = refused before any call', async () => {
   const liqs = [liqLog({ tx: '0x' + '03'.repeat(32) })];
   const f = fakeEtherscan({ liqs, big: true });
-  const c = await L.measureChain(new L.EtherscanV2('K'.repeat(34), 42161, { fetchImpl: f, gapMs: 0 }), L.CHAINS.arbitrum, 0.01, () => {});
+  const _c = await L.measureChain(new L.EtherscanV2('K'.repeat(34), 42161, { fetchImpl: f, gapMs: 0 }), L.CHAINS.arbitrum, 0.01, () => {});
   const logCalls = f.seen.filter((q) => q.module === 'logs' && q.address.toLowerCase() === L.CHAINS.arbitrum.pool.toLowerCase());
   assert.ok(logCalls.length > 3, 'split into smaller ranges'); assert.ok(logCalls.every((q) => Number(q.toBlock) >= Number(q.fromBlock)));
   // No key is no longer a dead end for Arbitrum: its measured endpoints carry the read (below). A chain with neither a

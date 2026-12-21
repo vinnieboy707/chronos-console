@@ -56,7 +56,7 @@ test('your step is repeated every few hours, outside quiet hours, saying how lon
 });
 
 test('a verified step that stops holding is reported at once and worked on again', async () => {
-  const st = {}; const got = []; const notify = (level, title, text) => got.push({ level, title });
+  const st = {}; const got = []; const notify = (level, title, _text) => got.push({ level, title });
   await M.drive(st, base(), R0(), { notify, localHour: 12 });
   got.length = 0;
   await M.drive(st, base({ lastScanAt: 1e12 - 20 * 60000 }), R0(), { notify, localHour: 12 });

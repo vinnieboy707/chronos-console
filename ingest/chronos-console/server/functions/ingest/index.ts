@@ -142,7 +142,9 @@ Deno.serve(async (req) => {
   }
   let written = 0, broadcast: boolean | null = null;
   for (let i = 0; i < prepared.length; i++) {
-    const { table, rows, spec } = prepared[i];
+    const item = prepared[i];
+    if (!item) return out(500, { error: 'internal: missing prepared segment' });
+    const { table, rows, spec } = item;
     const q = spec.conflict
       ? db.from(table).upsert(rows, { onConflict: spec.conflict, ignoreDuplicates: !!spec.ignoreDuplicates })
       : db.from(table).insert(rows);

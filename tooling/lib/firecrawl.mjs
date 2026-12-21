@@ -8,7 +8,7 @@
 //   4. HTTP 429 honors Retry-After (cap 60 s, 3 tries); HTTP 402 (credits exhausted) never retries —
 //      it tells you to top up at firecrawl.dev instead of burning the queue.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const API = 'https://api.firecrawl.dev/v1/scrape';

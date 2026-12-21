@@ -929,7 +929,12 @@
       "next": "Give each empty catch a handled path or a one-line comment saying why: ingest/chronos-console/lib/live.cjs lines 162 and 336 (sealed: chronos unlock first, then reseal), ingest/chronos-console/test/walletbridge.test.cjs:119, tooling/chain-history/venue-deep.cjs:85, tooling/lib/tune-history.mjs lines 19, 25, 37; then node .agents/handoff.mjs audit --all exits 0",
       "route": "found by node .agents/handoff.mjs audit --all --list on 2026-12-18; not fixed in the protocol PR because live.cjs is sealed and resealing needs the suite, which needs npm ci (owner yes)",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 20
     },
     {
@@ -940,7 +945,12 @@
       "next": "Write tests that kill these 9 mutants (run: node .agents/handoff.mjs final-pass 0.0.0-final-pass --agent claude --dry --list). tooling unit 4/6 killed: tooling/lib/scan-run.mjs:207 (|| to &&, totalRealCandidates reduce) and tooling/lib/scan-run.mjs:70 (> to <=, block advancing check). chronos money path 23/30 killed: lib/gatecache.cjs:43 (&& to ||), lib/liqpolicy.cjs:137 (canExecute false to true when the contract file cannot be read), lib/sizes.cjs:101 (|| to &&, money formatter), lib/cubudget.cjs:51 (&& to ||), lib/gates.cjs:37 (ok false to true when no edge is measured), lib/money.cjs:61 (&& to ||), lib/spend.cjs:41 (|| to &&, record guard); all under ingest/chronos-console/. Also: tooling/test/burst-chaos.test.cjs tests a mock defined inside the test, not lib/fan.cjs; give it its real counterpart.",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 90
     },
     {
@@ -951,7 +961,12 @@
       "next": "Add a purpose line (opening comment, 4+ words) to: ingest/chronos-console/contract/ChronosFlashArb.sol, ingest/chronos-console/web/center/index.html, tooling/.eslintrc.strict.cjs, tooling/api/scrape/route.ts, tooling/lib/supabase.mjs.",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 20
     },
     {
@@ -962,7 +977,12 @@
       "next": "Write a test that names each file, or add it to finalPass.untested with an honest reason: ingest/chronos-console/{calibrate_gas.cjs, cloud/mainnet-cloud.sh, lib/system.cjs, measure.cjs, registry_fix.cjs, server/migrations/2026-12-05-ai-monitor.sql, server/portal-etherscan-footer.html, sync/laptop-setup.sh, sync/workspace-sync.sh}; scripts/check-agent-rules.mjs; tooling/{.eslintrc.strict.cjs, autorelease.sh, run-all.mjs, verify-providers.mjs, deadpool-backtest/backtest.cjs}; tooling/chain-history/{dromos-census.cjs, venue-deep.cjs, venue-hunt.cjs, edge-evidence/oracle-lag.cjs, edge-evidence/v4-probe.cjs, edge-evidence/v4-quoter-probe.cjs, edge-evidence/validate-v4-math.cjs, edge-evidence/verify-venues.cjs}; tooling/lib/{agent-bridge.mjs, apex-compliance.mjs, check-env.mjs, competitor-intel.mjs, firecrawl.mjs, honeycomb-export.mjs, observability.mjs, pdfcheck.py, policy-consistency.mjs, profit-paths.mjs, settings-drift.mjs, test-validity.mjs, tune-history.mjs, verify-remote.mjs}.",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 240
     },
     {
@@ -973,7 +993,12 @@
       "next": "Fix or reword 170 backticked paths in 47 docs (full list: final-pass --dry --list). Most: ingest/chronos-console/CHANGELOG.md (40), HANDOFF.md (12: POLICY-MATRIX.md, OPERATING-POLICIES.md, API-QUOTA-POLICY.md, FEEDBACK-POLICY.md, chain-history/POLICIES.md were merged away), ingest/chronos-console/README.md (9, runtime data/ files), POLICIES.md (9), deploy/KIT.md (8), COMPONENTS.md (7), tooling/org/waves/2026-11-30-consolidation.md (7). Kinds: runtime files under data/ and .env that are never tracked (reword as runtime paths), merged-away policy files (point at POLICIES.md), FINAL.md (exists only on final: AGENTS.md:44, CONTRIBUTING.md:87-97, RELEASING.md:95, .agents/AGENTS-BLOCK.md:42), provenance.json (RELEASING.md:28,128).",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 120
     },
     {
@@ -1043,7 +1068,12 @@
       "next": "verify: read `lib/keyagent.cjs:38-55`; reply yes/no on the item · first step: Review the key agent signing allowlist: since 4.2.0 it signs V3/V4 execute and V4 executeFrom (4 selectors)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 15
     },
     {
@@ -1054,7 +1084,12 @@
       "next": "verify: Etherscan read of operators() on 0xeD36Fb8eb38804bf3E9685aeEc9190E36BDeC0Fa shows only the new gas wallet · first step: Give the Ethereum liquidator 0xeD36…C0Fa a gas-only operator instead of the funded payout wallet, and raise its profit floor against sandwiching",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 20
     },
     {
@@ -1065,7 +1100,12 @@
       "next": "verify: a test in test/ feeds 0xf98c14801d55be138b2ddce17454621566b2c362 as the operator and the deploy plan refuses it · first step: Refuse a look-alike address: operator, payout and owner addresses must equal the configured value exactly, and a warning names any address that shares the first and last hex digits with a known wallet (dust sender 0xf98c1480… mimics gas wallet 0xf98C2648…)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 60
     },
     {
@@ -1076,7 +1116,12 @@
       "next": "verify: `slither ingest/chronos-console/contracts/v3/ChronosFlashArbV3.sol` and the liquidator: zero unexplained high/medium · first step: Run Slither (and the forge fuzz suite) on ChronosFlashArbV3 3.3.0 and FlashLiquidatorV2 and file every high/medium finding",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 90
     },
     {
@@ -1087,7 +1132,12 @@
       "next": "verify: an audit report in the contracts repo with every finding closed or accepted in writing · first step: Commission an independent audit of ChronosFlashArbV4 4.2.0 (and FlashLiquidatorV2) before capital above the daily caps is committed",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 30
     },
     {
@@ -1098,7 +1148,12 @@
       "next": "verify: `node .agents/handoff.mjs release-check 0.0.0 --no-gates` shows \"no secrets tracked\" ✓ · first step: Make release-check row 11 (no secrets) pass without loosening it: build the fake keys in test/gcpguard.test.cjs at run time (string joins) so no tracked file holds a key-shaped literal",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 30
     },
     {
@@ -1109,7 +1164,12 @@
       "next": "verify: with GAS_WALLET_PRIVATE_KEY=x set, `node bin/chronos.cjs help` prints the warning; a test asserts it · first step: Print a warning on every chronos command when a raw signing key is in the environment (bin/chronos.cjs:124-128 says \"warn loudly\" but only deploy/payout/executor/owner react)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 30
     },
     {
@@ -1120,7 +1180,12 @@
       "next": "verify: a new test in test/execution.test.cjs or test/pgabid.test.cjs: bid at cap → sim2 passes and minProfit ≥ worst gas + bid + floor · first step: Fix the bid-cap refusal: cap the priority-fee bid at profit − worst-case base gas (gasLimit × 2 × baseFee) − floor, not netBeforeTip − floor (lib/executor.cjs:102), with a test that a trade whose bid hits the cap is sent and still keeps the floor; waits on Chenzo's yes (money path)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 60
     },
     {
@@ -1131,7 +1196,12 @@
       "next": "verify: PR #43 merged; `node .agents/handoff.mjs final-pass … --dry` shows the planted bug caught · first step: Decide PR #43 (test that kills the surviving planted bug \"priority-fee bid eats into the floor\")",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 5
     },
     {
@@ -1142,7 +1212,12 @@
       "next": "verify: `final-pass x --agent claude --dry --only functions` prints ✓ · first step: Say what each public function does: 356 of 1145 have no comment, docstring or NatSpec; 151 are called by no test (list: `final-pass x --agent claude --dry --only functions --list`)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 480
     },
     {
@@ -1153,7 +1228,12 @@
       "next": "verify: `cd ingest/chronos-console && npm ci && cd ../.. && node .agents/handoff.mjs final-pass <v> --agent claude` prints ALL CHECKS PASS · first step: Add the full chronos-console suite (node bin/chronos.cjs test, 192 files), tooling/integrity.mjs and the read-only chronos CLI tools to finalPass, and run the final pass on a machine with `npm ci`",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 120
     },
     {
@@ -1164,7 +1244,12 @@
       "next": "verify: a test in test/execution.test.cjs: unlisted tokenOut → preflight names \"token allowed\" · first step: Preflight checks the V3 3.3.0 token allowlist: allowedTokens(asset) and every leg tokenOut, with the setToken fix line",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 45
     },
     {
@@ -1175,7 +1260,12 @@
       "next": "verify: test: encode.build with lender balancer_v3 decodes back as executeFrom · first step: lib/encode.cjs builds executeFrom for sources 4-6 (V4 4.2.0)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 60
     },
     {
@@ -1186,7 +1276,12 @@
       "next": "verify: test: a legacy-router leg and a Curve crypto leg round-trip through build() · first step: lib/encode.cjs emits Dex 6 (UniV3RouterLegacy) and Dex 7 (CurveCryptoPool) legs",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 60
     },
     {
@@ -1197,7 +1292,12 @@
       "next": "verify: a test with a recorded feed message asserts the L2 block · first step: Confirm what lib/seqfeed.cjs:110 reads: Arbitrum feed header.blockNumber is documented as the L1 block number; use the L2 number if so",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 30
     },
     {
@@ -1208,7 +1308,12 @@
       "next": "verify: tests for both in test/lenders.test.cjs · first step: Executor rounds the Aave premium the way the contract does (half up), and refuses a Uniswap V4 loan in native ETH explicitly",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 45
     },
     {
@@ -1219,7 +1324,12 @@
       "next": "verify: the file passes 50 runs in a row under `node --test` · first step: Find the cause of the one hang in test/v2engine.test.cjs \"deploy plan for v2\"",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 45
     },
     {
@@ -1230,7 +1340,12 @@
       "next": "verify: a test that parses a V4 receipt log and books its profit · first step: Confirm ChronosFlashArbV4 4.2.0 emits the legacy Arbitrage(asset,amount,premium,profit) event; if not, teach lib/realized.cjs and lib/executor.cjs:143 its event",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 30
     },
     {
@@ -1241,7 +1356,12 @@
       "next": "verify: the test imports lib/fan.cjs and fails when fan.cjs breaks · first step: tooling/test/burst-chaos.test.cjs tests a mock defined inside the test, not lib/fan.cjs: add the real counterpart",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 45
     },
     {
@@ -1252,7 +1372,12 @@
       "next": "verify: the kit runs here with no [agent-proxy] connection lines · first step: Make the offline checks offline: during the 04:25Z kit runs something tried four public Base RPC hosts (blocked by the sandbox); find it and stub it or mark it as a network test",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 30
     },
     {
@@ -1263,7 +1388,12 @@
       "next": "verify: Arbiscan shows the contract; `chronos doctor` names it; MAINNET-STATE.md updated · first step: Deploy ChronosFlashArbV4 4.2.0 on Arbitrum: CREATE (hot key), configure() (cold owner), check(); same executor wallet (your words \"Keep wallet the same\")",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 60
     },
     {
@@ -1274,7 +1404,12 @@
       "next": "verify: Arbiscan shows \"Contract Source Code Verified\" · first step: Verify V4 on Arbiscan with verify/ChronosFlashArbV4.standard-input.json",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 15
     },
     {
@@ -1285,7 +1420,12 @@
       "next": "verify: `forge test --fork-url $ARB_RPC_URL` in chronos-arb-contracts: all pass · first step: Run the fork tests (LendersForkTest and the fork suite) against your Arbitrum RPC",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 30
     },
     {
@@ -1296,7 +1436,12 @@
       "next": "verify: each check prints pass; the uniswapx-orders fixture flips to \"verified\": true · first step: Run `chronos verify-real` (v4-quote, screen-sizes, uniswapx-orders, uniswapx-fills, sequencer-endpoint, pga-fee-history, curve-crypto-real, v4-pools-real, legacy-router-real, liquidator-v2-real) and an executor/scanner dry run on your RPC",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 30
     },
     {
@@ -1307,7 +1452,12 @@
       "next": "verify: `chronos deploy --plan` lists setFactory with the measured fee for each · first step: Prepare the allowlist plan for Uniswap V2, Sushi V2, PancakeSwap V2 and Sushi V3 factories with addresses and fees read on chain (PancakeSwap V2 fee on Arbitrum unconfirmed); Chenzo signs it",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 60
     },
     {
@@ -1318,7 +1468,12 @@
       "next": "verify: venues.json algebra_v1 executable; lib/chain.cjs:430 returns a quote; realcheck passes · first step: Camelot/Algebra: read their flash fees, add an Algebra quote path and an algebra-math realcheck so algebra_v1 becomes executable",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 180
     },
     {
@@ -1329,7 +1484,12 @@
       "next": "verify: compiled, unit- and fork-tested in chronos-arb-contracts · first step: Second lender contract for DODO V2, Euler V2, Silo V2 and Dolomite (V4 is at 24,247 of 24,576 bytes)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 480
     },
     {
@@ -1340,7 +1500,12 @@
       "next": "verify: each retired contract shows paused/owner-withdrawn on the explorer · first step: Base liquidators v1-v3: pause or retire; retire the Arbitrum copy 0x1a3e…402CE; decide on Balancer V2 (winding down)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 30
     },
     {
@@ -1351,7 +1516,12 @@
       "next": "verify: PR #3 merged or closed with a reason · first step: Decide chronos-arb-contracts PR #3 (4.1.0 audit fixes) now that V4 4.2.0 is on main",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 10
     },
     {
@@ -1362,7 +1532,12 @@
       "next": "verify: a forge test with a stale feed reverts · first step: FlashLiquidatorV2: guard the Aave oracle price (compare with the Chainlink source updatedAt or a second source) before liquidating",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 90
     },
     {
@@ -1373,7 +1548,12 @@
       "next": "verify: your yes/no on the item; if yes, a V3 build with the rule and its tests · first step: Decide whether V3 3.3.0 adopts V4's role rules (owner and operator as constructor args; operator must not be owner)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 10
     },
     {
@@ -1384,7 +1564,12 @@
       "next": "verify: a dated measurement in docs/EDGE-EVIDENCE.md · first step: Re-measure the V4 quote gap now that #36 counts the 12.5 bps protocol fee",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 60
     },
     {
@@ -1395,7 +1580,12 @@
       "next": "verify: numbers recorded in the item with the command output · first step: Measure two unmeasured costs: multi-size screening in the fast lane and the first V4 Initialize-log backfill (chronos calls before/after)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 45
     },
     {
@@ -1406,7 +1596,12 @@
       "next": "verify: `node scripts/check-agent-rules.mjs` passes and names the V4 address · first step: After the V4 deploy: update the live contract in AGENTS.md (safety table says V2 0x3183…D076), MAINNET-STATE.md and ENTERPRISE.md E6/E20",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 20
     },
     {
@@ -1417,7 +1612,12 @@
       "next": "verify: a dated drill line in docs/OPERATIONS.md with the restart time and the alert · first step: Pick the 24/7 host (laptop vdizzle, phone, or the Google Cloud VM + KMS script) and run a restart drill: stop the engine, see it come back and the alert arrive",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 45
     },
     {
@@ -1428,7 +1628,12 @@
       "next": "verify: a test restores a backup into a fresh data dir and reads the journal · first step: Add backup and restore to docs/OPERATIONS.md for data/ (executions.jsonl, spend.json, exec_state.json, keystore) and a `chronos backup` check that the copy restores",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 90
     },
     {
@@ -1439,7 +1644,12 @@
       "next": "verify: docs/OPERATIONS.md names V4 and the key agent in Incident response · first step: Runbook for V4 and the key agent: deploy/pause/rollback for V4 4.2.0, and \"executor key suspected compromised\" when the key agent (not KMS) signs (chronos executor lock, setOperator false)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 45
     },
     {
@@ -1450,7 +1660,12 @@
       "next": "verify: a test per signal in test/ asserts the alert call · first step: Alert on the money signals: a revert streak, a pending trade older than 10 min, the daily spend cap reached, the executor gas below EXEC_MIN_GAS_ETH; each with a test that the alert fires",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 90
     },
     {
@@ -1461,7 +1676,12 @@
       "next": "verify: PR #45 merged · first step: Merge PR #45 (handoff kit 1.2.0 and this list) after review",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 10
     },
     {
@@ -1472,7 +1692,12 @@
       "next": "verify: `release-check <next>` row \"every commit handed off\" ✓ · first step: Tag a baseline release on main (2.16.0) after the kit is merged, so the 10 commits made before the hooks fall outside the next release range",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 10
     },
     {
@@ -1480,13 +1705,25 @@
       "title": "Ready: strict lint and type check to zero warnings",
       "state": "open",
       "opened": "2026-12-19T04:31:16Z",
-      "next": "Install strict lint/type tools, record baseline failures, fix causes and wire npm run verify.",
+      "next": "Owner deploys the 7 changed edge functions to Supabase (or decides to revert them), updates server/DEPLOYED.json with chronos release-check --record-deployed, then reruns npm run verify to close the last 2 tests.",
       "route": "not started",
       "owner": "claude",
       "progress": [
         {
           "at": "2026-12-21T03:58:58Z",
           "note": "freebuff: Claimed strict lint/typecheck/verify work for the whole repository; baseline test run started."
+        },
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "In progress: strict ESLint 8, strict TypeScript, verify command and baseline failure fixes are being applied."
+        },
+        {
+          "at": "2026-12-21T04:50:29.868Z",
+          "note": "2026-12-21: strict ESLint 8 (max-warnings 0 plus chronos/no-empty-catch, no-swallowed-promise, no-floating-promise, no-undef), strict TypeScript, root npm run verify, verify-gate red/green proof, and 8 baseline failures fixed. Final npm run verify: lint/typecheck/strict PASS, console tests 1440 tests / 1418 pass / 2 fail / 20 skipped. The 2 remaining failures are edge-function deploy hash guards (bundle_functions release hash, serverdeployed) from the prior env-name change; fixing them needs a live Supabase deploy or reverting the env names."
+        },
+        {
+          "at": "2026-12-21T04:50:42Z",
+          "note": "freebuff: Added root npm run verify (ESLint 8 --max-warnings 0 with strict preset and local no-empty-catch/no-swallowed-promise/no-floating-promise/no-undef rules, strict TypeScript over all active TS, strict audits and full console suite), strict tooling deps/config, verify-gate red/green test, docs/CHANGELOG, sealed tree; fixed 8 baseline failures: non-mutating env alias resolver and non-enumerable file alias view (autopilot, keystore, providers, deploy, payout), SOL_RPC catalog entry, stale ledger progress notes, and the silent catches; fixed lint/type issues across active JS/TS."
         }
       ],
       "estimateMin": 240,
@@ -1494,8 +1731,8 @@
         "agent": "freebuff",
         "device": "freebuff-cloud",
         "branch": "main",
-        "at": "2026-12-21T03:58:58Z",
-        "expires": "2026-12-21T07:58:58Z"
+        "at": "2026-12-21T04:50:42Z",
+        "expires": "2026-12-21T08:50:42Z"
       }
     },
     {
@@ -1506,7 +1743,12 @@
       "next": "verify: `node tooling/integrity.mjs` prints PASS · first step: tooling/integrity.mjs to PASS: 1 contradiction, 1 drift, 470 untested functions, 11 dead exports",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 240
     },
     {
@@ -1517,7 +1759,12 @@
       "next": "verify: release-finish writes an SBOM next to provenance.json · first step: SBOM (CycloneDX) and SHA-256 provenance for each shipped archive",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 60
     },
     {
@@ -1528,7 +1775,12 @@
       "next": "verify: release-check row \"file LICENSE\" ✓ · first step: Choose a licence (or \"all rights reserved\" for a sale) and add LICENSE",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 15
     },
     {
@@ -1539,7 +1791,12 @@
       "next": "verify: FINAL.md loses the \"Draft for Chenzo to edit\" line · first step: Approve or edit the goal text in FINAL.md (draft)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 20
     },
     {
@@ -1550,7 +1807,12 @@
       "next": "verify: a TERMS.md reviewed by you (and counsel if you choose) · first step: Terms of use and a risk disclosure for anyone who runs or buys Chronos (no profit promise, user holds keys, chain risks)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 60
     },
     {
@@ -1561,7 +1823,12 @@
       "next": "verify: `final-pass x --dry --only functions` shows 0 doc names missing · first step: Fix the 35 function names the docs mention that do not exist (e.g. COMPONENTS.md:166 chronos_email())",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 90
     },
     {
@@ -1572,7 +1839,12 @@
       "next": "verify: test/enterprise.test.cjs checks that each evidence file contains the named behaviour · first step: Correct ENTERPRISE.md evidence: E7 says met while releasegate \"shipped server\" fails; E21 (kill switch) points at lib/safety.cjs, which holds only redaction helpers",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 30
     },
     {
@@ -1583,7 +1855,12 @@
       "next": "verify: grep finds no KMS-only claim; vocabulary test passes · first step: Say the key agent signs too: lib/executor.cjs:7 says \"the executor key never leaves Cloud KMS\" and `chronos help` says LIVE sends are \"signed by your Google Cloud HSM key\"; since 2.9.11 the phone key agent also signs",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 20
     },
     {
@@ -1594,7 +1871,12 @@
       "next": "verify: cd ingest/chronos-console && npm audit --audit-level=high exits 0 and Dependabot shows 0 open alerts for that lockfile · first step: bump tmp to >= 0.2.6 (alerts #4 high, #1 low) and add npm audit --audit-level=high to the gates",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 30
     },
     {
@@ -1605,7 +1887,12 @@
       "next": "verify: Dependabot open alerts list only lockfiles that ship · first step: confirm nothing under history/hydra-termux runs, then add an ignore rule to .github/dependabot.yml (dismissing them is Chenzo's)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 30
     },
     {
@@ -1616,7 +1903,12 @@
       "next": "Port or drop agentteam, chatbridge, cloud, envbackup, failclosed, poolmath, pricefeed, pricepolicy, strictaudit, study, walletbalances; verify each exists on main or has a DECISIONS entry (READINESS R-ENG-1)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 240
     },
     {
@@ -1627,7 +1919,12 @@
       "next": "Yes to install the strict lint tools and to publish claude/2.10.2-weth-source 51607b7 (READINESS R-ENG-2)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 30
     },
     {
@@ -1638,7 +1935,12 @@
       "next": "Pass cand.amountUsd in buildRunParams; test that a settled trade has a non-null sizeUsd (READINESS R-ENG-3)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 45
     },
     {
@@ -1649,7 +1951,12 @@
       "next": "Set the three Android settings; verify 48 h of heartbeats with no gap over 10 min (READINESS R-ENG-4)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 20
     },
     {
@@ -1660,7 +1967,12 @@
       "next": "Scans pass on the release device, then his YES (READINESS R-ENG-5)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 10
     },
     {
@@ -1671,7 +1983,12 @@
       "next": "Run 2.16.x on a device; scan log shows in-cap sizes and one approved route (READINESS R-ENG-6)",
       "route": "not started",
       "owner": "claude",
-      "progress": [],
+      "progress": [
+        {
+          "at": "2026-12-21T04:13:45.798Z",
+          "note": "Reviewed 2026-12-21 in the strict lint/type/verify pass: still open; next action and route unchanged."
+        }
+      ],
       "estimateMin": 120
     }
   ]

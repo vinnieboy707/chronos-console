@@ -74,7 +74,7 @@ t('probeConnections uses the catalog tests, so setup and probe agree (ok/refused
   };
   global.fetch = async (url, opts = {}) => {
     seen.push(String(url));
-    const body = (() => { try { return JSON.parse(opts.body || '{}'); } catch (_) { return {}; } })();
+    const _body = (() => { try { return JSON.parse(opts.body || '{}'); } catch (_) { return {}; } })();
     // NOTE: ethers v6 does not use global fetch in Node — it uses http/https directly — so the Alchemy path
     // (catalog testRpc via JsonRpcProvider) is intercepted below with FetchRequest.registerGetUrl instead.
     if (String(url).includes('api.etherscan.io')) return resp(200, { status: '1', message: 'OK', result: '0x1f7a6d99' });

@@ -144,7 +144,7 @@ class BlockFeed {
         if (this.heads) this._heads(c);
         this._subscribe(c);
       } catch (e) { down(e); }
-    })();
+    })().catch((e) => down(e));
   }
   /** stream Swap events of the watched pools on one connection (re-done when the pool list changes) */
   _subscribe(c) {

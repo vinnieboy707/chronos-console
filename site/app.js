@@ -8,8 +8,8 @@
 //   · a step is "verified" only when a live chain check passes; a local checkbox is labelled a local note;
 //   · a failed or missing read renders "unknown", never 0 and never a stale number;
 //   · nothing here signs, sends, connects a wallet or writes anything but localStorage.
+'use strict';
 (function () {
-  'use strict';
 
   var KEY = 'chronos.walk.v1';
   var STEPS = ['cloud', 'keys', 'service', 'pack', 'executor', 'kms'];
@@ -35,7 +35,7 @@
 
   var memory = load();
   var live = null; // the last /api/state body, or null
-  var liveError = null;
+  var _liveError = null;
   var inflight = null;
 
   // ---------- walkthrough ----------
@@ -203,7 +203,7 @@
 
   function renderError(message) {
     live = null;
-    liveError = message;
+    _liveError = message;
     ['chainId', 'blockNumber', 'owner', 'paused', 'maxLegs', 'isOperator', 'contractEth', 'operatorEth'].forEach(function (name) {
       field(name, null);
     });
@@ -215,7 +215,7 @@
 
   function renderState(body) {
     live = body;
-    liveError = null;
+    _liveError = null;
     var unknown = Array.isArray(body.unknown) ? body.unknown : [];
     var why = {};
     unknown.forEach(function (row) { if (row && row.field) why[row.field] = row.why; });

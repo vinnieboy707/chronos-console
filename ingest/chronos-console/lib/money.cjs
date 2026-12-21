@@ -40,7 +40,7 @@ function rejectionMix(res) {
   return Object.entries(mix).sort((a, b) => b[1] - a[1]);
 }
 
-function explain(stage, S, sm, ed) {
+function explain(stage, S, sm, _ed) {
   const cfg = S.cfg || {};
   const res = S.res;
   const t = S.thresholds || {};

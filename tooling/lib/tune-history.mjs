@@ -1,4 +1,3 @@
-"use strict";
 // 5/5: tune history + undo hardening. Append-only JSONL + backup file, atomic undo.
 // Never stores secrets: refuses keys matching secret patterns.
 import fs from 'node:fs';
@@ -16,13 +15,13 @@ export function appendDecision({ dataDir, change, actor = 'operator' }) {
   // keep backup of last applied values (for undo)
   const bakPath = path.join(dataDir,'tune-backup.json');
   let bak = {};
-  try { bak = JSON.parse(fs.readFileSync(bakPath,'utf8')); } catch {}
+  try { bak = JSON.parse(fs.readFileSync(bakPath,'utf8')); } catch { /* no readable backup yet: treat as first run */ }
   bak = { ...bak, ...(change.before||{}) };
   fs.writeFileSync(bakPath, JSON.stringify(bak,null,2), { mode: 0o600 });
   // snapshot current applied values
   const curPath = path.join(dataDir,'tune-applied.json');
   let cur = {};
-  try { cur = JSON.parse(fs.readFileSync(curPath,'utf8')); } catch {}
+  try { cur = JSON.parse(fs.readFileSync(curPath,'utf8')); } catch { /* no readable history yet: start empty */ }
   fs.writeFileSync(curPath, JSON.stringify({ ...cur, ...(change.after||{}) },null,2), { mode: 0o600 });
   return { backup: bakPath, applied: curPath };
 }
@@ -34,7 +33,7 @@ export function undoLast({ dataDir }) {
   const last = JSON.parse(lines[lines.length-1]);
   const curPath = path.join(dataDir,'tune-applied.json');
   let cur = {};
-  try { cur = JSON.parse(fs.readFileSync(curPath,'utf8')); } catch {}
+  try { cur = JSON.parse(fs.readFileSync(curPath,'utf8')); } catch { /* no readable history yet: start empty */ }
   for (const [k,v] of Object.entries(last.before||{})) cur[k]=v;
   for (const k of Object.keys(last.after||{})) if (!(k in (last.before||{}))) delete cur[k];
   fs.writeFileSync(curPath, JSON.stringify(cur,null,2), { mode: 0o600 });

@@ -334,7 +334,7 @@ test('broken pools (drained or abandoned, impossible price) are left out of rout
   const CY2 = require('../lib/cycles.cjs');
   // as seen live (block 527586794): eight ezETH/WETH pools near 1.04 WETH per ezETH and one V2 pair at a "gap" of 1.6e16 bps
   const WETH = '0x82af49447d8a07e3bd95bd0d56f35241523fbab1', EZ = '0x2416092f143378750bb29b79ed961ab195cceea5', USDC = '0xaf88d065e77c8cc2239327c5edb3a432268e5831';
-  const [t0, t1] = EZ < WETH ? [EZ, WETH] : [WETH, EZ]; // pools order tokens by address
+  const [t0, _t1] = EZ < WETH ? [EZ, WETH] : [WETH, EZ]; // pools order tokens by address
   const v2 = (id, rEz, rWe) => ({ m: { id, kind: 'v2', venueId: 'uniswap_v2', pair: [EZ, WETH] }, st: t0 === EZ ? { r0: rEz, r1: rWe } : { r0: rWe, r1: rEz } });
   const pools = [v2('good1', 1000n * 10n ** 18n, 1040n * 10n ** 18n), v2('good2', 500n * 10n ** 18n, 521n * 10n ** 18n), v2('real-gap', 800n * 10n ** 18n, 836n * 10n ** 18n), v2('dead', 1n, 10n ** 18n)];
   const markets = pools.map((p) => p.m); const states = new Map(pools.map((p) => [p.m.id, p.st]));

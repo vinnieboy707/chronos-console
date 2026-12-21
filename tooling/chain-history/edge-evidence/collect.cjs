@@ -84,7 +84,7 @@ const KEEP = new Set([T.transfer, ...SWAP_TOPICS, T.wethWithdraw, T.wethDeposit]
 
 const hx = (n) => '0x' + Number(n).toString(16);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const pad = (a) => '0x' + a.toLowerCase().replace(/^0x/, '').padStart(64, '0');
+const _pad = (a) => '0x' + a.toLowerCase().replace(/^0x/, '').padStart(64, '0');
 const addrOf = (topic) => ethers.getAddress('0x' + topic.slice(-40));
 const words = (data) => { const h = String(data || '0x').slice(2); const out = []; for (let i = 0; i + 64 <= h.length; i += 64) out.push(BigInt('0x' + h.slice(i, i + 64))); return out; };
 // Swap amounts are int256: a negative is two's complement, not a number near 2^256.
@@ -417,7 +417,7 @@ async function phaseE(pools) {
     const f = get(0, 'factory');
     if (f) { rec.factory = String(f).toLowerCase(); rec.venue = VENUE_FACTORIES[rec.factory] || 'unknown_factory'; }
     else rec.venue = 'not_a_factory_pool';
-    const fee = get(1, 'fee'); rec.fee = fee == null ? null : Number(fee);
+    const fee = get(1, 'fee'); rec.fee = (fee === null || fee === undefined) ? null : Number(fee);
     const t0 = get(2, 'token0'), t1 = get(3, 'token1');
     rec.token0 = t0 ? String(t0).toLowerCase() : null;
     rec.token1 = t1 ? String(t1).toLowerCase() : null;
@@ -461,12 +461,12 @@ function csv(rows, cols) {
     if (l.t === T.transfer && l.tp.length === 3 && l.d && l.d !== '0x') allTokens.add(l.a);
   }
   const meta = await phaseD([...allTokens]);
-  const price = (tok) => { const p = meta.prices[tok.toLowerCase()]; return p && p.usd != null ? p.usd : null; };
+  const price = (tok) => { const p = meta.prices[tok.toLowerCase()]; return p && (p.usd !== null && p.usd !== undefined) ? p.usd : null; };
   const amtUsd = (tok, raw) => {
     const p = price(tok);
-    if (p == null) return null;
+    if ((p === null || p === undefined)) return null;
     const dec = meta.tokens[tok.toLowerCase()]?.decimals;
-    return dec == null ? null : (Number(raw) / 10 ** dec) * p;
+    return (dec === null || dec === undefined) ? null : (Number(raw) / 10 ** dec) * p;
   };
   const sym = (t) => meta.tokens[t.toLowerCase()]?.symbol || t.slice(0, 8);
 
@@ -506,7 +506,7 @@ function csv(rows, cols) {
     const notional = t.legs.reduce((s, r) => s + (amtUsd(r.asset, r.amount) || 0), 0);
     let premiumUsd = 0, legUnpriced = false;
     for (const l of t.legs) {
-      if (price(l.asset) == null) { legUnpriced = true; unpricedCount.set(l.asset, (unpricedCount.get(l.asset) || 0) + 1); continue; }
+      if ((price(l.asset) === null || price(l.asset) === undefined)) { legUnpriced = true; unpricedCount.set(l.asset, (unpricedCount.get(l.asset) || 0) + 1); continue; }
       premiumUsd += amtUsd(l.asset, l.premium) || 0;
     }
 
@@ -534,7 +534,7 @@ function csv(rows, cols) {
     for (const [tok, v] of flow) {
       if (v === 0n) continue;
       const usd = amtUsd(tok, v < 0n ? -v : v);
-      if (usd == null) { unpricedFlow.add(tok); unpricedCount.set(tok, (unpricedCount.get(tok) || 0) + 1); continue; }
+      if ((usd === null || usd === undefined)) { unpricedFlow.add(tok); unpricedCount.set(tok, (unpricedCount.get(tok) || 0) + 1); continue; }
       flowUsd += v < 0n ? -usd : usd;
     }
 
@@ -577,8 +577,8 @@ function csv(rows, cols) {
       assets: [...new Set(t.legs.map((l) => sym(l.asset)))].join(' '),
       borrowed_usd: notional.toFixed(2), premium_usd: premiumUsd.toFixed(4), gas_usd: gasUsd.toFixed(4),
       gas_used: rc.gasUsed, gas_gwei: (rc.gasPrice / 1e9).toFixed(5),
-      flow_usd: flowUsd.toFixed(4), gross_usd: gross == null ? '' : gross.toFixed(4),
-      net_after_costs_usd: net == null ? '' : net.toFixed(4), priced: priced ? 1 : 0,
+      flow_usd: flowUsd.toFixed(4), gross_usd: (gross === null || gross === undefined) ? '' : gross.toFixed(4),
+      net_after_costs_usd: (net === null || net === undefined) ? '' : net.toFixed(4), priced: priced ? 1 : 0,
       unpriced_tokens: [...unpricedFlow].map(sym).join(' '),
       swap_events: swaps.length, venues: venues.join(' '), pairs: pairs.join(' '),
       sender_fanout: fanout,

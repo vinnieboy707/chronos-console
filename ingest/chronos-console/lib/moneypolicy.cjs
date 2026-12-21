@@ -76,7 +76,7 @@ function untapped(f = {}) {
 }
 
 /** the audit: policies as enforced/not, models as live/partial/not, and the untapped leads */
-function audit({ facts = {}, findings = [] } = {}) {
+function audit({ facts = {}, _findings = [] } = {}) {
   const live = MODELS.filter((m) => m.live).length;
   const policies = POLICIES.map((p) => ({ id: p.id, rule: p.rule, enforced: p.enforced, state: 'held' }));
   const leads = untapped(facts);

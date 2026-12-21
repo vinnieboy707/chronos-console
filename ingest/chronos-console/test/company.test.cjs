@@ -97,7 +97,7 @@ test('departments report from real state', () => {
 test('the charter is hard-coded and drives the cadence and the daily report', async () => {
   const { VP_CHARTER } = require('../lib/company.cjs');
   assert.ok(Object.isFrozen(VP_CHARTER) && Object.isFrozen(VP_CHARTER.objectives) && Object.isFrozen(VP_CHARTER.cadence));
-  assert.throws(() => { 'use strict'; VP_CHARTER.mission = 'stop'; }, TypeError);
+  assert.throws(() => { VP_CHARTER.mission = 'stop'; }, TypeError);
   const r = rig();
   const o = await r.c.tick(base());
   assert.match(o.daily.text, /VP mission: Continuously improve Chronos/);

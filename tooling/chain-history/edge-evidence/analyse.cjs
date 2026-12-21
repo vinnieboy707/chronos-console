@@ -28,7 +28,7 @@ function parse(text) {
   return rows.filter((r) => r.length === hdr.length).map((r) => Object.fromEntries(hdr.map((h, i) => [h, r[i]])));
 }
 const read = (f) => parse(fs.readFileSync(path.join(CSV, f), 'utf8'));
-const num = (x) => (x === '' || x == null ? null : Number(x));
+const num = (x) => (x === '' || (x === null || x === undefined) ? null : Number(x));
 
 function quantiles(vec) {
   const a = vec.filter((x) => Number.isFinite(x)).sort((x, y) => x - y);
@@ -47,7 +47,7 @@ const share = (k, n) => (n ? `${k} of ${n} (${((100 * k) / n).toFixed(1)}%)` : `
 
 const txs = read('flashloans.csv');
 const blocks = read('blocks.csv');
-const execs = read('executors.csv');
+const _execs = read('executors.csv');
 const cross = read('crosscheck.csv');
 const meta = JSON.parse(fs.readFileSync(path.join(CSV, 'run-meta.json'), 'utf8'));
 

@@ -170,7 +170,7 @@ async function readAave(provider, lim, poolAddress = AAVE_POOL, batcher) {
 }
 
 /** Confirms each configured venue really is what the config says it is (all venues checked at once). */
-async function validateVenues(provider, venuesCfg, lim) {
+async function validateVenues(provider, venuesCfg, _lim) {
   const checks = await Promise.all(venuesCfg.venues.map(async (v) => {
     try {
       const codes = await Promise.all([v.factory, v.quoter, v.router].filter(Boolean).map(async (a) => [a, await retry(() => provider.getCode(a))]));

@@ -60,7 +60,7 @@ function heartbeat({ engine = {}, scan = null, plan = null } = {}) {
  * Deploy plan (page 5): the creation transaction and every setup call, priced, next to the wallet balance, plus the
  * command to run. The command is text to copy; it is not an action this server can take.
  */
-function planView({ contract = null, deploy = false, deployCost = null, setup = [], setupTotal = null, walletBalanceEth = null, v3 = true } = {}) {
+function planView({ contract = null, deploy = false, deployCost = null, setup = [], setupTotal = null, walletBalanceEth = null, v3: _v3 = true } = {}) {
   const rows = setup.map((s) => ({ id: red(s.id), title: red(s.title), why: red(s.why), gas: s.gas === undefined || s.gas === null ? null : String(s.gas) }));
   const spendEth = (Number(deployCost && deployCost.eth) || 0) + (Number(setupTotal && setupTotal.eth) || 0) + (Number(setupTotal && setupTotal.valueEth) || 0);
   return {

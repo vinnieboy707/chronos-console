@@ -149,7 +149,7 @@ function floorUsd(cfg, gasUsd) {
  * Guardrails. This function only ever says yes or no; it never loosens a limit.
  * Every limit comes from cfg (which comes from .env).
  */
-function decide({ cand, cfg, gasGwei, assetUsd, route, availableLiquidity, flashEnabled }) {
+function decide({ cand, cfg, gasGwei, assetUsd: _assetUsd, route, availableLiquidity, flashEnabled }) {
   const reasons = [];
   if (!flashEnabled) reasons.push('asset not flash-loanable on Aave right now');
   if (gasGwei > cfg.GAS_CEILING_GWEI) reasons.push(`STANDBY_GAS_WAIT: gas ${gasGwei.toFixed(4)} gwei > ceiling ${cfg.GAS_CEILING_GWEI}`);

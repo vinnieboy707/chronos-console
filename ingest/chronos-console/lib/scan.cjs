@@ -277,7 +277,7 @@ async function runScan(cfg, deps) {
       // unknown rather than published as a cost.
       const metaFee = (m) => (m.kind === 'v3' ? (Number(m.fee) || 0) / 100
         : ['algebra', 'dromos', 'ramses'].includes(m.kind) ? null
-        : deps.v2Fees && deps.v2Fees[m.venueId] != null ? Number(deps.v2Fees[m.venueId]) : null);
+        : deps.v2Fees && (deps.v2Fees[m.venueId] !== null && deps.v2Fees[m.venueId] !== undefined) ? Number(deps.v2Fees[m.venueId]) : null);
       const costs = CB.decompose({
         amountUsd: E.assetToUsd(best.amount, r.asset.price8, r.asset.decimals), netUsd, gasUsd: routeGasUsd, loanBps: feeBps,
         legs: r.edges.map((e, i) => ({ feeBps: metaFee(e.m) ?? (Number.isFinite(probeCost[i]) && probeCost[i] < 200 ? probeCost[i] : null), impactBps: impacts[i] })),

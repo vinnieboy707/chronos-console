@@ -11,7 +11,7 @@ const PO = require('../lib/payout.cjs');
 const D = require('../lib/deploy.cjs');
 const live = require('../lib/live.cjs');
 const RZ = require('../lib/realized.cjs');
-const { loadConfig, parseEnvFile } = require('../lib/config.cjs');
+const { loadConfig, parseEnvFile, resolveEnvKey } = require('../lib/config.cjs');
 const { SIGNING_KEYS } = require('../lib/catalog.cjs');
 const integrity = require('../lib/integrity.cjs');
 const { readRecord } = require('../lib/record.cjs');
@@ -26,7 +26,7 @@ async function runPayout({ planOnly = false, ask = null, log = say, sync = null 
   if (!ask && !planOnly && !process.stdin.isTTY) { log('chronos payout asks for your YES before sending, so it needs a terminal: run it in Termux.'); return 2; }
   const envFile = live.findEnvFile();
   if (!envFile) { log('No .env found. Run: chronos setup'); return 2; }
-  const get = (k) => (process.env[k] !== undefined ? process.env[k] : parseEnvFile(envFile)[k]);
+  const get = (k) => resolveEnvKey((name) => (process.env[name] !== undefined ? process.env[name] : parseEnvFile(envFile)[name]), k);
   const v = integrity.verify();
   if (!v.ok) { log(`Code integrity check failed (${v.sealed ? 'code differs from its seal' : 'not sealed'}). Reinstall first.`); return 2; }
   const contract = RZ.contractFrom(get);

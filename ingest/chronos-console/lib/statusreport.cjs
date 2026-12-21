@@ -248,12 +248,12 @@ function statusSections(f) {
       table: {
         cols: [{ w: 4 }, { w: 1.4, align: 'right' }, { w: 1.4, align: 'right' }, { w: 1.6, align: 'right' }, { w: 3 }],
         head: ['Credential', 'Calls', 'Errors', 'p95 ms', 'Last use'],
-        rows: f.telemetry.byKey.map((k) => [k.id, n(k.calls), n(k.failed), k.p95 == null ? '—' : n(k.p95), k.lastAt || '—']),
+        rows: f.telemetry.byKey.map((k) => [k.id, n(k.calls), n(k.failed), (k.p95 === null || k.p95 === undefined) ? '—' : n(k.p95), k.lastAt || '—']),
       },
     } : {
       callout: { tone: 'warn', title: 'No key has been used on this device yet', lines: ['That is a fact about this build host, not a fault: the engine has not run here. On the device that runs the engine, `chronos telemetry` shows the same table live, and the meter shows each provider against the gap its docs publish.'] },
     }),
-    note: f.telemetry.hosts.length ? `Meter: ${f.telemetry.hosts.map((h) => `${h.host} ${h.used}/${h.budget == null ? 'no published budget' : h.budget} per minute`).join(' · ')}` : 'The meter lists a host once it has been used.',
+    note: f.telemetry.hosts.length ? `Meter: ${f.telemetry.hosts.map((h) => `${h.host} ${h.used}/${(h.budget === null || h.budget === undefined) ? 'no published budget' : h.budget} per minute`).join(' · ')}` : 'The meter lists a host once it has been used.',
   });
 
   if (f.pages) {
@@ -323,7 +323,7 @@ function statusSections(f) {
   return S;
 }
 
-const coverDoc = (f, opts = {}) => ({
+const coverDoc = (f, _opts = {}) => ({
   brand: 'CHRONOS',
   tier: 'Status report',
   title: 'Status, direction and what is left',

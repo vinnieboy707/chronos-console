@@ -72,9 +72,9 @@ async function runKeys(d) {
 /** the real dependencies */
 function realDeps() {
   const path = require('path'); const live = require('../lib/live.cjs'); const E = require('../lib/envfile.cjs');
-  const { parseEnvFile } = require('../lib/config.cjs');
+  const { parseEnvFile, resolveEnvKey } = require('../lib/config.cjs');
   const CLI = path.join(__dirname, '..', 'bin', 'chronos.cjs');
-  const get = (k) => { const f = live.findEnvFile(); return process.env[k] !== undefined ? process.env[k] : f ? parseEnvFile(f)[k] || '' : ''; };
+  const get = (k) => { const f = live.findEnvFile(); return resolveEnvKey((name) => (process.env[name] !== undefined ? process.env[name] : f ? parseEnvFile(f)[name] || '' : ''), k); };
   const C = require('../lib/catalog.cjs'); const wss = C.SECRETS.find((x) => x.key === 'ARBITRUM_WSS_URL');
   return {
     get, log: (s) => process.stdout.write(s + '\n'),

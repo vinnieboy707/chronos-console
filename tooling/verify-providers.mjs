@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-"use strict";
 // Read-only on-chain check for docs/providers/INGESTED.md: asks each registered chain for its id and for code at every
 // address the document names (the registry, the Aave provider, Morpho, Uniswap V4 and every venue factory, router and
 // quoter). Sends nothing, signs nothing. Exits 1 when a chain answers with the wrong id or an address holds no code.

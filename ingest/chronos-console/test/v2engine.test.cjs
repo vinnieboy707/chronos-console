@@ -237,7 +237,7 @@ test('deploy plan for v2: deploy with the vault → factories, operator, routers
   assert.ok(again.kept.some((k) => /v2f factory already allowed \(fee 30 bps\)/.test(k)));
   // V3 lookup bookkeeping: mode 0 (plain V3) already the default, mode 1 (CL tick spacing) planned as its own step
   const lkKept = await D.plan({ ...base, contract: d.address, v2: { ...v2, lookups: [{ id: 'v3f', address: v2.factories[0].address, mode: 0 }] } });
-  assert.ok(lkKept.kept.some((k) => /lookup already mode 0/), JSON.stringify(lkKept.kept));
+  assert.ok(lkKept.kept.some((_k) => /lookup already mode 0/), JSON.stringify(lkKept.kept));
   const lkWant = await D.plan({ ...base, contract: d.address, v2: { ...v2, lookups: [{ id: 'clf', address: v2.factories[0].address, mode: 1 }] } });
   assert.deepStrictEqual(lkWant.steps.filter((s) => s.fn).map((s) => [s.fn, s.args[1]]), [['setV3Lookup', 1]]);
   // a fee set below the measured one would make every pair swap revert: the plan corrects it

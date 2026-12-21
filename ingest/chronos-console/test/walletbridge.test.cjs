@@ -5,8 +5,8 @@
 // (verify-real: contract-deployed).
 const test = require('node:test');
 const assert = require('node:assert');
-const path = require('path');
-const fs = require('fs');
+const _path = require('path');
+const _fs = require('fs');
 const { ethers } = require('ethers');
 const evm = require('./evm.cjs');
 const B = require('../lib/walletbridge.cjs');
@@ -116,7 +116,7 @@ test('the bridge refuses every request without its secret link, and every post t
   assert.strictEqual(await bounded(p, 5000, 'the step hash'), '0x' + 'ab'.repeat(32));
   // the wallet switches account mid-run: whatever is waiting is refused
   const q = bridge.request({ title: 'Second', tx: { to: '0x' + '22'.repeat(20) } }).then(() => { throw new Error('should have been refused'); }, (e) => { throw e; });
-  q.catch(() => {}); // handled below
+  q.catch(() => { /* handled below; this only stops an early rejection from being unhandled */ });
   await fetch(bridge.url + 'event', { method: 'POST', headers: { 'content-type': 'application/json', origin: root }, body: JSON.stringify({ kind: 'accountsChanged', account: '0x' + '33'.repeat(20) }) });
   const t0 = Date.now();
   await assert.rejects(bounded(q, 2000, 'a step waiting when the account switched'), /account changed/);

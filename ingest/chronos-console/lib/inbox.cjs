@@ -154,7 +154,7 @@ function card(input = {}) {
     if (s.answer) step.answer = redact(s.answer);
     return step;
   });
-  const questions = (recipe.questions ? recipe.questions(ctx) : []).map((q) => ({ q: redact(q.q), answer: q.answer == null ? null : redact(q.answer) }));
+  const questions = (recipe.questions ? recipe.questions(ctx) : []).map((q) => ({ q: redact(q.q), answer: (q.answer === null || q.answer === undefined) ? null : redact(q.answer) }));
   const out = {
     id: sha(`${input.messageId || ''}|${sender}|${subject}`).slice(0, 12),
     recipe: recipe.id,
@@ -191,7 +191,7 @@ function clipboardText(c) {
   }
   if (c.questions.length) {
     out.push('', 'answers');
-    for (const q of c.questions) out.push(`  Q: ${q.q}`, `  A: ${q.answer == null ? '(no drafted answer on purpose)' : q.answer}`);
+    for (const q of c.questions) out.push(`  Q: ${q.q}`, `  A: ${(q.answer === null || q.answer === undefined) ? '(no drafted answer on purpose)' : q.answer}`);
   }
   return out.join('\n');
 }
@@ -208,7 +208,7 @@ const CLIP = ({ platform, env }) => {
  * touches a real clipboard; a missing command returns {ok:false, why} and never throws.
  */
 function copy(text, { platform = process.platform, env = process.env, spawn } = {}) {
-  const payload = String(text == null ? '' : text);
+  const payload = String((text === null || text === undefined) ? '' : text);
   const run = spawn || ((cmd, args) => { const r = require('child_process').spawnSync(cmd, args, { input: payload, timeout: 5000 }); return { status: r.status, error: r.error && r.error.code }; });
   const tries = [];
   for (const [cmd, args] of CLIP({ platform, env })) {
@@ -236,7 +236,7 @@ function lines(c, clip = null) {
   }
   if (c.questions.length) {
     out.push('', '  answers');
-    for (const q of c.questions) out.push(`    Q: ${q.q}`, `    A: ${q.answer == null ? '(none on purpose)' : q.answer}`);
+    for (const q of c.questions) out.push(`    Q: ${q.q}`, `    A: ${(q.answer === null || q.answer === undefined) ? '(none on purpose)' : q.answer}`);
   }
   out.push('', clip ? `  clipboard: ${clip.ok ? `copied with ${clip.via} (${clip.bytes} bytes)` : clip.why}` : '  clipboard: run with --copy to put this card on the clipboard');
   return out.join('\n');

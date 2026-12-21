@@ -167,7 +167,7 @@ class Executor {
       this.log(`sent ${hash} ${key} expected net $${rec.expectedNetUsd}`);
       handedOff = true;
       const job = this._settle({ hash, key, params, rec, px, race, sentBlock: rec.block });
-      this._bg.add(job); job.finally(() => this._bg.delete(job));
+      this._bg.add(job); job.finally(() => this._bg.delete(job)).catch(() => { /* _settle never throws by contract; this keeps the cleanup chain observed */ });
       return { sent: true, txHash: hash, status: 'sent', block: rec.block, race };
     } catch (e) {
       return { sent: false, reason: 'executor error: ' + SH.decodeError(e) };
@@ -201,9 +201,9 @@ class Executor {
       raceLine({ landedBlock: null, landedIndex: null, blocksToLand: null, status: 'pending', possibleRivals: null });
       return { sent: true, txHash: hash, status: 'pending', reason: 'no receipt within 120 s (it is recorded; its receipt is checked later and a revert still counts against your caps)', block: rec.block, race };
     }
-    const landedBlock = rc.blockNumber != null ? Number(rc.blockNumber) : null;
-    const idx = rc.index != null ? rc.index : rc.transactionIndex;
-    const landedIndex = idx != null ? Number(idx) : null;
+    const landedBlock = (rc.blockNumber !== null && rc.blockNumber !== undefined) ? Number(rc.blockNumber) : null;
+    const idx = (rc.index !== null && rc.index !== undefined) ? rc.index : rc.transactionIndex;
+    const landedIndex = (idx !== null && idx !== undefined) ? Number(idx) : null;
     const landed = { landedBlock, landedIndex, blocksToLand: landedBlock !== null && Number.isFinite(sentBlock) ? landedBlock - sentBlock : null };
     const gasUsd = weiToUsd(BigInt(rc.gasUsed) * BigInt(rc.gasPrice || rc.effectiveGasPrice || 0n), px.ethPrice8);
     this._roll();
@@ -234,16 +234,16 @@ class Executor {
     try {
       const b = await this.provider.send('eth_getBlockByNumber', ['0x' + landedBlock.toString(16), true]);
       if (!b || !Array.isArray(b.transactions)) return null;
-      const baseFee = b.baseFeePerGas != null ? BigInt(b.baseFeePerGas) : 0n;
+      const baseFee = (b.baseFeePerGas !== null && b.baseFeePerGas !== undefined) ? BigInt(b.baseFeePerGas) : 0n;
       const ours = String(this.contract).toLowerCase();
       const rows = [];
       for (const t of b.transactions) {
-        if (!t || typeof t !== 'object' || t.transactionIndex == null) continue;
+        if (!t || typeof t !== 'object' || (t.transactionIndex === null || t.transactionIndex === undefined)) continue;
         if (t.type === '0x6a') continue; // ArbOS's own start-of-block transaction: the chain itself, never a trader
         const index = Number(BigInt(t.transactionIndex));
         if (!(index < landedIndex)) continue;
         if (t.to && String(t.to).toLowerCase() === ours) continue;
-        let tip = t.maxPriorityFeePerGas != null ? BigInt(t.maxPriorityFeePerGas) : t.gasPrice != null ? BigInt(t.gasPrice) - baseFee : 0n;
+        let tip = (t.maxPriorityFeePerGas !== null && t.maxPriorityFeePerGas !== undefined) ? BigInt(t.maxPriorityFeePerGas) : (t.gasPrice !== null && t.gasPrice !== undefined) ? BigInt(t.gasPrice) - baseFee : 0n;
         if (tip < 0n) tip = 0n;
         rows.push({ hash: t.hash, to: t.to || null, index, tip });
       }

@@ -3,7 +3,7 @@
 // exact output. A missing or zero value must not read as a real number. Nothing here reaches a network.
 const test = require('node:test');
 const assert = require('node:assert');
-const { ethers } = require('ethers');
+const { ethers: _ethers } = require('ethers');
 const BA = require('../lib/balances.cjs');
 const MODE = require('../lib/mode.cjs');
 const MS = require('../lib/milestones.cjs');

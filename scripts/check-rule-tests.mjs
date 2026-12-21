@@ -29,7 +29,7 @@
 // complete and that every named test exists.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { join } from 'node:path';
 
 const ROOT = process.cwd();
 const SKILLS = 'docs/skills';

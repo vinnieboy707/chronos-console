@@ -12,7 +12,7 @@ function redact(msg) {
   // A 42-character address matches KEYISH_RE, but masking it turns a command the page shows into one nobody can run
   // ("--owner [redacted]"). Addresses are public; it stays readable while every key-shaped token is still scrubbed.
   const addresses = [];
-  return String(msg == null ? '' : msg)
+  return String((msg === null || msg === undefined) ? '' : msg)
     .replace(URL_RE, '[rpc-url]')
     .replace(HEX64_RE, '0x[64-hex]')
     .replace(ADDR40_RE, (a) => `\u0000${addresses.push(a) - 1}\u0000`)
@@ -29,7 +29,7 @@ function redactJson(value) {
 }
 function clean(s, max = 40) {
   // eslint-disable-next-line no-control-regex
-  const t = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g, '').trim();
+  const t = String((s === null || s === undefined) ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g, '').trim();
   return [...t].slice(0, max).join('');
 }
 /**

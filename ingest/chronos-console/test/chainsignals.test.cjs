@@ -5,7 +5,7 @@
 // and from the chain_indicators view in your database, which uses the same rules.
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('fs');
+const _fs = require('fs');
 const path = require('path');
 const CS = require('../lib/chainsignals.cjs');
 

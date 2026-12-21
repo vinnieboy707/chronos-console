@@ -19,7 +19,7 @@ const POOL_IF = abi('function ADDRESSES_PROVIDER() view returns (address)');
 const PROV_IF = abi('function getPriceOracle() view returns (address)');
 const ORACLE_IF = abi('function getAssetPrice(address) view returns (uint256)');
 const enc = (types, values) => ethers.AbiCoder.defaultAbiCoder().encode(types, values);
-const ADDR = (n) => '0x' + String(n).repeat(40).slice(0, 40);
+const _ADDR = (n) => '0x' + String(n).repeat(40).slice(0, 40);
 const POOL = '0x794a61358D6845594F94dc1DB02A252b5b4814aD';
 const PROV = '0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb';
 const ORACLE = '0xb56c2f0b653b2e0b10c9b35808d045ff9e15b9bc';

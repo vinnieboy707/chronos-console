@@ -69,7 +69,7 @@ function rowFor({ service, mode, pass, lastBlock, version, detail = {}, now = Da
  * `mirror` (optional) is handed every row this writer is asked to write (lib/loop.cjs: the project loop's heartbeat);
  * it is never awaited, and nothing it does or throws can change what write() answers.
  */
-function createBeat({ get = () => undefined, service, version, fetchImpl = globalThis.fetch, log = () => {}, sync = null, timeoutMs = 4000, backoff = undefined, clock = Date.now, mirror = null } = {}) {
+function createBeat({ get = () => undefined, service, version, fetchImpl = globalThis.fetch, log: _log = () => {}, sync = null, timeoutMs = 4000, backoff = undefined, clock = Date.now, mirror = null } = {}) {
   const BO = require('./backoff.cjs');
   // backoff: a Backoff, false for none (every pass tries), or left out for the settings' values
   const hold = backoff === false ? null : backoff || BO.fromEnv(get, 'beat');

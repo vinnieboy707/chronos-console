@@ -29,7 +29,7 @@ function rig(env, { wssOk = true, answers = {} } = {}) {
   return { e, out, runs, saved, d: {
     get: (k) => e[k] || '', log: (s) => out.push(s),
     run: (a) => { runs.push(a.join(' ')); if (a[0] === 'set' && answers[a[1]]) { e[a[1]] = answers[a[1]]; return 0; } return 1; },
-    testWss: async (u) => (wssOk ? { ok: true, msg: 'connected · Arbitrum One (42161)' } : { ok: false, msg: 'no answer in 8 s' }),
+    testWss: async (_u) => (wssOk ? { ok: true, msg: 'connected · Arbitrum One (42161)' } : { ok: false, msg: 'no answer in 8 s' }),
     save: (k, v) => { e[k] = v; saved.push(k); },
     importFirst: async () => { e.TAX_RESERVE_VAULT = A(1); return { files: 3, imported: [{ key: 'TAX_RESERVE_VAULT' }], failed: [], conflicts: [] }; },
   } };
@@ -76,7 +76,7 @@ test('inject saves shell keys the .env lacks, keeps what is set, rejects failure
   const code = await K.injectFromEnv({
     get: (k) => ({ FIRECRAWL_API_KEY: 'fc-test-key-123', OPENROUTER_API_KEY: 'bad', NEW_SECRET_X: 'zzz' }[k]),
     has: (k) => k in store, save: (k, v) => { store[k] = v; },
-    test: async (k, v) => (k === 'FIRECRAWL_API_KEY' ? { ok: true, level: 'format', msg: 'format' } : { ok: false, msg: 'rejected' }),
+    test: async (k, _v) => (k === 'FIRECRAWL_API_KEY' ? { ok: true, level: 'format', msg: 'format' } : { ok: false, msg: 'rejected' }),
     log: (s) => out.push(s),
   });
   assert.strictEqual(code, 1, 'a failed key means exit 1');

@@ -283,6 +283,7 @@ generated from the same lists.
 | `SCAN_MAX_POOL_DEVIATION_BPS` | 2000 | a pool priced more than this far from the Aave oracle (or its pair's other pools) is broken (drained or abandoned) and left out of routing |
 | `QUOTE_BATCH_MAX` | 500 | most quote calls packed into one Multicall3 eth_call (fewer billed calls; a node that refuses gets smaller batches) |
 | `MARKET_CACHE_MIN` | 360 | minutes a discovered market list is reused before rediscovery |
+| `SOL_RPC` | SOL_RPC_URL | primary Solana RPC url name accepted by the explorers; SOL_RPC_URL stays a fallback |
 | `SCAN_EXTRA_TOKENS` | — | extra token addresses to scan (comma separated), beyond Aave reserves and discovered tokens |
 | `CHRONOS_BALANCER_VAULT` | the Balancer V2 vault | "off" ignores Balancer flash loans; an address overrides the vault |
 | `CHRONOS_PROBE_DUMP_WETH` | 300 | WETH the contract v2 probe sells inside its eth_call to make its own price gap |

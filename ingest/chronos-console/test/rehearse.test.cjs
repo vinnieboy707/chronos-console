@@ -40,7 +40,7 @@ if (cmd === 'release-check') {
 console.log('chronos v' + v);
 `;
 
-const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-rehearse-test-'));
+const tmp = (_p) => fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-rehearse-test-'));
 const write = (p, s, mode) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); if (mode) fs.chmodSync(p, mode); };
 
 /** a real .tgz shaped like a release, with a stand-in console and installer */

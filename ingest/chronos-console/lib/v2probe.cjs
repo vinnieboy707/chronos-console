@@ -5,7 +5,7 @@
 // contract's counterparts register. Nothing is signed or sent; the ETH it wraps exists only inside the call (a balance
 // override on a fresh address). The profit checks make their own price gap inside the call: they prove the contract
 // works with the real protocols, not that the gap exists on the market.
-const fs = require('fs');
+const _fs = require('fs');
 const path = require('path');
 const { ethers } = require('ethers');
 

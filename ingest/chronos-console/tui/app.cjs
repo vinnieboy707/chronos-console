@@ -15,7 +15,7 @@ const pol = require('../lib/policies.cjs');
 const sys = require('../lib/system.cjs');
 const { auditRegistry } = require('../lib/audit.cjs');
 const { readRecord } = require('../lib/record.cjs');
-const { redact, clean } = require('../lib/safety.cjs');
+const { redact, clean: _clean } = require('../lib/safety.cjs');
 const integrity = require('../lib/integrity.cjs');
 const history = require('../lib/history.cjs');
 const HEALTH = require('../lib/health.cjs');
@@ -783,8 +783,8 @@ function main() {
     S.thresholds = readThresholds(S.envFile); S.interval = S.thresholds.interval;
     const ws = live.workspaceDir(S.envFile);
     S.record = readRecord(ws); S.eco = sys.ecosystemApps(ws);
-    sys.pm2List().then((x) => { S.services = x; });
-    sys.probeNodes(S.envFile).then((x) => { S.nodes = x; });
+    sys.pm2List().then((x) => { S.services = x; }).catch(() => { /* optional status probe: keep the previous list */ });
+    sys.probeNodes(S.envFile).then((x) => { S.nodes = x; }).catch(() => { /* optional status probe: keep the previous list */ });
     if (S.cfg.problems.length) { step('config', 'fail', `${S.cfg.problems.length} missing`); S.problems = S.cfg.problems; S.phase = 'blocked'; return; }
     step('config', 'ok', S.envFile);
     const ls = LS.read(DATA);
@@ -867,7 +867,7 @@ function main() {
     if (!list.length && S.healthSeen.size) S.smoothSince = Date.now();
     S.healthSeen = r.seen;
   }, 1000);
-  setInterval(() => { if (S.phase === 'running' && !S.inSetup) sys.probeNodes(S.envFile).then((x) => { S.nodes = x; }); }, 120000);
+  setInterval(() => { if (S.phase === 'running' && !S.inSetup) sys.probeNodes(S.envFile).then((x) => { S.nodes = x; }).catch(() => { /* optional status probe: keep the previous list */ }); }, 120000);
 
   function saveRoute() {
     const c = approvedOnes(S.res)[S.sel];
@@ -933,7 +933,7 @@ function main() {
     if (k === 'p') { if (S.view === 'follow') { LS.control.setPaused(DATA, !S.paused); S.paused = !S.paused; toast(S.paused ? 'engine paused' : 'engine resumed'); } else { S.paused = !S.paused; toast(S.paused ? 'paused' : 'resumed'); } return; }
     if (k === 's') return saveRoute();
     if (k === 'a') { S.tab = 5; runAudit(); return; } // System tab
-    if (k === 'n') { S.nodes = null; sys.probeNodes(S.envFile).then((x) => { S.nodes = x; }); toast('probing nodes'); }
+    if (k === 'n') { S.nodes = null; sys.probeNodes(S.envFile).then((x) => { S.nodes = x; }).catch(() => { /* optional status probe: keep the previous list */ }); toast('probing nodes'); }
   });
 
   boot();

@@ -25,6 +25,7 @@ const ENV_KEYS = [
   { key: 'SCAN_MAX_POOL_DEVIATION_BPS', kind: 'advanced', def: '2000', what: 'a pool priced more than this far from the Aave oracle (or its pair\'s other pools) is broken (drained or abandoned) and left out of routing' },
   { key: 'QUOTE_BATCH_MAX', kind: 'advanced', def: '500', what: 'most quote calls packed into one Multicall3 eth_call (fewer billed calls; a node that refuses gets smaller batches)' },
   { key: 'MARKET_CACHE_MIN', kind: 'advanced', def: '360', what: 'minutes a discovered market list is reused before rediscovery' },
+  { key: 'SOL_RPC', kind: 'advanced', def: 'SOL_RPC_URL', what: 'primary Solana RPC url name accepted by the explorers; SOL_RPC_URL stays a fallback' },
   { key: 'SCAN_EXTRA_TOKENS', kind: 'advanced', def: '', what: 'extra token addresses to scan (comma separated), beyond Aave reserves and discovered tokens' },
   { key: 'CHRONOS_BALANCER_VAULT', kind: 'advanced', def: 'the Balancer V2 vault', what: '"off" ignores Balancer flash loans; an address overrides the vault' },
   { key: 'CHRONOS_PROBE_DUMP_WETH', kind: 'advanced', def: '300', what: 'WETH the contract v2 probe sells inside its eth_call to make its own price gap' },

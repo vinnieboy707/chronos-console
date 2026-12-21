@@ -294,7 +294,7 @@ test('REAL: live.snapshot on the real ChronosFlashArbV2 over HTTP — RPC calls 
     const warm = await run(false); // first read + N-1 cached
     const before = await run(true);
     const after = await run(false);
-    const sum = (a) => a.reduce((x, y) => x + y, 0);
+    const _sum = (a) => a.reduce((x, y) => x + y, 0);
     const readCalls = 5 + CI.CAP_ASSETS.length + 2 + 3 * 3; // 5 getters, one maxLoan per capped asset, 2 Curve pools, 3 factories × 3 reads
     assert.ok(before.every((x) => x === before[0]), `before: the same cost every block (${before})`);
     assert.ok(after.every((x) => x === after[0]), `after: the same cost every block (${after})`);

@@ -84,7 +84,7 @@ function dexFor(m, contract) {
 }
 
 /** One Leg in the artifact's own field order. `tokenIn` is the previous leg's tokenOut (leg 0: the borrowed asset). */
-function legFor({ m, dex, tokenOut, minOut, fee = 0, tickSpacing = 0, hook = ZERO, target, v2Fees }) {
+function legFor({ m: _m, dex, tokenOut, minOut, fee = 0, tickSpacing = 0, hook = ZERO, target, v2Fees: _v2Fees }) {
   const { names } = load();
   const values = {
     dex, target, tokenOut, fee, tickSpacing, hook, minOut,

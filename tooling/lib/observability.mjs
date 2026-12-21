@@ -1,4 +1,3 @@
-"use strict";
 // 4/5: Observability pack — OTel-style spans for scan→shadow→live→payout + Prometheus /metrics endpoint.
 // No external deps, strict, redacts secrets. Use from engine or standalone.
 import crypto from 'node:crypto';
@@ -39,7 +38,7 @@ export function observe(name, help, value, buckets = [50,200,1000,5000]) {
 export function metricsText() {
   let out = '';
   for (const [n,{help,m}] of counters) { out += `# HELP ${n} ${help}\n# TYPE ${n} counter\n`; for (const [k,v] of m) out += `${n}${k==='{}'?'':`{labels=${k}}`} ${v}\n`; }
-  for (const [n,{help,m}] of gauges) { out += `# HELP ${n} ${help}\n# TYPE ${n} gauge\n`; for (const [k,v] of m) out += `${n} ${v}\n`; }
+  for (const [n,{help,m}] of gauges) { out += `# HELP ${n} ${help}\n# TYPE ${n} gauge\n`; for (const [_k,v] of m) out += `${n} ${v}\n`; }
   for (const [n,h] of histograms) { out += `# HELP ${n} ${h.help}\n# TYPE ${n} histogram\n`; h.buckets.forEach((b,i)=>{ out += `${n}_bucket{le="${b}"} ${h.counts[i]}\n`; }); out += `${n}_sum ${h.sum}\n${n}_count ${h.n}\n`; }
   return out;
 }

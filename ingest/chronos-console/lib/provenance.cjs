@@ -87,7 +87,7 @@ function compare(art, built, deployed) {
     compiled: { runtime: built.runtime, size: runtimeOf(built.runtime).length / 2 },
   };
   if (deployed) rows.deployed = { runtime: deployed.code, size: runtimeOf(deployed.code).length / 2 };
-  for (const [k, r] of Object.entries(rows)) r.sha256 = sha(r.runtime);
+  for (const [_k, r] of Object.entries(rows)) r.sha256 = sha(r.runtime);
   const pairs = { 'artifact vs compiled': firstDifference(rows.artifact.runtime, rows.compiled.runtime) };
   if (deployed) {
     pairs['artifact vs deployed'] = firstDifference(rows.artifact.runtime, rows.deployed.runtime);

@@ -86,13 +86,13 @@ const quantiles = (v) => {
   const lag = (b) => {
     let lo = 0, hi = updates.length - 1, best = null;
     while (lo <= hi) { const m = (lo + hi) >> 1; if (updates[m] <= b) { best = updates[m]; lo = m + 1; } else hi = m - 1; }
-    return best == null ? null : b - best;
+    return (best === null || best === undefined) ? null : b - best;
   };
   const W = winners.map((b) => ({ block: b, kind: 'winner', blocks_since_update: lag(b) }));
   const C = controls.map((b) => ({ block: b, kind: 'control', blocks_since_update: lag(b) }));
   fs.writeFileSync(path.join(CSV, 'oracle.csv'), ['block,kind,blocks_since_update', ...[...W, ...C].map((r) => `${r.block},${r.kind},${r.blocks_since_update ?? ''}`)].join('\n') + '\n');
   const wl = W.map((r) => r.blocks_since_update), cl = C.map((r) => r.blocks_since_update);
-  const fire = (set, k) => `${set.filter((x) => x != null && x <= k).length} of ${set.length} (${((100 * set.filter((x) => x != null && x <= k).length) / set.length).toFixed(0)}%)`;
+  const fire = (set, k) => `${set.filter((x) => (x !== null && x !== undefined) && x <= k).length} of ${set.length} (${((100 * set.filter((x) => (x !== null && x !== undefined) && x <= k).length) / set.length).toFixed(0)}%)`;
   console.log(`blocks since the last ETH/USD answer: winner ${JSON.stringify(quantiles(wl))}`);
   console.log(`                                       control ${JSON.stringify(quantiles(cl))}`);
   for (const k of [1, 5, 25, 100]) console.log(`  fired within ${k} block(s): winner ${fire(wl, k)} | control ${fire(cl, k)}`);

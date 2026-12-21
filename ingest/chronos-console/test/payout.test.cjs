@@ -110,7 +110,7 @@ test('chronos payout: deploy → profit in the contract → plan → YES → res
     r = run(copy, 'payout', { ...env, ARB_RPC_URL_2: 'http://127.0.0.1:1' }); assert.notStrictEqual(r.code, 0);
     assert.strictEqual(await tok.balanceOf(contract), 10n ** 18n, 'no second source answering: nothing moved');
     // no second source configured at all (no second node, Blockscout off): it must say so and move nothing
-    const { ARB_RPC_URL_2, ...noSecond } = env;
+    const { ARB_RPC_URL_2: _ARB_RPC_URL_2, ...noSecond } = env;
     r = run(copy, 'payout', noSecond); assert.notStrictEqual(r.code, 0); assert.match(r.out, /no second source to confirm balances/);
     assert.strictEqual(await tok.balanceOf(contract), 10n ** 18n, 'no second source configured: nothing moved');
   } finally { dc.proc.kill(); provider.destroy(); }

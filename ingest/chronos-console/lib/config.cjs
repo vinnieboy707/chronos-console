@@ -14,18 +14,42 @@ const ENV_ALIASES = {
   SUPABASE_PUBLISHABLE_KEY: ['SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY', 'CHRONOS_PORTAL_PUBLISHABLE_KEY'],
 };
 
-/** Copy the first set accepted name into every accepted spelling so old readers keep working. */
-function applyAliases(env) {
-  if (!env || typeof env !== 'object') return env;
+/** Resolve an accepted name to the first non-empty value in its alias group. */
+function resolveEnvKey(get, key) {
   for (const group of Object.values(ENV_ALIASES)) {
-    const win = group.find((k) => env[k] !== undefined && String(env[k]).trim() !== '');
-    if (win === undefined) continue;
-    for (const k of group) if (env[k] === undefined || String(env[k]).trim() === '') env[k] = env[win];
+    if (!group.includes(key)) continue;
+    for (const name of group) {
+      const value = get(name);
+      if (value !== undefined && value !== null && String(value).trim() !== '') return value;
+    }
+    return get(key);
   }
-  return env;
+  return get(key);
 }
 
-applyAliases(process.env);
+/** Return a copy with every accepted spelling filled from the winning name. Does not mutate the input. */
+function applyAliases(env) {
+  if (!env || typeof env !== 'object') return env;
+  const out = { ...env };
+  for (const group of Object.values(ENV_ALIASES)) {
+    const win = group.find((k) => out[k] !== undefined && String(out[k]).trim() !== '');
+    if (win === undefined) continue;
+    for (const k of group) if (out[k] === undefined || String(out[k]).trim() === '') out[k] = out[win];
+  }
+  return out;
+}
+
+/** Add non-enumerable alias getters so old readers work without inventing extra keys in scans. */
+function aliasView(out) {
+  for (const group of Object.values(ENV_ALIASES)) {
+    const win = group.find((k) => out[k] !== undefined && String(out[k]).trim() !== '');
+    if (win === undefined) continue;
+    for (const k of group) {
+      if (!Object.hasOwn(out, k)) Object.defineProperty(out, k, { value: out[win], enumerable: false, configurable: true });
+    }
+  }
+  return out;
+}
 
 /** VALUE, "VALUE", 'VALUE', and VALUE # comment all read as VALUE (same as dotenv). */
 function parseValue(raw) {
@@ -44,7 +68,7 @@ function parseEnvFile(file) {
     const m = l.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
     if (m) out[m[1]] = parseValue(m[2]);
   }
-  return applyAliases(out);
+  return aliasView(out);
 }
 
 const RPC_KEYS = ['ARB_ONE_RPC', 'ARB_RPC_URL', 'ARBITRUM_RPC_URL', 'RPC_URL', 'ALCHEMY_RPC_URL'];
@@ -67,7 +91,8 @@ function num(v) { const n = Number(v); return v !== undefined && v !== '' && Num
 
 function loadConfig(envPath, overrides = {}) {
   const file = parseEnvFile(envPath || path.join(process.cwd(), '.env'));
-  const get = (k) => (overrides[k] !== undefined ? overrides[k] : process.env[k] !== undefined ? process.env[k] : file[k]);
+  const rawGet = (k) => (overrides[k] !== undefined ? overrides[k] : process.env[k] !== undefined ? process.env[k] : file[k]);
+  const get = (k) => resolveEnvKey(rawGet, k);
   const problems = [];
   const cfg = { raw: {} };
 
@@ -134,4 +159,4 @@ function loadConfig(envPath, overrides = {}) {
   return cfg;
 }
 
-module.exports = { loadConfig, parseEnvFile, parseValue, applyAliases, ENV_ALIASES, RPC_KEYS, REQUIRED_NUMBERS, REQUIRED_LISTS };
+module.exports = { loadConfig, parseEnvFile, parseValue, applyAliases, resolveEnvKey, ENV_ALIASES, RPC_KEYS, REQUIRED_NUMBERS, REQUIRED_LISTS };

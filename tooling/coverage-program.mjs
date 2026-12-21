@@ -68,7 +68,7 @@ const live = (old0.live || []).filter((e) => rows.some((r) => r.module === e.mod
 const away = new Set([...excluded.map((e) => `${e.module}#${e.name}`), ...live.map((e) => `${e.module}#${e.name}`)]);
 const groupsLive = groups.map((g) => ({ ...g, count: g.members.filter((m) => !away.has(m)).length, members: g.members.filter((m) => !away.has(m)) }));
 const table = groupsLive.map((g) => `  | ${g.id} | ${g.label} | ${g.count} |`).join('\n');
-const next = groups.find((g) => g.id === 'acts' && g.count) || groups.find((g) => g.id === 'decides' && g.count) || groupsLive.find((g) => g.count) || groups[0];
+const _next = groups.find((g) => g.id === 'acts' && g.count) || groups.find((g) => g.id === 'decides' && g.count) || groupsLive.find((g) => g.count) || groups[0];
 const LIVE_GROUP = { live: 'needs a live chain, a live key or the network', terminal: 'needs a running host or a terminal session', sealed: 'would change the tree it is sealed in', engine: 'needs the running engine and its data' };
 const liveTable = Object.keys(LIVE_GROUP).map((id) => `  | ${id} | ${LIVE_GROUP[id]} | ${live.filter((e) => e.group === id).length} |`).join('\n');
 

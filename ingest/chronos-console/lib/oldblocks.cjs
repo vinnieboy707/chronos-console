@@ -27,7 +27,7 @@ const won = (r) => r.ok !== false && kept(r) > 0;
 const shapeOf = (r) => `${r.legs || 0} legs · ${(r.venues || []).slice().sort().join('+') || 'no venue'}`;
 // A venue label the install cannot name is a venue it cannot execute: the audit calls those "unknown factory 0x…".
 const isPaperVenue = (v, paperVenues = []) => paperVenues.includes(v) || /^unknown factory/i.test(String(v || ''));
-const UNKNOWN = (v) => /^unknown factory/i.test(String(v || ''));
+const _UNKNOWN = (v) => /^unknown factory/i.test(String(v || ''));
 
 /** Group by a key, keeping the group's rows. */
 function group(rows, key) {

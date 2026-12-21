@@ -297,7 +297,7 @@ class Roster {
     this.st.at = this.now(); this.save();
     return { prepared: this.list().length, at: this.st.at };
   }
-  plannedLine(c, get) {
+  plannedLine(c, _get) {
     if (c.built === 'wired') return `${c.name}: wired through ${c.source}`;
     const missing = (c.needs || '').trim() || 'no implementation yet';
     return `${c.name}: not built — ${missing}`;
@@ -318,7 +318,7 @@ class Roster {
   }
 
   /** one cell learns one fact; it is appended hash-chained and every cell reads the same store */
-  learn({ cell = null, fact, source = null, by = 'genie' } = {}) {
+  learn({ cell = null, fact, source = null, by: _by = 'genie' } = {}) {
     const text = String(fact || '').trim(); if (!text) return { ok: false, why: 'nothing to learn' };
     const all = this.learned(); const prev = all.length ? all[all.length - 1].sha256 : 'genesis';
     const row = { at: this.now(), cell: cell || 'genie', fact: text.slice(0, 2000), source: source ? String(source).slice(0, 300) : null, prev };
@@ -356,7 +356,7 @@ class Roster {
   }
 
   /** the whole roster as terminal lines: cells by class, then agents by roster, then the shared store */
-  render({ facts = null, get = () => undefined } = {}) {
+  render({ facts = null, get: _get = () => undefined } = {}) {
     const s = hv.status(facts ? { facts } : {}); const health = new Map(s.cells.map((c) => [c.id, c]));
     const out = [`The roster · ${cells().length} cells (${hv.CELLS.length} engine + ${SPECIALTY.length} specialty) · ${agents().length} agents · one delegator: Genie, the VP overseer`, ''];
     for (const cls of ['engine', 'specialty']) {

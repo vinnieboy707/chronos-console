@@ -6,7 +6,7 @@
 // after the 30% tax reserve, what needs you (with the exact command), and what the VP decided. Buttons open your
 // portal (CHRONOS_PORTAL_URL) at the right section; without a portal url the buttons are left out.
 
-const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = (s) => String((s === null || s === undefined) ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const usd = (v) => { const n = Number(v) || 0; return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
 const C = { ink: '#0f172a', sub: '#475569', faint: '#94a3b8', line: '#e2e8f0', bg: '#f1f5f9', card: '#ffffff', brand: '#0b1f3a', accent: '#2563eb', ok: '#15803d', okBg: '#dcfce7', warn: '#b45309', warnBg: '#fef3c7', bad: '#b91c1c', badBg: '#fee2e2' };
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -57,7 +57,7 @@ function build(r) {
 <div style="margin-top:10px">${pill(mode === 'LIVE' ? 'LIVE: trading' : `${mode}: rehearsing, nothing sent`, tone)} ${K.shadowHeld ? pill('SHADOW HELD', 'bad') : ''} <span style="font-size:12px;color:#cbd5e1;margin-left:6px">v${esc(r.version || '')}</span></div></td></tr>`;
 
   const kpis = section('Money (verified from receipts)', `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>
-${kpi('Last 24 h', usd(F.netUsdLast24h), `${F.tradesLast24h || 0} trade(s)`)}${kpi('All time', usd(F.realizedNetUsdAllTime), `gas ${usd(F.realizedGasUsdAllTime)}`)}${kpi('Tax reserve', usd(F.taxReserveUsd), '30% of profit')}${kpi('Executor gas', F.executorGasEth == null ? '—' : `${Number(F.executorGasEth).toFixed(4)} ETH`, F.executorReady ? 'executorReady' : 'executor not ready')}
+${kpi('Last 24 h', usd(F.netUsdLast24h), `${F.tradesLast24h || 0} trade(s)`)}${kpi('All time', usd(F.realizedNetUsdAllTime), `gas ${usd(F.realizedGasUsdAllTime)}`)}${kpi('Tax reserve', usd(F.taxReserveUsd), '30% of profit')}${kpi('Executor gas', (F.executorGasEth === null || F.executorGasEth === undefined) ? '—' : `${Number(F.executorGasEth).toFixed(4)} ETH`, F.executorReady ? 'executorReady' : 'executor not ready')}
 </tr></table>`);
 
   const pctDone = steps.total ? (steps.done / steps.total) * 100 : 0;

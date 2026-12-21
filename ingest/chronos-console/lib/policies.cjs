@@ -7,7 +7,7 @@ const { parseEnvFile, REQUIRED_NUMBERS, REQUIRED_LISTS } = require('./config.cjs
 const { ADDR } = require('./addr.cjs');
 const shortAddr = (a) => (ADDR.test(a || '') ? a.slice(0, 6) + '…' + a.slice(-4) : null);
 
-function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: rz }) {
+function evaluatePolicies({ envFile, cfg, record: _record, lastRes, integrity, realized: rz }) {
   const env = envFile ? parseEnvFile(envFile) : {};
   const val = (k) => (process.env[k] !== undefined ? process.env[k] : env[k]);
   const P = [];
@@ -73,7 +73,7 @@ function evaluatePolicies({ envFile, cfg, record, lastRes, integrity, realized: 
     const snap = F.readProbeCache();
     const fresh = snap && (Date.now() - Date.parse(snap.at) < 24 * 3600 * 1000);
     const sw = F.sweep(get, { probe: fresh ? snap : null });
-    const present = sw.connections.filter((c) => c.state !== 'missing').length;
+    const _present = sw.connections.filter((c) => c.state !== 'missing').length;
     const probed = sw.connections.filter((c) => c.probe && c.probe !== 'not-run' && c.probe !== 'not-probeable');
     const tally = (s) => probed.filter((c) => c.probe === s).length;
     add('F6', 'Connection sweep', 'every prompt probes connections, integrations and skills live (names only, never a value)', [],
@@ -95,7 +95,7 @@ const PARAM_HELP = { ...REQUIRED_NUMBERS, ...REQUIRED_LISTS,
   GO_MIN_DISTINCT_BLOCKS: 'GO needs opportunities in this many different blocks', GO_MIN_USD_PER_DAY: 'GO needs this projected $/day (upper bound)',
   HURDLE_BPS: 'your hurdle rate (shown for reference)', MIN_TRADE_USD: 'smallest trade (reference)', FLASH_LOAN_BORROW_USD: 'legacy borrow size (reference)' };
 
-function listParameters({ envFile, cfg }) {
+function listParameters({ envFile, cfg: _cfg }) {
   const env = envFile ? parseEnvFile(envFile) : {};
   return Object.entries(PARAM_HELP).map(([k, help]) => {
     const v = process.env[k] !== undefined ? process.env[k] : env[k];

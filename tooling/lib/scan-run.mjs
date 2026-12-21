@@ -221,7 +221,7 @@ const main = async () => {
     console.log(`  cycles checked ${r.cycles.checked.toLocaleString()} · within 10 bps ${r.cycles.nearMiss10bps} · quoted ${r.cycles.quoted} · approved ${r.approved}`);
     if (r.realOpportunities.length) for (const e of r.realOpportunities) console.log(`  ✓ CANDIDATE ${e.edgeBps.toFixed(1)} bps  ${e.path.join('→')}  via ${e.venues.join(' | ')}`);
     for (const s of r.suspects.slice(0, 3)) console.log(`  ! suspect  ${s.edgeBps.toFixed(0)} bps  ${s.path.join('→')}  → ${s.action}`);
-    for (const x of (r.excluded || []).slice(0, 3)) console.log(`  - excluded ${x.edgeBps == null ? 'n/a' : x.edgeBps.toFixed(0) + ' bps'}  ${(x.path || []).join('→')}  [${x.reason}]`);
+    for (const x of (r.excluded || []).slice(0, 3)) console.log(`  - excluded ${(x.edgeBps === null || x.edgeBps === undefined) ? 'n/a' : x.edgeBps.toFixed(0) + ' bps'}  ${(x.path || []).join('→')}  [${x.reason}]`);
     console.log(`  → ${r.interpretation}`);
   }
   console.log(`\nsummary: ${report.summary.totalApproved} approved · ${report.summary.totalRealCandidates} real candidate(s) · ${report.summary.totalSuspects} stale-looking edge(s) · ${report.summary.totalExcluded} excluded by the engine`);

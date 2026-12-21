@@ -59,7 +59,7 @@ test('the table joins the two systems with an injected indexer and a stub chain,
   } };
   const fetchStub = async (url) => { assert.ok(url.startsWith('https://indexer.dydx.trade/v4/'), 'the public indexer'); return { ok: true, status: 200, json: async () => payload }; };
   // the chain stub answers the same three calls lib/basis makes: pool → provider → oracle → price
-  const provider = { call: async ({ to, data }) => {
+  const provider = { call: async ({ to: _to, data }) => {
     const sel = data.slice(0, 10);
     const eth = require('ethers');
     if (sel === eth.id('ADDRESSES_PROVIDER()').slice(0, 10)) return eth.AbiCoder.defaultAbiCoder().encode(['address'], ['0x' + '11'.repeat(20)]);

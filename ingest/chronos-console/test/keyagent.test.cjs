@@ -140,7 +140,7 @@ async function fakeChain() {
   const bp = new ethers.BrowserProvider(eth, undefined, { cacheTimeout: -1 });
   const owner = await bp.getSigner(0);
   const dep = async (n, ...a) => { const j = fx(n); const c = await withDeadline(new ethers.ContractFactory(j.abi, j.bytecode, owner).deploy(...a), CHAIN_WAIT, `deploying ${n}`); await withDeadline(c.waitForDeployment(), CHAIN_WAIT, `waiting for ${n}`); return c; };
-  const mine = (p, what) => withDeadline(p, CHAIN_WAIT, what);
+  const _mine = (p, what) => withDeadline(p, CHAIN_WAIT, what);
   const usdc = await dep('MockToken', 'USDC', 6), weth = await dep('MockToken', 'WETH', 18);
   const pool = await dep('MockAavePool', 5n), ra = await dep('MockRouter'), rb = await dep('MockRouter');
   const U = await usdc.getAddress(), W = await weth.getAddress();

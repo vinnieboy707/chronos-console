@@ -1,4 +1,3 @@
-"use strict";
 // 1/5: chronos compliance --apex : APEX Sections I-X checklist against this repo.
 // Outputs JSON + markdown. Strict mode, no secrets, read-only.
 import fs from 'node:fs';

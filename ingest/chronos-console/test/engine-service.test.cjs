@@ -236,7 +236,7 @@ test('a blocked start still posts its heartbeat, and the row says which phase it
     fs.appendFileSync(path.join(copy, 'lib', 'engine.cjs'), '\n// tampered\n');
     // async: the recording server runs in this process, so a blocking spawn would starve its own answer and the
     // engine would (correctly) time out after 4 s and fall back to the queue
-    const { proc, code, out } = await new Promise((resolve) => {
+    const { proc: _proc, code, out } = await new Promise((resolve) => {
       const p = spawn(NODE, [path.join(copy, 'bin', 'chronos.cjs'), 'daemon'], { env });
       let text = ''; p.stdout.on('data', (d) => { text += d; }); p.stderr.on('data', (d) => { text += d; });
       const t = setTimeout(() => { p.kill('SIGKILL'); resolve({ proc: p, code: 'timeout', out: text }); }, 60000);

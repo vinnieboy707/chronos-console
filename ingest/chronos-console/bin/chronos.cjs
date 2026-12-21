@@ -146,7 +146,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
   }
   switch (cmd) {
     case 'console': case 'ui': case 'dash': return require(path.join(ROOT, 'tui', 'app.cjs')).main();
-    case 'setup': { const ctx = await require('../tui/setup.cjs').runSetup(); if (ctx.summary.length) { console.log('◆ Came online during this setup:'); for (const n of ctx.summary) console.log('  ✓ ' + n); } console.log('Next: chronos'); process.exit(0); }
+    case 'setup': { const ctx = await require('../tui/setup.cjs').runSetup(); if (ctx.summary.length) { console.log('◆ Came online during this setup:'); for (const n of ctx.summary) console.log('  ✓ ' + n); } console.log('Next: chronos'); process.exit(0);  return; }
     case 'center': {
       // Read-only command center: one telemetry endpoint, four views (readiness, heartbeat, deploy plan, receipt) over
       // files the CLI already wrote. It binds loopback only and answers GET only, so the deploy stays a
@@ -253,6 +253,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
         catch (e) { console.log(`  ! the report could not be written: ${String(e.message).split('\n')[0].slice(0, 120)}`); }
       }
       process.exit(rep.status === 'FAILED' ? 1 : 0);
+      return;
     }
     case 'chains': {
       // What this install can honestly say about each chain. Arbitrum One is tradeable (contract deployed, venues wired);
@@ -510,7 +511,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
         // every fact the honeycomb and the money audit read comes from what this console already holds: the signed
         // engine state (nodes, markets, the last quote round, the executor), the keys, the journal and the archive
         const hiveFacts = (brief) => HV.collect({ dataDir: live.DATA, get, brief, facts, workspace });
-        const state = (brief = b) => ({ brief, findings, facts: hiveFacts(brief) });
+        const _state = (brief = b) => ({ brief, findings, facts: hiveFacts(brief) });
         const anyKey = LLM.OR_KEYS.some((k) => get(k)) || ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY'].some((k) => get(k));
         const model = anyKey ? await require('../lib/agentmodel.cjs').resolve(get, live.DATA).catch(() => null) : null;
         const brain = anyKey ? new LLM.Brain({ get, orModel: model }) : null;
@@ -680,28 +681,30 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const r = require('../lib/autoseal.cjs').once({ mode, root: ROOT, dataDir: live.DATA, log: (l) => console.log('  ' + l) });
       console.log(r.ok ? `✓ autoseal: ${r.why}` : `✗ autoseal: ${r.why}`);
       process.exit(r.ok ? 0 : 1);
+      return;
     }
     case 'frontier': {
       // the pools the scan cannot value (assets Aave does not quote), valued from their own contracts; nothing is sent
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
       const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
       console.log('\n◆ CHRONOS frontier — outside the Aave-priced universe, read-only (nothing is sent)\n');
-      let r;
-      try { r = await require('../lib/frontier.cjs').run({ dataDir: live.DATA, rpcUrl: get('ARB_RPC_URL'), log: (s) => console.log('  ' + s) }); }
+      try { await require('../lib/frontier.cjs').run({ dataDir: live.DATA, rpcUrl: get('ARB_RPC_URL'), log: (s) => console.log('  ' + s) }); }
       catch (e) { console.log('\n  ✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (nothing was sent)'); process.exit(1); }
       process.exit(0); // a report, not a pass/fail: an empty frontier is a finding, not an error
+      return;
     }
     case 'handoff': {
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
       const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
       let code; try { code = await require('../lib/handoffreport.cjs').run({ file: rest[0], get, log: (s) => console.log(s) }); }
       catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (nothing was sent)'); code = 1; } process.exit(code);
+      return;
     }
     case 'measure': return run('measure.cjs', rest);
     case 'registry-fix': return run('registry_fix.cjs', rest);
     case 'audit': return run('registry_audit.cjs', rest);
     case 'gas': return run('calibrate_gas.cjs', rest);
-    case 'latency': { let code; try { code = await require('../lib/latency.cjs').main(rest); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.message || String(e)) + ' (read-only: nothing was sent)'); code = 1; } process.exit(code); }
+    case 'latency': { let code; try { code = await require('../lib/latency.cjs').main(rest); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.message || String(e)) + ' (read-only: nothing was sent)'); code = 1; } process.exit(code);  return; }
     case 'test': {
       // @openzeppelin/contracts is Solidity only (no JS entry to resolve): the provenance test reads its package.json
       // and its .sol files straight off disk, so the presence of the package is the check.
@@ -730,6 +733,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const full = require('../lib/docs.cjs').testRunCheck(tapText);
       if (!full.ok) console.log(`\n✗ the suite is incomplete: ${full.why}\n  declared ${full.declared} · reported ${full.ran === null ? '—' : full.ran} · ${full.failed || 0} failed · ${full.cancelled || 0} cancelled · ${full.skipped || 0} skipped`);
       process.exit(full.ok && r.status !== null ? r.status : 1);
+      return;
     }
     case 'sync-key': { console.log('Not needed any more: the engine signs portal data with this device\'s approved key. Nothing to copy. Status: chronos device'); return; }
     case 'set': return setCmd(rest[0], rest[1]);
@@ -744,6 +748,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       if (r.unknown.length) console.log(`  ✗ no such check: ${r.unknown.join(', ')} · the checks are ${G.STEPS.map(([id]) => id).join(', ')}`);
       console.log(r.ok ? '✓ release gate passed' : r.unknown.length || !r.results.length ? '✗ release gate: not run as asked; name only real checks, or none for every check' : `✗ release gate: ${r.results.filter((x) => !x.ok).length} check(s) failed; nothing can be packaged until each is fixed`);
       process.exit(r.ok ? 0 : 1);
+      return;
     }
     case 'build': {
       const r = require('../lib/build.cjs').build({ out: rest.find((x) => !x.startsWith('--')) });
@@ -751,6 +756,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       console.log(`✓ ${path.basename(r.file)} · ${(r.bytes / 1024).toFixed(0)} KB · ${r.files} files · ${r.version} · sha256 ${r.sha256.slice(0, 16)}… · ${r.ms} ms`);
       if (r.check) console.log(r.check.ok ? '  ✓ the archive extracts, matches its seal and is ready to publish' : '  ✗ ' + r.check.why);
       process.exit(r.check && !r.check.ok ? 1 : 0);
+      return;
     }
     case 'rehearse': {
       // release checklist step 7 without a chain or a phone: each archive is installed the way a device does, then
@@ -761,6 +767,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       console.log(r.ok ? '\n✓ rehearse: every archive installs and verifies like a device, this release passes the gate on a fresh install and after the upgrade, and .env and data/ came through'
         : `\n✗ rehearse: ${failed.length} step(s) failed${r.work ? ` · the tree is kept: ${r.work}` : ''}`);
       process.exit(r.ok ? 0 : 1);
+      return;
     }
     case 'role': {
       // chronos role [primary | standby]: this device's role (kept in ~/.chronos/role, never synced)
@@ -852,10 +859,12 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
         process.exit(await KY.importBundle({ ...base, file: rest[1] || path.join(dl, 'chronos-keys.enc'), test: async (k, v) => { const s = C.SECRETS.find((x) => x.key === k); return s ? s.test(v) : null; } }));
       }
       const r = await KY.runKeys(KY.realDeps()); process.exit(r.missing.length ? 1 : 0);
+      return;
     }
     case 'owner': {
       if (!process.stdin.isTTY) { console.log('chronos owner asks at a hidden prompt: run it in a terminal.'); process.exit(2); }
       process.exit(await require('../tui/keys.cjs').ownerCmd({ sub: rest[0], dataDir: require('../lib/live.cjs').DATA, P: require('../tui/prompt.cjs'), log: (s) => console.log(s) }));
+      return;
     }
     case 'progress': {
       let st = null; try { st = JSON.parse(require('fs').readFileSync(path.join(require('../lib/live.cjs').DATA, 'live', 'state.json'), 'utf8')); } catch (_) { /* no engine yet */ }
@@ -865,6 +874,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
         console.log('\n' + M.ladderLines(net).join('\n') + `\n\nFrom today to $100,000: ${sl.done} of ${sl.total} steps done, ${sl.left} left.`); }
       console.log(`\n(checked ${st.heartbeat ? new Date(st.heartbeat).toLocaleString() : 'by the running engine'}; reminders for your steps every ${process.env.CHRONOS_VP_NUDGE_HOURS || 3} h outside quiet hours)`);
       process.exit(0);
+      return;
     }
     case 'tune': {
       if (rest[0] === 'small-trades' && !process.stdin.isTTY) { console.log('chronos tune small-trades asks for YES: run it in a terminal.'); process.exit(2); }
@@ -872,6 +882,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const get = (k) => (envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
       process.exit(await require('../tui/tune.cjs').run({ sub: rest[0], get, dataDir: live.DATA, P: require('../tui/prompt.cjs'), log: (x) => console.log(x),
         setEnv: (k, v) => { if (!envFile) return; const d = E.load(envFile); if (v === '' && typeof E.unset === 'function') E.unset(d, k); else E.set(d, k, v); E.save(d); } }));
+      return;
     }
     case 'upgrade-notes': { // printed by install.sh after an install: settings whose meaning changed (nothing is changed)
       const live = require('../lib/live.cjs'); const f = live.findEnvFile(); const env = f ? require('../lib/config.cjs').parseEnvFile(f) : {};
@@ -887,12 +898,14 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
       const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
       try { process.exit(await require('../tui/liquidations.cjs').main({ args: rest, get, dataDir: live.DATA })); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (read-only: nothing was sent)'); process.exit(1); }
+      return;
     }
     case 'uniswapx': {
       // read-only UniswapX fill measurement (lib/uniswapx.cjs): GET requests and eth_calls only, never a signature or a send
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
       const get = (k) => (process.env[k] !== undefined ? process.env[k] : envFile ? require('../lib/config.cjs').parseEnvFile(envFile)[k] : undefined);
       try { const venues = require('../lib/venues.cjs').loadList(live.VENUES_FILE); process.exit(await require('../tui/uniswapx.cjs').main({ args: rest, get, dataDir: live.DATA, venues })); } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.shortMessage || e.message) + ' (read-only: nothing was sent; run chronos uniswapx again, or chronos assist)'); process.exit(1); }
+      return;
     }
     case 'narrate': {
       // the engine's live commentary, read aloud (lib/narrate.cjs, lib/voice.cjs)
@@ -901,6 +914,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       if (rest[0] === '--voices') { const e = require('../lib/voice.cjs').engines(); const b = require('../lib/voice.cjs').backend(get); console.log(b ? `speaking with: ${b.name}` : 'no speech engine found (phone: Termux:API app + pkg install termux-api)'); if (e) for (const x of e) console.log(`  ${x.name}${x.default ? '  (default)' : ''}  ${x.label || ''}  → chronos set CHRONOS_VOICE_ENGINE ${x.name}`); process.exit(0); }
       if (rest[0] === '--from-start') require('../lib/narrate.cjs').writeCursor(live.DATA, 0);
       process.exit(await require('../tui/narrate.cjs').run({ dataDir: live.DATA, get }));
+      return;
     }
     case 'executor': {
       if (!['import', 'unlock', 'lock', 'status', 'address'].includes(rest[0])) process.exit(await require('../lib/handoff.cjs').run({ envFile: require('../lib/live.cjs').findEnvFile(), executors: () => require('../lib/device.cjs').executors() }));
@@ -923,12 +937,13 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       process.exit(await require('../tui/executorkey.cjs').run({ sub: rest[0], dataDir: live.DATA, envFile, get, P: require('../tui/prompt.cjs'), log: (x) => console.log(x), contractOwner,
         setEnv: (k, v) => { if (!envFile) return; const d = E.load(envFile); E.set(d, k, v); E.save(d); },
         verify: () => require('../lib/realcheck.cjs').verifyReal({ envFile, dataDir: live.DATA, only: ['executor-agent'] }) }));
+      return;
     }
     case 'payout': { if (rest.includes('--metamask')) process.env.CHRONOS_OWNER_SIGNER = 'metamask'; const live = require('../lib/live.cjs'); const f = live.findEnvFile(); const get = (k) => (process.env[k] !== undefined ? process.env[k] : f ? require('../lib/config.cjs').parseEnvFile(f)[k] : undefined);
       const sync = require('../lib/sync.cjs').createSync({ url: get('CHRONOS_SYNC_URL'), dataDir: live.DATA });
       let code; try { code = await require('../tui/payout.cjs').runPayout({ planOnly: rest.includes('--plan'), sync }); } catch (e) { if (sync.enabled) await sync.flush().catch((x) => require('../lib/strict.cjs').noteSuppressed('payout:sync-flush', x)); // confirmed transfers still reach the portal
-        console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message || String(e)) + '\nStopped. data/payouts.jsonl shows anything already sent; run chronos payout again to finish.'); code = 1; } process.exit(code); }
-    case 'assist': case 'help-me': { const q = rest.filter((x) => !x.startsWith('--')).join(' '); let code; try { code = await require('../tui/assist.cjs').runAssist({ question: q, doFix: rest.includes('--fix') }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (read-only: nothing was changed)'); code = 1; } process.exit(code); }
+        console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message || String(e)) + '\nStopped. data/payouts.jsonl shows anything already sent; run chronos payout again to finish.'); code = 1; } process.exit(code);  return; }
+    case 'assist': case 'help-me': { const q = rest.filter((x) => !x.startsWith('--')).join(' '); let code; try { code = await require('../tui/assist.cjs').runAssist({ question: q, doFix: rest.includes('--fix') }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (read-only: nothing was changed)'); code = 1; } process.exit(code);  return; }
     case 'beat': {
       // Read-only: the newest row in public.heartbeats and its age in minutes; exit 1 when it is older than the
       // threshold. The engine writes that row on every change and at least once a minute (lib/beat.cjs), so a stale row means the engine
@@ -946,6 +961,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const v = B.judge({ ageMin: r.ageMin, thresholdMin: min, row: r.row });
       console.log((v.stale ? '✗ ' : '✓ ') + v.line);
       process.exit(v.stale ? 1 : 0);
+      return;
     }
     case 'phone': {
       const P = require('../tui/prompt.cjs'); const PH = require('../lib/phone.cjs');
@@ -955,6 +971,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const left = checks.filter((c) => !c.ok);
       console.log(left.length ? `\n${left.length} thing(s) only you can do, listed above with !.` : '\nEverything that keeps the engine running is in place.');
       process.exit(left.some((c) => c.name === 'engine running' || c.name === 'engine supervisor (PM2)') ? 1 : 0);
+      return;
     }
     case 'watch-logs': {
       // §15: one finding per pass, "nothing to report" included; --loop repeats every 30 minutes
@@ -979,6 +996,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       try { r = await M.runMainnet(deps); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message) + ' (nothing further was sent; run chronos mainnet again)'); process.exit(1); }
       if (headless && r.left.length) console.log('\nheadless plan: ' + r.left.length + ' step(s) left, listed above. Nothing was sent.');
       process.exit(r.left.length ? 1 : 0);
+      return;
     }
     case 'connections': case 'conns': {
       // live, read-only probe of every connection; names only, values never printed
@@ -992,7 +1010,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const mark = { ok: '✓', unverified: '~', invalid: '?', refused: '✗', 'no-key': '·', unreachable: '!', timeout: '!', 'not-probeable': '·', 'not-run': '·' };
       for (const c of sw.connections) {
         const kind = c.kind === 'tool' ? 'tool' : 'engine';
-        console.log(`  ${(mark[c.probe] || '·').padEnd(2)} ${c.id.padEnd(14)} ${kind.padEnd(7)} ${c.state.padEnd(9)} ${c.probe.padEnd(14)} ${c.probeDetail || ''}${c.probeMs != null ? ` (${c.probeMs} ms)` : ''}`);
+        console.log(`  ${(mark[c.probe] || '·').padEnd(2)} ${c.id.padEnd(14)} ${kind.padEnd(7)} ${c.state.padEnd(9)} ${c.probe.padEnd(14)} ${c.probeDetail || ''}${(c.probeMs !== null && c.probeMs !== undefined) ? ` (${c.probeMs} ms)` : ''}`);
       }
       const t = (s) => sw.connections.filter((c) => c.probe === s).length;
       console.log(`\n  engine-env: ${sw.engineEnv.join(', ')}`);
@@ -1000,6 +1018,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       console.log(`  ${t('ok')} ok · ${t('unverified')} format-only · ${t('invalid')} malformed · ${t('refused')} refused · ${t('no-key')} no key · ${t('unreachable') + t('timeout')} unreachable · ${t('not-probeable')} not probeable`);
       console.log(`\n  saved: data/${F.PROBE_CACHE} (names and status words only)\n`);
       process.exit(t('refused') + t('unreachable') + t('timeout') ? 1 : 0);
+      return;
     }
     case 'explorers': {
       // read-only: the explorer catalog per chain from lib/explorers.cjs; --probe sends one head read to each usable explorer
@@ -1022,6 +1041,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
         if (up.length < 2 || spread > 240) bad++;
       }
       process.exit(bad ? 1 : 0);
+      return;
     }
     case 'oneinch': {
       // read-only slow loop, run on demand: two requests, then the diff against venues.json and the blacklist
@@ -1037,6 +1057,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       console.log(`  ${r.foT} fee-on-transfer tokens of ${r.tokens}: a leg through one repays less than it borrowed`);
       console.log(`\n  saved: data/live/oneinch.json (protocol ids and token addresses only)\n`);
       process.exit(r.status === 'ok' ? 0 : 1);
+      return;
     }
     case 'provenance': {
       try {
@@ -1044,6 +1065,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
         const ok = r.matches['artifact == compiled'] && (!('compiled == deployed' in r.matches) || r.matches['compiled == deployed']);
         process.exit(ok ? 0 : 1);
       } catch (e) { console.log('✗ ' + require('../lib/safety.cjs').redact(e.message)); process.exit(1); }
+      return;
     }
     case 'verify-real': {
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
@@ -1056,10 +1078,11 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const n = (s) => r.results.filter((x) => x.status === s).length;
       console.log(`\n  ${n('pass')} pass · ${n('fail')} fail · ${n('not run')} not run (not run is never counted as a pass)\n`);
       process.exit(n('fail') ? 1 : 0);
+      return;
     }
-    case 'docs': { const D = require('../lib/docs.cjs'); if (rest.includes('--check')) { const p = D.check(); for (const x of p) console.log('✗ ' + x); console.log(p.length ? `${p.length} documentation problem(s)` : '✓ documentation matches the code'); process.exit(p.length ? 1 : 0); } const ch = D.write(); console.log(ch.length ? '✓ updated ' + ch.join(', ') : '✓ already up to date'); const p = D.check(); for (const x of p) console.log('✗ ' + x); process.exit(p.length ? 1 : 0); }
-    case 'research': { const h = Number(rest.find((x) => /^\d+(\.\d+)?$/.test(x)) || 2); let code; try { code = await require('../tui/research.cjs').runResearch({ hours: Math.min(Math.max(h, 0.1), 48) }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.shortMessage || e.message) + ' (read-only: nothing was sent)'); code = 1; } process.exit(code); }
-    case 'deploy': { if (rest.includes('--metamask')) process.env.CHRONOS_OWNER_SIGNER = 'metamask'; const oi = rest.findIndex((x) => x === '--owner' || x.startsWith('--owner=')); const owner = oi > -1 ? (rest[oi] === '--owner' ? rest[oi + 1] : rest[oi].slice('--owner='.length)) : null; let code; try { code = await require('../tui/deploy.cjs').runDeploy({ planOnly: rest.includes('--plan'), v1: rest.includes('--v1'), v2: rest.includes('--v2'), v3: rest.includes('--v3'), owner }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message || String(e)) + '\nNothing was sent.'); code = 1; } process.exit(code); }
+    case 'docs': { const D = require('../lib/docs.cjs'); if (rest.includes('--check')) { const p = D.check(); for (const x of p) console.log('✗ ' + x); console.log(p.length ? `${p.length} documentation problem(s)` : '✓ documentation matches the code'); process.exit(p.length ? 1 : 0); } const ch = D.write(); console.log(ch.length ? '✓ updated ' + ch.join(', ') : '✓ already up to date'); const p = D.check(); for (const x of p) console.log('✗ ' + x); process.exit(p.length ? 1 : 0);  return; }
+    case 'research': { const h = Number(rest.find((x) => /^\d+(\.\d+)?$/.test(x)) || 2); let code; try { code = await require('../tui/research.cjs').runResearch({ hours: Math.min(Math.max(h, 0.1), 48) }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.shortMessage || e.message) + ' (read-only: nothing was sent)'); code = 1; } process.exit(code);  return; }
+    case 'deploy': { if (rest.includes('--metamask')) process.env.CHRONOS_OWNER_SIGNER = 'metamask'; const oi = rest.findIndex((x) => x === '--owner' || x.startsWith('--owner=')); const owner = oi > -1 ? (rest[oi] === '--owner' ? rest[oi + 1] : rest[oi].slice('--owner='.length)) : null; let code; try { code = await require('../tui/deploy.cjs').runDeploy({ planOnly: rest.includes('--plan'), v1: rest.includes('--v1'), v2: rest.includes('--v2'), v3: rest.includes('--v3'), owner }); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(e.message || String(e)) + '\nNothing was sent.'); code = 1; } process.exit(code);  return; }
     case 'cloud-pack': { const live = require('../lib/live.cjs'); const f = live.findEnvFile(); if (!f) { console.log('No .env found. Run: chronos setup'); process.exit(2); } const r = require('../lib/cloudpack.cjs').writePack(f); for (const l of r.lines) console.log('  ' + l); if (r.missing.length) console.log(`  ! not set (the cloud engine will use the suggested starting values): ${r.missing.join(', ')}`); console.log(`\nwrote ${r.file}\nIt holds no secrets. Upload it to Google Cloud Shell next to chronos-console.tgz, then run gcp-setup.sh.`); return; }
     case 'update': {
       const DV = require('../lib/device.cjs');
@@ -1076,6 +1099,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       }
       const r = require('child_process').spawnSync('sh', [require('../lib/autoupdate.cjs').runnableCopy(ROOT, require('../lib/live.cjs').DATA)], { stdio: 'inherit' });
       process.exit(r.status === null ? 1 : r.status);
+      return;
     }
     case 'bundle-functions': case 'bundles': {
       const B = require('../tools/bundle_functions.cjs');
@@ -1115,6 +1139,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const r = require('../lib/sessioncmd.cjs').run(rest);
       for (const l of r.lines) console.log(l);
       process.exit(r.ok ? 0 : 1);
+      return;
     }
     case 'watch-allow': { // read-only allowlist diff for the next flip (exit 1 while anything is missing)
       const live = require('../lib/live.cjs'); const envFile = live.findEnvFile();
@@ -1200,6 +1225,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
         console.log('  `chronos guide status` shows what this device has confirmed so far.');
         return;
       } catch (e) { rl.close(); console.log(`  ✗ ${e.message}`); process.exit(2); }
+      return;
     }
     case 'migrate': {
       // every tracked migration, in filename order, is what a project needs; naming one file here is how the second one
@@ -1221,6 +1247,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       console.log('      1. Supabase → SQL Editor → paste `chronos migrate --print` → Run (each file once)');
       console.log('      2. set SUPABASE_ACCESS_TOKEN and re-run this command');
       process.exit(2);
+      return;
     }
     case 'accuracy': {
       // R8 has one parameter file; this prints it, so the ladder in force is never restated from memory
@@ -1431,6 +1458,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       for (const l of A.lines(r, { rows: false })) console.log('  ' + l);
       if (!r.ok) console.log('\n  ✗ the ramp stopped: the blocked domino names the command that resolves it. Nothing was sent.');
       process.exit(r.ok ? 0 : 1);
+      return;
     }
     case 'pages': {
       const PG = require('../lib/pages.cjs'); const FS = require('fs'); const P = require('path');
@@ -1485,8 +1513,8 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       // leftovers of a connection already closed or replaced (a websocket feed reconnecting) are logged, never fatal
       const guard = (e) => { if (require('../lib/safety.cjs').benignNetworkError(e)) { console.error('ignored (closed connection): ' + require('../lib/safety.cjs').redact(String((e && e.message) || e)).slice(0, 160)); return; } fatal(e); };
       process.on('uncaughtException', guard); process.on('unhandledRejection', guard);
-      let code; try { code = await D.runDaemon(); } catch (e) { fatal(e); } process.exit(code); }
-    case 'autopilot': { const r = await require('../lib/autopilot.cjs').runAutopilot({ service: !rest.includes('--no-service'), drive: !rest.includes('--no-drive'), firstScan: !rest.includes('--no-scan') }); process.exit(r.ok ? 0 : 1); }
+      let code; try { code = await D.runDaemon(); } catch (e) { fatal(e); } process.exit(code);  return; }
+    case 'autopilot': { const r = await require('../lib/autopilot.cjs').runAutopilot({ service: !rest.includes('--no-service'), drive: !rest.includes('--no-drive'), firstScan: !rest.includes('--no-scan') }); process.exit(r.ok ? 0 : 1);  return; }
     case 'logs': { // every log this device writes, read in one view: exit 1 when the tail of one holds an error
       const live = require('../lib/live.cjs'); const L = require('../lib/logs.cjs');
       const n = Number(rest.find((x) => /^\d+$/.test(x)) || 40);
@@ -1511,21 +1539,22 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const v = I.verify({ allowMissingDeps: rest.includes('--install'), replaceDeps: rest.includes('--replace-deps') });
       if (v.depsReplaceable) console.log('  ! installed libraries are about to be replaced from vendor/deps.tgz');
       printIntegrity(v); process.exit(v.ok ? 0 : 1);
+      return;
     }
     case 'unlock': { require('../lib/integrity.cjs').unlock(); console.log('code is editable. When you are done: chronos test && chronos seal'); return; }
     case 'lock': { require('../lib/integrity.cjs').lock(); console.log('code files are read-only'); return; }
     case 'seal': return sealCmd();
     case 'version': case '--version': return console.log('chronos v' + require('../package.json').version);
     case 'help': case '-h': case '--help': return console.log(HELP);
-    default: console.log(`unknown command: ${cmd}`); console.log(HELP); process.exit(2);
+    default: console.log(`unknown command: ${cmd}`); console.log(HELP); process.exit(2); return;
   }
-})();
+})().catch((e) => { console.error('chronos: ' + (e && e.message ? e.message : e)); process.exitCode = 1; });
 
 async function serviceCmd(sub) {
   const SVC = require('../lib/service.cjs');
   const LS = require('../lib/livestate.cjs');
   const live = require('../lib/live.cjs');
-  const path = require('path');
+  const _path = require('path');
   if (sub === 'install') { const r = SVC.install({ envFile: live.findEnvFile() }); for (const s of r.steps) console.log(`  ${s.ok ? '✓' : s.warn ? '!' : '✗'} ${s.msg}`); process.exit(r.ok ? 0 : 1); }
   if (sub === 'status') {
     const s = SVC.status(); const ls = LS.read(live.DATA);

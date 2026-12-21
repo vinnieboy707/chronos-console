@@ -4,7 +4,7 @@
 // package.json ships. One failing condition makes the claim false; there is no "shipReady except".
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
+const _vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 const REPO = path.join(ROOT, '..', '..');

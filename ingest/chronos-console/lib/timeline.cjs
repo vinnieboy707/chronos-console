@@ -12,7 +12,7 @@
 // it. Faults carry the fix; contradictions that predate this module are warnings, not faults, and are printed either
 // way. Read-only: no network, no writes, and `now` is injected so the next-run arithmetic is testable.
 const HALF_HOUR = 30 * 60 * 1000;
-const DAY = 24 * 60 * 60 * 1000;
+const _DAY = 24 * 60 * 60 * 1000;
 
 // The moments as they exist in tooling/triggers.mjs. The test reads that file and refuses a name this list invents.
 const MOMENTS = ['prompt', 'first-edit', 'last-edit', 'seal', 'commit', 'push', 'publish', 'deploy', 'merge', 'update'];
@@ -112,8 +112,8 @@ function cronFor(e) {
   if (e.every === '30m') return '*/30 * * * *';
   const [h, m] = String(e.at || '').split(':').map(Number);
   if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
-  if (e.weekday != null) return `${m} ${h} * * ${e.weekday}`;
-  if (e.dayOfMonth != null) return `${m} ${h} ${e.dayOfMonth} * *`;
+  if ((e.weekday !== null && e.weekday !== undefined)) return `${m} ${h} * * ${e.weekday}`;
+  if ((e.dayOfMonth !== null && e.dayOfMonth !== undefined)) return `${m} ${h} ${e.dayOfMonth} * *`;
   return `${m} ${h} * * *`;
 }
 
@@ -125,14 +125,14 @@ function nextRun(e, now = Date.now()) {
   if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
   const d = new Date(now);
   const at = (dayOffset) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + dayOffset, h, m, 0, 0);
-  if (e.weekday != null) {
+  if ((e.weekday !== null && e.weekday !== undefined)) {
     for (let i = 0; i <= 8; i++) {
       const t = at(i);
       if (new Date(t).getUTCDay() === e.weekday && t > now) return t;
     }
     return null;
   }
-  if (e.dayOfMonth != null) {
+  if ((e.dayOfMonth !== null && e.dayOfMonth !== undefined)) {
     for (let i = 0; i <= 62; i++) {
       const t = at(i);
       if (new Date(t).getUTCDate() === e.dayOfMonth && t > now) return t;
@@ -198,7 +198,7 @@ function audit({ phases = PHASES, daily = DAILY, moments = MOMENTS, now = Date.n
     // 07:30 reads daily at 08:00": without it, that pair silently reads yesterday's copy every morning.
     const cAt = nextRun(c, now);
     const pAt = nextRun(producer, now);
-    if (cAt != null && pAt != null && pAt > cAt) {
+    if ((cAt !== null && cAt !== undefined) && (pAt !== null && pAt !== undefined) && pAt > cAt) {
       faults.push({ kind: 'daily-order', at: `${c.id} reads ${c.reads}`, why: `"${producer.id}" next runs at ${stamp(pAt)}, after "${c.id}" at ${stamp(cAt)}, so it reads the previous copy or nothing`, fix: `run "${c.id}" after "${producer.id}", or drop the read` });
     }
   }
@@ -224,8 +224,8 @@ function audit({ phases = PHASES, daily = DAILY, moments = MOMENTS, now = Date.n
 /** the clock as computed times, soonest first */
 function schedule(daily = DAILY, { now = Date.now() } = {}) {
   return daily
-    .map((d) => ({ id: d.id, command: d.command, cron: d.cron, next: nextRun(d, now), inMs: nextRun(d, now) == null ? null : nextRun(d, now) - now }))
-    .filter((d) => d.next != null)
+    .map((d) => ({ id: d.id, command: d.command, cron: d.cron, next: nextRun(d, now), inMs: (nextRun(d, now) === null || nextRun(d, now) === undefined) ? null : nextRun(d, now) - now }))
+    .filter((d) => (d.next !== null && d.next !== undefined))
     .sort((a, b) => a.next - b.next);
 }
 

@@ -22,7 +22,7 @@ const PUB = /^[A-Za-z0-9+/=]{40,120}$/;
 const VER = /^\d+\.\d+\.\d+$/;
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
 const KMS = /^projects\/[a-z0-9-]+\/locations\/[a-z0-9-]+\/keyRings\/[A-Za-z0-9_-]+\/cryptoKeys\/[A-Za-z0-9_-]+\/cryptoKeyVersions\/\d+$/;
-const cmp = (a: string, b: string) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+const cmp = (a: string, b: string) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { const xv = x[i] ?? 0, yv = y[i] ?? 0; if (xv !== yv) return xv - yv; } return 0; };
 
 async function verify(pub: string, msg: string, sig: string) {
   try {
@@ -33,7 +33,7 @@ async function verify(pub: string, msg: string, sig: string) {
 async function pairCode(pub: string) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', b64d(pub)));
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = '';
-  for (let i = 0; i < 8; i++) s += A[h[i] % 32];
+  for (let i = 0; i < 8; i++) s += A[(h[i] ?? 0) % 32] ?? '';
   return s.slice(0, 4) + '-' + s.slice(4);
 }
 const fresh = (ts: string) => /^\d{13}$/.test(ts) && Math.abs(Date.now() - Number(ts)) <= 60_000;
@@ -100,6 +100,7 @@ Deno.serve(async (req) => {
     if (!rel) return out(404, { error: 'no such release' });
     const { data, error } = await sb.storage.from('releases').createSignedUrl(rel.path, 120);
     if (error) return out(422, { error: error.message });
+    if (!data) return out(500, { error: 'no signed url' });
     return out(200, { ok: true, url: data.signedUrl, sha256: rel.sha256, size: rel.size_bytes });
   }
   if (b?.op === 'publish') {

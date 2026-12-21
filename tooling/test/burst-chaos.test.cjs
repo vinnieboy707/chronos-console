@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 
 // Minimal fan: round-robin over live nodes, limit/error -> cool + failover to next, never retry same node.
-function makeFan(urls, { now = () => Date.now(), timeoutMs = 2500 } = {}) {
+function makeFan(urls, { now = () => Date.now(), timeoutMs: _timeoutMs = 2500 } = {}) {
   const members = urls.map((url, i) => ({ key: `node${i}`, url, coolUntil: 0, fails: 0, ok: 0 }));
   let idx = 0;
   const state = { posts: 0, failovers: 0, sends: new Map() };

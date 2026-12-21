@@ -10,7 +10,7 @@ const H = require('./handoffreport.cjs');
 const C = { ink: '#0f172a', sub: '#475569', faint: '#94a3b8', line: '#e2e8f0', bg: '#f1f5f9', card: '#ffffff', brand: '#0b1f3a', accent: '#2563eb', ok: '#15803d', okBg: '#dcfce7', warn: '#b45309', warnBg: '#fef3c7', bad: '#b91c1c', badBg: '#fee2e2', un: '#64748b', unBg: '#e2e8f0' };
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
-const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = (s) => String((s === null || s === undefined) ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const pill = (text, tone) => `background:${tone === 'ok' ? C.okBg : tone === 'bad' ? C.badBg : tone === 'warn' ? C.warnBg : C.unBg};color:${tone === 'ok' ? C.ok : tone === 'bad' ? C.bad : tone === 'warn' ? C.warn : C.un};border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600`;
 const code = (s) => `<code style="font-family:${MONO};font-size:12px;background:${C.bg};border:1px solid ${C.line};border-radius:4px;padding:1px 5px;color:${C.ink}">${esc(s)}</code>`;
 

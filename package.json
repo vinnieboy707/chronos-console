@@ -1,0 +1,12 @@
+{
+  "name": "chronos-console-repo",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "lint": "node tooling/verify.mjs lint",
+    "typecheck": "node tooling/verify.mjs typecheck",
+    "strict": "node tooling/verify.mjs strict",
+    "test": "node tooling/verify.mjs test",
+    "verify": "node tooling/verify.mjs verify"
+  }
+}

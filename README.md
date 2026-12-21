@@ -73,7 +73,7 @@ Checked 2 December 2026 against this tree, not from memory:
 | Planted bugs | 635 | `test/mutate.cjs` |
 | Verify-real checks | 43 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
-| Environment names | 70 | `lib/envkeys.cjs` |
+| Environment names | 71 | `lib/envkeys.cjs` |
 | Required numbers | 10 | `lib/config.cjs` |
 | Venues | 12 | `venues.json` |
 | Sealed code files | 274 | `lib/integrity.cjs` |
@@ -113,6 +113,16 @@ tested value at a time and `doctor` names what is still missing. Nothing above s
 
 `npm ci` alone is not this install: the seal covers the runtime libraries too, so `verify` fails until `install.sh` has
 unpacked the sealed bundle.
+
+## Strict lint, TypeScript and verify
+
+Run from the repository root:
+
+```sh
+npm run verify
+```
+
+Install the tooling dev dependencies once with `(cd tooling && npm ci)`, then run `npm run verify`. `npm run verify` runs, in order, ESLint with `--max-warnings 0` (`tooling/.eslintrc.strict.cjs`), strict TypeScript (`tooling/jsconfig.strict.json`), the strict checks and the full console test suite, and stops on the first failure. The ESLint preset includes `chronos/no-empty-catch`, `chronos/no-swallowed-promise` and `chronos/no-floating-promise`. It covers every active `.js`, `.mjs` and `.cjs` file; the retired `history/` archive and `tooling/integrity-fixtures/` are excluded. The TypeScript settings enable `strict`, `noImplicitAny`, `strictNullChecks`, `noUncheckedIndexedAccess`, `noUnusedLocals` and `noUnusedParameters` over the edge functions and the scrape route. The repository has no Java or Gradle files.
 
 ## Commands
 

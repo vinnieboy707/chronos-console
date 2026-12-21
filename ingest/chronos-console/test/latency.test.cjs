@@ -36,7 +36,7 @@ function fakeSequencerProbe({ chain = null, clock = null, stepMs = 25 } = {}) {
 /** a feed socket: opens after openMs, then plays frames [{ afterMs, text }]; records anything written to it */
 function fakeFeedSocket({ clock, openMs = 120, frames = [] }) {
   const s = { written: [], closed: false, send(x) { this.written.push(x); }, close() { this.closed = true; } };
-  setImmediate(() => { clock.t += openMs; s.onopen && s.onopen(); (async () => { for (const f of frames) { clock.t += f.afterMs; await s.onmessage({ data: f.text }); } })(); });
+  setImmediate(() => { clock.t += openMs; s.onopen && s.onopen(); (async () => { for (const f of frames) { clock.t += f.afterMs; await s.onmessage({ data: f.text }); } })().catch((e) => { queueMicrotask(() => { throw e; }); }); });
   return s;
 }
 const frame = (seq, ts) => JSON.stringify({ version: 1, messages: [{ sequenceNumber: seq, message: { message: { header: { kind: 3, timestamp: ts }, l2Msg: '' }, delayedMessagesRead: 1 } }] });

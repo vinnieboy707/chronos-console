@@ -71,7 +71,7 @@ test('decisions: approved → written to .env and engine restarts; denied → no
 });
 
 test('decisions: a setting you changed meanwhile, or an expired proposal, is not applied', async () => {
-  const { a, sync, envFile, tick } = setup();
+  const { a, sync, envFile, tick: _tick } = setup();
   const { policy } = readExecPolicy(() => undefined);
   const ref = a.tune({ policy, today: today(4, 2) });
   fs.writeFileSync(envFile, 'EXEC_TIP_SHARE_BPS=7000\n', { mode: 0o600 });

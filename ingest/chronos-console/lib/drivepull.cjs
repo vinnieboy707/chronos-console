@@ -75,7 +75,7 @@ async function pullEnvFiles({ remote = 'gdrive:', timeoutMs = 240000, folder = p
  * exported as text, into ~/.chronos/archive/drive (kept; refreshed each sync). Never: env/secret/password/wallet/key
  * files, archives, files you marked "DELETE - ", anything over 1 MB. Indexed by lib/knowledge.cjs with secrets redacted.
  */
-async function pullArchive({ remote = 'gdrive:', timeoutMs = 300000 } = {}) {
+async function _pullArchive({ remote = 'gdrive:', timeoutMs = 300000 } = {}) {
   const ready = await remoteReady(remote);
   if (!ready.ok) return { ok: false, skipped: true, why: ready.why, files: [] };
   const dir = path.join(os.homedir(), '.chronos', 'archive', 'drive'); fs.mkdirSync(dir, { recursive: true, mode: 0o700 });

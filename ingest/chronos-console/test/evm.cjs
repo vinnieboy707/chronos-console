@@ -73,11 +73,11 @@ async function instance(opts = {}) {
   const wallet = opts.wallet || {};
   const miner = opts.miner || {};
   // ganache's defaultBalance is in whole ETH; the chain takes wei
-  const balanceWei = wallet.defaultBalance != null ? ethers.parseEther(String(wallet.defaultBalance)) : DEFAULT_BALANCE_ETH * 10n ** 18n;
+  const balanceWei = (wallet.defaultBalance !== null && wallet.defaultBalance !== undefined) ? ethers.parseEther(String(wallet.defaultBalance)) : DEFAULT_BALANCE_ETH * 10n ** 18n;
   const wallets = walletsFor(wallet.totalAccounts, balanceWei);
-  const blockGasLimit = miner.blockGasLimit != null ? BigInt(miner.blockGasLimit) : 30000000n;
+  const blockGasLimit = (miner.blockGasLimit !== null && miner.blockGasLimit !== undefined) ? BigInt(miner.blockGasLimit) : 30000000n;
   // ganache charged no floor of its own; a floor is only set when a test asks for one
-  const minGasPrice = miner.defaultGasPrice != null ? BigInt(miner.defaultGasPrice) : 0n;
+  const minGasPrice = (miner.defaultGasPrice !== null && miner.defaultGasPrice !== undefined) ? BigInt(miner.defaultGasPrice) : 0n;
   const hf = EDR.l1HardforkFromString(hardfork);
 
   const ctx = await context();
@@ -90,7 +90,7 @@ async function instance(opts = {}) {
     chainId,
     // the gas price a test asked for is the base fee too, or every quote would be priced at the 1 gwei default and
     // refused by a ceiling like GAS_CEILING_GWEI=0.05 that the tests set against the old node's 0.01 gwei
-    initialBaseFeePerGas: miner.defaultGasPrice != null ? BigInt(miner.defaultGasPrice) : 1000000000n,
+    initialBaseFeePerGas: (miner.defaultGasPrice !== null && miner.defaultGasPrice !== undefined) ? BigInt(miner.defaultGasPrice) : 1000000000n,
     coinbase: new Uint8Array(20),
     genesisState: [
       ...EDR.l1GenesisState(hf),
@@ -109,7 +109,7 @@ async function instance(opts = {}) {
   // EDR answers with {result}/{error} only; a JSON-RPC client needs the id and the version back with it.
   // EDR answers eth_gasPrice as base fee + a 1 gwei tip; the node this replaced answered the miner price it was given,
   // and the engine's GAS_CEILING_GWEI=0.05 is about that. Reply with the configured price when one was asked for.
-  const configuredGasPrice = miner.defaultGasPrice != null ? BigInt(miner.defaultGasPrice) : null;
+  const configuredGasPrice = (miner.defaultGasPrice !== null && miner.defaultGasPrice !== undefined) ? BigInt(miner.defaultGasPrice) : null;
   const one = async (msg) => {
     if (configuredGasPrice !== null && msg.method === 'eth_gasPrice') return { jsonrpc: '2.0', id: msg.id === undefined ? null : msg.id, result: '0x' + configuredGasPrice.toString(16) };
     const out = await provider.handleRequest(JSON.stringify(msg));
@@ -161,7 +161,7 @@ function server(opts = {}) {
   const timers = new Map();
   // every asynchronous request handler, so close() can wait for them instead of leaving a promise pending at the end
   const inFlight = new Set();
-  const track = (p) => { inFlight.add(p); p.finally(() => inFlight.delete(p)); return p; };
+  const track = (p) => { inFlight.add(p); p.finally(() => inFlight.delete(p)).catch(() => { /* the caller awaits p; this only clears tracking */ }); return p; };
 
   const api = {
     get provider() { return inst ? eip1193(inst) : null; },
@@ -210,7 +210,7 @@ function server(opts = {}) {
         for (const ws of sockets) { try { ws.close(1000, 'closing'); } catch (_) { /* gone */ } }
         if (sockets.size) setTimeout(finish, 100); else finish();
       });
-      if (cb) done.then(cb);
+      if (cb) done.then(cb, (err) => { setImmediate(() => { throw err; }); });
       return done;
     },
   };
