@@ -1996,7 +1996,7 @@
       "title": "Chronos-Console deploy checks and factory discovery guard",
       "state": "open",
       "opened": "2026-12-21T14:02:42Z",
-      "next": "Full suite still running; confirm verify-gate row and stale-ledger fix, then commit and push.",
+      "next": "Rerun engine-service under quiet load and complete a full-suite green run.",
       "route": "not started",
       "owner": "freebuff",
       "progress": [
@@ -2019,6 +2019,10 @@
         {
           "at": "2026-12-21T16:40:03Z",
           "note": "freebuff: Applied the live schema migrations (devices.project, loop-feedback/income-ledger/loop-join SQL, pg_cron jobs) and deployed alerts, decisions, ingest, insights, release and vault functions from byte-verified source bundles; all six returned 401 signature refusals; recorded server/DEPLOYED.json and re-sealed."
+        },
+        {
+          "at": "2026-12-21T16:56:19Z",
+          "note": "freebuff: Verified live deploy: all six edge functions return 401 signature refusals; serverdeployed and bundle_functions tests pass; open-work/docs/verify/typecheck pass. Full suite ran 1440 tests: 1417 pass, 3 fail, 20 skipped; stale ledger passed; the 2 deploy failures are fixed, engine-service timed out waiting for pause under host load."
         }
       ],
       "estimateMin": 20,
@@ -2026,8 +2030,8 @@
         "agent": "freebuff",
         "device": "vdizzle",
         "branch": "main",
-        "at": "2026-12-21T16:40:03Z",
-        "expires": "2026-12-21T20:40:04Z"
+        "at": "2026-12-21T16:56:19Z",
+        "expires": "2026-12-21T20:56:20Z"
       }
     }
   ]
