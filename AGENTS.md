@@ -802,6 +802,7 @@ Checked 2026-12-26 against this tree.
 | `ingest/chronos-console/contracts/v3/` | ChronosFlashArbV3.sol and its deterministic artifact `ChronosFlashArbV3.json` (version 3.1.0). |
 | `ingest/chronos-console/docs/` | Console docs: COMMANDS, CONFIGURATION, OPERATIONS, CONTRACTS, RELEASING, TESTING, SECURITY, API, ARCHITECTURE, PROVIDERS, MONEY-POLICY. |
 | `site/index.html`, `deploy/worker.js`, `sites.json` | The deployed one-page site, its static Worker, and the Sites manifest. |
+| `deploy/centerapp/` | Builds the read-only command center page (`chronos center`) for a static host; live at `https://vinnieboy707.github.io/chronos-docs/app/` (GitHub Pages on `chronos-docs`, $0). |
 | `supabase/` | Edge functions and project config for the portal side (ingest, insights, alerts, decisions, vault, release). |
 | `tooling/` | Root gates and tooling: triggers, openwork ledger, plan, audit, policy-consistency, tiers, verify-remote, strict lint config. Not in the sealed release. |
 | `docs/` | Repo-level docs (for example `docs/EDGE-EVIDENCE.md`). |

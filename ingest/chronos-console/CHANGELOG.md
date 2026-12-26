@@ -1,5 +1,7 @@
 ## Unreleased — factory discovery guard
 
+**Command center page.** `deploy/centerapp/build.mjs` copies the read-only `chronos center` page (`web/center/`) plus a `chronos center --json` snapshot into a static folder (`index.html`, `app.js`, `style.css`, `api/telemetry`) with relative paths, and refuses a snapshot that looks like it holds a secret. It is published on GitHub Pages from `vinnieboy707/chronos-docs` as `app/`: `https://vinnieboy707.github.io/chronos-docs/app/`. Read-only: no key, no POST route, no signing; the numbers are the snapshot written at build time. No transaction is sent.
+
 `lib/chain.cjs` `discoverMarkets` now sends pair lookups only to V2 and V3 factories. Algebra, Dromos and Ramses pools come from their listed pools; Curve and V4 have no factory here. A factory-less Algebra venue no longer sends `undefined` as the multicall target and crashes discovery with `invalid address`. The seal matches the change. No transaction is sent.
 
 **Test harness fixes.** `test/goapi.test.cjs` starts bash with `--norc --noprofile`, so a machine shell banner cannot change the captured output. `test/highrisk3.test.cjs` uses an empty temporary PATH for the no-PM2 check, so a globally installed PM2 in Node's own bin folder cannot defeat it. `test/mutatecheck.test.cjs` makes a copied sealed file writable before mutating the copy.

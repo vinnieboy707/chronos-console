@@ -80,8 +80,11 @@ Checked 26 December 2026 against this tree, not from memory:
 | Sealed code files | 274 | `lib/integrity.cjs` |
 | Sealed libraries | 7 | the lockfile's runtime closure |
 <!-- /GENERATED:counts -->
-- **Site:** live at `https://chronos-arbitrum-flash-loan-arbitrage-oet5ct.freebuff.site`, HTTP 200, served from
-  `site/index.html` through the static Worker; local file sha256 matches what is deployed.
+- **Site:** `https://chronos-arbitrum-flash-loan-arbitrage-oet5ct.freebuff.site` answered HTTP 200 on 2026-12-26 with
+  the "Chronos · control plane" page (6,901 bytes), not `site/index.html` (30,400 bytes, sha256 `2ab3b204…`); that
+  deployment does not serve this file.
+- **Command center page:** live at `https://vinnieboy707.github.io/chronos-docs/app/`, HTTP 200, ten read-only views
+  built from a `chronos center --json` snapshot of 2026-12-26T16:54:38Z by `deploy/centerapp/build.mjs`.
 - **Contract:** deployed 2026-11-26 at `0x31837899aa8e17a5ef802a17e86149216545d076` (tx `0x393f3a92…ef67`, block
   527701563), owned by `0xbdf5cc5f…407a`, unpaused, 0 ETH, WETH cap set to 17.655, 6 of 9 routers allowed, and **one
   operator** on chain (`0xf98C…6362`, `operators()=true`, 0.005 ETH) that the console holds no signing key for, so it
@@ -159,6 +162,14 @@ A release follows [docs/RELEASING.md](ingest/chronos-console/docs/RELEASING.md) 
 The site is static: edit `site/index.html`, then deploy `sites.json` (entrypoint `worker.js`, `assetsDirectory ./site`,
 `spa: true`) through the Sites tooling. Preview and production are separate environments; publishing production is the
 owner's call.
+
+## The command center app page
+
+`chronos center` is the console's read-only web app. `node deploy/centerapp/build.mjs --telemetry <snapshot> --out
+<folder>` turns `ingest/chronos-console/web/center/` plus a `chronos center --json` snapshot into a static folder
+(`index.html`, `app.js`, `style.css`, `api/telemetry`). It is published on GitHub Pages from `vinnieboy707/chronos-docs`
+as `app/`: `https://vinnieboy707.github.io/chronos-docs/app/`. Its paths are relative, so it works under any sub-path.
+The numbers are the snapshot written at build time and the page header shows that time. See `deploy/centerapp/README.md`.
 
 ## Credits and acknowledgments
 
