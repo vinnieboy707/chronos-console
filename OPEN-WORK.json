@@ -2039,12 +2039,16 @@
       "title": "Update Chronos to the canonical AGENTS.md root rulebook and fix repo gaps against it",
       "state": "open",
       "opened": "2026-12-26T04:41:53.525Z",
-      "next": "tidy the root (old archives, handoff notes), then push and verify remote",
+      "next": "push main to upstream and fresh, then verify-remote",
       "route": "rebased onto upstream/main and merged fresh/main; AGENTS.md carries the handoff block first and the canonical rulebook; code and docs fixes with red-then-green tests",
       "progress": [
         {
           "at": "2026-12-26T04:47:17Z",
           "note": "freebuff: Adopt the canonical rulebook in AGENTS.md on the current main, merge fresh/main, fix README facts, PT report stamp and failed Curve read"
+        },
+        {
+          "at": "2026-12-26T04:47:45Z",
+          "note": "freebuff: Tidy the root: HANDOFF notes to history/handoff, 60 old chronos-console-*.tgz to history/releases, ignore that folder and the other chat's chronos-arb-contracts clone; eslint ignores the two untracked folders; tiers drops the dead HANDOFF-git rule"
         }
       ],
       "estimateMin": 60,
@@ -2053,8 +2057,8 @@
         "agent": "freebuff",
         "device": "freebuff-cloud",
         "branch": "freebuff/eecd6abad102a9b3bac8e85d",
-        "at": "2026-12-26T04:47:17Z",
-        "expires": "2026-12-26T08:47:17Z"
+        "at": "2026-12-26T04:47:45Z",
+        "expires": "2026-12-26T08:47:45Z"
       }
     }
   ]

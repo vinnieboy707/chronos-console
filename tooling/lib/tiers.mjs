@@ -57,7 +57,6 @@ const RULES = [
   ['T3', /^org\/reports\//, 'status reports'],
   ['T3', /^history\//, 'read-only copies of retired repositories; nothing here runs'],
   ['T3', /\.md$/, 'documentation'],
-  ['T3', /^HANDOFF-git\.txt$/, 'a handoff note'],
   ['T3', /^handoff\/[^/]+\/[^/]+\.patch$/, 'handoff patches: partial work for an open-work item, ported by hand; nothing here runs'],
 ];
 

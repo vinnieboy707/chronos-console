@@ -6,7 +6,8 @@ module.exports = {
   env: { node: true, browser: true, es2022: true },
   parserOptions: { ecmaVersion: 2022, sourceType: "script" },
   plugins: ["chronos"],
-  ignorePatterns: ["node_modules/", "history/", "tooling/integrity-fixtures/", "**/vendor/**", "**/data/**"],
+  // apps/ and chronos-arb-contracts/ are git-ignored local folders (the portal project and another chat's clone): not tracked here.
+  ignorePatterns: ["node_modules/", "history/", "tooling/integrity-fixtures/", "**/vendor/**", "**/data/**", "apps/", "chronos-arb-contracts/"],
   rules: {
     "strict": ["error", "global"],
     "no-undef": "error",

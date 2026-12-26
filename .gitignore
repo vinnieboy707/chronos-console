@@ -22,6 +22,8 @@ tooling/**/data/
 # Build artefacts and local captures: rebuilt by `chronos build` or by a run, never committed. Root-anchored on
 # purpose — ingest/chronos-console/vendor/deps.tgz is a shipped dependency and must stay tracked.
 /chronos-console-*.tgz
+# Old release archives moved out of the root to follow the tidy-root rule; build artefacts, never committed.
+/history/releases/
 /chronos-tree.*
 /chronos-release-extras.tar.gz
 /download-test.txt
@@ -36,3 +38,6 @@ tooling/**/data/
 
 # edge-evidence resume cache: rebuildable, never part of the evidence
 tooling/chain-history/edge-evidence/cache/
+
+# A separate clone another chat made, not part of this repository and never committed here.
+chronos-arb-contracts/
