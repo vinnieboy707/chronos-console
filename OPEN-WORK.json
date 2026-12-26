@@ -687,6 +687,32 @@
       "proof": "PR #35 merged as 29a6d60 on 2026-12-19; kit 1.0.4 on main; kit 1.1.0 in this PR"
     },
     {
+      "id": "update-chronos-to-the-canonical-agents-md-root-r",
+      "title": "Update Chronos to the canonical AGENTS.md root rulebook and fix repo gaps against it",
+      "state": "done",
+      "opened": "2026-12-26T04:41:53.525Z",
+      "next": "push main to upstream and fresh, then verify-remote",
+      "route": "rebased onto upstream/main and merged fresh/main; AGENTS.md carries the handoff block first and the canonical rulebook; code and docs fixes with red-then-green tests",
+      "progress": [
+        {
+          "at": "2026-12-26T04:47:17Z",
+          "note": "freebuff: Adopt the canonical rulebook in AGENTS.md on the current main, merge fresh/main, fix README facts, PT report stamp and failed Curve read"
+        },
+        {
+          "at": "2026-12-26T04:47:45Z",
+          "note": "freebuff: Tidy the root: HANDOFF notes to history/handoff, 60 old chronos-console-*.tgz to history/releases, ignore that folder and the other chat's chronos-arb-contracts clone; eslint ignores the two untracked folders; tiers drops the dead HANDOFF-git rule"
+        },
+        {
+          "at": "2026-12-26T04:51:43Z",
+          "note": "freebuff: Close the ledger item with the push proof"
+        }
+      ],
+      "estimateMin": 60,
+      "dependsOn": [],
+      "closed": "2026-12-26T04:51:43Z",
+      "proof": "commits 15077eeb + 3d79bcbf pushed to upstream and fresh; verify-remote VERIFIED exit 0"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -2032,33 +2058,6 @@
         "branch": "main",
         "at": "2026-12-21T16:56:19Z",
         "expires": "2026-12-21T20:56:20Z"
-      }
-    },
-    {
-      "id": "update-chronos-to-the-canonical-agents-md-root-r",
-      "title": "Update Chronos to the canonical AGENTS.md root rulebook and fix repo gaps against it",
-      "state": "open",
-      "opened": "2026-12-26T04:41:53.525Z",
-      "next": "push main to upstream and fresh, then verify-remote",
-      "route": "rebased onto upstream/main and merged fresh/main; AGENTS.md carries the handoff block first and the canonical rulebook; code and docs fixes with red-then-green tests",
-      "progress": [
-        {
-          "at": "2026-12-26T04:47:17Z",
-          "note": "freebuff: Adopt the canonical rulebook in AGENTS.md on the current main, merge fresh/main, fix README facts, PT report stamp and failed Curve read"
-        },
-        {
-          "at": "2026-12-26T04:47:45Z",
-          "note": "freebuff: Tidy the root: HANDOFF notes to history/handoff, 60 old chronos-console-*.tgz to history/releases, ignore that folder and the other chat's chronos-arb-contracts clone; eslint ignores the two untracked folders; tiers drops the dead HANDOFF-git rule"
-        }
-      ],
-      "estimateMin": 60,
-      "dependsOn": [],
-      "claim": {
-        "agent": "freebuff",
-        "device": "freebuff-cloud",
-        "branch": "freebuff/eecd6abad102a9b3bac8e85d",
-        "at": "2026-12-26T04:47:45Z",
-        "expires": "2026-12-26T08:47:45Z"
       }
     }
   ]
