@@ -2065,20 +2065,24 @@
       "title": "Deploy the Chronos command center app as a public page",
       "state": "open",
       "opened": "2026-12-26T17:01:27.132Z",
-      "next": "push main to upstream and fresh and verify the remote and the live page",
+      "next": "run the push gate, push main to upstream and fresh, verify the remote and the live page, close the ledger item",
       "route": "built the read-only command center for a static host and published it on GitHub Pages chronos-docs/app; Cloudflare under chronos707 needs Chenzo's token",
       "progress": [
         {
           "at": "2026-12-26T17:02:28Z",
           "note": "freebuff: Add deploy/centerapp/build.mjs and publish the read-only command center app page on GitHub Pages chronos-docs/app/ from a 2026-12-26 snapshot; correct the README site claim"
+        },
+        {
+          "at": "2026-12-26T17:08:35Z",
+          "note": "freebuff: Add test/centerapp.test.cjs and T0 manifest entries for deploy/centerapp, regenerate docs, reseal (274 files) and rebuild the 2.17.0 archive"
         }
       ],
       "claim": {
         "agent": "freebuff",
         "device": "freebuff-cloud",
         "branch": "freebuff/eecd6abad102a9b3bac8e85d",
-        "at": "2026-12-26T17:02:28Z",
-        "expires": "2026-12-26T21:02:28Z"
+        "at": "2026-12-26T17:08:35Z",
+        "expires": "2026-12-26T21:08:35Z"
       },
       "estimateMin": 20,
       "dependsOn": []

@@ -140,6 +140,7 @@ module.exports = { files: [
   'test/t0proof.test.cjs',
   'test/pack-exclusions.test.cjs',
   'test/packkit.test.cjs',
+  'test/centerapp.test.cjs',
   'test/loopdeploy.test.cjs',
   'test/vocabulary.test.cjs',
   'test/shipready.test.cjs',

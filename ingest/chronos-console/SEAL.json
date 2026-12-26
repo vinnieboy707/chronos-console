@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-26T04:42:56.592Z",
+  "sealedAt": "2026-12-26T17:08:06.610Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "4df99e6adb2698b613f06ba4eaba0897c8d4a3b693c3b67677b16f68e023c810",
@@ -197,7 +197,7 @@
     "lib/sync.cjs": "05223a97bada5f3e99977a6d75057b4f093fff204d742259cc2c64f408966c7c",
     "lib/syntax.cjs": "d6c3bb9a91147d132a245d99696d44a2a828abd447b0cec7ab10b3ac0bd446ac",
     "lib/system.cjs": "e1dd9b53cefdc82250e1cc753bb6096805d13b7d4bab7d20f7e97d0f514fe595",
-    "lib/t0proof.cjs": "0fd6bdea6ff2e729cafbd78f01182f6ed98d41fdbec217d65ef1c50b5d7bf6e4",
+    "lib/t0proof.cjs": "922248d153ad513724049d39a6aa86072787a95ac1c0251af8b593df324db906",
     "lib/team.cjs": "73694676e620d68a98c040852fdf7e4f969a376698911711dee691490e8c3f4d",
     "lib/telemetry.cjs": "77f8d8fa9eabd4f717735a290d399227af669022fd6919ef4f66900d9aa439b4",
     "lib/tempo.cjs": "bcbd9a9b7fff39c568920456eeb4ebb93e4eb6ec933334e7839687e229103798",
@@ -598,6 +598,7 @@
     "test/callmeter.test.cjs",
     "test/capability.test.cjs",
     "test/center.test.cjs",
+    "test/centerapp.test.cjs",
     "test/chain.test.cjs",
     "test/chainsignals.test.cjs",
     "test/company.test.cjs",
