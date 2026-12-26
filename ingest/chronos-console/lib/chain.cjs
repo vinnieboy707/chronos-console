@@ -291,7 +291,7 @@ async function validateVenues(provider, venuesCfg, _lim) {
 
 /** Finds every pool/pair for every token pair on every validated venue. Only pools with liquidity are kept. */
 /** Finds every pool/pair for every token pair on every validated venue (batched). Only pools with liquidity are kept. */
-async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMin, batcher) {
+async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMin, batcher, problems) {
   // the flags are part of the key: a venue that becomes executable (or pair-direct only) must not be served from a
   // cache written under its old flags, or its pools keep the old executable/ready verdict for cacheMin minutes.
   const key = tokens.slice().sort().join(',') + '|' + venues.map((v) => `${v.id}:${v.executable ? 1 : 0}:${v.routerUsable === false ? 0 : 1}:${v.factory || (v.pools || []).map((p) => p.address).join('+')}`).sort().join(',');
@@ -311,7 +311,12 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
   await Promise.all(venues.filter((v) => v.kind === 'curve').flatMap((v) => (v.pools || []).map(async (pl) => {
     const coins = pl.coins.map((x) => x.toLowerCase());
     if (!coins.every((x) => tokSet.has(x))) return;
-    const bals = await Promise.all([0, 1].map(async (i) => { const r = await b.call(pl.address, cv.encodeFunctionData('balances', [i])); try { return r.ok ? BigInt(cv.decodeFunctionResult('balances', r.data)[0]) : 0n; } catch (_) { return 0n; } }));
+    const bals = await Promise.all([0, 1].map(async (i) => {
+      const r = await b.call(pl.address, cv.encodeFunctionData('balances', [i]));
+      if (!r.ok) return null; // READ_FAILED: a failed read is reported, never turned into a zero reserve
+      try { return BigInt(cv.decodeFunctionResult('balances', r.data)[0]); } catch (_) { return null; }
+    }));
+    if (bals.some((x) => x === null)) { if (problems) problems.push({ code: 'READ_FAILED', venue: v.id, pool: pl.address, what: 'balances(i)' }); return; }
     if (bals.some((x) => x === 0n)) return; // empty pool
     const tok = (x) => tokens.find((t) => t.toLowerCase() === x);
     curveMarkets.push({ id: `${v.id}:${pl.address.slice(0, 8).toLowerCase()}`, venueId: v.id, kind: 'curve', fee: 0, pair: [tok(coins[0]), tok(coins[1])], coins: [tok(coins[0]), tok(coins[1])], dx: bals.map((x) => String(x / 10000n > 0n ? x / 10000n : 1n)), address: pl.address.toLowerCase(), executable: v.executable, router: null, factory: null });

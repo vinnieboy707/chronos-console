@@ -2033,6 +2033,29 @@
         "at": "2026-12-21T16:56:19Z",
         "expires": "2026-12-21T20:56:20Z"
       }
+    },
+    {
+      "id": "update-chronos-to-the-canonical-agents-md-root-r",
+      "title": "Update Chronos to the canonical AGENTS.md root rulebook and fix repo gaps against it",
+      "state": "open",
+      "opened": "2026-12-26T04:41:53.525Z",
+      "next": "tidy the root (old archives, handoff notes), then push and verify remote",
+      "route": "rebased onto upstream/main and merged fresh/main; AGENTS.md carries the handoff block first and the canonical rulebook; code and docs fixes with red-then-green tests",
+      "progress": [
+        {
+          "at": "2026-12-26T04:47:17Z",
+          "note": "freebuff: Adopt the canonical rulebook in AGENTS.md on the current main, merge fresh/main, fix README facts, PT report stamp and failed Curve read"
+        }
+      ],
+      "estimateMin": 60,
+      "dependsOn": [],
+      "claim": {
+        "agent": "freebuff",
+        "device": "freebuff-cloud",
+        "branch": "freebuff/eecd6abad102a9b3bac8e85d",
+        "at": "2026-12-26T04:47:17Z",
+        "expires": "2026-12-26T08:47:17Z"
+      }
     }
   ]
 }

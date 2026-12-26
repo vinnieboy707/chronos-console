@@ -107,8 +107,9 @@ async function init(cfg, step = () => {}) {
   step('discover', 'run', `${tokens.length} tokens × ${good.length} venues`);
   const cacheMin = Number(process.env.MARKET_CACHE_MIN || 360);
   const dstats = { batches: 0, calls: 0, fallbacks: 0, rpc: 0 };
-  const markets = await C.discoverMarkets(provider, good, tokens, lim, path.join(DATA, 'markets_cache.json'), cacheMin, new Batcher(provider, { blockTag: 'latest', multicall, stats: dstats, size: 400 }));
-  step('discover', 'ok', `${tokens.length} tokens (${tokens.length - usable.length} beyond Aave) · ${markets.length} pools with liquidity · ${multicall ? `batched: ${dstats.calls} calls in ${dstats.rpc} requests` : 'no Multicall3: one request per call'}`);
+  const discoverProblems = [];
+  const markets = await C.discoverMarkets(provider, good, tokens, lim, path.join(DATA, 'markets_cache.json'), cacheMin, new Batcher(provider, { blockTag: 'latest', multicall, stats: dstats, size: 400 }), discoverProblems);
+  step('discover', 'ok', `${tokens.length} tokens (${tokens.length - usable.length} beyond Aave) · ${markets.length} pools with liquidity · ${discoverProblems.length} READ_FAILED · ${multicall ? `batched: ${dstats.calls} calls in ${dstats.rpc} requests` : 'no Multicall3: one request per call'}`);
   // a second flash-loan source, for comparison (your contract borrows from Aave; using this one needs a contract change you approve)
   let balancer = null;
   const bv = process.env.CHRONOS_BALANCER_VAULT === 'off' ? null : (process.env.CHRONOS_BALANCER_VAULT || BALANCER_VAULT);
@@ -120,7 +121,7 @@ async function init(cfg, step = () => {}) {
       }
     } catch (_) { balancer = null; }
   }
-  return { provider, lim, aave, assets: aave.assets, usable, venueReport: report, markets, tokens, tokenInfo, balancer, multicall, multicallAddress: MULTICALL3 };
+  return { provider, lim, aave, assets: aave.assets, usable, venueReport: report, markets, discoverProblems, tokens, tokenInfo, balancer, multicall, multicallAddress: MULTICALL3 };
 }
 
 /** Fresh numbers for one scan: block, gas price, oracle prices. */

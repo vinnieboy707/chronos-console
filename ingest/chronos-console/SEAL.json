@@ -1,6 +1,6 @@
 {
-  "sealedAt": "2026-12-21T16:36:10.314Z",
-  "node": "v26.10.0",
+  "sealedAt": "2026-12-26T04:42:56.592Z",
+  "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "4df99e6adb2698b613f06ba4eaba0897c8d4a3b693c3b67677b16f68e023c810",
     "calibrate_gas.cjs": "7fd07c966b2bb824a6045e5a4ea8b40316a11ce87ad712d9f5edbebf6282f651",
@@ -55,7 +55,7 @@
     "lib/center.cjs": "64baefeb80f81ca39c685c1febfb5a88587729240ffec0c69e1b541991b60837",
     "lib/centerlive.cjs": "ff68aa6fef42721e30b11b1cd192a7d92498f0908e0b4ed099d8f9404bd6563a",
     "lib/centerserver.cjs": "00d2644750745509a5a8c3bec81890966c80e585c4fe583ffe07b5be47469733",
-    "lib/chain.cjs": "a8b1a9fb7bb74ccbffe838b5ef33d5c880478a03155b3416953de616b9bcc49b",
+    "lib/chain.cjs": "d1892d4e21c0c85c45c155cc46b5fb27cddf89d3be244715a6637e7089d140bd",
     "lib/chainsignals.cjs": "802152bfd21ca747c7c97e32ea9ee0c0be7e22e78e34c54632e404154dc5dac3",
     "lib/cloudpack.cjs": "96b3993ea34aa6051d118203b747a6b07cdd09aeb18d9e741b4fdd47c1b8d33e",
     "lib/company.cjs": "6793ea0d102003af9a71a0623ac59a52085df565dc85a096eefbb557efe2b3f5",
@@ -120,7 +120,7 @@
     "lib/lenders.cjs": "014be9b1f8824557082dfeba7f36a35892033e704dc1dd7c50a7b62ec9fabd1a",
     "lib/liqpolicy.cjs": "597057f828abb3eb80333030dc7f440312e8b7a2a2b51d1d803fa87e4fd05c3d",
     "lib/liquidations.cjs": "4e0dd17649edbe7943af8898b7ded786d5749d3ceeecc9c4c93c70218ba38472",
-    "lib/live.cjs": "73a8ecaedc3475d149c5a438161b4552e8749950671e6f0bc6b0cc7a92ff0b2d",
+    "lib/live.cjs": "70c75524b87ff982db17591a5f622a32bdc1545c3c2766f287d861c11bf6219e",
     "lib/livePriceGate.cjs": "48df1ae7f40ea95bbd442b0279942c5d28182cb65042ea2493037c54772377f2",
     "lib/livestate.cjs": "1d827e091d3058c4e78bde8d5640b2415950703d69d18f38e718c66acd9e1c40",
     "lib/llm.cjs": "d68058e49c85d917157c446cf9e1aae5e89003d8e68299aac6d877d6be797781",
@@ -190,7 +190,7 @@
     "lib/sources.cjs": "d1d03d4c9ccb8aa7e2f22bd16a5de7e2209d34d9fa4170b6addf202ee06eba44",
     "lib/spend.cjs": "790f6d57dcd8ed4c8504038250bef76383469bdfe5697d610412f545161df87c",
     "lib/startup.cjs": "3e4a1370f9fb06c7a079fa71726234e75af4d5243d6207751265bafc8b6e3366",
-    "lib/statusreport.cjs": "9ccda55e87bf099a5a221247f605294809f61fa2772d96755539668081d7361f",
+    "lib/statusreport.cjs": "fb54ce981f253253409543ef60cdd14ab6363bcc6edbb415c216470cfe59a097",
     "lib/strict.cjs": "e5a46cb60df6fbeca2a04f0562f4001f615a94c4851664b308c93ac5f5023c81",
     "lib/study.cjs": "ea1ee19f96c774c4c66fe7c6bad675c5803daa4bfb4caf99ffc61ab9e375e28d",
     "lib/success.cjs": "80132764eae7a0abb25cb99cb3b8f7587715d6ca5012447ade710c676288bc68",
@@ -291,7 +291,9 @@
     ]
   },
   "shipped": [
+    ".env",
     ".env.scanner.example",
+    ".forge/cache/solidity-files-cache.json",
     "AGENTS.md",
     "CHANGELOG.md",
     "GENIE.md",

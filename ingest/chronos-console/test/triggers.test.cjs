@@ -51,3 +51,31 @@ test('the per-prompt contract is written down for the agent that runs it', () =>
   assert.ok(/openwork\.mjs done/.test(src), 'AGENTS.md closes the ledger item with proof');
   assert.ok(/escalate/.test(src), 'AGENTS.md states the split rule');
 });
+
+test('AGENTS.md carries the shared root rulebook and no secret-shaped value', () => {
+  const agents = path.join(REPO, 'AGENTS.md');
+  if (!fs.existsSync(agents)) return; // installed copy
+  const src = fs.readFileSync(agents, 'utf8');
+  for (const [re, what] of [
+    [/complete only when it is as complete as it can get/, 'the definition of complete'],
+    [/## 8\. Shared rules/, 'the shared rules section'],
+    [/## 7\. Shared policies/, 'the shared policies section'],
+    [/Prove or refuse\./, 'strict mode rule 1'],
+    [/`READ_FAILED`/, 'the reason codes'],
+    [/X4\./, 'the executive-authority money list'],
+    [/America\/Los_Angeles/, 'the PT time rule for Chenzo'],
+  ]) assert.ok(re.test(src), `AGENTS.md states ${what}`);
+  assert.ok(!/0x[0-9a-fA-F]{64}\b/.test(src), 'AGENTS.md holds no 32-byte 0x value (key-shaped)');
+  assert.ok(!/\bre_[A-Za-z0-9_]{16,}\b/.test(src), 'AGENTS.md holds no Resend-key-shaped string');
+});
+
+test('the root README names the package version and the venue count the code has', () => {
+  const readme = path.join(REPO, 'README.md');
+  if (!fs.existsSync(readme)) return; // installed copy
+  const src = fs.readFileSync(readme, 'utf8');
+  const version = JSON.parse(read('package.json')).version;
+  assert.ok(src.includes(`Current console version: **${version}**`), `README.md states the package version ${version}`);
+  const venues = JSON.parse(read('venues.json')).venues.length;
+  const words = { 11: 'eleven', 12: 'twelve', 13: 'thirteen' };
+  if (words[venues]) assert.ok(src.includes(`${words[venues]} Arbitrum venues`), `README.md states the real venue count (${venues})`);
+});

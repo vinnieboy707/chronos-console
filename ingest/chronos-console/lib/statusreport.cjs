@@ -20,6 +20,9 @@ const git = (args) => {
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const hours = (min) => (min / 60).toFixed(1).replace(/\.0$/, '');
 const n = (v) => Number(v || 0).toLocaleString('en-US');
+// Chenzo's local day and clock (America/Los_Angeles): a report date shown to him is his day, never a bare UTC date.
+const localDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const localClock = (d = new Date()) => new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
 
 async function facts(opts = {}) {
   const gaps = [];
@@ -94,7 +97,7 @@ async function facts(opts = {}) {
     faults: A.FAULTS.length,
     pages: pages ? { total: pages.pages.length, covered: pages.totals.covered, partial: pages.totals.partial, missing: pages.totals.missing, rows: (pages.required || []).map((r) => ({ title: r.title, purpose: r.purpose, by: r.satisfiedBy, state: r.state })), problems: pages.problems || [], totals: pages.totals } : null,
     reports: reportFiles,
-    stamp: opts.stamp || new Date().toISOString().slice(0, 10),
+    stamp: opts.stamp || localDay(),
   };
 }
 
@@ -288,7 +291,7 @@ function statusSections(f) {
     body: [
       'Tests, planted bugs and live-check counts were read from the code that defines them (test/manifest.cjs, test/mutate.cjs, lib/realcheck.cjs). Database counts were read from server/schema.sql, the file the release gate proves is what is deployed. Ledger counts and hours were read from OPEN-WORK.json, and the ordering and total from tooling/plan.mjs itself. Git counts were read from git; the ramp from lib/activate.cjs; the record from data/telemetry.jsonl; the page table from lib/pages.cjs.',
       f.gaps.length ? `This report could not read: ${f.gaps.join(', ')}. Those sections say so instead of filling the gap with a guess.` : 'Every source this report reads was present when it was built.',
-      `Built ${new Date().toISOString()} from commit ${f.git.head}. The document is generated, not typed: re-running it after the code changes produces the new numbers.`,
+      `Built ${localDay()} ${localClock()} PT (America/Los_Angeles) from commit ${f.git.head}. The document is generated, not typed: re-running it after the code changes produces the new numbers.`,
     ],
   });
 
@@ -350,4 +353,4 @@ async function build(opts = {}) {
   return { buffer: PDF.build(doc, { stamp: f.stamp }), facts: f, stamp: f.stamp, doc };
 }
 
-module.exports = { build, facts, statusSections, hours, pct };
+module.exports = { build, facts, statusSections, hours, pct, localDay, localClock };

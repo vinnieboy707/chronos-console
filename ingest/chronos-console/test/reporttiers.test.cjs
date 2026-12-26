@@ -12,6 +12,14 @@ const R = require('../lib/reporttiers.cjs');
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-report-'));
 
+test('the report stamp is Chenzo\'s local day (America/Los_Angeles), never the UTC date', async () => {
+  const SR = require('../lib/statusreport.cjs');
+  // 02:00 UTC on 26 December is 18:00 on 25 December in Los Angeles (PST, UTC-8)
+  assert.equal(typeof SR.localDay, 'function', 'statusreport exports the local-day helper');
+  assert.equal(SR.localDay(new Date('2026-12-26T02:00:00Z')), '2026-12-25');
+  assert.equal((await SR.facts({})).stamp, SR.localDay(), 'the default stamp is the local day');
+});
+
 test('the library defines four tiers, each with a reader, a cadence and an expected length', () => {
   assert.deepEqual(R.TIERS.map((t) => t.id), ['brief', 'weekly', 'board', 'status']);
   for (const t of R.TIERS) {

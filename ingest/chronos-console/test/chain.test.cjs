@@ -243,3 +243,28 @@ test('meter() without a pacer sends immediately (mocks and burst mode unaffected
   assert.equal(n, 2);
   assert.ok(Date.now() - t0 < 200, 'no artificial wait without a pacer');
 });
+
+test('a failed Curve balance read is FAILED and named, never a zero reserve that reads as an empty pool', async () => {
+  const U2 = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
+  const W2 = '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1';
+  const cv = new ethers.Interface(C.ABI.curve);
+  const pool = '0x' + '11'.repeat(20);
+  const venues = [{ id: 'curve_test', kind: 'curve', executable: false, pools: [{ address: pool, coins: [U2, W2] }] }];
+  const tokens = [U2.toLowerCase(), W2.toLowerCase()];
+  // one balances() call fails, the other answers: a failed read must not turn into 0n ("empty pool") or pass
+  const partial = { call: async (to, data) => { const [i] = cv.decodeFunctionData('balances', data); return i === 0n ? { ok: false } : { ok: true, data: cv.encodeFunctionResult('balances', [10n ** 18n]) }; } };
+  const p1 = [];
+  assert.deepStrictEqual(await C.discoverMarkets(null, venues, tokens, null, null, 0, partial, p1), []);
+  assert.ok(p1.some((x) => x.code === 'READ_FAILED' && x.venue === 'curve_test' && x.pool === pool), 'the failed read is reported as READ_FAILED: ' + JSON.stringify(p1));
+  // both answer zero: a real empty pool, skipped with no READ_FAILED entry
+  const zero = { call: async () => ({ ok: true, data: cv.encodeFunctionResult('balances', [0n]) }) };
+  const p2 = [];
+  assert.deepStrictEqual(await C.discoverMarkets(null, venues, tokens, null, null, 0, zero, p2), []);
+  assert.deepStrictEqual(p2, [], 'a real zero balance is not a failed read');
+  // both answer liquidity: the market is kept and nothing is reported
+  const live = { call: async () => ({ ok: true, data: cv.encodeFunctionResult('balances', [10n ** 18n]) }) };
+  const p3 = [];
+  const m = await C.discoverMarkets(null, venues, tokens, null, null, 0, live, p3);
+  assert.strictEqual(m.length, 1);
+  assert.deepStrictEqual(p3, []);
+});

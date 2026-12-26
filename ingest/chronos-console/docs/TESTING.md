@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1440 tests in 202 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1444 tests in 202 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/gatecache.test.cjs` | 3 | The gate cache may only ever skip work on bytes it has already proved. These tests pin the three ways that could go |
 | `test/gates.test.cjs` | 4 | The gates from docs/EDGE-EVIDENCE.md. The numbers are the study's: a $10 route at $0.05 gas needs 55 bps before it is |
 | `test/autoseal.test.cjs` | 4 | The staggered publisher must never commit an untracked file, never commit on a red gate, never run twice at once, |
-| `test/chain.test.cjs` | 5 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against stand-in contracts on a local chain, |
+| `test/chain.test.cjs` | 6 | Exercises lib/chain.cjs (the real ethers code the scanner uses on mainnet) against stand-in contracts on a local chain, |
 | `test/realcheck.test.cjs` | 10 | Every stand-in has a real counterpart (test/counterparts.json → lib/realcheck.cjs), the contract v2 probe works |
 | `test/v2engine.test.cjs` | 12 | The engine drives contract v2 end to end on a local chain with the real ChronosFlashArbV2 bytecode |
 | `test/allowcache.test.cjs` | 12 | The deployed contract's allowlists are read once per TTL and shared (lib/live.cjs contractInfo), not once per block: |
@@ -219,7 +219,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/contractv3fork.test.cjs` | 2 | The Foundry fork suite is the only proof that a Uniswap V4 leg really executes: it runs the contract against the real |
 | `test/contractv33static.test.cjs` | 8 | Contract v3 3.3.0 and FlashLiquidatorV2, the checks that need no compiler: the Dex ordinals agree with |
 | `test/liquidatorv2.test.cjs` | 8 | FlashLiquidatorV2 (contracts/liquidator/FlashLiquidatorV2.sol) on the local test EVM chain (chain id 42161). Never |
-| `test/triggers.test.cjs` | 4 | POLICIES.md §19: every check has a moment. These tests pin the two mechanical facts that make "100% of the time" |
+| `test/triggers.test.cjs` | 6 | POLICIES.md §19: every check has a moment. These tests pin the two mechanical facts that make "100% of the time" |
 | `test/openwork.test.cjs` | 1 | POLICIES.md §18. `chronos test` is the one command nothing skips, so the ledger check lives here as well as in the |
 | `test/venues.test.cjs` | 6 | venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray |
 | `test/v4.test.cjs` | 9 | Uniswap V4 encoding, state reads and the quote. The seven ids were taken from the PoolManager's own Swap logs on |
@@ -240,7 +240,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/guideprogress.test.cjs` | 6 | The walkthrough records what the owner confirms, and refuses to record what it does not know. These tests drive the |
 | `test/monitor.test.cjs` | 6 |  |
 | `test/pdfdoc.test.cjs` | 9 | The layout engine's own proof: every glyph it draws must land inside the page box, a table must never split through |
-| `test/reporttiers.test.cjs` | 8 | The report library's proof: four tiers, each a real PDF built from the same measured facts; a due calculation that |
+| `test/reporttiers.test.cjs` | 9 | The report library's proof: four tiers, each a real PDF built from the same measured facts; a due calculation that |
 | `test/activate.test.cjs` | 18 | Every claim the activation ramp makes, proved without a chain, a key or a terminal: the order, the preflights, the |
 | `test/pages.test.cjs` | 13 | The page inventory and the enterprise page audit: every page must be defined by a real file, every requirement must |
 | `test/telemetry.test.cjs` | 10 | The record's proof: it stores names and timings, never a value; it attributes a call only to a host that can use one |
