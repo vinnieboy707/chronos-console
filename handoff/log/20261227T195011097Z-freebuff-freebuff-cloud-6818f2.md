@@ -1,0 +1,6 @@
+## 2026-12-27T19:50:11Z · agent: freebuff · device: freebuff-cloud · item: none · branch: freebuff/eecd6abad102a9b3bac8e85d
+
+- did: Closed make-the-chronos-journal-safe-for-two-writers-an with proof and opened owner-import-the-real-executions-jsonl-history-int: the import command, lock and tests are done; the real executions.jsonl is not in this workspace so the owner must supply it and run chronos journal import
+- next: Owner: put the real executions.jsonl in ingest/chronos-console/data/ and run node bin/chronos.cjs journal import, then check chronos journal lists the old trades
+- verify: ledger: main item done with proof, follow-up item open for chenzo, nothing stale
+- workspace: v2.17.0 · kit 1.2.1 · node v24.22.1 · python 3.12.3 · linux · hooks on · env ALCHEMY_API_KEY,ARBITRUM_RPC_URL,ARB_RPC_URL,CHRONOS_DISCOVER_TOKENS,CHRONOS_FEED_MIN_GAP_MS,CHRONOS_FEED_WATCHDOG_SEC,CHRONOS_FLASH_ARB_ADDRESS,CHRONOS_PORTAL_PUBLISHABLE_KEY,CHRONOS_SCAN_MODE,DEADLINE_SECONDS,ETHERSCAN_API_KEY,GAS_CEILING_GWEI,GAS_UNITS_ASSUMED,GAS_WALLET_ADDRESS,MAX_SLIPPAGE_BPS,MIN_NET_PROFIT_USD,MIN_PROFIT_CAPTURE_BPS,ONEINCH_API_KEY,OPT_REFINE_ITERS,PAYOUT_WALLET_ADDRESS,SCAN_TOPK,SCREEN_SIZE_USD,SIZE_LADDER_USD,SLIPPAGE_PROBE_USD,SUPABASE_SERVICE_KEY,SUPABASE_URL,TAX_RESERVE_VAULT
