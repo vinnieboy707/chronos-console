@@ -1,0 +1,6 @@
+## 2026-12-27T19:26:52Z · agent: freebuff · device: freebuff-cloud · item: keep-chronos-alive-24-7-in-the-cloud-with-every- · branch: freebuff/eecd6abad102a9b3bac8e85d
+
+- did: Updated the two gate tests for the new cloud-engine route: server.test.cjs expects cloud-engine and checks pg_cron calls /functions/v1/cloud-engine, and counterparts.json pairs fetch:cloudloop.test.cjs with Arbitrum One RPC and the live Supabase project
+- next: Owner: create the Oracle Always Free VM (ci/oracle/README.md) or approve the paid GCP host so the full Node engine also runs without a phone; the cloud loop already keeps the heartbeat and scans live at $0
+- verify: realcheck stand-in test pass 1/1 exit 0; server function route test pass 1/1 exit 0; docs --check exit 0
+- workspace: v2.17.0 · kit 1.2.1 · node v24.22.1 · python 3.12.3 · linux · hooks on · env ALCHEMY_API_KEY,ARBITRUM_RPC_URL,ARB_RPC_URL,CHRONOS_DISCOVER_TOKENS,CHRONOS_FEED_MIN_GAP_MS,CHRONOS_FEED_WATCHDOG_SEC,CHRONOS_FLASH_ARB_ADDRESS,CHRONOS_PORTAL_PUBLISHABLE_KEY,CHRONOS_SCAN_MODE,DEADLINE_SECONDS,ETHERSCAN_API_KEY,GAS_CEILING_GWEI,GAS_UNITS_ASSUMED,GAS_WALLET_ADDRESS,MAX_SLIPPAGE_BPS,MIN_NET_PROFIT_USD,MIN_PROFIT_CAPTURE_BPS,ONEINCH_API_KEY,OPT_REFINE_ITERS,PAYOUT_WALLET_ADDRESS,SCAN_TOPK,SCREEN_SIZE_USD,SIZE_LADDER_USD,SLIPPAGE_PROBE_USD,SUPABASE_SERVICE_KEY,SUPABASE_URL,TAX_RESERVE_VAULT

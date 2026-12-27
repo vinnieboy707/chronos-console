@@ -126,10 +126,13 @@ test('the alerts route writes only columns and a kind the reports table accepts,
 
 test('every server function is called by the engine (no dead routes), and the insights route reads only views and tables that exist', () => {
   const fns = fs.readdirSync(path.join(ROOT, 'server', 'functions')).filter((f) => fs.existsSync(path.join(ROOT, 'server', 'functions', f, 'index.ts')));
-  assert.deepStrictEqual(fns.sort(), ['alerts', 'decisions', 'ingest', 'insights', 'release', 'vault']);
+  assert.deepStrictEqual(fns.sort(), ['alerts', 'cloud-engine', 'decisions', 'ingest', 'insights', 'release', 'vault']);
   const src = ['lib', 'tui', 'bin'].flatMap((d) => fs.readdirSync(path.join(ROOT, d)).filter((f) => f.endsWith('.cjs')).map((f) => read(`${d}/${f}`))).join('\n');
   const callers = { alerts: /\/alerts'\)/, decisions: /sync\.call\('decisions'/, ingest: /\/ingest'\)/, insights: /sync\.call\('insights'/, release: /\/release'/, vault: /\.call\('vault'/ };
-  for (const f of fns) assert.match(src, callers[f], `nothing in the engine calls the ${f} route`);
+  for (const f of fns) {
+    if (f === 'cloud-engine') { assert.match(read('server/migrations/2026-12-27-cloud-engine.sql'), /\/functions\/v1\/cloud-engine/, 'pg_cron does not call the cloud-engine route'); continue; }
+    assert.match(src, callers[f], `nothing in the engine calls the ${f} route`);
+  }
   const s = schema(); const all = { ...s.tables, ...s.views };
   const ins = read('server/functions/insights/index.ts');
   for (const m of ins.matchAll(/from\('(\w+)'\)\.select\('([\w,]+)'\)/g)) for (const c of m[2].split(',')) assert.ok((all[m[1]] || []).includes(c), `insights reads ${m[1]}.${c}, which the schema does not have`);

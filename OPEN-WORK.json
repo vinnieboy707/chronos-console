@@ -749,6 +749,10 @@
         {
           "at": "2026-12-27T19:21:29Z",
           "note": "freebuff: Built the $0 cloud engine loop on Supabase: cloud-engine Edge Function (real Arbitrum One read + 3-venue V3 QuoterV2 USDC/WETH/USDC scan, writes public.heartbeats chronos-engine@supabase-cloud mode SHADOW, public.cloud_scans, positive-net public.opportunities and the project loop heartbeat; no key, no send), migration 2026-12-27-cloud-engine.sql (pg_cron chronos-cloud-engine every minute via pg_net + Vault key; chronos-cloud-watch every 5 min with critical report + ntfy alert + recovery + 7-day scan prune), tools/cloudloop-setup.mjs and cloudloop-live.mjs, Cloud loop card/readiness check in chronos center, test/cloudloop.test.cjs; deployed function v2, applied migration, set scheduler key in Vault and as function secret, refreshed live page on chronos-docs ba07d9a"
+        },
+        {
+          "at": "2026-12-27T19:26:52Z",
+          "note": "freebuff: Updated the two gate tests for the new cloud-engine route: server.test.cjs expects cloud-engine and checks pg_cron calls /functions/v1/cloud-engine, and counterparts.json pairs fetch:cloudloop.test.cjs with Arbitrum One RPC and the live Supabase project"
         }
       ],
       "estimateMin": 60,

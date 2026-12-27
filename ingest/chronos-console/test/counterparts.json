@@ -997,6 +997,13 @@
       "checks": [
         "executor-agent"
       ]
+    },
+    "fetch:cloudloop.test.cjs": {
+      "real": "Arbitrum One public RPC (eth_chainId 42161, block, gas price, Aave oracle and QuoterV2 eth_call) and the live Supabase project heartbeats, cloud_scans, opportunities and loop_event_write; the live cloud pass and its minute schedule are checked by tools/cloudloop-live.mjs",
+      "checks": [
+        "rpc-is-arbitrum",
+        "portal-backend"
+      ]
     }
   }
 }
