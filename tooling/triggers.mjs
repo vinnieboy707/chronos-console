@@ -52,6 +52,14 @@ const CHECKS = {
   // The shared handoff (AGENTS.md section 0): the ledger's claims, every handoff entry and the hooks are well-formed.
   // The hooks themselves fire inside git; this is the same check for a moment run by hand or on a runner.
   handoff: sh(node, [path.join(REPO, '.agents', 'handoff.mjs'), 'check']),
+  // The keeper-parity gates: each has a test (tooling/test/standards-gates.test.cjs) that breaks its guarded thing.
+  stats: sh(node, [path.join(REPO, 'tooling', 'lib', 'stats-gate.mjs')]),
+  'known-errors': sh(node, [path.join(REPO, 'tooling', 'lib', 'known-errors.mjs')]),
+  'money-plan': sh(node, [path.join(REPO, 'tooling', 'lib', 'money-plan.mjs')]),
+  'webhook-routing': sh(node, [path.join(REPO, 'tooling', 'lib', 'webhook-routing.mjs')]),
+  'rate-budget': sh(node, [path.join(REPO, 'tooling', 'lib', 'rate-budget.mjs')]),
+  'proof-register': sh(node, [path.join(REPO, 'tooling', 'lib', 'proof-register.mjs')]),
+  'self-maintain': sh(node, [path.join(REPO, 'tooling', 'lib', 'self-maintain.mjs'), '--check']),
 };
 
 // The moment table. `blocking` must all pass; `note` says why the moment needs them.
@@ -78,8 +86,8 @@ const TRIGGERS = {
   },
   commit: {
     when: 'before every commit',
-    blocking: ['vocab', 'docs', 'rule-tests', 'openwork', 'audit', 'policy', 'tiers', 'handoff'],
-    note: 'a commit is a claim; these are the claim being true: the words, the docs, the ledger, no orphaned test or trigger, the policy file agreeing with the code, every tracked file having a tier, and the shared handoff (claims, entries, hooks) being well-formed',
+    blocking: ['vocab', 'docs', 'rule-tests', 'openwork', 'audit', 'policy', 'tiers', 'handoff', 'stats', 'known-errors', 'money-plan', 'webhook-routing', 'rate-budget', 'proof-register', 'self-maintain'],
+    note: 'a commit is a claim; these are the claim being true: the words, the docs, the ledger, no orphaned test or trigger, the policy file agreeing with the code, every tracked file having a tier, the shared handoff well-formed, and the seven keeper-parity gates (stored stats and version claims, known errors, money plan, webhook routing, rate budget, proof register, self-maintain) passing',
   },
   push: {
     when: 'before every push',

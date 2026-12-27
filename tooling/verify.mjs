@@ -51,6 +51,22 @@ function strict() {
   }
   return 0;
 }
+function standards() {
+  const gates = [
+    ['stats gate', join(TOOLING, 'lib', 'stats-gate.mjs')],
+    ['known-errors ledger', join(TOOLING, 'lib', 'known-errors.mjs')],
+    ['money plan', join(TOOLING, 'lib', 'money-plan.mjs')],
+    ['webhook routing', join(TOOLING, 'lib', 'webhook-routing.mjs')],
+    ['rate budget', join(TOOLING, 'lib', 'rate-budget.mjs')],
+    ['proof register', join(TOOLING, 'lib', 'proof-register.mjs')],
+    ['self-maintain', join(TOOLING, 'lib', 'self-maintain.mjs'), '--check']
+  ];
+  for (const [label, file, ...extra] of gates) {
+    const code = run(label, process.execPath, [file, ...extra], ROOT);
+    if (code !== 0) return code;
+  }
+  return 0;
+}
 function test() {
   if (!existsSync(join(CONSOLE, "package.json"))) { console.error("[verify] ingest/chronos-console/package.json is missing"); return 1; }
   const npm = process.platform === "win32" ? "npm.cmd" : "npm";
@@ -63,14 +79,15 @@ let code = 0;
 if (MODE === "lint") code = lint();
 else if (MODE === "typecheck") code = typecheck();
 else if (MODE === "strict") code = strict();
+else if (MODE === "standards") code = standards();
 else if (MODE === "test") code = test();
 else if (MODE === "verify") {
-  for (const step of [lint, typecheck, strict, test]) {
+  for (const step of [lint, typecheck, strict, standards, test]) {
     code = step();
     if (code !== 0) break;
   }
 } else {
-  console.error("usage: node tooling/verify.mjs [lint|typecheck|strict|test|verify]");
+  console.error("usage: node tooling/verify.mjs [lint|typecheck|strict|standards|test|verify]");
   code = 2;
 }
 process.exitCode = code;

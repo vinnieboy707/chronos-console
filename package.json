@@ -6,6 +6,14 @@
     "lint": "node tooling/verify.mjs lint",
     "typecheck": "node tooling/verify.mjs typecheck",
     "strict": "node tooling/verify.mjs strict",
+    "standards": "node tooling/verify.mjs standards",
+    "gate:stats": "node tooling/lib/stats-gate.mjs",
+    "gate:known-errors": "node tooling/lib/known-errors.mjs",
+    "gate:money-plan": "node tooling/lib/money-plan.mjs",
+    "gate:webhook-routing": "node tooling/lib/webhook-routing.mjs",
+    "gate:rate-budget": "node tooling/lib/rate-budget.mjs",
+    "gate:proof-register": "node tooling/lib/proof-register.mjs",
+    "gate:self-maintain": "node tooling/lib/self-maintain.mjs --check",
     "test": "node tooling/verify.mjs test",
     "verify": "node tooling/verify.mjs verify"
   }

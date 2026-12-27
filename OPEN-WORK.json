@@ -762,6 +762,28 @@
       "proof": "verify-live PASS exit 0 2026-12-27 11:16 PT: schedule * * * * *, heartbeat pass 3 block 537227616 fresh, cloud_scans 3 rows; red pre-deploy exit 1 and stale --max-age-sec 0 exit 1"
     },
     {
+      "id": "make-the-chronos-journal-safe-for-two-writers-an",
+      "title": "Make the Chronos journal safe for two writers and import executions history",
+      "state": "done",
+      "opened": "2026-12-27T19:48:31Z",
+      "next": "Owner: copy the real data/executions.jsonl from the phone into ingest/chronos-console/data/ and run node bin/chronos.cjs journal import, then node bin/chronos.cjs journal to see the old trades; the file is not in this workspace and the real import exits 1 (file not found) with the journal count still 1 before and 1 after",
+      "route": "exclusive journal.lock around tail read + append (stale 30 s loud removal, 15 s wait then loud refusal, no row written); chronos journal import [file] keeps every row and every field; real history file is not in this workspace",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-27T19:48:46Z",
+          "note": "freebuff: Added an exclusive journal lock (data/journal.lock, mode 0600, 30 s stale timeout with loud removal line, 15 s wait then loud error naming lock path/pid/time and writing no row) around the tail read and append in lib/journal.cjs; all writers (executor recordTrade, scan recordScan/recordQuotes) go through it. Added chronos journal import [file] for data/executions.jsonl: one trade/sent row per non-empty line in file order, duplicate tx hashes kept as separate rows, every original field kept verbatim under imported.fields plus mapped columns; missing file, bad line, key/URL in a field, empty file or second import fails loudly and writes nothing. Fixed bin/chronos.cjs so journal CLI return codes set the process exit code. New test/journallock.test.cjs (two real Node writers on one journal + stale/busy/wait lock tests) and import/CLI tests in test/journal.test.cjs. Docs updated (README, OPERATIONS, CHANGELOG, generated docs) and code resealed."
+        },
+        {
+          "at": "2026-12-27T19:50:10Z",
+          "note": "freebuff: added lock + import command + tests; resealed 277 files; real executions.jsonl missing so the real import exits 1 loudly and the journal stays at 1 record"
+        }
+      ],
+      "estimateMin": 45,
+      "closed": "2026-12-27T19:50:10.959Z",
+      "proof": "two-writer test on unlocked code exit 1 (hash chain broken: sequence jumps: expected 5 at seq 1); with lock exit 0; journal+locks 17/17 pass; real chronos journal import exit 1 (executions.jsonl file not found, journal 1 before and 1 after); CLI import+list+tail on fixture exit 0; chronos verify exit 0 (277 files + 7 libraries); docs --check exit 0"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -2110,28 +2132,6 @@
       }
     },
     {
-      "id": "make-the-chronos-journal-safe-for-two-writers-an",
-      "title": "Make the Chronos journal safe for two writers and import executions history",
-      "state": "done",
-      "opened": "2026-12-27T19:48:31Z",
-      "next": "Owner: copy the real data/executions.jsonl from the phone into ingest/chronos-console/data/ and run node bin/chronos.cjs journal import, then node bin/chronos.cjs journal to see the old trades; the file is not in this workspace and the real import exits 1 (file not found) with the journal count still 1 before and 1 after",
-      "route": "exclusive journal.lock around tail read + append (stale 30 s loud removal, 15 s wait then loud refusal, no row written); chronos journal import [file] keeps every row and every field; real history file is not in this workspace",
-      "owner": "freebuff",
-      "progress": [
-        {
-          "at": "2026-12-27T19:48:46Z",
-          "note": "freebuff: Added an exclusive journal lock (data/journal.lock, mode 0600, 30 s stale timeout with loud removal line, 15 s wait then loud error naming lock path/pid/time and writing no row) around the tail read and append in lib/journal.cjs; all writers (executor recordTrade, scan recordScan/recordQuotes) go through it. Added chronos journal import [file] for data/executions.jsonl: one trade/sent row per non-empty line in file order, duplicate tx hashes kept as separate rows, every original field kept verbatim under imported.fields plus mapped columns; missing file, bad line, key/URL in a field, empty file or second import fails loudly and writes nothing. Fixed bin/chronos.cjs so journal CLI return codes set the process exit code. New test/journallock.test.cjs (two real Node writers on one journal + stale/busy/wait lock tests) and import/CLI tests in test/journal.test.cjs. Docs updated (README, OPERATIONS, CHANGELOG, generated docs) and code resealed."
-        },
-        {
-          "at": "2026-12-27T19:50:10Z",
-          "note": "freebuff: added lock + import command + tests; resealed 277 files; real executions.jsonl missing so the real import exits 1 loudly and the journal stays at 1 record"
-        }
-      ],
-      "estimateMin": 45,
-      "closed": "2026-12-27T19:50:10.959Z",
-      "proof": "two-writer test on unlocked code exit 1 (hash chain broken: sequence jumps: expected 5 at seq 1); with lock exit 0; journal+locks 17/17 pass; real chronos journal import exit 1 (executions.jsonl file not found, journal 1 before and 1 after); CLI import+list+tail on fixture exit 0; chronos verify exit 0 (277 files + 7 libraries); docs --check exit 0"
-    },
-    {
       "id": "owner-import-the-real-executions-jsonl-history-int",
       "title": "Owner: import the real executions.jsonl history into chronos journal",
       "state": "open",
@@ -2141,6 +2141,29 @@
       "owner": "chenzo",
       "estimateMin": 5,
       "dependsOn": []
+    },
+    {
+      "id": "keeper-parity-gates-for-chronos-and-the-2-9-80-v",
+      "title": "Keeper-parity gates for Chronos and the 2.9.80 version proof",
+      "state": "open",
+      "opened": "2026-12-27T20:24:03Z",
+      "next": "close the ledger item with proof, run the push gate, push to upstream and fresh",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-27T20:37:59Z",
+          "note": "freebuff: Added seven keeper-parity gates with fixture tests, data and docs; fixed stale 2.9.80 labels to 2.17.0; added strict types for the cloud-engine pass; typecheck, lint and commit trigger green"
+        }
+      ],
+      "estimateMin": 90,
+      "claim": {
+        "agent": "freebuff",
+        "device": "freebuff-cloud",
+        "branch": "freebuff/eecd6abad102a9b3bac8e85d",
+        "at": "2026-12-27T20:37:59Z",
+        "expires": "2026-12-28T00:37:59Z"
+      }
     }
   ]
 }

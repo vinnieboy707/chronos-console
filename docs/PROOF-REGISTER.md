@@ -1,0 +1,20 @@
+# Proof register — Chronos
+
+Every row links one rule, parameter or claim to the source line that says it and the test that guards it.
+`node tooling/lib/proof-register.mjs` (also `npm run gate:proof-register`) fails when a source line no longer
+matches its quote, a link is dead, or a guarding test title is missing. Data: `tooling/lib/proof-register.json`.
+Read 2026-12-27 12:25 PT.
+
+| ID | Kind | Claim | Source | Quote | Guarding test |
+| --- | --- | --- | --- | --- | --- |
+| PR-1 | version | chronos version reports the version in package.json (2.17.0). | `ingest/chronos-console/package.json:3` | `"version": "2.17.0",` | `ingest/chronos-console/test/version_cmd.test.cjs :: chronos version prints the version in package.json` |
+| PR-2 | policy | Every journal write holds an exclusive lock; a lock older than 30 s is stale and removed with a loud line. | `ingest/chronos-console/lib/journal.cjs:25` | `const LOCK_STALE_MS = 30 * 1000;` | `ingest/chronos-console/test/journallock.test.cjs :: two writers at once (daemon trade writer + one-off scan writer): no row lost, no duplicate sequence, chain intact` |
+| PR-3 | procedure | chronos journal import keeps every executions.jsonl row and field and refuses a bad or repeated import. | `ingest/chronos-console/lib/journal.cjs:314` | `function importExecutions(dir, srcFile, opts) {` | `ingest/chronos-console/test/journal.test.cjs :: importExecutions reads executions.jsonl in full: every field kept, every row kept, duplicate tx hashes not merged` |
+| PR-4 | procedure | chronos journal returns a non-zero exit status when the command fails. | `ingest/chronos-console/bin/chronos.cjs:442` | `process.exitCode = require('../lib/journal.cjs').cli(live.DATA, rest);` | `ingest/chronos-console/test/journal.test.cjs :: chronos journal import and chronos journal exit 0 and list the old trades through the CLI` |
+| PR-5 | parameter | The cloud engine loop writes the heartbeat row chronos-engine@supabase-cloud. | `ingest/chronos-console/server/functions/cloud-engine/engine.mjs:15` | `export const SERVICE = 'chronos-engine@supabase-cloud';` | `ingest/chronos-console/test/cloudloop.test.cjs :: cloud pass writes one heartbeat, one scan row and only a positive-net opportunity` |
+| PR-6 | policy | The cloud engine pass is read-only SHADOW and cannot send. | `ingest/chronos-console/server/functions/cloud-engine/engine.mjs:268` | `pass, lastBlock: block, role: 'primary', acting: 'primary', cloud: true, sends: false, chainId,` | `ingest/chronos-console/test/cloudloop.test.cjs :: the Edge Function door requires the scheduler key and the pass cannot send` |
+| PR-7 | policy | Strict scrutiny covers every console file and finds nothing on this tree. | `ingest/chronos-console/lib/strict.cjs:2` | `// Strict-mode safety net: every silent failure class gets one fail-closed helper.` | `ingest/chronos-console/test/strict.test.cjs :: strict scrutiny covers every CommonJS file and finds nothing on this tree` |
+| PR-8 | procedure | Chronos signs an alert webhook with HMAC-SHA256 over the timestamp and body; the receiver refuses a changed body. | `ingest/chronos-console/lib/webhook.cjs:4` | `// set (header x-chronos-signature: t=<unix seconds>,v1=<hex>). Text is redacted before it leaves; the same event is` | `tooling/test/webhooks.test.mjs :: a signature Chronos sends is accepted` |
+| PR-9 | rule | No code that signs a transaction or moves funds ships without the bank-level checks and a proven refusal path. | `docs/skills/R1-money-safe-coding.md:14` | `- No code that signs a transaction or moves funds ships without the bank-level checks: chain id, checksummed address, amount, destination, sender balance, gas, nonce, and a proven refusal path. Prove the refusal with a test, not with a comment.` | `ingest/chronos-console/test/rule-tests.test.cjs :: R1: the key agent refuses a wrong chain, a wrong destination, a gas limit out of range and worst-case gas over the cap` |
+
+A DERIVED row needs a date and a reason and carries no quote; none is used here.

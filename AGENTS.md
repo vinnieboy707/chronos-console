@@ -586,8 +586,11 @@ In Chronos this repo's checks do the same kind of work and all must exit 0:
 - `node scripts/check-agent-rules.mjs` — every AGENTS.md pointer lands on a file, every address and chain id in an
   AGENTS.md is in the authority files, the shared skill blocks match the sibling repos, and `scripts/check-rule-tests.mjs`
   passes.
-- `npm run verify` (`node tooling/verify.mjs verify`) — the repo's lint, typecheck, strict and test commands in one
-  pass; `npm run lint`, `npm run typecheck`, `npm run strict` and `npm test` each run one part.
+- `npm run verify` (`node tooling/verify.mjs verify`) — the repo's lint, typecheck, strict, standards and test commands
+  in one pass; `npm run lint`, `npm run typecheck`, `npm run strict`, `npm run standards` and `npm test` each run one part.
+- `node tooling/verify.mjs standards` — the seven keeper-parity gates (stats and version claims, known-errors ledger,
+  money plan, webhook routing, rate budget, proof register, self-maintain); each has a fixture test in
+  `tooling/test/standards-gates.test.cjs`, and `node tooling/triggers.mjs run commit` runs all seven.
 - `test/triggers.test.cjs` — checks that this file carries the required rule markers and no secret-shaped string, and
   that the root README version matches `package.json`.
 

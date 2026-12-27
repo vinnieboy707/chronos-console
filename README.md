@@ -57,6 +57,16 @@ The four parts, and each failure names both sides and the file and line:
   1,263 exported functions, 4,793 calls mapped, 0 contradictions, 0 drift, 133 dead exports, 619 untested; the names
   are in `MAP.md`, and lowering a budget number is a deliberate edit, never part of making a check pass.
 
+## Keeper-parity gates
+
+Chronos now runs the keeper standards that apply to it. The seven missing gates are added in `tooling/lib/` and wired
+into `npm run standards`, `npm run verify` and the commit trigger; each has a fixture test in
+`tooling/test/standards-gates.test.cjs` that proves it fails when its guarded thing breaks. The gate table and data
+files are in [TOOLING.md](TOOLING.md). The real console version stays **2.17.0**: the 2.9.80 claim is refuted (2.9.80 was
+released 2026-12-04; the tree has moved through 2.10 to 2.17.0), and the stale 2.9.80 labels in `POLICIES.md` and
+`site/index.html` were corrected. Supabase project `cgahfflzotplqsanetbb` holds release archives only through 2.9.78
+(`releases` table 57 rows, storage bucket `releases` 59 objects); it does not hold the 2.17.0 tree.
+
 ## Current facts
 
 Checked 26 December 2026 against this tree, not from memory:

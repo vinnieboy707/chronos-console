@@ -1,4 +1,4 @@
-# POLICIES.md — Chronos 2.9.80: every rule, its knob, its enforcer, its proof
+# POLICIES.md — Chronos 2.17.0: every rule, its knob, its enforcer, its proof
 
 **Authority:** the owner. **Enforcer of record:** this file plus the code it names.
 **Precedence:** this file > role briefs > convenience. It is the only policy document: the policy matrix, the

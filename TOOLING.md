@@ -35,6 +35,28 @@ Ordered by what it unblocks. Free tools first: none of the first four costs mone
 | **Secret storage for the owner key** | already have GCP KMS, or 1Password CLI / `age` | the owner keystore is passphrase-encrypted on the phone, which is right; the *passphrase* should live somewhere with a recovery path. | $0-10/mo |
 | **Uptime + log sink** (Better Stack / Grafana Cloud) | free tier → ~$25/mo | the persistent engine logs currently live only on the device; a reboot loses the tail. Free tiers cover one service. | $0-25/mo |
 
+## Keeper-parity gates (standards)
+
+Seven gates mirror the `aave-keeper-base` standards that apply to Chronos. They live in `tooling/lib/`, run offline,
+print no key, and are wired into `node tooling/triggers.mjs run commit`, `npm run standards` and `npm run verify`.
+Each has a test in `tooling/test/standards-gates.test.cjs` that breaks its guarded thing (`--root` fixture) and proves
+the gate exits 1, then restores it and proves exit 0.
+
+| Gate | Command | Guards | Data / doc |
+|---|---|---|---|
+| Stats and version | `npm run gate:stats` | stored figures keep value + n + window + source + bound and match the tree; README counts match; package.json version matches every console doc, README, `site/index.html` and the POLICIES.md title | `tooling/lib/stats-baseline.json` |
+| Known errors | `npm run gate:known-errors` | every past fault names a hex fix commit, a guarding test that exists and a source file that exists | `docs/KNOWN-ERRORS.md` |
+| Money plan | `npm run gate:money-plan` | every blocker has state, resolving source, PT read time and owner; the four required blockers are present | `docs/MONEY-PLAN.md` |
+| Webhook routing | `npm run gate:webhook-routing` | every code event kind has a route row, receivers exist, money/failure events go to Chenzo | `tooling/lib/webhook-routing.json`, `docs/WEBHOOK-ROUTING.md` |
+| Rate budget | `npm run gate:rate-budget` | every pacer host has a row with the matching `components.cjs` gap; documented limits carry a source and a budget below them; no guessed limit | `tooling/lib/rate-budget.json`, `docs/RATE-BUDGET.md` |
+| Proof register | `npm run gate:proof-register` | every source line still says its quote and every guarding test title exists | `tooling/lib/proof-register.json`, `docs/PROOF-REGISTER.md` |
+| Self-maintain | `npm run gate:self-maintain` | every running job has its files, a doc home and an existing gate script | `tooling/lib/self-maintain.mjs` |
+
+The existing standards already in the repo: strict lint with zero warnings (`npm run lint`, eslint `--max-warnings 0` with the
+aave-keeper-style no-empty-catch / no-swallowed-promise / no-floating-promise rules), strict typecheck (`npm run
+typecheck`), strict mode (`chronos strict` + `tooling/audit.mjs --strict` + handoff audit), docs check (`chronos docs
+--check`), vocabulary check (`test/vocabulary.test.cjs`), rule tests (`scripts/check-rule-tests.mjs`).
+
 ## Counted from the code
 
 `chronos docs` writes this table and `docs --check` fails when it disagrees with the code, so a total here cannot drift

@@ -1,0 +1,19 @@
+[
+  {"event":"escalated","sender":"daemon resolver","goesTo":"chenzo","route":"CHRONOS_ALERT_WEBHOOK_URL (default: alerts function, device-signed; HMAC for your own https url)","receiverFile":"supabase/functions/alerts/index.ts"},
+  {"event":"resolved","sender":"daemon resolver","goesTo":"chenzo","route":"CHRONOS_ALERT_WEBHOOK_URL (default: alerts function, device-signed; HMAC for your own https url)","receiverFile":"supabase/functions/alerts/index.ts"},
+  {"event":"alert","sender":"daemon","goesTo":"chenzo","route":"CHRONOS_ALERT_WEBHOOK_URL (default: alerts function, device-signed; HMAC for your own https url)","receiverFile":"supabase/functions/alerts/index.ts"},
+  {"event":"daily-report","sender":"daemon","goesTo":"chenzo","route":"CHRONOS_ALERT_WEBHOOK_URL (default: alerts function, device-signed; HMAC for your own https url)","receiverFile":"supabase/functions/alerts/index.ts"},
+  {"event":"mirror","sender":"mirror","goesTo":"chenzo","route":"CHRONOS_ALERT_WEBHOOK_URL (default: alerts function, device-signed; HMAC for your own https url)","receiverFile":"supabase/functions/alerts/index.ts"},
+  {"event":"verify","sender":"realcheck","goesTo":"chenzo","route":"CHRONOS_ALERT_WEBHOOK_URL (default: alerts function, device-signed; HMAC for your own https url)","receiverFile":"supabase/functions/alerts/index.ts"},
+  {"event":"device","sender":"daemon notifier","goesTo":"chenzo","route":"CHRONOS_WEBHOOK_URL (default: alerts function) and phone notification","receiverFile":"ingest/chronos-console/lib/notify.cjs"},
+  {"event":"spend-cap","sender":"daemon notifier","goesTo":"chenzo","route":"CHRONOS_WEBHOOK_URL (default: alerts function) and phone notification","receiverFile":"ingest/chronos-console/lib/notify.cjs"},
+  {"event":"watchdog","sender":"daemon notifier","goesTo":"chenzo","route":"CHRONOS_WEBHOOK_URL (default: alerts function) and phone notification","receiverFile":"ingest/chronos-console/lib/notify.cjs"},
+  {"event":"blocked","sender":"daemon notifier","goesTo":"chenzo","route":"CHRONOS_WEBHOOK_URL (default: alerts function) and phone notification","receiverFile":"ingest/chronos-console/lib/notify.cjs"},
+  {"event":"safe-mode","sender":"daemon notifier","goesTo":"chenzo","route":"CHRONOS_WEBHOOK_URL (default: alerts function) and phone notification","receiverFile":"ingest/chronos-console/lib/notify.cjs"},
+  {"event":"init","sender":"daemon notifier","goesTo":"chenzo","route":"CHRONOS_WEBHOOK_URL (default: alerts function) and phone notification","receiverFile":"ingest/chronos-console/lib/notify.cjs"},
+  {"event":"start","sender":"daemon notifier","goesTo":"chenzo","route":"CHRONOS_WEBHOOK_URL (default: alerts function) and phone notification","receiverFile":"ingest/chronos-console/lib/notify.cjs"},
+  {"event":"exec","sender":"daemon notifier","goesTo":"chenzo","route":"CHRONOS_WEBHOOK_URL (default: alerts function) and phone notification","receiverFile":"ingest/chronos-console/lib/notify.cjs"},
+  {"event":"executor-ready","sender":"daemon notifier","goesTo":"chenzo","route":"CHRONOS_WEBHOOK_URL (default: alerts function) and phone notification","receiverFile":"ingest/chronos-console/lib/notify.cjs"},
+  {"event":"grants","sender":"daemon notifier","goesTo":"chenzo","route":"CHRONOS_WEBHOOK_URL (default: alerts function) and phone notification","receiverFile":"ingest/chronos-console/lib/notify.cjs"},
+  {"event":"exec-failing","sender":"daemon notifier","goesTo":"chenzo","route":"CHRONOS_WEBHOOK_URL (default: alerts function) and phone notification","receiverFile":"ingest/chronos-console/lib/notify.cjs"}
+]
