@@ -784,6 +784,28 @@
       "proof": "two-writer test on unlocked code exit 1 (hash chain broken: sequence jumps: expected 5 at seq 1); with lock exit 0; journal+locks 17/17 pass; real chronos journal import exit 1 (executions.jsonl file not found, journal 1 before and 1 after); CLI import+list+tail on fixture exit 0; chronos verify exit 0 (277 files + 7 libraries); docs --check exit 0"
     },
     {
+      "id": "keeper-parity-gates-for-chronos-and-the-2-9-80-v",
+      "title": "Keeper-parity gates for Chronos and the 2.9.80 version proof",
+      "state": "done",
+      "opened": "2026-12-27T20:24:03Z",
+      "next": "close the ledger item with proof, run the push gate, push to upstream and fresh",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-27T20:37:59Z",
+          "note": "freebuff: Added seven keeper-parity gates with fixture tests, data and docs; fixed stale 2.9.80 labels to 2.17.0; added strict types for the cloud-engine pass; typecheck, lint and commit trigger green"
+        },
+        {
+          "at": "2026-12-27T20:38:18Z",
+          "note": "freebuff: Closed the keeper-parity item with proof and recorded the real version and Supabase read"
+        }
+      ],
+      "estimateMin": 90,
+      "closed": "2026-12-27T20:38:18Z",
+      "proof": "commit 579ce452: seven keeper-parity gates added under tooling/lib with fixture test file tooling/test/standards-gates.test.cjs (7 tests, 7 pass, exit 0); real-tree red then green exit codes: stats 0/1/0, known-errors 0/1/0, money-plan 0/1/0, webhook-routing 0/1/0, rate-budget 0/1/0, proof-register 0/1/0, self-maintain 0/1/0; node tooling/verify.mjs lint=0 typecheck=0 standards=0; node tooling/triggers.mjs run commit exit 0; cd ingest/chronos-console && node bin/chronos.cjs verify exit 0 (277 files + 7 libraries match seal); real version 2.17.0 before and after, 2.9.80 claim refuted and stale labels fixed; Supabase project cgahfflzotplqsanetbb read at 2026-12-27T20:20Z: 80 public tables, 8 edge functions, releases 57 rows 2.9.22..2.9.78, storage releases 59 objects, workspace_files 110 shared-root files only (not Chronos source), executions 0 rows"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -2141,29 +2163,6 @@
       "owner": "chenzo",
       "estimateMin": 5,
       "dependsOn": []
-    },
-    {
-      "id": "keeper-parity-gates-for-chronos-and-the-2-9-80-v",
-      "title": "Keeper-parity gates for Chronos and the 2.9.80 version proof",
-      "state": "open",
-      "opened": "2026-12-27T20:24:03Z",
-      "next": "close the ledger item with proof, run the push gate, push to upstream and fresh",
-      "route": "not started",
-      "owner": "freebuff",
-      "progress": [
-        {
-          "at": "2026-12-27T20:37:59Z",
-          "note": "freebuff: Added seven keeper-parity gates with fixture tests, data and docs; fixed stale 2.9.80 labels to 2.17.0; added strict types for the cloud-engine pass; typecheck, lint and commit trigger green"
-        }
-      ],
-      "estimateMin": 90,
-      "claim": {
-        "agent": "freebuff",
-        "device": "freebuff-cloud",
-        "branch": "freebuff/eecd6abad102a9b3bac8e85d",
-        "at": "2026-12-27T20:37:59Z",
-        "expires": "2026-12-28T00:37:59Z"
-      }
     }
   ]
 }
