@@ -18,7 +18,11 @@
       "sourceReadAt": "2026-12-27 12:25 PT",
       "gapMs": 250,
       "note": "No published limit recorded in docs/PROVIDERS.md (Other providers): Chronos invents none; pacer holds the 250 ms gap and a 429 rests the node.",
-      "fallbacks": ["swiftnodes", "infura", "publicnode"]
+      "fallbacks": [
+        "swiftnodes",
+        "infura",
+        "publicnode"
+      ]
     },
     {
       "id": "etherscan",
@@ -31,7 +35,9 @@
       "sourceReadAt": "2026-12-27 12:25 PT",
       "gapMs": 350,
       "note": "Pacer gap 350 ms is the only recorded bound in components.cjs; no plan limit is cited in docs/PROVIDERS.md.",
-      "fallbacks": ["arbitrum.blockscout.com"]
+      "fallbacks": [
+        "arbitrum.blockscout.com"
+      ]
     },
     {
       "id": "blockscout-api",
@@ -44,7 +50,9 @@
       "sourceReadAt": "2026-12-27 12:25 PT",
       "gapMs": 220,
       "note": "Pacer gap 220 ms only; lib/apipace.cjs comment names 5/s as a design pace, not a sourced vendor limit.",
-      "fallbacks": ["arbitrum.blockscout.com"]
+      "fallbacks": [
+        "arbitrum.blockscout.com"
+      ]
     },
     {
       "id": "blockscout-arbitrum",
@@ -57,7 +65,9 @@
       "sourceReadAt": "2026-12-27 12:25 PT",
       "gapMs": 220,
       "note": "Pacer gap 220 ms only; no vendor limit cited in docs/PROVIDERS.md.",
-      "fallbacks": ["api.blockscout.com"]
+      "fallbacks": [
+        "api.blockscout.com"
+      ]
     },
     {
       "id": "blockscout-eth",
@@ -70,7 +80,9 @@
       "sourceReadAt": "2026-12-27 12:25 PT",
       "gapMs": 220,
       "note": "Pacer gap 220 ms only; no vendor limit cited in docs/PROVIDERS.md.",
-      "fallbacks": ["api.blockscout.com"]
+      "fallbacks": [
+        "api.blockscout.com"
+      ]
     },
     {
       "id": "blockscout-base",
@@ -83,7 +95,9 @@
       "sourceReadAt": "2026-12-27 12:25 PT",
       "gapMs": 220,
       "note": "Pacer gap 220 ms only; no vendor limit cited in docs/PROVIDERS.md.",
-      "fallbacks": ["api.blockscout.com"]
+      "fallbacks": [
+        "api.blockscout.com"
+      ]
     },
     {
       "id": "blockscout-optimism",
@@ -96,7 +110,9 @@
       "sourceReadAt": "2026-12-27 12:25 PT",
       "gapMs": 220,
       "note": "Pacer gap 220 ms only; no vendor limit cited in docs/PROVIDERS.md.",
-      "fallbacks": ["api.blockscout.com"]
+      "fallbacks": [
+        "api.blockscout.com"
+      ]
     },
     {
       "id": "routescan",
@@ -109,7 +125,9 @@
       "sourceReadAt": "2026-12-27 12:25 PT",
       "gapMs": 500,
       "note": "Pacer gap 500 ms only; no vendor limit cited in docs/PROVIDERS.md.",
-      "fallbacks": ["api.etherscan.io"]
+      "fallbacks": [
+        "api.etherscan.io"
+      ]
     },
     {
       "id": "openrouter",
@@ -192,7 +210,11 @@
       "sourceReadAt": "2026-12-27 12:25 PT",
       "gapMs": null,
       "note": "Free plan table: 3,000,000 credits a day and 500 credits a second; a 236-multicall scan costs 18,880 credits and runs at most once every 680 s on free (about 1,666 credits a minute).",
-      "fallbacks": ["swiftnodes", "alchemy.com", "publicnode"]
+      "fallbacks": [
+        "swiftnodes",
+        "alchemy.com",
+        "publicnode"
+      ]
     },
     {
       "id": "swiftnodes",
@@ -210,7 +232,141 @@
       "sourceReadAt": "2026-12-27 12:25 PT",
       "gapMs": null,
       "note": "Free plan table: 20 HTTP req/s and 250,000 requests a month; batch at most 20 calls, eth_getLogs at most 100 blocks; Chronos scan pace 250,000 divided by 31 days at 80% = 4.48 a minute, budget set to 4.",
-      "fallbacks": ["infura", "alchemy.com", "publicnode"]
+      "fallbacks": [
+        "infura",
+        "alchemy.com",
+        "publicnode"
+      ]
+    },
+    {
+      "id": "arbitrum-sequencer-rpc",
+      "host": "arb1.arbitrum.io",
+      "calledFor": "Multichain Arbitrum One read/quote endpoint (Arbitrum public RPC)",
+      "limitStatus": "FAILED",
+      "limit": null,
+      "unit": "unknown",
+      "sourceFile": "ingest/chronos-console/lib/components.cjs",
+      "sourceReadAt": "2026-12-27 12:55 PT",
+      "gapMs": 500,
+      "note": "Public chain endpoint; pacer holds a 500 ms gap per host (2/s, headroom) and a first 429 backs that host off for at least 1 s; no published per-host limit is recorded in docs/PROVIDERS.md in this repo.",
+      "fallbacks": []
+    },
+    {
+      "id": "arbitrum-publicnode",
+      "host": "arbitrum-one.publicnode.com",
+      "calledFor": "Multichain Arbitrum One read/quote fallback (PublicNode)",
+      "limitStatus": "FAILED",
+      "limit": null,
+      "unit": "unknown",
+      "sourceFile": "ingest/chronos-console/lib/components.cjs",
+      "sourceReadAt": "2026-12-27 12:55 PT",
+      "gapMs": 500,
+      "note": "Public chain endpoint; pacer holds a 500 ms gap per host (2/s, headroom) and a first 429 backs that host off for at least 1 s; no published per-host limit is recorded in docs/PROVIDERS.md in this repo.",
+      "fallbacks": []
+    },
+    {
+      "id": "arbitrum-drpc",
+      "host": "arbitrum.drpc.org",
+      "calledFor": "Multichain Arbitrum One read/quote fallback (dRPC)",
+      "limitStatus": "FAILED",
+      "limit": null,
+      "unit": "unknown",
+      "sourceFile": "ingest/chronos-console/lib/components.cjs",
+      "sourceReadAt": "2026-12-27 12:55 PT",
+      "gapMs": 500,
+      "note": "Public chain endpoint; pacer holds a 500 ms gap per host (2/s, headroom) and a first 429 backs that host off for at least 1 s; no published per-host limit is recorded in docs/PROVIDERS.md in this repo.",
+      "fallbacks": []
+    },
+    {
+      "id": "arbitrum-llamarpc",
+      "host": "arbitrum.llamarpc.com",
+      "calledFor": "Registered Arbitrum One fallback (measured not answering; never asked)",
+      "limitStatus": "FAILED",
+      "limit": null,
+      "unit": "unknown",
+      "sourceFile": "ingest/chronos-console/lib/components.cjs",
+      "sourceReadAt": "2026-12-27 12:55 PT",
+      "gapMs": 500,
+      "note": "Public chain endpoint; pacer holds a 500 ms gap per host (2/s, headroom) and a first 429 backs that host off for at least 1 s; no published per-host limit is recorded in docs/PROVIDERS.md in this repo.",
+      "fallbacks": []
+    },
+    {
+      "id": "ankr-rpc",
+      "host": "rpc.ankr.com",
+      "calledFor": "Arbitrum/Base fallback only when a keyed ANKR url is set",
+      "limitStatus": "FAILED",
+      "limit": null,
+      "unit": "unknown",
+      "sourceFile": "ingest/chronos-console/lib/components.cjs",
+      "sourceReadAt": "2026-12-27 12:55 PT",
+      "gapMs": 500,
+      "note": "Public chain endpoint; pacer holds a 500 ms gap per host (2/s, headroom) and a first 429 backs that host off for at least 1 s; no published per-host limit is recorded in docs/PROVIDERS.md in this repo.",
+      "fallbacks": []
+    },
+    {
+      "id": "base-org-rpc",
+      "host": "mainnet.base.org",
+      "calledFor": "Multichain Base read/quote endpoint (base.org)",
+      "limitStatus": "FAILED",
+      "limit": null,
+      "unit": "unknown",
+      "sourceFile": "ingest/chronos-console/lib/components.cjs",
+      "sourceReadAt": "2026-12-27 12:55 PT",
+      "gapMs": 500,
+      "note": "Public chain endpoint; pacer holds a 500 ms gap per host (2/s, headroom) and a first 429 backs that host off for at least 1 s; no published per-host limit is recorded in docs/PROVIDERS.md in this repo.",
+      "fallbacks": []
+    },
+    {
+      "id": "base-publicnode",
+      "host": "base-rpc.publicnode.com",
+      "calledFor": "Multichain Base read/quote fallback (PublicNode)",
+      "limitStatus": "FAILED",
+      "limit": null,
+      "unit": "unknown",
+      "sourceFile": "ingest/chronos-console/lib/components.cjs",
+      "sourceReadAt": "2026-12-27 12:55 PT",
+      "gapMs": 500,
+      "note": "Public chain endpoint; pacer holds a 500 ms gap per host (2/s, headroom) and a first 429 backs that host off for at least 1 s; no published per-host limit is recorded in docs/PROVIDERS.md in this repo.",
+      "fallbacks": []
+    },
+    {
+      "id": "optimism-rpc",
+      "host": "mainnet.optimism.io",
+      "calledFor": "Multichain OP Mainnet read/quote endpoint (optimism.io)",
+      "limitStatus": "FAILED",
+      "limit": null,
+      "unit": "unknown",
+      "sourceFile": "ingest/chronos-console/lib/components.cjs",
+      "sourceReadAt": "2026-12-27 12:55 PT",
+      "gapMs": 500,
+      "note": "Public chain endpoint; pacer holds a 500 ms gap per host (2/s, headroom) and a first 429 backs that host off for at least 1 s; no published per-host limit is recorded in docs/PROVIDERS.md in this repo.",
+      "fallbacks": []
+    },
+    {
+      "id": "ethereum-publicnode",
+      "host": "ethereum-rpc.publicnode.com",
+      "calledFor": "Multichain Ethereum read/quote endpoint (PublicNode)",
+      "limitStatus": "FAILED",
+      "limit": null,
+      "unit": "unknown",
+      "sourceFile": "ingest/chronos-console/lib/components.cjs",
+      "sourceReadAt": "2026-12-27 12:55 PT",
+      "gapMs": 500,
+      "note": "Public chain endpoint; pacer holds a 500 ms gap per host (2/s, headroom) and a first 429 backs that host off for at least 1 s; no published per-host limit is recorded in docs/PROVIDERS.md in this repo.",
+      "fallbacks": []
+    },
+    {
+      "id": "ethereum-drpc",
+      "host": "eth.drpc.org",
+      "calledFor": "Multichain Ethereum read/quote fallback (dRPC)",
+      "limitStatus": "FAILED",
+      "limit": null,
+      "unit": "unknown",
+      "sourceFile": "ingest/chronos-console/lib/components.cjs",
+      "sourceReadAt": "2026-12-27 12:55 PT",
+      "gapMs": 500,
+      "note": "Public chain endpoint; pacer holds a 500 ms gap per host (2/s, headroom) and a first 429 backs that host off for at least 1 s; no published per-host limit is recorded in docs/PROVIDERS.md in this repo.",
+      "fallbacks": []
     }
   ]
 }

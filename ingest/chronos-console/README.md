@@ -349,7 +349,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1462 tests in 205 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1472 tests in 207 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -558,6 +558,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/sizes.test.cjs` | 4 | chronos study --sizes (lib/sizes.cjs): netExpected and netRealized by trade size from the receipts journal, never |
 | `test/v4quote.test.cjs` | 12 | Uniswap V4 quote-only pools (lib/v4.cjs discoverQuoteOnly): found from the PoolManager's Initialize logs, read through |
 | `test/cloudloop.test.cjs` | 7 | The cloud engine loop: the scheduled Supabase pass that keeps Chronos alive with every device off. These tests |
+| `test/multichain.test.cjs` | 6 | Multichain read + quote (lib/multichain.cjs): every registered chain (Ethereum, Arbitrum One, Base, OP Mainnet) reads |
+| `test/attach.test.cjs` | 4 | Attached arbitrage contract (lib/attach.cjs): only the arbitrage executor is attached; the Base address given with it |
 <!-- /GENERATED:tests -->
 
 ---

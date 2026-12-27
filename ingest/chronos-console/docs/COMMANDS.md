@@ -50,7 +50,8 @@ first and wait for you to type YES.
 | `chronos markets` | dYdX v4 perpetuals from the public indexer (read-only, no key) — --limit N, --symbol BTC-USD |
 | `chronos basis` | dYdX v4 perp against Arbitrum spot: basis in bps, funding per day, open interest, largest dislocation first (read-only, no key; it ranks where to look, it cannot size or send) |
 | `chronos sol scan|watch|policy` | Solana, read-only: SOL/USDC and SOL/USDT round trips across two venues, ranked by net after fees, with the fee line apart from the price gap. watch repeats the same scan for a time budget (--minutes 10) and names every moment a route cleared its fees; policy prints the thresholds with the run behind each (Jupiter's free quote API and a keyless RPC; sends nothing; --size USD, --venues A,B, --json) |
-| `chronos chains` | the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live |
+| `chronos chains` | every chain in the registry (Ethereum, Arbitrum One, Base, OP Mainnet): config rows, or --verify reads each chain, quotes 0.01 WETH→USDC and reads the attached arbitrage contract; FAILED exits 1 (--json) |
+| `chronos attach` | read the attached arbitrage contract from its chain: code size, owner, paused, key settings; read-only, never sends (--json) |
 | `chronos history` | what old blocks teach: study \| anomalies \| contracts (measured lessons, live bytecode comparison of the winners) |
 | `chronos study --sizes` | offline, from your receipts journal and last scan: netExpected and netRealized by trade size, and a what-if for a ladder and screen ([--ladder 25,50,…] [--screen-sizes 200,500,1000]; default your settings) |
 | `chronos center` | the read-only command center on http://127.0.0.1:8787 (ten views; --json prints the snapshot, --port changes the port, --host 0.0.0.0 binds every interface for a cloud preview) |

@@ -37,11 +37,12 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **Blockscout** | Chain indexer | the independent witness: chain head, a contract, balances, receipts — per-instance hosts answer 403 to non-browser clients and the multichain API answers 402 without a key (measured 2026-12-05): it is the witness, never the reader | `lib/blockscout.cjs` | `CHRONOS_BLOCKSCOUT_URL`, `BLOCKSCOUT_API_KEY` |
 | **Bykaranteli** | Derivatives data | funding and basis readings for the derivatives checks | `lib/dataapis.cjs` | `BYKARANTELI_API_KEY` |
 | **CarsXE** | Data API | catalogued vehicle lookup (enabled only when its key is set) | `lib/dataapis.cjs` | `CARSXE_API_KEY` |
+| **Chain public RPCs** | Chain node | keyless fallbacks for the multichain reader and quote on every registered chain (Ethereum, Arbitrum One, Base, OP Mainnet) — one call every 500 ms per host (2/s) with headroom; a first 429 backs that host off for at least 1 s and the read moves to the next host; no failed read ever becomes zero | `lib/networks.cjs + lib/multichain.cjs` | — |
 | **Chainstack** | Chain node | an Arbitrum node you own, paced inside its plan — the developer plan caps eth_getLogs at 100 blocks; a paid plan is read at its own cap (lib/providers.cjs) | `lib/providers.cjs` | `CHAINSTACK_ARB_URL`, `CHAINSTACK_PLAN` |
 | **Cloud KMS** | Signing service | the HSM key that signs trades when the phone key agent is not the signer | `lib/kms.cjs` | `CHRONOS_EXECUTOR_KMS_KEY` |
 | **Data.gov** | Data API | catalogued public dataset lookup (enabled only when its key is set) | `lib/dataapis.cjs` | `DATA_GOV_API_KEY` |
 | **dRPC** | Chain node | keyless Arbitrum/Base reads in 100-block windows, or your own endpoint | `lib/providers.cjs` | `DRPC_ARB_URL`, `DRPC_PLAN` |
-| **Ethereum** | Chain | read-only: ETH and main token balances of your owner, executor and contract for chronos balances; nothing is sent — your ETH_RPC_URL, else the public https://ethereum-rpc.publicnode.com (rate limited); each node must answer as chain 1 | `lib/walletbalances.cjs` | `ETH_RPC_URL` |
+| **Ethereum** | Chain | read-only: registry entry, multichain quote (WETH/USDC) and the ETH and main token balances of your owner, executor and contract for chronos balances; nothing is sent — your ETH_RPC_URL, else PublicNode with dRPC as fallback (paced, 500 ms); each node must answer as chain 1 | `lib/networks.cjs + lib/walletbalances.cjs` | `ETH_RPC_URL` |
 | **Etherscan V2** | Chain indexer | verification, receipts and the Arbitrum liquidation measurement — responses cap at 1,000 records: narrow the range instead of paging past it | `lib/etherscan.cjs` | `ETHERSCAN_API_KEY` |
 | **Firecrawl** | Web scraper | allowlisted documentation reads for research — robots.txt and a per-url cache are enforced in tooling/lib/firecrawl.mjs | `lib/foresight.cjs + tooling/lib/firecrawl.mjs` | `FIRECRAWL_API_KEY` |
 | **Gemini** | AI provider | an alternate model for the VP and Genie | `lib/agents.cjs` | `GEMINI_API_KEY`, `GOOGLE_API_KEY` |
@@ -54,7 +55,7 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **Infura** | Chain node | an Arbitrum node you own, paced inside its daily credits | `lib/providers.cjs` | `INFURA_API_KEY`, `INFURA_PLAN` |
 | **Jupiter** | DEX aggregator | Solana quotes pinned to one venue at a time, so two venues can be compared at the same block — the lite plan needs no key and allows 60 quotes a minute; a scan asks one a second | `lib/solana.cjs` | `SOL_QUOTE_URL`, `SOL_SCAN_` |
 | **LlamaRPC** | Chain node | a keyless Arbitrum option: listed and named, but measured as not answering — no TLS answer on 2026-12-05: kept as the last try so a failure names LlamaRPC | `lib/networks.cjs` | — |
-| **OP Mainnet** | Chain | read-only: registry entry and shared contract addresses; no contract deployed here yet | `lib/networks.cjs` | `OP_RPC_URL`, `OPTIMISM_RPC_URL` |
+| **OP Mainnet** | Chain | read-only: registry entry, shared contract addresses and the multichain WETH/USDC quote; no contract deployed here yet — public https://mainnet.optimism.io answers eth_chainId and eth_call; paced at 500 ms with a 1 s backoff on the first 429 | `lib/networks.cjs` | `OP_RPC_URL`, `OPTIMISM_RPC_URL` |
 | **OpenAI** | AI provider | an alternate model for the VP and Genie | `lib/agents.cjs` | `OPENAI_API_KEY` |
 | **OpenRouter** | AI provider | the default model route, with a key rotation of up to five keys | `lib/agents.cjs` | `OPENROUTER_API_KEY` |
 | **PublicNode** | Chain node | keyless Arbitrum (100-block logs; an archive token for more) and Base (10,000-block logs) reads | `lib/providers.cjs` | — |
@@ -85,9 +86,11 @@ the third question: *what is it, where is it called, and with which parameters.*
 | **Blockscout** | 50 | 1 | — | — | 220 ms | 10000 ms | 1 |
 | **Bykaranteli** | 100 | 1 | — | 600000 ms | — | 15000 ms | 1 |
 | **CarsXE** | 100 | 1 | — | 600000 ms | — | 15000 ms | 1 |
+| **Chain public RPCs** | 1000 | 1 | — | — | 500 ms | 15000 ms | 1 |
 | **Chainstack** | 1000 | 100 | 100 | — | — | 15000 ms | 1 |
 | **Data.gov** | 1000 | 1 | — | 600000 ms | — | 15000 ms | 1 |
 | **dRPC** | 1000 | 3 | 100 | — | — | 15000 ms | 1 |
+| **Ethereum** | 1000 | 1 | — | — | — | 15000 ms | 1 |
 | **Etherscan V2** | 1000 | 1 | — | — | 350 ms | 15000 ms | 1 |
 | **Firecrawl** | — | 1 | — | — | 1000 ms | 30000 ms | 1 |
 | **GetBlock** | 1000 | 100 | 10000 | — | — | 15000 ms | 1 |

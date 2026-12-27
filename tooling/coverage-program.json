@@ -389,7 +389,7 @@
     "withSourceOfTruth": 113,
     "noSourceOfTruth": 232,
     "shapeOnlyGroup": "shape only, no source of truth",
-    "addressesInTables": 33,
+    "addressesInTables": 47,
     "selectors": 1,
     "how": "A constant is not a call, so it is compared with the thing it claims. An address is checked by ethers.getAddress, which refuses a wrong EIP-55 checksum. A selector must be four bytes. A number must not be NaN, a basis point must be an integer in 0..10000, a health factor must sit just above one, a gas estimate must be above 21000 and below the cost of a whole scan, and the close factor and the full close factor must equal the defaults the liquidation policy states. Each artifact path must point at a built file whose bytecode sha256 matches its own record, with an ABI and a deployed size under the 24576-byte contract limit. The setup ABI and the gas table must name the same setters.",
     "shapeHow": "A name that is a flag, a label, a regular expression or a table of strings has nothing outside itself to compare with. Its type, its length and the shape of its entries are asserted, and nothing else: it is counted in the group \"shape only, no source of truth\" and is not called tested behaviour.",

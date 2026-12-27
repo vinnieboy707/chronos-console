@@ -5,7 +5,7 @@ below the limit after headroom. A host with no published limit in `ingest/chrono
 FAILED, never guessed: the pacer's own per-host gap from `lib/components.cjs` GAPS is the only bound. The gate
 `node tooling/lib/rate-budget.mjs` (also `npm run gate:rate-budget`) fails when a pacer host has no row, a gap differs
 from the code, a budget exceeds its limit, or a FAILED row carries a guessed limit. Data:
-`tooling/lib/rate-budget.json`. Read 2026-12-27 12:25 PT.
+`tooling/lib/rate-budget.json`. Read 2026-12-27 12:25 PT; public chain RPC rows added 2026-12-27 12:55 PT for the multichain read/quote.
 
 | Host | Kind | Limit status | Limit / budget | Pacer gap | Source |
 | --- | --- | --- | --- | --- | --- |
@@ -22,6 +22,16 @@ from the code, a budget exceeds its limit, or a FAILED row carries a guessed lim
 | `api.mainnet-beta.solana.com` | RPC | FAILED | no published limit | 250 ms | `ingest/chronos-console/lib/components.cjs` |
 | `api.firecrawl.dev` | research API | FAILED | no published limit | 1000 ms | `ingest/chronos-console/lib/components.cjs` |
 | `supabase.co` | portal | FAILED | no published limit | 120 ms | `ingest/chronos-console/lib/components.cjs` |
+| `arb1.arbitrum.io` | RPC | FAILED | no published limit | 500 ms | `ingest/chronos-console/lib/components.cjs` |
+| `arbitrum-one.publicnode.com` | RPC | FAILED | no published limit | 500 ms | `ingest/chronos-console/lib/components.cjs` |
+| `arbitrum.drpc.org` | RPC | FAILED | no published limit | 500 ms | `ingest/chronos-console/lib/components.cjs` |
+| `arbitrum.llamarpc.com` | RPC | FAILED | no published limit | 500 ms | `ingest/chronos-console/lib/components.cjs` |
+| `rpc.ankr.com` | RPC | FAILED | no published limit | 500 ms | `ingest/chronos-console/lib/components.cjs` |
+| `mainnet.base.org` | RPC | FAILED | no published limit | 500 ms | `ingest/chronos-console/lib/components.cjs` |
+| `base-rpc.publicnode.com` | RPC | FAILED | no published limit | 500 ms | `ingest/chronos-console/lib/components.cjs` |
+| `mainnet.optimism.io` | RPC | FAILED | no published limit | 500 ms | `ingest/chronos-console/lib/components.cjs` |
+| `ethereum-rpc.publicnode.com` | RPC | FAILED | no published limit | 500 ms | `ingest/chronos-console/lib/components.cjs` |
+| `eth.drpc.org` | RPC | FAILED | no published limit | 500 ms | `ingest/chronos-console/lib/components.cjs` |
 | `infura` | RPC provider | OK | 3,000,000 credits per day, 1,666 per minute | n/a (pool meter) | `ingest/chronos-console/docs/PROVIDERS.md` and https://docs.infura.io/get-started/pricing.md |
 | `swiftnodes` | RPC provider | OK | 250,000 requests per month, 4 per minute | n/a (pool meter) | `ingest/chronos-console/docs/PROVIDERS.md` and https://swiftnodes.io/docs/rate-limits |
 

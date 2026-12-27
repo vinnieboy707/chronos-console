@@ -37,6 +37,13 @@ const PUBLIC_RPCS = {
     { name: 'Base (base.org)', url: 'https://mainnet.base.org', logsBlocks: 0, note: 'answers head and eth_call, but refuses eth_getLogs with -32011 "request limit reached" (measured 2026-12-05): the log reader uses the next endpoint, so a logs read never burns requests here' },
     { name: 'PublicNode', url: 'https://base-rpc.publicnode.com', logsBlocks: 10000, note: 'a logs query must name an address (-32701); up to 10,000 blocks answered' },
   ],
+  10: [
+    { name: 'OP (optimism.io)', url: 'https://mainnet.optimism.io', logsBlocks: 0, note: 'answers eth_chainId and eth_call (eth_call quote measured 2026-12-27); eth_getLogs refusal not measured, so it carries head and eth_call only' },
+  ],
+  1: [
+    { name: 'Ethereum PublicNode', url: 'https://ethereum-rpc.publicnode.com', logsBlocks: 0, note: 'answers eth_chainId and eth_call (eth_call quote measured 2026-12-27); wide eth_getLogs is refused without an archive token, so it carries head and eth_call only' },
+    { name: 'Ethereum dRPC', url: 'https://eth.drpc.org', logsBlocks: 0, note: 'the free plan refuses eth_getLogs ranges over 100 blocks; used here as a head and eth_call fallback only' },
+  ],
 };
 
 const A = {
@@ -49,6 +56,9 @@ const A = {
     uniswapV3Router: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
     morphoBlue: '0x6c247b1F6182318877311737BaC0844bAa518F5e',
     weth: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1',
+    usdc: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831',
+    uniswapV3QuoterV2: '0x61fFE014bA17989E743c5F6cB21bF9697530B21e',
+    quoteAmountIn: '10000000000000000', // 0.01 WETH, the read-only quote pair every chain uses
     deployed: true, deployEnv: 'CHRONOS_FLASH_ARB_ADDRESS',
   },
   base: {
@@ -60,14 +70,14 @@ const A = {
     uniswapV3Router: '0x2626664c2603336E57B271c5C0b26F421741e481',
     morphoBlue: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb',
     weth: '0x4200000000000000000000000000000000000006',
+    usdc: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+    uniswapV3QuoterV2: '0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a',
+    quoteAmountIn: '10000000000000000',
     deployed: false, deployEnv: 'CHRONOS_FLASH_BASE_ADDRESS',
   },
   optimism: {
     name: 'OP Mainnet', id: 10, native: 'ETH', explorer: 'https://optimistic.etherscan.io',
-    rpcEnv: ['OP_RPC_URL', 'OPTIMISM_RPC_URL'], publicRpc: 'https://mainnet.optimism.io',
-    // no keyless fallbacks measured for OP Mainnet: none are claimed (an untested endpoint in a failover list is a
-    // guess). `fallbackRpcs` then returns only what you set in OP_RPC_URL/OPTIMISM_RPC_URL.
-    publicRpcs: [],
+    rpcEnv: ['OP_RPC_URL', 'OPTIMISM_RPC_URL'], publicRpc: 'https://mainnet.optimism.io', publicRpcs: PUBLIC_RPCS[10],
     aavePool: '0x794a61358D6845594F94dc1DB02A252b5b4814aD',
     balancerVault: '0xBA12222222228d8Ba445958a75a0704d566BF2C8',
     uniswapV3Factory: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
@@ -76,11 +86,28 @@ const A = {
     // rather than guessed at a "probable" address — an absent contract is a fact, a wrong address is a trap.
     morphoBlue: null,
     weth: '0x4200000000000000000000000000000000000006',
+    usdc: '0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85',
+    uniswapV3QuoterV2: '0x61fFE014bA17989E743c5F6cB21bF9697530B21e',
+    quoteAmountIn: '10000000000000000',
     deployed: false, deployEnv: 'CHRONOS_FLASH_OP_ADDRESS',
+  },
+  ethereum: {
+    name: 'Ethereum', id: 1, native: 'ETH', explorer: 'https://etherscan.io',
+    rpcEnv: ['ETH_RPC_URL'], publicRpc: 'https://ethereum-rpc.publicnode.com', publicRpcs: PUBLIC_RPCS[1],
+    aavePool: '0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2',
+    balancerVault: '0xBA12222222228d8Ba445958a75a0704d566BF2C8',
+    uniswapV3Factory: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
+    uniswapV3Router: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
+    morphoBlue: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb',
+    weth: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+    usdc: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+    uniswapV3QuoterV2: '0x61fFE014bA17989E743c5F6cB21bF9697530B21e',
+    quoteAmountIn: '10000000000000000',
+    deployed: false, deployEnv: 'CHRONOS_FLASH_ETH_ADDRESS',
   },
 };
 
-const ALIASES = { arb: 'arbitrum', 'arbitrum-one': 'arbitrum', op: 'optimism', 'op-mainnet': 'optimism', eth: null };
+const ALIASES = { arb: 'arbitrum', 'arbitrum-one': 'arbitrum', op: 'optimism', 'op-mainnet': 'optimism', eth: 'ethereum', 'ethereum-mainnet': 'ethereum', mainnet: 'ethereum' };
 
 /**
  * The read chain for a chain, best first: every node you set (rpcEnv), then the measured keyless public endpoints in
@@ -126,7 +153,7 @@ function resolve(chain) {
   return byId || null;
 }
 
-const CONTRACTS = ['aavePool', 'balancerVault', 'uniswapV3Factory', 'uniswapV3Router', 'morphoBlue', 'weth'];
+const CONTRACTS = ['aavePool', 'balancerVault', 'uniswapV3Factory', 'uniswapV3Router', 'morphoBlue', 'weth', 'usdc', 'uniswapV3QuoterV2'];
 
 /** Every chain, as a table row: what it is, how to reach it, and whether this install can trade on it. */
 function list(env = {}) {
@@ -136,6 +163,7 @@ function list(env = {}) {
     rpcFromEnv: n.rpcEnv.some((e) => env[e] && String(env[e]).trim()),
     contract: n.deployed ? String(env[n.deployEnv] || '') || null : null,
     deployed: n.deployed, deployEnv: n.deployEnv,
+    quote: { tokenIn: n.weth, tokenOut: n.usdc, fee: 500, amountIn: n.quoteAmountIn },
   }));
 }
 
@@ -162,7 +190,7 @@ async function verify(provider, net) {
 
 // The commands that only read. Everything else sends, signs or spends, and those stay on the chain this install
 // deployed to — a registry entry is not permission to move money on another chain.
-const READ_ONLY = ['chains', 'markets', 'caps', 'center', 'history', 'provenance'];
+const READ_ONLY = ['chains', 'attach', 'markets', 'caps', 'center', 'history', 'provenance'];
 
 /**
  * `--chain` is allowed on the read-only paths and refused everywhere else. Returns the resolved network, or the reason

@@ -122,6 +122,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/apipace.cjs` | Central API pacer: compress + batch + offset all outbound third-party calls so no |
 | `lib/artifactsrc.cjs` | Is a compiled contract artifact a build of the source file it names? A contract source can change on a machine that |
 | `lib/assist.cjs` | chronos assist: a help agent you can run at any time. It checks this device and its engine, maps what it finds to |
+| `lib/attach.cjs` | The attached arbitrage contract: read-only state from the chain, never a transaction and never a change. |
 | `lib/audit.cjs` | Registry audit as a function: is each pool in src/registry.ts the exchange, pair and fee tier it claims? |
 | `lib/autopilot.cjs` | chronos autopilot: does every step that does not need you, in order, checks each one, and ends with a report |
 | `lib/autoseal.cjs` | Staggered change-set publisher: seal → gate (cached when inputs are unchanged) → commit TRACKED changes only. |
@@ -223,6 +224,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/money.cjs` | The money view: are we making money, what is stopping it right now, how to fix that, and how long it should take. |
 | `lib/moneypolicy.cjs` | Real money, in writing: the handling rules this stack enforces, every way it can earn (with the maths and the |
 | `lib/monitor.cjs` | MONITOR — the AI watch over every table the engine writes. It reads rows, turns them into findings, and applies an |
+| `lib/multichain.cjs` | Multichain read and quote: every chain in lib/networks.cjs (Ethereum, Arbitrum One, Base, OP Mainnet) is read from |
 | `lib/narrate.cjs` | Live commentary (2.9.17): the engine explains what it is doing, in plain words, as it happens, and `chronos narrate` |
 | `lib/networks.cjs` | The chains this console knows, and what it can honestly say about each. |
 | `lib/nodepool.cjs` | Every Arbitrum node you set works, staggered. Each scan goes to the node with the most room that is free right now: |

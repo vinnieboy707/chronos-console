@@ -114,7 +114,7 @@ export function check(root) {
   const site = fileText(root, 'site/index.html');
   if (!site.ok) fail(site.why);
   else {
-    if (!site.text.includes(`v${version} · Arbitrum One · chain 42161`)) fail(`site/index.html header does not say v${version}`);
+    if (!site.text.includes(`v${version} ·`)) fail(`site/index.html header does not say v${version}`);
     if (!site.text.includes(`Chronos v${version}`)) fail(`site/index.html footer does not say Chronos v${version}`);
   }
   const policies = fileText(root, 'POLICIES.md');

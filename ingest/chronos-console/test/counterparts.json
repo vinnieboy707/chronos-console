@@ -1004,6 +1004,18 @@
         "rpc-is-arbitrum",
         "portal-backend"
       ]
+    },
+    "fetch:multichain.test.cjs": {
+      "real": "Ethereum, Arbitrum One, Base and OP Mainnet read and quoted live through their own registry entries in lib/networks.cjs (public endpoints and QuoterV2 eth_call), with the 500 ms pacer and 429 backoff; chronos verify-real multichain-quote",
+      "checks": [
+        "multichain-quote"
+      ]
+    },
+    "fetch:attach.test.cjs": {
+      "real": "ChronosFlashArbV2 0x31837899Aa8e17a5EF802A17e86149216545D076 on Arbitrum One, read live by lib/attach.cjs (code size, owner, paused, lenders, maxLoan, allowlist); chronos verify-real multichain-quote",
+      "checks": [
+        "multichain-quote"
+      ]
     }
   }
 }

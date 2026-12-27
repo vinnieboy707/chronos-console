@@ -154,7 +154,7 @@
   <div class="wrap brand">
     <span class="mark">◆</span>
     <span class="name">Chronos</span>
-    <span class="ver">v2.17.0 · Arbitrum One · chain 42161</span>
+    <span class="ver">v2.17.0 · 4 chains open: Arbitrum One, Base, OP Mainnet, Ethereum</span>
   </div>
 </header>
 
@@ -164,7 +164,8 @@
   <h1>Flash-loan arbitrage on Arbitrum One, built to be <em>checked</em>.</h1>
   <p class="lede">Chronos is two things: a 24/7 engine that measures price gaps across eleven DEX venues and simulates the
   exact contract call before anything is sent, and a single executor contract that borrows, swaps and repays inside one
-  transaction — reverting unless the trade is net-profitable after the loan fee.</p>
+  transaction — reverting unless the trade is net-profitable after the loan fee. Reads and quotes cover every chain in its
+  registry — Ethereum, Arbitrum One, Base and OP Mainnet; trading stays on Arbitrum One until a contract is deployed elsewhere.</p>
   <div class="state">
     <span class="pill warn">Pre-launch</span>
     <span class="pill warn">Contract not yet audited</span>
@@ -207,6 +208,47 @@
     <dt>withdrawal</dt><dd>owner only, always to <span class="mono">owner()</span>; ownership renounce disabled</dd>
     <dt>bytecode</dt><dd>sha256-pinned, checked before <span class="mono">chronos deploy</span> uses it</dd>
   </dl>
+  <h3 style="margin-top:28px">Attached arbitrage contract — read on chain, read-only</h3>
+  <p class="note">Read with <span class="mono">chronos attach</span> on 2026-12-27 at 12:57 PT (20:57Z), block 537,247,220 on
+  Arbitrum One. Nothing was sent and nothing on the contract was changed.</p>
+  <table>
+    <thead><tr><th scope="col">Field</th><th scope="col">Value</th><th scope="col">How it is read</th></tr></thead>
+    <tbody>
+      <tr><td>address</td><td><span class="mono">0x31837899Aa8e17a5EF802A17e86149216545D076</span></td><td>Arbitrum One · RouteExecutor (ChronosFlashArbV2)</td></tr>
+      <tr><td>code size</td><td>13,436 bytes</td><td><span class="mono">eth_getCode</span></td></tr>
+      <tr><td>owner()</td><td><span class="mono">0xbdf5cC5F73e81E5BE2d495f04BAc1A864372407a</span></td><td><span class="mono">eth_call</span></td></tr>
+      <tr><td>paused()</td><td>false</td><td><span class="mono">eth_call</span></td></tr>
+      <tr><td>pendingOwner()</td><td>none (zero address)</td><td><span class="mono">eth_call</span></td></tr>
+      <tr><td>MAX_LEGS()</td><td>5</td><td><span class="mono">eth_call</span></td></tr>
+      <tr><td>lenders</td><td>Aave V3 <span class="mono">0x794a…4814aD</span> · Balancer <span class="mono">0xBA12…BF2C8</span> · Morpho <span class="mono">0x6c24…8F5e</span> · Uniswap V4 <span class="mono">0x360E…fb32</span></td><td>POOL(), VAULT(), MORPHO(), V4()</td></tr>
+      <tr><td>maxLoan</td><td>WETH 17,655,154,231,013,573,577 wei (about 17.655 WETH) · USDC 30,003,600,433 (about 30,003.60 USDC)</td><td><span class="mono">maxLoan(token)</span></td></tr>
+      <tr><td>allowlist</td><td>Uniswap V3 factory <span class="mono">0x1F98…1F984</span> allowed, v2FeeBps 0, v3Lookup 0 · SwapRouter02 <span class="mono">0x68b3…65Fc45</span> not allowed</td><td>allowedFactories, v2FeeBps, v3Lookup, allowedRouters</td></tr>
+      <tr><td>version()</td><td>no getter (V2 build)</td><td><span class="mono">eth_call</span> reverts</td></tr>
+    </tbody>
+  </table>
+  <p class="note">The Base address given with it, <span class="mono">0xb157626af1AFC4438222895540Fad665D97C807d</span>, answers
+  <span class="mono">oracle()</span>, <span class="mono">pool()</span>, <span class="mono">router()</span> and
+  <span class="mono">minProfitBps()</span>: it is the Base FlashLiquidator. It is <b>not attached</b> — the instruction is
+  the arbitrage contract only, not the liquidator. Live values: <span class="mono">chronos attach</span>.</p>
+</section>
+
+<section class="wrap" id="chains">
+  <span class="label">Chains</span>
+  <h2>Open to every chain it knows</h2>
+  <p class="note">Every chain comes from <span class="mono">lib/networks.cjs</span>: its own RPC list, shared contract
+  addresses and Uniswap V3 QuoterV2. Public hosts are paced at 500 ms per host (headroom) and a first HTTP 429 backs that
+  host off for at least a second. A failed read says <b>FAILED</b> and exits 1; it is never shown as zero. Quoted
+  0.01 WETH → USDC (0.05%) on 2026-12-27 12:57 PT with <span class="mono">chronos chains --verify</span>.</p>
+  <table>
+    <thead><tr><th scope="col">Chain</th><th scope="col">id</th><th scope="col">Trading</th><th scope="col">Quote: 0.01 WETH → USDC</th><th scope="col">Block</th></tr></thead>
+    <tbody>
+      <tr><td>Arbitrum One</td><td>42161</td><td>tradeable (contract deployed)</td><td>15.881512 USDC</td><td>537,247,133</td></tr>
+      <tr><td>Base</td><td>8453</td><td>view-only</td><td>15.882613 USDC</td><td>76,073,458</td></tr>
+      <tr><td>OP Mainnet</td><td>10</td><td>view-only</td><td>15.881221 USDC</td><td>161,403,147</td></tr>
+      <tr><td>Ethereum</td><td>1</td><td>view-only</td><td>15.880107 USDC</td><td>26,724,196</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Live values: <span class="mono">chronos chains --verify</span> (read-only, never sends).</p>
 </section>
 
 <section class="wrap">
@@ -353,7 +395,7 @@
 
 <section class="wrap" id="live">
   <span class="label">Live mainnet</span>
-  <h2>Read from Arbitrum One, right now</h2>
+  <h2>Read from the attached arbitrage contract, right now</h2>
   <p class="note">Read-only. This page cannot sign, send, deploy or connect a wallet, and there is no key anywhere in it.
   Every value carries the block it was read at; a failed read shows <b>unknown</b>, never zero and never the last value.</p>
   <div class="livebar">

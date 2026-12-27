@@ -46,7 +46,8 @@ const HELP = `
   chronos markets       dYdX v4 perpetuals from the public indexer (read-only, no key) — --limit N, --symbol BTC-USD
   chronos basis         dYdX v4 perp against Arbitrum spot: basis in bps, funding per day, open interest, largest dislocation first (read-only, no key; it ranks where to look, it cannot size or send)
   chronos sol scan|watch|policy   Solana, read-only: SOL/USDC and SOL/USDT round trips across two venues, ranked by net after fees, with the fee line apart from the price gap. watch repeats the same scan for a time budget (--minutes 10) and names every moment a route cleared its fees; policy prints the thresholds with the run behind each (Jupiter's free quote API and a keyless RPC; sends nothing; --size USD, --venues A,B, --json)
-  chronos chains        the chains this install knows (Arbitrum One tradeable; Base and OP Mainnet view-only) — --verify probes each chain live
+  chronos chains        every chain in the registry (Ethereum, Arbitrum One, Base, OP Mainnet): config rows, or --verify reads each chain, quotes 0.01 WETH→USDC and reads the attached arbitrage contract; FAILED exits 1 (--json)
+  chronos attach        read the attached arbitrage contract from its chain: code size, owner, paused, key settings; read-only, never sends (--json)
   chronos history       what old blocks teach: study | anomalies | contracts (measured lessons, live bytecode comparison of the winners)
   chronos study --sizes  offline, from your receipts journal and last scan: netExpected and netRealized by trade size, and a what-if for a ladder and screen ([--ladder 25,50,…] [--screen-sizes 200,500,1000]; default your settings)
   chronos center        the read-only command center on http://127.0.0.1:8787 (ten views; --json prints the snapshot, --port changes the port, --host 0.0.0.0 binds every interface for a cloud preview)
@@ -256,32 +257,76 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       return;
     }
     case 'chains': {
-      // What this install can honestly say about each chain. Arbitrum One is tradeable (contract deployed, venues wired);
-      // Base and OP Mainnet are registered and probed, but view-only until a contract is deployed there. --verify asks
-      // the chain itself: its id, then code at Aave, Balancer, Uniswap V3, Morpho and WETH.
+      // Every chain in the registry: config rows by default; --verify reads each chain from its own entry and quotes
+      // WETH→USDC through that entry's QuoterV2, then reads the attached arbitrage contract. A failed read is printed
+      // as FAILED and exits 1 — never a zero.
+      const N = require('../lib/networks.cjs');
+      const MC = require('../lib/multichain.cjs');
+      const AT = require('../lib/attach.cjs');
+      const { parseEnvFile } = require('../lib/config.cjs'); const liveM = require('../lib/live.cjs');
+      const envF = liveM.findEnvFile(); const env = { ...(envF ? parseEnvFile(envF) : {}), ...process.env };
+      const only = chainArg !== null ? N.resolve(chainArg) : null;
+      const keys = only ? [Object.keys(N.NETWORKS).find((k) => N.NETWORKS[k] === only)] : Object.keys(N.NETWORKS);
+      const jsonOut = rest.includes('--json');
+      if (!rest.includes('--verify')) {
+        const rows = N.list(env).filter((r) => !only || r.chainId === only.id);
+        if (jsonOut) { console.log(JSON.stringify({ chains: rows, attachments: AT.ATTACHMENTS, refused: AT.REFUSED }, null, 2)); return; }
+        for (const r of rows) console.log(`  ${r.key.padEnd(9)} ${String(r.chainId).padStart(6)}  ${r.name.padEnd(13)} ${r.deployed ? 'tradeable' : 'view only '}  ${r.rpcFromEnv ? 'rpc: your own' : 'rpc: public'}  quote WETH→USDC 0.05%`);
+        console.log('\n  chains --verify reads every chain (id, code at every registered contract, WETH→USDC quote) and the attached arbitrage contract; a failed read says FAILED and exits 1.');
+        console.log('  chronos attach reads the attached arbitrage contract on its own (read-only, never sends).');
+        return;
+      }
+      const get = (k) => env[k];
+      const res = await MC.readAll({ chains: keys, get });
+      const att = await AT.readAll({ chains: keys, get });
+      if (jsonOut) {
+        console.log(JSON.stringify({ ...res, attachments: att.attachments, refused: att.refused }, null, 2));
+        if (!res.ok || !att.ok) process.exit(1);
+        return;
+      }
+      for (const r of res.chains) {
+        console.log(`\n${r.name} (${r.chainId}): ${r.ok ? 'OK' : 'FAILED'}`);
+        if (!r.ok) for (const f of r.failed || []) console.log(`  ✗ FAILED ${f}`);
+        for (const c of (r.verify && r.verify.checks) || []) console.log(`  ${c.absent ? '·' : c.ok ? '✓' : '✗'} ${c.what.padEnd(20)} ${c.detail}`);
+        if (r.quote && r.quote.ok) console.log(`  ✓ quote 0.01 WETH → ${r.quote.amountOut} USDC (raw, fee 0.05%, block ${r.quote.block})`);
+        else console.log(`  ✗ quote FAILED ${r.quote && r.quote.why}`);
+        if (!r.ok && r.tried && r.tried.length) for (const t of r.tried) console.log(`  · tried ${t}`);
+      }
+      for (const a of att.attachments) {
+        console.log(`\nattached ${a.role} ${a.name} ${a.address} on ${a.chain}: ${a.ok ? 'OK' : 'FAILED'}`);
+        if (!a.ok) { console.log(`  ✗ FAILED ${a.why}`); for (const t of a.tried || []) console.log(`  · tried ${t}`); continue; }
+        console.log(`  ✓ code ${a.codeSize} bytes · block ${a.block} · owner ${a.owner} · paused ${a.paused} · MAX_LEGS ${a.maxLegs}`);
+      }
+      for (const r of att.refused || []) if (keys.includes(r.chain)) console.log(`\nnot attached: ${r.address} on ${r.chain} — ${r.why}`);
+      if (!res.ok || !att.ok) process.exit(1);
+      return;
+    }
+    case 'attach': {
+      // The attached arbitrage contract only: real chain state, read-only. Never signs, sends or changes a contract.
+      const AT = require('../lib/attach.cjs');
       const N = require('../lib/networks.cjs');
       const { parseEnvFile } = require('../lib/config.cjs'); const liveM = require('../lib/live.cjs');
       const envF = liveM.findEnvFile(); const env = { ...(envF ? parseEnvFile(envF) : {}), ...process.env };
-      const only = rest.includes('--chain') ? N.resolve(rest[rest.indexOf('--chain') + 1]) : null;
-      const rows = N.list(env).filter((r) => !only || r.chainId === only.id);
-      for (const r of rows) console.log(`  ${r.key.padEnd(9)} ${String(r.chainId).padStart(6)}  ${r.name.padEnd(13)} ${r.deployed ? 'tradeable' : 'view only '}  ${r.rpcFromEnv ? 'rpc: your own' : 'rpc: public'}`);
-      if (!rest.includes('--verify')) { console.log('\n  chains --verify asks each chain for its id and for code at Aave, Balancer, Uniswap V3, Morpho and WETH.'); return; }
-      // raw JSON-RPC: a pinned ethers network would hide the very mistake --verify exists to catch (an RPC serving another chain)
-      const rpc = (url) => {
-        const call = async (method, params) => {
-          const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(15000) });
-          const j = await r.json(); if (j.error) throw new Error(j.error.message || 'rpc error'); return j.result;
-        };
-        return { send: call, getCode: (a) => call('eth_getCode', [a, 'latest']) };
-      };
-      for (const r of rows) {
-        const net = N.NETWORKS[r.key];
-        const v = await N.verify(rpc(r.rpc), net);
-        console.log(`\n${net.name}: ${v.ok ? 'every check passes' : 'not verified'}`);
-        for (const c of v.checks) console.log(`  ${c.absent ? '·' : c.ok ? '✓' : '✗'} ${c.what.padEnd(16)} ${c.detail}`);
-        const t = N.tradeable(net, env);
-        console.log(`  ${t.ok ? '✓' : '·'} tradeable        ${t.ok ? t.address : t.why}`);
+      const only = chainArg !== null ? N.resolve(chainArg) : null;
+      const keys = only ? [Object.keys(N.NETWORKS).find((k) => N.NETWORKS[k] === only)] : null;
+      const res = await AT.readAll({ chains: keys, get: (k) => env[k] });
+      if (rest.includes('--json')) { console.log(JSON.stringify(res, null, 2)); if (!res.ok) process.exit(1); return; }
+      for (const a of res.attachments) {
+        console.log(`\n◆ attached ${a.role}: ${a.label} · ${a.address} · ${a.chain} (${a.chainId}) · read-only`);
+        if (!a.ok) { console.log(`  ✗ FAILED ${a.why}`); for (const t of a.tried || []) console.log(`  · tried ${t}`); continue; }
+        const s = a.settings;
+        console.log(`  ✓ code          ${a.codeSize} bytes at block ${a.block}`);
+        console.log(`  ✓ owner         ${a.owner}`);
+        console.log(`  ✓ paused        ${a.paused}`);
+        console.log(`  · pendingOwner  ${a.pendingOwner}`);
+        console.log(`  · version       ${a.version || 'no version() getter (V2 build)'}`);
+        console.log(`  · MAX_LEGS      ${a.maxLegs}`);
+        console.log(`  · maxLoan       WETH ${s.maxLoan.weth} wei · USDC ${s.maxLoan.usdc} wei`);
+        console.log(`  · lenders       Aave ${s.lenders.aavePool} · Balancer ${s.lenders.balancerVault} · Morpho ${s.lenders.morphoBlue} · Uniswap V4 ${s.lenders.uniswapV4PoolManager}`);
+        console.log(`  · allowlist     Uniswap V3 factory ${s.allowlist.uniswapV3Factory.address} allowed=${s.allowlist.uniswapV3Factory.allowed} v2FeeBps=${s.allowlist.uniswapV3Factory.v2FeeBps} v3Lookup=${s.allowlist.uniswapV3Factory.v3Lookup}; router ${s.allowlist.uniswapV3Router.address} allowed=${s.allowlist.uniswapV3Router.allowed}`);
       }
+      for (const r of res.refused || []) console.log(`\n✗ not attached: ${r.address} on ${r.chain} — ${r.why}`);
+      if (!res.ok) process.exit(1);
       return;
     }
     case 'history': {

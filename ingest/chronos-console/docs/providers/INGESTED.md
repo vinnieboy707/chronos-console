@@ -7,33 +7,47 @@ header comments. Assistant-only OAuth connections (GitHub, Gmail, Google Drive a
 
 Extended 2026-12-05: Base/OP Mainnet RPC, Uniswap SwapRouter02 + QuoterV2, the key inventory, and what
 `honeycomb-export` is (and is not). Completed 2026-12-05: the three chains with every registered contract, all four
-flash-loan lenders, and every venue in `venues.json`. The addresses here are checked against the code by
-`test/providers-doc.test.cjs`, in both directions.
+flash-loan lenders, and every venue in `venues.json`. Extended 2026-12-27: Ethereum mainnet added with PublicNode and
+dRPC fallbacks, every chain now carries USDC and QuoterV2 for the read-only WETH→USDC quote (`lib/multichain.cjs`),
+and the attached arbitrage contract is read from its chain (`lib/attach.cjs`). The addresses here are checked against
+the code by `test/providers-doc.test.cjs`, in both directions.
 
 ## Chains
 
-Three chains are registered in `lib/networks.cjs`. Arbitrum One is the one this install trades on, because it is where
-`ChronosFlashArb` is deployed; Base and OP Mainnet carry the same shared contracts so the console can read them, and
-every command that sends or signs refuses them until a contract exists there (`deployed: false`, `guard()`).
+Four chains are registered in `lib/networks.cjs`. Arbitrum One is the one this install trades on, because it is where
+`ChronosFlashArb` is deployed; Ethereum, Base and OP Mainnet carry the same shared contracts so the console can read,
+verify and quote them, and every command that sends or signs refuses them until a contract exists there
+(`deployed: false`, `guard()`).
 
 | Chain | id | Explorer | RPC env → fallback | Contract env | Trading |
 | --- | --- | --- | --- | --- | --- |
 | Arbitrum One | 42161 | arbiscan.io | `ARB_RPC_URL`, `ARBITRUM_RPC_URL` → `https://arb1.arbitrum.io/rpc` | `CHRONOS_FLASH_ARB_ADDRESS` | yes |
 | Base | 8453 | basescan.org | `BASE_RPC_URL` → `https://mainnet.base.org` | `CHRONOS_FLASH_BASE_ADDRESS` | read-only |
 | OP Mainnet | 10 | optimistic.etherscan.io | `OP_RPC_URL`, `OPTIMISM_RPC_URL` → `https://mainnet.optimism.io` | `CHRONOS_FLASH_OP_ADDRESS` | read-only |
+| Ethereum | 1 | etherscan.io | `ETH_RPC_URL` → `https://ethereum-rpc.publicnode.com` (fallback `https://eth.drpc.org`) | `CHRONOS_FLASH_ETH_ADDRESS` | read-only |
 
 Every contract the registry carries, per chain (`lib/networks.cjs`; the ingestion test fails if this table and the
 registry disagree):
 
-| Chain | Aave V3 pool | Balancer V2 vault | Uniswap V3 factory | SwapRouter02 | Morpho Blue | WETH |
-| --- | --- | --- | --- | --- | --- | --- |
-| Arbitrum One | `0x794a…4814aD` | `0xBA12…BF2C8` | `0x1F98…1F984` | `0x68b3…65Fc45` | `0x6c24…8F5e` | `0x82aF…3fBab1` |
-| Base | `0xA238…98d1c5` | `0xBA12…BF2C8` | `0x3312…f6FDfD` | `0x2626…41e481` | `0xBBBB…EEFFCb` | `0x4200…000006` |
-| OP Mainnet | `0x794a…4814aD` | `0xBA12…BF2C8` | `0x1F98…1F984` | `0x68b3…65Fc45` | absent | `0x4200…000006` |
+| Chain | Aave V3 pool | Balancer V2 vault | Uniswap V3 factory | SwapRouter02 | Morpho Blue | WETH | USDC | QuoterV2 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Arbitrum One | `0x794a…4814aD` | `0xBA12…BF2C8` | `0x1F98…1F984` | `0x68b3…65Fc45` | `0x6c24…8F5e` | `0x82aF…3fBab1` | `0xaf88…8e5831` | `0x61fF…30B21e` |
+| Base | `0xA238…98d1c5` | `0xBA12…BF2C8` | `0x3312…f6FDfD` | `0x2626…41e481` | `0xBBBB…EEFFCb` | `0x4200…000006` | `0x8335…A02913` | `0x3d4e…35B76a` |
+| OP Mainnet | `0x794a…4814aD` | `0xBA12…BF2C8` | `0x1F98…1F984` | `0x68b3…65Fc45` | absent | `0x4200…000006` | `0x0b2C…97Ff85` | `0x61fF…30B21e` |
+| Ethereum | `0x8787…4fa4E2` | `0xBA12…BF2C8` | `0x1F98…1F984` | `0x68b3…65Fc45` | `0xBBBB…EEFFCb` | `0xC02a…756Cc2` | `0xA0b8…06eB48` | `0x61fF…30B21e` |
 
 Morpho Blue has no code at the superchain address on OP Mainnet (verified live 2026-12-04), so the registry records it
 as absent rather than guessing one. `verify()` asks each chain for its id and for code at every address before anything
 is quoted, so a wrong or dead entry is a named failed check, not a working venue.
+
+**Multichain read, quote and attach (2026-12-27).** `lib/multichain.cjs` reads every chain from `lib/networks.cjs`
+through its fallback list: public hosts are paced at 500 ms per host (headroom) and a first HTTP 429 rests that host
+for `Retry-After` (or 1 s, up to 60 s) while the read moves to the next host. Each chain quotes 0.01 WETH → USDC at
+fee 0.05% through its own `QuoterV2` address in the table above (`eth_call` only, never sent). A failed chain read or
+quote returns `FAILED` with the reason and a null value — never zero. `lib/attach.cjs` attaches the arbitrage
+executor only: `ChronosFlashArbV2` at `0x3183…5D076` on Arbitrum One (code size, owner, paused, MAX_LEGS, lenders,
+maxLoan and allowlist read live). The Base address `0xb157…C807d` answers `oracle()`, `pool()`, `router()` and
+`minProfitBps()`: it is the FlashLiquidator, so it is recorded as refused and is not attached.
 
 ## RPC providers
 

@@ -271,6 +271,24 @@ const CHECKS = {
       return bad.length ? { status: FAIL, detail: bad.map((r) => `${r.id}: ${r.why}`).join('; ') } : { status: PASS, detail: `${report.length} venues confirmed on chain (${report.filter((r) => r.executable).length} executable)` };
     },
   },
+  'multichain-quote': {
+    title: 'every registered chain verifies and quotes 0.01 WETH → USDC from its own config, and the attached arbitrage contract reads',
+    async run(x) {
+      const MC = require('./multichain.cjs'); const AT = require('./attach.cjs');
+      const get = (k) => (x.get ? x.get(k) : process.env[k]);
+      const all = await MC.readAll({ get }); const att = await AT.readAll({ get });
+      const good = [], bad = [];
+      for (const c of all.chains) {
+        if (c.ok) good.push(`${c.name} ${c.quote.amountOut} USDC raw`);
+        else bad.push(`${c.name}: FAILED ${c.failed.join('; ')}`);
+      }
+      for (const a of att.attachments) {
+        if (a.ok) good.push(`${a.name} ${a.codeSize} bytes owner ${a.owner.slice(0, 6)}…${a.owner.slice(- 4)}${a.paused ? ' paused' : ''}`);
+        else bad.push(`${a.name}: FAILED ${a.why}`);
+      }
+      return bad.length ? { status: FAIL, detail: bad.join('; ') } : { status: PASS, detail: good.join(' · ') };
+    },
+  },
   'real-quote': {
     title: 'a real quote: 1000 USDC → WETH on Uniswap V3 0.05%',
     async run(x) {

@@ -16,7 +16,7 @@ const fake = (id, codes = {}) => ({
 test('every chain has a unique id, a full address set, and a live-looking RPC', () => {
   const all = Object.values(N.NETWORKS);
   assert.strictEqual(new Set(all.map((n) => n.id)).size, all.length, 'no two chains share a chain id');
-  assert.deepStrictEqual(all.map((n) => n.id).sort((a, b) => a - b), [10, 8453, 42161], 'OP Mainnet, Base, Arbitrum One');
+  assert.deepStrictEqual(all.map((n) => n.id).sort((a, b) => a - b), [1, 10, 8453, 42161], 'Ethereum, OP Mainnet, Base, Arbitrum One');
   for (const n of all) {
     for (const c of N.CONTRACTS) {
       if (n[c] === null) continue; // recorded absent on this chain: no address is better than a guessed one
@@ -46,6 +46,8 @@ test('only Arbitrum One is tradeable, and it says why the others are not', () =>
 test('resolve accepts names, aliases and ids, and refuses what it does not know', () => {
   assert.strictEqual(N.resolve('base').id, 8453);
   assert.strictEqual(N.resolve('OP').id, 10);
+  assert.strictEqual(N.resolve('eth').id, 1, 'eth resolves to Ethereum mainnet');
+  assert.strictEqual(N.resolve('ethereum').name, 'Ethereum');
   assert.strictEqual(N.resolve('8453').name, 'Base');
   assert.strictEqual(N.resolve(undefined).id, 42161, 'the default is the chain this install trades on');
   assert.strictEqual(N.resolve('solana'), null, 'an unknown chain is null, never a guess');
@@ -99,7 +101,8 @@ test('every keyless fallback is measured, and says the range it accepts', () => 
   assert.strictEqual(N.fallbackRpcs('base', {})[0].logsBlocks, 0, 'base.org answers head/eth_call but refuses logs: the log reader moves on');
   assert.strictEqual(N.fallbackRpcs('base', {})[1].logsBlocks, 10000, 'base-rpc.publicnode.com accepts 10,000 blocks');
   assert.strictEqual(N.fallbackRpcs('arbitrum', {}).find((e) => e.name === 'LlamaRPC').answers, false, 'a listed endpoint that did not answer is never asked');
-  assert.deepStrictEqual(N.fallbackRpcs('optimism', {}), [], 'no endpoint is claimed for a chain none was measured on');
+  assert.deepStrictEqual(N.fallbackRpcs('optimism', {}).map((e) => e.name), ['OP (optimism.io)']);
+  assert.deepStrictEqual(N.fallbackRpcs('ethereum', {}).map((e) => e.name), ['Ethereum PublicNode', 'Ethereum dRPC']);
   assert.deepStrictEqual(N.fallbackRpcs('solana', {}), [], 'an unknown chain never resolves to a list');
 });
 
@@ -115,7 +118,7 @@ test('the node you set is asked first, once, and the measured endpoints follow i
 
 test('the list is a truthful table, and an unset contract is null rather than invented', () => {
   const rows = N.list({ BASE_RPC_URL: 'https://example.invalid' });
-  assert.strictEqual(rows.length, 3);
+  assert.strictEqual(rows.length, 4);
   const b = rows.find((r) => r.key === 'base');
   assert.strictEqual(b.rpc, 'https://example.invalid');
   assert.strictEqual(b.rpcFromEnv, true);
