@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1447 tests in 203 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1454 tests in 204 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -269,6 +269,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/screen.test.cjs` | 10 | Multi-size screening (lib/screen.cjs + lib/scan.cjs): every route is screened at a few sizes over the ladder, |
 | `test/sizes.test.cjs` | 4 | chronos study --sizes (lib/sizes.cjs): netExpected and netRealized by trade size from the receipts journal, never |
 | `test/v4quote.test.cjs` | 12 | Uniswap V4 quote-only pools (lib/v4.cjs discoverQuoteOnly): found from the PoolManager's Initialize logs, read through |
+| `test/cloudloop.test.cjs` | 7 | The cloud engine loop: the scheduled Supabase pass that keeps Chronos alive with every device off. These tests |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

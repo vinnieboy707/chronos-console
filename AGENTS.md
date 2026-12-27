@@ -803,6 +803,7 @@ Checked 2026-12-26 against this tree.
 | `ingest/chronos-console/docs/` | Console docs: COMMANDS, CONFIGURATION, OPERATIONS, CONTRACTS, RELEASING, TESTING, SECURITY, API, ARCHITECTURE, PROVIDERS, MONEY-POLICY. |
 | `site/index.html`, `deploy/worker.js`, `sites.json` | The deployed one-page site, its static Worker, and the Sites manifest. |
 | `deploy/centerapp/` | Builds the read-only command center page (`chronos center`) for a static host; live at `https://vinnieboy707.github.io/chronos-docs/app/` (GitHub Pages on `chronos-docs`, $0). |
+| `ingest/chronos-console/server/functions/cloud-engine/`, `server/migrations/2026-12-27-cloud-engine.sql`, `tools/cloudloop-*.mjs` | The cloud engine loop: a Supabase Edge Function called by pg_cron every minute, heartbeat row `chronos-engine@supabase-cloud`, scan rows in `public.cloud_scans`, watchdog `chronos-cloud-watch` (ntfy `chenzo-keeper-7f3a91bd`). $0, no device on; read-only and sends nothing (mode SHADOW). Live check: `node ingest/chronos-console/tools/cloudloop-live.mjs` (exit 0 pass, 1 fail). |
 | `supabase/` | Edge functions and project config for the portal side (ingest, insights, alerts, decisions, vault, release). |
 | `tooling/` | Root gates and tooling: triggers, openwork ledger, plan, audit, policy-consistency, tiers, verify-remote, strict lint config. Not in the sealed release. |
 | `docs/` | Repo-level docs (for example `docs/EDGE-EVIDENCE.md`). |

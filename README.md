@@ -70,21 +70,26 @@ Checked 26 December 2026 against this tree, not from memory:
 <!-- GENERATED:counts -->
 | Count | Value | Where it comes from |
 | --- | --- | --- |
-| Tests | 1447 in 203 files | `test/manifest.cjs` |
+| Tests | 1454 in 204 files | `test/manifest.cjs` |
 | Planted bugs | 635 | `test/mutate.cjs` |
 | Verify-real checks | 43 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
 | Environment names | 71 | `lib/envkeys.cjs` |
 | Required numbers | 10 | `lib/config.cjs` |
 | Venues | 12 | `venues.json` |
-| Sealed code files | 274 | `lib/integrity.cjs` |
+| Sealed code files | 277 | `lib/integrity.cjs` |
 | Sealed libraries | 7 | the lockfile's runtime closure |
 <!-- /GENERATED:counts -->
 - **Site:** `https://chronos-arbitrum-flash-loan-arbitrage-oet5ct.freebuff.site` answered HTTP 200 on 2026-12-26 with
   the "Chronos · control plane" page (6,901 bytes), not `site/index.html` (30,400 bytes, sha256 `2ab3b204…`); that
   deployment does not serve this file.
 - **Command center page:** live at `https://vinnieboy707.github.io/chronos-docs/app/`, HTTP 200, ten read-only views
-  built from a `chronos center --json` snapshot of 2026-12-26T16:54:38Z by `deploy/centerapp/build.mjs`.
+  built from a `chronos center --json` snapshot by `deploy/centerapp/build.mjs`; the page shows the cloud loop
+  heartbeat card and readiness check from the newest snapshot.
+- **Cloud engine loop:** a Supabase Edge Function `cloud-engine` called by pg_cron top `chronos-cloud-engine` every
+  minute (watchdog `chronos-cloud-watch` every 5 minutes, ntfy topic `chenzo-keeper-7f3a91bd`). Live read 2026-12-27
+  11:14 PT: pass 1, block 537227285, six V3 routes quoted, heartbeat row `chronos-engine@supabase-cloud` in
+  `public.heartbeats`. Cost $0; no device on. It holds no key, signs nothing and sends nothing (mode SHADOW).
 - **Contract:** deployed 2026-11-26 at `0x31837899aa8e17a5ef802a17e86149216545d076` (tx `0x393f3a92…ef67`, block
   527701563), owned by `0xbdf5cc5f…407a`, unpaused, 0 ETH, WETH cap set to 17.655, 6 of 9 routers allowed, and **one
   operator** on chain (`0xf98C…6362`, `operators()=true`, 0.005 ETH) that the console holds no signing key for, so it
@@ -171,6 +176,39 @@ owner's call.
 as `app/`: `https://vinnieboy707.github.io/chronos-docs/app/`. Its paths are relative, so it works under any sub-path.
 The numbers are the snapshot written at build time and the page header shows that time. See `deploy/centerapp/README.md`.
 
+## The cloud engine loop (runs with every device off)
+
+Chronos now keeps a cloud loop alive on Supabase project `cgahfflzotplqsanetbb` at $0 on the free tier, with no
+GitHub Action and no device on:
+
+- **`cloud-engine` Edge Function** (`ingest/chronos-console/server/functions/cloud-engine/`): one bounded pass per
+  call. It reads Arbitrum One at one pinned block (chain id, block, gas price, contract owner and paused, Aave V3
+  flash premium and ETH price), quotes real USDC -> WETH -> USDC cycles across the three V3 venues with a working
+  QuoterV2 (`uniswap_v3`, `pancake_v3`, `sushi_v3`), prices every route after flash premium and gas, then writes
+  `public.heartbeats` (`chronos-engine@supabase-cloud`, mode `SHADOW`, `sends: false`), `public.cloud_scans` (one row
+  per pass with every measured route) and every route with net above zero to `public.opportunities`. It also writes
+  the project-loop heartbeat event. A failed chain read or a tick where no quote answers writes no heartbeat.
+- **Schedule** (`server/migrations/2026-12-27-cloud-engine.sql`): pg_cron `chronos-cloud-engine` calls
+  `public.chronos_cloud_tick()` every minute; that reads the scheduler key from Supabase Vault (`chronos_cloud_key`)
+  and POSTs the function through pg_net with the `x-chronos-cloud-key` header.
+- **Watchdog** `chronos-cloud-watch` every 5 minutes (`public.chronos_cloud_watch()`): fails when the cron job is
+  missing or inactive, when the heartbeat is older than 300 s or a BOOT row, or when the newest cloud scan is older
+  than 300 s. It writes a critical `public.reports` row, posts to ntfy (`chenzo-keeper-7f3a91bd`), repeats every
+  15 minutes while down, and sends one "back" alert on recovery. `public.cloud_watch_state` keeps it to one alert
+  per outage.
+- **Check it:** `cd ingest/chronos-console && node tools/cloudloop-live.mjs` exits 0 only when the schedules exist
+  and the heartbeat and scan are fresh (exit 1 otherwise, naming each failed check). `--write-snapshot
+  data/cloud_heartbeat.json` writes the read for `chronos center --json` and the live page.
+- **Set the scheduler key once:** `node ingest/chronos-console/tools/cloudloop-setup.mjs` (needs
+  `SUPABASE_ACCESS_TOKEN`; writes the same random key to Vault and to the cloud-engine function secret; prints
+  names only).
+- **What it cannot do:** run the full Node engine (the engine service under PM2). That needs a long-lived process, ethers and a
+  local `data/` folder (and websocket feeds), which a Supabase Edge Function does not provide. The full 24/7 engine
+  still needs a host. The $0 option already written up in `ci/oracle/README.md` is an Oracle Cloud Always Free VM
+  (needs Chenzo's Oracle account); the paid option is `cloud/gcp-setup.sh` (needs his Google Cloud account and
+  billing, do not start without his yes). Until one of those runs, the cloud loop keeps the heartbeat and real scan
+  records alive and the full engine runs whenever his phone does.
+
 ## Credits and acknowledgments
 
 Chronos is a thin layer of policy and verification over protocols, data services and infrastructure built by other
@@ -206,8 +244,8 @@ enabled** — the code path exists, the switch does not.
 
 ### Services and cloud
 
-- **Supabase** — Postgres, Edge Functions, Realtime and Vault for releases, the portal, alerts and the price-move relay
-  (enabled).
+- **Supabase** — Postgres, Edge Functions, Realtime, Vault, pg_cron and pg_net for releases, the portal, alerts, the
+  price-move relay and the cloud engine loop (enabled; the loop runs every minute at $0).
 - **Resend** — alert email through the reports trigger, server-side in the Supabase project.
 - **GitHub and GitHub Actions** — source and the release gate. CI has never executed a step: the job is created and no
   runner takes it ([releasing](ingest/chronos-console/docs/RELEASING.md#ci-has-never-run-a-step)). Both repositories are

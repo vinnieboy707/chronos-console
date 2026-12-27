@@ -34,12 +34,22 @@ function readiness({ checks = [] } = {}) {
 }
 
 /** Heartbeat: what the engine is doing, what the last scan saw, and what it would trade right now. */
-function heartbeat({ engine = {}, scan = null, plan = null } = {}) {
+function heartbeat({ engine = {}, scan = null, plan = null, cloud = null } = {}) {
   const s = scan || {};
   const best = Array.isArray(s.candidates) && s.candidates.length ? s.candidates[0] : null;
   const age = Number.isFinite(s.nowSec) && Number.isFinite(engine.nowSec) ? Math.max(0, engine.nowSec - Number(s.nowSec)) : null;
+  const cl = cloud && typeof cloud === 'object' ? cloud : null;
+  const clBest = cl && cl.scan && typeof cl.scan === 'object' ? cl.scan : null;
   return {
     engine: { mode: red(modeOf(engine.mode), 'unknown'), paused: !!engine.paused, phase: red(engine.phase, 'unknown'), uptimeSec: Number.isFinite(engine.uptimeSec) ? engine.uptimeSec : null },
+    cloud: cl ? {
+      ok: !!cl.ok, service: red(cl.service), mode: red(cl.mode, 'unknown'), ts: cl.ts ? red(cl.ts) : null,
+      ageSec: Number.isFinite(cl.ageSec) ? cl.ageSec : null, pass: Number.isFinite(cl.pass) ? cl.pass : null,
+      lastBlock: Number.isFinite(cl.lastBlock) ? cl.lastBlock : null, schedule: cl.schedule ? red(cl.schedule) : null,
+      readAt: cl.readAt ? red(cl.readAt) : null, opportunities: Number.isFinite(cl.opportunities) ? cl.opportunities : null,
+      issues: (cl.issues || []).map(red),
+      scan: clBest ? { route: red(clBest.route), grossUsd: Number(clBest.grossUsd) || null, premiumUsd: Number(clBest.premiumUsd) || null, gasUsd: Number(clBest.gasUsd) || null, netUsd: Number(clBest.netUsd) || null } : null,
+    } : null,
     gas: { gwei: Number.isFinite(s.gasGwei) ? s.gasGwei : null, ceiling: Number.isFinite(engine.ceilingGwei) ? engine.ceilingGwei : null, waiting: !!(Number.isFinite(s.gasGwei) && Number.isFinite(engine.ceilingGwei) && s.gasGwei > engine.ceilingGwei) },
     scan: {
       at: Number.isFinite(s.nowSec) ? s.nowSec : null, ageSec: age, block: Number.isFinite(s.blockNumber) ? s.blockNumber : null,

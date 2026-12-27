@@ -203,4 +203,5 @@ module.exports = { files: [
   'test/screen.test.cjs',
   'test/sizes.test.cjs',
   'test/v4quote.test.cjs',
+  'test/cloudloop.test.cjs',
 ] };

@@ -79,6 +79,12 @@ function renderHeartbeat(h) {
   const e = h.engine || {};
   text($('hb-mode'), (e.mode || 'unknown').toUpperCase());
   text($('hb-engine'), `${e.paused ? 'paused · ' : ''}${e.phase || 'unknown'}${Number.isFinite(e.uptimeSec) ? ` · up ${Math.round(e.uptimeSec / 60)} min` : ''}`);
+  const c = h.cloud || null;
+  text($('hb-cloud'), c ? (c.ok ? `${c.ageSec}s ago · pass ${c.pass === null ? '?' : c.pass}` : `STALE · ${c.ageSec}s ago`) : 'no cloud heartbeat');
+  $('hb-cloud').className = 'big' + (c && !c.ok ? ' bad' : '');
+  text($('hb-cloud-note'), c
+    ? `${c.service || 'cloud'} · ${c.mode || '?'} · block ${c.lastBlock === null ? '?' : c.lastBlock} · ${c.schedule || 'schedule unknown'}${c.scan && Number.isFinite(c.scan.netUsd) ? ` · best net ${usd(c.scan.netUsd)}` : ''}${c.issues && c.issues.length ? ` · ${c.issues.join('; ')}` : ''}`
+    : 'run tools/cloudloop-live.mjs --write-snapshot data/cloud_heartbeat.json');
   text($('hb-gas'), Number.isFinite(h.gas && h.gas.gwei) ? `${h.gas.gwei.toFixed(4)} gwei` : '—');
   $('hb-gas-note').textContent = h.gas && h.gas.waiting ? `above the ${h.gas.ceiling} gwei ceiling: waiting` : (Number.isFinite(h.gas && h.gas.ceiling) ? `ceiling ${h.gas.ceiling} gwei` : 'no ceiling read');
   const s = h.scan || {};

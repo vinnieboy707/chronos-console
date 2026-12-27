@@ -93,6 +93,52 @@ on `Authorization: Bearer`, which is the header a legacy JWT needs.
 carried it, and says the key must be the `sb_secret_` one. The key value is never printed, not even its first
 characters.
 
+## The cloud engine loop (runs with every device off)
+
+The heartbeat above comes from the device engine (the engine service under PM2, `chronos service`). To keep Chronos alive with every device
+switched off, a cloud loop runs on Supabase project `cgahfflzotplqsanetbb` at $0 (free tier, pg_cron and pg_net):
+
+- **Every minute:** pg_cron job `chronos-cloud-engine` runs `public.chronos_cloud_tick()`, which reads the scheduler key
+  from Supabase Vault (`chronos_cloud_key`) and POSTs `https://cgahfflzotplqsanetbb.supabase.co/functions/v1/cloud-engine`
+  with the header `x-chronos-cloud-key`. The function checks that key and refuses with 401 without it.
+- **What one pass does:** reads Arbitrum One (chain 42161) at one pinned block: block number, gas price, contract
+  owner and paused, Aave V3 flash premium and ETH price. Then it quotes real USDC -> WETH -> USDC cycles across the
+  three V3 venues whose QuoterV2 answers (`uniswap_v3`, `pancake_v3`, `sushi_v3`, fee tier 500, size 200 USDC), prices
+  every route after flash premium and gas, and writes: `public.heartbeats` (service `chronos-engine@supabase-cloud`,
+  mode `SHADOW`, `detail.sends=false`, pass number, best route and its gross, premium, gas and net),
+  `public.cloud_scans` (one row per pass, every measured route), `public.opportunities` (only routes with net above
+  zero) and one project-loop heartbeat event. It holds no key, cannot sign and sends nothing. If a required chain read
+  fails, or no quote answers, it writes no heartbeat and returns 503.
+- **Watchdog every 5 minutes:** pg_cron job `chronos-cloud-watch` runs `public.chronos_cloud_watch()`. It reports
+  loudly (a critical `public.reports` row plus a POST to ntfy `chenzo-keeper-7f3a91bd`) when the cron job is missing,
+  inactive or not every minute, when the cloud heartbeat is missing, a BOOT row or older than 300 s, or when the newest
+  cloud scan is older than 300 s. It repeats every 15 minutes while the fault lasts, keeps one alert per outage in
+  `public.cloud_watch_state`, and sends one "Chronos cloud engine back" alert on recovery. It also deletes cloud scan
+  rows older than 7 days.
+- **Check the live state:** `cd ingest/chronos-console && node tools/cloudloop-live.mjs` reads the schedules, the
+  heartbeat and the newest scan through the Supabase Management API. Exit 0 is PASS; exit 1 is FAIL with each failed
+  check named (schedule missing, heartbeat stale, scan stale). `--max-age-sec N` changes the limit (0 proves the stale
+  branch fails). `--json` prints the full record. It needs `SUPABASE_ACCESS_TOKEN`; a missing token is exit 2.
+- **Refresh the command center page:** `node tools/cloudloop-live.mjs --write-snapshot data/cloud_heartbeat.json`
+  writes the cloud read the page shows (the check fails when the file is older than 300 s or BOOT; a missing file is
+  "not run", never pass). Then `node bin/chronos.cjs center --json > /tmp/chronos-telemetry.json` and
+  `node deploy/centerapp/build.mjs --telemetry /tmp/chronos-telemetry.json --out apps/chronos-docs/app` from the repo
+  root, commit and push `chronos-docs`.
+- **Deploy or rotate the key:** apply `server/migrations/2026-12-27-cloud-engine.sql` and deploy the `cloud-engine`
+  function (`sh deploy/loop-deploy.sh --yes` does both through the normal path, or `npx -y supabase@3.6.0 functions
+  deploy cloud-engine --remote=cgahfflzotplqsanetbb --no-verify-jwt --use-api --yes` from the repo root). Run
+  `node ingest/chronos-console/tools/cloudloop-setup.mjs` once with `SUPABASE_ACCESS_TOKEN` set: it generates one
+  random key, stores it in Vault as `chronos_cloud_key` and on the cloud-engine function as its scheduler secret, and prints names
+  only. Running it again rotates both.
+- **Stop or roll back:** `select cron.unschedule('chronos-cloud-engine'); select
+  cron.unschedule('chronos-cloud-watch');` in the project SQL editor stops both jobs. The rows and tables can stay;
+  the watchdog is off when its job is off.
+- **What the cloud loop cannot do:** run the full Node engine (the engine service under PM2). That needs a long-lived process,
+  ethers and a local `data/` folder plus websocket feeds, which a Supabase Edge Function does not provide. The full
+  engine still needs a 24/7 host. The $0 path already documented is the Oracle Cloud Always Free VM
+  (`ci/oracle/README.md`, needs Chenzo's Oracle account); `cloud/gcp-setup.sh` is the paid Google Cloud path (needs his
+  account and billing; do not start it without his yes).
+
 ## Restarting the engine that runs under PM2
 
 PM2 supervises the engine. It keeps the script path and the working folder of the process it started, so killing the

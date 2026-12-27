@@ -1,9 +1,10 @@
 {
   "note": "what is deployed on your Supabase project (functions and the schema applied); written right after each deploy/migration",
-  "at": "2026-12-21T16:36:01.107Z",
+  "at": "2026-12-27T19:19:58.648Z",
   "schema": "ebda0101607a1265d2b15ad29292c3cd538a93153436c0059ec63475190bf761",
   "functions": {
     "alerts": "e304094ed6b69b7a13e59013bea964ac8ac582b2456dd49bbc772014299a690b",
+    "cloud-engine": "d5bf0807eca82e22541726a909b188621cf898da2004b09dd7be641fb399d311",
     "decisions": "f07069d7e16d07c8adbd3d1258f7e5f77f4971529be677f98a8e6f9bf0b57fbf",
     "ingest": "439d339a220d8bcef4ac1613f0c3dd08e27d51719e92452bbe2f17553886653e",
     "insights": "584697017b96a01b924ca71f61d70ac6ab04bb85af71c64dd3f514e95dbd8d7a",

@@ -76,6 +76,25 @@ function snapshot({ root, env = {}, nowSec = Math.floor(Date.now() / 1000), vers
   if (cadence && !(Array.isArray(cadence.at) && cadence.at.length)) cadence = null;
 
   const integ = integrity ? integrity.verify() : { ok: false, note: 'integrity module missing' };
+  // The cloud loop heartbeat: tools/cloudloop-live.mjs writes the live read of public.heartbeats here; this page only
+  // reads the file and ages it against nowSec, so an old file can never read as fresh. No file is not run, not pass.
+  const cloudFile = readJson(path.join(data, 'cloud_heartbeat.json'));
+  const numOrNull = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  const cloud = (() => {
+    if (!cloudFile || typeof cloudFile !== 'object' || !cloudFile.ts) return null;
+    const at = Date.parse(String(cloudFile.ts).replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00'));
+    if (!Number.isFinite(at)) return null;
+    const ageSec = Math.round(Math.max(0, nowSec - at / 1000));
+    const issues = Array.isArray(cloudFile.issues) ? cloudFile.issues.map((x) => String((x && x.why) || x)).slice(0, 5) : [];
+    const b = cloudFile.best && typeof cloudFile.best === 'object' ? cloudFile.best : null;
+    const stale = ageSec > 300 || cloudFile.mode === 'BOOT' || issues.length > 0 || cloudFile.ok === false;
+    return {
+      service: cloudFile.service || null, mode: cloudFile.mode || null, ts: new Date(at).toISOString(), ageSec,
+      pass: numOrNull(cloudFile.pass), lastBlock: numOrNull(cloudFile.lastBlock), schedule: cloudFile.schedule || null,
+      readAt: cloudFile.readAt || null, opportunities: numOrNull(cloudFile.opportunities), issues, ok: !stale,
+      scan: b ? { route: b.route || null, grossUsd: numOrNull(b.grossUsd), premiumUsd: numOrNull(b.premiumUsd), gasUsd: numOrNull(b.gasUsd), netUsd: numOrNull(b.netUsd) } : null,
+    };
+  })();
   const checks = [
     { id: 'integrity', label: 'code matches its seal', state: integ.ok ? 'pass' : 'fail', detail: integ.ok ? `${integ.count || 0} files` : 'code differs from its seal', fix: 'chronos verify' },
     { id: 'contract', label: 'contract address', state: contract ? 'pass' : 'not run', detail: contract ? 'set in .env' : 'CHRONOS_FLASH_ARB_ADDRESS is not set', fix: 'chronos deploy --plan' },
@@ -83,6 +102,9 @@ function snapshot({ root, env = {}, nowSec = Math.floor(Date.now() / 1000), vers
     { id: 'engine', label: 'engine state', state: state ? 'pass' : 'not run', detail: state ? 'state file verified' : 'no engine state file', fix: 'chronos service install' },
     { id: 'plan', label: 'deploy plan recorded', state: lastPlan ? 'pass' : 'not run', detail: lastPlan ? `priced ${lastPlan.at || ''}`.trim() : 'run chronos deploy --plan to price the deploy', fix: 'chronos deploy --plan' },
     { id: 'executor', label: 'executor registered', state: env.CHRONOS_EXECUTOR_ADDRESS ? 'pass' : 'not run', detail: env.CHRONOS_EXECUTOR_ADDRESS ? 'set in .env' : 'CHRONOS_EXECUTOR_ADDRESS is not set', fix: 'cloud/gcp-setup.sh' },
+    cloud
+      ? { id: 'cloud', label: 'cloud loop heartbeat', state: cloud.ok ? 'pass' : 'fail', detail: `pass ${cloud.pass === null ? '?' : cloud.pass} · block ${cloud.lastBlock === null ? '?' : cloud.lastBlock} · ${cloud.ageSec} s old · ${cloud.schedule || 'schedule unknown'}`, fix: cloud.ok ? null : 'node tools/cloudloop-live.mjs --write-snapshot data/cloud_heartbeat.json' }
+      : { id: 'cloud', label: 'cloud loop heartbeat', state: 'not run', detail: 'no cloud heartbeat read (data/cloud_heartbeat.json is missing or unreadable)', fix: 'node tools/cloudloop-live.mjs --write-snapshot data/cloud_heartbeat.json' },
   ];
   const open = work && Array.isArray(work.items) ? work.items.filter((i) => i.state === 'open') : [];
   const minutes = open.reduce((s, i) => s + (Number(i.estimateMin) || 0), 0);
@@ -93,6 +115,7 @@ function snapshot({ root, env = {}, nowSec = Math.floor(Date.now() / 1000), vers
     version, nowSec, chainId: 42161,
     readiness: { checks },
     heartbeat: {
+      cloud,
       engine: { mode: state && state.mode, paused: !!(state && state.paused), phase: state && state.phase, uptimeSec: state && Number(state.startedAt) && Number(state.heartbeat) ? Math.max(0, Math.round((Number(state.heartbeat) - Number(state.startedAt)) / 1000)) : null, ceilingGwei: state && state.gasCeilingGwei, balanceEth: state && state.balanceEth, nowSec },
       scan,
       plan: work ? { open: open.length, closed: work.items.length - open.length, minutes, next: first ? first.next || first.title : null } : null,

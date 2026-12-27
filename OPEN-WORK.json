@@ -739,6 +739,25 @@
       "proof": "live https://vinnieboy707.github.io/chronos-docs/app/ HTTP 200, 10 views in browser; commits 3aceffdb + beb1cd4d pushed to both remotes; verify-remote VERIFIED exit 0"
     },
     {
+      "id": "keep-chronos-alive-24-7-in-the-cloud-with-every-",
+      "title": "Keep Chronos alive 24/7 in the cloud with every device off",
+      "state": "done",
+      "opened": "2026-12-27T19:19:20.867Z",
+      "next": "Owner: create the Oracle Always Free VM (ci/oracle/README.md) or approve the paid GCP host so the full Node engine also runs without a phone; the cloud loop already keeps the heartbeat and scans live at $0",
+      "route": "built the $0 Supabase Edge Function cloud-engine + pg_cron minute tick + ntfy watchdog; full Node daemon needs a long-lived host (Oracle free VM needs Chenzo's Oracle account)",
+      "progress": [
+        {
+          "at": "2026-12-27T19:21:29Z",
+          "note": "freebuff: Built the $0 cloud engine loop on Supabase: cloud-engine Edge Function (real Arbitrum One read + 3-venue V3 QuoterV2 USDC/WETH/USDC scan, writes public.heartbeats chronos-engine@supabase-cloud mode SHADOW, public.cloud_scans, positive-net public.opportunities and the project loop heartbeat; no key, no send), migration 2026-12-27-cloud-engine.sql (pg_cron chronos-cloud-engine every minute via pg_net + Vault key; chronos-cloud-watch every 5 min with critical report + ntfy alert + recovery + 7-day scan prune), tools/cloudloop-setup.mjs and cloudloop-live.mjs, Cloud loop card/readiness check in chronos center, test/cloudloop.test.cjs; deployed function v2, applied migration, set scheduler key in Vault and as function secret, refreshed live page on chronos-docs ba07d9a"
+        }
+      ],
+      "estimateMin": 60,
+      "dependsOn": [],
+      "owner": "freebuff",
+      "closed": "2026-12-27T19:21:29.976Z",
+      "proof": "verify-live PASS exit 0 2026-12-27 11:16 PT: schedule * * * * *, heartbeat pass 3 block 537227616 fresh, cloud_scans 3 rows; red pre-deploy exit 1 and stale --max-age-sec 0 exit 1"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
