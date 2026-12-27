@@ -2108,6 +2108,29 @@
         "at": "2026-12-21T16:56:19Z",
         "expires": "2026-12-21T20:56:20Z"
       }
+    },
+    {
+      "id": "make-the-chronos-journal-safe-for-two-writers-an",
+      "title": "Make the Chronos journal safe for two writers and import executions history",
+      "state": "open",
+      "opened": "2026-12-27T19:48:31Z",
+      "next": "Owner: copy the real data/executions.jsonl from the phone into ingest/chronos-console/data/ and run node bin/chronos.cjs journal import, then node bin/chronos.cjs journal to see the old trades; the file is not in this workspace and the real import exits 1 (file not found) with the journal count still 1 before and 1 after",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-27T19:48:46Z",
+          "note": "freebuff: Added an exclusive journal lock (data/journal.lock, mode 0600, 30 s stale timeout with loud removal line, 15 s wait then loud error naming lock path/pid/time and writing no row) around the tail read and append in lib/journal.cjs; all writers (executor recordTrade, scan recordScan/recordQuotes) go through it. Added chronos journal import [file] for data/executions.jsonl: one trade/sent row per non-empty line in file order, duplicate tx hashes kept as separate rows, every original field kept verbatim under imported.fields plus mapped columns; missing file, bad line, key/URL in a field, empty file or second import fails loudly and writes nothing. Fixed bin/chronos.cjs so journal CLI return codes set the process exit code. New test/journallock.test.cjs (two real Node writers on one journal + stale/busy/wait lock tests) and import/CLI tests in test/journal.test.cjs. Docs updated (README, OPERATIONS, CHANGELOG, generated docs) and code resealed."
+        }
+      ],
+      "estimateMin": 45,
+      "claim": {
+        "agent": "freebuff",
+        "device": "freebuff-cloud",
+        "branch": "freebuff/eecd6abad102a9b3bac8e85d",
+        "at": "2026-12-27T19:48:46Z",
+        "expires": "2026-12-27T23:48:46Z"
+      }
     }
   ]
 }

@@ -116,3 +116,142 @@ test('an empty journal verifies and reports zero rather than throwing', () => {
   assert.equal(s.records, 0);
   assert.equal(s.netUsd, 0);
 });
+
+test('importExecutions reads executions.jsonl in full: every field kept, every row kept, duplicate tx hashes not merged', () => {
+  const dir = fresh();
+  const rows = [
+    { txHash: '0x' + '1'.repeat(64), at: '2026-09-01T10:00:00.000Z', route: '["0x' + 'a'.repeat(40) + '"]', expectedNetUsd: 0.42, tipGwei: '0.01', gasLimit: '180000', block: 400000001 },
+    { txHash: '0x' + '1'.repeat(64), at: '2026-09-01T10:05:00.000Z', route: '["0x' + 'a'.repeat(40) + '"]', expectedNetUsd: 0.43, tipGwei: '0.02', gasLimit: '180000', block: 400000002 },
+    { txHash: '0x' + '2'.repeat(64), at: '2026-10-15T03:00:00.000Z', route: '["0x' + 'b'.repeat(40) + '","0x' + 'c'.repeat(40) + '"]', expectedNetUsd: 1.5, tipGwei: '0.03', gasLimit: '220000', block: 450000000, extraField: { nested: [1, 2, 3] } },
+    { txHash: '0x' + '3'.repeat(64), at: '2026-11-20T08:30:00.000Z', route: 'daemon-v → d', expectedNetUsd: -0.1, note: 'old shape with fewer fields', block: 500000000 },
+  ];
+  const file = path.join(dir, 'executions.jsonl');
+  fs.writeFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + '\n\n');
+  J.append(dir, { kind: 'scan', block: 1, ms: 2 });
+  const r = J.importExecutions(dir, file);
+  assert.equal(r.rows, 4);
+  assert.equal(r.imported, 4);
+  assert.equal(r.before, 1);
+  assert.equal(r.after, 5);
+  assert.equal(r.dropped, 0);
+  assert.equal(r.merged, 0);
+  assert.deepEqual(r.fields.slice().sort(), ['at', 'block', 'expectedNetUsd', 'extraField', 'gasLimit', 'note', 'route', 'tipGwei', 'txHash'].sort());
+  const { records } = J.read(dir);
+  const imported = records.slice(1);
+  assert.equal(imported.length, 4);
+  assert.deepEqual(imported.map((x) => x.imported.line), [1, 2, 3, 4]);
+  for (let i = 0; i < rows.length; i++) {
+    assert.deepEqual(imported[i].imported.fields, rows[i], 'every original field is kept verbatim');
+    assert.equal(imported[i].kind, 'trade');
+    assert.equal(imported[i].phase, 'sent');
+    assert.equal(imported[i].txHash, rows[i].txHash);
+    assert.equal(imported[i].at, rows[i].at);
+    assert.equal(imported[i].expectedUsd, rows[i].expectedNetUsd);
+    assert.equal(imported[i].block, rows[i].block);
+  }
+  assert.equal(J.verify(dir).ok, true);
+  const s = J.summary(dir);
+  assert.equal(s.trades, 4, 'duplicate tx hashes stay as separate rows, none merged');
+  assert.equal(s.settled, 0);
+  assert.equal(s.byDay['2026-09-01'].trades, 2);
+  assert.equal(s.byDay['2026-10-15'].trades, 1);
+  assert.equal(s.byDay['2026-11-20'].trades, 1);
+  const before = fs.readFileSync(J.file(dir), 'utf8');
+  assert.throws(() => J.importExecutions(dir, file), /already imported/);
+  assert.equal(fs.readFileSync(J.file(dir), 'utf8'), before, 'a second import writes nothing');
+});
+
+test('chronos journal lists the imported old trades in its summary and tail', () => {
+  const dir = fresh();
+  const rows = [
+    { txHash: '0x' + '4'.repeat(64), at: '2026-07-04T12:00:00.000Z', route: 'uniswap_v3 → sushi_v3', expectedNetUsd: 0.77, tipGwei: '0.01', gasLimit: '180000', block: 390000001 },
+    { txHash: '0x' + '5'.repeat(64), at: '2026-08-19T09:30:00.000Z', route: 'pancake_v3 → uniswap_v3', expectedNetUsd: 0.31, tipGwei: '0.02', gasLimit: '190000', block: 410000002 },
+  ];
+  const file = path.join(dir, 'executions.jsonl');
+  fs.writeFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  const out = [];
+  const orig = console.log;
+  console.log = (...a) => out.push(a.join(' '));
+  let code;
+  try { code = J.cli(dir, ['import', file]); } finally { console.log = orig; }
+  assert.equal(code, 0);
+  assert.match(out.join('\n'), /rows read 2 · imported 2 · dropped 0 · merged 0/);
+  assert.match(out.join('\n'), /journal records 0 → 2/);
+  assert.match(out.join('\n'), /chain intact over 2 records/);
+
+  const summaryOut = [];
+  console.log = (...a) => summaryOut.push(a.join(' '));
+  try { code = J.cli(dir, []); } finally { console.log = orig; }
+  const summaryText = summaryOut.join('\n');
+  assert.equal(code, 0);
+  assert.match(summaryText, /trades 2 sent, 0 settled/);
+  assert.match(summaryText, /expected \$1\.08/);
+  assert.match(summaryText, /window 2026-07-04T12:00:00\.000Z → 2026-08-19T09:30:00\.000Z/);
+  assert.match(summaryText, /uniswap_v3 → sushi_v3/);
+
+  const tailOut = [];
+  console.log = (...a) => tailOut.push(a.join(' '));
+  try { code = J.cli(dir, ['tail', '10']); } finally { console.log = orig; }
+  const tailText = tailOut.join('\n');
+  assert.equal(code, 0);
+  assert.match(tailText, /2026-07-04T12:00:00\.000Z\s+trade\s+sent/);
+  assert.match(tailText, /2026-08-19T09:30:00\.000Z\s+trade\s+sent/);
+});
+
+test('journal import fails loudly and writes nothing on a missing file, a bad line, a key or URL, or an empty file', () => {
+  const dir = fresh();
+  assert.throws(() => J.importExecutions(dir, path.join(dir, 'executions.jsonl')), /file not found/);
+  assert.equal(fs.existsSync(J.file(dir)), false, 'no journal is created by a failed import');
+
+  const bad = path.join(dir, 'bad.jsonl');
+  fs.writeFileSync(bad, JSON.stringify({ txHash: '0x' + '6'.repeat(64), at: '2026-07-04T12:00:00.000Z' }) + '\n{not json\n');
+  assert.throws(() => J.importExecutions(dir, bad), /line 2 is not valid JSON/);
+  assert.equal(J.read(dir).records.length, 0, 'no partial import on a bad line');
+
+  const secret = path.join(dir, 'secret.jsonl');
+  fs.writeFileSync(secret, JSON.stringify({ txHash: '0x' + '7'.repeat(64), at: '2026-07-04T12:00:00.000Z', route: 'https://rpc.example/v2/SECRET' }) + '\n');
+  assert.throws(() => J.importExecutions(dir, secret), /looks like a key or URL/);
+  assert.equal(J.read(dir).records.length, 0, 'no row with a URL or key is written');
+
+  const empty = path.join(dir, 'empty.jsonl');
+  fs.writeFileSync(empty, '\n');
+  assert.throws(() => J.importExecutions(dir, empty), /has no executions rows/);
+
+  const out = [];
+  const orig = console.log;
+  console.log = (...a) => out.push(a.join(' '));
+  let code;
+  try { code = J.cli(dir, ['import']); } finally { console.log = orig; }
+  assert.equal(code, 1);
+  assert.match(out.join('\n'), /file not found/);
+});
+
+test('chronos journal import and chronos journal exit 0 and list the old trades through the CLI', () => {
+  const { spawnSync } = require('child_process');
+  const dir = fresh();
+  const rows = [
+    { txHash: '0x' + '8'.repeat(64), at: '2026-05-11T06:00:00.000Z', route: 'uniswap_v3 → sushi_v3', expectedNetUsd: 0.55, tipGwei: '0.01', gasLimit: '180000', block: 380000001 },
+    { txHash: '0x' + '9'.repeat(64), at: '2026-06-22T14:15:00.000Z', route: 'pancake_v3 → uniswap_v3', expectedNetUsd: 0.25, tipGwei: '0.02', gasLimit: '190000', block: 385000002 },
+  ];
+  const file = path.join(dir, 'executions.jsonl');
+  fs.writeFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  const env = { ...process.env, CHRONOS_DATA_DIR: dir };
+  const bin = path.join(__dirname, '..', 'bin', 'chronos.cjs');
+  const imp = spawnSync(process.execPath, [bin, 'journal', 'import', file], { env, encoding: 'utf8' });
+  assert.equal(imp.status, 0, imp.stdout + imp.stderr);
+  assert.match(imp.stdout, /rows read 2 · imported 2 · dropped 0 · merged 0/);
+  assert.match(imp.stdout, /journal records 0 → 2/);
+  const sum = spawnSync(process.execPath, [bin, 'journal'], { env, encoding: 'utf8' });
+  assert.equal(sum.status, 0, sum.stdout + sum.stderr);
+  assert.match(sum.stdout, /trades 2 sent, 0 settled/);
+  assert.match(sum.stdout, /window 2026-05-11T06:00:00\.000Z → 2026-06-22T14:15:00\.000Z/);
+  const tail = spawnSync(process.execPath, [bin, 'journal', 'tail', '10'], { env, encoding: 'utf8' });
+  assert.equal(tail.status, 0, tail.stdout + tail.stderr);
+  assert.match(tail.stdout, /2026-05-11T06:00:00\.000Z\s+trade\s+sent/);
+  assert.match(tail.stdout, /2026-06-22T14:15:00\.000Z\s+trade\s+sent/);
+  // a missing executions.jsonl is a loud exit 1, not a quiet pass
+  const emptyDir = fresh();
+  const miss = spawnSync(process.execPath, [bin, 'journal', 'import'], { env: { ...process.env, CHRONOS_DATA_DIR: emptyDir }, encoding: 'utf8' });
+  assert.equal(miss.status, 1, miss.stdout + miss.stderr);
+  assert.match(miss.stdout, /file not found/);
+});

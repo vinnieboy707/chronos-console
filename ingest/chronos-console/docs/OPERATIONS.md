@@ -54,6 +54,26 @@ The engine starts in SHADOW. It switches to LIVE on its own only when your promo
 `chronos research 6` shows what flash-loan arbitrage actually landed on Arbitrum in the last 6 hours (contracts,
 legs, venues, gas, kept), and the portal shows its summary.
 
+## The receipts journal: one writer at a time, and old trades
+
+`data/journal.jsonl` is written by two paths: the daemon's executor (`recordTrade.sent` / `recordTrade.settled` in
+`lib/executor.cjs`) and a one-off scan (`recordScan` / `recordQuotes` in `scan.cjs`). Both go through `lib/journal.cjs`,
+and every write takes the exclusive lock file `data/journal.lock` around the read of the last line and the append. Only
+one writer writes at a time.
+
+* A lock file older than 30 s is stale: the writer moves it aside, removes it with a loud line on stderr (old pid and
+  age), and takes the lock.
+* A fresh lock is waited for up to 15 s. If it is still held, the write fails loudly with the lock path, the holder pid
+  and its start time; no row is written and nothing is skipped silently.
+* `chronos journal import [file]` loads the executor's sent-trade log (`data/executions.jsonl` by default) into the
+  journal. Every non-empty line becomes one `trade` / `sent` row in file order; duplicate tx hashes stay separate rows;
+  every original field is kept verbatim under `imported.fields` and the known fields are also mapped to the journal
+  columns. The command prints rows read, rows imported, dropped 0, merged 0, the fields kept, and the record count
+  before → after. A missing file, a bad line, a key or URL in a field, an empty file or a second import of the same
+  file fails loudly and writes nothing.
+* `chronos journal` then shows the imported trades in its summary (`trades N sent`), by venue and by day, and
+  `chronos journal tail N` lists them.
+
 ## The heartbeat
 
 The engine writes its row to `public.heartbeats` at the top of a loop pass, before the scan and before any chain call:

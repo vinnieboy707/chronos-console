@@ -3,6 +3,11 @@
 // carrying the hash of the line before it. A number in a summary is only ever a sum over lines that are here; a line
 // that was edited or deleted breaks `journal verify` at the exact sequence number it happened.
 //
+// Writers (the daemon's executor and a one-off scan) can run at the same time, so every write takes an exclusive lock
+// file (data/journal.lock, mode 0600) around the read of the last line and the append. A lock older than the stale
+// timeout is removed with a loud line; a fresh lock that cannot be taken within the wait timeout is a loud error and
+// no row is written. Nothing is skipped silently and no row is dropped.
+//
 // What a line is allowed to contain: numbers, venue and symbol labels, a block, a duration, a transaction hash, and a
 // redacted one-line note. Never a key, never an RPC URL, never a signature. Gas is money spent, realized is money
 // earned, and netUsd is their difference — computed by the reader, not asserted by the writer.
@@ -16,6 +21,11 @@ const KINDS = new Set(['scan', 'quote', 'trade']);
 const TX = /^0x[0-9a-fA-F]{64}$/;
 const CHAIN = 'arbitrum-one';
 const BOUNDS = new Set(['ladder-top', 'ladder-bottom', 'contract-cap', 'lender-liquidity']);
+const LOCK_NAME = 'journal.lock';
+const LOCK_STALE_MS = 30 * 1000;
+const LOCK_WAIT_MS = 15 * 1000;
+const LOCK_RETRY_MS = 5;
+const IMPORT_FILE = 'executions.jsonl';
 
 // The shared masker covers RPC URLs and 64-hex strings; a journal note can also carry a provider key, so it is scrubbed
 // here as well. Two gates, because a receipt that leaks a key is worse than a receipt that is missing.
@@ -23,15 +33,17 @@ const KEYISH = /\b(?:re|sk|pk|rk)_[A-Za-z0-9_\-]{6,}\b|\bgh[pousr]_[A-Za-z0-9]{2
 const scrub = (text) => redact(String(text)).replace(KEYISH, '[key]');
 
 const file = (dir) => path.join(dir, 'journal.jsonl');
+const lockFile = (dir) => path.join(dir, LOCK_NAME);
 const num = (v) => (v === null || v === undefined || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 const stamp = () => new Date().toISOString();
+const sleepSync = (ms) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
 
 /** One fixed key order, so the hash of a record does not depend on how the caller built the object. */
 function canonical(r) {
   return {
     v: V,
     seq: r.seq,
-    at: r.at,
+    at: r.at === null ? null : (r.at || stamp()),
     kind: r.kind,
     chain: r.chain || CHAIN,
     venue: r.venue || null,
@@ -49,6 +61,8 @@ function canonical(r) {
     // a quote row also says which limit its size sat on, and (for a route refused only by the impact cap) the largest
     // size inside the cap with its net after gas and worst-leg impact: measured figures, never what was traded
     ...(r.kind === 'quote' ? { sizeBound: BOUNDS.has(r.sizeBound) ? r.sizeBound : null, inCapSizeUsd: num(r.inCapSizeUsd), inCapNetUsd: num(r.inCapNetUsd), inCapImpactBps: num(r.inCapImpactBps) } : {}),
+    // imported history keeps a complete copy of every original field (from its own file), so no field and no row is lost
+    ...(r.imported ? { imported: r.imported } : {}),
     prev: r.prev,
   };
 }
@@ -68,27 +82,102 @@ function tail(dir) {
   return { seq: 0, hash: null };
 }
 
-/** Append one record. Throws rather than dropping a receipt: a trade without a line is the thing this file prevents. */
-function append(dir, input) {
-  return appendMany(dir, [input])[0];
+/**
+ * Take the exclusive journal lock: one writer holds journal.lock at a time. `wx` (O_CREAT|O_EXCL) makes exactly one
+ * writer win. A lock older than staleMs is moved aside and removed with a loud line; a fresh lock is waited for up to
+ * waitMs, then the error names the lock file and the holder (pid, time) and no row is written.
+ */
+function acquireLock(dir, { staleMs = LOCK_STALE_MS, waitMs = LOCK_WAIT_MS } = {}) {
+  fs.mkdirSync(dir, { recursive: true });
+  const filePath = lockFile(dir);
+  const token = `${process.pid}-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
+  const started = Date.now();
+  let lastHolder = null;
+  for (;;) {
+    try {
+      const fd = fs.openSync(filePath, 'wx', 0o600);
+      try {
+        fs.writeSync(fd, JSON.stringify({ token, pid: process.pid, at: Date.now() }));
+        fs.fsyncSync(fd);
+      } finally { fs.closeSync(fd); }
+      return { file: filePath, token };
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw new Error(`journal: cannot create the lock ${filePath}: ${e.message}`);
+    }
+    let raw; let mtimeMs;
+    try { raw = fs.readFileSync(filePath, 'utf8'); mtimeMs = fs.statSync(filePath).mtimeMs; }
+    catch (e) { if (e.code === 'ENOENT') continue; throw new Error(`journal: cannot read the lock ${filePath}: ${e.message}`); }
+    let holder = null; try { holder = JSON.parse(raw); } catch (_) { /* a broken lock is judged by its age, never trusted */ }
+    if (Date.now() - mtimeMs > staleMs) {
+      const tomb = `${filePath}.stale-${token}`;
+      try { fs.renameSync(filePath, tomb); } catch (e) { if (e.code === 'ENOENT') continue; throw new Error(`journal: cannot move the stale lock ${filePath}: ${e.message}`); }
+      const movedRaw = fs.readFileSync(tomb, 'utf8');
+      const movedMtime = fs.statSync(tomb).mtimeMs;
+      let movedHolder = null; try { movedHolder = JSON.parse(movedRaw); } catch (_) { /* broken lock */ }
+      if (Date.now() - movedMtime > staleMs) {
+        fs.unlinkSync(tomb);
+        const who = movedHolder && movedHolder.pid !== undefined ? `pid ${movedHolder.pid}` : 'unknown pid';
+        console.error(`journal: removed stale lock ${filePath} (${who}, ${Math.round((Date.now() - movedMtime) / 1000)} s old)`);
+        continue;
+      }
+      // a fresh lock took the path while the stale one was moved away: put it back when the path is free, then wait
+      try { fs.linkSync(tomb, filePath); } catch (e) { if (e.code !== 'EEXIST') throw new Error(`journal: cannot restore the lock ${filePath}: ${e.message}`); }
+      fs.unlinkSync(tomb);
+      holder = movedHolder; mtimeMs = movedMtime;
+    }
+    lastHolder = holder;
+    const waited = Date.now() - started;
+    if (waited >= waitMs) {
+      const who = lastHolder && lastHolder.pid !== undefined ? `pid ${lastHolder.pid}` : 'an unknown process';
+      const since = lastHolder && lastHolder.at ? ` since ${new Date(lastHolder.at).toISOString()}` : '';
+      throw new Error(`journal: lock busy after ${waited} ms: ${filePath} is held by ${who}${since}; refusing to write without the lock (no row was written)`);
+    }
+    sleepSync(LOCK_RETRY_MS);
+  }
 }
 
-function appendMany(dir, inputs) {
+/** Release only our own lock. A missing or changed lock is a loud error, never ignored. */
+function releaseLock(lock) {
+  let raw;
+  try { raw = fs.readFileSync(lock.file, 'utf8'); }
+  catch (e) { throw new Error(`journal: the lock ${lock.file} is gone before release: ${e.code || e.message}`); }
+  let held = null; try { held = JSON.parse(raw); } catch (_) { /* treated as not ours below */ }
+  if (!held || held.token !== lock.token) {
+    throw new Error(`journal: the lock ${lock.file} is now held by pid ${held && held.pid !== undefined ? held.pid : '?'} (not this writer) — refusing to release another writer's lock`);
+  }
+  try { fs.unlinkSync(lock.file); }
+  catch (e) { throw new Error(`journal: cannot release the lock ${lock.file}: ${e.message}`); }
+}
+
+/** Append one record. Throws rather than dropping a receipt: a trade without a line is the thing this file prevents. */
+function append(dir, input, opts) {
+  return appendMany(dir, [input], opts)[0];
+}
+
+function appendMany(dir, inputs, opts) {
   if (!Array.isArray(inputs) || !inputs.length) return [];
   for (const i of inputs) if (!i || !KINDS.has(i.kind)) throw new Error('journal: unknown kind ' + (i && i.kind));
   fs.mkdirSync(dir, { recursive: true });
-  let prev = tail(dir);
-  let buf = '';
-  const out = [];
-  for (const input of inputs) {
-    const rec = canonical({ ...input, seq: prev.seq + 1, at: input.at || stamp(), prev: prev.hash });
-    const hash = digest(rec);
-    const stored = { ...rec, hash };
-    buf += JSON.stringify(stored) + '\n';
-    prev = { seq: rec.seq, hash };
-    out.push(stored);
-  }
-  fs.appendFileSync(file(dir), buf, { mode: 0o600 });
+  const lock = acquireLock(dir, opts);
+  let out = [];
+  let failure = null;
+  try {
+    // the tail read and the append are both inside the lock: two writers cannot take the same seq or prev hash
+    let prev = tail(dir);
+    let buf = '';
+    for (const input of inputs) {
+      const rec = canonical({ ...input, seq: prev.seq + 1, at: input.at === null ? null : (input.at || stamp()), prev: prev.hash });
+      const hash = digest(rec);
+      const stored = { ...rec, hash };
+      buf += JSON.stringify(stored) + '\n';
+      prev = { seq: rec.seq, hash };
+      out.push(stored);
+    }
+    fs.appendFileSync(file(dir), buf, { mode: 0o600 });
+  } catch (e) { failure = e; }
+  try { releaseLock(lock); }
+  catch (e) { if (!failure) failure = e; else console.error('journal: lock release failed after a write error: ' + e.message); }
+  if (failure) throw failure;
   return out;
 }
 
@@ -168,18 +257,18 @@ function summary(dir, opts = {}) {
 /* ── the three writers ─────────────────────────────────────────────────── */
 
 /** One line per scan: what was looked at, at which block, how long it took, how many quotes it cost. */
-function recordScan(dir, scan) {
+function recordScan(dir, scan, opts) {
   return append(dir, {
     kind: 'scan',
     status: scan.status || null,
     block: scan.block,
     ms: scan.ms,
     note: `${scan.routes || 0} routes enumerated · ${scan.quoted || 0} quoted · ${scan.approved || 0} approved · ${scan.rpcQuotes || 0} rpc quotes`,
-  });
+  }, opts);
 }
 
 /** One line per candidate that survived screening and was optimised — the routes that had a size and a number. */
-function recordQuotes(dir, block, candidates, cap = 500) {
+function recordQuotes(dir, block, candidates, cap = 500, opts) {
   const list = (candidates || []).slice(0, cap).map((c) => ({
     kind: 'quote',
     venue: `${c.buyOn || '?'} → ${c.sellOn || '?'}`,
@@ -191,29 +280,84 @@ function recordQuotes(dir, block, candidates, cap = 500) {
     note: c.approved ? null : ((c.reasons && c.reasons[0]) || 'screened out'),
     sizeBound: c.sizeBound, inCapSizeUsd: c.inCapSizeUsd, inCapNetUsd: c.inCapNetUsd, inCapImpactBps: c.inCapImpactBps,
   }));
-  return appendMany(dir, list).length;
+  return appendMany(dir, list, opts).length;
 }
 
 const recordTrade = {
   /** Written before the bytes leave the device: this is the expectation, signed for. */
-  sent(dir, t) {
+  sent(dir, t, opts) {
     return append(dir, {
       kind: 'trade', phase: 'sent', status: 'sent',
       venue: t.venue, symbol: t.symbol || null, sizeUsd: t.sizeUsd,
       expectedUsd: t.expectedUsd, realizedUsd: null, gasUsd: null,
       txHash: t.txHash, block: t.block, note: t.note || 'signed and broadcast',
-    });
+    }, opts);
   },
   /** Written when the receipt arrives: what it actually earned or cost, including gas. */
-  settled(dir, t) {
+  settled(dir, t, opts) {
     return append(dir, {
       kind: 'trade', phase: 'settled', status: t.status,
       venue: t.venue, symbol: t.symbol || null, sizeUsd: t.sizeUsd,
       expectedUsd: t.expectedUsd, realizedUsd: t.realizedUsd, gasUsd: t.gasUsd,
       txHash: t.txHash, block: t.block, note: t.note || null,
-    });
+    }, opts);
   },
 };
+
+/**
+ * Import the executor's own sent-trade log (data/executions.jsonl) into the receipts journal. Every non-empty line is one
+ * trade row, in file order: nothing is dropped and duplicate tx hashes stay as separate rows. Every original field is
+ * kept verbatim under `imported.fields` (and the known ones are also mapped to the journal columns). A bad line, a
+ * key/URL in a field, a missing file or an already-imported log fails loudly and writes nothing.
+ */
+const URLISH = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'`]+/i;
+function importExecutions(dir, srcFile, opts) {
+  const source = path.resolve(srcFile || path.join(dir, IMPORT_FILE));
+  const base = path.basename(source);
+  let text;
+  try { text = fs.readFileSync(source, 'utf8'); }
+  catch (e) { throw new Error(`journal import: cannot read ${source}: ${e.code === 'ENOENT' ? 'file not found (nothing was written)' : e.message}`); }
+  const lines = text.split('\n');
+  const rows = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    let rec;
+    try { rec = JSON.parse(line); }
+    catch (e) { throw new Error(`journal import: ${base} line ${i + 1} is not valid JSON (${e.message}) — refusing to import part of the history; nothing was written`); }
+    if (!rec || typeof rec !== 'object' || Array.isArray(rec)) throw new Error(`journal import: ${base} line ${i + 1} is not a JSON object — refusing to import part of the history; nothing was written`);
+    for (const [k, v] of Object.entries(rec)) {
+      if (typeof v === 'string') {
+        KEYISH.lastIndex = 0;
+        if (KEYISH.test(v) || URLISH.test(v)) throw new Error(`journal import: ${base} line ${i + 1} field ${k} looks like a key or URL — refusing to copy it into the journal; nothing was written`);
+      }
+    }
+    rows.push({ line: i + 1, rec });
+  }
+  if (!rows.length) throw new Error(`journal import: ${source} has no executions rows — nothing was imported`);
+  const existing = read(dir).records;
+  const prior = existing.filter((r) => r.imported && r.imported.source === base);
+  if (prior.length) throw new Error(`journal import: ${base} is already imported (${prior.length} row(s) in the journal); importing it again would duplicate rows — nothing was written`);
+  const fields = [];
+  for (const { rec } of rows) for (const k of Object.keys(rec)) if (!fields.includes(k)) fields.push(k);
+  const inputs = rows.map(({ line, rec }) => ({
+    kind: 'trade', phase: 'sent', status: 'sent',
+    at: typeof rec.at === 'string' && rec.at ? rec.at : null,
+    venue: typeof rec.route === 'string' ? rec.route : (typeof rec.venue === 'string' ? rec.venue : null),
+    symbol: typeof rec.symbol === 'string' ? rec.symbol : null,
+    sizeUsd: rec.sizeUsd !== undefined ? rec.sizeUsd : (rec.amountUsd !== undefined ? rec.amountUsd : null),
+    expectedUsd: rec.expectedNetUsd !== undefined ? rec.expectedNetUsd : (rec.expectedUsd !== undefined ? rec.expectedUsd : null),
+    realizedUsd: rec.realizedUsd !== undefined ? rec.realizedUsd : null,
+    gasUsd: rec.gasUsd !== undefined ? rec.gasUsd : null,
+    txHash: rec.txHash,
+    block: rec.block,
+    note: `imported · ${base} line ${line}`,
+    imported: { source: base, line, fields: rec },
+  }));
+  const before = existing.length;
+  const written = appendMany(dir, inputs, opts);
+  return { source, rows: rows.length, imported: written.length, dropped: 0, merged: 0, before, after: before + written.length, firstSeq: written.length ? written[0].seq : null, lastSeq: written.length ? written[written.length - 1].seq : null, fields, records: written };
+}
 
 /* ── the command ───────────────────────────────────────────────────────── */
 function cli(dir, args = []) {
@@ -226,6 +370,24 @@ function cli(dir, args = []) {
     console.log(`✗ journal chain BROKEN at seq ${v.brokenAt === null ? '?' : v.brokenAt}: ${v.reason}`);
     console.log('  every number in a summary that spans this point is no longer evidence.');
     return 1;
+  }
+  if (sub === 'import') {
+    const arg = args[1] && !args[1].startsWith('-') ? args[1] : null;
+    let r;
+    try { r = importExecutions(dir, arg || path.join(dir, IMPORT_FILE)); }
+    catch (e) {
+      if (json) { console.log(JSON.stringify({ ok: false, error: scrub(e.message) })); return 1; }
+      console.log('✗ ' + scrub(e.message));
+      return 1;
+    }
+    const v = verify(dir);
+    if (json) { console.log(JSON.stringify({ ok: v.ok, source: r.source, rows: r.rows, imported: r.imported, dropped: r.dropped, merged: r.merged, before: r.before, after: r.after, firstSeq: r.firstSeq, lastSeq: r.lastSeq, fields: r.fields, chain: v })); return v.ok ? 0 : 1; }
+    console.log(`journal import — ${r.source}`);
+    console.log(`  rows read ${r.rows} · imported ${r.imported} · dropped ${r.dropped} · merged ${r.merged}`);
+    console.log(`  fields kept: ${r.fields.join(', ')}`);
+    console.log(`  journal records ${r.before} → ${r.after} (seq ${r.firstSeq}…${r.lastSeq})`);
+    console.log('  ' + (v.ok ? `✓ chain intact over ${v.records} records` : `✗ chain broken at seq ${v.brokenAt}: ${v.reason}`));
+    return v.ok ? 0 : 1;
   }
   if (sub === 'tail') {
     const n = Math.max(1, Number(args[1]) || 20);
@@ -258,4 +420,4 @@ function cli(dir, args = []) {
   return v.ok ? 0 : 1;
 }
 
-module.exports = { append, appendMany, read, verify, summary, recordScan, recordQuotes, recordTrade, cli, file, KINDS };
+module.exports = { append, appendMany, read, verify, summary, recordScan, recordQuotes, recordTrade, importExecutions, cli, file, lockFile, KINDS, LOCK_STALE_MS, LOCK_WAIT_MS };

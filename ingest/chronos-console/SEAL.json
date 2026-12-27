@@ -1,8 +1,8 @@
 {
-  "sealedAt": "2026-12-27T19:21:01.154Z",
+  "sealedAt": "2026-12-27T19:47:39.825Z",
   "node": "v24.22.1",
   "files": {
-    "bin/chronos.cjs": "4df99e6adb2698b613f06ba4eaba0897c8d4a3b693c3b67677b16f68e023c810",
+    "bin/chronos.cjs": "8977a627ecec606920214fa4ff000bffbc4ae6af83e2eecf90fbc59d4690f7a2",
     "calibrate_gas.cjs": "7fd07c966b2bb824a6045e5a4ea8b40316a11ce87ad712d9f5edbebf6282f651",
     "cloud/gcp-setup.sh": "d099ba3be805b7dca93e9ddde7c0f6dd9b9217e6f085d2bb3acdc09a28a5cbac",
     "cloud/mainnet-cloud.sh": "3f5678842b9fdaca490a0d72006333a5bd3b546027c008f5c3a8447e403d00cb",
@@ -111,7 +111,7 @@
     "lib/insights.cjs": "a13827cd8baaabc272fd749a78c3dd5de792d503caa6bdfdd3b144b825ef16a3",
     "lib/installcheck.cjs": "b143752deddd904af51e1bb003d0fb589516d3a8d2e5dd3a1b925fb0b736638c",
     "lib/integrity.cjs": "5186a063d4b110638b6f2873950a57dacc96727cd65cc867f4a110375a8bbfb3",
-    "lib/journal.cjs": "4dde21efbc28516962d4517b8d45e17ad709ded0f20268846ff00448e8f7f2d4",
+    "lib/journal.cjs": "44659cce0eee020dfbaeae0b63d2450dde4737b008e2c60b3b1494b614cb683f",
     "lib/keyagent.cjs": "f0b283df16bb307ae8d88dfe67abe481e18107b5a1fae5ab52106172cad06a76",
     "lib/keystore.cjs": "82132cad1478685d68f18f646b71d469a5fb90f409da52072a680133bb5c9094",
     "lib/kms.cjs": "0a6e2ad0e8fd6ab0b78a625ee2f179e36dc389fc5ff1ef37083bce5afaaa00a6",
@@ -703,6 +703,7 @@
     "test/insights.test.cjs",
     "test/isolate.cjs",
     "test/journal.test.cjs",
+    "test/journallock.test.cjs",
     "test/keyagent.test.cjs",
     "test/keys.test.cjs",
     "test/keystore.test.cjs",

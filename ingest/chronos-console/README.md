@@ -176,7 +176,9 @@ integrity, realized profit, capabilities). Keys: `1 … 6` switch tab · `r` sca
   profitable one, because price impact grows with size.
 * Each sent transaction is written to `data/executions.jsonl` before waiting for it; realized profit is verified
   from its receipt (Arbitrage event of your contract, net of the gas actually paid), never from the engine's own
-  numbers.
+  numbers. The receipts journal (`data/journal.jsonl`) is written under one lock file (`data/journal.lock`), so the
+  daemon and a one-off scan can write at the same time with no lost row. `chronos journal import` loads
+  `data/executions.jsonl` into `chronos journal` (every field kept, no row dropped or merged).
 * All limits live in `.env` (`lib/execpolicy.cjs` lists them with bounds); values outside the bounds are refused.
 
 ## Agents (inside the engine)
@@ -347,7 +349,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1454 tests in 204 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1462 tests in 205 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -401,7 +403,8 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/success.test.cjs` | 4 | Building on success: real wins are noticed and told (first route above the floor, closest-ever route, shadow wins, |
 | `test/mirror.test.cjs` | 3 | Every failure mirrored: a failed route's opposite direction (quoted in the same scan) is paired with it; a mirror |
 | `test/indicators.test.cjs` | 6 | The 100 indicators: exactly 50 success and 50 failure, each measured from a real source or null (never a stand-in |
-| `test/journal.test.cjs` | 9 |  |
+| `test/journal.test.cjs` | 13 |  |
+| `test/journallock.test.cjs` | 4 | Two writers at once: the daemon's trade writer (lib/executor.cjs -> recordTrade) and a one-off scan writer |
 | `test/keys.test.cjs` | 7 | chronos keys: every wallet address and key in one sitting, in order; what is already on this device imported first |
 | `test/keystore.test.cjs` | 7 | Persistence without plaintext: the owner key kept in the standard Ethereum keystore (scrypt + AES, unlocked by your |
 | `test/keyagent.test.cjs` | 7 | Your executor key on this phone (2.9.11): the encrypted keystore, the key agent (a real detached process started |
