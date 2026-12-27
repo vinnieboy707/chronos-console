@@ -80,14 +80,14 @@ Checked 26 December 2026 against this tree, not from memory:
 <!-- GENERATED:counts -->
 | Count | Value | Where it comes from |
 | --- | --- | --- |
-| Tests | 1472 in 207 files | `test/manifest.cjs` |
+| Tests | 1481 in 208 files | `test/manifest.cjs` |
 | Planted bugs | 635 | `test/mutate.cjs` |
-| Verify-real checks | 44 | `lib/realcheck.cjs` |
+| Verify-real checks | 45 | `lib/realcheck.cjs` |
 | Operational logs | 9 | `lib/logs.cjs` |
 | Environment names | 71 | `lib/envkeys.cjs` |
 | Required numbers | 10 | `lib/config.cjs` |
 | Venues | 12 | `venues.json` |
-| Sealed code files | 279 | `lib/integrity.cjs` |
+| Sealed code files | 280 | `lib/integrity.cjs` |
 | Sealed libraries | 7 | the lockfile's runtime closure |
 <!-- /GENERATED:counts -->
 - **Site:** `https://chronos-arbitrum-flash-loan-arbitrage-oet5ct.freebuff.site` answered HTTP 200 on 2026-12-26 with

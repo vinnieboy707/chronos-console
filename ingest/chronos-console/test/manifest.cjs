@@ -207,4 +207,5 @@ module.exports = { files: [
   'test/cloudloop.test.cjs',
   'test/multichain.test.cjs',
   'test/attach.test.cjs',
+  'test/livereport.test.cjs',
 ] };

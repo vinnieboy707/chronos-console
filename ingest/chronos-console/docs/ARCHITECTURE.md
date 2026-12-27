@@ -210,6 +210,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/liquidations.cjs` | chronos liquidations (2.9.18): a read-only measurement of Aave V3 liquidations on Arbitrum One and Base, before |
 | `lib/live.cjs` | Glue between the chain and the engine. Read-only: nothing here can sign or send. |
 | `lib/livePriceGate.cjs` | Live price gate (Arbitrum One): before a scan decides anything, are the prices it is about to use live, fresh and sane? |
+| `lib/livereport.cjs` | THE LIVE REPORT — one read-only answer to "is it alive": heartbeat age (cloud engine row in public.heartbeats), |
 | `lib/livestate.cjs` | The background engine publishes its state here; the dashboard follows it. Every write is HMAC-signed with the |
 | `lib/llm.cjs` | The VP's AI brain: every AI key you set, used in turn, each one the fallback of the others. |
 | `lib/loginpolicy.cjs` | LOGIN POLICY — who may sign in to this tool: exactly one owner email, and a device row in public.devices that says |

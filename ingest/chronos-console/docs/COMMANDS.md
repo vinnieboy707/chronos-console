@@ -22,7 +22,7 @@ first and wait for you to type YES.
 | `chronos guide` | the walkthrough: clickable links, one drafted answer per step, nothing sent for you |
 | `chronos migrate` | apply the tracked AI-monitor migration, or print it when no access token is set |
 | `chronos status` | write the status report PDF (commit, tests, percentages, remaining work, disclosure) |
-| `chronos report` | the report library: brief (daily), weekly, board (CEO pack) and status; due says what is owed, schedule prints the crontab lines |
+| `chronos report` | the report library: brief (daily), weekly, board (CEO pack) and status; due says what is owed, schedule prints the crontab lines; --json prints one live status shot: heartbeat age, open positions, gas, mirror tag, gate status (exit 1 when not alive or a read FAILED) |
 | `chronos journal` | the receipts: every scan, quoted candidate and trade, hash-chained; verify names the exact line if one was edited (summary default, verify, tail N, import [file], --json) |
 | `chronos calls` | external calls per provider host in the last hour and the last 24 h, as the engine and the dashboard counted them (RPC posts and calls, Supabase, explorers, AI, mail; hosts only, never a path or a key; --json) |
 | `chronos telemetry` | which credential is being spent, how much of its published allowance, and whether the engine is idle, working, failing or back (--follow, --json, --reset) |

@@ -1016,6 +1016,12 @@
       "checks": [
         "multichain-quote"
       ]
+    },
+    "fetch:livereport.test.cjs": {
+      "real": "the live Supabase project cgahfflzotplqsanetbb (public.heartbeats chronos-engine@supabase-cloud, public.chain_positions, public.releases) and Arbitrum One RPC (eth_chainId 42161, eth_gasPrice, eth_getBalance); chronos verify-real live-report",
+      "checks": [
+        "live-report"
+      ]
     }
   }
 }

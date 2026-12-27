@@ -18,7 +18,7 @@ const HELP = `
   chronos guide         the walkthrough: clickable links, one drafted answer per step, nothing sent for you
   chronos migrate       apply the tracked AI-monitor migration, or print it when no access token is set
   chronos status        write the status report PDF (commit, tests, percentages, remaining work, disclosure)
-  chronos report        the report library: brief (daily), weekly, board (CEO pack) and status; due says what is owed, schedule prints the crontab lines
+  chronos report        the report library: brief (daily), weekly, board (CEO pack) and status; due says what is owed, schedule prints the crontab lines; --json prints one live status shot: heartbeat age, open positions, gas, mirror tag, gate status (exit 1 when not alive or a read FAILED)
   chronos journal       the receipts: every scan, quoted candidate and trade, hash-chained; verify names the exact line if one was edited (summary default, verify, tail N, import [file], --json)
   chronos calls         external calls per provider host in the last hour and the last 24 h, as the engine and the dashboard counted them (RPC posts and calls, Supabase, explorers, AI, mail; hosts only, never a path or a key; --json)
   chronos telemetry     which credential is being spent, how much of its published allowance, and whether the engine is idle, working, failing or back (--follow, --json, --reset)
@@ -1408,12 +1408,30 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const r = await R.write('status');
       console.log(`  ✓ ${P.relative(repo, r.file)} · ${(r.bytes / 1024).toFixed(1)} KB · ${r.pages} pages · ${r.facts.tests.count} tests · ${r.facts.ledger.open} open items`);
       console.log('  rebuild any tier with `chronos report <tier>`; `chronos report` lists the library and what is due.');
+      console.log('  one live status shot: chronos report --json (heartbeat age, open positions, gas, mirror tag, gate status).');
       return;
     }
     case 'report': {
       const R = require('../lib/reporttiers.cjs'); const P = require('path');
       const repo = P.join(__dirname, '..', '..', '..');
       const sub = rest[0] && !rest[0].startsWith('--') ? rest[0] : null;
+      if (!sub && rest.includes('--json')) {
+        // one live read-only shot: heartbeat age, open positions, gas, mirror tag and gate status. A failed read is
+        // FAILED (null plus why), never zero; the exit code is 1 unless the engine is alive and every read succeeded.
+        const L = require('../lib/livereport.cjs');
+        const envF = require('../lib/live.cjs').findEnvFile();
+        const fileEnv = envF ? require('../lib/config.cjs').parseEnvFile(envF) : {};
+        const get = (k) => (process.env[k] !== undefined ? process.env[k] : fileEnv[k]);
+        let r;
+        try { r = await L.collect({ get, currentVersion: require(path.join(ROOT, 'package.json')).version }); }
+        catch (e) {
+          const w = require('../lib/safety.cjs').redact(String((e && e.message) || e)).slice(0, 160);
+          r = { ok: false, alive: false, at: new Date().toISOString(), failures: [`report: ${w}`] };
+        }
+        console.log(JSON.stringify(r, null, 2));
+        process.exit(L.exitCode(r));
+        return;
+      }
       if (!sub) {
         for (const l of R.lines()) console.log(l ? '  ' + l : '');
         return;

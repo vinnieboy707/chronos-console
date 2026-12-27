@@ -758,6 +758,19 @@ const CHECKS = {
       return bad.length ? { status: FAIL, detail: `block ${block}: ${bad.map(show).join('; ')}` } : { status: PASS, detail: `block ${block}: ${rows.map(show).join('; ')}` };
     },
   },
+  // The live report behind `chronos report --json`: the same live sources a person asks about (cloud heartbeat,
+  // open positions, gas, release mirror tag, gate) read once with no stand-in. A missing Supabase key is not run.
+  'live-report': {
+    title: 'chronos report --json reads the live cloud heartbeat, open positions, gas, release mirror tag and gate in one shot',
+    async run(x) {
+      const L = require('./livereport.cjs');
+      const key = (() => { try { return require('./beat.cjs').keyOf((k) => x.get(k)).key; } catch (_) { return ''; } })();
+      if (!key) return { status: SKIP, detail: 'no Supabase key is set: set SUPABASE_SECRET_KEY (an sb_secret_ key), or the legacy SUPABASE_SERVICE_KEY' };
+      const r = await L.collect({ get: (k) => x.get(k) });
+      if (!r.ok || !r.alive) return { status: FAIL, detail: r.failures.join('; ') || 'heartbeat is not alive' };
+      return { status: PASS, detail: `heartbeat ${r.heartbeatAgeSec} s old · pass ${r.heartbeat.pass} · block ${r.heartbeat.lastBlock} · positions ${r.openPositions.count} · gas ${r.gas.gwei} gwei · wallet ${r.gas.walletEth} ETH · mirror ${r.mirrorTag} · gate ${r.gateStatus}` };
+    },
+  },
 };
 
 /** runs the checks (all, or `only`) against the real systems and records the result in data/live/realcheck.json */
