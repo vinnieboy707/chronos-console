@@ -901,6 +901,23 @@
       "proof": "live 2026-12-28 10:16:11 PT (18:16:11 UTC): 100 of 100 eth_call attempts on uniswap_v3>sushi_v3 (newest cloud_scans row 18:16:00 UTC), 0 hits, 100 misses Unprofitable(199783008, 200150000), hit rate 0.00%, 0 read failures, $0 spent, signed false, sent false; seal 283 files verified"
     },
     {
+      "id": "burst-wording-each-attempt-is-a-flash-loan-attem",
+      "title": "Burst wording: each attempt is a flash-loan attempt simulated by eth_call",
+      "state": "done",
+      "opened": "2026-12-28T18:23:38Z",
+      "next": "reword burst output, report and docs; reseal, push",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-28T18:25:04Z",
+          "note": "freebuff: Renamed the burst attempts in output, report and docs: each attempt is now called a flash-loan attempt (simulated by eth_call), not an eth_call attempt (lib/burst.cjs formatReport and USAGE, bin/chronos.cjs HELP, envkeys wording, test/burst.test.cjs, CHANGELOG, docs/OPERATIONS.md, reports/BURST-2026-12-28.md, generated docs)"
+        }
+      ],
+      "closed": "2026-12-28T18:25:04Z",
+      "proof": "output and docs now say flash-loan attempts (each simulated by eth_call); 13 burst tests pass including the CLI report text; seal 283 files verified"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

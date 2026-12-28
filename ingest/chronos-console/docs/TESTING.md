@@ -275,7 +275,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/multichain.test.cjs` | 6 | Multichain read + quote (lib/multichain.cjs): every registered chain (Ethereum, Arbitrum One, Base, OP Mainnet) reads |
 | `test/attach.test.cjs` | 4 | Attached arbitrage contract (lib/attach.cjs): only the arbitrage executor is attached; the Base address given with it |
 | `test/livereport.test.cjs` | 9 | The live report's proof: one read-only shot returns heartbeat age, open positions, gas, mirror tag and gate status, |
-| `test/burst.test.cjs` | 13 | The simulation-only flash-loan burst: 100 eth_call attempts on one route, no signing and no gas. These tests prove |
+| `test/burst.test.cjs` | 13 | The simulation-only flash-loan burst: 100 flash-loan attempts (each simulated by eth_call) on one route, no signing |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

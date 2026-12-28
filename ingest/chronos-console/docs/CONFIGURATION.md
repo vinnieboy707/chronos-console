@@ -290,7 +290,7 @@ generated from the same lists.
 | `CHRONOS_BALANCER_VAULT` | the Balancer V2 vault | "off" ignores Balancer flash loans; an address overrides the vault |
 | `CHRONOS_PROBE_DUMP_WETH` | 300 | WETH the contract v2 probe sells inside its eth_call to make its own price gap |
 | `CHRONOS_PROBE_GAS` | 300000000 | gas limit of the contract v2 probe eth_call (lower it if your RPC caps eth_call gas) |
-| `CHRONOS_BURST_RPC_URLS` | three public Arbitrum One RPC URLs | comma list of RPC URLs chronos burst sends its read-only eth_call attempts to; unset uses the three public Arbitrum One endpoints in lib/burst.cjs |
+| `CHRONOS_BURST_RPC_URLS` | three public Arbitrum One RPC URLs | comma list of RPC URLs where chronos burst simulates each flash-loan attempt (one read-only eth_call each); unset uses the three public Arbitrum One endpoints in lib/burst.cjs |
 | `CHRONOS_PORTAL_SUPABASE_URL` | your Supabase project | portal database the portal-backend real check asks |
 | `CHRONOS_BLOCKSCOUT_URL` | https://arbitrum.blockscout.com | second, independent source that confirms wallet balances before they are shown ("off": only a second RPC confirms) |
 | `CHRONOS_SET_LABEL` | — | internal: the prompt chronos keys shows for chronos set |

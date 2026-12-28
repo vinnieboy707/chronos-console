@@ -76,10 +76,10 @@ one writer writes at a time.
 
 ## Simulation-only burst (`chronos burst`)
 
-`chronos burst` runs 100 `eth_call` attempts (default and cap 100; `--attempts N`) of the flash-loan `execute(...)` on
-the best route in the newest `cloud_scans` row (`--route from>to` picks one) and prints the hit rate. The sender is the
-public operator address used as the `eth_call` `from` field: no key is read, no transaction is built and no gas is
-spent (`lib/burst.cjs`).
+`chronos burst` runs 100 flash-loan attempts (default and cap 100; `--attempts N`), each simulated by one `eth_call` of
+the flash-loan `execute(...)` on the best route in the newest `cloud_scans` row (`--route from>to` picks one), and
+prints the hit rate. The sender is the public operator address used as the `eth_call` `from` field: no key is read, no
+transaction is built and no gas is spent (`lib/burst.cjs`).
 
 * Before any attempt a read-only preflight checks chain id 42161, contract code, not paused, `operators(from)`,
   `maxLoan` for the asset and `allowedRouters` for both leg routers. A failed check refuses loudly and makes no attempt.
@@ -87,7 +87,7 @@ spent (`lib/burst.cjs`).
   before gas. A decoded revert is a miss, and `Unprofitable(endBalance, required)` gives the shortfall in USD. A
   transport failure climbs the ladder 1 s then 3 s and, still failing, stops the burst as a FAILED read: it is never
   counted as a miss or a zero.
-* Each attempt is one `eth_call` to the public Arbitrum One endpoints in `lib/burst.cjs` (`CHRONOS_BURST_RPC_URLS`
+* Each flash-loan attempt is one `eth_call` to the public Arbitrum One endpoints in `lib/burst.cjs` (`CHRONOS_BURST_RPC_URLS`
   overrides the list), 150 ms apart (`--gap-ms`). It writes a JSON report to `data/burst-<time>.json` (`--out FILE`).
   The last live run is in `reports/BURST-2026-12-28.md`.
 

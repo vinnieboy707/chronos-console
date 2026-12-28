@@ -1,5 +1,6 @@
 'use strict';
-// The simulation-only flash-loan burst: 100 eth_call attempts on one route, no signing and no gas. These tests prove
+// The simulation-only flash-loan burst: 100 flash-loan attempts (each simulated by eth_call) on one route, no signing
+// and no gas. These tests prove
 // the call shape carries only from/to/data, the attempt cap, the refusal of any signer or key option, hit/miss
 // decoding with the Unprofitable shortfall, FAILED reads never counted as misses, the read-only preflight refusals,
 // the best-route read from cloud_scans, the report text, and the whole CLI over a mock JSON-RPC server.
@@ -33,7 +34,7 @@ const encodeProfit = (raw) => SH.IFACE2.encodeFunctionResult('execute', [BigInt(
 const revertErr = (name, args) => { const e = new Error('execution reverted'); e.revert = true; e.data = SH.IFACE2.encodeErrorResult(name, args); return e; };
 const reportBase = (r) => ({ ...r, readAt: new Date(NOW).toISOString(), readAtPt: '12/27/2026, 10:00:00', route: 'uniswap_v3>pancake_v3', routeSource: 'test', contract: CONTRACT, from: FROM, sizeUsd: 200, amountRaw: '200000000', blockBefore: 537512044, blockAfter: 537512090, gasPriceGwei: 0.02, ethUsd: 1543.3, gasUsdIfSentPerAttempt: 0.0278, floorUsd: 0.1, minProfitRaw: '100000', settings: { MIN_NET_PROFIT_USD: 0.05, FLOOR_GAS_MULT: 1.5 } });
 
-test('a 100-attempt burst makes exactly 100 eth_calls, counts hits and misses, and builds only from/to/data', async () => {
+test('a burst of 100 flash-loan attempts makes exactly 100 eth_calls, counts hits and misses, and builds only from/to/data', async () => {
   let n = 0; const shapes = [];
   const call = async (tx) => {
     n++;
@@ -103,7 +104,7 @@ test('a transport failure climbs the ladder (1 s, 3 s), then stops as a FAILED r
   assert.match(r.readFailures[0].error, /HTTP 503/);
   const text = B.formatReport(reportBase(r));
   assert.match(text, /FAILED read/);
-  assert.match(text, /attempts 0 of 10/);
+  assert.match(text, /flash-loan attempts 0 of 10 \(each simulated by eth_call\)/);
   assert.match(text, /read failures: attempt 1: HTTP 503/);
 });
 
@@ -237,12 +238,13 @@ test('formatReport states the hit rate, reasons, shortfall, gas spent $0 and tha
   const call = async () => { n++; return n <= 3 ? encodeProfit(400000n) : (() => { throw revertErr('Unprofitable', [199900000n, 200100000n]); })(); };
   const r = await B.runBurst({ attempts: 10, from: FROM, contract: CONTRACT, call, gasUsd: 0.0278, gapMs: 0, now: () => NOW, sleep: async () => {}, paramsFor: paramsFor() });
   const text = B.formatReport(reportBase(r));
-  assert.match(text, /attempts 10 of 10 · hits 3 · misses 7 · hit rate 30\.00% \(3\/10\)/);
+  assert.match(text, /flash-loan attempts 10 of 10 \(each simulated by eth_call\) · hits 3 · misses 7 · hit rate 30\.00% \(3\/10\)/);
+  assert.match(text, /each flash-loan attempt is simulated by eth_call/);
   assert.match(text, /miss reasons: Unprofitable ×7/);
   assert.match(text, /shortfall to clear the floor \(Unprofitable\): n 7 · min \$0\.200000 · median \$0\.200000 · max \$0\.200000/);
   assert.match(text, /gas spent: \$0/);
   assert.match(text, /nothing was signed or sent/);
-  assert.match(text, /3 hit\(s\) in 10 attempt\(s\)/);
+  assert.match(text, /3 hit\(s\) in 10 flash-loan attempt\(s\)/);
   const refused = B.formatReport({ ...reportBase(r), ok: false, preflight: { ok: false, problems: ['contract is paused'] } });
   assert.match(refused, /REFUSED before any attempt/);
   assert.match(refused, /✗ contract is paused/);
@@ -336,8 +338,8 @@ test('chronos burst runs the CLI end to end over a mock RPC: 3 eth_calls, 1 hit,
     delete env.CHRONOS_MODE;
     const r = await runCli(['--attempts', '3', '--route', 'uniswap_v3>pancake_v3', '--size', '200', '--gap-ms', '0'], env);
     assert.equal(r.code, 0, r.out + r.err);
-    assert.match(r.out, /attempts 3 of 3 · hits 1 · misses 2 · hit rate 33\.33% \(1\/3\)/);
-    assert.match(r.out, /mode: eth_call only · no transaction signed · no gas spent \(gas spent: \$0\)/);
+    assert.match(r.out, /flash-loan attempts 3 of 3 \(each simulated by eth_call\) · hits 1 · misses 2 · hit rate 33\.33% \(1\/3\)/);
+    assert.match(r.out, /mode: simulation only · each flash-loan attempt is simulated by eth_call · no transaction signed · no gas spent \(gas spent: \$0\)/);
     assert.match(r.out, /read failures: none/);
     assert.match(r.out, /nothing was signed or sent/);
     assert.match(r.out, /report written: /);
@@ -377,5 +379,6 @@ test('chronos burst refuses attempts above 100 and prints usage on --help', () =
   const h = spawnSync(process.execPath, [BIN, 'burst', '--help'], { encoding: 'utf8', timeout: 20000 });
   assert.equal(h.status, 0, h.stdout + h.stderr);
   assert.match(h.stdout, /simulation only/i);
+  assert.match(h.stdout, /flash-loan attempts/i);
   assert.match(h.stdout, /no key is read/i);
 });

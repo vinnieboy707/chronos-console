@@ -273,7 +273,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/blockscout.cjs` | Blockscout: an index of Arbitrum One that Chronos does not run and your node providers do not feed, so it is the |
 | `lib/blockwatch.cjs` | Block-triggered fresh price watcher: a new block starts a fresh read at that exact block at once and hands the |
 | `lib/build.cjs` | chronos build: the archive a device installs, made from the sealed sources. |
-| `lib/burst.cjs` | Simulation-only flash-loan burst: N eth_call attempts of execute(...) on one route; nothing is signed or sent. |
+| `lib/burst.cjs` | Simulation-only flash-loan burst: N flash-loan attempts (each simulated by eth_call) of execute(...) on one route. |
 | `lib/cadence.cjs` | The real gap between scans and, when a gap is long, what the engine was waiting on or failing at in between — read-only from the log it wrote, never a send and never a guess. |
 | `lib/callmeter.cjs` | CALL METER: how many external calls this process really makes, per provider host. RPC posts come from lib/chain.cjs |
 | `lib/capabilities.cjs` | What each key unlocks. "built here" = the console uses it now. Otherwise the key makes your own services |

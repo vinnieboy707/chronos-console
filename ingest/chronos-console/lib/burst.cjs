@@ -1,7 +1,7 @@
 'use strict';
-// Simulation-only flash-loan burst: N eth_call attempts of execute(...) on one route; nothing is signed or sent.
-// Every attempt is one eth_call with from = an operator address (the sender is the eth_call `from` field; no key
-// exists here). A hit is a call the contract lets pass its own minProfit floor check; a miss is a decoded revert
+// Simulation-only flash-loan burst: N flash-loan attempts (each simulated by eth_call) of execute(...) on one route.
+// Nothing is signed or sent. Every flash-loan attempt is one eth_call with from = an operator address (the sender is
+// the eth_call `from` field; no key exists here). A hit is a call the contract lets pass its own minProfit floor check; a miss is a decoded revert
 // (Unprofitable(endBalance, required) gives the exact shortfall); a transport failure is a FAILED read, never a
 // miss or a zero. The attempt cap is 100. The module refuses any signer, key, wallet or send option, and builds no
 // transaction field but from, to and data: no gas, gasPrice, nonce or value is ever put in the call.
@@ -32,9 +32,9 @@ const AAVE_IFACE = new ethers.Interface(['function FLASHLOAN_PREMIUM_TOTAL() vie
 const USAGE = [
   'usage: chronos burst [--attempts N] [--route from>to] [--size USD] [--from ADDRESS] [--out FILE] [--gap-ms N] [--json]',
   '',
-  '  Simulation only: N eth_call attempts (default 100, cap 100) of ChronosFlashArbV2.execute() on the best route in',
-  '  the newest cloud_scans row (or --route). It prints the hit rate and writes a JSON report. No key is read and no',
-  '  transaction is signed or sent; it spends no gas.',
+  '  Simulation only: N flash-loan attempts (default 100, cap 100), each simulated by one eth_call of',
+  '  ChronosFlashArbV2.execute() on the best route in the newest cloud_scans row (or --route). It prints the hit rate and',
+  '  writes a JSON report. No key is read and no transaction is signed or sent; it spends no gas.',
 ].join('\n');
 
 /** Refuse any signer, key, wallet or send option: the burst is read-only by construction. */
@@ -298,24 +298,24 @@ function formatReport(r) {
   if (r.preflight && r.preflight.ok === false) {
     L.push('  REFUSED before any attempt:');
     for (const p of r.preflight.problems) L.push(`  ✗ ${p}`);
-    L.push('  nothing was signed or sent: no key was read and no attempt was made.');
+    L.push('  nothing was signed or sent: no key was read and no flash-loan attempt was made.');
     return L.join('\n');
   }
   const s = r.settings || {};
-  L.push('  mode: eth_call only · no transaction signed · no gas spent (gas spent: $0)');
+  L.push('  mode: simulation only · each flash-loan attempt is simulated by eth_call · no transaction signed · no gas spent (gas spent: $0)');
   L.push(`  route: ${r.route} (${r.routeSource || 'given'}) · size $${r.sizeUsd} USDC (${r.amountRaw} raw)`);
   L.push(`  contract ${r.contract} · from ${r.from} (eth_call sender only, no key)`);
   L.push(`  chain ${CHAIN_ID} · block ${r.blockBefore}${r.blockAfter === null || r.blockAfter === undefined ? ' (block after: not read)' : ` → ${r.blockAfter}`} · gas ${Number(r.gasPriceGwei).toFixed(6)} gwei · ETH $${r.ethUsd}`);
   L.push(`  floor $${Number(r.floorUsd).toFixed(4)} (MIN_NET_PROFIT_USD ${s.MIN_NET_PROFIT_USD} · FLOOR_GAS_MULT ${s.FLOOR_GAS_MULT}) · minProfit ${r.minProfitRaw} raw · hypothetical gas per attempt $${Number(r.gasUsdIfSentPerAttempt).toFixed(4)}`);
   const rate = r.hitRate === null || r.hitRate === undefined ? 'n/a' : `${(r.hitRate * 100).toFixed(2)}%`;
-  L.push(`  attempts ${r.attemptsRun} of ${r.attemptsRequested} · hits ${r.hits} · misses ${r.misses} · hit rate ${rate} (${r.hits}/${r.attemptsRun})`);
+  L.push(`  flash-loan attempts ${r.attemptsRun} of ${r.attemptsRequested} (each simulated by eth_call) · hits ${r.hits} · misses ${r.misses} · hit rate ${rate} (${r.hits}/${r.attemptsRun})`);
   const reasons = Object.entries(r.missReasons || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   L.push(`  miss reasons: ${reasons.length ? reasons.map(([k, n]) => `${k} ×${n}`).join(' · ') : 'none'}`);
   if (r.shortfallUsd && r.shortfallUsd.n > 0) L.push(`  shortfall to clear the floor (Unprofitable): n ${r.shortfallUsd.n} · min $${r.shortfallUsd.min.toFixed(6)} · median $${r.shortfallUsd.median.toFixed(6)} · max $${r.shortfallUsd.max.toFixed(6)}`);
   if (r.hits > 0) L.push(`  contract profit on hits (after flash fee, before gas): total $${Number(r.hitProfitUsd).toFixed(6)} · best $${Number(r.hitProfitBestUsd).toFixed(6)} · after hypothetical gas $${Number(r.hitNetAfterGasUsd).toFixed(6)}`);
   L.push(`  read failures: ${r.readFailures && r.readFailures.length ? r.readFailures.map((x) => `attempt ${x.attempt}: ${x.error}`).join(' · ') : 'none'}`);
   L.push(`  hypothetical gas if the misses had been sent: $${(r.misses * Number(r.gasUsdIfSentPerAttempt)).toFixed(4)} · spent by this burst: $0`);
-  L.push(`  verdict: ${r.ok ? (r.hits > 0 ? `${r.hits} hit(s) in ${r.attemptsRun} attempt(s)` : `0 hits in ${r.attemptsRun} attempt(s): the route did not clear the floor`) : 'FAILED read: the burst did not complete; read failures are not counted as misses'}`);
+  L.push(`  verdict: ${r.ok ? (r.hits > 0 ? `${r.hits} hit(s) in ${r.attemptsRun} flash-loan attempt(s)` : `0 hits in ${r.attemptsRun} flash-loan attempt(s): the route did not clear the floor`) : 'FAILED read: the burst did not complete; read failures are not counted as misses'}`);
   L.push('  nothing was signed or sent: no key was read and no transaction was built.');
   return L.join('\n');
 }
