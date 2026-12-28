@@ -47,11 +47,11 @@
       "plain": "chronos journal returns a non-zero exit status when the command fails.",
       "source": {
         "file": "ingest/chronos-console/bin/chronos.cjs",
-        "line": 487,
-        "readAt": "2026-12-27 13:10 PT"
+        "line": 496,
+        "readAt": "2026-12-28 10:20 PT"
       },
       "quote": "process.exitCode = require('../lib/journal.cjs').cli(live.DATA, rest);",
-      "link": "ingest/chronos-console/bin/chronos.cjs#L487",
+      "link": "ingest/chronos-console/bin/chronos.cjs#L496",
       "test": "ingest/chronos-console/test/journal.test.cjs :: chronos journal import and chronos journal exit 0 and list the old trades through the CLI"
     },
     {

@@ -209,4 +209,5 @@ module.exports = { files: [
   'test/multichain.test.cjs',
   'test/attach.test.cjs',
   'test/livereport.test.cjs',
+  'test/burst.test.cjs',
 ] };

@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1497 tests in 209 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1510 tests in 210 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -275,6 +275,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/multichain.test.cjs` | 6 | Multichain read + quote (lib/multichain.cjs): every registered chain (Ethereum, Arbitrum One, Base, OP Mainnet) reads |
 | `test/attach.test.cjs` | 4 | Attached arbitrage contract (lib/attach.cjs): only the arbitrage executor is attached; the Base address given with it |
 | `test/livereport.test.cjs` | 9 | The live report's proof: one read-only shot returns heartbeat age, open positions, gas, mirror tag and gate status, |
+| `test/burst.test.cjs` | 13 | The simulation-only flash-loan burst: 100 eth_call attempts on one route, no signing and no gas. These tests prove |
 <!-- /GENERATED:tests -->
 
 ## Stand-ins and their real counterparts

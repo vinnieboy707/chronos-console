@@ -884,6 +884,23 @@
       "proof": "red/green exit codes headroom 1 then 0 and backoff 1 then 0; shared budget state read/write and guard tested; live headroom table printed"
     },
     {
+      "id": "simulation-only-flash-loan-burst-100-eth-call-at",
+      "title": "Simulation-only flash-loan burst: 100 eth_call attempts on the best route with hit-rate report",
+      "state": "done",
+      "opened": "2026-12-28T18:07:16Z",
+      "next": "write lib/burst.cjs, tests, CLI, run live burst, report and push",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-28T18:20:02Z",
+          "note": "freebuff: Built the simulation-only flash-loan burst: lib/burst.cjs runs N eth_call attempts (default and cap 100) of ChronosFlashArbV2.execute on the best cloud route with only from/to/data (no key, no gas, signer/key/send options refused, FAILED reads never misses), chronos burst CLI, test/burst.test.cjs (13 tests), and the live 100-attempt report reports/BURST-2026-12-28.md"
+        }
+      ],
+      "closed": "2026-12-28T18:20:02Z",
+      "proof": "live 2026-12-28 10:16:11 PT (18:16:11 UTC): 100 of 100 eth_call attempts on uniswap_v3>sushi_v3 (newest cloud_scans row 18:16:00 UTC), 0 hits, 100 misses Unprofitable(199783008, 200150000), hit rate 0.00%, 0 read failures, $0 spent, signed false, sent false; seal 283 files verified"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

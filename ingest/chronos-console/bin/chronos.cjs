@@ -43,6 +43,7 @@ const HELP = `
   chronos latency       round trips from this device to your nodes, Arbitrum's public RPC and its sequencer endpoint, and the sequencer feed's open time and frame gap (read-only: sends nothing; [N] [--feed-sec S] [--no-feed] [--json])
   chronos caps          what the V3 contract supports against what this console can do with it (sources, DEX kinds, legs, encoder, gaps)
   chronos encode        build the V3 execute(...) call for a route and a lender: --route <file> (or -), then --simulate (eth_call, nothing sent) or --send (owner key, typed YES)
+  chronos burst         100 eth_call flash-loan attempts on the best cloud route, simulation only: no signature, no gas; prints the hit rate and writes a JSON report (--attempts N up to 100, --route a>b, --size USD, --json, --out FILE)
   chronos markets       dYdX v4 perpetuals from the public indexer (read-only, no key) — --limit N, --symbol BTC-USD
   chronos basis         dYdX v4 perp against Arbitrum spot: basis in bps, funding per day, open interest, largest dislocation first (read-only, no key; it ranks where to look, it cannot size or send)
   chronos sol scan|watch|policy   Solana, read-only: SOL/USDC and SOL/USDT round trips across two venues, ranked by net after fees, with the fee line apart from the price gap. watch repeats the same scan for a time budget (--minutes 10) and names every moment a route cleared its fees; policy prints the thresholds with the run behind each (Jupiter's free quote API and a keyless RPC; sends nothing; --size USD, --venues A,B, --json)
@@ -391,6 +392,14 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const dir = path.join(live.DATA, 'study'); fs2.mkdirSync(dir, { recursive: true });
       const out = path.join(dir, `sizes-${new Date().toISOString().slice(0, 10)}.json`); fs2.writeFileSync(out, JSON.stringify(a, null, 2), { mode: 0o600 });
       console.log(`\n  written to ${out}`);
+      return;
+    }
+    case 'burst': {
+      // Simulation-only flash-loan burst: N eth_call attempts of execute(...) on the best cloud route. No signature, no
+      // gas, no key; prints the hit rate and writes a JSON report (lib/burst.cjs).
+      let code;
+      try { code = await require('../lib/burst.cjs').cli(rest); } catch (e) { console.log('\n✗ ' + require('../lib/safety.cjs').redact(String((e && e.message) || e)) + ' (simulation-only: nothing was signed or sent)'); code = 1; }
+      process.exit(code);
       return;
     }
     case 'encode': {
