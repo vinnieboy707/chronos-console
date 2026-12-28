@@ -2222,6 +2222,28 @@
       "owner": "chenzo",
       "estimateMin": 5,
       "dependsOn": []
+    },
+    {
+      "id": "chronos-tracks-host-rate-limits-and-shares-one-b",
+      "title": "Chronos tracks host rate limits and shares one budget with the keeper",
+      "state": "open",
+      "opened": "2026-12-28T02:54:29Z",
+      "next": "read venue-matrix table, implement shared state read/write and guard",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-28T02:54:44Z",
+          "note": "freebuff: claim shared rate budget item for n10"
+        }
+      ],
+      "claim": {
+        "agent": "freebuff",
+        "device": "freebuff-cloud",
+        "branch": "freebuff/eecd6abad102a9b3bac8e85d",
+        "at": "2026-12-28T02:54:44Z",
+        "expires": "2026-12-28T06:54:44Z"
+      }
     }
   ]
 }
