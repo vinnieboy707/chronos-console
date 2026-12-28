@@ -258,7 +258,10 @@ deployed from the pinned owner instead.
   then runs on every new block at once (and on every sequencer block), with no `HOT_SCAN_MS` wait: the closest loops
   plus every loop through a pool that just moved, decided on every pool re-read fresh at that block. `lib/blockwatch.cjs`
   and `lib/ratebudget.cjs` carry the same one-read-at-a-time, coalesce, FAILED-not-zero rules and one shared host rate
-  budget as the keeper; see [Architecture](docs/ARCHITECTURE.md#block-trigger-watcher-parity-and-the-shared-rate-budget).
+  budget as the keeper: one shared state file (`rate-budget-live/v1`, one row per host with limit, window, used,
+  remaining and last reset; `CHRONOS_RATE_BUDGET_STATE_FILE` points at the keeper's `state/rate-budget.json`), a loud
+  guard on a missing row or stale state, waiting/moving host on no headroom, and a 429 rate cut with a growing wait; see
+  [Architecture](docs/ARCHITECTURE.md#block-trigger-watcher-parity-and-the-shared-rate-budget).
 * **Before the filters.** The Measure tab counts raw gaps at the screen size and, for every route a filter blocked,
   which filter and what it would have netted, so you see what is in front of the scanner, not only what passed.
 * **chronos research [hours]** reads every flash loan of the last hours on Arbitrum (Aave, Balancer, Uniswap-style pool
@@ -353,7 +356,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1490 tests in 209 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1497 tests in 209 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -448,7 +451,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/cycles.test.cjs` | 28 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
 | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
 | `test/blockfeed-resilience.test.cjs` | 12 | Block feed resilience, with no network: an injected connect() hands the feed a fake provider (an EventEmitter) whose |
-| `test/blockwatch.test.cjs` | 9 | Block-triggered watcher (lib/blockwatch.cjs) and the one shared rate budget (lib/ratebudget.cjs). Proves a new block |
+| `test/blockwatch.test.cjs` | 16 | Block-triggered watcher (lib/blockwatch.cjs) and the one shared rate budget (lib/ratebudget.cjs). Proves a new block |
 | `test/research.test.cjs` | 8 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
 | `test/docs.test.cjs` | 4 | Documentation matches the code: every generated section is current, every module says what it is for, the changelog |
 | `test/assist.test.cjs` | 7 | The help agent and the pre-coded resolutions: every problem the agent can find has a guide entry and a remedy; crash |

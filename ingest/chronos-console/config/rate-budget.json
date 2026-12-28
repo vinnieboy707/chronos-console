@@ -1788,6 +1788,26 @@
         "eth-drpc": 20,
         "tenderly-eth": 5
       }
+    },
+    {
+      "id": "venue-matrix",
+      "description": "Same-asset venue matrix across venues and chains (read-only): Aave oracle and live DEX quotes at one pinned block per chain",
+      "hosts": [
+        "eth-drpc",
+        "tenderly-eth",
+        "flashbots-eth",
+        "publicnode-eth",
+        "base-drpc",
+        "tenderly-base",
+        "blockmachine-base",
+        "publicnode-base",
+        "arbitrum-drpc",
+        "publicnode-arbitrum-one",
+        "publicnode-arbitrum",
+        "official-arbitrum",
+        "blockreq-base",
+        "official-base"
+      ]
     }
   ],
   "radarBefore": {

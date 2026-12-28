@@ -81,7 +81,7 @@ through the engine.
 
 ## Block trigger, watcher parity and the shared rate budget
 
-Read 2026-12-27 PT against keeper `aave-keeper-base` at `99a6807` and Chronos at `41cebd2e`.
+Read 2026-12-27 PT against keeper `aave-keeper-base` at `99a6807` and Chronos at `41cebd2e`; refreshed 2026-12-27 19:05 PT against keeper `305b01c` (venue-matrix job).
 
 ### What the keeper does
 
@@ -106,8 +106,10 @@ Read 2026-12-27 PT against keeper `aave-keeper-base` at `99a6807` and Chronos at
   `acquire` (744) check what is left on a host before sending; `recordOutcome` (811) on the first 429 or limit error
   halves the host's rate (829) down to a floor of 0.125 and cools it for `limitErrorBackoffMs` (default 300000 ms,
   **no retry of that call**); a host with no usable documented limit is refused. The table is
-  `config/rate-budget.json` (55 hosts, 25 jobs; each row carries `limitStatus` OK / OPERATOR_BUDGET / NOT_CALLED /
-  FAILED, `sourceUrl`, `sourceReadAt`, `headroomPct`, `budgetPerMinute`, `quota` and `callCost`).
+  `config/rate-budget.json` (55 hosts, 26 jobs at `305b01c`; the `venue-matrix` job lists 14 host ids — the keeper
+  CHANGELOG says 13 — read back 2026-12-27 19:05 PT); each row carries `limitStatus` OK / OPERATOR_BUDGET /
+  NOT_CALLED / FAILED, `sourceUrl`, `sourceReadAt`, `headroomPct`, `budgetPerMinute`, `quota` and `callCost`.
+  Keeper writes its live snapshot to `state/rate-budget.json` and `jobs/rate-budget/last.json` (`writeRateBudgetRecord`).
 
 ### What Chronos did before this change (at `41cebd2e`)
 
@@ -136,13 +138,24 @@ Read 2026-12-27 PT against keeper `aave-keeper-base` at `99a6807` and Chronos at
   block → fresh price sample, and `S.blockLatencyStats = summarize(S.blockLatency)` from `lib/blockwatch.cjs` gives
   its n/p50/p95 summary (895-902).
 - **`lib/ratebudget.cjs`** (`RateBudget`) uses the keeper's host table shape; `config/rate-budget.json` is a byte copy
-  of the keeper's table, and `CHRONOS_RATE_BUDGET_FILE` (lib/envkeys.cjs) can point at the keeper's own file to share
-  one file. `remaining()` (148) reports what is left per host before a send; `_order()` (179) picks the host with the
-  most remaining quota (least recently used breaks ties) so load spreads across hosts; `tryLease()` (201) consumes
+  of the keeper's table at `305b01c` (55 hosts, 26 jobs incl `venue-matrix` with 14 host ids), `CHRONOS_RATE_BUDGET_FILE`
+  (lib/envkeys.cjs) can point at the keeper's own table, and `CHRONOS_RATE_BUDGET_STATE_FILE` at the keeper's
+  `state/rate-budget.json` so both read and write one budget. The shared live state (default
+  `data/rate-budget-state.json`, schema `rate-budget-live/v1`) has one row per host with `limit`, `windowSeconds`,
+  `used`, `remaining`, `lastResetAt`, `windowStartedAt`, `windowResetAt`, `rateMultiplier`, `backoffMs`, `blockedUntil`,
+  `state` and the keeper snapshot columns (`callsInWindow`, `callsLeftWindow`, `timeToResetSeconds`, `generatedAtUtc/Pt`).
+  A lock file and atomic rename write every lease and outcome before the request is sent; the next writer reloads the
+  file and sees the consumed quota. `remaining()` reports what is left per host before a send; `_order()` picks the host
+  with the most remaining quota (least recently used breaks ties) so load spreads across hosts; `tryLease()` consumes
   the window/unit/minute/quota counters before the request is sent and refuses with no send when none is available;
-  `recordOutcome()` (244) on the first limit error halves the rate (floor 0.125), cools the host for
-  `limitErrorBackoffMs` (default 300000 ms), logs `RATE LIMIT` and the next host, and allows no retry; FAILED or
-  limit-less rows are refused, never guessed.
+  `waitForLease()` waits out a finite headroom wait inside `maxWaitMs` (never on a guard refusal), and `BlockWatch`
+  waits the same way when the budget allows it. Guard: `tryLease` returns `{ ok: false, guard }` with a `guard` event
+  and `assertCanSend` throws `RateBudgetGuardError` for `NO_BUDGET_ROW` (unknown host or missing state row) or
+  `STALE_BUDGET` (state `updatedAt` older than the host's `windowSeconds`); `renew()` opens a fresh window explicitly.
+  `recordOutcome()` on the first 429 or limit error halves the rate (floor 0.125), cools the host for
+  `limitErrorBackoffMs` (default 300000 ms) and doubles the wait on the next limit error on the same host up to
+  `maxBackoffMs` (default 3600000 ms), logs `RATE LIMIT` and the next host, and allows no retry; FAILED or limit-less
+  rows are refused, never guessed.
 - **Coverage:** Arbitrum One, from the websocket `newHeads` feed and/or the Arbitrum sequencer feed. The other chains
   in `lib/networks.cjs` (Ethereum, Base, OP Mainnet, Solana reads) have no block watcher; enabling them needs chain
   hosts and budget rows (listed as remaining).
@@ -171,13 +184,32 @@ kept pool states, which is not added to that number.
 
 ### Proof that a timer fallback fails
 
-- `node --test test/blockwatch.test.cjs`: 9 tests pass, exit 0 (also `test/fastgate.test.cjs` and
+- `node --test test/blockwatch.test.cjs`: 16 tests pass, exit 0 (also `test/fastgate.test.cjs` and
   `test/seqheads.test.cjs`).
 - Red proof: copy `lib/blockwatch.cjs` and wrap `this._begin(block, at, transport)` in
   `setTimer(() => this._begin(block, at, transport), this.pollEveryMs)` (the watcher falls back to the poll timer instead
-  of the block trigger); run `CHRONOS_BLOCKWATCH_FILE=<abs copy> node --test test/blockwatch.test.cjs` → 6 of 9 fail,
-  first `a new block starts the fresh read in the same tick, with no timer` (freshRead not called in the tick), exit 1.
-  The real file exits 0.
+  of the block trigger); run `CHRONOS_BLOCKWATCH_FILE=<abs copy> node --test test/blockwatch.test.cjs` → 6 of the 9
+  tests present at that commit fail (the file now has 16 tests), first `a new block starts the fresh read in the same
+  tick, with no timer` (freshRead not called in the tick), exit 1. The real file exits 0.
+
+### Shared rate budget proof (2026-12-27 19:05 PT)
+
+- `node --test test/blockwatch.test.cjs`: 16 tests pass, exit 0; the shared-state tests write two writers' usage to one
+  `rate-budget-live/v1` file, read a keeper snapshot back, prove the no-row/stale guard refuses loudly with no send,
+  prove a request past headroom is refused, prove a 429 cools the host, halves its rate and doubles the next wait, and
+  prove `waitForLease`/`BlockWatch` wait inside `maxWaitMs` before sending.
+- Red headroom proof: copy `lib/ratebudget.cjs` with `allowedCalls` ignoring headroom;
+  `CHRONOS_RATEBUDGET_FILE=<copy> node --test --test-name-pattern "past the headroom" test/blockwatch.test.cjs` exits 1
+  (`limit 10 with 20% headroom sends 8 calls; a request past the headroom is never sent`); real file exits 0.
+- Red backoff proof: copy `lib/ratebudget.cjs` with the 429 branch clearing `blockedUntil`/`rateMultiplier`;
+  `CHRONOS_RATEBUDGET_FILE=<copy> node --test --test-name-pattern "after a 429" test/blockwatch.test.cjs` exits 1
+  (`no retry while the host is cooling`); real file exits 0.
+- Live headroom: `node tools/rate-headroom.mjs` read **2026-12-27 19:04:56 PT** sent one read-only `eth_blockNumber`
+  per venue-matrix host through one lease each (14/14 OK, no key, no send, no contract change): headroom kept on every
+  host (`eth-drpc`/`base-drpc`/`arbitrum-drpc` 19 of 20 per second left; `tenderly-eth`/`tenderly-base` 3 of 4;
+  `flashbots-eth` 159 of 160 per 5 minutes; `blockmachine-base` 47 of 48 request units per minute; `blockreq-base` 7 of
+  8 per second; each `publicnode-*`/`official-*` operator-budget host 8 of 9 per minute), rate 1x, state OK, 55 rows in
+  the shared state file.
 
 ## Venues
 

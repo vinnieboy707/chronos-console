@@ -275,6 +275,7 @@ generated from the same lists.
 | `GITHUB_TOKEN` | unset | fine-grained token with contents:write on this repository, read only by chronos autoseal to push after a green commit; never printed and never written into .env by the console |
 | `CHRONOS_AUTOSEAL_IDLE_SEC` | 60 | seconds the newest tracked change must sit untouched before chronos autoseal seals it (0 = do not wait) |
 | `CHRONOS_RATE_BUDGET_FILE` | config/rate-budget.json | path to the shared host rate table lib/ratebudget.cjs reads; point it at the keeper repo config/rate-budget.json to share one file (same schema, same host rows) |
+| `CHRONOS_RATE_BUDGET_STATE_FILE` | data/rate-budget-state.json | path to the shared live rate budget state lib/ratebudget.cjs reads and writes; point it at the keeper repo state/rate-budget.json to share one budget file (same schema rate-budget-live/v1, one row per host with limit, windowSeconds, used, remaining and lastResetAt) |
 | `CHRONOS_AUTOPUSH` | off | on: chronos autoseal pushes after a green commit (still needs GITHUB_TOKEN; off by default) |
 | `CHRONOS_GATE_CACHE` | on | on: a gate step whose inputs are byte-identical to its last passing run reuses that verdict (shown as cached); off or --fresh: every step runs |
 | `CHRONOS_TEST_CONCURRENCY` | the machine's cores (2-4) | test files node runs at once; the suite is isolated per file, so higher is faster (2 cores: ~134 s instead of ~253 s) |

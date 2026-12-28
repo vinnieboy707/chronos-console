@@ -861,6 +861,29 @@
       "proof": "block tick on every wss newHeads and sequencer block with nap.wakeIn(0), forced full fresh read full=block, handoff to freshIfApproved then act, log block to fresh prices; blockwatch onBlock same tick, coalesce, duplicate ignored, wrong-block or empty prices FAILED never handed on, poll timer fallback only while no socket speaks; ratebudget remaining quota per host checked and consumed before send, most-remaining host spread, first 429 cools limitErrorBackoffMs default 300000 and halves rate, no retry, FAILED rows refused; live block to fresh Aave oracle price (WETH and USDC via Multicall3 at the block) over Arbitrum newHeads wss arbitrum-one-rpc.publicnode.com read 2026-12-27 6:19 PM PT: before n=13 window 40s p50 2913ms p95 3025ms min 142ms max 3025ms mean 2662ms, after n=104 window 30s p50 25ms p95 71ms min 17ms max 958ms mean 41ms, 104 handoffs, 0 refused; no key read, no send, no contract change"
     },
     {
+      "id": "chronos-tracks-host-rate-limits-and-shares-one-b",
+      "title": "Chronos tracks host rate limits and shares one budget with the keeper",
+      "estimateMin": 90,
+      "dependsOn": [],
+      "state": "done",
+      "opened": "2026-12-28T02:54:29Z",
+      "next": "read venue-matrix table, implement shared state read/write and guard",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-28T02:54:44Z",
+          "note": "freebuff: claim shared rate budget item for n10"
+        },
+        {
+          "at": "2026-12-28T03:16:52Z",
+          "note": "freebuff: shared rate budget state file in keeper rate-budget-live/v1 schema, venue-matrix table readback, no-row/stale guard, waiting/host move, growing 429 backoff, live headroom tool"
+        }
+      ],
+      "closed": "2026-12-28T03:16:52Z",
+      "proof": "red/green exit codes headroom 1 then 0 and backoff 1 then 0; shared budget state read/write and guard tested; live headroom table printed"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -2222,28 +2245,6 @@
       "owner": "chenzo",
       "estimateMin": 5,
       "dependsOn": []
-    },
-    {
-      "id": "chronos-tracks-host-rate-limits-and-shares-one-b",
-      "title": "Chronos tracks host rate limits and shares one budget with the keeper",
-      "state": "open",
-      "opened": "2026-12-28T02:54:29Z",
-      "next": "read venue-matrix table, implement shared state read/write and guard",
-      "route": "not started",
-      "owner": "freebuff",
-      "progress": [
-        {
-          "at": "2026-12-28T02:54:44Z",
-          "note": "freebuff: claim shared rate budget item for n10"
-        }
-      ],
-      "claim": {
-        "agent": "freebuff",
-        "device": "freebuff-cloud",
-        "branch": "freebuff/eecd6abad102a9b3bac8e85d",
-        "at": "2026-12-28T02:54:44Z",
-        "expires": "2026-12-28T06:54:44Z"
-      }
     }
   ]
 }

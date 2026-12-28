@@ -9,8 +9,9 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
-const { RateBudget } = require('../lib/ratebudget.cjs');
+const { RateBudget, RateBudgetGuardError } = require(process.env.CHRONOS_RATEBUDGET_FILE || '../lib/ratebudget.cjs');
 const BW = require(process.env.CHRONOS_BLOCKWATCH_FILE || '../lib/blockwatch.cjs');
 const { BlockWatch, summarize } = BW;
 
@@ -228,6 +229,215 @@ test('latency summary keeps n, p50, p95, min, max, mean over the block to fresh 
   const s = summarize([{ ms: 10 }, { ms: 40 }, { ms: 20 }, { ms: 30 }, { ms: 50 }]);
   assert.deepStrictEqual(s, { n: 5, p50: 30, p95: 50, min: 10, max: 50, mean: 30 });
   assert.deepStrictEqual(summarize([]), { n: 0, p50: null, p95: null, min: null, max: null, mean: null });
+});
+
+test('shared budget state: one row per host with limit, window, used, remaining and lastResetAt, read and written by two writers', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-ratebudget-'));
+  const stateFile = path.join(dir, 'rate-budget-state.json');
+  let t = 1000000;
+  const cfg = config([host('a', 'a.example', 10, 60, 60), host('b', 'b.example', 10, 60, 60)]);
+  const keeper = new RateBudget({ config: cfg, now: () => t, stateFile, actor: 'keeper' });
+  let disk = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  assert.strictEqual(disk.schema, 'rate-budget-live/v1');
+  assert.strictEqual(disk.hosts.length, 2, 'one row per host');
+  for (const row of disk.hosts) {
+    for (const col of ['limit', 'windowSeconds', 'used', 'remaining', 'lastResetAt', 'updatedAt']) assert.ok(Object.prototype.hasOwnProperty.call(row, col), `row ${row.id} has ${col}`);
+    assert.strictEqual(row.limit, 10);
+    assert.strictEqual(row.windowSeconds, 60);
+    assert.strictEqual(row.used, 0);
+    assert.strictEqual(row.remaining, 8);
+    assert.strictEqual(row.lastResetAt, t);
+    assert.strictEqual(row.updatedBy, 'keeper');
+  }
+  const leaseK = keeper.tryLease(['a'], 'job-keeper');
+  assert.strictEqual(leaseK.ok, true);
+  keeper.recordSuccess(leaseK.lease);
+  disk = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  let rowA = disk.hosts.find((r) => r.id === 'a');
+  assert.strictEqual(rowA.used, 1, 'used was written before the reply');
+  assert.strictEqual(rowA.remaining, 7);
+  assert.strictEqual(rowA.callsInWindow, 1, 'keeper snapshot column matches');
+  assert.strictEqual(rowA.callsLeftWindow, 7);
+  assert.strictEqual(rowA.updatedBy, 'keeper');
+  t += 1000;
+  const chronos = new RateBudget({ config: cfg, now: () => t, stateFile, actor: 'chronos' });
+  const leaseC = chronos.tryLease(['a'], 'job-chronos');
+  assert.strictEqual(leaseC.ok, true);
+  assert.strictEqual(leaseC.lease.remainingAfter.used, 2, 'second writer sees the first writer usage');
+  assert.strictEqual(leaseC.lease.remainingAfter.remaining, 6);
+  chronos.recordSuccess(leaseC.lease);
+  disk = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  rowA = disk.hosts.find((r) => r.id === 'a');
+  assert.strictEqual(rowA.used, 2);
+  assert.strictEqual(rowA.remaining, 6);
+  assert.strictEqual(rowA.updatedBy, 'chronos');
+  assert.strictEqual(disk.writer, 'chronos');
+  assert.strictEqual(disk.hosts.length, 2);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('a keeper rate-budget-live snapshot is read and written back in the same schema with the new row columns', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-ratebudget-'));
+  const stateFile = path.join(dir, 'state.json');
+  let t = 2000000;
+  const cfg = config([host('a', 'a.example', 10, 60, 60)]);
+  const keeperSnapshot = {
+    schema: 'rate-budget-live/v1', generatedAtUtc: new Date(t).toISOString(), generatedAtPt: 'snapshot', activeHostId: null, activeHost: null, totalSafeCallsPerHour: 3600,
+    hosts: [{ id: 'a', host: 'a.example', limit: 10, unit: 'calls per window', limitStatus: 'OK', budgetPerMinute: 60, headroomPct: 20, callsMade: 2, callsInWindow: 2, callsLeftWindow: 6, callsInMinute: 2, callsLeftMinute: 58, timeToResetSeconds: 60, minuteResetSeconds: 60, rateMultiplier: 1, state: 'OK' }],
+  };
+  fs.writeFileSync(stateFile, JSON.stringify(keeperSnapshot));
+  t += 5000;
+  const budget = new RateBudget({ config: cfg, now: () => t, stateFile, actor: 'chronos' });
+  assert.strictEqual(budget.remaining('a').used, 2, 'keeper callsInWindow is read as used');
+  assert.strictEqual(budget.remaining('a').remaining, 6);
+  const lease = budget.tryLease(['a'], 'job');
+  assert.strictEqual(lease.ok, true);
+  assert.strictEqual(lease.lease.remainingAfter.used, 3);
+  assert.strictEqual(lease.lease.remainingAfter.remaining, 5);
+  budget.recordSuccess(lease.lease);
+  const disk = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  assert.strictEqual(disk.schema, 'rate-budget-live/v1');
+  const row = disk.hosts[0];
+  assert.strictEqual(row.used, 3);
+  assert.strictEqual(row.remaining, 5);
+  assert.strictEqual(row.windowSeconds, 60);
+  assert.ok(row.lastResetAt > 0);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('guard fails loudly with no budget row or when the shared budget is stale beyond its window', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-ratebudget-'));
+  const stateFile = path.join(dir, 'state.json');
+  let t = 3000000;
+  const cfg = config([host('a', 'a.example', 10, 60, 60), host('b', 'b.example', 10, 60, 60)]);
+  const initial = new RateBudget({ config: cfg, now: () => t, stateFile, actor: 'chronos' });
+  assert.doesNotThrow(() => initial.assertCanSend('a'));
+  assert.throws(() => initial.assertCanSend('nowhere.example'), (e) => e instanceof RateBudgetGuardError && e.code === 'NO_BUDGET_ROW' && /GUARD: NO BUDGET ROW/.test(e.message));
+  const unknown = initial.tryLease(['a', 'missing-host'], 'job');
+  assert.strictEqual(unknown.ok, false);
+  assert.strictEqual(unknown.guard, 'NO_BUDGET_ROW');
+  assert.match(unknown.reason, /rate budget REFUSED: rate budget GUARD: NO BUDGET ROW/);
+  assert.ok(initial.events.some((e) => e.kind === 'guard' && /NO BUDGET ROW/.test(e.message)));
+  const partial = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  partial.hosts = partial.hosts.filter((r) => r.id === 'a');
+  fs.writeFileSync(stateFile, JSON.stringify(partial));
+  const partialBudget = new RateBudget({ config: cfg, now: () => t, stateFile, actor: 'chronos' });
+  assert.strictEqual(partialBudget.remaining('b').guard, 'NO_BUDGET_ROW');
+  const missingRow = partialBudget.tryLease(['b'], 'job');
+  assert.strictEqual(missingRow.ok, false);
+  assert.strictEqual(missingRow.guard, 'NO_BUDGET_ROW');
+  assert.match(missingRow.reason, /GUARD: NO BUDGET ROW/);
+  const staleAt = t + 61000;
+  const stale = new RateBudget({ config: cfg, now: () => staleAt, stateFile, actor: 'chronos' });
+  assert.strictEqual(stale.remaining('a').guard, 'STALE_BUDGET');
+  const staleLease = stale.tryLease(['a'], 'job');
+  assert.strictEqual(staleLease.ok, false);
+  assert.strictEqual(staleLease.guard, 'STALE_BUDGET');
+  assert.match(staleLease.reason, /GUARD: STALE BUDGET/);
+  assert.ok(stale.events.some((e) => e.kind === 'guard' && /STALE BUDGET/.test(e.message)));
+  assert.throws(() => stale.assertCanSend('a'), (e) => e instanceof RateBudgetGuardError && e.code === 'STALE_BUDGET');
+  let slept = 0;
+  const waited = await stale.waitForLease(['a'], 'job', { maxWaitMs: 60000, sleep: async (ms) => { slept += ms; } });
+  assert.strictEqual(waited.ok, false);
+  assert.strictEqual(waited.guard, 'STALE_BUDGET');
+  assert.strictEqual(slept, 0, 'a stale guard never waits or sends');
+  stale.renew(['a']);
+  assert.strictEqual(stale.assertCanSend('a').available, true);
+  const fresh = stale.tryLease(['a'], 'job');
+  assert.strictEqual(fresh.ok, true);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('a request past the headroom is refused before it is sent (fails if headroom is ignored)', () => {
+  const cfg = config([host('h', 'h.example', 10, 60, 100)]);
+  const budget = new RateBudget({ config: cfg, now: () => 4000000 });
+  let sent = 0;
+  for (let i = 0; i < 10; i += 1) {
+    const out = budget.tryLease(['h'], 'job');
+    if (out.ok) sent += 1;
+  }
+  assert.strictEqual(sent, 8, 'limit 10 with 20% headroom sends 8 calls; a request past the headroom is never sent');
+  assert.strictEqual(budget.remaining('h').used, 8);
+  assert.strictEqual(budget.remaining('h').remaining, 0);
+  assert.strictEqual(budget.tryLease(['h'], 'job').ok, false);
+});
+
+test('after a 429 the host cools, its rate is cut and the wait grows; skipping the backoff fails', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-ratebudget-'));
+  const stateFile = path.join(dir, 'state.json');
+  let t = 5000000;
+  const cfg = config([host('a', 'a.example', 100, 300, 100), host('b', 'b.example', 100, 300, 100)], { limitErrorBackoffMs: 60000, maxBackoffMs: 3600000 });
+  const budget = new RateBudget({ config: cfg, now: () => t, stateFile, actor: 'chronos' });
+  const first = budget.tryLease(['a'], 'job-1');
+  assert.strictEqual(first.ok, true);
+  budget.recordLimitError(first.lease, 429, 'Too Many Requests');
+  const cooled = budget.remaining('a');
+  assert.strictEqual(cooled.available, false, 'no retry while the host is cooling');
+  assert.strictEqual(cooled.state, 'COOLDOWN');
+  assert.strictEqual(cooled.rateMultiplier, 0.5, 'rate was cut to half');
+  assert.ok(cooled.blockedForMs > 0 && cooled.blockedForMs <= 60000, 'backoff wait is active');
+  const moved = budget.tryLease(['a', 'b'], 'job-2');
+  assert.strictEqual(moved.ok, true);
+  assert.strictEqual(moved.lease.hostId, 'b', 'load moved to the next host during the backoff');
+  budget.recordSuccess(moved.lease);
+  const rowA = () => JSON.parse(fs.readFileSync(stateFile, 'utf8')).hosts.find((r) => r.id === 'a');
+  assert.strictEqual(rowA().state, 'COOLDOWN');
+  assert.strictEqual(rowA().rateMultiplier, 0.5);
+  assert.strictEqual(rowA().backoffMs, 60000);
+  assert.strictEqual(rowA().blockedUntil, t + 60000);
+  t += 60001;
+  const again = budget.tryLease(['a'], 'job-3');
+  assert.strictEqual(again.ok, true, 'host returns after the first backoff');
+  budget.recordLimitError(again.lease, 429, 'rate limit exceeded');
+  const second = budget.remaining('a');
+  assert.strictEqual(second.available, false);
+  assert.strictEqual(second.rateMultiplier, 0.25, 'second limit error cuts the rate again');
+  assert.ok(second.blockedForMs > 60000 && second.blockedForMs <= 120000, `second wait grows to 120000 ms, got ${second.blockedForMs}`);
+  const disk = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  assert.strictEqual(disk.hosts.find((r) => r.id === 'a').backoffMs, 120000);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('waitForLease waits for headroom inside maxWaitMs and sends only after the window frees', async () => {
+  let t = 6000000;
+  const cfg = config([host('w', 'w.example', 2, 1, 120)], { maxWaitMs: 1500 });
+  const budget = new RateBudget({ config: cfg, now: () => t });
+  const first = await budget.waitForLease(['w'], 'job', { sleep: async (ms) => { t += ms; } });
+  assert.strictEqual(first.ok, true);
+  const second = await budget.waitForLease(['w'], 'job', { sleep: async (ms) => { t += ms; } });
+  assert.strictEqual(second.ok, true);
+  assert.ok(second.waitedMs >= 1 && second.waitedMs <= 1000, `waited ${second.waitedMs} ms for the 1 s window`);
+  assert.ok(budget.events.some((e) => e.kind === 'wait' && /RATE WAIT/.test(e.message)));
+  assert.strictEqual(budget.remaining('w').used, 1, 'window rolled once and one call was used in it');
+  const third = await budget.waitForLease(['w'], 'job', { maxWaitMs: 10, sleep: async () => { throw new Error('must not sleep'); } });
+  assert.strictEqual(third.ok, false);
+  assert.strictEqual(third.waitedMs, 0);
+  assert.match(third.reason, /rate budget REFUSED/);
+});
+
+test('BlockWatch waits for headroom when the budget allows and reads after the wait, sending nothing while waiting', async () => {
+  let t = 7000000;
+  let sent = 0;
+  const reads = [];
+  const cfg = config([host('a', 'a.example', 2, 1, 120)], { maxWaitMs: 1500 });
+  const budget = new RateBudget({ config: cfg, now: () => t });
+  const watch = new BlockWatch({
+    hosts: [{ id: 'a', url: 'https://a.example' }], budget, now: () => t,
+    sleep: async (ms) => { t += ms; },
+    freshRead: ({ block }) => { sent += 1; reads.push(block); return Promise.resolve({ block, prices: [{ asset: 'WETH', price8: '1' }] }); },
+    onFresh: () => {},
+  });
+  watch.onBlock(1);
+  await watch.idle();
+  assert.strictEqual(sent, 1, 'limit 2 with 20% headroom allows one call per 1 s window');
+  const second = watch.onBlock(2);
+  assert.strictEqual(second.started, true);
+  assert.strictEqual(sent, 1, 'nothing is sent while waiting for headroom');
+  await watch.idle();
+  assert.strictEqual(sent, 2, 'the read runs after the wait frees headroom');
+  assert.strictEqual(reads[1], 2);
+  assert.strictEqual(watch.status().counts.waits, 1);
+  assert.strictEqual(watch.status().counts.refused, 0);
 });
 
 test('the watcher file can fall back to the poll timer only by mutation: this check catches it (source guard)', () => {

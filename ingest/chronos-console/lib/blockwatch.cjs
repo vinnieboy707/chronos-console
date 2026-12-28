@@ -5,7 +5,8 @@
 // one read at a time; a head that arrives during a read coalesces to the newest block; a duplicate or older block
 // is ignored; a failed read is FAILED and never reuses the last price. Every read first takes a lease from one
 // shared rate budget (lib/ratebudget.cjs); the first rate limit error backs that host off and the pass is not
-// retried. The poll timer is only a fallback while no socket is speaking, never a delay on top of a block.
+// retried. A caller with no headroom waits (bounded by budget.defaults.maxWaitMs, nothing sent while waiting) or moves
+// to another host; the poll timer is only a fallback while no socket is speaking, never a delay on top of a block.
 //
 // freshRead({ block, hostId, url, transport, seenAt }) must return { block, prices } read at exactly `block`; a
 // result for any other block is a FAILED read. onFresh(result, meta) is the handoff to the next stage.
@@ -41,7 +42,7 @@ class BlockWatch {
    * @param {Function} o.freshRead async ({ block, hostId, url, transport, seenAt }) => ({ block, prices })
    * @param {Function} o.onFresh handoff to the next stage: async (result, meta) => void
    */
-  constructor({ hosts, budget, freshRead, onFresh, job = 'block-watch', now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout, pollEveryMs = 15000, silentMs = 30000, log = () => {}, label = 'block-watch' } = {}) {
+  constructor({ hosts, budget, freshRead, onFresh, job = 'block-watch', now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), pollEveryMs = 15000, silentMs = 30000, log = () => {}, label = 'block-watch' } = {}) {
     if (!Array.isArray(hosts) || hosts.length === 0) throw new Error('block watch needs at least one host');
     if (!budget) throw new Error('block watch needs the shared rate budget');
     if (typeof freshRead !== 'function') throw new Error('block watch needs a freshRead function');
@@ -49,6 +50,7 @@ class BlockWatch {
     this.now = now;
     this.setTimer = setTimer;
     this.clearTimer = clearTimer;
+    this.sleep = sleep;
     this.pollEveryMs = Math.max(1, Number(pollEveryMs) || 15000);
     this.silentMs = Math.max(1, Number(silentMs) || 30000);
     this.budget = budget;
@@ -69,7 +71,7 @@ class BlockWatch {
     this.timer = null;
     this.stopped = false;
     this.samples = [];
-    this.counts = { blocks: 0, passes: 0, handoffs: 0, failed: 0, refused: 0, limitErrors: 0, coalesced: 0, duplicates: 0, handoffFailed: 0, pollSkips: 0, pollReads: 0 };
+    this.counts = { blocks: 0, passes: 0, handoffs: 0, failed: 0, refused: 0, waits: 0, limitErrors: 0, coalesced: 0, duplicates: 0, handoffFailed: 0, pollSkips: 0, pollReads: 0 };
     this.transports = { ws: 0, poll: 0 };
     this.last = null;
   }
@@ -104,17 +106,13 @@ class BlockWatch {
     return { accepted: true, duplicate: false, started: true };
   }
 
-  _begin(block, at, transport) {
-    const leaseOut = this.budget.tryLease(this.hostIds, this.job);
-    this.counts.passes += 1;
-    if (!leaseOut.ok) {
-      this.counts.refused += 1;
-      this.last = { ok: false, refused: true, block, transport, at: this.now(), reason: leaseOut.reason };
-      this.log(`${this.label}: refused block ${block}: ${leaseOut.reason}`);
-      this.active = Promise.resolve().then(() => this._settle());
-      return this.active;
-    }
-    const lease = leaseOut.lease;
+  _refuse(block, at, transport, reason) {
+    this.counts.refused += 1;
+    this.last = { ok: false, refused: true, block, transport, at: this.now(), reason };
+    this.log(`${this.label}: refused block ${block}: ${reason}`);
+  }
+
+  _runRead(block, at, transport, lease) {
     const ctx = { block, seenAt: at, transport, lease, hostId: lease.hostId, url: this.urlOf.get(lease.hostId) || `https://${lease.host}` };
     this.transports[transport] = (this.transports[transport] || 0) + 1;
     // the read is called in this tick, before any timer can run: a block never waits on the poll interval
@@ -124,9 +122,35 @@ class BlockWatch {
     } catch (e) {
       out = Promise.reject(e);
     }
-    this.active = Promise.resolve(out)
-      .then((res) => this._fresh(res, ctx), (err) => this._error(err, ctx))
-      .finally(() => this._settle());
+    return Promise.resolve(out).then((res) => this._fresh(res, ctx), (err) => this._error(err, ctx));
+  }
+
+  _begin(block, at, transport) {
+    const leaseOut = this.budget.tryLease(this.hostIds, this.job);
+    this.counts.passes += 1;
+    if (leaseOut.ok) {
+      this.active = this._runRead(block, at, transport, leaseOut.lease).finally(() => this._settle());
+      return this.active;
+    }
+    const maxWaitMs = Math.max(0, Number(this.budget.defaults && this.budget.defaults.maxWaitMs) || 0);
+    if (!leaseOut.guard && Number.isFinite(leaseOut.waitMs) && leaseOut.waitMs > 0 && leaseOut.waitMs <= maxWaitMs) {
+      // no host has headroom right now: wait under the caller's limit, then check again; nothing is sent while waiting
+      this.counts.waits += 1;
+      this.last = { ok: false, waiting: true, block, transport, at: this.now(), waitMs: leaseOut.waitMs, reason: leaseOut.reason };
+      this.log(`${this.label}: waiting ${leaseOut.waitMs} ms for rate budget headroom on block ${block}`);
+      this.active = Promise.resolve()
+        .then(() => this.sleep(leaseOut.waitMs))
+        .then(() => {
+          if (this.stopped) return undefined;
+          const retry = this.budget.tryLease(this.hostIds, this.job);
+          if (!retry.ok) { this._refuse(block, at, transport, retry.reason); return undefined; }
+          return this._runRead(block, at, transport, retry.lease);
+        })
+        .finally(() => this._settle());
+      return this.active;
+    }
+    this._refuse(block, at, transport, leaseOut.reason);
+    this.active = Promise.resolve().then(() => this._settle());
     return this.active;
   }
 
