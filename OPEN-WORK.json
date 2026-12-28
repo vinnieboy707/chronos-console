@@ -936,6 +936,23 @@
       "proof": "hit-rate table: 0/4200 hits across all 42 route x size cells (best cell uniswap_v3>pancake_v3 00, shortfall $0.356687); live send plan written; no key read, nothing signed or sent"
     },
     {
+      "id": "variable-sweep-across-base-arbitrum-and-ethereum",
+      "title": "variable sweep across Base, Arbitrum and Ethereum: pairs, venues, lenders, sizes, directions, blocks",
+      "state": "done",
+      "opened": "2026-12-28T20:43:04Z",
+      "next": "review reports/ARBITRAGE-VARIABLE-SWEEP-2026-12-28.md; 0 positive net cells so no live send is triggered; decide on a paid/archive Arbitrum RPC key for a second Arbitrum snapshot",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-28T21:06:21Z",
+          "note": "freebuff: Ran the read-only variable sweep across Base, Arbitrum One and Ethereum mainnet: 46 pair rows both directions, every chain-verified venue pool (Uniswap V3/Pancake V3/Sushi V3 fee tiers, Uniswap/Sushi/Pancake/Camelot V2, Curve, Dromos, Ramses, Aerodrome), every live lender with real chain-read fee, sizes $10 to $25,000, Base 3 blocks, Arbitrum 1 block (latest state), Ethereum 3 blocks; wrote reports/ARBITRAGE-VARIABLE-SWEEP-2026-12-28.md with coverage, hit-rate tables and FAILED lists"
+        }
+      ],
+      "closed": "2026-12-28T21:06:21Z",
+      "proof": "report reports/ARBITRAGE-VARIABLE-SWEEP-2026-12-28.md written: 0 positive net cells, best net -$0.0063 WETH/AAVE Arbitrum, best gross $0.0220, 33 positive-gross cells all killed by gas/flash fees; no key read, nothing signed or sent"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -2292,11 +2309,17 @@
       "title": "Owner: import the real executions.jsonl history into chronos journal",
       "state": "open",
       "opened": "2026-12-27T19:50:10.959Z",
-      "next": "Copy the real data/executions.jsonl from the phone into ingest/chronos-console/data/ (or give its path) and run: node bin/chronos.cjs journal import ; then node bin/chronos.cjs journal and chronos journal tail to see the old trades. The import code is done and tested; the file is not in this workspace (checked repo, data folder, archives, git history, Supabase executions table = 0 rows, storage buckets).",
+      "next": "Copy the real data/executions.jsonl from the phone into ingest/chronos-console/data/ (or give its path) and run: node bin/chronos.cjs journal import ; then node bin/chronos.cjs journal and chronos journal tail to see the old trades.",
       "route": "needs Chenzo file access",
       "owner": "chenzo",
       "estimateMin": 5,
-      "dependsOn": []
+      "dependsOn": [],
+      "progress": [
+        {
+          "at": "2026-12-28T21:07:02.275Z",
+          "note": "Checked 2026-12-28 13:06 PT during the variable sweep: the real executions.jsonl is still only on Chenzo's phone and not in this workspace; no program here can import it until Chenzo copies the file or gives its path."
+        }
+      ]
     }
   ]
 }
