@@ -438,7 +438,7 @@ too: `chronos assist "why no trades?"`.
 | Broken pools are taking the quotes | the best route loses ~100% of its size: a drained pool with a fake price, not the market | `chronos update` (2.9.6 leaves pools more than 20% from the oracle out of routing) |
 | Engine keeps crashing (SHADOW, held) | an error stops the engine again and again | `chronos assist` shows the recorded cause; fix it, then `chronos service restart` |
 | Node unreachable or timing out | the provider is down, slow, or the network dropped | automatic: reference check, re-initialise, switch node, back off; you: check your provider, add `ARB_RPC_URL_2` |
-| Node rate-limited (HTTP 429) | too many requests for your provider plan | automatic: lower load, back off, pause fast lane, switch node; you: raise the plan or add a node |
+| Node rate-limited (HTTP 429) | too many requests for your provider plan | automatic: lower load, back off, pause fast lane, switch node; the block watcher's shared budget (`lib/ratebudget.cjs`) checks remaining quota per host before sending, spreads calls, and on the first 429 backs that host off for `limitErrorBackoffMs` (default 5 min), halves its rate and does not retry the pass; you: raise the plan or add a node |
 | Node behind the chain | your node's block is well behind Arbitrum's public endpoint | automatic: switch node, re-initialise; you: change provider |
 | Many quotes failing | node trouble or a pool that changed | automatic: lower load, switch node, rediscover pools; you: `chronos doctor` |
 | No executable venue passed its check | a venue address changed or the node is wrong | automatic: reference check, re-initialise, switch node; you: `chronos audit` |

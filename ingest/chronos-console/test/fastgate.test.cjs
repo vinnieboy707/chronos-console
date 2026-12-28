@@ -30,13 +30,16 @@ test('a swap kick: the fast re-check may start 250 ms after the last one started
   assert.strictEqual(FG.due({ now: 5, swapKick: true, lastFastStart: 0, gapMs: 250, nextHot: 0 }), true, 'the first swap after start runs at once');
 });
 
-test('a block-only kick (no swap): HOT_SCAN_MS as before', () => {
+test('a new block starts the fast re-check at once; a timer tick still waits for HOT_SCAN_MS', () => {
   const last = 1000, nextHot = last + HOT_MS;
-  const at = (now) => FG.due({ now, swapKick: false, lastFastStart: last, gapMs: 250, nextHot });
-  assert.strictEqual(at(1250), false, 'a block is not a swap: no 250 ms gate');
+  const at = (now) => FG.due({ now, swapKick: false, blockKick: false, lastFastStart: last, gapMs: 250, nextHot });
+  assert.strictEqual(at(1250), false, 'a timer tick waits for HOT_SCAN_MS');
   assert.strictEqual(at(3999), false);
-  assert.strictEqual(at(4000), true, 'HOT_SCAN_MS after the last start it runs');
-  assert.strictEqual(FG.due({ now: 4000, swapKick: true, lastFastStart: 3900, gapMs: 250, nextHot: 4000 }), true, 'a swap never makes a due run wait longer');
+  assert.strictEqual(at(4000), true, 'HOT_SCAN_MS after the last start the timer runs');
+  // a block kick is due the very millisecond the new block arrives, even right after the last start
+  assert.strictEqual(FG.due({ now: 1000, swapKick: false, blockKick: true, lastFastStart: last, gapMs: 250, nextHot }), true, 'a new block does not wait for HOT_SCAN_MS');
+  assert.strictEqual(FG.due({ now: 1, swapKick: false, blockKick: true, lastFastStart: 1000, gapMs: 250, nextHot: 5000 }), true, 'nor for the swap gap');
+  assert.strictEqual(FG.due({ now: 4000, swapKick: true, blockKick: false, lastFastStart: 3900, gapMs: 250, nextHot: 4000 }), true, 'a swap never makes a due run wait longer');
 });
 
 test('the fast lane\'s CU share is spent: no fast re-check, however the swap gate stands (the real budget)', () => {
@@ -81,7 +84,12 @@ test('the daemon is wired: swap kick, the gate on the fast lane, detectAt into a
   const s = fs.readFileSync(path.join(__dirname, '..', 'lib', 'daemon.cjs'), 'utf8');
   assert.match(s, /const FAST_MIN_GAP_MS = FG\.gapMs\(envGet\('CHRONOS_FAST_MIN_GAP_MS'\)\)/);
   assert.match(s, /if \(!swapKick\) \{ swapKick = true; swapKickAt = seqKick;/, 'the first swap since the last fast run sets the detection time');
-  assert.match(s, /FG\.due\(\{ now: Date\.now\(\), swapKick, lastFastStart, gapMs: FAST_MIN_GAP_MS, nextHot \}\) && Date\.now\(\) < nextScan - 500/, 'the fast lane asks the gate and keeps the full-scan guard');
+  assert.match(s, /FG\.due\(\{ now: Date\.now\(\), swapKick, blockKick, lastFastStart, gapMs: FAST_MIN_GAP_MS, nextHot \}\) && Date\.now\(\) < nextScan - 500/, 'the fast lane asks the gate and keeps the full-scan guard');
+  assert.match(s, /onBlock: \(\) => \{ blockKick = true; blockTick = true;/, 'a new websocket head is a block tick');
+  assert.match(s, /seqBlock = n; blockKick = true; blockTick = true;/, 'a new sequencer block is a block tick');
+  assert.match(s, /fastScan\(blockTriggered \? 'block' : null\)/, 'a block tick reads every pool fresh at that block');
+  assert.match(s, /block → fresh prices \$\{ms\} ms/, 'the engine logs block to fresh prices');
+  assert.match(s, /S\.blockLatency = \(S\.blockLatency \|\| \[\]\)\.concat\(/, 'and keeps the samples');
   const lane = s.slice(s.indexOf('FG.due({ now: Date.now()'), s.indexOf("log('fast re-check error"));
   assert.ok(lane.indexOf("budget.canSpendKind('fast'") > 0 && lane.indexOf("budget.canSpendKind('fast'") < lane.indexOf('const fastScan = async'), 'every fast re-check is weighed against the fast share first');
   assert.match(lane, /lastFastStart = fastAt; swapKick = false;/);

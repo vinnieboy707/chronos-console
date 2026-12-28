@@ -52,9 +52,11 @@ through the engine.
   direction, other borrow token), optimises size, measures price impact per leg, applies guardrails, and builds the
   contract call. Produces the profitability indicators.
 - **Engine** (`lib/daemon.cjs`): full scan every interval; between scans the fast lane re-checks the closest loops
-  and every loop through a pool that just moved, on every new block when a websocket feed is up. The block number
-  comes from Arbitrum's free sequencer feed while it speaks; the websocket feeds' newHeads (billed per block) is off
-  then and comes back on the moment the sequencer feed is silent for `CHRONOS_FEED_SILENT_SEC` or drops.
+  and every loop through a pool that just moved. Every new block starts that fast lane at once (no `HOT_SCAN_MS`
+  wait), wakes the 250 ms loop pause, and forces a full fresh read of every pool at that block; a timer tick keeps
+  `HOT_SCAN_MS`. The block number comes from Arbitrum's free sequencer feed while it speaks; the websocket feeds'
+  newHeads (billed per block) is off then and comes back on the moment the sequencer feed is silent for
+  `CHRONOS_FEED_SILENT_SEC` or drops.
 - **Shadow and live** (`lib/shadow.cjs`, `lib/mode.cjs`, `lib/executor.cjs`): every approved route is simulated as
   your contract's exact call at the scan's block. The engine switches to LIVE only when your promotion rules hold and
   drops back to SHADOW on losses. In LIVE, the executor re-simulates and sends, signed by the configured executor signer:
@@ -68,11 +70,114 @@ through the engine.
   webhook. `chronos assist` is the same knowledge on the command line.
 - **Websocket stream** (`lib/blockfeed.cjs`): new blocks and the Swap events of every watched pool, from every
   configured `wss://` url at once; a swap triggers an immediate re-check of every cycle through that pool.
+- **Block watcher and shared rate budget** (`lib/blockwatch.cjs`, `lib/ratebudget.cjs`, `config/rate-budget.json`):
+  one fresh read at a time per new block, coalescing and FAILED-never-zero, over one shared per-host budget. See the
+  section below.
 - **Portal** (Supabase + Firebase): engines report heartbeats, opportunities, shadow runs, executions and verified
   balances; you approve agent proposals and devices; releases are distributed only to approved devices.
 - **Contract** (`contract/ChronosFlashArb.sol`): your contract, unchanged from your Drive copy. Aave V3
   `flashLoanSimple`, up to 4 legs, owner-only withdraw, operator list, router allowlist, max-loan cap, pause. Not
   externally audited.
+
+## Block trigger, watcher parity and the shared rate budget
+
+Read 2026-12-27 PT against keeper `aave-keeper-base` at `99a6807` and Chronos at `41cebd2e`.
+
+### What the keeper does
+
+- **Scout is a one-shot reader, not a block listener.** `scripts/liquidation-scout.mjs` reads `eth_blockNumber` once
+  (lines 167-169), Multicall3s borrower account data at that pinned head (lines 240, 262-270) and hands rows to
+  decisions; a rerun at the same block re-reads nothing (lines 22-25). No socket and no loop.
+- **Radar is a one-shot runner too.** `scripts/opportunity-radar.ts` reads committed snapshots plus a small paced live
+  host check (lines 1-14, 26); its own report marks "Continuous sub-minute refresh" PARTIAL because it needs a
+  scheduled runner outside the chat (line 556). It uses `budgetedFetch` / `sharedRateBudget` from
+  `src/rate-budget.ts` (line 26).
+- **The keeper's real block watcher** is `scripts/arb-heartbeat.ts --watch-blocks` (around lines 511-563): per chain,
+  `client.getBlockNumber()` is polled at that chain's nominal block delay (`nextPollDelayMs`,
+  `src/block-heartbeat.ts` 142-146; per-chain profiles at 29-38). Each head goes to
+  `BlockHeartbeatGate.acceptBlock` (`src/block-heartbeat.ts` 174-197): one sweep at a time, a duplicate block is
+  ignored (185-187), heads that arrive during a sweep coalesce to the newest per chain (189-193), the next sweep
+  starts when the running one finishes (216-248); off-chain compute budgets are 60-80 ms on Base/Arbitrum/Solana and
+  1000 ms on Ethereum (60-68). `src/triggers.ts` opens `eth_subscribe newHeads` on a websocket (line 905), reconnects
+  with backoff 1 s..60 s (872-885), does one Multicall3 `aggregate3` at the head block and records ms; a failed
+  multicall reports FAILED, skips the head and is never zero (`docs/TRIGGERS-KEEPER.md` 22-40); crossings wake the
+  keeper fast pass through `HotList` (109-120).
+- **The keeper's shared rate budget** is `RateBudgetController` (`src/rate-budget.ts` 497): `tryLease` (720) and
+  `acquire` (744) check what is left on a host before sending; `recordOutcome` (811) on the first 429 or limit error
+  halves the host's rate (829) down to a floor of 0.125 and cools it for `limitErrorBackoffMs` (default 300000 ms,
+  **no retry of that call**); a host with no usable documented limit is refused. The table is
+  `config/rate-budget.json` (55 hosts, 25 jobs; each row carries `limitStatus` OK / OPERATOR_BUDGET / NOT_CALLED /
+  FAILED, `sourceUrl`, `sourceReadAt`, `headroomPct`, `budgetPerMinute`, `quota` and `callCost`).
+
+### What Chronos did before this change (at `41cebd2e`)
+
+| Area | Keeper | Chronos before |
+| --- | --- | --- |
+| Block trigger | `newHeads` per head (`src/triggers.ts` 905) plus the heartbeat gate (`src/block-heartbeat.ts` 174-197) | `BlockFeed` `newHeads` (`lib/blockfeed.cjs` 42, 84) and `SeqFeed` blocks/swaps (`lib/seqfeed.cjs`); but the sequencer block only set `blockKick` when `newHeads` was off (`lib/daemon.cjs` old line 541), so a sequencer block with `newHeads` on did not trigger the fast lane |
+| Trigger delay | immediate on a head | `FG.due` only checked `now >= nextHot` (`lib/fastgate.cjs` old line 32), so a block waited up to `HOT_SCAN_MS` (3000 ms) after the last fast start, plus the 250 ms loop pause (`lib/daemon.cjs` `nap.sleep(250)`) |
+| Price freshness on a block | one Multicall3 at the head block; all read prices are at that block | oracle prices were read at the scan block (`lib/live.cjs` 147-169), but the fast lane called `fastScan(null)` (`lib/daemon.cjs` old line 886) and kept old pool states (`lib/poolstate.cjs` 13-20, 106-124); only a route it would approve forced a full re-read (`freshIfApproved`, `lib/poolstate.cjs` 175) |
+| Retry and backoff | failed head = FAILED, skipped; socket reconnects 1 s..60 s; first rate limit backs the host off 300 s, halves its rate, no retry | `apipace` cooled a host on 429 (`lib/apipace.cjs` 9-10, 101); `fan` sent the same request to the next node (`lib/fan.cjs` 3-4); `multichain` cooled a host for Retry-After 1 s..60 s (`lib/multichain.cjs` 9-10); no remaining-quota tracking per host and no shared budget across watchers; blockfeed/seqfeed reconnect 1 s..30 s |
+
+### What Chronos does now
+
+- **`lib/blockwatch.cjs`** (`BlockWatch`): `onBlock` (line 85) starts the fresh read in the same tick (line 103), never
+  through a timer; duplicate or older blocks are ignored (90-94); a head during a read is kept as the newest pending
+  block (96-100); the result must be for that exact block with prices or it is FAILED and never handed on
+  (133-149); fresh prices go to `onFresh` (157-161), the next stage; the first limit error calls
+  `budget.recordLimitError` (169-170) and the pass is not retried; the poll fallback (`pollTick`) does nothing while a
+  socket is speaking and only reads when none is (`startPolling`, `setSocketUp`).
+- **`lib/fastgate.cjs`** `due()` (30-34): `blockKick` is due at once; a timer tick still waits `HOT_SCAN_MS`; a swap
+  keeps `CHRONOS_FAST_MIN_GAP_MS`.
+- **`lib/daemon.cjs`**: `blockTick`/`blockTickAt` (471-472); the websocket feed (524) and the sequencer feed (545)
+  both set a block tick on every new block and end the loop pause at once (`nap.wakeIn(0)`); `FG.due` gets `blockKick`
+  (869); a block-triggered fast lane reads every pool fresh at that block with `fastScan(blockTriggered ? 'block' : null)`
+  (893) — `'block'` is a full-read reason in `lib/poolstate.cjs:108` — then the existing `freshIfApproved` → `act`
+  handoff (shadow test, in LIVE the executor); `S.blockLatency` and the log line `block → fresh prices` record the
+  block → fresh price sample, and `S.blockLatencyStats = summarize(S.blockLatency)` from `lib/blockwatch.cjs` gives
+  its n/p50/p95 summary (895-902).
+- **`lib/ratebudget.cjs`** (`RateBudget`) uses the keeper's host table shape; `config/rate-budget.json` is a byte copy
+  of the keeper's table, and `CHRONOS_RATE_BUDGET_FILE` (lib/envkeys.cjs) can point at the keeper's own file to share
+  one file. `remaining()` (148) reports what is left per host before a send; `_order()` (179) picks the host with the
+  most remaining quota (least recently used breaks ties) so load spreads across hosts; `tryLease()` (201) consumes
+  the window/unit/minute/quota counters before the request is sent and refuses with no send when none is available;
+  `recordOutcome()` (244) on the first limit error halves the rate (floor 0.125), cools the host for
+  `limitErrorBackoffMs` (default 300000 ms), logs `RATE LIMIT` and the next host, and allows no retry; FAILED or
+  limit-less rows are refused, never guessed.
+- **Coverage:** Arbitrum One, from the websocket `newHeads` feed and/or the Arbitrum sequencer feed. The other chains
+  in `lib/networks.cjs` (Ethereum, Base, OP Mainnet, Solana reads) have no block watcher; enabling them needs chain
+  hosts and budget rows (listed as remaining).
+
+### Measured latency, block → fresh price
+
+Source: Arbitrum `newHeads` over `wss://arbitrum-one-rpc.publicnode.com` for block arrival; one Multicall3
+`aggregate3` to the Aave oracle `0xb56c2F0B653B2e0b10C9b928C8580Ac5Df02C7C7` `getAssetPrice(WETH, USDC)` at that exact
+block over the four Arbitrum RPC hosts in the shared rate table (`arbitrum-drpc`, `official-arbitrum`,
+`publicnode-arbitrum-one`, `publicnode-arbitrum`; 20% headroom, spread per `lib/ratebudget.cjs`). Measured by
+`tools/watch-latency.mjs`, read at **2026-12-27 6:19 PM PT**; no key, no send.
+
+| Phase | Rule | n | Window | p50 | p95 | min | max | mean |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Before | old `HOT_SCAN_MS` 3000 ms gate + 250 ms loop pause after the first block that set the pending kick, then fresh read at the newest block | 13 | 40 s | 2913 ms | 3025 ms | 142 ms | 3025 ms | 2662 ms |
+| After | new block starts the fresh read in the same tick (`lib/blockwatch.cjs`), prices at that block handed to `onFresh` | 104 | 30 s | 25 ms | 71 ms | 17 ms | 958 ms | 41 ms |
+
+In the after window: 111 heads, 108 passes, 107+ handoffs (104 latency samples, 5 heads coalesced during a read), 1
+FAILED read (`official-arbitrum` refused a block with `unsupported block number`, marked DOWN for 5 minutes, later
+blocks moved to the other hosts), 0 refused, 0 limit errors; budget after the window: `arbitrum-drpc` 3 minute calls
+left, `publicnode-arbitrum-one` and `publicnode-arbitrum` 0 left (their 9/minute operator budget spent), so the
+table's headroom and remaining-quota checks are live on real hosts. Before window: 1 FAILED read on the same
+`official-arbitrum` host, 0 refused. The before number is the wall-clock time old code spends from the block that set
+`blockKick` to the fresh read it eventually makes (blocks in between coalesce into that one pass); the old path also
+kept pool states, which is not added to that number.
+
+### Proof that a timer fallback fails
+
+- `node --test test/blockwatch.test.cjs`: 9 tests pass, exit 0 (also `test/fastgate.test.cjs` and
+  `test/seqheads.test.cjs`).
+- Red proof: copy `lib/blockwatch.cjs` and wrap `this._begin(block, at, transport)` in
+  `setTimer(() => this._begin(block, at, transport), this.pollEveryMs)` (the watcher falls back to the poll timer instead
+  of the block trigger); run `CHRONOS_BLOCKWATCH_FILE=<abs copy> node --test test/blockwatch.test.cjs` → 6 of 9 fail,
+  first `a new block starts the fresh read in the same tick, with no timer` (freshRead not called in the tick), exit 1.
+  The real file exits 0.
 
 ## Venues
 
@@ -134,6 +239,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/beat.cjs` | The engine's heartbeat: one row in public.heartbeats at boot, before the seal check and the config load, and one at |
 | `lib/blockfeed.cjs` | Live block feed over websockets. Every wss:// url you set is connected at once; whichever announces a new block |
 | `lib/blockscout.cjs` | Blockscout: an index of Arbitrum One that Chronos does not run and your node providers do not feed, so it is the |
+| `lib/blockwatch.cjs` | Block-triggered fresh price watcher: a new block starts a fresh read at that exact block at once and hands the |
 | `lib/build.cjs` | chronos build: the archive a device installs, made from the sealed sources. |
 | `lib/cadence.cjs` | The real gap between scans and, when a gap is long, what the engine was waiting on or failing at in between — read-only from the log it wrote, never a send and never a guess. |
 | `lib/callmeter.cjs` | CALL METER: how many external calls this process really makes, per provider host. RPC posts come from lib/chain.cjs |
@@ -243,6 +349,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `lib/provenance.cjs` | Where the deployed ChronosFlashArbV2 came from: compile the shipped artifact's own source with the pinned compiler |
 | `lib/providers.cjs` | What each node provider can do for Chronos, from its own documentation (sources below, checked 2026-11-25), so the |
 | `lib/racetel.cjs` | Race telemetry: one JSON line per sent trade, written when it settles, to data/race.jsonl. |
+| `lib/ratebudget.cjs` | One shared rate budget for every Chronos watcher, same host table shape as the keeper's config/rate-budget.json |
 | `lib/rawtx.cjs` | Read a signed transaction's bytes without a library: Keccak-256 (the hash Ethereum uses) and the RLP envelope of an |
 | `lib/realcheck.cjs` | The real counterpart of every stand-in in the test suite. The tests use local stand-ins (a local chain, test |
 | `lib/realized.cjs` | Realized profit, from receipts only. A transaction counts when it is confirmed (status 1) and YOUR ChronosFlashArb |

@@ -1,0 +1,1819 @@
+{
+  "schema": "rate-budget/v1",
+  "readAt": "2026-12-26",
+  "readAtPt": "2026-12-26 16:12 PST",
+  "what": "One row per host and API the repo calls, with the vendor limit and source, our budget and headroom, live state, fallback order and call cost. A missing limit is FAILED, never guessed. Read by src/rate-budget.ts, npm run rate:budget and npm run check:rate-budget.",
+  "defaults": {
+    "headroomPct": 20,
+    "limitErrorBackoffMs": 300000,
+    "downBackoffMs": 300000,
+    "minRateMultiplier": 0.125,
+    "maxWaitMs": 60000,
+    "maxRateMultiplier": 1
+  },
+  "hosts": [
+    {
+      "id": "base-drpc",
+      "host": "base.drpc.org",
+      "calledFor": "Base contract reads, quotes and fallback RPC",
+      "kind": "rpc",
+      "limit": 25,
+      "unit": "calls per second",
+      "windowSeconds": 1,
+      "limitStatus": "OK",
+      "limitNote": "Free tier 25 requests per second; 50 million compute units per 30-day period at a minimum 10 CU per call",
+      "sourceUrl": "https://drpc.org/docs/howitworks/ratelimiting",
+      "sourceReadAt": "2026-12-23 15:35:58 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 92,
+      "callCost": 10,
+      "costUnit": "compute unit",
+      "liveState": "OK live probe 2026-12-23 03:54 PST",
+      "fallbacks": [
+        "tenderly-base",
+        "blockreq-base",
+        "blockmachine-base"
+      ],
+      "quota": {
+        "amount": 50000000,
+        "unit": "compute units per 30 days",
+        "windowSeconds": 2592000,
+        "costPerCall": 10
+      }
+    },
+    {
+      "id": "eth-drpc",
+      "host": "eth.drpc.org",
+      "calledFor": "Ethereum contract reads, logs and fallback RPC",
+      "kind": "rpc",
+      "limit": 25,
+      "unit": "calls per second",
+      "windowSeconds": 1,
+      "limitStatus": "OK",
+      "limitNote": "Free tier 25 requests per second; 50 million compute units per 30-day period at a minimum 10 CU per call",
+      "sourceUrl": "https://drpc.org/docs/howitworks/ratelimiting",
+      "sourceReadAt": "2026-12-23 15:35:58 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 92,
+      "callCost": 10,
+      "costUnit": "compute unit",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": [
+        "tenderly-eth",
+        "flashbots-eth",
+        "blocktailor-eth"
+      ],
+      "quota": {
+        "amount": 50000000,
+        "unit": "compute units per 30 days",
+        "windowSeconds": 2592000,
+        "costPerCall": 10
+      }
+    },
+    {
+      "id": "arbitrum-drpc",
+      "host": "arbitrum.drpc.org",
+      "calledFor": "Arbitrum One read RPC",
+      "kind": "rpc",
+      "limit": 25,
+      "unit": "calls per second",
+      "windowSeconds": 1,
+      "limitStatus": "OK",
+      "limitNote": "Free tier 25 requests per second; 50 million compute units per 30-day period at a minimum 10 CU per call",
+      "sourceUrl": "https://drpc.org/docs/howitworks/ratelimiting",
+      "sourceReadAt": "2026-12-23 15:35:58 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 92,
+      "callCost": 10,
+      "costUnit": "compute unit",
+      "liveState": "FAILED eth_getLogs HTTP 403 2026-12-23; eth_call reads in live use",
+      "fallbacks": [
+        "tenderly-eth"
+      ],
+      "quota": {
+        "amount": 50000000,
+        "unit": "compute units per 30 days",
+        "windowSeconds": 2592000,
+        "costPerCall": 10
+      }
+    },
+    {
+      "id": "tenderly-eth",
+      "host": "mainnet.gateway.tenderly.co",
+      "calledFor": "Ethereum log and health fallback RPC",
+      "kind": "rpc",
+      "limit": 5,
+      "unit": "calls per second (eth_call)",
+      "windowSeconds": 1,
+      "limitStatus": "OK",
+      "limitNote": "Keyless public gateway 20 TUs per second and 5 eth_call per second",
+      "sourceUrl": "https://docs.tenderly.co/node-rpc/overview",
+      "sourceReadAt": "2026-12-20",
+      "headroomPct": 20,
+      "budgetPerMinute": 240,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": [
+        "flashbots-eth",
+        "blocktailor-eth"
+      ]
+    },
+    {
+      "id": "tenderly-base",
+      "host": "gateway.tenderly.co",
+      "calledFor": "Base read and fallback RPC",
+      "kind": "rpc",
+      "limit": 5,
+      "unit": "calls per second (eth_call)",
+      "windowSeconds": 1,
+      "limitStatus": "OK",
+      "limitNote": "Keyless public gateway 20 TUs per second and 5 eth_call per second",
+      "sourceUrl": "https://docs.tenderly.co/node-rpc/overview",
+      "sourceReadAt": "2026-12-20",
+      "headroomPct": 20,
+      "budgetPerMinute": 240,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": [
+        "blockreq-base",
+        "blockmachine-base"
+      ]
+    },
+    {
+      "id": "flashbots-eth",
+      "host": "rpc.flashbots.net",
+      "calledFor": "Ethereum read RPC and mainnet write path (read host)",
+      "kind": "rpc",
+      "limit": 200,
+      "unit": "eth_call calls per 5 minutes",
+      "windowSeconds": 300,
+      "limitStatus": "OK",
+      "limitNote": "eth_call 200 per IP per 5 minutes; other methods 600 per IP per 5 minutes",
+      "sourceUrl": "https://docs.flashbots.net/flashbots-protect/ratelimiting",
+      "sourceReadAt": "2026-12-20",
+      "headroomPct": 20,
+      "budgetPerMinute": 32,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": [
+        "tenderly-eth",
+        "blocktailor-eth"
+      ]
+    },
+    {
+      "id": "blocktailor-eth",
+      "host": "eth.blocktailor.com",
+      "calledFor": "Ethereum archive read fallback RPC",
+      "kind": "rpc",
+      "limit": 60,
+      "unit": "calls per minute",
+      "windowSeconds": 60,
+      "limitStatus": "OK",
+      "limitNote": "Free tier nominal limit 60 requests per minute per account",
+      "sourceUrl": "https://www.blocktailor.com/terms",
+      "sourceReadAt": "2026-12-20",
+      "headroomPct": 20,
+      "budgetPerMinute": 48,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": []
+    },
+    {
+      "id": "tatum-base",
+      "host": "base-mainnet.gateway.tatum.io",
+      "calledFor": "Base read-only fallback RPC",
+      "kind": "rpc",
+      "limit": 5,
+      "unit": "calls per minute",
+      "windowSeconds": 60,
+      "limitStatus": "OK",
+      "limitNote": "No API key RPC Gateway 5 requests per minute per IP",
+      "sourceUrl": "https://docs.tatum.io/docs/error-429",
+      "sourceReadAt": "2026-12-20",
+      "headroomPct": 20,
+      "budgetPerMinute": 4,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": [
+        "blockmachine-base"
+      ]
+    },
+    {
+      "id": "blockmachine-base",
+      "host": "rpc-base.blockmachine.io",
+      "calledFor": "Base read-only fallback RPC",
+      "kind": "rpc",
+      "limit": 60,
+      "unit": "request units per minute",
+      "windowSeconds": 60,
+      "limitStatus": "OK",
+      "limitNote": "Keyless free tier 60 request units per minute per IP",
+      "sourceUrl": "https://blockmachine.io/base-rpc",
+      "sourceReadAt": "2026-12-20",
+      "headroomPct": 20,
+      "budgetPerMinute": 48,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": [
+        "tatum-base"
+      ]
+    },
+    {
+      "id": "blockreq-base",
+      "host": "base-rpc.blockreq.com",
+      "calledFor": "Base read-only fallback RPC",
+      "kind": "rpc",
+      "limit": 10,
+      "unit": "calls per second",
+      "windowSeconds": 1,
+      "limitStatus": "OK",
+      "limitNote": "Free plan 10 sustained requests per second and 30 burst",
+      "sourceUrl": "https://blockreq.com/docs/pricing/plans",
+      "sourceReadAt": "2026-12-20",
+      "headroomPct": 20,
+      "budgetPerMinute": 480,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "LIMIT ERROR HTTP 429 in 2026-12-23 sweep; backed off",
+      "fallbacks": [
+        "blockmachine-base",
+        "tatum-base"
+      ],
+      "burst": 24,
+      "margin": 0
+    },
+    {
+      "id": "publicnode-eth",
+      "host": "ethereum-rpc.publicnode.com",
+      "calledFor": "Ethereum reads, logs and fallback RPC",
+      "kind": "rpc",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Shared endpoint is rate-limited and may return HTTP 429; PublicNode llms.txt (read 2026-12-26 16:07 PST) states no numeric per-client limit. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://www.publicnode.com/llms.txt",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23; operator budget set because vendor publishes no numeric limit",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://www.publicnode.com/llms.txt",
+          "readAtPt": "2026-12-26 16:07 PST",
+          "says": "PublicNode llms.txt: \"The public endpoints are shared and rate-limited. If you get HTTP 429 or a rate-limit error, slow down and retry with backoff.\" No numeric per-client limit is published."
+        }
+      ]
+    },
+    {
+      "id": "publicnode-base",
+      "host": "base-rpc.publicnode.com",
+      "calledFor": "Base reads, logs and fallback RPC",
+      "kind": "rpc",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Shared endpoint is rate-limited and may return HTTP 429; PublicNode llms.txt (read 2026-12-26 16:07 PST) states no numeric per-client limit. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://www.publicnode.com/llms.txt",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23; operator budget set because vendor publishes no numeric limit",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://www.publicnode.com/llms.txt",
+          "readAtPt": "2026-12-26 16:07 PST",
+          "says": "PublicNode llms.txt: \"The public endpoints are shared and rate-limited. If you get HTTP 429 or a rate-limit error, slow down and retry with backoff.\" No numeric per-client limit is published."
+        }
+      ]
+    },
+    {
+      "id": "publicnode-arbitrum-one",
+      "host": "arbitrum-one-rpc.publicnode.com",
+      "calledFor": "Arbitrum One fallback RPC",
+      "kind": "rpc",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Shared endpoint is rate-limited and may return HTTP 429; PublicNode llms.txt (read 2026-12-26 16:07 PST) states no numeric per-client limit. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://www.publicnode.com/llms.txt",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23; operator budget set because vendor publishes no numeric limit",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://www.publicnode.com/llms.txt",
+          "readAtPt": "2026-12-26 16:07 PST",
+          "says": "PublicNode llms.txt: \"The public endpoints are shared and rate-limited. If you get HTTP 429 or a rate-limit error, slow down and retry with backoff.\" No numeric per-client limit is published."
+        }
+      ]
+    },
+    {
+      "id": "publicnode-arbitrum",
+      "host": "arbitrum-rpc.publicnode.com",
+      "calledFor": "Arbitrum One fallback RPC",
+      "kind": "rpc",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Shared endpoint is rate-limited and may return HTTP 429; PublicNode llms.txt (read 2026-12-26 16:07 PST) states no numeric per-client limit. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://www.publicnode.com/llms.txt",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23; operator budget set because vendor publishes no numeric limit",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://www.publicnode.com/llms.txt",
+          "readAtPt": "2026-12-26 16:07 PST",
+          "says": "PublicNode llms.txt: \"The public endpoints are shared and rate-limited. If you get HTTP 429 or a rate-limit error, slow down and retry with backoff.\" No numeric per-client limit is published."
+        }
+      ]
+    },
+    {
+      "id": "publicnode-optimism",
+      "host": "optimism-rpc.publicnode.com",
+      "calledFor": "Optimism probe only",
+      "kind": "rpc",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Shared endpoint is rate-limited and may return HTTP 429; PublicNode llms.txt (read 2026-12-26 16:07 PST) states no numeric per-client limit. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://www.publicnode.com/llms.txt",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23; operator budget set because vendor publishes no numeric limit",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://www.publicnode.com/llms.txt",
+          "readAtPt": "2026-12-26 16:07 PST",
+          "says": "PublicNode llms.txt: \"The public endpoints are shared and rate-limited. If you get HTTP 429 or a rate-limit error, slow down and retry with backoff.\" No numeric per-client limit is published."
+        }
+      ]
+    },
+    {
+      "id": "publicnode-polygon",
+      "host": "polygon-bor-rpc.publicnode.com",
+      "calledFor": "Polygon probe only",
+      "kind": "rpc",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Shared endpoint is rate-limited and may return HTTP 429; PublicNode llms.txt (read 2026-12-26 16:07 PST) states no numeric per-client limit. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://www.publicnode.com/llms.txt",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23; operator budget set because vendor publishes no numeric limit",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://www.publicnode.com/llms.txt",
+          "readAtPt": "2026-12-26 16:07 PST",
+          "says": "PublicNode llms.txt: \"The public endpoints are shared and rate-limited. If you get HTTP 429 or a rate-limit error, slow down and retry with backoff.\" No numeric per-client limit is published."
+        }
+      ]
+    },
+    {
+      "id": "publicnode-bsc",
+      "host": "bsc-rpc.publicnode.com",
+      "calledFor": "BNB Chain probe only",
+      "kind": "rpc",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Shared endpoint is rate-limited and may return HTTP 429; PublicNode llms.txt (read 2026-12-26 16:07 PST) states no numeric per-client limit. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://www.publicnode.com/llms.txt",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23; operator budget set because vendor publishes no numeric limit",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://www.publicnode.com/llms.txt",
+          "readAtPt": "2026-12-26 16:07 PST",
+          "says": "PublicNode llms.txt: \"The public endpoints are shared and rate-limited. If you get HTTP 429 or a rate-limit error, slow down and retry with backoff.\" No numeric per-client limit is published."
+        }
+      ]
+    },
+    {
+      "id": "solana-mainnet",
+      "host": "api.mainnet.solana.com",
+      "calledFor": "Solana RPC probe and account reads",
+      "kind": "rpc",
+      "limit": 40,
+      "unit": "calls per 10 seconds to one method",
+      "windowSeconds": 10,
+      "limitStatus": "OK",
+      "limitNote": "Shared limits per IP: 100 requests per 10 seconds, 40 per 10 seconds to one method",
+      "sourceUrl": "https://solana.com/rpc",
+      "sourceReadAt": "2026-12-26 12:42:33 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 192,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": [
+        "solana-beta"
+      ]
+    },
+    {
+      "id": "solana-beta",
+      "host": "api.mainnet-beta.solana.com",
+      "calledFor": "Older Solana RPC host name for the same cluster",
+      "kind": "rpc",
+      "limit": 40,
+      "unit": "calls per 10 seconds to one method",
+      "windowSeconds": 10,
+      "limitStatus": "OK",
+      "limitNote": "Shared limits per IP: 100 requests per 10 seconds, 40 per 10 seconds to one method; shares the counter with api.mainnet.solana.com",
+      "sourceUrl": "https://solana.com/rpc",
+      "sourceReadAt": "2026-12-26 12:42:33 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 192,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": [
+        "solana-mainnet"
+      ]
+    },
+    {
+      "id": "official-arbitrum",
+      "host": "arb1.arbitrum.io",
+      "calledFor": "Arbitrum One official public RPC",
+      "kind": "rpc",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Official public RPC publishes no numeric rate limit: docs.arbitrum.io (read 2026-12-26 16:07 PST) says \"No uptime, latency, or rate-limit guarantees.\" Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://docs.arbitrum.io/arbitrum-essentials/reference/node-providers",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://docs.arbitrum.io/arbitrum-essentials/reference/node-providers",
+          "readAtPt": "2026-12-26 16:07 PST",
+          "says": "Public RPC URL https://arb1.arbitrum.io/rpc: \"No uptime, latency, or rate-limit guarantees.\" No numeric limit is published."
+        }
+      ]
+    },
+    {
+      "id": "official-base",
+      "host": "mainnet.base.org",
+      "calledFor": "Base official read-only RPC",
+      "kind": "rpc",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Official public RPC publishes no numeric rate limit: docs.base.org (read 2026-12-26 16:08 PST) says \"free, rate limited, and best effort\" and the status notice says only \"lower rate limit\" with no number. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://docs.base.org/get-started/connect-to-base.md",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23; returned HTTP 429 on 2026-12-23 in a separate read",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://docs.base.org/get-started/connect-to-base.md",
+          "readAtPt": "2026-12-26 16:08 PST",
+          "says": "\"The public RPC endpoints are free, rate limited, and best effort.\" It says mainnet.base.org \"lowered the read-request rate limit on October 8, 2026\" and links the status notice; no number is given."
+        },
+        {
+          "url": "https://status.base.org/incidents/jrs0dpj60tqz",
+          "readAtPt": "2026-12-26 16:08 PST",
+          "says": "\"read requests will be subject to a lower rate limit. The endpoint remains free and best-effort for basic reads.\" No numeric limit is given."
+        }
+      ]
+    },
+    {
+      "id": "1rpc-base",
+      "host": "1rpc.io/base",
+      "calledFor": "Base read-only fallback RPC",
+      "kind": "rpc",
+      "limit": 200,
+      "unit": "calls per day (default usage quota per user)",
+      "windowSeconds": 86400,
+      "limitStatus": "OK",
+      "limitNote": "Default daily usage quota per user: 200 requests per day, reset 00:00 UTC (errors page); paid Starter plan is 1,000 per day (payment page); lowest published default used. The 1rpc.io/<network> host name now needs an API key path; public endpoint is https://public.1rpc.io/<network>.",
+      "sourceUrl": "https://docs.1rpc.io/using-the-web3-api/errors",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 1,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "FAILED HTTP 403 live probe 2026-12-23",
+      "fallbacks": [],
+      "dailyLimit": 200,
+      "docCheck": [
+        {
+          "url": "https://docs.1rpc.io/using-the-web3-api/errors",
+          "readAtPt": "2026-12-26 16:08 PST",
+          "says": "\"Default daily usage quota per user: 200. Once the rate limit is reached, requests are blocked until 00:00 UTC the following day.\""
+        },
+        {
+          "url": "https://docs.1rpc.io/using-the-web3-api/payment",
+          "readAtPt": "2026-12-26 16:09 PST",
+          "says": "Starter Plan daily quota capped at 1,000 requests; Personal 40,000; Developer 100,000. Lowest tier used."
+        },
+        {
+          "url": "https://docs.1rpc.io/using-the-web3-api/getting-started",
+          "readAtPt": "2026-12-26 16:09 PST",
+          "says": "Public endpoints use https://public.1rpc.io/<network>; API key users use https://1rpc.io/<API_KEY>/<network>."
+        }
+      ]
+    },
+    {
+      "id": "1rpc-eth",
+      "host": "1rpc.io/eth",
+      "calledFor": "Ethereum read-only fallback RPC",
+      "kind": "rpc",
+      "limit": 200,
+      "unit": "calls per day (default usage quota per user)",
+      "windowSeconds": 86400,
+      "limitStatus": "OK",
+      "limitNote": "Default daily usage quota per user: 200 requests per day, reset 00:00 UTC (errors page); paid Starter plan is 1,000 per day (payment page); lowest published default used. The 1rpc.io/<network> host name now needs an API key path; public endpoint is https://public.1rpc.io/<network>.",
+      "sourceUrl": "https://docs.1rpc.io/using-the-web3-api/errors",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 1,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "FAILED HTTP 403 live probe 2026-12-23",
+      "fallbacks": [],
+      "dailyLimit": 200,
+      "docCheck": [
+        {
+          "url": "https://docs.1rpc.io/using-the-web3-api/errors",
+          "readAtPt": "2026-12-26 16:08 PST",
+          "says": "\"Default daily usage quota per user: 200. Once the rate limit is reached, requests are blocked until 00:00 UTC the following day.\""
+        },
+        {
+          "url": "https://docs.1rpc.io/using-the-web3-api/payment",
+          "readAtPt": "2026-12-26 16:09 PST",
+          "says": "Starter Plan daily quota capped at 1,000 requests; Personal 40,000; Developer 100,000. Lowest tier used."
+        },
+        {
+          "url": "https://docs.1rpc.io/using-the-web3-api/getting-started",
+          "readAtPt": "2026-12-26 16:09 PST",
+          "says": "Public endpoints use https://public.1rpc.io/<network>; API key users use https://1rpc.io/<API_KEY>/<network>."
+        }
+      ]
+    },
+    {
+      "id": "meowrpc-base",
+      "host": "base.meowrpc.com",
+      "calledFor": "Base read-only fallback RPC",
+      "kind": "rpc",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "MeowRPC publishes no numeric rate limit: homepage has no FAQ or rate-limit page (read 2026-12-26 16:09 PST), and base.meowrpc.com answered HTTP 405 to a browser read. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://meowrpc.com/",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "LIMIT ERROR HTTP 429 live probe 2026-12-23",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://meowrpc.com/",
+          "readAtPt": "2026-12-26 16:09 PST",
+          "says": "Homepage has no FAQ or rate-limit page; it says nothing about a numeric limit."
+        },
+        {
+          "url": "https://base.meowrpc.com",
+          "readAtPt": "2026-12-26 16:09 PST",
+          "says": "HTTP 405 to a browser GET; this is a JSON-RPC endpoint and publishes no rate-limit page."
+        }
+      ]
+    },
+    {
+      "id": "daybreak-base",
+      "host": "base.daybreak-rpc.network",
+      "calledFor": "Base free MEV-rebate fallback RPC",
+      "kind": "rpc",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Daybreak publishes no numeric rate limit: daybreak-rpc.network (read 2026-12-26 16:07 PST) says only \"Rate limits apply per IP and are set so wallets and small apps never hit them.\" Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://daybreak-rpc.network/",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://daybreak-rpc.network/",
+          "readAtPt": "2026-12-26 16:07 PST",
+          "says": "\"No API key. Rate limits apply per IP and are set so wallets and small apps never hit them.\" No numeric limit is given."
+        }
+      ]
+    },
+    {
+      "id": "blastapi-eth",
+      "host": "eth-mainnet.public.blastapi.io",
+      "calledFor": "Ethereum borrower bucket script RPC",
+      "kind": "rpc",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "BlastAPI publishes no numeric rate limit and is deprecated: blastapi.io (read 2026-12-26 16:07 PST) shows a service deprecation notice and says Blast products are no longer available. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://blastapi.io/",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://blastapi.io/",
+          "readAtPt": "2026-12-26 16:07 PST",
+          "says": "\"Blast has been deprecated. Blast products are no longer available, but your journey continues with Alchemy!\" No rate limit is published."
+        }
+      ]
+    },
+    {
+      "id": "cloudflare-eth",
+      "host": "cloudflare-eth.com",
+      "calledFor": "Ethereum fallback RPC in borrower reads",
+      "kind": "rpc",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Cloudflare Ethereum Gateway publishes no numeric per-second rate limit: the page (read 2026-12-26 16:08 PST) lists 500,000 HTTP requests included bandwidth and usage-based billing. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://developers.cloudflare.com/web3/ethereum-gateway/",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://developers.cloudflare.com/web3/ethereum-gateway/",
+          "readAtPt": "2026-12-26 16:08 PST",
+          "says": "Availability table: Free 500,000 HTTP requests included bandwidth (without additional cost), usage-based billing. No per-second request limit is stated."
+        }
+      ]
+    },
+    {
+      "id": "flashbots-relay",
+      "host": "relay.flashbots.net",
+      "calledFor": "Mainnet bundle submission relay (write path)",
+      "kind": "rpc",
+      "limit": 10000,
+      "unit": "requests per second per IP",
+      "windowSeconds": 1,
+      "limitStatus": "OK",
+      "limitNote": "Flashbots JSON-RPC relay docs: \"There is a rate limit of 10,000 requests per second per IP.\" Each bundle can contain at most 100 transactions and 300,000 bytes.",
+      "sourceUrl": "https://docs.flashbots.net/flashbots-auction/advanced/rpc-endpoint",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 480000,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23; write path, no send",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://docs.flashbots.net/flashbots-auction/advanced/rpc-endpoint",
+          "readAtPt": "2026-12-26 16:08 PST",
+          "says": "\"There is a rate limit of 10,000 requests per second per IP.\" Also: each bundle can contain at most 100 transactions and 300,000 bytes."
+        }
+      ]
+    },
+    {
+      "id": "titan-relay",
+      "host": "rpc.titanbuilder.xyz",
+      "calledFor": "Mainnet bundle submission relay (write path)",
+      "kind": "rpc",
+      "limit": 50,
+      "unit": "requests per second",
+      "windowSeconds": 1,
+      "limitStatus": "OK",
+      "limitNote": "Titan Builder API docs: \"Rate limit: 50 requests/sec\"",
+      "sourceUrl": "https://docs.titanbuilder.xyz/api.md",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 2400,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23; write path, no send",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://docs.titanbuilder.xyz/api.md",
+          "readAtPt": "2026-12-26 16:09 PST",
+          "says": "\"Rate limit: 50 requests/sec\""
+        },
+        {
+          "url": "https://docs.titanbuilder.xyz/general.md",
+          "readAtPt": "2026-12-26 16:09 PST",
+          "says": "General page lists the RPC URLs (rpc.titanbuilder.xyz and geo-routed URLs) and no other numeric rate limit."
+        }
+      ]
+    },
+    {
+      "id": "alchemy-rpc",
+      "host": "eth-mainnet.g.alchemy.com",
+      "calledFor": "Ethereum and Arbitrum keyed RPC when RPC_URL or BASE_RPC_URL uses Alchemy",
+      "kind": "rpc",
+      "limit": 300,
+      "unit": "compute units per second",
+      "windowSeconds": 1,
+      "limitStatus": "OK",
+      "limitNote": "Free tier 300 CU/s evaluated over a 10-second rolling window; eth_call costs 26 CU; 30 million CU per month",
+      "sourceUrl": "https://www.alchemy.com/docs/reference/throughput",
+      "sourceReadAt": "2026-12-23 15:35:58 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 20,
+      "callCost": 26,
+      "costUnit": "compute unit",
+      "liveState": "FAILED HTTP 429 live probe 2026-12-23 on arb-mainnet.g.alchemy.com; no usable key in workspace",
+      "fallbacks": [],
+      "quota": {
+        "amount": 30000000,
+        "unit": "compute units per 30 days",
+        "windowSeconds": 2592000,
+        "costPerCall": 26
+      },
+      "needsChenzo": "Chenzo: working Alchemy key or leave the host disabled"
+    },
+    {
+      "id": "etherscan-v2",
+      "host": "api.etherscan.io",
+      "calledFor": "Etherscan V2 source, transaction and log reads for Ethereum mainnet; also the Basescan and Arbiscan API family",
+      "kind": "explorer",
+      "limit": 3,
+      "unit": "calls per second",
+      "windowSeconds": 1,
+      "limitStatus": "OK",
+      "limitNote": "Free plan 3 calls per second and 100,000 calls per day on selected chains; Base (8453) is paid-only on the free plan",
+      "sourceUrl": "https://docs.etherscan.io/rate-limits",
+      "sourceReadAt": "2026-12-23 15:35:58 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 55,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23; ETHERSCAN_API_KEY set",
+      "fallbacks": [],
+      "dailyLimit": 100000,
+      "paidDecision": "Chenzo: paid Etherscan plan to cover Base and Arbitrum log reads"
+    },
+    {
+      "id": "basescan-web",
+      "host": "basescan.org",
+      "calledFor": "Links in playbooks and deploy verification only; no API call",
+      "kind": "explorer-link",
+      "limit": null,
+      "unit": "not called (link only)",
+      "windowSeconds": 60,
+      "limitStatus": "NOT_CALLED",
+      "limitNote": "Web pages only; no explorer API call is made to this host. Etherscan API limits (docs.etherscan.io/rate-limits, read 2026-12-26 16:12 PST) cover API calls to api.etherscan.io V2, not this website row.",
+      "sourceUrl": "https://basescan.org/",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 0,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "LINK ONLY",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://basescan.org/",
+          "readAtPt": "2026-12-26 16:12 PST",
+          "says": "Served a block explorer web page; the page states no API rate-limit number and this repo makes no API request to it."
+        },
+        {
+          "url": "https://docs.etherscan.io/rate-limits",
+          "readAtPt": "2026-12-26 16:12 PST",
+          "says": "Explorer API limits are Free 3 calls/second up to 100,000 calls/day on selected chains; those API calls use api.etherscan.io V2, and this row is link-only."
+        }
+      ]
+    },
+    {
+      "id": "arbiscan-web",
+      "host": "arbiscan.io",
+      "calledFor": "Explorer link family for Arbitrum; no API call made to this host",
+      "kind": "explorer-link",
+      "limit": null,
+      "unit": "not called (link only)",
+      "windowSeconds": 60,
+      "limitStatus": "NOT_CALLED",
+      "limitNote": "Web pages only; no explorer API call is made to this host. Etherscan API limits (docs.etherscan.io/rate-limits, read 2026-12-26 16:12 PST) cover API calls to api.etherscan.io V2, not this website row.",
+      "sourceUrl": "https://arbiscan.io/",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 0,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "LINK ONLY",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://arbiscan.io/",
+          "readAtPt": "2026-12-26 16:12 PST",
+          "says": "Served a block explorer web page; the page states no API rate-limit number and this repo makes no API request to it."
+        },
+        {
+          "url": "https://docs.etherscan.io/rate-limits",
+          "readAtPt": "2026-12-26 16:12 PST",
+          "says": "Explorer API limits are Free 3 calls/second up to 100,000 calls/day on selected chains; those API calls use api.etherscan.io V2, and this row is link-only."
+        }
+      ]
+    },
+    {
+      "id": "oneinch",
+      "host": "api.1inch.com",
+      "calledFor": "1inch Classic Swap quote, spot price and swap calldata reads",
+      "kind": "quote",
+      "limit": 1,
+      "unit": "calls per second (free public API)",
+      "windowSeconds": 1,
+      "limitStatus": "OK",
+      "limitNote": "Free public API 1 request per second; Dev free plan 60 requests per minute and 100,000 calls per month",
+      "sourceUrl": "https://business.1inch.com/portal/documentation/faq/api-troubleshooting",
+      "sourceReadAt": "2026-12-23 15:35:57 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 48,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OFF: ONEINCH_API key not set; live test 2026-12-23 refused the old key",
+      "fallbacks": [],
+      "keyEnv": "ONEINCH_API",
+      "needsChenzo": "Chenzo: working 1inch key only if quotes from 1inch are wanted"
+    },
+    {
+      "id": "uniswap-trading",
+      "host": "trade-api.gateway.uniswap.org",
+      "calledFor": "Uniswap Trading API quote and swap calldata reads",
+      "kind": "quote",
+      "limit": 6,
+      "unit": "calls per second",
+      "windowSeconds": 1,
+      "limitStatus": "OK",
+      "limitNote": "Default per API key is 6 requests per second; rate limits apply per key; free for development",
+      "sourceUrl": "https://developers.uniswap.org/docs/trading/swapping-api/faqs",
+      "sourceReadAt": "2026-12-26 12:42:33 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 240,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OFF: UNISWAP_API_KEY not set in this workspace",
+      "fallbacks": [],
+      "keyEnv": "UNISWAP_API_KEY",
+      "needsChenzo": "Chenzo: UNISWAP_API_KEY for Uniswap Trading API quotes"
+    },
+    {
+      "id": "jupiter-v1",
+      "host": "lite-api.jup.ag",
+      "calledFor": "Solana quote API V1 in src/api-clients.ts",
+      "kind": "quote",
+      "limit": 30,
+      "unit": "calls per minute (keyless)",
+      "windowSeconds": 60,
+      "limitStatus": "OK",
+      "limitNote": "Keyless tier 0.5 requests per second and 30 requests per minute over a 60-second sliding window",
+      "sourceUrl": "https://developers.jup.ag/docs/portal/rate-limits",
+      "sourceReadAt": "2026-12-26 12:42:33 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 24,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23; no key needed",
+      "fallbacks": []
+    },
+    {
+      "id": "jupiter-v2",
+      "host": "api.jup.ag",
+      "calledFor": "Jupiter Solana order quote API V2",
+      "kind": "quote",
+      "limit": 30,
+      "unit": "calls per minute (keyless)",
+      "windowSeconds": 60,
+      "limitStatus": "OK",
+      "limitNote": "Keyless tier 0.5 requests per second and 30 requests per minute; free key tier is 1 request per second",
+      "sourceUrl": "https://developers.jup.ag/docs/portal/rate-limits",
+      "sourceReadAt": "2026-12-26 12:42:33 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 24,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23 keyless; higher tiers need a key",
+      "fallbacks": [],
+      "keyEnv": "JUPITER_API_KEY",
+      "needsChenzo": "Chenzo: optional Jupiter free key raises 0.5 to 1 request per second"
+    },
+    {
+      "id": "coinmarketcap",
+      "host": "pro-api.coinmarketcap.com",
+      "calledFor": "ETH/USD price source 1",
+      "kind": "price",
+      "limit": 50,
+      "unit": "requests per minute",
+      "windowSeconds": 60,
+      "limitStatus": "OK",
+      "limitNote": "Basic Free plan 15,000 monthly credits and 50 requests per minute; call credits count one per data call",
+      "sourceUrl": "https://coinmarketcap.com/api/pricing/",
+      "sourceReadAt": "2026-12-23 15:35:58 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 40,
+      "callCost": 1,
+      "costUnit": "credit",
+      "liveState": "OFF: COINMARKETCAP_API_KEY not set in this workspace",
+      "fallbacks": [
+        "coindesk"
+      ],
+      "keyEnv": "COINMARKETCAP_API_KEY",
+      "needsChenzo": "Chenzo: COINMARKETCAP_API_KEY for this price source"
+    },
+    {
+      "id": "coindesk",
+      "host": "data-api.coindesk.com",
+      "calledFor": "ETH/USD price source 2 (CoinDesk Data API, formerly CryptoCompare)",
+      "kind": "price",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "CoinDesk Data API publishes no fixed numeric limit: docs (read 2026-12-26 16:10 PST) say limits vary by subscription tier and the free tier was retired on May 21, 2026. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://developers.coindesk.com/documentation/data-api/introduction",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OFF: CRYPTOCOMPARE_API_KEY not set in this workspace",
+      "fallbacks": [],
+      "keyEnv": "CRYPTOCOMPARE_API_KEY",
+      "needsChenzo": "Chenzo: CRYPTOCOMPARE_API_KEY and a paid CoinDesk Data plan with its numeric rate limit (free tier retired 2026-05-21)",
+      "docCheck": [
+        {
+          "url": "https://developers.coindesk.com/documentation/data-api/introduction",
+          "readAtPt": "2026-12-26 16:10 PST",
+          "says": "\"Depending on your subscription tier, our API provides varying rate limits.\" Limits are enforced per account, not per key; the X-Ratelimit headers show example values, not a plan entitlement. No fixed number is stated."
+        },
+        {
+          "url": "https://data.coindesk.com/blogs/changes-to-coindesk-data-indices-api-free-tier-access",
+          "readAtPt": "2026-12-26 16:12 PST",
+          "says": "\"As of May 21, 2026, we will be retiring our free API tier and accounts without a subscription will no longer have API access.\""
+        }
+      ]
+    },
+    {
+      "id": "chainlink-directory",
+      "host": "reference-data-directory.vercel.app",
+      "calledFor": "Chainlink feed directory JSON read",
+      "kind": "price",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Chainlink feed directory publishes no numeric rate limit: the static directory URL (read 2026-12-26 16:11 PST) has no rate-limit statement and docs.chain.link/data-feeds (read 2026-12-26 16:12 PST) states no numeric rate limit for it. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://reference-data-directory.vercel.app/feeds-mainnet.json",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://reference-data-directory.vercel.app/",
+          "readAtPt": "2026-12-26 16:11 PST",
+          "says": "The static host redirects; it is a static feed directory and states no rate limit."
+        },
+        {
+          "url": "https://docs.chain.link/data-feeds",
+          "readAtPt": "2026-12-26 16:12 PST",
+          "says": "Chainlink Data Feeds docs state no numeric rate limit for the reference data directory JSON. The 10 requests/second limit on docs.chain.link/data-streams/rate-limits is for Data Streams API endpoints and does not apply to this static directory."
+        }
+      ]
+    },
+    {
+      "id": "balancer-api",
+      "host": "api.balancer.fi",
+      "calledFor": "Balancer V3 pool data read",
+      "kind": "lender",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Balancer API publishes no numeric rate limit and the old host is deprecated: the official repo README (read 2026-12-26 16:12 PST) says api.balancer.fi will be shut down by the end of November and rate limits were being decreased. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://github.com/balancer/balancer-api/blob/master/README.md",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "FAILED fetch failed live probe 2026-12-23",
+      "fallbacks": [],
+      "docCheck": [
+        {
+          "url": "https://github.com/balancer/balancer-api/blob/master/README.md",
+          "readAtPt": "2026-12-26 16:12 PST",
+          "says": "\"This API is now deprecated... We will gradually decrease rate limits starting from the end of October... The deployed API at https://api.balancer.fi will be shutdown by the end of November.\" New API is api-v3.balancer.fi; no numeric limit is stated."
+        },
+        {
+          "url": "https://docs.balancer.fi/",
+          "readAtPt": "2026-12-26 16:10 PST",
+          "says": "Docs home has no rate-limit page or numeric limit for api.balancer.fi."
+        }
+      ],
+      "needsChenzo": "Chenzo: move Balancer reads to api-v3.balancer.fi or retire this deprecated host"
+    },
+    {
+      "id": "supabase-rest",
+      "host": "cgahfflzotplqsanetbb.supabase.co",
+      "calledFor": "Supabase project REST reads and writes for the shared ledger",
+      "kind": "storage",
+      "limit": 60,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Supabase Data REST API publishes no numeric rate limit: the docs page (read 2026-12-26 16:10 PST) states no number and says the API is auto-generated by PostgREST; the 120 requests/minute limit is for the separate Management API. Operator budget set 2026-12-26 by Chenzo order: 60 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://supabase.com/docs/guides/api",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 48,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OFF: SUPABASE_URL and SUPABASE_SECRET_KEY not set in this workspace",
+      "fallbacks": [],
+      "keyEnv": "SUPABASE_URL and SUPABASE_SECRET_KEY",
+      "needsChenzo": "Chenzo: document the project Data API limit or accept a written budget decision; set the Supabase keys in the host environment",
+      "docCheck": [
+        {
+          "url": "https://supabase.com/docs/guides/api",
+          "readAtPt": "2026-12-26 16:10 PST",
+          "says": "Data REST API page describes PostgREST at https://<project_ref>.supabase.co/rest/v1/ and states no numeric rate limit."
+        },
+        {
+          "url": "https://supabase.com/docs/reference/api/introduction",
+          "readAtPt": "2026-12-23 15:35:59 PST",
+          "says": "Management API only: 120 requests per minute per user, project and endpoint; the page says calls to project-ref.supabase.co do not count toward it."
+        }
+      ]
+    },
+    {
+      "id": "supabase-management",
+      "host": "api.supabase.com",
+      "calledFor": "Supabase Management API SQL and project reads",
+      "kind": "storage",
+      "limit": 120,
+      "unit": "requests per minute per endpoint",
+      "windowSeconds": 60,
+      "limitStatus": "OK",
+      "limitNote": "Management API standard limit 120 requests per minute per user, project and endpoint; logs 30 per minute",
+      "sourceUrl": "https://supabase.com/docs/reference/api/introduction",
+      "sourceReadAt": "2026-12-23 15:35:59 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 96,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OFF: management token not set in this workspace",
+      "fallbacks": [],
+      "keyEnv": "SUPABASE_ACCESS_TOKEN",
+      "needsChenzo": "Chenzo: Supabase management token for phone SQL scripts"
+    },
+    {
+      "id": "cloudflare-api",
+      "host": "api.cloudflare.com",
+      "calledFor": "Cloudflare Workers, KV and AI API calls",
+      "kind": "storage",
+      "limit": 1200,
+      "unit": "requests per 5 minutes per user",
+      "windowSeconds": 300,
+      "limitStatus": "OK",
+      "limitNote": "Cloudflare API global rate limit 1,200 requests per five minutes per user, cumulative across dashboard, API key and API token; client API per IP 200 per second; exceeding blocks calls for five minutes.",
+      "sourceUrl": "https://developers.cloudflare.com/fundamentals/api/reference/limits/",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 192,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OFF: CLOUDFLARE_API_TOKEN not set in this workspace",
+      "fallbacks": [],
+      "keyEnv": "CLOUDFLARE_API_TOKEN",
+      "needsChenzo": "Chenzo: CLOUDFLARE_API_TOKEN for Worker and KV operations",
+      "docCheck": [
+        {
+          "url": "https://developers.cloudflare.com/fundamentals/api/reference/limits/",
+          "readAtPt": "2026-12-26 16:08 PST",
+          "says": "\"The global rate limit for the Cloudflare API is 1,200 requests per five minute period per user... Client API per IP 200/second.\" Exceeding returns HTTP 429 and blocks calls for five minutes."
+        }
+      ]
+    },
+    {
+      "id": "workers-relay",
+      "host": "honeycomb-relay.chronos707.workers.dev",
+      "calledFor": "Cloudflare relay health and error routes",
+      "kind": "worker",
+      "limit": 100000,
+      "unit": "requests per day (Workers Free plan; no general per-second limit)",
+      "windowSeconds": 86400,
+      "limitStatus": "OK",
+      "limitNote": "Cloudflare Workers limits: Workers Free plan has a daily request limit of 100,000 requests reset at midnight UTC; \"There is no general limit on requests per second.\" Workers Paid has no daily request limit. Free tier used because the account plan is not known.",
+      "sourceUrl": "https://developers.cloudflare.com/workers/platform/limits/",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 55,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "REACHABLE: /keeper returned HTTP 401 live probe 2026-12-26; token not set",
+      "fallbacks": [],
+      "keyEnv": "RELAY_KEEPER_TOKEN",
+      "needsChenzo": "Chenzo: RELAY_KEEPER_TOKEN for the relay keeper route",
+      "dailyLimit": 100000,
+      "docCheck": [
+        {
+          "url": "https://developers.cloudflare.com/workers/platform/limits/",
+          "readAtPt": "2026-12-26 16:08 PST",
+          "says": "\"There is no general limit on requests per second. Accounts on the Workers Free plan have a daily request limit of 100,000 requests, resetting at midnight UTC.\" Workers Paid has \"No limit\"."
+        }
+      ]
+    },
+    {
+      "id": "workers-cloud-brain",
+      "host": "honeycomb-cloud-brain.chronos707.workers.dev",
+      "calledFor": "Cloud Brain Worker status and API routes",
+      "kind": "worker",
+      "limit": 100000,
+      "unit": "requests per day (Workers Free plan; no general per-second limit)",
+      "windowSeconds": 86400,
+      "limitStatus": "OK",
+      "limitNote": "Cloudflare Workers limits: Workers Free plan has a daily request limit of 100,000 requests reset at midnight UTC; \"There is no general limit on requests per second.\" Workers Paid has no daily request limit. Free tier used because the account plan is not known.",
+      "sourceUrl": "https://developers.cloudflare.com/workers/platform/limits/",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 55,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "FAILED HTTP 404 /api/status live probe 2026-12-26",
+      "fallbacks": [],
+      "keyEnv": "BRAIN_TOKEN",
+      "needsChenzo": "Chenzo: BRAIN_TOKEN and a deployed Cloud Brain route",
+      "dailyLimit": 100000,
+      "docCheck": [
+        {
+          "url": "https://developers.cloudflare.com/workers/platform/limits/",
+          "readAtPt": "2026-12-26 16:08 PST",
+          "says": "\"There is no general limit on requests per second. Accounts on the Workers Free plan have a daily request limit of 100,000 requests, resetting at midnight UTC.\" Workers Paid has \"No limit\"."
+        }
+      ]
+    },
+    {
+      "id": "openrouter",
+      "host": "openrouter.ai",
+      "calledFor": "Free model fallback writer API",
+      "kind": "model",
+      "limit": 20,
+      "unit": "requests per minute",
+      "windowSeconds": 60,
+      "limitStatus": "OK",
+      "limitNote": "Free model variants 20 requests per minute; 50 requests per day below 10 credits purchased all time; 1,000 per day with 10 credits",
+      "sourceUrl": "https://openrouter.ai/docs/api_reference/limits",
+      "sourceReadAt": "2026-12-23 15:35:58 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 1,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OFF: OPENROUTER_API_KEY not set in this workspace",
+      "fallbacks": [
+        "groq",
+        "gemini",
+        "cloudflare-api",
+        "pollinations"
+      ],
+      "keyEnv": "OPENROUTER_API_KEY",
+      "needsChenzo": "Chenzo: OPENROUTER_API_KEY or leave model fallback off",
+      "dailyLimit": 50
+    },
+    {
+      "id": "groq",
+      "host": "api.groq.com",
+      "calledFor": "Model fallback provider 2",
+      "kind": "model",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Groq publishes no numeric rate limit for the default model: the rate-limits page (read 2026-12-26 16:11 PST) lists base Developer-plan limits for other models and says exact org limits are on the console limits page (login required), while the deprecations page (read 2026-12-26 16:12 PST) says llama-3.3-70b-versatile shut down 2026-08-16 for free and developer tiers. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://console.groq.com/docs/rate-limits",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OFF: GROQ_API_KEY not set in this workspace",
+      "fallbacks": [],
+      "keyEnv": "GROQ_API_KEY",
+      "needsChenzo": "Chenzo: GROQ_API_KEY and choose a current model (llama-3.3-70b-versatile is Enterprise-only since 2026-08-16)",
+      "docCheck": [
+        {
+          "url": "https://console.groq.com/docs/rate-limits",
+          "readAtPt": "2026-12-26 16:11 PST",
+          "says": "The table lists base limits for the Developer plan by model (for example openai/gpt-oss-120b 10 RPM, 100 RPD, 8K TPM, 200K TPD) and says \"You can view the current, exact rate limits for your organization on the limits page in your account settings.\" No row for llama-3.3-70b-versatile."
+        },
+        {
+          "url": "https://console.groq.com/docs/deprecations",
+          "readAtPt": "2026-12-26 16:12 PST",
+          "says": "\"August 16, 2026: llama-3.1-8b-instant and llama-3.3-70b-versatile... This deprecation applies to free and developer-tier usage; enterprise customers with a committed-spend contract are not affected.\""
+        }
+      ]
+    },
+    {
+      "id": "gemini",
+      "host": "generativelanguage.googleapis.com",
+      "calledFor": "Model fallback provider 3",
+      "kind": "model",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "Gemini publishes no fixed numeric limit for gemini-2.0-flash: the rate-limits page (read 2026-12-26 16:10 PST) says limits depend on usage tier and \"can be viewed in Google AI Studio\", and has no gemini-2.0-flash rate table. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/rate-limits",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OFF: GEMINI_API_KEY not set in this workspace",
+      "fallbacks": [],
+      "keyEnv": "GEMINI_API_KEY",
+      "needsChenzo": "Chenzo: GEMINI_API_KEY and its documented limit if wanted",
+      "docCheck": [
+        {
+          "url": "https://ai.google.dev/gemini-api/docs/rate-limits",
+          "readAtPt": "2026-12-26 16:10 PST",
+          "says": "\"Rate limits depend on a variety of factors (such as your usage tier) and can be viewed in Google AI Studio... Specified rate limits are not guaranteed and actual capacity may vary.\" The page has no rate-limit table for gemini-2.0-flash, only for newer models and batch tokens."
+        }
+      ]
+    },
+    {
+      "id": "openai",
+      "host": "api.openai.com",
+      "calledFor": "Optional model provider probe only",
+      "kind": "model",
+      "limit": 12,
+      "unit": "calls per minute (operator budget, not a vendor limit)",
+      "windowSeconds": 60,
+      "limitStatus": "OPERATOR_BUDGET",
+      "limitNote": "OpenAI publishes no fixed numeric limit for this account: the rate-limits page (read 2026-12-26 16:10 PST) says \"To view the limits for each model at your usage tier, go to Settings > Organization > Limits\"; limits are per organization and tier. Operator budget set 2026-12-26 by Chenzo order: 12 calls per minute max at 20% headroom; this is an operator self-budget, not a vendor number. Doc check: yes.",
+      "sourceUrl": "https://platform.openai.com/docs/guides/rate-limits",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OFF: OPENAI_API_KEY not set in this workspace",
+      "fallbacks": [],
+      "keyEnv": "OPENAI_API_KEY",
+      "needsChenzo": "Chenzo: OPENAI_API_KEY if this provider is wanted",
+      "docCheck": [
+        {
+          "url": "https://platform.openai.com/docs/guides/rate-limits",
+          "readAtPt": "2026-12-26 16:10 PST",
+          "says": "\"To view the limits for each model at your usage tier, go to Settings > Organization > Limits and review Rate limits.\" Usage tiers Free/Build/Launch/Grow are named; no fixed free or per-account RPM is stated."
+        }
+      ]
+    },
+    {
+      "id": "pollinations",
+      "host": "text.pollinations.ai",
+      "calledFor": "Keyless model fallback provider 5",
+      "kind": "model",
+      "limit": 1,
+      "unit": "requests per 45 seconds per IP (anonymous free text)",
+      "windowSeconds": 45,
+      "limitStatus": "OK",
+      "limitNote": "Pollinations Classic API free anonymous text: \"One at a time, at least 45 seconds apart... At most 100 replies a day, reset at 00:00 UTC.\" Beyond the limit returns 402 Payment Required with Retry-After; a paid key removes the per-IP limit.",
+      "sourceUrl": "https://github.com/pollinations/pollinations/blob/master/APIDOCS.md",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 1,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23 keyless",
+      "fallbacks": [],
+      "dailyLimit": 100,
+      "docCheck": [
+        {
+          "url": "https://github.com/pollinations/pollinations/blob/master/APIDOCS.md",
+          "readAtPt": "2026-12-26 16:11 PST",
+          "says": "\"Free requests are anonymous and limited per IP address... Text: One at a time, at least 45 seconds apart. A stream waits for the next slot. At most 100 replies a day, reset at 00:00 UTC.\""
+        }
+      ]
+    },
+    {
+      "id": "telegram",
+      "host": "api.telegram.org",
+      "calledFor": "Alert delivery to Telegram",
+      "kind": "alert",
+      "limit": 30,
+      "unit": "messages per second",
+      "windowSeconds": 1,
+      "limitStatus": "OK",
+      "limitNote": "Bot API: 30 messages per second across all chats; 20 messages per minute to the same group",
+      "sourceUrl": "https://core.telegram.org/bots/api#making-requests",
+      "sourceReadAt": "2026-12-26 14:40 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 1440,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OFF: TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID not set in this workspace",
+      "fallbacks": [
+        "ntfy"
+      ],
+      "keyEnv": "TELEGRAM_BOT_TOKEN",
+      "needsChenzo": "Chenzo: TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID for Telegram alerts"
+    },
+    {
+      "id": "ntfy",
+      "host": "ntfy.sh",
+      "calledFor": "Alert delivery to ntfy topic",
+      "kind": "alert",
+      "limit": 1,
+      "unit": "request per 5 seconds per visitor (refill rate)",
+      "windowSeconds": 5,
+      "limitStatus": "OK",
+      "limitNote": "ntfy.sh default limits: request bucket allows 60 requests per visitor at once, then refills at one request per 5 seconds; on ntfy.sh the daily message limit is 250.",
+      "sourceUrl": "https://docs.ntfy.sh/publish/",
+      "sourceReadAt": "2026-12-26 16:12 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 9,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "OK live probe 2026-12-23 keyless",
+      "fallbacks": [],
+      "dailyLimit": 250,
+      "docCheck": [
+        {
+          "url": "https://docs.ntfy.sh/publish/",
+          "readAtPt": "2026-12-26 16:11 PST",
+          "says": "\"By default, the server is configured to allow 60 requests per visitor at once, and then refills the your allowed requests bucket at a rate of one request per 5 seconds... On ntfy.sh, the daily message limit is 250.\""
+        }
+      ]
+    },
+    {
+      "id": "github-api",
+      "host": "api.github.com",
+      "calledFor": "Repository, CI run and commit reads; raw.githubusercontent.com file reads",
+      "kind": "api",
+      "limit": 5000,
+      "unit": "requests per hour (authenticated)",
+      "windowSeconds": 3600,
+      "limitStatus": "OK",
+      "limitNote": "Authenticated GitHub REST API 5,000 requests per hour; unauthenticated 60 per hour",
+      "sourceUrl": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+      "sourceReadAt": "2026-12-26 12:42:33 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 60,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "GITHUB_TOKEN set; public repo reads OK 2026-12-26",
+      "fallbacks": [],
+      "keyEnv": "GITHUB_TOKEN",
+      "burst": 60,
+      "margin": 0
+    },
+    {
+      "id": "alchemy-prices",
+      "host": "api.g.alchemy.com",
+      "calledFor": "Alchemy Prices API (dead key in live test)",
+      "kind": "price",
+      "limit": 300,
+      "unit": "requests per hour (free Prices API)",
+      "windowSeconds": 3600,
+      "limitStatus": "OK",
+      "limitNote": "Prices API Free 300 requests per hour; Pay As You Go 10,000 per hour",
+      "sourceUrl": "https://www.alchemy.com/docs/reference/prices-api-faq",
+      "sourceReadAt": "2026-12-23 15:36:28 PST",
+      "headroomPct": 20,
+      "budgetPerMinute": 4,
+      "callCost": 1,
+      "costUnit": "call",
+      "liveState": "FAILED dead: Alchemy key refused live test 2026-12-23",
+      "fallbacks": [],
+      "keyEnv": "ALCHEMY_API_KEY",
+      "needsChenzo": "Chenzo: working Alchemy key if Prices API is wanted"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "radar-scan",
+      "description": "One full radar live host probe run with 12 planned calls across the 11 RPC hosts and Etherscan V2",
+      "hosts": [
+        "publicnode-eth",
+        "eth-drpc",
+        "tenderly-eth",
+        "publicnode-base",
+        "base-drpc",
+        "official-arbitrum",
+        "publicnode-arbitrum-one",
+        "publicnode-optimism",
+        "publicnode-polygon",
+        "publicnode-bsc",
+        "solana-mainnet",
+        "etherscan-v2"
+      ],
+      "callsPerRun": {
+        "publicnode-eth": 1,
+        "eth-drpc": 1,
+        "tenderly-eth": 1,
+        "publicnode-base": 1,
+        "base-drpc": 1,
+        "official-arbitrum": 1,
+        "publicnode-arbitrum-one": 1,
+        "publicnode-optimism": 1,
+        "publicnode-polygon": 1,
+        "publicnode-bsc": 1,
+        "solana-mainnet": 1,
+        "etherscan-v2": 1
+      },
+      "cadenceMinutes": 15
+    },
+    {
+      "id": "keeper-rpc-base",
+      "description": "Keeper Base reads over the ordered Base RPC hosts",
+      "hosts": [
+        "base-drpc",
+        "tenderly-base",
+        "blockreq-base",
+        "blockmachine-base",
+        "tatum-base",
+        "daybreak-base",
+        "official-base",
+        "publicnode-base",
+        "1rpc-base",
+        "meowrpc-base"
+      ],
+      "callsPerMinute": {
+        "base-drpc": 30,
+        "tenderly-base": 10,
+        "blockreq-base": 10,
+        "blockmachine-base": 5,
+        "tatum-base": 2
+      }
+    },
+    {
+      "id": "keeper-rpc-mainnet",
+      "description": "Keeper Ethereum mainnet reads and logs over the ordered mainnet RPC hosts",
+      "hosts": [
+        "eth-drpc",
+        "flashbots-eth",
+        "tenderly-eth",
+        "blocktailor-eth",
+        "publicnode-eth",
+        "1rpc-eth",
+        "cloudflare-eth",
+        "blastapi-eth"
+      ],
+      "callsPerMinute": {
+        "eth-drpc": 30,
+        "flashbots-eth": 5,
+        "tenderly-eth": 10,
+        "blocktailor-eth": 5
+      }
+    },
+    {
+      "id": "keeper-rpc-arbitrum",
+      "description": "Arbitrum One reads over the ordered Arbitrum RPC hosts",
+      "hosts": [
+        "arbitrum-drpc",
+        "official-arbitrum",
+        "publicnode-arbitrum-one",
+        "publicnode-arbitrum"
+      ],
+      "callsPerMinute": {
+        "arbitrum-drpc": 10
+      }
+    },
+    {
+      "id": "keeper-rpc-solana",
+      "description": "Solana reads over the ordered Solana RPC hosts",
+      "hosts": [
+        "solana-mainnet",
+        "solana-beta"
+      ],
+      "callsPerMinute": {
+        "solana-mainnet": 10,
+        "solana-beta": 5
+      }
+    },
+    {
+      "id": "gap-watch",
+      "description": "Gap monitor samples rotate across Ethereum and Base RPC hosts",
+      "hosts": [
+        "eth-drpc",
+        "tenderly-eth",
+        "base-drpc",
+        "tenderly-base"
+      ],
+      "callsPerMinute": {
+        "eth-drpc": 2,
+        "base-drpc": 2
+      }
+    },
+    {
+      "id": "spray-ping",
+      "description": "Read-only repeat ping scanner scans and tracked pings over Ethereum, Base and Arbitrum RPC hosts",
+      "hosts": [
+        "publicnode-eth",
+        "eth-drpc",
+        "publicnode-base",
+        "base-drpc",
+        "official-arbitrum",
+        "arbitrum-drpc"
+      ]
+    },
+    {
+      "id": "price-eth-usd",
+      "description": "ETH/USD price reads with CoinMarketCap, CoinDesk and the on-chain Aave oracle fallback",
+      "hosts": [
+        "coinmarketcap",
+        "coindesk"
+      ],
+      "callsPerMinute": {
+        "coinmarketcap": 2,
+        "coindesk": 1
+      }
+    },
+    {
+      "id": "explorer-reads",
+      "description": "Etherscan V2 source, transaction and log reads with Tenderly RPC fallback",
+      "hosts": [
+        "etherscan-v2",
+        "tenderly-eth"
+      ],
+      "callsPerMinute": {
+        "etherscan-v2": 30,
+        "tenderly-eth": 5
+      }
+    },
+    {
+      "id": "quote-1inch",
+      "description": "1inch quote and spot price reads with Uniswap and Jupiter quote fallbacks",
+      "hosts": [
+        "oneinch",
+        "uniswap-trading",
+        "jupiter-v1",
+        "jupiter-v2"
+      ],
+      "callsPerMinute": {
+        "oneinch": 10,
+        "uniswap-trading": 10,
+        "jupiter-v1": 5,
+        "jupiter-v2": 5
+      }
+    },
+    {
+      "id": "quote-solana",
+      "description": "Jupiter Solana quote reads over the V1 and V2 hosts",
+      "hosts": [
+        "jupiter-v1",
+        "jupiter-v2"
+      ],
+      "callsPerMinute": {
+        "jupiter-v1": 5,
+        "jupiter-v2": 5
+      }
+    },
+    {
+      "id": "model-fallback",
+      "description": "Model fallback writer calls with one ordered provider list",
+      "hosts": [
+        "openrouter",
+        "groq",
+        "gemini",
+        "cloudflare-api",
+        "pollinations"
+      ],
+      "callsPerMinute": {
+        "openrouter": 0.02,
+        "groq": 0.02,
+        "gemini": 0.02,
+        "cloudflare-api": 0.02,
+        "pollinations": 0.02
+      }
+    },
+    {
+      "id": "alerts",
+      "description": "Alert delivery with Telegram then ntfy",
+      "hosts": [
+        "telegram",
+        "ntfy"
+      ],
+      "callsPerMinute": {
+        "telegram": 0.02,
+        "ntfy": 0.02
+      }
+    },
+    {
+      "id": "github-api",
+      "description": "GitHub repository, CI and commit reads",
+      "hosts": [
+        "github-api"
+      ],
+      "callsPerMinute": {
+        "github-api": 10
+      }
+    },
+    {
+      "id": "supabase-management",
+      "description": "Supabase Management API reads and SQL over phone scripts",
+      "hosts": [
+        "supabase-management"
+      ],
+      "callsPerMinute": {
+        "supabase-management": 5
+      }
+    },
+    {
+      "id": "supabase-rest",
+      "description": "Supabase project REST reads and writes for the shared ledger",
+      "hosts": [
+        "supabase-rest"
+      ],
+      "callsPerMinute": {}
+    },
+    {
+      "id": "cloudflare-api",
+      "description": "Cloudflare API Worker and KV operations",
+      "hosts": [
+        "cloudflare-api"
+      ],
+      "callsPerMinute": {
+        "cloudflare-api": 0.02
+      }
+    },
+    {
+      "id": "workers-relay",
+      "description": "Cloudflare relay health and error routes",
+      "hosts": [
+        "workers-relay"
+      ],
+      "callsPerMinute": {}
+    },
+    {
+      "id": "workers-cloud-brain",
+      "description": "Cloud Brain Worker status and API routes",
+      "hosts": [
+        "workers-cloud-brain"
+      ],
+      "callsPerMinute": {}
+    },
+    {
+      "id": "balancer-api",
+      "description": "Balancer pool data reads",
+      "hosts": [
+        "balancer-api"
+      ],
+      "callsPerMinute": {}
+    },
+    {
+      "id": "chainlink-directory",
+      "description": "Chainlink feed directory JSON reads",
+      "hosts": [
+        "chainlink-directory"
+      ],
+      "callsPerMinute": {
+        "chainlink-directory": 0.02
+      }
+    },
+    {
+      "id": "alchemy-rpc",
+      "description": "Alchemy keyed RPC reads when configured",
+      "hosts": [
+        "alchemy-rpc"
+      ],
+      "callsPerMinute": {
+        "alchemy-rpc": 10
+      }
+    },
+    {
+      "id": "alchemy-prices",
+      "description": "Alchemy Prices API reads",
+      "hosts": [
+        "alchemy-prices"
+      ],
+      "callsPerMinute": {}
+    },
+    {
+      "id": "rpc-pool-base",
+      "description": "RpcPool Base reads and logs",
+      "hosts": [
+        "base-drpc",
+        "tenderly-base",
+        "blockreq-base",
+        "blockmachine-base",
+        "tatum-base",
+        "daybreak-base",
+        "official-base",
+        "publicnode-base"
+      ],
+      "callsPerMinute": {
+        "base-drpc": 20,
+        "tenderly-base": 5
+      }
+    },
+    {
+      "id": "rpc-pool-mainnet",
+      "description": "RpcPool Ethereum mainnet reads and logs",
+      "hosts": [
+        "eth-drpc",
+        "tenderly-eth",
+        "flashbots-eth",
+        "blocktailor-eth",
+        "publicnode-eth"
+      ],
+      "callsPerMinute": {
+        "eth-drpc": 20,
+        "tenderly-eth": 5
+      }
+    }
+  ],
+  "radarBefore": {
+    "source": "config/opportunity-radar.json pacingMs 400 fixed sleep plus config/rate-budget.json 2026-12-26 read",
+    "plannedCalls": {
+      "publicnode-eth": 1,
+      "eth-drpc": 1,
+      "tenderly-eth": 1,
+      "publicnode-base": 1,
+      "base-drpc": 1,
+      "official-arbitrum": 1,
+      "publicnode-arbitrum-one": 1,
+      "publicnode-optimism": 1,
+      "publicnode-polygon": 1,
+      "publicnode-bsc": 1,
+      "solana-mainnet": 1,
+      "etherscan-v2": 1
+    },
+    "fixedPaceMs": 400,
+    "sharedQuotaTracking": false,
+    "headroomPct": 0
+  },
+  "tiers": {
+    "ok": "Vendor publishes a numeric limit with a source URL and read time; the controller stays under it with headroom.",
+    "operator_budget": "Vendor publishes no numeric limit. The operator sets a low self-budget (12 calls per minute unless listed) that is labelled as an operator budget, never a vendor figure. The host is active under that budget.",
+    "not_called": "Link-only or reference row; no request is ever sent and the row has no budget.",
+    "failed": "No usable number and not activated. The controller refuses it before send. Zero rows remain in this table."
+  }
+}

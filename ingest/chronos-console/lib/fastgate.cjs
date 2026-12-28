@@ -1,9 +1,10 @@
 'use strict';
 // The fast lane's start gate, out of the daemon loop so it can be tested on its own.
 //
-// A swap the Arbitrum sequencer feed saw in one of your pools may start a fast re-check (lib/poolstate.cjs: in-memory
-// pool states, only the moved pools re-read) once CHRONOS_FAST_MIN_GAP_MS has passed since the last fast re-check
-// started, instead of waiting for HOT_SCAN_MS. A block tick and the timer keep HOT_SCAN_MS as before.
+// A new block starts the fast re-check at once, with no polling delay on top of the block (blockKick), and re-reads
+// every pool at that block's fresh prices. A swap the Arbitrum sequencer feed saw in one of your pools may start a
+// fast re-check (lib/poolstate.cjs: in-memory pool states, only the moved pools re-read) once CHRONOS_FAST_MIN_GAP_MS
+// has passed since the last fast re-check started. The timer keeps HOT_SCAN_MS as before.
 //
 // The gate decides when, never whether the month can pay: every fast re-check is still weighed against the fast lane's
 // own share of the month's CU (lib/cubudget.cjs, CHRONOS_FAST_BUDGET_PCT). When that share is spent the fast lane
@@ -22,10 +23,12 @@ function gapMs(raw) {
 }
 
 /**
- * Is a fast re-check due on time? now ≥ nextHot (the HOT_SCAN_MS floor, as before) always is; a swap kick also is once
- * gapMs has passed since the last fast re-check started. The swap only ever brings the run earlier, never later.
+ * Is a fast re-check due on time? A block kick is due at once (a new block never waits for a timer). now ≥ nextHot
+ * (the HOT_SCAN_MS floor for timer ticks, as before) is due too; a swap kick also is once gapMs has passed since the
+ * last fast re-check started. A swap only ever brings the run earlier, never later.
  */
-function due({ now, swapKick, lastFastStart, gapMs: gap, nextHot }) {
+function due({ now, swapKick, blockKick, lastFastStart, gapMs: gap, nextHot }) {
+  if (blockKick) return true;
   if (now >= nextHot) return true;
   return !!swapKick && now >= (Number(lastFastStart) || 0) + gap;
 }

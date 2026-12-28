@@ -37,3 +37,18 @@ from the code, a budget exceeds its limit, or a FAILED row carries a guessed lim
 
 The provider numbers were checked in `docs/PROVIDERS.md` on 2026-11-25 (its own read date). This gate read the file on
 2026-12-27 12:25 PT. A FAILED row is a gap to close with a vendor source, not permission to invent a number.
+
+## Chronos watcher budget (shared with the keeper, 2026-12-27)
+
+`ingest/chronos-console/lib/ratebudget.cjs` is the Chronos watcher's copy of the keeper's shared budget
+(`aave-keeper-base` `src/rate-budget.ts` `RateBudgetController`): the host table `ingest/chronos-console/config/rate-budget.json`
+is a byte copy of the keeper's `config/rate-budget.json` (55 hosts, 25 jobs, same schema and same source/read dates), and
+`CHRONOS_RATE_BUDGET_FILE` can point at the keeper's own file so both processes read one table. Before every watcher
+read it checks the remaining calls, units, minute budget and quota per host (20% headroom where the row sets it), takes
+the host with the most remaining quota (least recently used breaks ties) so load spreads across hosts, consumes the
+quota before the request is sent and refuses with no request when no host is available. The first rate limit error
+(HTTP 429 or a rate-limit message) halves that host's rate (floor 0.125), cools it for `limitErrorBackoffMs` (default
+300000 ms), emits `RATE LIMIT` with the next host, and the pass is not retried. A row with limitStatus `FAILED` or no
+documented limit is refused, never guessed. Proof: `ingest/chronos-console/test/blockwatch.test.cjs` (shared-budget,
+headroom/quota and first-429 tests) and `ingest/chronos-console/tools/watch-latency.mjs` (live block → fresh price run at
+2026-12-27 6:19 PM PT over `arbitrum-drpc`, `official-arbitrum`, `publicnode-arbitrum-one`, `publicnode-arbitrum`).

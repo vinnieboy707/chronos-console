@@ -38,7 +38,7 @@ test('newHeads is wanted unless the sequencer feed is up, has given a block and 
   assert.strictEqual(mergeFeeds({ lastBlock: 130, up: 1 }, { lastBlock: 120, up: 1 }).lastBlock, 130);
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'lib', 'daemon.cjs'), 'utf8');
   assert.match(src, /if \(feed\) BFS\.steerHeads\(feed, seq, \{ limitSec: FEED_SILENT_SEC, quiet: seqQuiet \}\);/, 'the engine steers every pass with its own silence limit');
-  assert.match(src, /onBlock: \(n\) => \{ seqBlock = n; if \(feed && !feed\.heads\) blockKick = true; \}/, 'the sequencer block is the fast lane tick while newHeads is off');
+  assert.match(src, /onBlock: \(n\) => \{ seqBlock = n; blockKick = true; blockTick = true;/, 'every sequencer block is a block tick, whether or not newHeads is on');
 });
 
 test('real WebSocket on the local EVM, steered by a real SeqFeed: newHeads frames 6 → 0 while the sequencer speaks, back when it is silent or drops', async (t) => {

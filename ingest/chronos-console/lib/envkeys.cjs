@@ -16,6 +16,7 @@ const ENV_KEYS = [
   { key: 'SCAN_PARALLEL', kind: 'advanced', def: '64', what: 'parallel quote calls during a scan (the resolver halves it under load)' },
   { key: 'GITHUB_TOKEN', kind: 'advanced', def: 'unset', what: 'fine-grained token with contents:write on this repository, read only by chronos autoseal to push after a green commit; never printed and never written into .env by the console' },
   { key: 'CHRONOS_AUTOSEAL_IDLE_SEC', kind: 'advanced', def: '60', what: 'seconds the newest tracked change must sit untouched before chronos autoseal seals it (0 = do not wait)' },
+  { key: 'CHRONOS_RATE_BUDGET_FILE', kind: 'advanced', def: 'config/rate-budget.json', what: 'path to the shared host rate table lib/ratebudget.cjs reads; point it at the keeper repo config/rate-budget.json to share one file (same schema, same host rows)' },
   { key: 'CHRONOS_AUTOPUSH', kind: 'advanced', def: 'off', what: 'on: chronos autoseal pushes after a green commit (still needs GITHUB_TOKEN; off by default)' },
   { key: 'CHRONOS_GATE_CACHE', kind: 'advanced', def: 'on', what: 'on: a gate step whose inputs are byte-identical to its last passing run reuses that verdict (shown as cached); off or --fresh: every step runs' },
   { key: 'CHRONOS_TEST_CONCURRENCY', kind: 'advanced', def: 'the machine\'s cores (2-4)', what: 'test files node runs at once; the suite is isolated per file, so higher is faster (2 cores: ~134 s instead of ~253 s)' },

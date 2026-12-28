@@ -842,6 +842,25 @@
       "proof": "2026-12-27T22:03Z live report --json exit 0: ok true, alive true, heartbeat 12 s old from chronos-engine@supabase-cloud (pass 170, block 537260092, SHADOW, sends false), openPositions count 1 (cbZEC base unverified, costBasisUsd 45), gas 0.020164 gwei vs ceiling 0.05, wallet 0.005 ETH, mirrorTag v2.9.78 behind 2.17.0, gateStatus closed (mode SHADOW, sends false, CHRONOS_EXECUTOR_ADDRESS unset), failures []. chronos verify-real live-report: pass (heartbeat 13 s old pass 170 block 537260092 positions 1 gas 0.020164 gwei wallet 0.005 ETH mirror v2.9.78 gate closed). Red/green: broke freshness guard -> test exit 1; broke failed-read to zero -> test exit 1; restored -> exit 0; CLI with all Supabase keys empty -> exit 1 with FAILED heartbeat/positions/mirror and nulls; live -> exit 0. cloudloop-live PASS 14:03:14 PT: heartbeat 14 s old, scan fresh, schedule * * * * *, no restart needed; snapshot data/cloud_heartbeat.json refreshed. Vault still has only chronos_cloud_key: resend_api_key and alert_email need Chenzo key/email in Supabase Vault; release mirror still v2.9.78."
     },
     {
+      "id": "chronos-watchers-trigger-fresh-prices-on-every-n",
+      "title": "Chronos watchers trigger fresh prices on every new block and share one rate budget",
+      "state": "done",
+      "opened": "2026-12-28T02:01:30Z",
+      "next": "Prove block-triggered fresh read and rate-limit backoff red then green, measure block-to-price latency before and after, update docs and push",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-28T02:39:58Z",
+          "note": "freebuff: Made Chronos block watchers match the keeper: a new block starts the fast lane at once and reads every pool fresh at that block (lib/blockwatch.cjs, lib/fastgate.cjs, lib/daemon.cjs), with one shared per-host rate budget (lib/ratebudget.cjs, config/rate-budget.json byte copy of the keeper table); proven red then green and measured live."
+        }
+      ],
+      "estimateMin": 90,
+      "dependsOn": [],
+      "closed": "2026-12-28T02:39:58Z",
+      "proof": "block tick on every wss newHeads and sequencer block with nap.wakeIn(0), forced full fresh read full=block, handoff to freshIfApproved then act, log block to fresh prices; blockwatch onBlock same tick, coalesce, duplicate ignored, wrong-block or empty prices FAILED never handed on, poll timer fallback only while no socket speaks; ratebudget remaining quota per host checked and consumed before send, most-remaining host spread, first 429 cools limitErrorBackoffMs default 300000 and halves rate, no retry, FAILED rows refused; live block to fresh Aave oracle price (WETH and USDC via Multicall3 at the block) over Arbitrum newHeads wss arbitrum-one-rpc.publicnode.com read 2026-12-27 6:19 PM PT: before n=13 window 40s p50 2913ms p95 3025ms min 142ms max 3025ms mean 2662ms, after n=104 window 30s p50 25ms p95 71ms min 17ms max 958ms mean 41ms, 104 handoffs, 0 refused; no key read, no send, no contract change"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

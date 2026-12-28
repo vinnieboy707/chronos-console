@@ -461,12 +461,16 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   // after the last one started, instead of waiting for HOT_SCAN_MS (lib/fastgate.cjs). swapKickAt is the first such swap
   // since the last fast re-check: the time the engine first saw what it is reacting to.
   const FG = require('./fastgate.cjs');
+  const BW = require('./blockwatch.cjs'); // summarize(): the block → fresh price sample summary the status shows
   const FAST_MIN_GAP_MS = FG.gapMs(envGet('CHRONOS_FAST_MIN_GAP_MS'));
   let lastFastStart = 0, swapKick = false, swapKickAt = 0, swapKind = null; const nap = new FG.Nap();
   let nextBudgetNote = 0, nextFastNote = 0;
   // websocket block feed: with one or more wss:// urls set, the fast lane runs on every new block instead of a timer
   const { BlockFeed, wssUrls } = require('./blockfeed.cjs'); const BFS = require('./blockfeed.cjs');
   let blockKick = false; const movedPools = new Set();
+  // a block tick (a new block from the websocket newHeads or the sequencer feed) starts the fast lane at once and
+  // forces fresh prices at that block; blockTickAt is when the engine first saw the block it is reacting to.
+  let blockTick = false, blockTickAt = 0;
   // every websocket you set plus the one each node's provider has (the feed policy decides which its plan can carry)
   const wss = [...new Set([...wssUrls(envGet), ...PR.nodeEntries(envGet).map((e) => PR.wssFromRpc(e.url)).filter(Boolean)])];
   // every https node you set scans in turn, each inside its plan (lib/nodepool.cjs); the init node is reused as is
@@ -516,9 +520,9 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const PS = require('./poolstate.cjs');
   const poolStates = new PS.PoolStates({ ...PS.fromEnv(envGet), log,
     sources: () => ({ logs: feed ? feed.logStatus() : null, seq: seq ? { up: seq.sockUp, opens: seq.opens } : null, relay: relayIn ? relayIn.status() : null }) });
-  const relayIn = relayOn && !S.safe ? new RL.Listener({ url: RL.realtimeUrl(envGet('CHRONOS_SYNC_URL') || SYNC.defaultUrl(), envGet('CHRONOS_PORTAL_PUBLISHABLE_KEY') || require('./realcheck.cjs').PORTAL_KEY), onPools: (ps) => { for (const p of ps) movedPools.add(p); poolStates.noteHint(ps); blockKick = true; }, log,
+  const relayIn = relayOn && !S.safe ? new RL.Listener({ url: RL.realtimeUrl(envGet('CHRONOS_SYNC_URL') || SYNC.defaultUrl(), envGet('CHRONOS_PORTAL_PUBLISHABLE_KEY') || require('./realcheck.cjs').PORTAL_KEY), onPools: (ps) => { for (const p of ps) movedPools.add(p); poolStates.noteHint(ps); blockKick = true; nap.wakeIn(0); }, log,
     topics: [{ topic: RL.DECISIONS_TOPIC, onMessage: (m) => agents.decisionHint(m), onJoin: () => agents.decisionsCatchUp() }] }).start() : null; // your decisions: a push, then a signed read
-  const feed = wss.length && !S.safe ? new BlockFeed({ urls: wss, onBlock: () => { blockKick = true; }, onSwap: (a, b) => { movedPools.add(a); poolStates.noteLog(a, b); blockKick = true; if (relayPub) relayPub.moved(a, b); }, pools: S.st.markets.map((m) => m.address), log, policy: (u) => PR.feedPolicy(u, envGet) }).start() : null;
+  const feed = wss.length && !S.safe ? new BlockFeed({ urls: wss, onBlock: () => { blockKick = true; blockTick = true; if (!blockTickAt) blockTickAt = Date.now(); nap.wakeIn(0); }, onSwap: (a, b) => { movedPools.add(a); poolStates.noteLog(a, b); blockKick = true; if (relayPub) relayPub.moved(a, b); nap.wakeIn(0); }, pools: S.st.markets.map((m) => m.address), log, policy: (u) => PR.feedPolicy(u, envGet) }).start() : null;
   if (!feed) log('no wss:// url set (ARBITRUM_WSS_URL): fast lane runs every ' + HOT_MS + ' ms instead of on every block');
   // the scan trigger: Arbitrum's own sequencer feed (lib/seqfeed.cjs) — free, no key, no quota. A swap in one of your
   // pools is broadcast before the block can be queried, so the scan starts on the event instead of a timer; the RPC
@@ -537,8 +541,9 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   };
   const seqOn = !S.safe && S.acting !== 'standby' && envGet('CHRONOS_SEQUENCER_FEED') !== 'off' && SF.available();
   const seq = seqOn ? new SF.SeqFeed({ url: envGet('CHRONOS_FEED_URL') || SF.DEFAULT_URL, ...watchOf(S.st), log,
-    // while the wss feeds' newHeads is off, the sequencer's block is the fast lane's block tick (the same kick newHeads gave)
-    onBlock: (n) => { seqBlock = n; if (feed && !feed.heads) blockKick = true; },
+    // every sequencer block is a block tick (the same kick newHeads gives): fresh prices at once, and the loop's
+    // pause ends at once so no timer sits on top of the block
+    onBlock: (n) => { seqBlock = n; blockKick = true; blockTick = true; if (!blockTickAt) blockTickAt = Date.now(); nap.wakeIn(0); },
     onSwap: (pools, block, tx, kind) => { for (const p of [].concat(pools)) movedPools.add(p); poolStates.noteHint(pools, block); blockKick = true; seqKick = Date.now(); seqKicks++; seqLastKind = kind;
       if (!swapKick) { swapKick = true; swapKickAt = seqKick; swapKind = kind; }
       // the loop's pause ends when the gate opens, not up to 250 ms later; only while the fast lane can run and pay
@@ -862,11 +867,12 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       // HOT_SCAN_MS, however many arrive. Every re-check is paid from the fast lane's own share of the month's CU
       // (CHRONOS_FAST_BUDGET_PCT): the swap-started ones spend that share sooner, never more of the month, and when it
       // is spent the fast lane pauses as before (the check below) while the full scans keep theirs.
-    } else if (!S.paused && (bursting() || !((S.fastPausedUntil || 0) > Date.now())) && (S.hot.size || movedPools.size || ((feed || seq) && S.st)) && (((feed && feed.status().up) || (seq && seq.sockUp)) ? blockKick : HOT_MS > 0) && FG.due({ now: Date.now(), swapKick, lastFastStart, gapMs: FAST_MIN_GAP_MS, nextHot }) && Date.now() < nextScan - 500) {
+    } else if (!S.paused && (bursting() || !((S.fastPausedUntil || 0) > Date.now())) && (S.hot.size || movedPools.size || ((feed || seq) && S.st)) && (((feed && feed.status().up) || (seq && seq.sockUp)) ? blockKick : HOT_MS > 0) && FG.due({ now: Date.now(), swapKick, blockKick, lastFastStart, gapMs: FAST_MIN_GAP_MS, nextHot }) && Date.now() < nextScan - 500) {
       // fast lane: the closest cycles plus every cycle through a pool that just moved, at the newest block
-      // (on a swap in your pools, else on every new block when a websocket feed is up, else every HOT_SCAN_MS)
+      // (at once on every new block, else on a swap in your pools, else every HOT_SCAN_MS)
       const fastAt = Date.now(), detectAt = swapKick ? swapKickAt : null, kickKind = swapKind;
-      blockKick = false; nextHot = fastAt + HOT_MS; lastFastStart = fastAt; swapKick = false;
+      const blockTriggered = blockTick, blockSeenAt = blockTickAt || fastAt;
+      blockTick = false; blockTickAt = 0; blockKick = false; nextHot = fastAt + HOT_MS; lastFastStart = fastAt; swapKick = false;
       if (!budget.canSpendKind('fast', budget.avg('fast') || 2000)) {
         if (Date.now() >= nextFastNote) { nextFastNote = Date.now() + 600000; const b = budget.status(); log(`fast lane paused: this month's CU is spent (${b.used} of ${b.cap}, ${b.pct}%) · the watchdog scans keep their share · set CHRONOS_CU_BUDGET_MONTH for a bigger plan`); }
       } else try {
@@ -881,10 +887,20 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
           budget.spend('fast', (deps.counter.n || 0) * CUB.CU_PER_CALL); S.budget = budget.status();
           return { deps, res };
         };
-        // a route this tick would approve is decided on a full read: every pool re-read from chain at one new block and
-        // the scan run again; only that scan's approvals are recorded and acted on (lib/poolstate.cjs freshIfApproved)
-        const f = await PS.freshIfApproved({ ...(await fastScan(null)), tracker: poolStates, rerun: () => fastScan('approve') });
+        // a block tick reads every pool fresh at that block (full read 'block'), so a new block never decides on kept
+        // pool prices; a swap tick or timer tick keeps the kept states. A route this tick would approve is decided on
+        // a full read: every pool re-read from chain at one new block and the scan run again; only that scan's
+        // approvals are recorded and acted on (lib/poolstate.cjs freshIfApproved)
+        const f = await PS.freshIfApproved({ ...(await fastScan(blockTriggered ? 'block' : null)), tracker: poolStates, rerun: () => fastScan('approve') });
         const { deps, res } = f; S.poolStates = poolStates.status();
+        if (blockTriggered) {
+          // what the block trigger buys: the gap between the engine seeing the new block and fresh prices in hand
+          const ms = Math.max(0, Date.now() - blockSeenAt);
+          S.blockTriggers = (S.blockTriggers || 0) + 1;
+          S.blockLatency = (S.blockLatency || []).concat({ at: Date.now(), block: res.blockNumber, ms, scanMs: res.tookMs, poolRead: deps.poolRead && deps.poolRead.why ? deps.poolRead.why : null, host: 'fresh' }).slice(-240);
+          S.blockLatencyStats = BW.summarize(S.blockLatency);
+          log(`block → fresh prices ${ms} ms · block ${res.blockNumber} · pools read fresh (${deps.poolRead && deps.poolRead.why ? deps.poolRead.why : 'every pool'}) · re-check ${res.tookMs} ms`);
+        }
         if (f.requoted) log(`fast lane: a route approved at block ${f.was.block} on kept pool states was decided again on every pool read at block ${res.blockNumber}: ${res.approved ? res.approved + ' still approved' : 'no longer approved'}`);
         S.hotRes = { at: Date.now(), block: res.blockNumber, approved: res.approved, best: res.candidates[0] ? res.candidates[0].netUsd : null, ms: res.tookMs, poolRead: deps.poolRead };
         // what the swap gate buys: the gap between the feed seeing the swap and the fast re-check starting
