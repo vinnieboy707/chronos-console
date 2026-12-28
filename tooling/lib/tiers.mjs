@@ -37,6 +37,7 @@ const RULES = [
   ['T1', /^(POLICIES|VOCABULARY|ENTERPRISE|AGENTS)\.md$/, 'the rules and the claims about them'],
   ['T1', /^(OPEN-WORK|MAINNET-STATE|LAUNCH-PROMPT|ENV-LEDGER)\.md?$|^OPEN-WORK\.json$/, 'the road, the state and the environment ledger'],
   // T2 — data, integrations and serving: a defect loses data or a feature, not the truth
+  ['T2', new RegExp(`^${C}config/`), 'the shared host rate budget table'],
   ['T2', new RegExp(`^${C}lib/`), 'engine and integration code'],
   ['T2', new RegExp(`^${C}server/`), 'the Supabase functions and their data'],
   ['T2', new RegExp(`^${C}(web|vendor|tools|sync)/`), 'the command center, vendor notes in use and the sync tools'],
