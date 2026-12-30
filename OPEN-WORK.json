@@ -2337,6 +2337,28 @@
           "note": "Checked 2026-12-28 13:06 PT during the variable sweep: the real executions.jsonl is still only on Chenzo's phone and not in this workspace; no program here can import it until Chenzo copies the file or gives its path."
         }
       ]
+    },
+    {
+      "id": "chronos-stays-running-watcher-parity-shared-rate",
+      "title": "Chronos stays running: watcher parity, shared rate budget, lint and verify",
+      "state": "open",
+      "opened": "2026-12-30T08:27:59Z",
+      "next": "Wire BlockWatch+RateBudget and multi-chain fresh prices into daemon, fix lint errors, run full verify and push",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-30T08:28:11Z",
+          "note": "freebuff: Self-repair during start-up: watchdog starts before startWithBackoff (single start), bounded INIT_GRACE_SEC on each init attempt with beat in finally, wait ticks beat, duplicate start removed; clean start after crash logs recovery and start notice names the recorded cause. Tests test/selfrepair.test.cjs red against old daemon exit 1, green exit 0."
+        }
+      ],
+      "claim": {
+        "agent": "freebuff",
+        "device": "freebuff-cloud",
+        "branch": "freebuff/eecd6abad102a9b3bac8e85d",
+        "at": "2026-12-30T08:28:11Z",
+        "expires": "2026-12-30T12:28:11Z"
+      }
     }
   ]
 }

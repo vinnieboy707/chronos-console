@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-30T08:23:02.462Z",
+  "sealedAt": "2026-12-30T08:27:36.007Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "44b665c0e4a37fc619cd7a2a41c17b455460f6a0f7f6d29efa9a9be8a06c614f",
@@ -68,7 +68,7 @@
     "lib/costbreak.cjs": "590e9b158c868f679c487463a4dff47fb51d3a166d04c214a8a43febc3d81310",
     "lib/cubudget.cjs": "2cdb095aff2010072af242791542508d324af861d4bbb80d1fdd83f0482db406",
     "lib/cycles.cjs": "87af93bfb30597f76e17fb1120be8a6160ed8f849435b1d29fb9d3746f343460",
-    "lib/daemon.cjs": "34475539a01b7efb0d92eb6f6cafce599c481fda3fa5e3dfbafaf79514d05f7b",
+    "lib/daemon.cjs": "3707914d1c678db3578b17bff8432c52ab6c3a26398ea134a609427ec139ba55",
     "lib/daycap.cjs": "c60701c2527e36beca6f51b57a4dd8d3a339494b96275e5934eaa82a12e09d5d",
     "lib/deploy.cjs": "9b663a738ccec3fca019b4b18c36f562fe5e6ecb9c934e0b914d110a3c516d85",
     "lib/device.cjs": "f31ae9d99e4ba1ecfc9ed8adc3a78b031759e57365d227e432e6d57664977fef",
@@ -794,6 +794,7 @@
     "test/rule-tests.test.cjs",
     "test/scancost.test.cjs",
     "test/screen.test.cjs",
+    "test/selfrepair.test.cjs",
     "test/sentinel.test.cjs",
     "test/seqfeed.test.cjs",
     "test/seqheads.test.cjs",

@@ -367,7 +367,10 @@ crash cause is shown by `chronos assist`. One global guard owns the process (`li
 a closed websocket connection left behind by a feed reconnect is logged as `ignored (closed connection)` and the engine
 keeps running; any other uncaught error or unhandled rejection writes its cause to `data/live/starts.json`, appends it
 to the crash log, and exits 1 so PM2 restarts the engine. A second guard never shadows the first: a later install
-replaces the earlier listener. Repeated scan failures re-initialise after 3, back off from 6 (at most 5
+replaces the earlier listener. The hang watchdog starts before start-up discovery: a hung start-up is ended and
+restarted as well as a hung main loop, start-up discovery gets the bounded `INIT_GRACE_SEC` grace, and retry waits
+beat the watchdog. The first clean start after a crash logs `recovered after a crash restart` and its start notice
+names the last crash cause; four unclean starts in 10 minutes still hold SHADOW and alert you. Repeated scan failures re-initialise after 3, back off from 6 (at most 5
 minutes between scans), and alert you at 10. The watchdog restarts a stalled engine at most 3 times an hour.
 
 Nothing automatic touches keys, limits, deploys, code or funds.

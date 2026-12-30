@@ -218,8 +218,10 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     notifier.send({ id: 'watchdog', title: 'Chronos restarted after a stall', text: `${stalled.what} for ${stalled.stalledForSec} s at ${stalled.at}; the watchdog ended it and it is running again.`, level: 'warn', minIntervalMs: 0 }).catch((e) => { require('./strict.cjs').noteSuppressed('daemon:watchdog-notify', e); log('watchdog notice not delivered: ' + redactMsg(e)); });
     try { fs.writeFileSync(path.join(DATA, 'live', 'watchdog.json'), JSON.stringify({ ...stalled, told: true }, null, 2)); } catch (_) { /* told once is best effort */ }
   }
-  const watchdog = envGet('CHRONOS_WATCHDOG_STALL_SEC') === 'off' ? null : new WD.Watchdog({ dataDir: DATA, stall: envGet('CHRONOS_WATCHDOG_STALL_SEC') ?? WD.DEFAULT_STALL_SEC }); // started just before the main loop (start-up discovery can be slow)
+  const watchdog = envGet('CHRONOS_WATCHDOG_STALL_SEC') === 'off' ? null : new WD.Watchdog({ dataDir: DATA, stall: envGet('CHRONOS_WATCHDOG_STALL_SEC') ?? WD.DEFAULT_STALL_SEC });
   const INIT_GRACE_SEC = 1800; // a rediscovery may take up to 30 min before the stall limit counts; a hung one is still caught
+  // started here, before start-up: a hang while connecting or discovering is ended and restarted too, not only a hang in the main loop
+  if (watchdog) watchdog.start();
   const brain = new LLM.Brain({ get: envGet, orModel: agentModel && agentModel.model, spend, callUsd: Number(envGet('CHRONOS_AI_CALL_USD') ?? 0.02) || 0.02 }); S.brain = brain;
   if (brain.brainReady) log(`AI brain: ${brain.slots.length} key(s) in rotation (${brain.slots.map((x) => x.name).join(', ')})`);
   if (anyOR) log(agentModel ? `AI agent: ${agentModel.model}${agentModel.chosen ? ' (newest Claude Sonnet on OpenRouter)' : ''}` : 'AI agent: OpenRouter model list not reachable; off until the next start');
@@ -250,6 +252,8 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   try { S.cfg.pacer = new (require('./apipace.cjs').ApiPacer)({ get: envGet }); } catch (_) { S.cfg.pacer = null; }
   // crash-loop breaker: several unclean starts in a row → SHADOW held (sends off, fewer moving parts) until stable
   const crash = RM.onStart(DATA);
+  const recentCause = crash.cause && crash.cause.at && Date.now() - crash.cause.at <= RM.CRASH.windowMs ? crash.cause : null;
+  if (crash.crashes > 0 && !crash.shadowHeld) log(`recovered after a crash restart (${crash.crashes} unclean start(s) in 10 min)${recentCause ? ' · last: ' + recentCause.msg : ''}`);
   if (crash.shadowHeld) {
     S.safe = { since: Date.now(), until: crash.until, crashes: crash.crashes, cause: crash.cause ? crash.cause.msg : null };
     S.cfg = RM.safeConfig(S.cfg);
@@ -278,9 +282,15 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const initBackoff = require('./backoff.cjs').fromEnv(envGet, 'init');
   const { say } = require('./backoff.cjs');
   const up = await require('./startup.cjs').startWithBackoff({
-    init: (cfg) => live.init(cfg, (k, st, d) => { if (st === 'fail') log(`init ${k} failed ${d || ''}`); }),
+    // start-up discovery is a known-long step; the grace lets it run up to INIT_GRACE_SEC, and the beat after each
+    // attempt (plus the beat in every wait tick below) keeps the watchdog quiet while the engine is alive and retrying
+    init: async (cfg) => {
+      if (watchdog) watchdog.grace(INIT_GRACE_SEC);
+      try { return await live.init(cfg, (k, st, d) => { if (st === 'fail') log(`init ${k} failed ${d || ''}`); }); }
+      finally { if (watchdog) watchdog.beat(false); }
+    },
     cfg: () => S.cfg, backoff: initBackoff, stopped: () => stop, log,
-    wait: async (ms) => { const until = Date.now() + ms; while (!stop && Date.now() < until) await sleep(Math.min(1000, until - Date.now())); },
+    wait: async (ms) => { const until = Date.now() + ms; while (!stop && Date.now() < until) { if (watchdog) watchdog.beat(false); await sleep(Math.min(1000, until - Date.now())); } },
     onFail: async (e, ms) => {
       S.phase = 'error'; S.error = redact(e.shortMessage || e.message); publish();
       await notifier.send({ id: 'init', title: 'Chronos engine cannot start', text: `${S.error} · it retries on your next node in ${say(ms)} (the wait doubles up to ${say(initBackoff.maxMs)})`, level: 'error', minIntervalMs: 3600000 });
@@ -301,7 +311,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   if (stop) { S.phase = 'stopped'; publish(); return finish(0); }
   S.phase = 'running'; S.error = null;
   log(`running: ${S.st.markets.length} pools · Multicall3 ${S.st.multicall ? 'on' : 'off'} · every ${S.interval}s`);
-  await notifier.send({ id: 'start', title: 'Chronos engine running', text: `${S.st.markets.length} pools · scanning every ${S.interval}s · ${EPstart(envGet)}`, minIntervalMs: 0 });
+  await notifier.send({ id: 'start', title: recentCause ? 'Chronos engine running after a crash' : 'Chronos engine running', text: `${S.st.markets.length} pools · scanning every ${S.interval}s · ${EPstart(envGet)}${recentCause ? ' · last crash: ' + recentCause.msg.slice(0, 120) : ''}`, minIntervalMs: 0 });
   sys.probeNodes(envFile).then((x) => { S.nodes = x; }).catch((e) => require('./strict.cjs').noteSuppressed('daemon:notify', e));
   // CONTRACT_ADDRESS is used only if it really is a Chronos contract (then saved as CHRONOS_FLASH_ARB_ADDRESS)
   if (!RZ.contractFrom(envGet) && envGet('CONTRACT_ADDRESS') && S.st && S.st.provider && envFile) {
@@ -723,7 +733,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   if (executor) { S.execInfo = await executor.readiness(); nextExecCheck = Date.now() + 60000; }
   let pausedBefore = null, pass = 0;
   let nextBeatWatch = Date.now() + BEAT_WATCH_EVERY_MS;
-  if (watchdog) watchdog.start();
+  if (watchdog) watchdog.beat(false);
   while (!stop) {
     // The heartbeat is the first thing in the pass: if the scan, a chain call or the process itself dies, the row still
     // says which service, mode, pass, block and time it had reached. A failed write is logged, never fatal (lib/beat.cjs).

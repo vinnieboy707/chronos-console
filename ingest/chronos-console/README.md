@@ -356,7 +356,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
     chronos seal --yes            # sealed and read-only again
 
 <!-- GENERATED:tests -->
-**1513 tests in 211 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1515 tests in 212 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -453,6 +453,7 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 | `test/blockfeed-resilience.test.cjs` | 12 | Block feed resilience, with no network: an injected connect() hands the feed a fake provider (an EventEmitter) whose |
 | `test/blockwatch.test.cjs` | 16 | Block-triggered watcher (lib/blockwatch.cjs) and the one shared rate budget (lib/ratebudget.cjs). Proves a new block |
 | `test/crashguard.test.cjs` | 3 | One global guard per process for the engine: the last installGlobalGuards() call owns fatal handling. A closed |
+| `test/selfrepair.test.cjs` | 2 | Self-repair wiring in lib/daemon.cjs: the hang watchdog starts before start-up discovery (so a hang while connecting |
 | `test/research.test.cjs` | 8 | chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are |
 | `test/docs.test.cjs` | 4 | Documentation matches the code: every generated section is current, every module says what it is for, the changelog |
 | `test/assist.test.cjs` | 7 | The help agent and the pre-coded resolutions: every problem the agent can find has a guide entry and a remedy; crash |
