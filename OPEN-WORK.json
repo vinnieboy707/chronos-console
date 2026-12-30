@@ -1000,6 +1000,28 @@
       "proof": "full verify exit 0; all code and notes committed and pushed to origin main, branch and fresh main at 3e9e2d6e; cloud engine live (cloudloop-live PASS 01:02:28 PT, heartbeat 28s, pass 3709, block 538004500, 0 opportunities); watchers live probe all 4 chains fresh 0 limit errors. Remaining needs Chenzo / outside device fact: local H8S8 and vdizzle devices cannot be reached from this cloud VM and are still on old builds (H8S8 BOOT v2.15.0 stale since 01:32Z, watchdog down since 01:50Z; vdizzle stale since Dec 21); releasing the fixed build needs a release publish (public.releases newest is 2.9.78 from 2026-12-02) and exiting Chenzo to update/start the engine on the device; no money moved, no key read."
     },
     {
+      "id": "chronos-url-scheme-host-lookup-and-alert-channel",
+      "title": "Chronos URL scheme host lookup and alert channel parity",
+      "state": "done",
+      "opened": "2026-12-30T10:10:32Z",
+      "next": "Commit and push to origin main and chronos-console-v2 main, verify remote, wrapup.",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-30T10:17:20Z",
+          "note": "freebuff: RateBudget.hostIdFor parses any URL scheme with an authority (https, http, wss, ws) so websocket RPC URLs map to the same host row; report delivery uses CHRONOS_WEBHOOK_URL, CHRONOS_ALERT_WEBHOOK_URL or the default alerts function; check-env advisory tier lists CHRONOS_WEBHOOK_URL; regression tests red then green."
+        },
+        {
+          "at": "2026-12-30T10:17:51Z",
+          "note": "freebuff: Closed: hostIdFor accepts any URL scheme (ws/wss map to same host row), report delivery reads both engine webhook names plus default alerts function, check-env lists CHRONOS_WEBHOOK_URL; tests red then green; full verify exit 0; commit pushed to both remotes."
+        }
+      ],
+      "estimateMin": 30,
+      "closed": "2026-12-30T10:17:51Z",
+      "proof": "commit 46b3986c on origin main, freebuff branch and chronos-console-v2 main; full verify exit 0 (1521 tests, 1501 pass, 0 fail, 20 skipped); lint, typecheck, strict, standards exit 0; red/green proofs exit 1/0; no money moved, no key read."
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
@@ -2367,29 +2389,6 @@
           "note": "Checked 2026-12-28 13:06 PT during the variable sweep: the real executions.jsonl is still only on Chenzo's phone and not in this workspace; no program here can import it until Chenzo copies the file or gives its path."
         }
       ]
-    },
-    {
-      "id": "chronos-url-scheme-host-lookup-and-alert-channel",
-      "title": "Chronos URL scheme host lookup and alert channel parity",
-      "state": "open",
-      "opened": "2026-12-30T10:10:32Z",
-      "next": "Commit and push to origin main and chronos-console-v2 main, verify remote, wrapup.",
-      "route": "not started",
-      "owner": "freebuff",
-      "progress": [
-        {
-          "at": "2026-12-30T10:17:20Z",
-          "note": "freebuff: RateBudget.hostIdFor parses any URL scheme with an authority (https, http, wss, ws) so websocket RPC URLs map to the same host row; report delivery uses CHRONOS_WEBHOOK_URL, CHRONOS_ALERT_WEBHOOK_URL or the default alerts function; check-env advisory tier lists CHRONOS_WEBHOOK_URL; regression tests red then green."
-        }
-      ],
-      "estimateMin": 30,
-      "claim": {
-        "agent": "freebuff",
-        "device": "freebuff-cloud",
-        "branch": "freebuff/eecd6abad102a9b3bac8e85d",
-        "at": "2026-12-30T10:17:20Z",
-        "expires": "2026-12-30T14:17:20Z"
-      }
     }
   ]
 }
