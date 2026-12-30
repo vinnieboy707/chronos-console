@@ -97,6 +97,7 @@ module.exports = { files: [
   'test/blockwatch.test.cjs',
   'test/crashguard.test.cjs',
   'test/selfrepair.test.cjs',
+  'test/multiwatch.test.cjs',
   'test/research.test.cjs',
   'test/docs.test.cjs',
   'test/assist.test.cjs',

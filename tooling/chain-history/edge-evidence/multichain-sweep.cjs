@@ -357,11 +357,6 @@ async function runMulticall(chainKey, blockTag, items, decoders) {
 }
 
 // ───────────────────────── chain setup ─────────────────────────
-const decOf = (raw) => {
-  const m = /^0x([0-9a-fA-F]+)$/.exec(String(raw || ''));
-  return m ? BigInt('0x' + m[1]) : null;
-};
-
 async function readBlock(chainKey, tag = 'latest') {
   const hex = await rpc(chainKey, 'eth_getBlockByNumber', [tag, false]);
   const b = JSON.parse(JSON.stringify(hex));
@@ -438,7 +433,7 @@ async function verifyVenues(chainKey, blockTag, tokensBySym) {
         rec.checks.push('coins=' + coins.map((c) => c.slice(0, 8)).join(','));
         const want = (v.coins || v.coinSyms || []).map((c) => (tokensBySym[c] ? tokensBySym[c].addr : String(c).toLowerCase()));
         if (want.length && want.some((w) => !coins.includes(w))) throw new Error('pool coins do not match the listed coins');
-        const i = 0, j = 1; const probe = coins.length === 3 ? [0, 1] : [0, 1];
+        const probe = [0, 1];
         const r = await rpc(chainKey, 'eth_call', [{ to: v.pool, data: ABI.curve.encodeFunctionData('get_dy', [probe[0], probe[1], 1000000n]) }, blockTag]); rec.checks.push(`get_dy(0,1,1e6)=` + ABI.curve.decodeFunctionResult('get_dy', r)[0].toString());
         rec.ok = true; verified.push({ ...v, coinAddrs: coins });
       } else if (v.kind === 'dromos') {
@@ -583,8 +578,6 @@ async function discoverMarkets(chainKey, blockTag, tokens, verifiedVenues, pairL
       }
     }
   }
-  const dec = (raw) => String(ABI.v2fac.decodeFunctionResult('getPair', raw)[0]).toLowerCase();
-  const decAny = (raw) => String(new ethers.Interface(['function x() view returns (address)']).decodeFunctionResult('x', raw)[0]).toLowerCase();
   // all three return one address; decode as address word
   const decAddr = (raw) => ('0x' + String(raw).slice(26, 66)).toLowerCase();
   const res = await runMulticall(chainKey, blockTag, items, items.map(() => decAddr));
@@ -879,11 +872,8 @@ async function main() {
         const snapStart = Date.now();
 
         // ---- exhaustive screen at the smallest rung: every pair, both directions, every ordered venue pair ----
-        const quoteReq = []; const qMeta = [];
-        const leg1Results = new Map(); // key -> {m, amount}
         // Phase A: leg1 quotes for every pair/direction/market at SCREEN_SIZE
         const leg1Req = []; const leg1Meta = [];
-        const pairInfo = [];
         for (const [aSym, bSym] of cfg.pairs) {
           const pKey = pairKey(aSym, bSym);
           const ms = marketsByPair.get(pKey) || [];
@@ -920,7 +910,7 @@ async function main() {
           const pk = `${lm.pair}|${lm.dir}`; if (!pairDirMarkets.has(pk)) pairDirMarkets.set(pk, []);
           pairDirMarkets.get(pk).push(lm);
         }
-        for (const [pk, list] of pairDirMarkets) {
+        for (const [_pk, list] of pairDirMarkets) {
           for (const buy of list) {
             const allPairMarkets = marketsByPair.get(buy.pair) || [];
             const sellCands = allPairMarkets.filter((m) => m.vid !== buy.m.vid && m.tokens.includes(buy.T.addr) && m.tokens.includes(buy.O.addr) && (m.kind !== 'curve' || (m.coinAddrs.includes(buy.T.addr) && m.coinAddrs.includes(buy.O.addr))));
@@ -952,12 +942,12 @@ async function main() {
         snap.cells = [...screenCells.values()];
         // decide expanded routes: top N per pair-direction and anything near positive
         const groups = new Map();
-        for (const [k, rec] of screenCells) {
+        for (const [_k, rec] of screenCells) {
           if (rec.netUsd === null || rec.netUsd === undefined) continue;
           const g = `${rec.pair}|${rec.direction}`; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(rec);
         }
         const expandKeys = new Set();
-        for (const [g, list] of groups) {
+        for (const [_g, list] of groups) {
           list.sort((a, b2) => b2.netUsd - a.netUsd);
           for (let k = 0; k < Math.min(TOP_ROUTES, list.length); k++) expandKeys.add(`${list[k].pair}|${list[k].direction}|${list[k].buy}>${list[k].sell}`);
           for (const rec of list) if (rec.netUsd > NEAR_POSITIVE) expandKeys.add(`${rec.pair}|${rec.direction}|${rec.buy}>${rec.sell}`);

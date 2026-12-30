@@ -3,15 +3,15 @@
  "what": "Stored figures for the stats gate. Every figure carries value, n, window, source and bound; value must equal what the tree computes now.",
  "figures": {
   "test_files": {
-   "value": 212,
-   "n": 212,
+   "value": 213,
+   "n": 213,
    "window": "ingest/chronos-console/test/manifest.cjs at 2026-12-30",
    "source": "ingest/chronos-console/test/manifest.cjs",
    "bound": "exact count of test files registered in the one run list"
   },
   "declared_tests": {
-   "value": 1515,
-   "n": 212,
+   "value": 1519,
+   "n": 213,
    "window": "ingest/chronos-console/test/manifest.cjs at 2026-12-30",
    "source": "ingest/chronos-console/test/manifest.cjs",
    "bound": "counts top-level test( and t( declarations in the registered files; the runtime run count is checked by chronos test"
@@ -24,8 +24,8 @@
    "bound": "exact count of mutation rows in the planted-bug harness"
   },
   "sealed_code_files": {
-   "value": 283,
-   "n": 283,
+   "value": 284,
+   "n": 284,
    "window": "ingest/chronos-console/SEAL.json at 2026-12-30",
    "source": "ingest/chronos-console/SEAL.json",
    "bound": "exact count of files recorded in the seal"

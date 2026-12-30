@@ -11,8 +11,6 @@
 // freshRead({ block, hostId, url, transport, seenAt }) must return { block, prices } read at exactly `block`; a
 // result for any other block is a FAILED read. onFresh(result, meta) is the handoff to the next stage.
 
-const { RateBudget } = require('./ratebudget.cjs');
-
 function percentile(sorted, p) {
   if (sorted.length === 0) return null;
   const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));

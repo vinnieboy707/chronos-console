@@ -116,12 +116,16 @@ function quotaCap(spec, defaults) {
 }
 
 class RateBudget {
-  constructor({ config, file, now = () => Date.now(), onEvent, stateFile, shared, actor = 'chronos' } = {}) {
+  constructor({ config, file, now = () => Date.now(), onEvent, stateFile, shared, actor = 'chronos', autoRenew = false } = {}) {
     this.config = config || loadConfig(file);
     this.defaults = { ...DEFAULTS, ...(this.config.defaults || {}) };
     this.now = now;
     this.onEvent = onEvent;
     this.actor = actor;
+    // autoRenew is for a long-running watcher with a shared live state file: a host idle beyond its own window is an
+    // expired window (its old calls no longer count), so the window is rolled and the host is usable. Default false:
+    // a send path still refuses a stale row loudly (STALE_BUDGET) until the caller renews it explicitly.
+    this.autoRenew = !!autoRenew;
     this.stateFile = resolveStateFile({ config, stateFile, shared });
     this.events = [];
     this.hosts = new Map();
@@ -449,6 +453,7 @@ class RateBudget {
     const winMs = (Number(s.spec.windowSeconds) || 60) * 1000;
     const age = this._staleMs(s, now);
     if (!Number.isFinite(age) || age > winMs) {
+      if (this.autoRenew) { this.roll(s, now); s.updatedAt = now; return; }
       throw new RateBudgetGuardError('STALE_BUDGET', `rate budget GUARD: STALE BUDGET: host=${hostId} last updated ${Math.max(0, age)} ms ago, beyond its ${winMs} ms window; no request sent; renew the shared budget first`, hostId);
     }
   }
@@ -490,7 +495,8 @@ class RateBudget {
     const used = isCompute(spec) ? s.windowUnits : s.windowUsed;
     const remainingCount = isCompute(spec) ? (maxUnits === Infinity ? null : Math.max(0, maxUnits - s.windowUnits)) : (maxCalls === Infinity ? null : Math.max(0, maxCalls - s.windowUsed));
     const minuteCap = Math.max(1, Math.floor((spec.budgetPerMinute || 0) * s.rateMultiplier));
-    const stale = !!this.stateFile && s.ok && s.rowPresent !== false && (!Number.isFinite(Number(s.updatedAt)) || this._staleMs(s, now) > winMs);
+    let stale = !!this.stateFile && s.ok && s.rowPresent !== false && (!Number.isFinite(Number(s.updatedAt)) || this._staleMs(s, now) > winMs);
+    if (stale && this.autoRenew) { this.roll(s, now); s.updatedAt = now; stale = false; }
     const missingRow = !!this.stateFile && s.rowPresent === false;
     const guard = missingRow ? 'NO_BUDGET_ROW' : (stale ? 'STALE_BUDGET' : null);
     const base = {

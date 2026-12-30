@@ -352,7 +352,7 @@ for (const ck of chains) {
     const tksAll = ss.length ? Object.keys(ss[0].tokenPrices || {}) : Object.keys(c.tokens || {});
     const withAll = [], withSome = [], failed = [];
     for (const sym of tksAll) {
-      let nOk = 0, nSome = 0, nAnyRead = 0, nFail = 0;
+      let nSome = 0, nAnyRead = 0, nFail = 0;
       for (const s of ss) {
         const a = ((s.lenderAvail || {})[sym] || {})[lid];
         if (a && a.ok) { nAnyRead++; if (BigInt(a.raw || '0') > 0n) nSome++; } else if (a && a.ok === false) nFail++;

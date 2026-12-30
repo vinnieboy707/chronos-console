@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-'use strict';
 // Live measurement: block → fresh Aave oracle prices on Arbitrum One, before and after the block-triggered watcher.
 //   node tools/watch-latency.mjs [--before-seconds 40] [--after-seconds 30] [--out /tmp/watch-latency.json]
 //
@@ -161,7 +160,7 @@ async function runBefore({ seconds, hosts, freshRead, config, urlOf }) {
   return { phase: 'before', rule: 'HOT_SCAN_MS 3000 ms gate + 250 ms loop pause after the first block that set the pending kick, then fresh read at the newest block', n: samples.length, windowSeconds: seconds, latency: summarize(samples), samples: samples.slice(-20), refused: refusals.length, refusalExamples: refusals.slice(0, 3), errors: errors.slice(0, 3), hosts: hosts.map((h) => h.id), budget: budget.snapshot() };
 }
 
-async function runAfter({ seconds, hosts, freshRead, config, urlOf }) {
+async function runAfter({ seconds, hosts, freshRead, config }) {
   const budget = new RateBudget({ config, now: () => Date.now() });
   let handed = 0; let lastHandoff = null;
   const watch = new BlockWatch({
@@ -204,7 +203,7 @@ async function main() {
   const freshRead = makeFreshRead({ oracle, assets, urlOf });
   const readAtPtStart = nowPt();
   const before = await runBefore({ seconds: BEFORE_SECONDS, hosts, freshRead, config, urlOf });
-  const after = await runAfter({ seconds: AFTER_SECONDS, hosts, freshRead, config, urlOf });
+  const after = await runAfter({ seconds: AFTER_SECONDS, hosts, freshRead, config });
   const result = {
     source: { blocks: 'Arbitrum newHeads over ' + HEADS_URL, prices: `Aave oracle ${oracle} getAssetPrice(${assets.join(', ')}) via Multicall3 ${MULTICALL3} at the block`, hosts: hosts.map((h) => h.id + ' ' + h.url) },
     readAtPt: readAtPtStart,

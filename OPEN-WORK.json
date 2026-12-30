@@ -2343,21 +2343,25 @@
       "title": "Chronos stays running: watcher parity, shared rate budget, lint and verify",
       "state": "open",
       "opened": "2026-12-30T08:27:59Z",
-      "next": "Wire BlockWatch+RateBudget and multi-chain fresh prices into daemon, fix lint errors, run full verify and push",
+      "next": "Run full verify (lint, typecheck, full test, checks), wrapup, verify live state after fix, then close item and report",
       "route": "not started",
       "owner": "freebuff",
       "progress": [
         {
           "at": "2026-12-30T08:28:11Z",
           "note": "freebuff: Self-repair during start-up: watchdog starts before startWithBackoff (single start), bounded INIT_GRACE_SEC on each init attempt with beat in finally, wait ticks beat, duplicate start removed; clean start after crash logs recovery and start notice names the recorded cause. Tests test/selfrepair.test.cjs red against old daemon exit 1, green exit 0."
+        },
+        {
+          "at": "2026-12-30T08:46:59Z",
+          "note": "freebuff: Wired real multi-chain price watchers into the engine: lib/multiwatch.cjs runs one BlockWatch per registered EVM chain (arbitrum, base, optimism, ethereum) on one shared RateBudget (shared state file, autoRenew true); every new block reads fresh Aave oracle WETH/USDC at that exact block via Multicall3; every HTTP call leases from the shared budget; Arbitrum pushed by feed/seq, poll fallback all chains; per-host limit/remaining/reset exposed in state watch and heartbeat priceWatchers. RateBudget autoRenew rolls idle expired windows (default strict guard unchanged). Cleared all lint errors. Live probe 00:46:09 PT: all 4 chains fresh in 91-117 ms, 0 limit errors, 0 failed reads."
         }
       ],
       "claim": {
         "agent": "freebuff",
         "device": "freebuff-cloud",
         "branch": "freebuff/eecd6abad102a9b3bac8e85d",
-        "at": "2026-12-30T08:28:11Z",
-        "expires": "2026-12-30T12:28:11Z"
+        "at": "2026-12-30T08:46:59Z",
+        "expires": "2026-12-30T12:46:59Z"
       }
     }
   ]

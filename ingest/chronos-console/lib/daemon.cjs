@@ -75,7 +75,7 @@ function buildState(S, notifier, extra = {}) {
     aave: S.st ? { premiumBps: S.st.aave.premiumBps } : null, multicall: S.st ? !!S.st.multicall : null, markets: S.st ? S.st.markets.length : null,
     realized: S.realized, notify: notifier.channels, historyRejected: S.historyRejected,
     problems: S.problems || [], profit: S.profit || null, progress: S.progress || null,
-    mode: S.mode || null, fastLane: S.hotRes ? { ...S.hotRes, watching: S.hot.size } : null, blockFeed: S.feedStatus || null, resolver: S.resolver || null, safe: S.safe || null, company: S.company || null, insights: S.insights || null, chainSignals: S.chainSignals || null, relay: S.relay || null, road: S.road || null, indicators: S.indicators || null, indicatorRows: S.indicatorRows || null, direction: S.direction || null, shadow: S.shadowStats || null, shadowRuns: (S.shadowRuns || []).slice(-20), exec: S.execInfo || null, balances: S.balances || null, execPolicyProblems: S.execPolicyProblems || [], race: S.race || null, update: S.update || null, version: require('../package.json').version, ...extra,
+    mode: S.mode || null, fastLane: S.hotRes ? { ...S.hotRes, watching: S.hot.size } : null, blockFeed: S.feedStatus || null, watch: S.watch || null, watchSummary: S.watchSummary || null, resolver: S.resolver || null, safe: S.safe || null, company: S.company || null, insights: S.insights || null, chainSignals: S.chainSignals || null, relay: S.relay || null, road: S.road || null, indicators: S.indicators || null, indicatorRows: S.indicatorRows || null, direction: S.direction || null, shadow: S.shadowStats || null, shadowRuns: (S.shadowRuns || []).slice(-20), exec: S.execInfo || null, balances: S.balances || null, execPolicyProblems: S.execPolicyProblems || [], race: S.race || null, update: S.update || null, version: require('../package.json').version, ...extra,
   };
 }
 
@@ -97,6 +97,7 @@ function portalDetail(S, dataDir) {
     closest: I.bestEdges.slice(0, 3), spreads: I.spreads.slice(0, 3),
   };
   out.fastLane = S.hotRes ? { ...S.hotRes, watching: S.hot ? S.hot.size : 0 } : null;
+  if (S.watchSummary) out.priceWatchers = S.watchSummary;
   out.blockFeed = S.feedStatus ? { feeds: S.feedStatus.feeds, up: S.feedStatus.up, lastBlock: S.feedStatus.lastBlock, watchingPools: S.feedStatus.watchingPools || 0, swaps: S.feedStatus.swaps || 0,
     // the free sequencer feed, when it is the trigger: frames it decoded, scans it started, and what a trigger costs
     ...(S.feedStatus.sequencer ? { trigger: 'sequencer feed',
@@ -229,9 +230,14 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     diagnose: brain.brainReady ? createDiagnoser({ chat: (q) => brain.chat(q), logTail: () => ring }) : null, pollMs: require('./agents.cjs').decisionsPollMs(envGet) });
   // live commentary (lib/narrate.cjs): what the engine does, in words, for chronos narrate (written even when nobody listens)
   const commentary = new (require('./narrate.cjs').Commentary)(DATA, { scanEverySec: Number(envGet('CHRONOS_NARRATE_SCAN_SEC') || 60) });
-  const publish = () => { try { LS.write(DATA, buildState(S, notifier)); } catch (e) { log('state write failed ' + redact(e.message)); } try { commentary.observe(S, { version: require('../package.json').version, floorUsd: S.cfg ? S.cfg.MIN_NET_PROFIT_USD : null }); } catch (_) { /* commentary never stops the engine */ } };
+  let blockWatch = null; // lib/multiwatch.cjs: one BlockWatch per registered EVM chain over one shared RateBudget
+  const publish = () => {
+    if (blockWatch) { try { S.watch = blockWatch.status(); S.watchSummary = blockWatch.summary(); } catch (e) { log('watch status failed ' + redact(String((e && e.message) || e))); } }
+    try { LS.write(DATA, buildState(S, notifier)); } catch (e) { log('state write failed ' + redact(String((e && e.message) || e))); }
+    try { commentary.observe(S, { version: require('../package.json').version, floorUsd: S.cfg ? S.cfg.MIN_NET_PROFIT_USD : null }); } catch (_) { /* commentary never stops the engine */ }
+  };
   const heartbeat = setInterval(publish, 5000);
-  const finish = (code) => { RM.onCleanExit(DATA); clearInterval(heartbeat); if (watchdog) watchdog.stop(); process.removeListener('SIGTERM', onStop); process.removeListener('SIGINT', onStop); return code; };
+  const finish = (code) => { RM.onCleanExit(DATA); clearInterval(heartbeat); if (blockWatch) blockWatch.stop(); if (watchdog) watchdog.stop(); process.removeListener('SIGTERM', onStop); process.removeListener('SIGINT', onStop); return code; };
   // pinned phone status: buttons write the same control files the dashboard keys use
   const q = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
   const ctl = (f) => path.join(DATA, 'live', f);
@@ -534,7 +540,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     sources: () => ({ logs: feed ? feed.logStatus() : null, seq: seq ? { up: seq.sockUp, opens: seq.opens } : null, relay: relayIn ? relayIn.status() : null }) });
   const relayIn = relayOn && !S.safe ? new RL.Listener({ url: RL.realtimeUrl(envGet('CHRONOS_SYNC_URL') || SYNC.defaultUrl(), envGet('CHRONOS_PORTAL_PUBLISHABLE_KEY') || require('./realcheck.cjs').PORTAL_KEY), onPools: (ps) => { for (const p of ps) movedPools.add(p); poolStates.noteHint(ps); blockKick = true; nap.wakeIn(0); }, log,
     topics: [{ topic: RL.DECISIONS_TOPIC, onMessage: (m) => agents.decisionHint(m), onJoin: () => agents.decisionsCatchUp() }] }).start() : null; // your decisions: a push, then a signed read
-  const feed = wss.length && !S.safe ? new BlockFeed({ urls: wss, onBlock: () => { blockKick = true; blockTick = true; if (!blockTickAt) blockTickAt = Date.now(); nap.wakeIn(0); }, onSwap: (a, b) => { movedPools.add(a); poolStates.noteLog(a, b); blockKick = true; if (relayPub) relayPub.moved(a, b); nap.wakeIn(0); }, pools: S.st.markets.map((m) => m.address), log, policy: (u) => PR.feedPolicy(u, envGet) }).start() : null;
+  const feed = wss.length && !S.safe ? new BlockFeed({ urls: wss, onBlock: (n) => { blockKick = true; blockTick = true; if (!blockTickAt) blockTickAt = Date.now(); if (blockWatch) blockWatch.onBlock('arbitrum', n); nap.wakeIn(0); }, onSwap: (a, b) => { movedPools.add(a); poolStates.noteLog(a, b); blockKick = true; if (relayPub) relayPub.moved(a, b); nap.wakeIn(0); }, pools: S.st.markets.map((m) => m.address), log, policy: (u) => PR.feedPolicy(u, envGet) }).start() : null;
   if (!feed) log('no wss:// url set (ARBITRUM_WSS_URL): fast lane runs every ' + HOT_MS + ' ms instead of on every block');
   // the scan trigger: Arbitrum's own sequencer feed (lib/seqfeed.cjs) — free, no key, no quota. A swap in one of your
   // pools is broadcast before the block can be queried, so the scan starts on the event instead of a timer; the RPC
@@ -555,7 +561,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const seq = seqOn ? new SF.SeqFeed({ url: envGet('CHRONOS_FEED_URL') || SF.DEFAULT_URL, ...watchOf(S.st), log,
     // every sequencer block is a block tick (the same kick newHeads gives): fresh prices at once, and the loop's
     // pause ends at once so no timer sits on top of the block
-    onBlock: (n) => { seqBlock = n; blockKick = true; blockTick = true; if (!blockTickAt) blockTickAt = Date.now(); nap.wakeIn(0); },
+    onBlock: (n) => { seqBlock = n; blockKick = true; blockTick = true; if (!blockTickAt) blockTickAt = Date.now(); if (blockWatch) blockWatch.onBlock('arbitrum', n); nap.wakeIn(0); },
     onSwap: (pools, block, tx, kind) => { for (const p of [].concat(pools)) movedPools.add(p); poolStates.noteHint(pools, block); blockKick = true; seqKick = Date.now(); seqKicks++; seqLastKind = kind;
       if (!swapKick) { swapKick = true; swapKickAt = seqKick; swapKind = kind; }
       // the loop's pause ends when the gate opens, not up to 250 ms later; only while the fast lane can run and pay
@@ -566,6 +572,24 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     ? `scan trigger: the Arbitrum sequencer feed (free, no key) · a swap in one of your ${S.st.markets.length} pools starts a full scan, at most one every ${FEED_MIN_GAP_MS} ms · poll watchdog ${Math.round(FEED_WATCHDOG_MS / 1000)} s`
     : 'scan trigger: the timer (CHRONOS_SCAN_TRIGGER=poll) · the sequencer feed still drives the fast lane');
   else if (!S.safe) log('sequencer feed off (CHRONOS_SEQUENCER_FEED=off, or no socket client here): scans stay on the timer');
+  // Multi-chain price watchers (lib/multiwatch.cjs): one BlockWatch per registered EVM chain (lib/networks.cjs) on one
+  // shared RateBudget (lib/ratebudget.cjs, shared state file with autoRenew for idle windows). Every new block starts
+  // a fresh Aave oracle read for WETH and USDC at that exact block through Multicall3; every HTTP call (price read and
+  // poll-fallback head read) leases from that one budget first, so limits, remaining calls and reset times are shared
+  // across chains and hosts and no host is pushed past its documented allowance. Arbitrum blocks are pushed by the
+  // feeds above; all chains also have the poll fallback. A fresh Arbitrum read with no feed kick hands on to the fast lane.
+  const startPriceWatch = async () => {
+    const RB = require('./ratebudget.cjs');
+    const rateBudget = new RB.RateBudget({ shared: true, autoRenew: true, actor: 'chronos-engine' });
+    const MW = require('./multiwatch.cjs');
+    const mw = await MW.createWatchers({ budget: rateBudget, log, onFresh: (chain, res, meta) => {
+      if (chain === 'arbitrum' && !S.paused && !S.safe && !blockTick && !blockKick) { blockTick = true; blockTickAt = meta.seenAt || Date.now(); blockKick = true; nap.wakeIn(0); }
+    } });
+    blockWatch = mw; S.watch = mw.status(); S.watchSummary = mw.summary(); mw.start();
+    const offChains = Object.entries(mw.errors).map(([c, e]) => `${c} (${e})`);
+    log(`price watchers: ${Object.keys(mw.watchers).join(', ') || 'none'} · Aave oracle WETH/USDC at every new block (Arbitrum pushed by the feeds, all chains poll fallback) · shared rate budget${offChains.length ? ' · off: ' + offChains.join('; ') : ''}`);
+  };
+  startPriceWatch().catch((e) => log('price watchers off: ' + redact(String((e && e.message) || e))));
   let nextNearMiss = 0, nextScan = 0, nextNodes = Date.now() + 120000, nextRealized = 0, lastVerdict = null, scans = 0;
   // incident resolver: researched resolutions in order, each verified, never repeated; then the AI agent (allowlisted
   // actions only); then you. Every step goes to the log, the portal (agent activity), your phone and your webhook.
@@ -752,6 +776,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
       if (!beatWatch.ok) log(beatWatch.message);
     }
     S.feedStatus = mergeFeeds(feed ? feed.status() : null, seq ? seq.status() : null);
+    if (blockWatch) blockWatch.setSocketUp('arbitrum', !!(feed && feed.status().up || seq && seq.sockUp));
     if (seq) {
       seq.latency = SF.latencyStats(S.feedLatency); seq.swapLatency = SF.latencyStats(S.swapLatency);
       const silent = seq.status().silentSec;
