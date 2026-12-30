@@ -19,7 +19,6 @@ const CHAIN_ID = 42161;
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 const USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
 const WETH = '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1';
-const USDC_PRICE8 = 100000000n;
 const USDC_DECIMALS = 6;
 const FEE = 500; // the 0.05% WETH/USDC tier on the three cloud venues
 const DEFAULT_CONTRACT = '0x31837899Aa8e17a5EF802A17e86149216545D076'; // ChronosFlashArbV2 on Arbitrum One (MAINNET-STATE.md)
@@ -69,13 +68,16 @@ function legFor(venue, tokenOut, fee) {
 }
 
 /** The ChronosFlashArbV2 execute(...) params for one route: USDC -> WETH -> USDC on two venues' routers. */
-function buildParams({ route, venues, sizeUsd = 200, minProfit, deadlineSeconds = 3, nowSec = Math.floor(Date.now() / 1000), fee = FEE }) {
+function buildParams({ route, venues, sizeUsd = 200, minProfit, deadlineSeconds = 3, nowSec = Math.floor(Date.now() / 1000), fee = FEE, usdcPrice8 }) {
+  if (usdcPrice8 === undefined || usdcPrice8 === null) throw new Error('usdcPrice8 is required: read the USDC USD price from the Aave oracle (no hardcoded $1)');
+  const usdcPrice = BigInt(usdcPrice8);
+  if (!(usdcPrice > 0n)) throw new Error(`usdcPrice8 must be positive (got ${usdcPrice8})`);
   const r = typeof route === 'string' ? parseRoute(route) : route;
   const byId = new Map((venues || loadVenues()).map((v) => [v.id, v]));
   const a = byId.get(r.from), b = byId.get(r.to);
   if (!a) throw new Error(`venue ${r.from} is not in venues.json`);
   if (!b) throw new Error(`venue ${r.to} is not in venues.json`);
-  const amount = EN.usdToAsset(Number(sizeUsd), USDC_PRICE8, USDC_DECIMALS);
+  const amount = EN.usdToAsset(Number(sizeUsd), usdcPrice, USDC_DECIMALS);
   if (!(amount > 0n)) throw new Error(`size ${sizeUsd} USD is not a positive USDC amount`);
   if (minProfit === undefined || minProfit === null) throw new Error('minProfit is required: the contract reverts ZeroMinProfit');
   if (!(BigInt(minProfit) > 0n)) throw new Error(`minProfit must be above zero (got ${minProfit}): the contract reverts ZeroMinProfit`);
@@ -141,7 +143,9 @@ async function runBurst(opts = {}) {
   const now = typeof opts.now === 'function' ? opts.now : () => Date.now();
   const gapMs = Number.isFinite(opts.gapMs) && opts.gapMs > 0 ? opts.gapMs : 0;
   const retryWaits = Array.isArray(opts.retryWaitsMs) ? opts.retryWaitsMs : [1000, 3000];
-  const assetPrice8 = BigInt(opts.assetPrice8 === undefined ? USDC_PRICE8 : opts.assetPrice8);
+  if (opts.assetPrice8 === undefined || opts.assetPrice8 === null) throw new Error('runBurst needs assetPrice8: read the USDC USD price from the Aave oracle');
+  const assetPrice8 = BigInt(opts.assetPrice8);
+  if (!(assetPrice8 > 0n)) throw new Error(`assetPrice8 must be positive (got ${opts.assetPrice8})`);
   const decimals = opts.decimals === undefined ? USDC_DECIMALS : opts.decimals;
   const gasUsd = Number.isFinite(opts.gasUsd) ? opts.gasUsd : 0;
   const rows = [], readFailures = [], missReasons = {}, shortfalls = [];
@@ -370,12 +374,16 @@ async function runLive(opts = {}) {
     gasPriceWei = BigInt(await transport.request('eth_gasPrice', []));
     const code = await transport.request('eth_getCode', [contract, 'latest']);
     coupon.code = code;
+    const usdcHex = await rpcCall(transport, AAVE_ORACLE, AAVE_IFACE.encodeFunctionData('getAssetPrice', [USDC]));
+    coupon.usdcPrice8 = AAVE_IFACE.decodeFunctionResult('getAssetPrice', usdcHex)[0];
+    coupon.usdcUsd = Number(coupon.usdcPrice8) / 1e8;
+    if (!Number.isFinite(coupon.usdcUsd) || coupon.usdcUsd <= 0) throw new Error(`Aave USDC price is not positive: ${coupon.usdcUsd}`);
   } catch (e) {
     return refuse({ ok: false, problems: ['preflight read failed: ' + redact(String((e && e.message) || e))] });
   }
 
-  const amountRaw = EN.usdToAsset(sizeUsd, USDC_PRICE8, USDC_DECIMALS);
-  const paramsPreview = buildParams({ route, venues, sizeUsd, minProfit: 1n, deadlineSeconds: cfg.DEADLINE_SECONDS });
+  const amountRaw = EN.usdToAsset(sizeUsd, coupon.usdcPrice8, USDC_DECIMALS);
+  const paramsPreview = buildParams({ route, venues, sizeUsd, minProfit: 1n, deadlineSeconds: cfg.DEADLINE_SECONDS, usdcPrice8: coupon.usdcPrice8 });
   const routers = paramsPreview.legs.map((l) => l.target);
   let pf;
   try {
@@ -405,15 +413,16 @@ async function runLive(opts = {}) {
 
   const gasUsd = EN.gasCostUsd({ gasPriceWei, gasUnits: cfg.GAS_UNITS_ASSUMED, ethUsd: coupon.ethUsd });
   const floorUsd = EN.floorUsd(cfg, gasUsd);
-  let minProfitRaw = EN.usdToAsset(floorUsd, USDC_PRICE8, USDC_DECIMALS);
+  let minProfitRaw = EN.usdToAsset(floorUsd, coupon.usdcPrice8, USDC_DECIMALS);
   if (minProfitRaw < 1n) minProfitRaw = 1n;
-  const paramsBase = { route, venues, sizeUsd, minProfit: minProfitRaw, deadlineSeconds: cfg.DEADLINE_SECONDS };
+  const paramsBase = { route, venues, sizeUsd, minProfit: minProfitRaw, deadlineSeconds: cfg.DEADLINE_SECONDS, usdcPrice8: coupon.usdcPrice8 };
   let burst;
   try {
     burst = await runBurst({
       attempts,
       from,
       contract,
+      assetPrice8: coupon.usdcPrice8,
       gasUsd,
       gapMs: opts.gapMs === undefined ? 150 : opts.gapMs,
       now: opts.now,

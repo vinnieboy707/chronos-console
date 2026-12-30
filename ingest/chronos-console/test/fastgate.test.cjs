@@ -85,7 +85,8 @@ test('the daemon is wired: swap kick, the gate on the fast lane, detectAt into a
   assert.match(s, /const FAST_MIN_GAP_MS = FG\.gapMs\(envGet\('CHRONOS_FAST_MIN_GAP_MS'\)\)/);
   assert.match(s, /if \(!swapKick\) \{ swapKick = true; swapKickAt = seqKick;/, 'the first swap since the last fast run sets the detection time');
   assert.match(s, /FG\.due\(\{ now: Date\.now\(\), swapKick, blockKick, lastFastStart, gapMs: FAST_MIN_GAP_MS, nextHot \}\) && Date\.now\(\) < nextScan - 500/, 'the fast lane asks the gate and keeps the full-scan guard');
-  assert.match(s, /onBlock: \(\) => \{ blockKick = true; blockTick = true;/, 'a new websocket head is a block tick');
+  assert.match(s, /onBlock: \(n\) => \{ blockKick = true; blockTick = true;/, 'a new websocket head is a block tick and carries its block number');
+  assert.match(s, /blockWatch\.onBlock\('arbitrum', n\)/, 'the new head is pushed to the Arbitrum price watcher');
   assert.match(s, /seqBlock = n; blockKick = true; blockTick = true;/, 'a new sequencer block is a block tick');
   assert.match(s, /fastScan\(blockTriggered \? 'block' : null\)/, 'a block tick reads every pool fresh at that block');
   assert.match(s, /block → fresh prices \$\{ms\} ms/, 'the engine logs block to fresh prices');

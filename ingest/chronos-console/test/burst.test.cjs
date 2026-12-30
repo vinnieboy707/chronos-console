@@ -29,7 +29,8 @@ const VENUES = [
   { id: 'pancake_v3', kind: 'v3', executable: true, router: PANCAKE },
 ];
 const NOW = 1767000000000;
-const paramsFor = (minProfit = 100000n) => () => B.buildParams({ route: 'uniswap_v3>pancake_v3', venues: VENUES, sizeUsd: 200, minProfit, deadlineSeconds: 120, nowSec: Math.floor(NOW / 1000) });
+const TEST_USDC_PRICE8 = 100000000n; // test fixture: the oracle's $1 USDC answer
+const paramsFor = (minProfit = 100000n) => () => B.buildParams({ usdcPrice8: TEST_USDC_PRICE8, route: 'uniswap_v3>pancake_v3', venues: VENUES, sizeUsd: 200, minProfit, deadlineSeconds: 120, nowSec: Math.floor(NOW / 1000) });
 const encodeProfit = (raw) => SH.IFACE2.encodeFunctionResult('execute', [BigInt(raw)]);
 const revertErr = (name, args) => { const e = new Error('execution reverted'); e.revert = true; e.data = SH.IFACE2.encodeErrorResult(name, args); return e; };
 const reportBase = (r) => ({ ...r, readAt: new Date(NOW).toISOString(), readAtPt: '12/27/2026, 10:00:00', route: 'uniswap_v3>pancake_v3', routeSource: 'test', contract: CONTRACT, from: FROM, sizeUsd: 200, amountRaw: '200000000', blockBefore: 537512044, blockAfter: 537512090, gasPriceGwei: 0.02, ethUsd: 1543.3, gasUsdIfSentPerAttempt: 0.0278, floorUsd: 0.1, minProfitRaw: '100000', settings: { MIN_NET_PROFIT_USD: 0.05, FLOOR_GAS_MULT: 1.5 } });
@@ -45,7 +46,7 @@ test('a burst of 100 flash-loan attempts makes exactly 100 eth_calls, counts hit
     if (n % 10 < 7) return encodeProfit(250000n + BigInt(n));
     throw revertErr('Unprofitable', [199900000n, 200100000n]);
   };
-  const r = await B.runBurst({ attempts: 100, from: FROM, contract: CONTRACT, call, gasUsd: 0.0278, gapMs: 0, now: () => NOW, sleep: async () => {}, paramsFor: paramsFor() });
+  const r = await B.runBurst({ assetPrice8: TEST_USDC_PRICE8, attempts: 100, from: FROM, contract: CONTRACT, call, gasUsd: 0.0278, gapMs: 0, now: () => NOW, sleep: async () => {}, paramsFor: paramsFor() });
   assert.equal(n, 100);
   assert.equal(r.attemptsRun, 100);
   assert.equal(r.attemptsRequested, 100);
@@ -77,7 +78,7 @@ test('a revert is a miss with its decoded contract error; a profit below minProf
     if (n === 2) throw revertErr('Unprofitable', [500000000n, 500150000n]);
     return encodeProfit(1000n); // below minProfit 100000: the contract should never allow this, the burst still refuses to call it a hit
   };
-  const r = await B.runBurst({ attempts: 3, from: FROM, contract: CONTRACT, call, gapMs: 0, now: () => NOW, sleep: async () => {}, paramsFor: paramsFor(100000n) });
+  const r = await B.runBurst({ assetPrice8: TEST_USDC_PRICE8, attempts: 3, from: FROM, contract: CONTRACT, call, gapMs: 0, now: () => NOW, sleep: async () => {}, paramsFor: paramsFor(100000n) });
   assert.equal(r.hits, 0);
   assert.equal(r.misses, 3);
   assert.equal(r.hitRate, 0);
@@ -90,7 +91,7 @@ test('a revert is a miss with its decoded contract error; a profit below minProf
 test('a transport failure climbs the ladder (1 s, 3 s), then stops as a FAILED read; it is never a miss or a zero', async () => {
   const sleeps = []; let calls = 0;
   const call = async () => { calls++; throw new Error('HTTP 503 from RPC'); };
-  const r = await B.runBurst({ attempts: 10, from: FROM, contract: CONTRACT, call, sleep: async (ms) => { sleeps.push(ms); }, now: () => NOW, paramsFor: paramsFor() });
+  const r = await B.runBurst({ assetPrice8: TEST_USDC_PRICE8, attempts: 10, from: FROM, contract: CONTRACT, call, sleep: async (ms) => { sleeps.push(ms); }, now: () => NOW, paramsFor: paramsFor() });
   assert.equal(calls, 3, 'one call plus two retries');
   assert.deepEqual(sleeps, [1000, 3000]);
   assert.equal(r.attemptsRun, 0);
@@ -115,7 +116,7 @@ test('a read that recovers on the first retry completes and is not counted as a 
     if (calls === 1) throw new Error('ETIMEDOUT');
     return encodeProfit(300000n);
   };
-  const r = await B.runBurst({ attempts: 2, from: FROM, contract: CONTRACT, call, sleep: async (ms) => { sleeps.push(ms); }, now: () => NOW, paramsFor: paramsFor() });
+  const r = await B.runBurst({ assetPrice8: TEST_USDC_PRICE8, attempts: 2, from: FROM, contract: CONTRACT, call, sleep: async (ms) => { sleeps.push(ms); }, now: () => NOW, paramsFor: paramsFor() });
   assert.equal(calls, 3);
   assert.deepEqual(sleeps, [1000]);
   assert.equal(r.hits, 2);
@@ -127,7 +128,7 @@ test('a read that recovers on the first retry completes and is not counted as a 
 
 test('returned data that cannot be decoded is a FAILED read, not a miss', async () => {
   const call = async () => '0x1234';
-  const r = await B.runBurst({ attempts: 5, from: FROM, contract: CONTRACT, call, gapMs: 0, now: () => NOW, sleep: async () => {}, paramsFor: paramsFor() });
+  const r = await B.runBurst({ assetPrice8: TEST_USDC_PRICE8, attempts: 5, from: FROM, contract: CONTRACT, call, gapMs: 0, now: () => NOW, sleep: async () => {}, paramsFor: paramsFor() });
   assert.equal(r.ok, false);
   assert.equal(r.misses, 0);
   assert.equal(r.hits, 0);
@@ -140,19 +141,19 @@ test('the burst refuses any signer or key option and caps attempts at 100', asyn
   const call = async () => encodeProfit(1n);
   const base = { call, paramsFor: paramsFor() };
   for (const k of ['signer', 'privateKey', 'private_key', 'key', 'mnemonic', 'seed', 'wallet', 'sendTransaction', 'signTransaction', 'broadcastTransaction']) {
-    await assert.rejects(() => B.runBurst({ ...base, [k]: 'x' }), new RegExp(`simulation-only and takes no ${k}`), k);
+    await assert.rejects(() => B.runBurst({ assetPrice8: TEST_USDC_PRICE8, ...base, [k]: 'x' }), new RegExp(`simulation-only and takes no ${k}`), k);
   }
-  await assert.rejects(() => B.runBurst({ ...base, signer: { address: 'x' }, attempts: 1 }), /simulation-only/);
-  await assert.rejects(() => B.runBurst({ ...base, attempts: 0 }), /1 to 100/);
-  await assert.rejects(() => B.runBurst({ ...base, attempts: 101 }), /1 to 100/);
-  await assert.rejects(() => B.runBurst({ ...base, attempts: 2.5 }), /1 to 100/);
-  await assert.rejects(() => B.runBurst({ ...base, attempts: '100' }), /1 to 100/);
-  await assert.rejects(() => B.runBurst({ paramsFor: paramsFor(), attempts: 1 }), /read-only call/);
-  await assert.rejects(() => B.runBurst({ call, attempts: 1 }), /paramsFor/);
+  await assert.rejects(() => B.runBurst({ assetPrice8: TEST_USDC_PRICE8, ...base, signer: { address: 'x' }, attempts: 1 }), /simulation-only/);
+  await assert.rejects(() => B.runBurst({ assetPrice8: TEST_USDC_PRICE8, ...base, attempts: 0 }), /1 to 100/);
+  await assert.rejects(() => B.runBurst({ assetPrice8: TEST_USDC_PRICE8, ...base, attempts: 101 }), /1 to 100/);
+  await assert.rejects(() => B.runBurst({ assetPrice8: TEST_USDC_PRICE8, ...base, attempts: 2.5 }), /1 to 100/);
+  await assert.rejects(() => B.runBurst({ assetPrice8: TEST_USDC_PRICE8, ...base, attempts: '100' }), /1 to 100/);
+  await assert.rejects(() => B.runBurst({ assetPrice8: TEST_USDC_PRICE8, paramsFor: paramsFor(), attempts: 1 }), /read-only call/);
+  await assert.rejects(() => B.runBurst({ assetPrice8: TEST_USDC_PRICE8, call, attempts: 1 }), /paramsFor/);
 });
 
 test('buildParams builds the V2 execute call for a route and refuses bad routes and bad numbers', () => {
-  const p = B.buildParams({ route: 'uniswap_v3>pancake_v3', venues: VENUES, sizeUsd: 200, minProfit: 100000n, deadlineSeconds: 120, nowSec: 1767000000 });
+  const p = B.buildParams({ usdcPrice8: TEST_USDC_PRICE8, route: 'uniswap_v3>pancake_v3', venues: VENUES, sizeUsd: 200, minProfit: 100000n, deadlineSeconds: 120, nowSec: 1767000000 });
   assert.equal(p.v, 2);
   assert.equal(p.source, 0);
   assert.equal(p.asset.toLowerCase(), USDC.toLowerCase());
@@ -174,11 +175,11 @@ test('buildParams builds the V2 execute call for a route and refuses bad routes 
   assert.throws(() => B.parseRoute('uniswap_v3>uniswap_v3'), /same venue/);
   assert.throws(() => B.parseRoute('uniswap_v3'), /two venue ids/);
   assert.throws(() => B.parseRoute(''), /two venue ids/);
-  assert.throws(() => B.buildParams({ route: 'nope>pancake_v3', venues: VENUES, sizeUsd: 200, minProfit: 1n, deadlineSeconds: 3 }), /not in venues/);
-  assert.throws(() => B.buildParams({ route: 'uniswap_v3>pancake_v3', venues: VENUES, sizeUsd: 200, minProfit: 0n, deadlineSeconds: 3 }), /above zero/);
-  assert.throws(() => B.buildParams({ route: 'uniswap_v3>pancake_v3', venues: VENUES, sizeUsd: 0, minProfit: 1n, deadlineSeconds: 3 }), /positive USDC amount/);
+  assert.throws(() => B.buildParams({ usdcPrice8: TEST_USDC_PRICE8, route: 'nope>pancake_v3', venues: VENUES, sizeUsd: 200, minProfit: 1n, deadlineSeconds: 3 }), /not in venues/);
+  assert.throws(() => B.buildParams({ usdcPrice8: TEST_USDC_PRICE8, route: 'uniswap_v3>pancake_v3', venues: VENUES, sizeUsd: 200, minProfit: 0n, deadlineSeconds: 3 }), /above zero/);
+  assert.throws(() => B.buildParams({ usdcPrice8: TEST_USDC_PRICE8, route: 'uniswap_v3>pancake_v3', venues: VENUES, sizeUsd: 0, minProfit: 1n, deadlineSeconds: 3 }), /positive USDC amount/);
   const curve = [{ id: 'a', kind: 'curve', executable: true, router: '0x' + '1'.repeat(40) }, VENUES[0]];
-  assert.throws(() => B.buildParams({ route: 'a>uniswap_v3', venues: curve, sizeUsd: 200, minProfit: 1n, deadlineSeconds: 3 }), /V3\/V2 router legs only/);
+  assert.throws(() => B.buildParams({ usdcPrice8: TEST_USDC_PRICE8, route: 'a>uniswap_v3', venues: curve, sizeUsd: 200, minProfit: 1n, deadlineSeconds: 3 }), /V3\/V2 router legs only/);
 });
 
 function fakeReader({ chainId = 42161, code = '0x6001', paused = false, operator = true, cap = 30003600433n, allowed = true } = {}) {
@@ -236,7 +237,7 @@ test('the burst source carries no signing or sending primitive', () => {
 test('formatReport states the hit rate, reasons, shortfall, gas spent $0 and that nothing was signed or sent', async () => {
   let n = 0;
   const call = async () => { n++; return n <= 3 ? encodeProfit(400000n) : (() => { throw revertErr('Unprofitable', [199900000n, 200100000n]); })(); };
-  const r = await B.runBurst({ attempts: 10, from: FROM, contract: CONTRACT, call, gasUsd: 0.0278, gapMs: 0, now: () => NOW, sleep: async () => {}, paramsFor: paramsFor() });
+  const r = await B.runBurst({ assetPrice8: TEST_USDC_PRICE8, attempts: 10, from: FROM, contract: CONTRACT, call, gasUsd: 0.0278, gapMs: 0, now: () => NOW, sleep: async () => {}, paramsFor: paramsFor() });
   const text = B.formatReport(reportBase(r));
   assert.match(text, /flash-loan attempts 10 of 10 \(each simulated by eth_call\) · hits 3 · misses 7 · hit rate 30\.00% \(3\/10\)/);
   assert.match(text, /each flash-loan attempt is simulated by eth_call/);
@@ -304,7 +305,7 @@ function startMockRpc(state) {
         else if (s === sel.allowedRouters) out = answer(rpc, SH.IFACE2.encodeFunctionResult('allowedRouters', [true]));
         else if (s === sel.pool) out = answer(rpc, SH.IFACE2.encodeFunctionResult('POOL', [AAVE_POOL]));
         else if (s === sel.premium) out = answer(rpc, '0x' + word(5));
-        else if (s === sel.price) out = answer(rpc, '0x' + word(154330000000));
+        else if (s === sel.price) { const asset = '0x' + data.slice(-40).toLowerCase(); out = answer(rpc, '0x' + word(asset === USDC.toLowerCase() ? TEST_USDC_PRICE8 : 154330000000n)); }
         else if (s === sel.execute) {
           state.executeCalls++;
           if (state.executeCalls === 1) out = answer(rpc, encodeProfit(500000n));

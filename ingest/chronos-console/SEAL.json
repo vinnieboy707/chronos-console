@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-30T08:45:53.166Z",
+  "sealedAt": "2026-12-30T08:55:18.856Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "44b665c0e4a37fc619cd7a2a41c17b455460f6a0f7f6d29efa9a9be8a06c614f",
@@ -49,7 +49,7 @@
     "lib/blockscout.cjs": "3b60674cfc38d31347d3661e81296c8e00601b3110bb78ff72862a6167437057",
     "lib/blockwatch.cjs": "2e62ac642b8cb65cff63e4cd3fc381fa5ae37add36e11d469389e75c0fa7510c",
     "lib/build.cjs": "0ae544ba400e91455d363afc6cc988f75627706fd795babd6de489bbc79f1b5d",
-    "lib/burst.cjs": "0166cc3d7d5594a60995ab5d1239075808896b66cdc0eb9ad8509c7d9e2ecc4e",
+    "lib/burst.cjs": "15db3b4c30b4357b7728555393c7742a5c6279df083d06803685b71fc288e6a4",
     "lib/cadence.cjs": "68389c7970d544c9d16e4b745af8f74115f689de4b1a0406a1034e42d89a4fea",
     "lib/callmeter.cjs": "b0ca8018b50478e637c329430cc6d72ad22f7c99fecc38eb630ab2dbf61d4acd",
     "lib/capabilities.cjs": "b66a81e4442c4ad264d51d5cc1713a659661b3ccb6e0497262aadfda026a9fd1",

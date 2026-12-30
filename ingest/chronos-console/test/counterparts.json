@@ -1022,6 +1022,30 @@
       "checks": [
         "live-report"
       ]
+    },
+    "fakeReader": {
+      "real": "ChronosFlashArbV2 0x31837899Aa8e17a5EF802A17e86149216545D076 on Arbitrum One, read live through its code, paused(), operators(), maxLoan() and allowedRouters(); chronos verify-real contract-deployed",
+      "checks": [
+        "contract-deployed"
+      ]
+    },
+    "server:burst.test.cjs": {
+      "real": "Arbitrum One JSON-RPC nodes answering the read-only calls chronos burst makes (eth_chainId, eth_blockNumber, eth_gasPrice, eth_getCode, eth_call); chronos verify-real burst-nodes",
+      "checks": [
+        "burst-nodes"
+      ]
+    },
+    "fetch:burst.test.cjs": {
+      "real": "the live Supabase project cgahfflzotplqsanetbb public.cloud_scans newest row read by bestRouteFromCloud; chronos verify-real portal-backend",
+      "checks": [
+        "portal-backend"
+      ]
+    },
+    "fetch:multiwatch.test.cjs": {
+      "real": "Ethereum, Arbitrum One, Base and OP Mainnet RPC hosts and their Aave price oracles read live through lib/networks.cjs and lib/multiwatch.cjs; chronos verify-real multichain-quote",
+      "checks": [
+        "multichain-quote"
+      ]
     }
   }
 }

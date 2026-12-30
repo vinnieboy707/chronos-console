@@ -2343,7 +2343,7 @@
       "title": "Chronos stays running: watcher parity, shared rate budget, lint and verify",
       "state": "open",
       "opened": "2026-12-30T08:27:59Z",
-      "next": "Run full verify (lint, typecheck, full test, checks), wrapup, verify live state after fix, then close item and report",
+      "next": "Rerun full verify exit 0, wrapup ALL CHECKS PASS, final live read and report.",
       "route": "not started",
       "owner": "freebuff",
       "progress": [
@@ -2354,15 +2354,20 @@
         {
           "at": "2026-12-30T08:46:59Z",
           "note": "freebuff: Wired real multi-chain price watchers into the engine: lib/multiwatch.cjs runs one BlockWatch per registered EVM chain (arbitrum, base, optimism, ethereum) on one shared RateBudget (shared state file, autoRenew true); every new block reads fresh Aave oracle WETH/USDC at that exact block via Multicall3; every HTTP call leases from the shared budget; Arbitrum pushed by feed/seq, poll fallback all chains; per-host limit/remaining/reset exposed in state watch and heartbeat priceWatchers. RateBudget autoRenew rolls idle expired windows (default strict guard unchanged). Cleared all lint errors. Live probe 00:46:09 PT: all 4 chains fresh in 91-117 ms, 0 limit errors, 0 failed reads."
+        },
+        {
+          "at": "2026-12-30T08:56:28Z",
+          "note": "freebuff: Full verify fixes: lib/burst.cjs reads the USDC USD price from the Aave oracle instead of a hardcoded (release price scan now 0 production hits); fastgate wiring test follows the Arbitrum block number pushed to the watcher; burst and multiwatch test stand-ins registered in test/counterparts.json; open item carries estimateMin 30."
         }
       ],
       "claim": {
         "agent": "freebuff",
         "device": "freebuff-cloud",
         "branch": "freebuff/eecd6abad102a9b3bac8e85d",
-        "at": "2026-12-30T08:46:59Z",
-        "expires": "2026-12-30T12:46:59Z"
-      }
+        "at": "2026-12-30T08:56:28Z",
+        "expires": "2026-12-30T12:56:28Z"
+      },
+      "estimateMin": 30
     }
   ]
 }
