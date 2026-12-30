@@ -1,8 +1,8 @@
 {
-  "sealedAt": "2026-12-28T18:24:54.372Z",
+  "sealedAt": "2026-12-30T08:23:02.462Z",
   "node": "v24.22.1",
   "files": {
-    "bin/chronos.cjs": "5a5be48d22a66a39de2b9ad823de56074b482f4f6a226b6372bc6f70a2f2876c",
+    "bin/chronos.cjs": "44b665c0e4a37fc619cd7a2a41c17b455460f6a0f7f6d29efa9a9be8a06c614f",
     "calibrate_gas.cjs": "7fd07c966b2bb824a6045e5a4ea8b40316a11ce87ad712d9f5edbebf6282f651",
     "cloud/gcp-setup.sh": "d099ba3be805b7dca93e9ddde7c0f6dd9b9217e6f085d2bb3acdc09a28a5cbac",
     "cloud/mainnet-cloud.sh": "3f5678842b9fdaca490a0d72006333a5bd3b546027c008f5c3a8447e403d00cb",
@@ -68,7 +68,7 @@
     "lib/costbreak.cjs": "590e9b158c868f679c487463a4dff47fb51d3a166d04c214a8a43febc3d81310",
     "lib/cubudget.cjs": "2cdb095aff2010072af242791542508d324af861d4bbb80d1fdd83f0482db406",
     "lib/cycles.cjs": "87af93bfb30597f76e17fb1120be8a6160ed8f849435b1d29fb9d3746f343460",
-    "lib/daemon.cjs": "5171574eed550ccf7b8105af70829b36a76c1935ae3bf693d74f8fb9639919ee",
+    "lib/daemon.cjs": "34475539a01b7efb0d92eb6f6cafce599c481fda3fa5e3dfbafaf79514d05f7b",
     "lib/daycap.cjs": "c60701c2527e36beca6f51b57a4dd8d3a339494b96275e5934eaa82a12e09d5d",
     "lib/deploy.cjs": "9b663a738ccec3fca019b4b18c36f562fe5e6ecb9c934e0b914d110a3c516d85",
     "lib/device.cjs": "f31ae9d99e4ba1ecfc9ed8adc3a78b031759e57365d227e432e6d57664977fef",
@@ -197,7 +197,7 @@
     "lib/spend.cjs": "790f6d57dcd8ed4c8504038250bef76383469bdfe5697d610412f545161df87c",
     "lib/startup.cjs": "3e4a1370f9fb06c7a079fa71726234e75af4d5243d6207751265bafc8b6e3366",
     "lib/statusreport.cjs": "fb54ce981f253253409543ef60cdd14ab6363bcc6edbb415c216470cfe59a097",
-    "lib/strict.cjs": "e5a46cb60df6fbeca2a04f0562f4001f615a94c4851664b308c93ac5f5023c81",
+    "lib/strict.cjs": "1786ec6bb474c8c8f065d08c18b248b2bec201c013c9026d5211b5dbdce585f0",
     "lib/study.cjs": "ea1ee19f96c774c4c66fe7c6bad675c5803daa4bfb4caf99ffc61ab9e375e28d",
     "lib/success.cjs": "80132764eae7a0abb25cb99cb3b8f7587715d6ca5012447ade710c676288bc68",
     "lib/sync.cjs": "05223a97bada5f3e99977a6d75057b4f093fff204d742259cc2c64f408966c7c",
@@ -287,7 +287,7 @@
     "web/center/style.css": "d3e0cd125e267be5481db3ccb363d9ca279247efe2e94d1d67b442f4d2591ad7"
   },
   "deps": {
-    "digest": "7848d752d069eb0520c38657e23feed67ff8c39d97f2c53b28cc4890e25c70e4",
+    "digest": "b70b07d076158a90ce16b54a7c4bdd14d6a0487717531d2be512cf911ea0d9bc",
     "packages": 7,
     "paths": [
       "node_modules/@adraffy/ens-normalize",
@@ -636,6 +636,7 @@
     "test/contractv3fork.test.cjs",
     "test/costbreak.test.cjs",
     "test/counterparts.json",
+    "test/crashguard.test.cjs",
     "test/cubudget.test.cjs",
     "test/cycles.test.cjs",
     "test/dataapis.test.cjs",

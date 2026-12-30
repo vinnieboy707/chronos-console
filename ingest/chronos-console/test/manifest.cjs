@@ -95,6 +95,7 @@ module.exports = { files: [
   'test/blockfeed.test.cjs',
   'test/blockfeed-resilience.test.cjs',
   'test/blockwatch.test.cjs',
+  'test/crashguard.test.cjs',
   'test/research.test.cjs',
   'test/docs.test.cjs',
   'test/assist.test.cjs',

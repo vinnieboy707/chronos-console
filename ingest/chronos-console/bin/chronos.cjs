@@ -1579,14 +1579,22 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
     }
     case 'doctor': return doctor();
     case 'daemon': {
-      // an uncaught error is recorded (cause, time) before the service manager restarts the engine, so the crash-loop
-      // breaker and chronos assist can say why; repeated crashes put the engine in SHADOW with a held reason (lib/remedy.cjs)
-      const D = require('../lib/daemon.cjs'); const RM = require('../lib/remedy.cjs');
-      const fatal = (e) => { try { RM.onCrash(D.DATA, e); console.error('FATAL ' + require('../lib/safety.cjs').redact(String((e && e.message) || e))); } finally { process.exit(1); } };
-      // leftovers of a connection already closed or replaced (a websocket feed reconnecting) are logged, never fatal
-      const guard = (e) => { if (require('../lib/safety.cjs').benignNetworkError(e)) { console.error('ignored (closed connection): ' + require('../lib/safety.cjs').redact(String((e && e.message) || e)).slice(0, 160)); return; } fatal(e); };
-      process.on('uncaughtException', guard); process.on('unhandledRejection', guard);
-      let code; try { code = await D.runDaemon(); } catch (e) { fatal(e); } process.exit(code);  return; }
+      // One guard owns the process. The daemon installs nothing itself: the latest installGlobalGuards() call replaces
+      // any earlier listeners, so this guard is the one that runs for an uncaught error, an unhandled rejection, or a
+      // closed websocket left behind by a feed reconnect. A benign leftover is logged and ignored (the engine keeps
+      // running); anything else records its cause (data/live/starts.json, for chronos assist and the crash-loop
+      // breaker in lib/remedy.cjs), writes the crash log, and exits 1 so PM2 restarts the engine.
+      const LIVE = require('../lib/live.cjs'); const RM = require('../lib/remedy.cjs'); const SAFE = require('../lib/safety.cjs');
+      const STRICT = require('../lib/strict.cjs'); const LOGS = require('../lib/logs.cjs'); const FSX = require('fs');
+      const fatal = (e) => { try { RM.onCrash(LIVE.DATA, e); console.error('FATAL ' + SAFE.redact(String((e && e.message) || e))); } finally { process.exit(1); } };
+      STRICT.installGlobalGuards({
+        benign: (e) => SAFE.benignNetworkError(e),
+        onFatal: (e) => RM.onCrash(LIVE.DATA, e),
+        log: (m) => { try { FSX.appendFileSync(LOGS.logPath(LIVE.DATA, 'crash'), `${new Date().toISOString()} ${m}\n`); } catch (_) { /* last resort */ } try { console.error(m); } catch (_) { /* last resort */ } },
+      });
+      const D = require('../lib/daemon.cjs');
+      let code; try { code = await D.runDaemon(); } catch (e) { fatal(e); } process.exit(code);  return;
+    }
     case 'autopilot': { const r = await require('../lib/autopilot.cjs').runAutopilot({ service: !rest.includes('--no-service'), drive: !rest.includes('--no-drive'), firstScan: !rest.includes('--no-scan') }); process.exit(r.ok ? 0 : 1);  return; }
     case 'logs': { // every log this device writes, read in one view: exit 1 when the tail of one holds an error
       const live = require('../lib/live.cjs'); const L = require('../lib/logs.cjs');

@@ -72,18 +72,45 @@ function assertNoRawKeys(envObj, source) {
   return true;
 }
 
-/** Install last-resort global handlers: log redacted, then exit. Never resume. */
-function installGlobalGuards({ log = console.error, exit = process.exit } = {}) {
+/**
+ * Install last-resort global handlers: log redacted, then exit. Never resume. One guard owns the process: a second
+ * call replaces the listeners of the first, so a later, more specific guard (the daemon's closed-connection filter and
+ * crash-cause recorder) is the one that runs. `benign(err)` true means a leftover of a connection already closed:
+ * log it and keep running. `onFatal(err, origin)` runs before the exit, for the crash record (never hides the exit).
+ */
+function installGlobalGuards({ log = console.error, exit = process.exit, benign = null, onFatal = null } = {}) {
+  const KEY = Symbol.for('chronos.globalGuard');
+  const prev = process[KEY];
+  if (prev && typeof prev.remove === 'function') prev.remove();
   let shutting = false;
   const die = (origin, err) => {
     if (shutting) return;
+    if (typeof benign === 'function') {
+      let ignored = false;
+      try { ignored = benign(err) === true; } catch (_) { ignored = false; }
+      if (ignored) {
+        try { log('ignored (closed connection): ' + redact(String((err && err.message) || err)).slice(0, 160)); } catch (_) { /* logging must not throw */ }
+        return;
+      }
+    }
     shutting = true;
+    if (typeof onFatal === 'function') { try { onFatal(err, origin); } catch (_) { /* a crash recorder never hides the exit */ } }
     try { log(`${origin}: ${redact(err && err.stack || err)}`); } catch (_) { /* logging must not throw */ }
     try { exit(1); } catch (_) { process.exit(1); }
   };
-  process.on('unhandledRejection', (reason) => die('unhandledRejection', reason instanceof Error ? reason : new Error(String(reason))));
-  process.on('uncaughtException', (err) => die('uncaughtException', err));
-  return () => { shutting = false; };
+  const onRejection = (reason) => die('unhandledRejection', reason instanceof Error ? reason : new Error(String(reason)));
+  const onException = (err) => die('uncaughtException', err);
+  process.on('unhandledRejection', onRejection);
+  process.on('uncaughtException', onException);
+  const handle = {
+    remove() {
+      process.removeListener('unhandledRejection', onRejection);
+      process.removeListener('uncaughtException', onException);
+      if (process[KEY] === handle) delete process[KEY];
+    },
+  };
+  process[KEY] = handle;
+  return () => { shutting = false; handle.remove(); };
 }
 
 /** Wrap an async interval body so a rejection can never escape silently. */

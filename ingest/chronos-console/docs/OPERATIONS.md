@@ -363,7 +363,11 @@ engine:
 
 Death loops are broken separately: a crash-restart loop puts the engine in **safe mode** (shadow only, websocket feed
 and fast lane off, no token discovery, 4× slower scans) until it has run 30 minutes without crashing; the recorded
-crash cause is shown by `chronos assist`. Repeated scan failures re-initialise after 3, back off from 6 (at most 5
+crash cause is shown by `chronos assist`. One global guard owns the process (`lib/strict.cjs` `installGlobalGuards`):
+a closed websocket connection left behind by a feed reconnect is logged as `ignored (closed connection)` and the engine
+keeps running; any other uncaught error or unhandled rejection writes its cause to `data/live/starts.json`, appends it
+to the crash log, and exits 1 so PM2 restarts the engine. A second guard never shadows the first: a later install
+replaces the earlier listener. Repeated scan failures re-initialise after 3, back off from 6 (at most 5
 minutes between scans), and alert you at 10. The watchdog restarts a stalled engine at most 3 times an hour.
 
 Nothing automatic touches keys, limits, deploys, code or funds.
@@ -453,7 +457,7 @@ too: `chronos assist "why no trades?"`.
 | Foreign files reported by `chronos doctor` | files from another project in the Chronos folder | move them out (do not delete without checking what they are) |
 | No routes approved for hours | real market: gaps closed or below your floor | read "blocked by" and `chronos research`; lower a limit only deliberately |
 | Broken pools are taking the quotes | the best route loses ~100% of its size: a drained pool with a fake price, not the market | `chronos update` (2.9.6 leaves pools more than 20% from the oracle out of routing) |
-| Engine keeps crashing (SHADOW, held) | an error stops the engine again and again | `chronos assist` shows the recorded cause; fix it, then `chronos service restart` |
+| Engine keeps crashing (SHADOW, held) | an error stops the engine again and again | `chronos assist` shows the recorded cause from `data/live/starts.json`; fix it, then `chronos service restart` |
 | Node unreachable or timing out | the provider is down, slow, or the network dropped | automatic: reference check, re-initialise, switch node, back off; you: check your provider, add `ARB_RPC_URL_2` |
 | Node rate-limited (HTTP 429) | too many requests for your provider plan | automatic: lower load, back off, pause fast lane, switch node; the block watcher's shared budget (`lib/ratebudget.cjs`) reads and writes one shared state file (schema `rate-budget-live/v1`; set `CHRONOS_RATE_BUDGET_STATE_FILE` to the keeper's `state/rate-budget.json` to share it), checks remaining quota per host before sending, spreads calls, waits within `maxWaitMs` or moves host, refuses loudly on a missing budget row or state stale beyond its window (`rate budget GUARD:`), and on the first 429 backs that host off for `limitErrorBackoffMs` (default 5 min; doubles on the next limit error on the same host up to `maxBackoffMs` 1 h), halves its rate and does not retry the pass; `node tools/rate-headroom.mjs` prints live headroom per host with PT read time; you: raise the plan or add a node |
 | Node behind the chain | your node's block is well behind Arbitrum's public endpoint | automatic: switch node, re-initialise; you: change provider |

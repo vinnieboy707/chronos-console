@@ -40,7 +40,9 @@ const DAY = 86400000;
 const BEAT_WATCH_EVERY_MS = 5 * 60 * 1000;
 
 const DATA = live.DATA;
-require('./strict.cjs').installGlobalGuards({ log: (m) => { try { fs.appendFileSync(require('./logs.cjs').logPath(DATA, 'crash'), `${new Date().toISOString()} ${m}\n`); } catch (_) { /* last resort */ } try { console.error(m); } catch (_) { /* last resort */ } } });
+// One global guard owns the process: bin/chronos.cjs installs it in the daemon case before requiring this module, with
+// the closed-connection filter (lib/safety.cjs benignNetworkError) and the crash-cause record (lib/remedy.cjs onCrash).
+// A second install here would replace that guard and lose both.
 // Raw signing keys must never exist as env vars: fail closed before any network or signing work.
 try { require('./strict.cjs').assertNoRawKeys(process.env, 'process environment'); } catch (e) { console.error(String(e.message)); process.exit(78); }
 const EXIT_SETUP = 78;

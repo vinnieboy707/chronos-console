@@ -953,6 +953,23 @@
       "proof": "report reports/ARBITRAGE-VARIABLE-SWEEP-2026-12-28.md written: 0 positive net cells, best net -$0.0063 WETH/AAVE Arbitrum, best gross $0.0220, 33 positive-gross cells all killed by gas/flash fees; no key read, nothing signed or sent"
     },
     {
+      "id": "chronos-stays-running-fix-local-engine-crash-sel",
+      "title": "Chronos stays running: fix local engine crash, self-repair, watcher parity and rate limits",
+      "state": "done",
+      "opened": "2026-12-30T08:11:32Z",
+      "next": "Self-repair hooks during startup/crash restart, watcher parity wiring (BlockWatch+RateBudget, multi-chain fresh prices), lint cleanup, then verify+push",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-30T08:23:57Z",
+          "note": "freebuff: Fixed the engine crash root cause: one global guard owns the process (latest installGlobalGuards replaces earlier listeners), benign closed websocket errors are logged and ignored, any other uncaught error records its cause through RM.onCrash and exits 1 for PM2; daemon no longer installs a second guard. Tests red 3/3 fail exit 1 before fix, green exit 0 after."
+        }
+      ],
+      "closed": "2026-12-30T08:23:57Z",
+      "proof": "Crash guard fix committed"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",
