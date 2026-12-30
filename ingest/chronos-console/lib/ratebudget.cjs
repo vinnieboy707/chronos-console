@@ -400,7 +400,8 @@ class RateBudget {
 
   hostIdFor(urlOrHost) {
     let host = String(urlOrHost || '').toLowerCase();
-    if (/^https?:\/\//.test(host)) {
+    // any scheme with an authority (https, http, wss, ws): a websocket RPC URL names the same host row as its https form
+    if (/^[a-z][a-z0-9+.-]*:\/\//.test(host)) {
       try { host = new URL(urlOrHost).host.toLowerCase(); } catch (_) { return undefined; /* unparseable url has no row; the caller gets the unlisted-host guard */ }
     }
     return this.byHost.get(host);

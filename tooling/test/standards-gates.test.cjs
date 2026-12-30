@@ -235,3 +235,18 @@ test('self-maintain fails when a job home file is missing and passes when restor
     assert.equal(runGate('self-maintain.mjs', dir, ['--check']).code, 0, 'restored fixture must pass');
   });
 });
+
+test('check-env alerting tier names every webhook setting the engine uses', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chronos-check-env-'));
+  try {
+    fs.writeFileSync(path.join(dir, '.env'), 'CHRONOS_WEBHOOK_URL=https://hook.example/x\nCHRONOS_ALERT_WEBHOOK_URL=https://alerts.example/y\n');
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'tooling', 'lib', 'check-env.mjs'), '--json', '--dir', dir], { encoding: 'utf8', timeout: 30000 });
+    const j = JSON.parse(r.stdout || '{}');
+    const t3 = (j.tiers || []).find((t) => t.id === 'T3-advisory');
+    assert.ok(t3, 'the advisory tier is reported');
+    const keys = t3.rows.map((x) => x.key);
+    assert.ok(keys.includes('CHRONOS_WEBHOOK_URL'), 'CHRONOS_WEBHOOK_URL is in the alerting gate, not only the incident webhook');
+    assert.ok(keys.includes('CHRONOS_ALERT_WEBHOOK_URL'), 'CHRONOS_ALERT_WEBHOOK_URL stays in the alerting gate');
+    assert.equal(t3.rows.find((x) => x.key === 'CHRONOS_WEBHOOK_URL').state, 'set');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

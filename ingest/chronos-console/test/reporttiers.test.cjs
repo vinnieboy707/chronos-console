@@ -94,6 +94,25 @@ test('delivery says why it could not send when no channel exists', async () => {
   if (!r.sent) assert.match(r.why, /no channel is configured/);
 });
 
+test('delivery uses CHRONOS_ALERT_WEBHOOK_URL when CHRONOS_WEBHOOK_URL is empty (the same channel the engine uses)', async () => {
+  const dir = tmp();
+  const keep = { w: process.env.CHRONOS_WEBHOOK_URL, a: process.env.CHRONOS_ALERT_WEBHOOK_URL, f: globalThis.fetch };
+  const seen = [];
+  process.env.CHRONOS_WEBHOOK_URL = '';
+  process.env.CHRONOS_ALERT_WEBHOOK_URL = 'https://alerts.example/hook';
+  globalThis.fetch = async (url) => { seen.push(String(url)); return { ok: true, status: 200 }; };
+  try {
+    const r = await R.deliver('brief', path.join(dir, 'x.pdf'), { dataDir: dir });
+    assert.strictEqual(r.sent, true, `delivery used the alert webhook: ${r.why || ''}`);
+    assert.ok(r.via.includes('webhook'), 'the alert webhook channel reported it sent');
+    assert.strictEqual(seen[0], 'https://alerts.example/hook', 'the alert webhook URL was the channel called');
+  } finally {
+    if (keep.w === undefined) delete process.env.CHRONOS_WEBHOOK_URL; else process.env.CHRONOS_WEBHOOK_URL = keep.w;
+    if (keep.a === undefined) delete process.env.CHRONOS_ALERT_WEBHOOK_URL; else process.env.CHRONOS_ALERT_WEBHOOK_URL = keep.a;
+    globalThis.fetch = keep.f;
+  }
+});
+
 test('the library lists every tier with its state and how to schedule it', () => {
   const dir = tmp();
   const out = R.lines({ dataDir: dir }).join('\n');

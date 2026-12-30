@@ -416,7 +416,18 @@ async function deliver(id, file, opts = {}) {
     const f = live.findEnvFile();
     if (f) env = require('./config.cjs').parseEnvFile(f);
   } catch (e) { env = {}; /* no .env is a normal state on a build host */ }
-  const webhook = opts.webhook || process.env.CHRONOS_WEBHOOK_URL || env.CHRONOS_WEBHOOK_URL || null;
+  // the same channels the engine really uses: CHRONOS_WEBHOOK_URL for phone-style alerts, CHRONOS_ALERT_WEBHOOK_URL for
+  // signed incidents, both defaulting to the project alerts function (lib/hookurl.cjs); an explicit opts.webhook wins and
+  // opts.webhook:null means no webhook
+  const HU = require('./hookurl.cjs');
+  const get = (k) => (process.env[k] !== undefined ? process.env[k] : env[k]);
+  let webhook;
+  if (opts.webhook !== undefined) webhook = opts.webhook;
+  else {
+    const primary = String(get('CHRONOS_WEBHOOK_URL') || '').trim();
+    const alert = String(get('CHRONOS_ALERT_WEBHOOK_URL') || '').trim();
+    webhook = HU.effective(get, primary !== '' ? 'CHRONOS_WEBHOOK_URL' : (alert !== '' ? 'CHRONOS_ALERT_WEBHOOK_URL' : 'CHRONOS_WEBHOOK_URL'));
+  }
   const notifier = NOTIFY.createNotifier({ webhook, dataDir: opts.dataDir || DATA });
   const r = await notifier.send({
     id: `report-${id}`, level: 'info', minIntervalMs: 0,
@@ -424,7 +435,7 @@ async function deliver(id, file, opts = {}) {
     text: `${t.title} written to ${path.relative(ROOT, file)} · ${t.expect}. The document stays on the device; open it there.`,
   });
   const via = (r && r.via) || [];
-  return { sent: via.length > 0, via, why: via.length ? '' : 'no channel is configured (set CHRONOS_WEBHOOK_URL, or install termux-api for a phone notification)' };
+  return { sent: via.length > 0, via, why: via.length ? '' : 'no channel is configured (set CHRONOS_WEBHOOK_URL or CHRONOS_ALERT_WEBHOOK_URL, or install termux-api for a phone notification)' };
 }
 
 /** the library as text: what exists, when each was last written, and what is due now */

@@ -41,6 +41,7 @@ const TIERS = [
       ['OPENROUTER_API_KEY', 'VP / autopilot / research reasoning'],
       ['CHRONOS_ALERT_WEBHOOK_URL', 'alerts out'],
       ['CHRONOS_ALERT_WEBHOOK_SECRET', 'alert signing secret'],
+      ['CHRONOS_WEBHOOK_URL', 'phone-style alerts webhook'],
     ],
   },
   {

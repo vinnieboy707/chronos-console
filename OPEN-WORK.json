@@ -2367,6 +2367,29 @@
           "note": "Checked 2026-12-28 13:06 PT during the variable sweep: the real executions.jsonl is still only on Chenzo's phone and not in this workspace; no program here can import it until Chenzo copies the file or gives its path."
         }
       ]
+    },
+    {
+      "id": "chronos-url-scheme-host-lookup-and-alert-channel",
+      "title": "Chronos URL scheme host lookup and alert channel parity",
+      "state": "open",
+      "opened": "2026-12-30T10:10:32Z",
+      "next": "Commit and push to origin main and chronos-console-v2 main, verify remote, wrapup.",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-30T10:17:20Z",
+          "note": "freebuff: RateBudget.hostIdFor parses any URL scheme with an authority (https, http, wss, ws) so websocket RPC URLs map to the same host row; report delivery uses CHRONOS_WEBHOOK_URL, CHRONOS_ALERT_WEBHOOK_URL or the default alerts function; check-env advisory tier lists CHRONOS_WEBHOOK_URL; regression tests red then green."
+        }
+      ],
+      "estimateMin": 30,
+      "claim": {
+        "agent": "freebuff",
+        "device": "freebuff-cloud",
+        "branch": "freebuff/eecd6abad102a9b3bac8e85d",
+        "at": "2026-12-30T10:17:20Z",
+        "expires": "2026-12-30T14:17:20Z"
+      }
     }
   ]
 }

@@ -92,9 +92,14 @@ host's rate (floor 0.125), cools it for `limitErrorBackoffMs` (default 300000 ms
 limit error on the same host up to `maxBackoffMs` (default 3600000 ms); it emits `RATE LIMIT` with the next host, and
 the pass is not retried. A row with limitStatus `FAILED` or no documented limit is refused, never guessed.
 
-Proof: `ingest/chronos-console/test/blockwatch.test.cjs` (16 tests pass, exit 0) covers shared state read/write by two
-writers, keeper snapshot compatibility, the no-row/stale guard, headroom, growing 429 backoff, waiting and the
-block-trigger rules. Red proofs (mutant copy of `lib/ratebudget.cjs` selected by `CHRONOS_RATEBUDGET_FILE`):
+Proof: `ingest/chronos-console/test/blockwatch.test.cjs` (17 tests pass, exit 0) covers shared state read/write by two
+writers, keeper snapshot compatibility, the no-row/stale guard, headroom, growing 429 backoff, waiting, URL-to-host
+row lookup for every scheme and the block-trigger rules. `hostIdFor` parses any scheme with an authority (https,
+http, wss, ws), so a websocket RPC URL (`wss://eth.drpc.org/`) maps to the same host row as its https form instead of
+missing the row and refusing the host. Red proofs (mutant copy of `lib/ratebudget.cjs` selected by
+`CHRONOS_RATEBUDGET_FILE`):
+
+- http(s)-only URL parse in `hostIdFor`: `CHRONOS_RATEBUDGET_FILE=/tmp/ratebudget-mutant-http-only.cjs node --test --test-name-pattern "hostIdFor maps" test/blockwatch.test.cjs` fails with exit 1 (`wss URL without a path maps to the same host row`); real file passes with exit 0.
 
 - Headroom ignored in `allowedCalls`: `CHRONOS_RATEBUDGET_FILE=/tmp/ratebudget-mutant-headroom.cjs node --test --test-name-pattern "past the headroom" test/blockwatch.test.cjs` fails with exit 1 (`limit 10 with 20% headroom sends 8 calls; a request past the headroom is never sent`); real file passes with exit 0.
 - 429 backoff skipped in `recordOutcome`: `CHRONOS_RATEBUDGET_FILE=/tmp/ratebudget-mutant-backoff.cjs node --test --test-name-pattern "after a 429" test/blockwatch.test.cjs` fails with exit 1 (`no retry while the host is cooling`); real file passes with exit 0.

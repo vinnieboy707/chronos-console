@@ -11,7 +11,7 @@ the repository. Which names are set is answered by `node tooling/lib/check-env.m
   service, portal tables, grants, Realtime relay, deployed contract + 18 real-protocol calls. Failing: Base liquidations
   (Etherscan Free does not serve Base; Arbitrum answers). Not run, because this device holds no key for them: Cloud KMS,
   executor keystore, OpenRouter (AI agent off), Termux notification, Drive, speech.
-- `check-env` T1 4/6 · T2 3/5 · T3 0/3 — no second provider, no dedicated websocket, no executor, no AI key.
+- `check-env` T1 4/6 · T2 3/5 · T3 0/4 — no second provider, no dedicated websocket, no executor, no AI key.
 
 ## Minimum to scan (read-only, safe first)
 - ARB_RPC_URL (https Arbitrum One, provider 1)

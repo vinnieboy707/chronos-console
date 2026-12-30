@@ -146,7 +146,8 @@ Read 2026-12-27 PT against keeper `aave-keeper-base` at `99a6807` and Chronos at
   `used`, `remaining`, `lastResetAt`, `windowStartedAt`, `windowResetAt`, `rateMultiplier`, `backoffMs`, `blockedUntil`,
   `state` and the keeper snapshot columns (`callsInWindow`, `callsLeftWindow`, `timeToResetSeconds`, `generatedAtUtc/Pt`).
   A lock file and atomic rename write every lease and outcome before the request is sent; the next writer reloads the
-  file and sees the consumed quota. `remaining()` reports what is left per host before a send; `_order()` picks the host
+  file and sees the consumed quota. `hostIdFor()` parses any URL scheme with an authority (`https`, `http`, `wss`, `ws`),
+  so a websocket RPC URL maps to the same host row as its https form and cannot miss the table. `remaining()` reports what is left per host before a send; `_order()` picks the host
   with the most remaining quota (least recently used breaks ties) so load spreads across hosts; `tryLease()` consumes
   the window/unit/minute/quota counters before the request is sent and refuses with no send when none is available;
   `waitForLease()` waits out a finite headroom wait inside `maxWaitMs` (never on a guard refusal), and `BlockWatch`

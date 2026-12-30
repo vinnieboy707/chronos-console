@@ -348,6 +348,19 @@ test('guard fails loudly with no budget row or when the shared budget is stale b
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('hostIdFor maps https, wss and ws URLs to the same host row (fails when only http(s) is parsed)', () => {
+  const cfg = config([host('eth-drpc', 'eth.drpc.org', 10, 60, 60)]);
+  const budget = new RateBudget({ config: cfg, now: () => 10 });
+  assert.strictEqual(budget.hostIdFor('https://eth.drpc.org'), 'eth-drpc');
+  assert.strictEqual(budget.hostIdFor('wss://eth.drpc.org'), 'eth-drpc', 'wss URL without a path maps to the same host row');
+  assert.strictEqual(budget.hostIdFor('wss://eth.drpc.org/'), 'eth-drpc', 'wss URL with a path maps to the same host row');
+  assert.strictEqual(budget.hostIdFor('ws://eth.drpc.org'), 'eth-drpc', 'ws URL maps to the same host row');
+  assert.strictEqual(budget.hostIdFor('wss://ETH.DRPC.ORG/v1?key=x'), 'eth-drpc', 'scheme, case, path and query do not change the row');
+  assert.strictEqual(budget.hostIdFor('eth.drpc.org'), 'eth-drpc', 'a bare host still maps to its row');
+  assert.strictEqual(budget.remaining('wss://eth.drpc.org/').hostId, 'eth-drpc', 'remaining accepts a websocket URL');
+  assert.doesNotThrow(() => budget.assertCanSend('wss://eth.drpc.org/'), 'assertCanSend accepts a websocket URL');
+});
+
 test('a request past the headroom is refused before it is sent (fails if headroom is ignored)', () => {
   const cfg = config([host('h', 'h.example', 10, 60, 100)]);
   const budget = new RateBudget({ config: cfg, now: () => 4000000 });

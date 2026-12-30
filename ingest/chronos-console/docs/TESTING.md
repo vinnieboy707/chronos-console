@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1519 tests in 213 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1521 tests in 213 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -157,7 +157,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/cycles.test.cjs` | 28 | Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on |
 | `test/blockfeed.test.cjs` | 4 | Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain |
 | `test/blockfeed-resilience.test.cjs` | 12 | Block feed resilience, with no network: an injected connect() hands the feed a fake provider (an EventEmitter) whose |
-| `test/blockwatch.test.cjs` | 16 | Block-triggered watcher (lib/blockwatch.cjs) and the one shared rate budget (lib/ratebudget.cjs). Proves a new block |
+| `test/blockwatch.test.cjs` | 17 | Block-triggered watcher (lib/blockwatch.cjs) and the one shared rate budget (lib/ratebudget.cjs). Proves a new block |
 | `test/crashguard.test.cjs` | 3 | One global guard per process for the engine: the last installGlobalGuards() call owns fatal handling. A closed |
 | `test/selfrepair.test.cjs` | 2 | Self-repair wiring in lib/daemon.cjs: the hang watchdog starts before start-up discovery (so a hang while connecting |
 | `test/multiwatch.test.cjs` | 4 | Multi-chain price watcher wiring (lib/multiwatch.cjs + lib/daemon.cjs): one BlockWatch per registered EVM chain |
@@ -246,7 +246,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/guideprogress.test.cjs` | 6 | The walkthrough records what the owner confirms, and refuses to record what it does not know. These tests drive the |
 | `test/monitor.test.cjs` | 6 |  |
 | `test/pdfdoc.test.cjs` | 9 | The layout engine's own proof: every glyph it draws must land inside the page box, a table must never split through |
-| `test/reporttiers.test.cjs` | 9 | The report library's proof: four tiers, each a real PDF built from the same measured facts; a due calculation that |
+| `test/reporttiers.test.cjs` | 10 | The report library's proof: four tiers, each a real PDF built from the same measured facts; a due calculation that |
 | `test/activate.test.cjs` | 18 | Every claim the activation ramp makes, proved without a chain, a key or a terminal: the order, the preflights, the |
 | `test/pages.test.cjs` | 13 | The page inventory and the enterprise page audit: every page must be defined by a real file, every requirement must |
 | `test/telemetry.test.cjs` | 10 | The record's proof: it stores names and timings, never a value; it attributes a call only to a host that can use one |
