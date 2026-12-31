@@ -1039,6 +1039,23 @@
       "proof": "conformance: 38 checked, 17 N/A, 0 broken; check:all exit 0"
     },
     {
+      "id": "tier-classify-conformance-and-check-all-scripts",
+      "title": "tier-classify conformance and check-all scripts",
+      "state": "done",
+      "opened": "2026-12-31T21:53:40Z",
+      "next": "Push and run wrapup.",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-31T21:53:41Z",
+          "note": "freebuff: classified scripts/conformance-check.mjs and scripts/check-all.mjs as T1 gates in tooling/lib/tiers.mjs"
+        }
+      ],
+      "closed": "2026-12-31T21:53:41Z",
+      "proof": "triggers run commit exit 0"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

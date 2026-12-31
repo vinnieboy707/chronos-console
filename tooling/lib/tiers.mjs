@@ -33,7 +33,7 @@ const RULES = [
   ['T1', /^MAP\.json$/, 'the generated input/output map the integrity check reads'],
   ['T1', /^docs\/skills\//, 'the rule maps a commit claims to have tested'],
   ['T1', /^(\.agents\/(handoff\.mjs|config\.json|test\/)|\.githooks\/|\.claude\/settings\.json$|handoff\/(baseline\.json$|log\/|releases\/))/, 'the shared handoff gate: claims, entries, hooks and the release check every agent runs'],
-  ['T1', /^scripts\/check-rule-tests\.mjs$/, 'the rule-test gate; a false pass claims a rule is tested'],
+  ['T1', /^scripts\/(check-rule-tests|conformance-check|check-all)\.mjs$/, 'the rule-test, AGENTS.md conformance and check-all gates; a false pass claims a rule is tested'],
   ['T1', /^(POLICIES|VOCABULARY|ENTERPRISE|AGENTS)\.md$/, 'the rules and the claims about them'],
   ['T1', /^(OPEN-WORK|MAINNET-STATE|LAUNCH-PROMPT|ENV-LEDGER)\.md?$|^OPEN-WORK\.json$/, 'the road, the state and the environment ledger'],
   // T2 — data, integrations and serving: a defect loses data or a feature, not the truth
