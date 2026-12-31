@@ -20,6 +20,12 @@ no receipts on disk and no source on Arbiscan; the site is live; two grant appli
 submitted**. Exact state, including the bytecode mismatch: [MAINNET-STATE.md](MAINNET-STATE.md).
 One paste-ready prompt to finish the launch: [LAUNCH-PROMPT.md](LAUNCH-PROMPT.md).
 
+## How to use (beginner)
+
+1. Read the live one-page site: https://chronos-arbitrum-flash-loan-arbitrage-oet5ct.freebuff.site
+2. On a computer with Node 18 or later, run the full check from this folder: `(cd tooling && npm ci)`, `(cd ingest/chronos-console && npm ci)`, then `npm run verify`. It must exit 0.
+3. Do not deploy or send a trade from this repo without Chenzo's key and approval. The checkout contract is deployed but inert; see `MAINNET-STATE.md`.
+
 ## Layout
 
 | Path | What it is |
