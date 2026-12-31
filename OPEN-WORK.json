@@ -1056,6 +1056,23 @@
       "proof": "triggers run commit exit 0"
     },
     {
+      "id": "document-tiers-map-in-coverage-map",
+      "title": "document tiers map in coverage map",
+      "state": "done",
+      "opened": "2026-12-31T21:59:15Z",
+      "next": "Push and wrapup.",
+      "route": "not started",
+      "owner": "freebuff",
+      "progress": [
+        {
+          "at": "2026-12-31T21:59:15Z",
+          "note": "freebuff: documented the T1 tier classification for the conformance and check-all scripts in docs/COVERAGE_MAP.md"
+        }
+      ],
+      "closed": "2026-12-31T21:59:15Z",
+      "proof": "wrapup documented check green"
+    },
+    {
       "id": "credential-rotation",
       "title": "Rotate ALCHEMY_API_KEY, ETHERSCAN_API_KEY, SUPABASE_SERVICE_KEY (owner decision: after first profit)",
       "state": "open",

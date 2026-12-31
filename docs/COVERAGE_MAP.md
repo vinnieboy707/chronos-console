@@ -512,3 +512,5 @@ Run `npm run check:conformance` for the live answer. Applicable rules checked by
 | R45 contract primitives | Met: no `tx.origin`, no `selfdestruct`, no `PriceOracleSentinel` in contract code. |
 | R50 runtime output untracked | Met: no tracked `logs/`, `state/`, `dist/`. |
 | R51-R55 coverage/conformance/command/standard | Met by this map, `scripts/conformance-check.mjs`, `check:all`, and the README purpose header. |
+
+- Tier map: `scripts/conformance-check.mjs` and `scripts/check-all.mjs` are classified T1 gates in `tooling/lib/tiers.mjs`.
