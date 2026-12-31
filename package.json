@@ -15,6 +15,10 @@
     "gate:proof-register": "node tooling/lib/proof-register.mjs",
     "gate:self-maintain": "node tooling/lib/self-maintain.mjs --check",
     "test": "node tooling/verify.mjs test",
-    "verify": "node tooling/verify.mjs verify"
+    "verify": "node tooling/verify.mjs verify",
+    "verify:strict": "node tooling/verify.mjs verify",
+    "check:conformance": "node scripts/conformance-check.mjs",
+    "check:tooling": "node --test tooling/test/conformance.test.cjs tooling/test/tooling-coverage.test.cjs",
+    "check:all": "node scripts/check-all.mjs"
   }
 }
