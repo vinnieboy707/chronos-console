@@ -1,5 +1,11 @@
 # Chronos — Arbitrum One flash-loan arbitrage console
 
+> **Purpose (plain words):** The Chronos console finds flash-loan arbitrage loops on Arbitrum One across twelve trading venues, tests the exact contract call in a shadow run, and sends a trade only when the rules Chenzo set are met. This repo also holds the one-page site and the deployment manifests.
+>
+> **Status, verified 2026-12-31:** **PARTIAL.** The console's own gate `node bin/chronos.cjs verify` exits 1 in a fresh clone here ("installed libraries (node_modules) differ from the sealed copy"); `node bin/chronos.cjs test` exits 2 until the test tools are installed (`npm ci`). This repo is the older copy; `chronos-console-v2` is the newer one (same version, 2.17.0). The one-page site is live; the contract at `0x31837899Aa8e17a5EF802A17e86149216545D076` is deployed but inert and unaudited.
+> **Needs:** a clean `sh install.sh`, the sealed library check to pass, the full 1521-test suite, a contract audit, and an operator key decision. See `MAINNET-STATE.md`.
+> **USB page:** https://vinnieboy707.github.io/chronos-docs/usb/out/INDEX.html
+
 This repository holds the Chronos console, its one-page site, the deployment manifests for that site, and the working
 documents around a single unaudited executor contract. Current console version: **2.17.0**.
 
