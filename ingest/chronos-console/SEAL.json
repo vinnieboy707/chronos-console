@@ -1,5 +1,5 @@
 {
-  "sealedAt": "2026-12-30T10:12:04.211Z",
+  "sealedAt": "2026-12-31T21:45:12.760Z",
   "node": "v24.22.1",
   "files": {
     "bin/chronos.cjs": "44b665c0e4a37fc619cd7a2a41c17b455460f6a0f7f6d29efa9a9be8a06c614f",
@@ -228,8 +228,8 @@
     "lib/watchdog.cjs": "8daadd0dccfd5d5c1cb149411c5fcf223679e87607bccee7a62ceec0f2f28aa8",
     "lib/webhook.cjs": "e05a56f8cb6e6c74c42996c43b033f5533b01ad83dbdc396cc2efefdf7f98f8e",
     "measure.cjs": "e425b8509e6ed92903c47bef164b310a2ef2d84f488a0c24dc64cd00a635b2c1",
-    "package-lock.json": "a1980917932ac2b030ac17a42bc2b547e6c65b677ffdc2364f96ad3e1e9753a5",
-    "package.json": "10596a0b00eef7abe55e3fea984db9b789712d0ee6937c6a0b3febf56f0beb90",
+    "package-lock.json": "7c546ab7dd113fcd38db55bea0ab603c46228a7602c54c830c719cf1459a0e1c",
+    "package.json": "b06784a558f39eadf7113814bb768bbd1466b2ee24c34b901082ed56f2d4031d",
     "registry_audit.cjs": "1f587cec07a5f7d0ff06d69866b8c430b4a08b054e7b23121223a0c74f831fbf",
     "registry_fix.cjs": "07e292174a0bedeecb180d23c08bb6567c6e8a9dbd0760b2f8d6159ff216264c",
     "scan.cjs": "9303ba62871033a7181c8dcafbe4b835d5ef27b302650009fbaa5c483d412efd",
@@ -280,7 +280,7 @@
     "tui/uniswapx.cjs": "daf200a600540f0563d624bf9f04302faa84cc341a554ab90770ce9200055a58",
     "tui/widgets.cjs": "3e3daea5fa53c07de2c6dff01a14a4b7329b9d4b1b8444a2e07a7e9241a29996",
     "vendor/build-deps.sh": "69fbcc24206f31a607fd324580ca008d510e786fac1877d1223cd8f13ac67573",
-    "vendor/deps.tgz": "075e67bcbc15e45d5790f60b1d0fda6616f97f851f5c77487990e9e1a4729150",
+    "vendor/deps.tgz": "1d5a05b5c0df73ab7ad7f35b26908c61a1c47e8a209ce044030fe5bae22a055a",
     "vendor/trim-deps.sh": "5116c6327593becd3ba2a15c59ead05f400406285c4a136cdad2219f6a905bb7",
     "venues.json": "b7664cf9f5aa8a17cbbc289bc57716d391206044696a17091f7ec10adfb5f10e",
     "web/center/app.js": "4f0c59bd10a9bc658ecab33cde8169efdf67300664b223a4d6cf9ea86b4bbcf1",
@@ -288,7 +288,7 @@
     "web/center/style.css": "d3e0cd125e267be5481db3ccb363d9ca279247efe2e94d1d67b442f4d2591ad7"
   },
   "deps": {
-    "digest": "b70b07d076158a90ce16b54a7c4bdd14d6a0487717531d2be512cf911ea0d9bc",
+    "digest": "0eb9f62311655f29cc96a0c6cd5998ce247f6bc53d1f36a6a2be66ec510d7010",
     "packages": 7,
     "paths": [
       "node_modules/@adraffy/ens-normalize",
@@ -301,10 +301,7 @@
     ]
   },
   "shipped": [
-    ".env",
-    ".env.bak-20261228-175810-600",
     ".env.scanner.example",
-    ".forge/cache/solidity-files-cache.json",
     "AGENTS.md",
     "CHANGELOG.md",
     "GENIE.md",
