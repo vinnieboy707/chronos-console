@@ -1,3 +1,4 @@
+// PURPOSE: Conformance.test module or file in chronos-console.
 'use strict';
 // Proves the conformance check reads AGENTS.md rules and fails listing each broken rule.
 // Green on the repo; red on a temp copy with a broken rule (exit 1, BROKEN Rxx named); green again when restored.

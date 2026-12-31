@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Operator script that runs conformance check for chronos-console.
 // conformance-check.mjs — reads AGENTS.md (the root rulebook) and the canonical
 // numbered rule list, then checks this repository against every applicable rule.
 // It fails listing each BROKEN rule id and title. Read-only.

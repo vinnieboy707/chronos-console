@@ -4,7 +4,7 @@
 
 Repository purpose: Chronos flash-loan arbitrage console for Arbitrum One: finds loops, shadow-tests the contract call, and trades only under the rules; also holds its sites and deployment manifests.
 
-Counts: 881 active, 94 unused (archived), 5 orphaned, 1008 duplicate, 0 missing; 59 external.
+Counts: 889 active, 94 unused (archived), 5 orphaned, 1008 duplicate, 0 missing; 59 external.
 
 Status key: active = referenced and used; unused = dead and archived under archive/; orphaned = defined here with no caller or reader; duplicate = copy of another file or repo; missing = expected but absent.
 
@@ -148,6 +148,7 @@ Status key: active = referenced and used; unused = dead and archived under archi
 | `deploy/loop-deploy.sh` | INPUT : ingest/chronos-console/server/migrations/*.sql, ingest/chronos-console/server/functions/*,. | active | used: referenced by the repository. |
 | `deploy/pack.sh` | INPUT : site/, deploy/worker.js, sites.json,. | active | used: referenced by the repository. |
 | `deploy/worker.js` | Chronos site worker — static assets plus ONE read-only JSON route. | active | used: referenced by the repository. |
+| `docs/COVERAGE_MAP.md` | Documents COVERAGE_MAP.md — chronos-console. | active | used: referenced by the repository. |
 | `docs/EDGE-EVIDENCE.md` | Documents Edge evidence — what a winning flash-loan arbitrage actually looked like. | active | used: referenced by the repository. |
 | `docs/FILE_PURPOSES.md` | Generated index of every file's purpose and status in this repository. | active | used: generated index of every tracked file. |
 | `docs/KNOWN-ERRORS.md` | Documents Known errors ledger — Chronos. | active | used: referenced by the repository. |
@@ -234,6 +235,9 @@ Status key: active = referenced and used; unused = dead and archived under archi
 | `handoff/log/20261230T090249073Z-freebuff-freebuff-cloud-759d43.md` | Markdown document 20261230 T090249073 Z freebuff freebuff cloud 759d43 for chronos-console. | active | used: referenced by the repository. |
 | `handoff/log/20261230T101720779Z-freebuff-freebuff-cloud-15dc88.md` | Markdown document 20261230 T101720779 Z freebuff freebuff cloud 15dc88 for chronos-console. | active | used: referenced by the repository. |
 | `handoff/log/20261230T101751660Z-freebuff-freebuff-cloud-d1f0bc.md` | Markdown document 20261230 T101751660 Z freebuff freebuff cloud d1f0bc for chronos-console. | active | used: referenced by the repository. |
+| `handoff/log/20261231T214647452Z-freebuff-freebuff-cloud-2883be.md` | Markdown document 20261231 T214647452 Z freebuff freebuff cloud 2883be for chronos-console. | active | used: referenced by the repository. |
+| `handoff/log/20261231T215342016Z-freebuff-freebuff-cloud-50698d.md` | Markdown document 20261231 T215342016 Z freebuff freebuff cloud 50698d for chronos-console. | active | used: referenced by the repository. |
+| `handoff/log/20261231T215915308Z-freebuff-freebuff-cloud-acf3c9.md` | Markdown document 20261231 T215915308 Z freebuff freebuff cloud acf3c9 for chronos-console. | active | used: referenced by the repository. |
 | `history/handoff/HANDOFF-git.txt` | Data file HANDOFF-git.txt read or kept by chronos-console. | duplicate | Historical copy kept for reference; current source is the live tree and ingest/chronos-console. |
 | `history/handoff/HANDOFF.md` | Documents HANDOFF — Chronos 2.9.21 + api pacing + foresight (seal 2026-11-27T21:03:32Z) — same project as 2.9.19. | duplicate | Historical copy kept for reference; current source is the live tree and ingest/chronos-console. |
 | `history/hydra-termux/README.md` | Directory overview for history/hydra-termux. | duplicate | Historical copy kept for reference; current source is the live tree and ingest/chronos-console. |
@@ -1754,9 +1758,11 @@ Status key: active = referenced and used; unused = dead and archived under archi
 | `reports/BURST-2026-12-28.md` | Documents Simulation-only flash-loan burst — hit-rate report. | active | used: referenced by the repository. |
 | `reports/BURST-MATRIX-2026-12-28.md` | Documents Simulation burst matrix — hit rate on 6 cloud routes × 7 sizes. | active | used: referenced by the repository. |
 | `reports/LIVE-SEND-PLAN-2026-12-28.md` | Documents Live send plan — flash-loan attempts on the 6 cloud routes and 7 sizes. | active | used: referenced by the repository. |
-| `scripts/agents_rules.py` | Operator script that runs agents rules for chronos-console. | active | used: referenced by the repository. |
+| `scripts/agents_rules.py` | Check each repository against the machine-checkable rules in its root AGENTS.md and fail on any break. | active | used: referenced by the repository. |
 | `scripts/check-agent-rules.mjs` | Operator script that runs check agent rules for chronos-console. | active | used: referenced by the repository. |
+| `scripts/check-all.mjs` | Operator script that runs check all for chronos-console. | active | used: referenced by the repository. |
 | `scripts/check-rule-tests.mjs` | Operator script that runs check rule tests for chronos-console. | active | used: referenced by the repository. |
+| `scripts/conformance-check.mjs` | Operator script that runs conformance check for chronos-console. | active | used: referenced by the repository. |
 | `scripts/file_purposes.py` | Operator script that runs file purposes for chronos-console. | active | used: referenced by the repository. |
 | `site/app.js` | Chronos site — the interactive layer. Vanilla, no dependencies, no third-party requests. | active | used: referenced by the repository. |
 | `site/genie.js` | Genie on the web — a read-only briefing, not a trading console. | active | used: referenced by the repository. |
@@ -1927,11 +1933,13 @@ Status key: active = referenced and used; unused = dead and archived under archi
 | `tooling/schema/venue-proposal-algebra.json` | JSON data or configuration for venue proposal algebra in chronos-console. | orphaned | define: kept in place and defined here; no caller or reader found. |
 | `tooling/schema/venue-verify.json` | JSON data or configuration for venue verify in chronos-console. | orphaned | define: kept in place and defined here; no caller or reader found. |
 | `tooling/test/burst-chaos.test.cjs` | Burst chaos.test module or file in chronos-console. | active | used: referenced by the repository. |
+| `tooling/test/conformance.test.cjs` | Conformance.test module or file in chronos-console. | active | used: referenced by the repository. |
 | `tooling/test/project-loop-steps.pg.test.mjs` | The project loop's later steps on a real Postgres, not read as text: step 3 (server/migrations/2026-12-15-loop-feedback.sql,. | active | used: referenced by the repository. |
 | `tooling/test/project-loop.pg.test.mjs` | The project loop migration (ingest/chronos-console/server/migrations/2026-12-14-project-loop.sql) run on a real. | active | used: referenced by the repository. |
 | `tooling/test/scan-guard.test.mjs` | The plausibility guard decides whether a quoted edge is money or noise. | active | used: referenced by the repository. |
 | `tooling/test/standards-gates.test.cjs` | Standards gates.test module or file in chronos-console. | active | used: referenced by the repository. |
 | `tooling/test/supabase-triggers.pg.test.mjs` | The Supabase triggers migration (ingest/chronos-console/server/migrations/2026-12-14-supabase-triggers.sql) run on a. | active | used: referenced by the repository. |
+| `tooling/test/tooling-coverage.test.cjs` | Tooling coverage.test module or file in chronos-console. | active | used: referenced by the repository. |
 | `tooling/test/verify-gate.test.cjs` | Verify gate.test module or file in chronos-console. | active | used: referenced by the repository. |
 | `tooling/test/webhooks.test.mjs` | The receiver's side of a Chronos alert webhook: HMAC-SHA256 over "<timestamp>.<raw body>", sent by. | active | used: referenced by the repository. |
 | `tooling/triggers.mjs` | TRIGGERS — every check has a moment, and this file is the moment table. | active | used: referenced by the repository. |

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Operator script that runs check all for chronos-console.
 // check-all.mjs — one command that runs every check for this repository and exits non-zero on any failure.
 // Order: policy/vocabulary consistency, open-work ledger, rule-test map, conformance check (AGENTS.md rules),
 // the new tooling tests, then the repo's own gate (lint, typecheck, strict, standards, full console suite).

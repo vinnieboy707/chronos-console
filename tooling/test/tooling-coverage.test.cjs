@@ -1,3 +1,4 @@
+// PURPOSE: Tooling coverage.test module or file in chronos-console.
 'use strict';
 // Covers the tooling helpers and policy/vocabulary rules that had no test named for them.
 // Every test asserts real behaviour and fails when the behaviour is broken.
