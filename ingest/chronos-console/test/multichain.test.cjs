@@ -1,3 +1,4 @@
+// PURPOSE: Multichain.test module or file in chronos-console.
 'use strict';
 // Multichain read + quote (lib/multichain.cjs): every registered chain (Ethereum, Arbitrum One, Base, OP Mainnet) reads
 // and quotes from its own chain entry, every public host has an explicit pacing gap, the first 429 rests that host and

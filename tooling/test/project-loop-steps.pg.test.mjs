@@ -1,3 +1,4 @@
+// PURPOSE: The project loop's later steps on a real Postgres, not read as text: step 3 (server/migrations/2026-12-15-loop-feedback.sql,.
 // The project loop's later steps on a real Postgres, not read as text: step 3 (server/migrations/2026-12-15-loop-feedback.sql,
 // the timer that opens instructions, emails and expires), step 4 (2026-12-15-income-ledger.sql, income booked from
 // confirmed executions), step 5 (2026-12-15-loop-devices.sql, each device speaks for one project) and step 9

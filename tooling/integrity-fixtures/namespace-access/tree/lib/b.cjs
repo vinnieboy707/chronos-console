@@ -1,3 +1,4 @@
+// PURPOSE: B module or file in chronos-console.
 'use strict';
 function baseUrl() { return 'https://a.example'; }
 function viaDestructure() { return 1; }

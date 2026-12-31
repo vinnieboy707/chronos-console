@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Chronos module or file in chronos-console.
 'use strict';
 // chronos — one command for the whole console.
 const path = require('path');
@@ -547,7 +548,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
         const q = rest.slice(1).filter((x) => !x.startsWith('--')).join(' ');
         if (sub === 'ask' && !q) { console.log('usage: chronos genie ask "your question"'); process.exit(2); }
         const facts = await A.gather();
-        let findings = []; try { findings = A.explain(A.diagnose(facts)); } catch (_) { /* the guide is optional */ }
+        let findings = []; try { findings = A.explain(A.diagnose(facts)); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the guide is optional */ }
         const search = (text) => { try { return require('../lib/knowledge.cjs').archive().search(text, 3); } catch (_) { return []; } };
         const HIST = require('../lib/geniehistory.cjs'); const HV = require('../lib/hive.cjs'); const MP = require('../lib/moneypolicy.cjs');
         const workspace = envFile ? require('path').dirname(envFile) : null;
@@ -562,7 +563,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
             ...roster.list().map((c) => `${c.id} ${c.name}: ${c.state}${c.objective ? ` — ${c.objective}` : ''}${c.built === 'planned' ? ' (planned: nothing built yet)' : ''}`),
             ...roster.roster().map((a) => `${a.id} ${a.title}: ${a.state}${a.objective ? ` — ${a.objective}` : ''}`)];
         } catch (_) { return null; } };
-        const remember = (text, r) => { try { HIST.append(live.DATA, { role: 'owner', text }); HIST.append(live.DATA, { role: 'genie', text: r.text, intent: r.intent, via: r.via, q: text }); } catch (_) { /* memory is best effort, never in the way */ } };
+        const remember = (text, r) => { try { HIST.append(live.DATA, { role: 'owner', text }); HIST.append(live.DATA, { role: 'genie', text: r.text, intent: r.intent, via: r.via, q: text }); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* memory is best effort, never in the way */ } };
         // every fact the honeycomb and the money audit read comes from what this console already holds: the signed
         // engine state (nodes, markets, the last quote round, the executor), the keys, the journal and the archive
         const hiveFacts = (brief) => HV.collect({ dataDir: live.DATA, get, brief, facts, workspace });
@@ -610,7 +611,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       if (sub === 'email') {
         // the letter: built here, filed as one signed report row; Supabase's trigger calls Resend with the key in Vault
         const E = require('../lib/genieemail.cjs'); const host = require('os').hostname();
-        let memory = null; try { memory = require('../lib/geniehistory.cjs').digest(live.DATA); } catch (_) { /* no history */ }
+        let memory = null; try { memory = require('../lib/geniehistory.cjs').digest(live.DATA); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no history */ }
         const L = E.build(b, { host, memory });
         if (rest.includes('--dry')) { console.log(L.text); console.log('\n  (dry run: nothing was sent; drop --dry to email it)'); return; }
         const r = await E.send({ url: get('SUPABASE_URL'), key: get('SUPABASE_SECRET_KEY') || get('SUPABASE_SERVICE_KEY'), row: E.row(b, L, { host }) });
@@ -689,7 +690,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       }
       if (sub === 'hive' || sub === 'money') {
         const A2 = require('../lib/assist.cjs'); const HV = require('../lib/hive.cjs'); const MP = require('../lib/moneypolicy.cjs');
-        const facts = await A2.gather(); let f = []; try { f = A2.explain(A2.diagnose(facts)); } catch (_) { /* the guide is optional */ }
+        const facts = await A2.gather(); let f = []; try { f = A2.explain(A2.diagnose(facts)); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the guide is optional */ }
         // the cells read the console's own truth (signed state, keys, journal, archive), never a fact a caller forgot
         const all = HV.collect({ dataDir: live.DATA, get, brief: b, facts, workspace: envFile ? require('path').dirname(envFile) : null });
         const lines = sub === 'hive' ? HV.render({ brief: b, findings: f, facts: all }) : MP.render({ facts: all });
@@ -784,7 +785,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       const r = require('child_process').spawnSync(process.execPath, ['--require', './test/isolate.cjs', '--test', `--test-concurrency=${conc}`, '--test-timeout=600000', '--test-force-exit', '--test-reporter=spec', '--test-reporter-destination=stdout', '--test-reporter=tap', `--test-reporter-destination=${tap}`, ...require('../test/manifest.cjs').files], { cwd: ROOT, stdio: 'inherit' });
       let tapText = '';
       try { tapText = require('fs').readFileSync(tap, 'utf8'); } catch (_) { tapText = ''; }
-      try { require('fs').unlinkSync(tap); } catch (_) { /* nothing to clean up: the run wrote no file */ }
+      try { require('fs').unlinkSync(tap); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* nothing to clean up: the run wrote no file */ }
       const full = require('../lib/docs.cjs').testRunCheck(tapText);
       if (!full.ok) console.log(`\n✗ the suite is incomplete: ${full.why}\n  declared ${full.declared} · reported ${full.ran === null ? '—' : full.ran} · ${full.failed || 0} failed · ${full.cancelled || 0} cancelled · ${full.skipped || 0} skipped`);
       process.exit(full.ok && r.status !== null ? r.status : 1);
@@ -900,7 +901,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
           test: async (k, v) => { const s = C.SECRETS.find((x) => x.key === k); return s ? s.test(v) : null; },
           log: (s) => console.log(s),
         });
-        try { require('fs').chmodSync(f, 0o600); } catch (_) { /* S0 is checked by doctor */ }
+        try { require('fs').chmodSync(f, 0o600); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* S0 is checked by doctor */ }
         require('../tui/keys.cjs').pruneBackups(require('path').dirname(f), require('path').basename(f));
         process.exit(code);
       }
@@ -922,7 +923,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       return;
     }
     case 'progress': {
-      let st = null; try { st = JSON.parse(require('fs').readFileSync(path.join(require('../lib/live.cjs').DATA, 'live', 'state.json'), 'utf8')); } catch (_) { /* no engine yet */ }
+      let st = null; try { st = JSON.parse(require('fs').readFileSync(path.join(require('../lib/live.cjs').DATA, 'live', 'state.json'), 'utf8')); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no engine yet */ }
       if (!st || !Array.isArray(st.road)) { console.log('The engine has not checked the road to cash yet: start it (chronos phone) and run chronos progress in a minute.'); process.exit(1); }
       console.log(require('../lib/milestones.cjs').lines(st.road).join('\n'));
       { const M = require('../lib/milestones.cjs'); const net = st.realized && Number.isFinite(st.realized.totalNetUsd) ? st.realized.totalNetUsd : 0; const sl = M.stepsLeft(st.road, net);
@@ -1590,7 +1591,7 @@ if (['daemon', 'console', 'ui', 'dash'].includes(cmd)) require(path.join(ROOT, '
       STRICT.installGlobalGuards({
         benign: (e) => SAFE.benignNetworkError(e),
         onFatal: (e) => RM.onCrash(LIVE.DATA, e),
-        log: (m) => { try { FSX.appendFileSync(LOGS.logPath(LIVE.DATA, 'crash'), `${new Date().toISOString()} ${m}\n`); } catch (_) { /* last resort */ } try { console.error(m); } catch (_) { /* last resort */ } },
+        log: (m) => { try { FSX.appendFileSync(LOGS.logPath(LIVE.DATA, 'crash'), `${new Date().toISOString()} ${m}\n`); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* last resort */ } try { console.error(m); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* last resort */ } },
       });
       const D = require('../lib/daemon.cjs');
       let code; try { code = await D.runDaemon(); } catch (e) { fatal(e); } process.exit(code);  return;

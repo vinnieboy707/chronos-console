@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Competitor-intel: why the winners win, and the smallest change that closes each gap.
 // competitor-intel: why the winners win, and the smallest change that closes each gap.
 //
 // Anti-dummy rule: NOTHING here is estimated. A gap is one of:

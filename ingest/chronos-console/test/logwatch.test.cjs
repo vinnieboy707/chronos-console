@@ -1,3 +1,4 @@
+// PURPOSE: Logwatch.test module or file in chronos-console.
 'use strict';
 // §15: one finding every 30 minutes, "nothing to report" included, and a finding that repeats three runs escalates once.
 const test = require('node:test');

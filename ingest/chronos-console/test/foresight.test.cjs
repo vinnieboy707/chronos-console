@@ -1,3 +1,4 @@
+// PURPOSE: Foresight.test module or file in chronos-console.
 'use strict';
 // Foresight enforcement: 10 steps, truth, ease, pre-resolve, fastest-safe.
 const t = require('node:test');

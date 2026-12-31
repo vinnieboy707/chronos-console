@@ -1,3 +1,4 @@
+// PURPOSE: Handoffreport.test module or file in chronos-console.
 'use strict';
 // The handoff command files HANDOFF.md in Supabase reports (kind 'handoff') only when the text holds no secret.
 const test = require('node:test');

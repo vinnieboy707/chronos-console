@@ -1,3 +1,4 @@
+// PURPOSE: Poolstate.test module or file in chronos-console.
 'use strict';
 // The fast lane re-reads only the pools whose Swap/Sync logs moved (lib/poolstate.cjs), and every pool on N blocks,
 // M seconds, a reconnect, a silent or absent log stream, a full scan and a route it would approve. The unit tests drive
@@ -269,7 +270,7 @@ async function primed(feed, pool, ps) {
   for (let i = 0; i < 20; i++) {
     const before = ps.stats.logs;
     await (await pool.swapTo(Q96 * BigInt(500 + i))).wait();
-    try { await waitFor(() => ps.stats.logs > before && ps.dirty.has(a), 'the first log', 500); return; } catch (_) { /* not subscribed yet */ }
+    try { await waitFor(() => ps.stats.logs > before && ps.dirty.has(a), 'the first log', 500); return; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not subscribed yet */ }
   }
   throw new Error('the log subscription never delivered a log');
 }

@@ -1,3 +1,4 @@
+// PURPOSE: Enterprise.test module or file in chronos-console.
 'use strict';
 // ENTERPRISE.md is the requirements checklist, and this test is what keeps it honest: every evidence path must exist,
 // every status is one of three words, and every release-gate step must be claimed by a requirement. A row that says

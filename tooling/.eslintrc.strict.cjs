@@ -1,3 +1,4 @@
+// PURPOSE: Eslintrc.strict module or file in chronos-console.
 "use strict";
 // Strict preset for every active .js/.mjs/.cjs file. Retired history copies and
 // integrity fixtures are not executable product code; everything else is linted.

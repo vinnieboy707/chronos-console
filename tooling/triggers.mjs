@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: TRIGGERS — every check has a moment, and this file is the moment table.
 // TRIGGERS — every check has a moment, and this file is the moment table.
 //
 // A test that exists but has no trigger is a test that never runs. Each event below names the checks that must pass

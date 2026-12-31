@@ -1,3 +1,4 @@
+// PURPOSE: Reporttiers module or file in chronos-console.
 'use strict';
 // REPORT TIERS — four documents from one set of measured facts, each written for a different reader and a different
 // moment: the daily brief for the operator before the first scan, the weekly review for the engineer, the board pack

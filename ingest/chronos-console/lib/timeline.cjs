@@ -1,3 +1,4 @@
+// PURPOSE: Timeline module or file in chronos-console.
 'use strict';
 // TIMELINE — the order of operations, written twice and proved once.
 //

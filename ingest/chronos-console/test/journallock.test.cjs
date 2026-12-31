@@ -1,3 +1,4 @@
+// PURPOSE: Journallock.test module or file in chronos-console.
 'use strict';
 // Two writers at once: the daemon's trade writer (lib/executor.cjs -> recordTrade) and a one-off scan writer
 // (scan.cjs -> recordScan + recordQuotes) write to the same receipts journal at the same time. Both run in their own

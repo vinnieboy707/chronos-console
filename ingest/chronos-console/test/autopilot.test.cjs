@@ -1,3 +1,4 @@
+// PURPOSE: Autopilot.test module or file in chronos-console.
 'use strict';
 // Autopilot end to end in a fake phone home (synthetic test data only): keys pulled from "Drive" (fake rclone),
 // tested and imported, settings filled, .env locked down, backup scripts fixed, fake-profit script quarantined,

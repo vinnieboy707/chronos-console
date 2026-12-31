@@ -1,3 +1,4 @@
+// PURPOSE: Cadence module or file in chronos-console.
 'use strict';
 // The real gap between scans and, when a gap is long, what the engine was waiting on or failing at in between — read-only from the log it wrote, never a send and never a guess.
 // The daemon writes exactly one line per successful scan, in a fixed shape:

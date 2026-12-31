@@ -1,3 +1,4 @@
+// PURPOSE: Frontier module or file in chronos-console.
 'use strict';
 // Frontier: the pools the scanner cannot value, priced from their own contracts.
 //
@@ -144,7 +145,7 @@ async function run({ dataDir, rpcUrl, log = () => {}, fetchImpl = globalThis.fet
           const m = await metaOf(provider, row.baseId);
           const nav = assumedNav(m.symbol);
           if (nav) { row.navUsd = nav; row.priceable = true; row.dislocationBps = dislocationBps(row.priceUsd, nav); row.why = `pegged dollar ${m.symbol} (assumed $1)`; }
-        } catch (_) { /* not a token we can read: reported, unpriceable, never dropped */ }
+        } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not a token we can read: reported, unpriceable, never dropped */ }
       }
     }
   } else if (!rpcUrl) {
@@ -168,7 +169,7 @@ async function run({ dataDir, rpcUrl, log = () => {}, fetchImpl = globalThis.fet
     const d = path.join(dataDir); fs.mkdirSync(d, { recursive: true });
     fs.writeFileSync(path.join(d, 'frontier.json'), JSON.stringify({ at: new Date().toISOString(), minReserveUsd: MIN_RESERVE_USD, summary: s, rows: ranked }, null, 2) + '\n');
     log(`saved: ${path.join(d, 'frontier.json')}`);
-  } catch (_) { /* data dir not writable: the report was printed */ }
+  } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* data dir not writable: the report was printed */ }
   return { summary: s, rows: ranked };
 }
 

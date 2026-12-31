@@ -1,3 +1,4 @@
+// PURPOSE: Build module or file in chronos-console.
 'use strict';
 // chronos build: the archive a device installs, made from the sealed sources.
 // The console folder alone is not the release — POLICIES.md sits at the repo root and the 48-law test reads it, so it

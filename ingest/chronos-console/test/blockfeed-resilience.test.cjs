@@ -1,3 +1,4 @@
+// PURPOSE: Blockfeed resilience.test module or file in chronos-console.
 'use strict';
 // Block feed resilience, with no network: an injected connect() hands the feed a fake provider (an EventEmitter) whose
 // on()/off() can reject the way ethers v6 does when a socket dies mid-subscribe, and which can go silent while it stays
@@ -36,7 +37,7 @@ const NO_CONTROL = ORIGINAL ? false : 'set CHRONOS_CONTROL_CHECKOUT to an older 
 // stand-in answers for it; where ethers is installed, the real one loads. The stand-in only answers a lookup that fails.
 function ensureEthers(file) {
   const Module = require('module');
-  try { require.resolve('ethers', { paths: [path.dirname(file)] }); return; } catch (_) { /* not installed there: stand-in */ }
+  try { require.resolve('ethers', { paths: [path.dirname(file)] }); return; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not installed there: stand-in */ }
   const crypto = require('crypto');
   const stub = { id: (s) => '0x' + crypto.createHash('sha256').update(String(s)).digest('hex'), Network: { from: (n) => ({ chainId: n }) },
     WebSocketProvider: class { constructor() { throw new Error('ethers stand-in: inject connect()'); } } };

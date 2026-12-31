@@ -1,4 +1,5 @@
 #!/bin/sh
+# PURPOSE: Chronos auto-release: after a version bump, gate → build → rehearse → publish, so every approved device can install.
 # Chronos auto-release: after a version bump, gate → build → rehearse → publish, so every approved device can install
 # it. Nothing ships that a rehearsal did not sign off: `chronos publish` refuses any archive whose sha256 is not in
 # ~/.chronos/rehearsals.json, and this script runs the rehearsal on the same bytes it then publishes.

@@ -1,3 +1,4 @@
+# PURPOSE: Dependabot version updates, in the shape GitHub documents for dependabot.yml (version 2, one `updates` entry per.
 # Dependabot version updates, in the shape GitHub documents for dependabot.yml (version 2, one `updates` entry per
 # ecosystem and directory). The console's runtime tree is audited on every gate run; these entries keep the two
 # lockfiles and the workflow actions moving without a hand-check, and group minor and patch bumps so a week of them

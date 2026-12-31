@@ -1,3 +1,4 @@
+// PURPOSE: Registryfix e2e.test module or file in chronos-console.
 'use strict';
 // The whole path, on a real file in a temp directory: audit → relabel → address pass → backup → write → re-audit.
 // The audit is an independent oracle that reads the file on disk and judges it against what the chain would have

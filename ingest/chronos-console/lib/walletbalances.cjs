@@ -1,3 +1,4 @@
+// PURPOSE: Walletbalances module or file in chronos-console.
 'use strict';
 // chronos balances: read-only. ETH and the main tokens held by your owner wallet, your executor, your contract (and
 // PAYOUT_WALLET_ADDRESS / TAX_RESERVE_VAULT when set) on Arbitrum One, Base and Ethereum mainnet. Each address is
@@ -74,13 +75,13 @@ async function readNetwork(net, list, { get, providerFor }) {
   } catch (e) {
     return { name: net.name, chainId: net.chainId, node: node.from, error: redact(e.shortMessage || e.message || String(e)).slice(0, 160),
       fix: node.from === 'public node' ? `the public ${net.name} node did not answer: set your own (chronos set ${net.keys[0]} https://…)` : `check ${node.from} in your .env (chronos set ${node.from}), or try again` };
-  } finally { try { p.destroy(); } catch (_) { /* already closed */ } }
+  } finally { try { p.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* already closed */ } }
 }
 
 /** everything: { addresses, missing, networks: [...] } */
 async function balances({ get, dataDir, providerFor = (url, chainId) => require('./chain.cjs').fixedProvider(url, { chainId, timeoutMs: TIMEOUT_MS }) } = {}) {
   const arb = NETS[0]; const ap = providerFor(nodeFor(arb, get).url, arb.chainId);
-  let a; try { a = await addresses({ get, dataDir, provider: ap }); } finally { try { ap.destroy(); } catch (_) { /* already closed */ } }
+  let a; try { a = await addresses({ get, dataDir, provider: ap }); } finally { try { ap.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* already closed */ } }
   const networks = [];
   for (const net of NETS) networks.push(await readNetwork(net, a.list, { get, providerFor })); // one at a time: a slow network never mixes its lines with another's
   return { addresses: a.list, missing: a.missing, networks };

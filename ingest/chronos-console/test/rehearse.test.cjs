@@ -1,3 +1,4 @@
+// PURPOSE: Rehearse.test module or file in chronos-console.
 'use strict';
 // chronos rehearse: the install and the upgrade a device performs, run on the archives themselves. The archive is
 // unpacked where go.sh puts it and checked before install.sh's reseal can hide a difference, the real installer runs,

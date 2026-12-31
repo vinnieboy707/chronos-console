@@ -1,3 +1,4 @@
+// PURPOSE: Manifest module or file in chronos-console.
 'use strict';
 // ONE list of every test file. `chronos test` and `npm test` both read it, so a test file can never sit on
 // disk and silently never run (the 2026-11-29 audit found 49 of 69 files missing from the npm script).
@@ -213,4 +214,5 @@ module.exports = { files: [
   'test/attach.test.cjs',
   'test/livereport.test.cjs',
   'test/burst.test.cjs',
+  'test/purpose-rules.test.cjs',
 ] };

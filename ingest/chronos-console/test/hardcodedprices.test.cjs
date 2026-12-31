@@ -1,3 +1,4 @@
+// PURPOSE: Hardcodedprices.test module or file in chronos-console.
 'use strict';
 // Tests for lib/scan-hardcoded-prices.cjs on a small fixture tree (written to a temp dir), plus its CLI exit code and the
 // release gate's hardcoded-prices step, which runs the same scan on this checkout.

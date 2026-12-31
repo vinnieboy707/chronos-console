@@ -1,3 +1,4 @@
+// PURPOSE: Cadence.test module or file in chronos-console.
 'use strict';
 // `chronos cadence` shows the gap between scans from the engine log. The log is the only honest source: it is written
 // once per successful scan, with a timestamp, by the process that actually scanned. A long gap is explained from the

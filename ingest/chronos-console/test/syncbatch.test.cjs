@@ -1,3 +1,4 @@
+// PURPOSE: Syncbatch.test module or file in chronos-console.
 'use strict';
 // The portal sync sends one signed request per window (CHRONOS_SYNC_BATCH_SEC, 10 s) instead of one per table per
 // engine pass: every table's rows in one body, tables in first-queued order, rows in queued order, the device

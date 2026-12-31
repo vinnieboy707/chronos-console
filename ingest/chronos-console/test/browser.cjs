@@ -1,3 +1,4 @@
+// PURPOSE: Browser module or file in chronos-console.
 'use strict';
 // Playwright is optional in this suite. Docs: playwright.dev/docs/library (library mode: `npm i playwright`) and
 // playwright.dev/docs/browsers (`npx playwright install --with-deps chromium` installs the browser and its OS

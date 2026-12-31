@@ -1,3 +1,4 @@
+// PURPOSE: Roster.test module or file in chronos-console.
 'use strict';
 // The roster: every cell and agent with its purpose and idle state, Genie as the only delegator and acceptor, the shared
 // store every cell reads, and the lifecycle that ends in dormant. Nothing here invents a fact or moves anything.

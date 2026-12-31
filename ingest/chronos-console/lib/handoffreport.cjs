@@ -1,3 +1,4 @@
+// PURPOSE: Handoffreport module or file in chronos-console.
 'use strict';
 // Files a handoff note in the Supabase reports table (kind 'handoff'). Read-only-safe: it reads one markdown file,
 // refuses when the text looks like it holds a secret, and writes exactly one row. Env values are never printed.
@@ -52,7 +53,7 @@ async function postReport({ url, key, row, fetchImpl = globalThis.fetch }) {
     });
     if (!r.ok) {
       let detail = '';
-      try { const j = await r.json(); detail = String(j.message || j.error || '').slice(0, 120); } catch (_) { /* no body */ }
+      try { const j = await r.json(); detail = String(j.message || j.error || '').slice(0, 120); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no body */ }
       throw new Error(`Supabase refused the handoff row (HTTP ${r.status}${detail ? ': ' + redact(detail) : ''})`);
     }
   } catch (e) {

@@ -1,3 +1,4 @@
+// PURPOSE: Providers doc.test module or file in chronos-console.
 'use strict';
 // The provider ingestion cannot drift: every address and every API host INGESTED.md names must exist in the code it
 // says enforces it, and every chain in the registry must be documented with every contract address it carries. A doc

@@ -1,3 +1,4 @@
+// PURPOSE: Supabase module or file in chronos-console.
 import { createClient } from '@supabase/supabase-js';
 const url = process.env.SUPABASE_URL;
 const anon = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;

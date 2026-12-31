@@ -1,3 +1,4 @@
+// PURPOSE: Setnames.test module or file in chronos-console.
 'use strict';
 // Every command the console prints must name something the console accepts: a "chronos set <KEY>" in a message or a fix
 // hint has to be a key `chronos set` knows, or the advice is a dead end. 2.9.69's portal fix printed

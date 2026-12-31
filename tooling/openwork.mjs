@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: OPEN WORK — the ledger that makes an interruption cost something.
 // OPEN WORK — the ledger that makes an interruption cost something.
 //
 // The rule (POLICIES.md §18): work that is interrupted is not cancelled. It becomes an open item here, and it outranks

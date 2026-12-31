@@ -1,3 +1,4 @@
+// PURPOSE: Oneinch.test module or file in chronos-console.
 'use strict';
 // 1inch slow loop (lib/oneinch.cjs): the routable-source diff against venues.json, the fee-on-transfer list, and the
 // two rules that keep it slow — a floor on the cadence and no network call without a key. The service is played by a

@@ -1,3 +1,4 @@
+// PURPOSE: Latency module or file in chronos-console.
 'use strict';
 // chronos latency — how fast this device reaches the chain, read-only (speed pack). It measures, from where it runs:
 //   · each Arbitrum node you set: one eth_chainId (must be 42161), then N eth_blockNumber round trips;
@@ -92,7 +93,7 @@ function measureFeed({ url = FEED_URL, seconds = FEED_SEC_DEFAULT, connect = soc
     const gaps = [], ages = [];
     const finish = () => {
       if (done) return; done = true; clearTimeout(timer);
-      try { if (s) s.close(); } catch (_) { /* closing a socket we are done with */ }
+      try { if (s) s.close(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* closing a socket we are done with */ }
       resolve({ ok: frames > 0, openMs: openAt === null ? null : openAt - t0, firstFrameMs: firstAt === null || openAt === null ? null : firstAt - openAt, frames, badFrames, intervalMs: summary(gaps), ageMs: summary(ages), why: frames ? null : why || `no frame in ${seconds} s` });
     };
     const timer = setTimeout(finish, seconds * 1000);

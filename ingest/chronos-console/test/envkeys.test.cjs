@@ -1,3 +1,4 @@
+// PURPOSE: Envkeys.test module or file in chronos-console.
 'use strict';
 // Every environment variable the code reads is documented exactly once: your settings (lib/catalog.cjs), the
 // execution policy, the deploy policy, or lib/envkeys.cjs (advanced, locations, platform, test hooks). Nothing listed

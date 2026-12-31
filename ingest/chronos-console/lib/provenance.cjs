@@ -1,3 +1,4 @@
+// PURPOSE: Provenance module or file in chronos-console.
 'use strict';
 // Where the deployed ChronosFlashArbV2 came from: compile the shipped artifact's own source with the pinned compiler
 // (solc 0.8.24) and the artifact's own settings, then compare three runtimes byte for byte — the artifact, that fresh

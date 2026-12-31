@@ -1,3 +1,4 @@
+// PURPOSE: Telemetry.test module or file in chronos-console.
 'use strict';
 // The record's proof: it stores names and timings, never a value; it attributes a call only to a host that can use one
 // key; it reports idle, working, failing and recovered from the events themselves; and the pacer, which every provider

@@ -1,3 +1,4 @@
+// PURPOSE: App module or file in chronos-console.
 'use strict';
 // The command center's whole client. One poll of GET /api/telemetry renders whichever view the hash names.
 // It only ever reads: there is no fetch with a method, no form, and no code path that could send a transaction.

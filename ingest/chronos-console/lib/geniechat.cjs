@@ -1,3 +1,4 @@
+// PURPOSE: Geniechat module or file in chronos-console.
 'use strict';
 // Genie's voice: a conversation over the same facts as `chronos genie` — grounded, varied, and honest about what it cannot do.
 // It answers from the signed engine state, the company's decisions and the troubleshooting guide. With an AI key it asks

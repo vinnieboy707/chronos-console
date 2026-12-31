@@ -1,3 +1,4 @@
+// PURPOSE: Genie.test module or file in chronos-console.
 'use strict';
 // The genie: one read-only briefing over the signed engine state, the company state and the engine log, with the next
 // real actions. These tests hold it to what it may claim: a made number only from a receipt, an action only when the

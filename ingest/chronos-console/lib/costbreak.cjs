@@ -1,3 +1,4 @@
+// PURPOSE: Costbreak module or file in chronos-console.
 'use strict';
 // Where a route's cost actually goes, in bps of the trade size. The scan used to print a flash-loan column that is
 // usually 0 (a fee-free lender is chosen first) beside one impact figure, which read as if the loan fee were the

@@ -1,3 +1,4 @@
+// PURPOSE: Attach module or file in chronos-console.
 'use strict';
 // The attached arbitrage contract: read-only state from the chain, never a transaction and never a change.
 //

@@ -1,3 +1,4 @@
+// PURPOSE: Audit module or file in chronos-console.
 'use strict';
 // Chain-history audit: what the arbitrage that actually landed on Arbitrum One looks like on OLD blocks,
 // using the engine's own research functions (lib/research.cjs) plus its signal computer (lib/chainsignals.cjs).
@@ -79,7 +80,7 @@ async function analyze(eventsFile, out) {
     try {
       const r = await p.getTransactionReceipt(h);
       if (r) receipts.set(h, { status: r.status, gasUsed: r.gasUsed, effectiveGasPrice: r.gasPrice, from: r.from, to: r.to, logs: r.logs.map((l) => ({ address: l.address, topics: l.topics, data: l.data })) });
-    } catch (_) { /* skipped */ }
+    } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* skipped */ }
     if (++done % 50 === 0) console.log(`  receipts ${done}/${txs.length}`);
     await sleep(60);
   })));

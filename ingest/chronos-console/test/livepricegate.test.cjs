@@ -1,3 +1,4 @@
+// PURPOSE: Livepricegate.test module or file in chronos-console.
 'use strict';
 // Fixture tests for the live price gate (lib/livePriceGate.cjs) and its hook in lib/live.cjs snapshot(). Every fixture and
 // node here is a stand-in; the real counterpart is test/livepricegate.real.test.cjs and chronos verify-real

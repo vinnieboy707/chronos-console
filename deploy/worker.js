@@ -1,3 +1,4 @@
+// PURPOSE: Chronos site worker — static assets plus ONE read-only JSON route.
 // Chronos site worker — static assets plus ONE read-only JSON route.
 //
 // GET /api/state answers the site's live mainnet panel. The route takes no input that can change a call: every

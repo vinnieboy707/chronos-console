@@ -1,3 +1,4 @@
+// PURPOSE: Params floor.test module or file in chronos-console.
 'use strict';
 // A floor below the money a trade costs is a licence to lose. The floor is a minimum of the trade's net: the engine
 // subtracts the flash premium (Aave 5 bps, or 0 from Balancer, Morpho or Uniswap V4) and the gas before comparing

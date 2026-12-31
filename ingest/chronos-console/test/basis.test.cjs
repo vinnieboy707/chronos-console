@@ -1,3 +1,4 @@
+// PURPOSE: Basis.test module or file in chronos-console.
 'use strict';
 // The cross-system basis: dYdX v4 funding and open interest against Arbitrum spot. Everything here is measured or
 // refused; the module is read-only by construction (no send, no sign, no size), and a dYdX market without an

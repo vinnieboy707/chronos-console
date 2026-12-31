@@ -1,3 +1,4 @@
+// PURPOSE: Highrisk2.test module or file in chronos-console.
 'use strict';
 // The untested program, group "acts or refuses", second slice: the paths that talk to the release service, size a
 // gas bill, read a threshold, or unpack an archive. Each one either refuses by name or hands back a value that a

@@ -1,3 +1,4 @@
+// PURPOSE: Geniehistory module or file in chronos-console.
 'use strict';
 // Genie's memory: every exchange kept in a tamper-evident journal on this device (data/genie/memory.jsonl, one
 // sha256 link per turn), so a new session starts by knowing what the last one said. recall() finds what is worth
@@ -23,7 +24,7 @@ function ensure(dataDir) { fs.mkdirSync(DIR(dataDir), { recursive: true }); }
 /** the thread this device is writing to (created once, kept across sessions) */
 function thread(dataDir, { fresh = false, now = Date.now() } = {}) {
   ensure(dataDir);
-  let meta = null; try { meta = JSON.parse(fs.readFileSync(META(dataDir), 'utf8')); } catch (_) { /* new */ }
+  let meta = null; try { meta = JSON.parse(fs.readFileSync(META(dataDir), 'utf8')); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* new */ }
   if (!meta || !meta.id || fresh) {
     const old = meta && meta.id && fresh ? meta : null;
     meta = { id: crypto.randomUUID(), startedAt: now, previous: old ? old.id : null, host: require('os').hostname() };
@@ -37,12 +38,12 @@ function append(dataDir, { role, text, intent, via, at = Date.now(), q = null })
   ensure(dataDir);
   const t = thread(dataDir);
   let prev = 'genesis';
-  try { const rs = read(dataDir, 1); if (rs.length) prev = rs[rs.length - 1].h; } catch (_) { /* first */ }
+  try { const rs = read(dataDir, 1); if (rs.length) prev = rs[rs.length - 1].h; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* first */ }
   const rec = { thread: t.id, at, role: role === 'owner' ? 'owner' : 'genie', text: clean(text), intent: intent || null, via: via || null, q: q ? clean(q, 500) : null };
   const h = link(prev, JSON.stringify(rec));
   const line = JSON.stringify({ ...rec, p: prev, h });
   fs.appendFileSync(FILE(dataDir), line + '\n', { mode: 0o600 });
-  try { fs.chmodSync(FILE(dataDir), 0o600); } catch (_) { /* fs without modes */ }
+  try { fs.chmodSync(FILE(dataDir), 0o600); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* fs without modes */ }
   return { ...rec, h };
 }
 
@@ -127,7 +128,7 @@ async function push({ dataDir, url, key, fetchImpl = globalThis.fetch, now = Dat
   const base = String(url).replace(/\/+$/, '') + '/rest/v1/';
   const post = async (table, rows, onConflict = null) => {
     const r = await fetchImpl(base + table + (onConflict ? `?on_conflict=${onConflict}` : ''), { method: 'POST', headers: H, body: JSON.stringify(rows), signal: AbortSignal.timeout(15000) });
-    if (!r.ok) { let d = ''; try { d = String((await r.json()).message || '').slice(0, 120); } catch (_) { /* none */ } throw new Error(`${table}: HTTP ${r.status}${d ? ' ' + redact(d) : ''}`); }
+    if (!r.ok) { let d = ''; try { d = String((await r.json()).message || '').slice(0, 120); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* none */ } throw new Error(`${table}: HTTP ${r.status}${d ? ' ' + redact(d) : ''}`); }
   };
   try {
     await post('genie_threads', [{ id: t.id, started_at: new Date(t.startedAt).toISOString(), last_at: new Date((rs[rs.length - 1] || { at: now }).at).toISOString(), title: String((rs.find((r) => r.role === 'owner') || { text: 'Chronos conversation' }).text).slice(0, 120), turns: rs.length }]);

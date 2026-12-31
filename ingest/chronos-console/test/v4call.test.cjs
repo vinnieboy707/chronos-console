@@ -1,3 +1,4 @@
+// PURPOSE: V4call.test module or file in chronos-console.
 'use strict';
 // ChronosFlashArbV4 4.2.0 trade calldata: execute(...) for the fixed lenders (sources 0–3), executeFrom(source, lender, ...)
 // for the lenders named per call (4 Balancer V3, 5 a V3-style pool, 6 a V2 pair), built by lib/shadow.cjs (the encoder the

@@ -1,3 +1,4 @@
+// PURPOSE: Indicators module or file in chronos-console.
 'use strict';
 // EDGE EVIDENCE — do the candidate indicators fire on winner blocks and stay quiet on the rest?
 //

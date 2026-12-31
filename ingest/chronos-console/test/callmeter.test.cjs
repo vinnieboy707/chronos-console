@@ -1,3 +1,4 @@
+// PURPOSE: Callmeter.test module or file in chronos-console.
 'use strict';
 // The call meter's proof: it counts by host and stores nothing else (a URL with ?apikey=... never reaches calls.json or
 // the telemetry record), its windows roll on the clock, installing the fetch counter twice wraps fetch once, and it

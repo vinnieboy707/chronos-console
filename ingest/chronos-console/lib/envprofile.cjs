@@ -1,3 +1,4 @@
+// PURPOSE: Envprofile module or file in chronos-console.
 'use strict';
 // ENV PROFILE — every name `chronos set` accepts, sorted into what it buys for a mainnet run, in the order the money
 // path needs it. Nothing is listed here by hand: the groups are rules over the registries (catalog.cjs, config.cjs,

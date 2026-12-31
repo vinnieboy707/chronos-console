@@ -1,3 +1,4 @@
+// PURPOSE: Gcpguard.test module or file in chronos-console.
 'use strict';
 // cloud/gcp-setup.sh refuses a settings file that carries a credential — a node url, an API key, a webhook secret —
 // before it creates a single Google Cloud resource, because a file that trips it is the wrong file (an .env instead of

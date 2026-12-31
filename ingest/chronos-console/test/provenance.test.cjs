@@ -1,3 +1,4 @@
+// PURPOSE: Provenance.test module or file in chronos-console.
 'use strict';
 // The V2 artifact that ships and that `chronos deploy --v2` sends must be a clean build of the source in the same
 // folder: solc 0.8.24, OpenZeppelin 5.4.0, optimizer 200 runs, viaIR, paris. Nothing else in the suite compiles V2 —

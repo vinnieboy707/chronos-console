@@ -1,3 +1,4 @@
+// PURPOSE: Basis module or file in chronos-console.
 'use strict';
 // Cross-system basis: what a dYdX v4 perpetual is priced at against Arbitrum spot.
 //

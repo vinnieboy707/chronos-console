@@ -1,3 +1,4 @@
+// PURPOSE: Tune.test module or file in chronos-console.
 'use strict';
 // chronos tune small-trades (2.9.19): research change #1 as one approved decision: shown before → after, applied
 // only on YES in capitals, undone with chronos tune undo (the earlier values kept in data/tune-backup.json).

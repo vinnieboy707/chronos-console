@@ -1,3 +1,4 @@
+// PURPOSE: Autoseal.test module or file in chronos-console.
 'use strict';
 // The staggered publisher must never commit an untracked file, never commit on a red gate, never run twice at once,
 // and never act while someone is still editing. These tests pin those decisions with injected git/gate stand-ins.

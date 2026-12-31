@@ -1,3 +1,4 @@
+// PURPOSE: Liqpolicy.test module or file in chronos-console.
 'use strict';
 // The contested-liquidation policy's proof: bounded parameters, the protocol's own close factor, a bid that never gives
 // away more than it is allowed to, and a ceiling that says out loud that no parameter set wins every time.

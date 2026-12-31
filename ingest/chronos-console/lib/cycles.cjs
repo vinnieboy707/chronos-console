@@ -1,3 +1,4 @@
+// PURPOSE: Cycles module or file in chronos-console.
 'use strict';
 // Cycle finder. Pure math on pool state read from the chain at the scan's block: no network, no clock, no randomness.
 //

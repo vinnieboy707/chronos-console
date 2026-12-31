@@ -1,3 +1,4 @@
+// PURPOSE: Apipace module or file in chronos-console.
 'use strict';
 // Central API pacer: compress + batch + offset all outbound third-party calls so no
 // provider limit is ever hit by burst traffic.

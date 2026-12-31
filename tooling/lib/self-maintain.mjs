@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: SELF-MAINTAIN — the jobs that keep Chronos running each have a named home, their files exist and are not empty, and.
 // SELF-MAINTAIN — the jobs that keep Chronos running each have a named home, their files exist and are not empty, and
 // a document names the job; every gate script named in package.json exists.
 //

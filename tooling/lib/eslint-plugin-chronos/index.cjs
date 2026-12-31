@@ -1,3 +1,4 @@
+// PURPOSE: Index module or file in chronos-console.
 "use strict";
 // Local strict-preset rules for the no-silent-failure policy: empty catches, swallowed
 // rejections, and unawaited promise chains are errors, never warnings.

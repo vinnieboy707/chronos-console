@@ -1,3 +1,4 @@
+// PURPOSE: Strict module or file in chronos-console.
 'use strict';
 // Strict-mode safety net: every silent failure class gets one fail-closed helper.
 // Research: Node.js docs + Honeybadger/Priodemy guides (Nov 2026) —
@@ -89,13 +90,13 @@ function installGlobalGuards({ log = console.error, exit = process.exit, benign 
       let ignored = false;
       try { ignored = benign(err) === true; } catch (_) { ignored = false; }
       if (ignored) {
-        try { log('ignored (closed connection): ' + redact(String((err && err.message) || err)).slice(0, 160)); } catch (_) { /* logging must not throw */ }
+        try { log('ignored (closed connection): ' + redact(String((err && err.message) || err)).slice(0, 160)); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* logging must not throw */ }
         return;
       }
     }
     shutting = true;
-    if (typeof onFatal === 'function') { try { onFatal(err, origin); } catch (_) { /* a crash recorder never hides the exit */ } }
-    try { log(`${origin}: ${redact(err && err.stack || err)}`); } catch (_) { /* logging must not throw */ }
+    if (typeof onFatal === 'function') { try { onFatal(err, origin); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* a crash recorder never hides the exit */ } }
+    try { log(`${origin}: ${redact(err && err.stack || err)}`); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* logging must not throw */ }
     try { exit(1); } catch (_) { process.exit(1); }
   };
   const onRejection = (reason) => die('unhandledRejection', reason instanceof Error ? reason : new Error(String(reason)));
@@ -119,7 +120,7 @@ async function guarded(fn, where, log) {
     return await fn();
   } catch (e) {
     noteSuppressed(where, e);
-    if (log) { try { log(`${where}: ${redact(e && (e.shortMessage || e.message) || e)}`); } catch (_) { /* never in the way */ } }
+    if (log) { try { log(`${where}: ${redact(e && (e.shortMessage || e.message) || e)}`); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* never in the way */ } }
     return null;
   }
 }

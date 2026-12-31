@@ -1,3 +1,4 @@
+// PURPOSE: Capability.test module or file in chronos-console.
 'use strict';
 // Three checks that keep claims honest: the contract audit must read the shipping Solidity and admit what the console
 // cannot do; the dYdX client must parse the public indexer with no credential and fail loudly; and --chain must be

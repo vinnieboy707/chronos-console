@@ -1,3 +1,4 @@
+// PURPOSE: Keys.test module or file in chronos-console.
 'use strict';
 // chronos keys: every wallet address and key in one sitting, in order; what is already on this device imported first
 // (tested; private keys never); the websocket derived from your node's provider and tested on the live chain, never

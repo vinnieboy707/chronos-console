@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// PURPOSE: Solidity source Pool Events for chronos-console.
 pragma solidity ^0.8.20;
 // TEST ONLY: pools that change their state the way the real ones do and emit the real events for it, so the websocket log
 // subscription (lib/blockfeed.cjs) and the pool-state tracker (lib/poolstate.cjs) are exercised against real logs on the

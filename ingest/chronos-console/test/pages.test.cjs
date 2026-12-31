@@ -1,3 +1,4 @@
+// PURPOSE: Pages.test module or file in chronos-console.
 'use strict';
 // The page inventory and the enterprise page audit: every page must be defined by a real file, every requirement must
 // be judged from the page's own headings, and the audit prompt must carry the commands a future agent has to run.

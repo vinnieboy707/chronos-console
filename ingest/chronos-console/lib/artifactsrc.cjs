@@ -1,3 +1,4 @@
+// PURPOSE: Artifactsrc module or file in chronos-console.
 'use strict';
 // Is a compiled contract artifact a build of the source file it names? A contract source can change on a machine that
 // has no compiler (the 3.3.0 source landed that way, 2026-12-18), and then the JSON next to it is an older build. The

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Operator script that runs check agent rules for chronos-console.
 // check-agent-rules.mjs — fails when the agent rules and the tree disagree.
 //
 // Run with no arguments from the repository root:

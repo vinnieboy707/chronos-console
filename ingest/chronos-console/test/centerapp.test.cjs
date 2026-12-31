@@ -1,3 +1,4 @@
+// PURPOSE: Centerapp.test module or file in chronos-console.
 'use strict';
 // deploy/centerapp is T0 by its folder: a defect in the page builder could publish a snapshot that holds a secret,
 // or a page whose root-absolute paths break under a repository sub-path. These proofs run the real builder in a

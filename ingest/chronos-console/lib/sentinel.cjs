@@ -1,3 +1,4 @@
+// PURPOSE: Sentinel module or file in chronos-console.
 'use strict';
 // SENTINEL — the review that runs when nothing else is happening. It is not a daemon and does not pretend to be one:
 // there is no process here that keeps running between commands. What it is instead is a review that costs little, is

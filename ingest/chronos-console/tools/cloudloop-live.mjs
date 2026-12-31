@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: INPUT : SUPABASE_URL, SUPABASE_ACCESS_TOKEN (environment) for project cgahfflzotplqsanetbb.
 // FILE CONTRACT
 // INPUT  : SUPABASE_URL, SUPABASE_ACCESS_TOKEN (environment) for project cgahfflzotplqsanetbb
 // OUTPUT : PASS or FAIL for the live cloud engine loop: the pg_cron schedule exists and runs every minute, the cloud

@@ -1,3 +1,4 @@
+// PURPOSE: Genieemail module or file in chronos-console.
 'use strict';
 // The genie's letter to you: one enterprise-formatted email (inline styles only, tables, no scripts, no images, no
 // tracking, no links) that introduces itself, says where Chronos is, how much is left, what the session remembered and

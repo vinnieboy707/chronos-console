@@ -1,3 +1,4 @@
+// PURPOSE: Vpaudit.test module or file in chronos-console.
 'use strict';
 // The VP's audit: your checks, then Blockscout as the independent witness (chain head, your contract, every wallet,
 // what the executor sent, every recorded profit as a successful receipt), then the next step reassessed. The

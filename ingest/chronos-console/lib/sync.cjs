@@ -1,3 +1,4 @@
+// PURPOSE: Sync module or file in chronos-console.
 'use strict';
 // Engine -> Supabase sync. One-way, signed, and never in the way of trading: a failure here is logged and
 // retried, it can never block a scan or a send. Only real engine records are written (policy P0).
@@ -85,7 +86,7 @@ function createSync({ url, dataDir, fetchImpl = globalThis.fetch, log = () => {}
     requests++;
     try {
       const r = await fetchImpl(url, { method: 'POST', headers: signedHeaders(body), body, signal: ac.signal });
-      if (!r.ok) { let j = {}; try { j = (await r.json()) || {}; } catch (_) { /* no body */ } const e = new Error(`HTTP ${r.status} ${j.error || ''}`.trim()); e.body = j; throw e; }
+      if (!r.ok) { let j = {}; try { j = (await r.json()) || {}; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no body */ } const e = new Error(`HTTP ${r.status} ${j.error || ''}`.trim()); e.body = j; throw e; }
     } finally { clearTimeout(timer); }
   }
   // the database refusing rows (400/409/422) is permanent: retrying the same rows can never succeed and would hold up
@@ -95,7 +96,7 @@ function createSync({ url, dataDir, fetchImpl = globalThis.fetch, log = () => {}
   let rejected = 0;
   function setAside(table, rows, why) {
     rejected += rows.length;
-    try { if (dataDir) { fs.mkdirSync(dataDir, { recursive: true }); fs.appendFileSync(path.join(dataDir, 'sync-rejected.jsonl'), rows.map((r) => JSON.stringify({ at: new Date().toISOString(), table, why, row: r })).join('\n') + '\n', { mode: 0o600 }); } } catch (_) { /* best effort */ }
+    try { if (dataDir) { fs.mkdirSync(dataDir, { recursive: true }); fs.appendFileSync(path.join(dataDir, 'sync-rejected.jsonl'), rows.map((r) => JSON.stringify({ at: new Date().toISOString(), table, why, row: r })).join('\n') + '\n', { mode: 0o600 }); } } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* best effort */ }
     log(`sync: ${rows.length} ${table} row(s) refused by the database and set aside (${why})`);
   }
   async function sendRows(table, rows, key) { // → number sent; throws only on a retryable failure

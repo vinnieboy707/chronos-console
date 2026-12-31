@@ -1,3 +1,4 @@
+// PURPOSE: Witness.test module or file in chronos-console.
 'use strict';
 // The independent-witness check (2.9.15): Blockscout first, Etherscan V2 (your key) when Blockscout does not answer.
 // Only YOUR node falling behind fails; a witness indexing a little behind is normal. The explorers are played by

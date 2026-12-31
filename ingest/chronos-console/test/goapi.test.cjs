@@ -1,3 +1,4 @@
+// PURPOSE: Goapi.test module or file in chronos-console.
 'use strict';
 // go.sh's Termux:API warning: the app counts as installed when the env var is set OR a bounded battery read answers.
 // Stand-in: fakeTermuxBins (a fake termux-battery-status); its real counterpart is checked by verify-real 'termux-api-app'.

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Agent-bridge: the wiring between errors, the agents that may fix them, and the feedback that makes.
 // agent-bridge: the wiring between errors, the agents that may fix them, and the feedback that makes
 // the next fix cheaper. It does NOT reimplement Chronos's remedies — it reads them:
 //   lib/remedy.cjs   REMEDIES  → what the engine does by itself vs what only the owner can do

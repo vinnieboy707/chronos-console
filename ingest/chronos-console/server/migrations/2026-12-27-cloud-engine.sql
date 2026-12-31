@@ -1,3 +1,4 @@
+-- PURPOSE: 2026-12-27 cloud engine loop: a minute pg_cron tick that calls the cloud-engine Edge Function through pg_net, the.
 -- 2026-12-27 cloud engine loop: a minute pg_cron tick that calls the cloud-engine Edge Function through pg_net, the
 -- cloud scan history table, and a loud cloud watchdog that alerts by ntfy and a critical report when the cloud
 -- heartbeat stops updating or the schedule is missing. Nothing here signs, sends or moves money.

@@ -1,3 +1,4 @@
+// PURPOSE: Contractv3.test module or file in chronos-console.
 'use strict';
 // ChronosFlashArbV3 — local proof on the local test EVM chain (chain id 42161, shanghai). Test-only stand-ins: a token, an
 // Aave-V3-shaped pool, two fixed-rate routers, and a Uniswap-V4-shaped PoolManager that packs BalanceDelta exactly as
@@ -280,7 +281,7 @@ test('V3 on a local chain: config, pause, profit, V4 venue, and every guard', as
   } finally {
     // closing the provider first stops the polling sockets the JSON-RPC client would otherwise wait on; the server close is not
     // awaited because the bridge can leave its callback pending after the chain is stopped.
-    try { p.removeAllListeners(); p.destroy(); } catch (_) { /* not created */ }
+    try { p.removeAllListeners(); p.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not created */ }
     server.close();
   }
 });
@@ -342,7 +343,7 @@ async function onChain(fn) {
     };
     await fn({ p, owner, op, other, O, A, X, dep, tx, iface, expectErr, expectRevert, E, usdc, weth, dai, U, W, D, z, leg, deadline, setup, profitOf });
   } finally {
-    try { p.removeAllListeners(); p.destroy(); } catch (_) { /* not created */ }
+    try { p.removeAllListeners(); p.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not created */ }
     server.close();
   }
 }

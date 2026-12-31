@@ -1,3 +1,4 @@
+// PURPOSE: Solana.test module or file in chronos-console.
 'use strict';
 // Solana, read-only: a profit that clears its fees, a loss that does not, and a fetch that fails. Every number the scan
 // prints must come from the response it got, so the fake quote and the fake RPC below answer with amounts, and a call

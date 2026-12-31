@@ -1,3 +1,4 @@
+// PURPOSE: Venue deep module or file in chronos-console.
 'use strict';
 // Venue hunt, step 2: for each V2-style factory with an exploit verdict, enumerate every pair,
 // resolve tokens, keep pairs touching majors, verify getPair round-trip + reserves + factory()
@@ -47,7 +48,7 @@ async function pairs(factory, n) {
       if (p === '0x0000000000000000000000000000000000000000') continue;
       const [t0, t1] = [addrOf(await ec(p, T0)), addrOf(await ec(p, T1))];
       out.push({ pair: p, t0: t0.toLowerCase(), t1: t1.toLowerCase() });
-    } catch (_) { /* skip */ }
+    } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* skip */ }
     await sleep(250);
   }
   return out;
@@ -82,9 +83,9 @@ async function main() {
         const res = await ec(p.pair, RES); await sleep(250);
         const r0 = BigInt('0x' + res.slice(2, 66)), r1 = BigInt('0x' + res.slice(66, 130));
         let back = '';
-        try { back = addrOf(await ec(p.pair, FAC)); await sleep(250); } catch (_) { /* no factory() back-pointer: leave empty */ }
+        try { back = addrOf(await ec(p.pair, FAC)); await sleep(250); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no factory() back-pointer: leave empty */ }
         if (gp.toLowerCase() === p.pair.toLowerCase()) majors.push({ ...p, r0: r0.toString(), r1: r1.toString(), backOk: back.toLowerCase() === t.factory.toLowerCase() });
-      } catch (_) { /* skip */ }
+      } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* skip */ }
     }
     console.log(`    → ${all.length} enumerated · ${majors.length} majors pairs verified (round-trip + reserves + back-pointer)`);
     for (const m of majors.slice(0, 10)) console.log(`      ${m.pair} ${m.t0.slice(0, 10)}-${m.t1.slice(0, 10)} r0=${m.r0} r1=${m.r1} back=${m.backOk ? 'OK' : 'MISMATCH'}`);

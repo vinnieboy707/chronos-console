@@ -1,3 +1,4 @@
+// PURPOSE: Realized.test module or file in chronos-console.
 'use strict';
 // Realized profit is read from receipts of YOUR contract (the real Drive ChronosFlashArb bytecode is used here).
 const test = require('node:test');

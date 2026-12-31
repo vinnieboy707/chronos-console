@@ -1,3 +1,4 @@
+// PURPOSE: Oneinch module or file in chronos-console.
 'use strict';
 // 1inch as a slow-loop helper only: the routable-source diff against venues.json and the fee-on-transfer token list,
 // fetched on their own timer. Nothing here is called from a scan, a quote, a leg or a send: the ingested assessment

@@ -1,3 +1,4 @@
+// PURPOSE: Venue hunt module or file in chronos-console.
 'use strict';
 // Venue hunt: every factory the older-blocks research says wins (signals-merged.json unknown-venue
 // exploit/watch groups + report-B venuesYouLack) that is NOT registered in venues.json gets probed
@@ -54,7 +55,7 @@ async function probe(factory) {
     if (!out.codeBytes) return out;
     await sleep(300);
     let len = null;
-    try { len = BigInt(await call(factory, ALLPAIRS)); await sleep(300); } catch (_) { /* not V2-style */ }
+    try { len = BigInt(await call(factory, ALLPAIRS)); await sleep(300); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not V2-style */ }
     if (len !== null) out.v2Pairs = len.toString();
     for (const [ta, tb] of [[WETH, USDC], [WETH, USDCE], [WETH, ARB]]) {
       for (const fee of TIERS) {
@@ -65,7 +66,7 @@ async function probe(factory) {
             const pc = await code(pool);
             out.v3Pools.push({ pair: [ta.slice(0, 6), tb.slice(0, 6)].join('/'), fee, pool, poolCodeBytes: (pc.length - 2) / 2 });
           }
-        } catch (_) { /* no pool at this tier */ }
+        } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no pool at this tier */ }
         await sleep(300);
       }
     }

@@ -1,3 +1,4 @@
+// PURPOSE: Cloud engine loop — one bounded, read-only scan pass on Arbitrum One for the scheduled Supabase tick.
 // Cloud engine loop — one bounded, read-only scan pass on Arbitrum One for the scheduled Supabase tick.
 //
 // The full engine (lib/daemon.cjs) needs a long-lived Node process, its libraries and a local data folder, so it

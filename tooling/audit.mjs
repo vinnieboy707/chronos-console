@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: AUDIT — find duplicates, orphans and slow work before they become habits.
 // AUDIT — find duplicates, orphans and slow work before they become habits.
 //
 //   node tooling/audit.mjs                 # the report

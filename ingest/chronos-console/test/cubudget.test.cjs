@@ -1,3 +1,4 @@
+// PURPOSE: Cubudget.test module or file in chronos-console.
 'use strict';
 // The month's capacity budget (lib/cubudget.cjs): a scan is only run if the month can pay for it, and the spend is kept
 // across restarts and rolled over on the 1st. The real counterpart is the provider's own usage page; the daemon's

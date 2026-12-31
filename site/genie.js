@@ -1,3 +1,4 @@
+// PURPOSE: Genie on the web — a read-only briefing, not a trading console.
 // Genie on the web — a read-only briefing, not a trading console.
 //
 // The real Genie runs in your terminal, where the owner keystore and the executor live. This page has no key, no wallet,

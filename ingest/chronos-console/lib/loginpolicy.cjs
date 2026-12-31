@@ -1,3 +1,4 @@
+// PURPOSE: Loginpolicy module or file in chronos-console.
 'use strict';
 // LOGIN POLICY — who may sign in to this tool: exactly one owner email, and a device row in public.devices that says
 // approved. The portal and the console app are the same door: a magic link (or a one-time code) is only the first half,

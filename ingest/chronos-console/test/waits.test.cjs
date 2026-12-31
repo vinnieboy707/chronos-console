@@ -1,3 +1,4 @@
+// PURPOSE: Waits.test module or file in chronos-console.
 'use strict';
 // Guard: every wait in this suite must settle on its own terms. A promise that can only settle on a long production
 // timer (the MetaMask bridge gives a step 15 minutes) or on node's per-test timeout (10 minutes) turns a regression

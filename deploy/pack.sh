@@ -1,4 +1,5 @@
 #!/bin/sh
+# PURPOSE: INPUT : site/, deploy/worker.js, sites.json,.
 # FILE CONTRACT
 # INPUT  : site/, deploy/worker.js, sites.json,
 #          ingest/chronos-console/{vendor/deps.tgz,SEAL.json,package.json,package-lock.json}

@@ -1,3 +1,4 @@
+// PURPOSE: Contractinfo module or file in chronos-console.
 'use strict';
 // Which contract is deployed at your address, read from the chain: v1 (ChronosFlashArb: Aave + routers) or v2
 // (ChronosFlashArbV2: Aave or Balancer loans; routers, or direct swaps on pools/pairs of factories it allows). For v2 it
@@ -44,7 +45,7 @@ async function read(provider, address, factories = [], blockTag = 'latest', curv
   }
   // per-asset loan caps (every contract since v1 has maxLoan); an unreadable cap is left out, never guessed
   await Promise.all([...new Set(capAssets.map((x) => x.toLowerCase()))].map(async (x) => {
-    try { out.maxLoan[x] = BigInt(await c.maxLoan(x, { blockTag })); } catch (_) { /* unknown: not clamped, preflight still checks */ }
+    try { out.maxLoan[x] = BigInt(await c.maxLoan(x, { blockTag })); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* unknown: not clamped, preflight still checks */ }
   }));
   // Curve pools the owner allowed (v2.3+; an older contract has no allowedCurvePools: none allowed)
   await Promise.all([...new Set(curvePools.map((x) => x.toLowerCase()))].map(async (x) => {

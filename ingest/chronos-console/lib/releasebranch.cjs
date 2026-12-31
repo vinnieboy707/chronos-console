@@ -1,3 +1,4 @@
+// PURPOSE: Releasebranch module or file in chronos-console.
 'use strict';
 // The default branch must not fall behind the version being released. The gate reads the version in the default
 // branch's package.json and compares it with this tree's in CHANGELOG order: the release being prepared may be one

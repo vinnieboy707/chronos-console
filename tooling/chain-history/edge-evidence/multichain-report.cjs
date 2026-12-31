@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Multichain report module or file in chronos-console.
 'use strict';
 /*
  * Build the arbitrage variable-sweep report from a multichain-sweep JSON file.

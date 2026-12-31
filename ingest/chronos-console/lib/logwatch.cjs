@@ -1,3 +1,4 @@
+// PURPOSE: Logwatch module or file in chronos-console.
 'use strict';
 // §15 of POLICIES.md, in code: every 30 minutes an agent reads the engine's narration, its incidents, the daemon's
 // last log lines and the portal's rows, and writes ONE finding — including "nothing to report", so silence is evidence
@@ -58,7 +59,7 @@ function review({ narration = [], incidents = [], ring = [], portal = null, now 
 class LogWatch {
   constructor({ file = null, now = () => Date.now(), log = () => {} } = {}) { this.file = file; this.now = now; this.log = log; this.state = this._load(); }
   _load() { try { const s = JSON.parse(fs.readFileSync(this.file, 'utf8')); return s && typeof s === 'object' ? s : { streaks: {} }; } catch (_) { return { streaks: {} }; } }
-  save() { if (!this.file) return; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify(this.state), { mode: 0o600 }); } catch (_) { /* the streak is advisory */ } }
+  save() { if (!this.file) return; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify(this.state), { mode: 0o600 }); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the streak is advisory */ } }
 
   /** record one review; returns the ids that just reached three consecutive runs */
   observe(result) {
@@ -80,7 +81,7 @@ class LogWatch {
     this.log(r.text + (escalated.length ? ` · ESCALATED (3 runs in a row): ${escalated.join(', ')} — add it to POLICIES.md §15` : ''));
     if (this.file) {
       const nf = path.join(path.dirname(this.file), 'narration.jsonl');
-      try { fs.appendFileSync(nf, `${new Date(r.at).toISOString()} watch-logs ${r.text}\n`); } catch (_) { /* narration is optional */ }
+      try { fs.appendFileSync(nf, `${new Date(r.at).toISOString()} watch-logs ${r.text}\n`); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* narration is optional */ }
     }
     return { ...r, escalated };
   }

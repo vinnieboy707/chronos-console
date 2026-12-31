@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Policy/parameter consistency: POLICIES.md and the code must say the same thing.
 // Policy/parameter consistency: POLICIES.md and the code must say the same thing.
 // POLICIES.md is the only policy document (consolidated 2026-11-30, see its §11): the policy matrix, the provider
 // quota budgets and the file/review contract were merged into it. A rule the document and the code describe

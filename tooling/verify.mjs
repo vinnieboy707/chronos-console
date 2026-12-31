@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: One command per repo: strict lint, strict TypeScript, strict checks and the full test suite.
 // One command per repo: strict lint, strict TypeScript, strict checks and the full test suite.
 // Any non-zero exit, warning or missing tool stops the run with a non-zero exit.
 import { spawnSync } from "node:child_process";

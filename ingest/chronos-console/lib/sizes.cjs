@@ -1,3 +1,4 @@
+// PURPOSE: Sizes module or file in chronos-console.
 'use strict';
 // chronos study --sizes: where the money sits by trade size, read offline from this device's own receipts journal
 // (data/journal.jsonl, lib/journal.cjs) and its last scan (data/last_scan.json). No network call, no chain read.

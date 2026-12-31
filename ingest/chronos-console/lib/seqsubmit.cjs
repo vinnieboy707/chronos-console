@@ -1,3 +1,4 @@
+// PURPOSE: Seqsubmit module or file in chronos-console.
 'use strict';
 // Direct submission to Arbitrum One's sequencer (speed pack). Off by default: EXEC_SEQUENCER_SUBMIT=on adds ONE more
 // lane to the executor's broadcast list. The executor already sends the same signed bytes to every node you set and to

@@ -1,3 +1,4 @@
+// PURPOSE: Update base.test module or file in chronos-console.
 'use strict';
 // A stale SUPABASE_URL once made `chronos update` ask an old project for `latest` and report "nothing newer" while
 // releases piled up elsewhere. The command now says which base it is using, and refuses to run on any other.

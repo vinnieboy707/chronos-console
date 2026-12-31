@@ -1,3 +1,4 @@
+// PURPOSE: Statusreport module or file in chronos-console.
 'use strict';
 // STATUS REPORT — the full-disclosure document: where the code is, what it achieved, how complete each part is, what it
 // is compared with, how ready it is for a failure, and what is left. Every number is read from the repository when the

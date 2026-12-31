@@ -1,3 +1,4 @@
+// PURPOSE: V4 quoter probe module or file in chronos-console.
 'use strict';
 // Two questions, answered on chain and nothing else:
 //  1. which of the published Arbitrum V4 quoters actually answers for a pool this registry lists, and what does

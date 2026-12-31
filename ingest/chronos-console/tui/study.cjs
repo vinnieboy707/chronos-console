@@ -1,3 +1,4 @@
+// PURPOSE: Study module or file in chronos-console.
 'use strict';
 // chronos study --winners [--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume]: the read-only historical
 // study in lib/study.cjs, planned, run and printed in words; saved to data/study/<day>.json as it goes. Nothing is sent.

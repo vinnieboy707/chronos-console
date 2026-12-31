@@ -1,3 +1,4 @@
+// PURPOSE: Livepricegate helpers module or file in chronos-console.
 'use strict';
 // Helpers for test/livepricegate.test.cjs: ABI encoders for fixture responses, a fixture-backed call(), a stand-in node
 // for lib/live.cjs snapshot() (Multicall3 included), and a small keccak256 (to verify the hardcoded function selectors).

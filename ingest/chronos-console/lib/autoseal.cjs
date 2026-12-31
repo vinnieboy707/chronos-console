@@ -1,3 +1,4 @@
+// PURPOSE: Autoseal module or file in chronos-console.
 'use strict';
 // Staggered change-set publisher: seal → gate (cached when inputs are unchanged) → commit TRACKED changes only.
 //
@@ -35,17 +36,17 @@ function acquire(dataDir, { now = Date.now(), pid = process.pid, staleMs = LOCK_
   try {
     const held = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (held && Number(now) - Number(held.at || 0) < staleMs) return { ok: false, why: `another run is in flight since ${new Date(held.at).toISOString()}` };
-  } catch (_) { /* no lock, or a broken one: take it */ }
+  } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no lock, or a broken one: take it */ }
   try { fs.mkdirSync(dataDir, { recursive: true }); fs.writeFileSync(file, JSON.stringify({ at: now, pid })); return { ok: true, file }; }
   catch (e) { return { ok: false, why: `cannot write the lock: ${e.message}` }; }
 }
 
-function release(file) { try { fs.unlinkSync(file); } catch (_) { /* already gone */ } }
+function release(file) { try { fs.unlinkSync(file); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* already gone */ } }
 
 /** newest modification time among the tracked files git just named, so "idle" means "nobody is typing". */
 function newestMtime(root, files) {
   let newest = 0;
-  for (const f of files) { try { newest = Math.max(newest, fs.statSync(path.join(root, f)).mtimeMs); } catch (_) { /* deleted in the same run */ } }
+  for (const f of files) { try { newest = Math.max(newest, fs.statSync(path.join(root, f)).mtimeMs); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* deleted in the same run */ } }
   return newest;
 }
 

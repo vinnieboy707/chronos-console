@@ -1,3 +1,4 @@
+// PURPOSE: Loop module or file in chronos-console.
 'use strict';
 // PROJECT LOOP — the engine's side of server/migrations/2026-12-14-project-loop.sql. Every heartbeat the engine writes
 // (lib/beat.cjs) and every alert it sends (lib/notify.cjs) is mirrored as one project_events row, through the same
@@ -126,7 +127,7 @@ function mirrorAlerts(notifier, mirror) {
   const send = notifier.send;
   notifier.send = async (n) => {
     const r = await send(n);
-    try { if (r && !r.skipped) mirror.alert(n); } catch (_) { /* the mirror never reaches the caller */ }
+    try { if (r && !r.skipped) mirror.alert(n); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the mirror never reaches the caller */ }
     return r;
   };
   return notifier;

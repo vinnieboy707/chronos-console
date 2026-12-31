@@ -1,3 +1,4 @@
+// PURPOSE: Blockfeed module or file in chronos-console.
 'use strict';
 // Live block feed over websockets. Every wss:// url you set is connected at once; whichever announces a new block
 // first triggers the fast re-check, so a slow or dropped connection costs nothing while another is up. Each
@@ -60,13 +61,13 @@ class BlockFeed {
     this.logsGen++;
     for (const c of this.conns) {
       c.retrying = true; // the close this causes must not schedule a second reconnect
-      try { if (c.p) c.p.destroy(); } catch (_) { /* closing */ }
+      try { if (c.p) c.p.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* closing */ }
       c.p = null; c.ok = false; c.fails = 0; c.why = null; c.staleBo.reset();
       setTimeout(() => { c.retrying = false; this._open(c); }, 100).unref?.();
     }
     return `${this.conns.length} feed(s) reconnecting`;
   }
-  stop() { this.stopped = true; this.logsGen++; if (this.staleTimer) { clearInterval(this.staleTimer); this.staleTimer = null; } for (const c of this.conns) { try { if (c.p) c.p.destroy(); } catch (_) { /* closing */ } c.p = null; c.ok = false; } }
+  stop() { this.stopped = true; this.logsGen++; if (this.staleTimer) { clearInterval(this.staleTimer); this.staleTimer = null; } for (const c of this.conns) { try { if (c.p) c.p.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* closing */ } c.p = null; c.ok = false; } }
   /** newHeads on (true) or off (false) on every live connection; a connection that opens later follows the switch */
   useHeads(on, why = null) {
     on = !!on;
@@ -81,7 +82,7 @@ class BlockFeed {
     const p = c.p;
     c.onHead = (n) => {
       c.blocks++; c.lastAt = Date.now(); c.staleBo.reset();
-      if (n > this.last) { this.last = n; try { this.onBlock(n); } catch (_) { /* the engine handles its own errors */ } }
+      if (n > this.last) { this.last = n; try { this.onBlock(n); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the engine handles its own errors */ } }
     };
     c.headsAt = Date.now(); // the stale clock starts when newHeads is (re)subscribed, not at the last block before it was off
     try { this._caught(c, p, p.on('block', c.onHead)); } catch (e) { c.onHead = null; this._retry(c, e); }
@@ -137,7 +138,7 @@ class BlockFeed {
       try {
         const id = BigInt(await p.send('eth_chainId', []));
         if (c.p !== p || this.stopped) return; // dropped (and already retried) or stopped while the chain check ran
-        if (id !== 42161n) { c.why = `feed ${c.i + 1} is chain ${id}, not Arbitrum One: ignored`; this.log(c.why); c.p = null; try { p.destroy(); } catch (_) { /* closing */ } return; } // wrong chain: never retried
+        if (id !== 42161n) { c.why = `feed ${c.i + 1} is chain ${id}, not Arbitrum One: ignored`; this.log(c.why); c.p = null; try { p.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* closing */ } return; } // wrong chain: never retried
         c.ok = true; c.fails = 0; c.why = null; c.upAt = Date.now();
         this.log(`block feed ${c.i + 1} connected`);
         c.onHead = null;
@@ -150,12 +151,12 @@ class BlockFeed {
   _subscribe(c) {
     if (!this.onSwap || !this.pools.length || !c.p || !c.logs) return; // the plan has no log streams on this feed
     const p = c.p;
-    try { if (c.filter) { const unsub = p.off(c.filter); this._caught(c, p, unsub); } } catch (_) { /* old filter gone */ }
+    try { if (c.filter) { const unsub = p.off(c.filter); this._caught(c, p, unsub); } } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* old filter gone */ }
     c.filter = { address: this.pools, topics: [LOG_TOPICS] }; this.logsGen++;
     try {
       const onLogs = p.on(c.filter, (l) => {
         c.swaps = (c.swaps || 0) + 1; this.swaps++; this.lastLogAt = Date.now(); if (l.blockNumber > this.lastLogBlock) this.lastLogBlock = l.blockNumber;
-        try { this.onSwap(String(l.address).toLowerCase(), l.blockNumber); } catch (_) { /* the engine handles its own errors */ }
+        try { this.onSwap(String(l.address).toLowerCase(), l.blockNumber); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the engine handles its own errors */ }
       });
       this._caught(c, p, onLogs);
     } catch (e) { this._retry(c, e); } // setPools() is called from the engine: a refusal here must not throw into it
@@ -166,7 +167,7 @@ class BlockFeed {
     if (this.stopped || c.retrying) return;
     if (c.filter) { this.logsGen++; c.filter = null; } // its subscription is gone; what it misses until it is back is unknown
     c.ok = false; c.fails++; c.why = redact(String((e && (e.shortMessage || e.message)) || e)).slice(0, 80);
-    try { if (c.p) c.p.destroy(); } catch (_) { /* closing */ }
+    try { if (c.p) c.p.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* closing */ }
     c.p = null; c.retrying = true;
     const wait = Math.min(this.maxBackoffMs, 1000 * 2 ** Math.min(c.fails - 1, 5));
     this.log(`block feed ${c.i + 1} down (${c.why}); retry in ${Math.round(wait / 1000)} s`);

@@ -1,3 +1,4 @@
+// PURPOSE: Daycap module or file in chronos-console.
 'use strict';
 // DAY CAP — a per-host limit on calls a UTC day to the data APIs that publish a daily allowance but are not chain nodes.
 //

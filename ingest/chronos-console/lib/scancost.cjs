@@ -1,3 +1,4 @@
+// PURPOSE: Scancost module or file in chronos-console.
 'use strict';
 // What one scan really costs the scanning node (RPC requests = `posts`, logical calls, quotes), measured by the last
 // scan and kept in data/live/scan-cost.json. `chronos nodes` prints it instead of a hardcoded guess: the old constant

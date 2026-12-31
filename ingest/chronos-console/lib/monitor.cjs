@@ -1,3 +1,4 @@
+// PURPOSE: Monitor module or file in chronos-console.
 'use strict';
 // MONITOR — the AI watch over every table the engine writes. It reads rows, turns them into findings, and applies an
 // adjustment only when the execution policy already allows that exact value. Three limits are deliberate:

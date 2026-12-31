@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// PURPOSE: Solidity source V33 Mocks for chronos-console.
 pragma solidity 0.8.24;
 
 // Test-only stand-ins for contract v3 3.3.0 (test/contractv3.test.cjs) and FlashLiquidatorV2 (test/liquidatorv2.test.cjs).

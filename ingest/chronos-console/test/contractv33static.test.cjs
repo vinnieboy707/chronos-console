@@ -1,3 +1,4 @@
+// PURPOSE: Contractv33static.test module or file in chronos-console.
 'use strict';
 // Contract v3 3.3.0 and FlashLiquidatorV2, the checks that need no compiler: the Dex ordinals agree with
 // ChronosFlashArbV4 (so one number never means two legs across V3 and V4), the console's preflight treats Dex 6 as a

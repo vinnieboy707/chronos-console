@@ -1,3 +1,4 @@
+// PURPOSE: Constants shape.test module or file in chronos-console.
 'use strict';
 // The 232 constants with no source of truth: a flag, a label, a regular expression, a table of strings. Nothing outside
 // them exists to compare a value with, so only the shape is asserted — the type, the length, and that an entry is not

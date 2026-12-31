@@ -1,3 +1,4 @@
+// PURPOSE: Daycap.test module or file in chronos-console.
 'use strict';
 // The per-host daily call cap (lib/daycap.cjs): count, refusal, UTC rollover and the setting, on a fake clock; then the
 // same cap in front of a real local HTTP server over real fetch, so the stand-in clock is not the only proof; then a live

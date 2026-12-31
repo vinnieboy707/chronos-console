@@ -1,3 +1,4 @@
+// PURPOSE: Center module or file in chronos-console.
 'use strict';
 // Command center telemetry: ONE snapshot for four views — readiness (page 1), heartbeat (page 2), deploy plan (page 5)
 // and deploy receipt (page 6). Pure composition over a `deps` object the caller supplies, so the whole contract is

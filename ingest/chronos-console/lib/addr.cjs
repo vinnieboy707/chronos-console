@@ -1,3 +1,4 @@
+// PURPOSE: Addr module or file in chronos-console.
 'use strict';
 // The one 0x-address pattern. This module exists because 22 files each carried their own copy, which is how a rule
 // drifts. Two behaviours, kept apart on purpose:

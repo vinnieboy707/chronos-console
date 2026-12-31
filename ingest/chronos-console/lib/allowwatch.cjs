@@ -1,3 +1,4 @@
+// PURPOSE: Allowwatch module or file in chronos-console.
 'use strict';
 // Allowlist watcher (read-only, never sends): what your deployed contract allows versus what your
 // executable venues need. The Dromos flip waits on exactly this diff: setRouter + setFactory (+ setV3Lookup

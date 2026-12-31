@@ -1,3 +1,4 @@
+// PURPOSE: Gates module or file in chronos-console.
 'use strict';
 // Two gates and one signal, from the flash-loan study (docs/EDGE-EVIDENCE.md).
 //

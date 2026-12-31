@@ -1,3 +1,4 @@
+// PURPOSE: Centerserver module or file in chronos-console.
 'use strict';
 // The command center's only network surface: read-only HTTP, loopback by default and another address only when the
 // caller asks for one (0.0.0.0 is how a cloud preview reaches it).

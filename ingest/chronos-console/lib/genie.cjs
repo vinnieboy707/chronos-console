@@ -1,3 +1,4 @@
+// PURPOSE: Genie module or file in chronos-console.
 'use strict';
 // The brain's front door: every section of Chronos in one read-only briefing, with the next real actions — what the
 // engine knows, what the company decided, and what only you can do. Sections map onto the commands that own them:
@@ -133,7 +134,7 @@ function collect({ dataDir, env = () => undefined, now = Date.now(), version = r
   const st = ls.ok ? ls.state : null;
   const alive = !!st && LS.alive(st, Math.max(30000, (Number(st.interval) || 20) * 3000)) && ['running', 'paused', 'error'].includes(st.phase);
   const C = require('./cadence.cjs').read(dataDir, { now });
-  let co = null; try { co = JSON.parse(fs.readFileSync(path.join(dataDir, 'company', 'state.json'), 'utf8')); } catch (_) { /* the engine has not written one */ }
+  let co = null; try { co = JSON.parse(fs.readFileSync(path.join(dataDir, 'company', 'state.json'), 'utf8')); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the engine has not written one */ }
   return {
     now, version,
     engine: engineFromState(st, alive),

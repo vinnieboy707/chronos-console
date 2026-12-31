@@ -1,3 +1,4 @@
+// PURPOSE: V3legs.test module or file in chronos-console.
 'use strict';
 // The V3 contract takes a fixed Leg tuple (dex, target, tokenOut, fee, tickSpacing, hook, minOut). These tests pin the
 // exact object the engine builds for it — a hookless V4 leg, a direct pool/pair/router leg — and pin that the V1 and V2

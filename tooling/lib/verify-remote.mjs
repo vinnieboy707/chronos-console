@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: VERIFY-REMOTE — a push is not finished when `git push` exits 0; it is finished when the remote proves it.
 // VERIFY-REMOTE — a push is not finished when `git push` exits 0; it is finished when the remote proves it.
 //
 //   node tooling/lib/verify-remote.mjs            # every check

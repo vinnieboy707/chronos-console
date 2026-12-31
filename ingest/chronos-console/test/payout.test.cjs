@@ -1,3 +1,4 @@
+// PURPOSE: Payout.test module or file in chronos-console.
 'use strict';
 // chronos payout end to end on a local test chain (synthetic chain, test only): your real contract artifact, deployed
 // by the real `chronos deploy`, holding test tokens; the real `chronos payout` code moves them with Policy T1 applied.

@@ -1,3 +1,5 @@
+// PURPOSE: Engine -> database sync, accepted only from devices you approved (see auth.ts). Only the allowlisted columns of the.
+import type { DbRow } from 'npm:@supabase/supabase-js@2.45.4';
 import { authentic, out, service } from './auth.ts';
 
 // Engine -> database sync, accepted only from devices you approved (see auth.ts). Only the allowlisted columns of the
@@ -41,16 +43,17 @@ const LOOP_KIND = /^[a-z][a-z0-9_]{1,47}$/;
 const LOOP_SEVERITIES = ['debug', 'info', 'warn', 'error', 'fatal'];
 const LOOP_MODES = ['live', 'shadow', 'mock'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-function loopRowProblem(r: any): string | null {
+function loopRowProblem(r: unknown): string | null {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return 'row must be an object';
-  if (typeof r.kind !== 'string' || !LOOP_KIND.test(r.kind)) return 'kind must be 2 to 48 lowercase letters, digits or _, starting with a letter';
-  if (r.severity !== undefined && !LOOP_SEVERITIES.includes(r.severity)) return `severity must be one of ${LOOP_SEVERITIES.join(', ')}`;
-  if (!LOOP_MODES.includes(r.mode)) return `mode must be one of ${LOOP_MODES.join(', ')}`;
-  if (r.subject !== undefined && (typeof r.subject !== 'string' || r.subject.length > 200)) return 'subject must be text of at most 200 characters';
-  if (r.payload !== undefined && (!r.payload || typeof r.payload !== 'object' || Array.isArray(r.payload))) return 'payload must be an object';
-  if (r.payload !== undefined && JSON.stringify(r.payload).length > 8000) return 'payload must be at most 8000 characters as JSON';
-  if (r.correlation_id !== undefined && r.correlation_id !== null && (typeof r.correlation_id !== 'string' || !UUID.test(r.correlation_id))) return 'correlation_id must be a uuid';
-  if (r.idempotency_key !== undefined && r.idempotency_key !== null && (typeof r.idempotency_key !== 'string' || r.idempotency_key.length < 1 || r.idempotency_key.length > 128)) return 'idempotency_key must be 1 to 128 characters';
+  const row = r as DbRow;
+  if (typeof row.kind !== 'string' || !LOOP_KIND.test(row.kind)) return 'kind must be 2 to 48 lowercase letters, digits or _, starting with a letter';
+  if (row.severity !== undefined && !LOOP_SEVERITIES.includes(String(row.severity))) return `severity must be one of ${LOOP_SEVERITIES.join(', ')}`;
+  if (!LOOP_MODES.includes(String(row.mode))) return `mode must be one of ${LOOP_MODES.join(', ')}`;
+  if (row.subject !== undefined && (typeof row.subject !== 'string' || row.subject.length > 200)) return 'subject must be text of at most 200 characters';
+  if (row.payload !== undefined && (!row.payload || typeof row.payload !== 'object' || Array.isArray(row.payload))) return 'payload must be an object';
+  if (row.payload !== undefined && JSON.stringify(row.payload).length > 8000) return 'payload must be at most 8000 characters as JSON';
+  if (row.correlation_id !== undefined && row.correlation_id !== null && (typeof row.correlation_id !== 'string' || !UUID.test(row.correlation_id))) return 'correlation_id must be a uuid';
+  if (row.idempotency_key !== undefined && row.idempotency_key !== null && (typeof row.idempotency_key !== 'string' || row.idempotency_key.length < 1 || row.idempotency_key.length > 128)) return 'idempotency_key must be 1 to 128 characters';
   return null;
 }
 
@@ -58,10 +61,10 @@ function loopRowProblem(r: any): string | null {
  * The project a device speaks for: its devices.project. Before 2026-12-15-loop-devices.sql is applied there is no such
  * column and every device is 'chronos', as it was; any other failure to read it is an error, never a guess.
  */
-async function loopProjectOf(db: any, device: string): Promise<{ project: string } | { error: string }> {
+async function loopProjectOf(db: ReturnType<typeof service>, device: string): Promise<{ project: string } | { error: string }> {
   const { data, error } = await db.from('devices').select('project').eq('id', device).maybeSingle();
   if (error) return /project/.test(error.message) && /does not exist|column/i.test(error.message) ? { project: 'chronos' } : { error: error.message };
-  if (!data || typeof data.project !== 'string' || !data.project) return { error: 'this device has no project' };
+  if (!data || Array.isArray(data) || typeof data.project !== 'string' || !data.project) return { error: 'this device has no project' };
   return { project: data.project };
 }
 
@@ -70,32 +73,38 @@ type Prepared = { table: string; rows: Record<string, unknown>[]; spec: Spec } |
 const KEY = /^[0-9a-f]{24}(\.[0-9]{1,3}[ab]{0,12})?$/;
 
 /** one { table, rows } checked and cut to its allowlisted columns, or the reason it is refused */
-function prepare(body: any, a: { device: string }): Prepared {
-  const spec = TABLES[body?.table];
+function prepare(body: DbRow, a: { device: string }): Prepared {
+  const table = typeof body.table === 'string' ? body.table : '';
+  const spec = TABLES[table];
   if (!spec) return { error: 'unknown table' };
   if (!Array.isArray(body.rows) || body.rows.length === 0 || body.rows.length > 500) return { error: 'rows 1..500' };
-  const rows = body.rows.map((r: Record<string, unknown>) => Object.fromEntries(spec.cols.filter((c) => r[c] !== undefined).map((c) => [c, r[c]])));
-  if (body.table === 'reports' && rows.some((r: any) => !['daily-report', 'alert', 'build-request', 'audit', 'handoff'].includes(r.kind) || typeof r.title !== 'string' || r.title.length > 200)) return { error: 'bad report' };
-  if (body.table === 'route_stats') {
-    if (rows.some((r: any) => !KILLERS.includes(r.killer) || typeof r.route_key !== 'string' || !Number.isFinite(r.net_usd))) return { error: 'bad route_stats row' };
+  const rows: DbRow[] = [];
+  for (const raw of body.rows as unknown[]) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'each row must be an object' };
+    const r = raw as DbRow;
+    rows.push(Object.fromEntries(spec.cols.filter((c) => r[c] !== undefined).map((c) => [c, r[c]])));
+  }
+  if (table === 'reports' && rows.some((r) => !['daily-report', 'alert', 'build-request', 'audit', 'handoff'].includes(String(r.kind)) || typeof r.title !== 'string' || r.title.length > 200)) return { error: 'bad report' };
+  if (table === 'route_stats') {
+    if (rows.some((r) => !KILLERS.includes(String(r.killer)) || typeof r.route_key !== 'string' || !Number.isFinite(r.net_usd))) return { error: 'bad route_stats row' };
     for (const r of rows) r.device = a.device;
   }
-  if (body.table === 'chain_trades') {
-    if (rows.some((r: any) => typeof r.tx_hash !== 'string' || !/^0x[0-9a-f]{64}$/.test(r.tx_hash) || !ADDR.test(r.contract) || typeof r.lender !== 'string' || typeof r.success !== 'boolean' || !Number.isInteger(r.legs) || r.legs < 0 || r.legs > 30 || (r.venues !== undefined && (!Array.isArray(r.venues) || r.venues.length > 40)))) return { error: 'bad chain_trades row' };
+  if (table === 'chain_trades') {
+    if (rows.some((r) => typeof r.tx_hash !== 'string' || !/^0x[0-9a-f]{64}$/.test(r.tx_hash) || typeof r.contract !== 'string' || !ADDR.test(r.contract) || typeof r.lender !== 'string' || typeof r.success !== 'boolean' || typeof r.legs !== 'number' || !Number.isInteger(r.legs) || r.legs < 0 || r.legs > 30 || (r.venues !== undefined && (!Array.isArray(r.venues) || r.venues.length > 40)))) return { error: 'bad chain_trades row' };
     for (const r of rows) r.device = a.device;
   }
-  if (body.table === 'pool_moves') {
-    if (rows.length > 20 || rows.some((r: any) => !Number.isInteger(r.block) || r.block <= 0 || !Array.isArray(r.pools) || r.pools.length < 1 || r.pools.length > 500 || r.pools.some((x: unknown) => typeof x !== 'string' || !ADDR.test(x)))) return { error: 'bad pool_moves row' };
+  if (table === 'pool_moves') {
+    if (rows.length > 20 || rows.some((r) => typeof r.block !== 'number' || !Number.isInteger(r.block) || r.block <= 0 || !Array.isArray(r.pools) || r.pools.length < 1 || r.pools.length > 500 || r.pools.some((x: unknown) => typeof x !== 'string' || !ADDR.test(x)))) return { error: 'bad pool_moves row' };
     for (const r of rows) r.device = a.device;
   }
-  if (body.table === 'approvals' && rows.some((r: any) => typeof r.ref !== 'string' || !/^[0-9a-f]{32}$/.test(r.ref))) return { error: 'bad ref' };
-  return { table: body.table, rows, spec };
+  if (table === 'approvals' && rows.some((r) => typeof r.ref !== 'string' || !/^[0-9a-f]{32}$/.test(r.ref))) return { error: 'bad ref' };
+  return { table, rows, spec };
 }
 
 // the price-move relay: every engine listening on Realtime topic chronos-pool-moves gets the moved pools at once
-async function broadcastMoves(rows: any[]): Promise<boolean> {
+async function broadcastMoves(rows: DbRow[]): Promise<boolean> {
   const base = Deno.env.get('SUPABASE_URL')!, key = (Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))!;
-  const messages = rows.map((r: any) => ({ topic: 'chronos-pool-moves', event: 'moves', payload: { block: r.block, pools: r.pools, at: new Date().toISOString() }, private: false }));
+  const messages = rows.map((r) => ({ topic: 'chronos-pool-moves', event: 'moves', payload: { block: r.block, pools: r.pools, at: new Date().toISOString() }, private: false }));
   const b = await fetch(`${base}/realtime/v1/api/broadcast`, { method: 'POST', headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ messages }) }).catch(() => null);
   return !!(b && b.ok);
 }
@@ -104,33 +113,41 @@ Deno.serve(async (req) => {
   const a = await authentic(req);
   if (a instanceof Response) return a;
   const raw = a.raw;
-  let body: any;
-  try { body = JSON.parse(raw); } catch { return out(400, { error: 'bad json' }); }
-  if (body?.loop !== undefined) {
+  let body: DbRow;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return out(400, { error: 'bad json' });
+    body = parsed as DbRow;
+  } catch { return out(400, { error: 'bad json' }); }
+  if (body.loop !== undefined) {
     if (body.loop !== 'event') return out(400, { error: "loop must be 'event'" });
     if (!Array.isArray(body.rows) || body.rows.length === 0 || body.rows.length > 100) return out(400, { error: 'rows 1..100' });
     const db = service();
     const lp = await loopProjectOf(db, a.device);
     if ('error' in lp) return out(503, { error: `the device's project could not be read: ${lp.error}` });
     const results: unknown[] = [];
-    for (const r of body.rows) {
+    for (const r of body.rows as unknown[]) {
       const problem = loopRowProblem(r);
       if (problem) { results.push({ ok: false, code: 'bad_row', why: problem }); continue; }
+      const row = r as DbRow;
       // the device is set here, never by the engine: what a row claims about its sender is overwritten
+      const payload = row.payload && typeof row.payload === 'object' && !Array.isArray(row.payload) ? row.payload as DbRow : {};
       const { data, error } = await db.rpc('loop_event_write', {
-        p_project: lp.project, p_kind: r.kind, p_severity: r.severity ?? 'info', p_mode: r.mode, p_subject: r.subject ?? '',
-        p_payload: { ...(r.payload ?? {}), device: a.device }, p_correlation_id: r.correlation_id ?? null, p_idempotency_key: r.idempotency_key ?? null,
+        p_project: lp.project, p_kind: row.kind, p_severity: row.severity ?? 'info', p_mode: row.mode, p_subject: row.subject ?? '',
+        p_payload: { ...payload, device: a.device }, p_correlation_id: row.correlation_id ?? null, p_idempotency_key: row.idempotency_key ?? null,
       });
       results.push(error ? { ok: false, code: 'rpc_error', why: error.message } : data);
     }
     return out(200, { ok: true, project: lp.project, results });
   }
-  const isBatch = Array.isArray(body?.batch);
-  const segs = isBatch ? body.batch : [body];
+  const isBatch = Array.isArray(body.batch);
+  const segs: DbRow[] = isBatch ? body.batch as DbRow[] : [body];
   if (isBatch && (segs.length < 1 || segs.length > 20)) return out(400, { error: 'batch 1..20', segment: 0 });
   const prepared: { table: string; rows: Record<string, unknown>[]; spec: Spec }[] = [];
   for (let i = 0; i < segs.length; i++) {
-    const p = prepare(segs[i], a);
+    const seg = segs[i];
+    if (!seg) return out(400, { error: 'missing segment', segment: i });
+    const p = prepare(seg, a);
     if ('error' in p) return out(400, isBatch ? { error: p.error, segment: i } : { error: p.error });
     prepared.push(p);
   }

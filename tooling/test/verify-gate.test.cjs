@@ -1,3 +1,4 @@
+// PURPOSE: Verify gate.test module or file in chronos-console.
 'use strict';
 // Proves the root verify command fails when ESLint reports one warning, even when
 // the warning is the only finding: warnings count as failures (--max-warnings 0).

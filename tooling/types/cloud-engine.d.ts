@@ -1,3 +1,4 @@
+// PURPOSE: Types for the cloud-engine pass module imported by its Edge Function door (server/functions/cloud-engine/index.ts).
 // Types for the cloud-engine pass module imported by its Edge Function door (server/functions/cloud-engine/index.ts).
 declare module '*/engine.mjs' {
   export const SERVICE: string;

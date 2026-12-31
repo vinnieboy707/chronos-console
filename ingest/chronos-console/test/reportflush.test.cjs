@@ -1,3 +1,4 @@
+// PURPOSE: Reportflush.test module or file in chronos-console.
 'use strict';
 // A test file's results reach the runner even when the runner is busy as the file ends (test/isolate.cjs).
 // `chronos test` passes --test-force-exit, and the runner hands it to every child: the child calls process.exit() as

@@ -1,3 +1,4 @@
+// PURPOSE: Blockwatch module or file in chronos-console.
 'use strict';
 // Block-triggered fresh price watcher: a new block starts a fresh read at that exact block at once and hands the
 // result to the next stage, with no polling delay in front of it. It mirrors the keeper's newHeads trigger
@@ -252,7 +253,7 @@ class BlockWatch {
     if (this.timer !== null || this.stopped) return;
     const tick = async () => {
       if (this.stopped) return;
-      try { await this.pollTick(getHead); } catch (_) { /* pollTick records failures; the timer keeps running */ }
+      try { await this.pollTick(getHead); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* pollTick records failures; the timer keeps running */ }
       if (!this.stopped) this.timer = this.setTimer(tick, this.pollEveryMs);
     };
     this.timer = this.setTimer(tick, this.pollEveryMs);

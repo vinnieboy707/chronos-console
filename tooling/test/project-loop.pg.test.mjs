@@ -1,3 +1,4 @@
+// PURPOSE: The project loop migration (ingest/chronos-console/server/migrations/2026-12-14-project-loop.sql) run on a real.
 // The project loop migration (ingest/chronos-console/server/migrations/2026-12-14-project-loop.sql) run on a real
 // Postgres, not read as text. A throwaway cluster is started in a temp folder; the only stand-ins are the four
 // Supabase pieces a plain Postgres lacks (the anon, authenticated and service_role roles, auth.jwt() and auth.role(),

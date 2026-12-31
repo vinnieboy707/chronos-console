@@ -1,3 +1,4 @@
+// PURPOSE: V4 probe module or file in chronos-console.
 'use strict';
 // Which Uniswap V4 pools are real on Arbitrum One right now, and what is each one's PoolKey?
 // Method: read the PoolManager's own Swap logs (topic1 = poolId), then find the only

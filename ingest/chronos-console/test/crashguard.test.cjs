@@ -1,3 +1,4 @@
+// PURPOSE: Crashguard.test module or file in chronos-console.
 'use strict';
 // One global guard per process for the engine: the last installGlobalGuards() call owns fatal handling. A closed
 // websocket connection left behind by a feed reconnect is logged and ignored (never fatal, never recorded as a crash);

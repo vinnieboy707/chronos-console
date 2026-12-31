@@ -1,3 +1,4 @@
+// PURPOSE: V4quote.test module or file in chronos-console.
 'use strict';
 // Uniswap V4 quote-only pools (lib/v4.cjs discoverQuoteOnly): found from the PoolManager's Initialize logs, read through
 // StateView at one block, quoted by V4Quoter through eth_call, marked executable:false + quoteOnly:true, and refused by

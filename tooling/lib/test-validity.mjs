@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Test-validity audit: proves every test CAN fail.
 // Test-validity audit: proves every test CAN fail.
 // A test with no assertion, or whose only assertion is vacuous (assert.ok(true)), can never fail — a false negative
 // that keeps the suite green. A test file on disk but in no run list never executes at all — the worst false negative.

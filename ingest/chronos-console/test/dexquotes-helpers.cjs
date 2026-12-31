@@ -1,3 +1,4 @@
+// PURPOSE: Dexquotes helpers module or file in chronos-console.
 'use strict';
 // Test-only reader for test/fixtures/dexquotes-arbitrum-42161-2026-11-27.json: raw eth_call replies recorded on
 // Arbitrum One (chain 42161) on 2026-11-27, each next to the exact calldata that was sent. It answers ONLY calldata

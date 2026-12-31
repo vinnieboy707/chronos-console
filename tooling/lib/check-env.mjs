@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Check-env: which of Chronos's settings are actually set, by NAME only. Never prints a value.
 // check-env: which of Chronos's settings are actually set, by NAME only. Never prints a value.
 // usage: node tooling/lib/check-env.mjs [--json] [--dir ingest/chronos-console]
 import fs from 'node:fs';

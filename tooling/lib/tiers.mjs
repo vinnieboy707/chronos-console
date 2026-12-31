@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: TIERS — every tracked file has a blast radius, and the map is checked, not remembered (POLICIES.md §22).
 // TIERS — every tracked file has a blast radius, and the map is checked, not remembered (POLICIES.md §22).
 // Ordered rules: the first match wins. The checker fails when a tracked file matches no rule, when a rule matches
 // nothing on disk (a dead rule), or when a tier holds no files. Usage: node tooling/lib/tiers.mjs [--list|--tier T0|--json]

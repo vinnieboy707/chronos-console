@@ -1,3 +1,4 @@
+// PURPOSE: Releasegate.test module or file in chronos-console.
 'use strict';
 // The release gate runs every check in a fixed order and never reports a skipped check as passed; the server record
 // matches the functions and schema being shipped; the default branch is compared with the version being released, so a

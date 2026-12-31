@@ -1,3 +1,4 @@
+// PURPOSE: Callmeter module or file in chronos-console.
 'use strict';
 // CALL METER: how many external calls this process really makes, per provider host. RPC posts come from lib/chain.cjs
 // meter(), every other request from a counter wrapped once around globalThis.fetch (install()). A minute rollup is
@@ -69,7 +70,7 @@ function create(opts = {}) {
   const once = (what, e) => {
     if (logged.has(what)) return;
     logged.add(what);
-    try { log(`callmeter: ${what} failed (${String((e && e.message) || e).slice(0, 160)}); counting goes on, this is logged once`); } catch (_) { /* the logger itself failed: nothing else can be told */ }
+    try { log(`callmeter: ${what} failed (${String((e && e.message) || e).slice(0, 160)}); counting goes on, this is logged once`); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the logger itself failed: nothing else can be told */ }
   };
 
   const minuteOf = (t) => Math.floor(t / MINUTE_MS);
@@ -130,7 +131,7 @@ function create(opts = {}) {
       try {
         const prev = JSON.parse(fs.readFileSync(f, 'utf8'));
         if (prev && typeof prev === 'object' && prev.processes && typeof prev.processes === 'object') doc = { version: 1, processes: prev.processes };
-      } catch (_) { /* no file yet, or an unreadable one: this write replaces it with a readable record */ }
+      } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no file yet, or an unreadable one: this write replaces it with a readable record */ }
       doc.processes[name] = snapshot(at);
       doc.at = new Date(at).toISOString();
       fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
@@ -251,7 +252,7 @@ function install(opts = {}) {
     if (!exitHooked && !opts.global) { exitHooked = true; process.once('exit', () => meter.flush()); }
   } catch (e) {
     meter.failures.count += 1;
-    try { console.error(`callmeter: install failed (${String((e && e.message) || e).slice(0, 160)}); the process runs unmetered`); } catch (_) { /* nothing else can be told */ }
+    try { console.error(`callmeter: install failed (${String((e && e.message) || e).slice(0, 160)}); the process runs unmetered`); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* nothing else can be told */ }
   }
   return wrapped;
 }

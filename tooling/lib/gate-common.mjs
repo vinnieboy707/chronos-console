@@ -1,3 +1,4 @@
+// PURPOSE: Shared helpers for the keeper-parity gates: root flag, safe file reads, reporting and whitespace normalization.
 // Shared helpers for the keeper-parity gates: root flag, safe file reads, reporting and whitespace normalization.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';

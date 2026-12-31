@@ -1,3 +1,4 @@
+// PURPOSE: Keystore.test module or file in chronos-console.
 'use strict';
 // Persistence without plaintext: the owner key kept in the standard Ethereum keystore (scrypt + AES, unlocked by your
 // passphrase), a sealed settings bundle (scrypt + AES-256-GCM) that carries every setting to a new device and never a

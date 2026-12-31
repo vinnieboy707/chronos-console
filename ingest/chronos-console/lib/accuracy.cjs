@@ -1,3 +1,4 @@
+// PURPOSE: Accuracy module or file in chronos-console.
 'use strict';
 // accuracy.cjs — R8 accuracy and persistence, in one place.
 //

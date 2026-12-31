@@ -1,3 +1,4 @@
+// PURPOSE: Pages module or file in chronos-console.
 'use strict';
 // PAGES — every page and screen this product has, discovered from the files that define them, plus the enterprise page
 // set the product must reach and an audit prompt. The sources are the command center's ten views, the public site, the

@@ -1,3 +1,4 @@
+// PURPOSE: Loopdeploy.test module or file in chronos-console.
 'use strict';
 // deploy/loop-deploy.sh (T0: it applies the migrations and deploys the functions on your Supabase project), run for real
 // in a copy of the repository against a local stand-in for the Supabase Management API. The script, curl, node, the

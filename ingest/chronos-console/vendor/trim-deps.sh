@@ -1,4 +1,5 @@
 #!/bin/sh
+# PURPOSE: Trims an installed node_modules down to exactly the set vendor/deps.tgz ships, so the sealed library digest verifies.
 # Trims an installed node_modules down to exactly the set vendor/deps.tgz ships, so the sealed library digest verifies
 # whether the libraries came from the bundle (install.sh, offline) or from `npm ci` (the fallback path). Only runtime
 # code is kept: type definitions, ES-module/browser builds, source maps and TypeScript sources are never loaded by this

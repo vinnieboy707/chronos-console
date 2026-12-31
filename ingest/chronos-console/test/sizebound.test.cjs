@@ -1,3 +1,4 @@
+// PURPOSE: Sizebound.test module or file in chronos-console.
 'use strict';
 // Which limit the chosen size sits on, and the in-cap measure: for a route refused ONLY by the impact cap
 // (MAX_SLIPPAGE_BPS), the largest size inside the cap, measured and recorded beside the refusal. Measurement only:

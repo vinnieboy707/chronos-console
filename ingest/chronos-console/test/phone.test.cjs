@@ -1,3 +1,4 @@
+// PURPOSE: Phone.test module or file in chronos-console.
 'use strict';
 // chronos phone: a stopped engine is started, the restart-on-open hook is written once (and updated, never
 // duplicated, everything else in ~/.bashrc untouched), boot start set up when Termux:Boot exists, and "reaching your

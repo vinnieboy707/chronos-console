@@ -1,3 +1,4 @@
+// PURPOSE: Gates.test module or file in chronos-console.
 'use strict';
 // The gates from docs/EDGE-EVIDENCE.md. The numbers are the study's: a $10 route at $0.05 gas needs 55 bps before it is
 // worth ranking, the median winner cleared 6.1 bps at a 4.4 bps median divergence, and 60% of real attempts had a leg

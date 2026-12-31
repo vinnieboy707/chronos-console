@@ -1,3 +1,4 @@
+// PURPOSE: Executoraddr.test module or file in chronos-console.
 'use strict';
 // The signing address comes from .env or from this device's executor keystore (addresses are public: read without the
 // passphrase). Two signers exist — the Cloud KMS HSM key and the phone key agent over the keystore — and either one is

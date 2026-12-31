@@ -1,3 +1,4 @@
+// PURPOSE: Triggers.test module or file in chronos-console.
 'use strict';
 // POLICIES.md §19: every check has a moment. These tests pin the two mechanical facts that make "100% of the time"
 // true — the gate refuses packaging when a word drifts or interrupted work is unclosed, and the moment table names a

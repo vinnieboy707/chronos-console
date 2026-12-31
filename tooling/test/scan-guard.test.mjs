@@ -1,3 +1,4 @@
+// PURPOSE: The plausibility guard decides whether a quoted edge is money or noise.
 // The plausibility guard decides whether a quoted edge is money or noise.
 // Identity is an ADDRESS, never a display symbol: USDC.e and native USDC render as the same word
 // but are different tokens, so only a repeated address is a degenerate hop. Cases 1-3 use edge

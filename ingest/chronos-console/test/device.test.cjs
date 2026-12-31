@@ -1,3 +1,4 @@
+// PURPOSE: Device.test module or file in chronos-console.
 'use strict';
 // This device's key and private-release downloads (a local stand-in plays the release function; test only).
 const test = require('node:test');

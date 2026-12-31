@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: WEBHOOK ROUTING GATE — every Chronos alert event kind has a row, its receiver file exists, the doc names it, and every.
 // WEBHOOK ROUTING GATE — every Chronos alert event kind has a row, its receiver file exists, the doc names it, and every
 // money or failure event goes to Chenzo.
 //

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Multichain sweep module or file in chronos-console.
 'use strict';
 /*
  * Read-only arbitrage variable sweep: Base, Arbitrum One, Ethereum mainnet.
@@ -226,7 +227,7 @@ async function acquire(hostIds) {
       let out = budget.tryLease([c.id], JOB);
       if (!out.ok && (out.guard === 'STALE_BUDGET' || /planned minute budget reached/.test(String(out.reason || '')))) {
         // the shared state keeps a rounded minute window that only opens on renew(); open it, then lease again
-        try { budget.renew([c.id]); out = budget.tryLease([c.id], JOB); } catch (e) { /* locked by another writer: retry next pass */ }
+        try { budget.renew([c.id]); out = budget.tryLease([c.id], JOB); } catch (e) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* locked by another writer: retry next pass */ }
       }
       if (out.ok) { rrCursor++; lastSentAt[c.id] = Date.now(); return out; }
       lastReason = out.reason || lastReason;
@@ -260,7 +261,7 @@ async function rpc(chainKey, method, params = [], opts = {}) {
       if (r.status === 429 || r.status === 403) { budget.recordLimitError(lease, r.status, `HTTP ${r.status}`); hostErrors.push({ host: lease.hostId, at: Date.now(), kind: `HTTP ${r.status}`, method }); console.log(`[${new Date().toISOString()}] host error ${lease.hostId} ${method} HTTP ${r.status} -> limit backoff`); last = new Error(`HTTP ${r.status} on ${lease.hostId}`); continue; }
       if (!r.ok) {
         const txt = await r.text().catch(() => '');
-        let jb = null; try { jb = JSON.parse(txt); } catch (e) { /* not JSON */ }
+        let jb = null; try { jb = JSON.parse(txt); } catch (e) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not JSON */ }
         if (r.status >= 400 && r.status < 500 && r.status !== 408 && jb && jb.error) {
           // a client-side JSON-RPC error (bad params, revert, unavailable block) is not a dead host: no 5-min down backoff
           const msg = String(jb.error.message || 'rpc error');

@@ -1,3 +1,4 @@
+// PURPOSE: 4/5: Observability pack — OTel-style spans for scan→shadow→live→payout + Prometheus /metrics endpoint.
 // 4/5: Observability pack — OTel-style spans for scan→shadow→live→payout + Prometheus /metrics endpoint.
 // No external deps, strict, redacts secrets. Use from engine or standalone.
 import crypto from 'node:crypto';

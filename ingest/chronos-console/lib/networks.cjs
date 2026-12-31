@@ -1,3 +1,4 @@
+// PURPOSE: Networks module or file in chronos-console.
 'use strict';
 // The chains this console knows, and what it can honestly say about each.
 //

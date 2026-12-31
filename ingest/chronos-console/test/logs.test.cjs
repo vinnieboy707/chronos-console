@@ -1,3 +1,4 @@
+// PURPOSE: Logs.test module or file in chronos-console.
 'use strict';
 // Every log the console writes is read by lib/logs.cjs (and `chronos logs` exits 1 when one holds an error). Before
 // 2.9.21 six of the eight were write-only: nothing in the product opened crash.log, errors.log, notifications.log,

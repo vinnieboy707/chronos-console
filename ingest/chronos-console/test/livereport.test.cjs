@@ -1,3 +1,4 @@
+// PURPOSE: Livereport.test module or file in chronos-console.
 'use strict';
 // The live report's proof: one read-only shot returns heartbeat age, open positions, gas, mirror tag and gate status,
 // names every source, fails loudly (null plus why, never zero) when a read breaks, never prints the Supabase key, and

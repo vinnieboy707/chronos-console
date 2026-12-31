@@ -1,3 +1,4 @@
+// PURPOSE: Socket path.test module or file in chronos-console.
 'use strict';
 // lib/socketPath.cjs: the short, owner-only key agent socket path (the "listen EINVAL" fix on agent.sock, first in
 // 2.9.20, ported to 2.9.99). Real sockets, real ethers, the real lib/keyagent.cjs: nothing here is stubbed.

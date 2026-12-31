@@ -1,3 +1,4 @@
+// PURPOSE: Upgradenotes module or file in chronos-console.
 'use strict';
 // Upgrade notes (2.15.0): one line each for a setting whose MEANING changed while your value stayed in your .env.
 // Nothing here changes a setting: an owner-set value is the owner's to change (chronos set). install.sh prints these

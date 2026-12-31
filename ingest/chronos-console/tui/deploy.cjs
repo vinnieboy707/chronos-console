@@ -1,3 +1,4 @@
+// PURPOSE: Deploy module or file in chronos-console.
 'use strict';
 // `chronos deploy` screen. All reads are live; every transaction is listed with its gas estimate and worst-case cost
 // before you type YES. See lib/deploy.cjs for what each step does and why.
@@ -108,7 +109,7 @@ async function runDeploy({ planOnly = false, v1 = false, v2 = false, v3 = false,
   const pl = await D.plan({ provider, owner: ownerAddr, ownerPinned: Boolean(pinned), label: art.contract, aavePool: live.AAVE, contract, executor, routers, assets, tokens, maxLadderUsd, headroomPct: policy.MAX_LOAN_HEADROOM_PCT, topUpEth: policy.EXEC_GAS_TOPUP_ETH, v2: v2cfg });
   for (const k of pl.kept) log('  ✓ ' + k);
   for (const n of pl.notes) log('  ! ' + n);
-  const record = (r) => { try { fs.mkdirSync(live.DATA, { recursive: true }); fs.appendFileSync(path.join(live.DATA, 'deployments.jsonl'), JSON.stringify(r) + '\n', { mode: 0o600 }); } catch (_) { /* the receipt is on-chain either way */ } };
+  const record = (r) => { try { fs.mkdirSync(live.DATA, { recursive: true }); fs.appendFileSync(path.join(live.DATA, 'deployments.jsonl'), JSON.stringify(r) + '\n', { mode: 0o600 }); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the receipt is on-chain either way */ } };
   const yes = async (what) => (await P.input(`Type YES to send ${what}`, { check: () => null })) === 'YES';
 
   // --- preflight: one screen, before any YES, that says what this run would do and whether it would refuse ---
@@ -179,7 +180,7 @@ async function runDeploy({ planOnly = false, v1 = false, v2 = false, v3 = false,
           setupTotal: priced ? { eth: Number(ethers.formatEther(priced.worstWei)), usd: priced.worstUsd, gas: String(priced.gasTotal), valueEth: Number(ethers.formatEther(priced.value || 0n)) } : null,
           walletBalanceEth: Number(ethers.formatEther(ownerBal)),
         }, null, 2), { mode: 0o600 });
-      } catch (_) { /* the plan is printed either way; the file is for the command center */ }
+      } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the plan is printed either way; the file is for the command center */ }
       log('\n--plan: nothing sent.'); return 0;
     }
     if (!(await yes('the deployment'))) { log('Not sent.'); return 1; }

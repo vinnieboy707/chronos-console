@@ -1,3 +1,4 @@
+// PURPOSE: Racetel.test module or file in chronos-console.
 'use strict';
 // Race telemetry (lib/racetel.cjs): one line per settled send in data/race.jsonl, read back and summarised. No data
 // gives nulls, never zeros; a partial or broken line is skipped; a write that cannot happen never throws.

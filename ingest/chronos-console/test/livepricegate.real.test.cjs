@@ -1,3 +1,4 @@
+// PURPOSE: Livepricegate.real.test module or file in chronos-console.
 'use strict';
 // Real counterpart of test/livepricegate.test.cjs: the live price gate on a live Arbitrum One node, read the way a scan
 // reads it (lib/live.cjs gateCall through a lib/batch.cjs Multicall3 batcher pinned to one block) and compared with the

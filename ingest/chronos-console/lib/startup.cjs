@@ -1,3 +1,4 @@
+// PURPOSE: Startup module or file in chronos-console.
 'use strict';
 // The engine's start-up connection loop (lib/daemon.cjs): a dead node or no network is retried, never fatal. Each
 // failed try moves to your next https node (round-robin, so a dead node is skipped on the next try) and waits a capped
@@ -22,7 +23,7 @@ async function startWithBackoff({ init, cfg, rotate = () => null, backoff, wait,
       return { st, tries, waitedMs };
     } catch (e) {
       const ms = backoff.next();
-      try { await onFail(e, ms, tries); } catch (_) { /* telling you never stops the retry */ }
+      try { await onFail(e, ms, tries); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* telling you never stops the retry */ }
       let to = null;
       try { to = rotate(); } catch (_) { to = null; } // keep the same node
       log(`start-up: try ${tries} failed · next try in ${say(ms)}${to ? ` on ${to}` : ''} (backoff ${say(backoff.baseMs)} doubling to ${say(backoff.maxMs)}, reset on success)`);

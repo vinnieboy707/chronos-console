@@ -1,3 +1,4 @@
+// PURPOSE: Openwork.test module or file in chronos-console.
 'use strict';
 // POLICIES.md §18. `chronos test` is the one command nothing skips, so the ledger check lives here as well as in the
 // trigger script: an interrupted item cannot be left behind by simply not calling `node tooling/triggers.mjs`.

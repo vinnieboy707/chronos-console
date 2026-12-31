@@ -1,3 +1,4 @@
+// PURPOSE: Verifies a Chronos webhook on the receiving side: HMAC-SHA256 over "<timestamp>.<raw body>", hex, sent by.
 import crypto from 'node:crypto';
 // Verifies a Chronos webhook on the receiving side: HMAC-SHA256 over "<timestamp>.<raw body>", hex, sent by
 // lib/webhook.cjs to your own https url in x-chronos-signature as "t=<unix seconds>,v1=<hex>". A signature that is

@@ -1,3 +1,4 @@
+// PURPOSE: Mainnet.test module or file in chronos-console.
 'use strict';
 // chronos mainnet: the right next step for every state, nothing skipped, nothing repeated, contract v2 offered only
 // after its real-protocol checks pass, and the Cloud Shell hand-off printed when the executor is missing.

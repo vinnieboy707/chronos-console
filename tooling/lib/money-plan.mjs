@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: MONEY-PLAN GATE — every blocker on the shortest path to a real fee row names its state, a source that resolves, a PT.
 // MONEY-PLAN GATE — every blocker on the shortest path to a real fee row names its state, a source that resolves, a PT
 // read time and an owner, and the four required blockers are present.
 //

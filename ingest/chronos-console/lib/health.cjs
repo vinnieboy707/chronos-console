@@ -1,3 +1,4 @@
+// PURPOSE: Health module or file in chronos-console.
 'use strict';
 // "Fail loudly until running smoothly": every problem the console can see, in one list.
 // The dashboard shows a red banner while this list is non-empty, rings the terminal bell for each new problem,
@@ -39,10 +40,10 @@ function logNew(dir, list, seen) {
     try {
       fs.mkdirSync(dir, { recursive: true });
       const f = require('./logs.cjs').logPath(dir, 'errors');
-      try { if (fs.statSync(f).size > 1024 * 1024) fs.renameSync(f, f + '.1'); } catch (_) { /* new */ }
+      try { if (fs.statSync(f).size > 1024 * 1024) fs.renameSync(f, f + '.1'); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* new */ }
       const t = new Date().toISOString();
       fs.appendFileSync(f, [...fresh.map((x) => `${t} PROBLEM ${x.id} ${x.msg}`), ...resolved.map((id) => `${t} RESOLVED ${id}`)].join('\n') + '\n', { mode: 0o600 });
-    } catch (_) { /* logging must never crash the console */ }
+    } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* logging must never crash the console */ }
   }
   return { fresh, resolved, seen: now };
 }

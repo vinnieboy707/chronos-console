@@ -1,3 +1,4 @@
+// PURPOSE: Genievoice module or file in chronos-console.
 'use strict';
 // Genie's speaking voice: a sex and an accent you choose once, saved in your .env, applied to the speech engine that
 // is already on the device (lib/voice.cjs). It is honest about what each platform can do: macOS ships named voices

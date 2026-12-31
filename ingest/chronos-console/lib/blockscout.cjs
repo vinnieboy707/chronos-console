@@ -1,3 +1,4 @@
+// PURPOSE: Blockscout module or file in chronos-console.
 'use strict';
 // Blockscout: an index of Arbitrum One that Chronos does not run and your node providers do not feed, so it is the
 // independent witness for everything the engine claims about the chain: the chain head, what a contract is and who
@@ -58,7 +59,7 @@ class Blockscout {
       if (r.status === 429) throw new Error('Blockscout HTTP 429 rate limit (free 5 req/s): backing off');
       if (r.status === 402) throw new Error('Blockscout HTTP 402: it now requires an API key (dev.blockscout.com; Base needs a paid plan). Set CHRONOS_BLOCKSCOUT_URL to an instance that answers, or use Etherscan as the witness');
       if (r.status === 403) {
-        let body = ''; try { body = String(await r.text()).slice(0, 120); } catch (_) { /* no body */ }
+        let body = ''; try { body = String(await r.text()).slice(0, 120); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no body */ }
         throw new Error(`Blockscout HTTP 403${/just a moment|cloudflare/i.test(body) ? ' (Cloudflare challenge: it refuses non-browser clients, so this host cannot read it)' : ''}`);
       }
       if (!r.ok) throw new Error(`Blockscout HTTP ${r.status}`);

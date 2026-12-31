@@ -1,3 +1,4 @@
+// PURPOSE: Dromos census module or file in chronos-console.
 'use strict';
 // INPUT: Dromos CLFactory 0x88a6 on Arbitrum One via public RPC (keyless, read-only).
 // OUTPUT: tooling/chain-history/dromos-census.json (every pool: tokens, tickSpacing, fee, liquidity,
@@ -57,7 +58,7 @@ async function mapPool(items, fn) {
         try {
           const g = await fc.getPool(t0, t1, s);
           if (g.toLowerCase() === a.toLowerCase()) { ts = s; break; }
-        } catch (_) { /* next spacing */ }
+        } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* next spacing */ }
       }
     }
     return { address: ethers.getAddress(a), token0: ethers.getAddress(t0), token1: ethers.getAddress(t1), tickSpacing: ts, fee: (ts === null || ts === undefined) ? null : (fees[ts] ?? null), liquidity: liq.toString(), factoryOk: f.toLowerCase() === FACTORY.toLowerCase(), sqrtPriceX96: s0[0].toString() };

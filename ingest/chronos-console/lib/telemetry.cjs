@@ -1,3 +1,4 @@
+// PURPOSE: Telemetry module or file in chronos-console.
 'use strict';
 // TELEMETRY — one append-only record of every credential the console uses, every report it writes and every activation
 // stage it runs. It answers three questions with a measurement instead of a guess: which key is being spent right now,

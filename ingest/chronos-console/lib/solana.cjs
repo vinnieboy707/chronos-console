@@ -1,3 +1,4 @@
+// PURPOSE: Solana module or file in chronos-console.
 'use strict';
 // Solana, read-only: the net of a SOL/USDC or SOL/USDT round trip across two venues, after the fees it can measure.
 //

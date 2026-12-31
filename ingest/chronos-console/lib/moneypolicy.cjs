@@ -1,3 +1,4 @@
+// PURPOSE: Moneypolicy module or file in chronos-console.
 'use strict';
 // Real money, in writing: the handling rules this stack enforces, every way it can earn (with the maths and the
 // exact data each model needs), and what is untapped right now. Written to be auditable: each policy names the code

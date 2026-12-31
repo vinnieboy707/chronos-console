@@ -1,3 +1,4 @@
+// PURPOSE: V3real module or file in chronos-console.
 'use strict';
 // Real counterparts (chronos verify-real) of the contract v3 3.3.0 and FlashLiquidatorV2 stand-ins in
 // test/mocks/V33Mocks.sol. Read-only: eth_call, eth_getCode, eth_getStorageAt and eth_getLogs; nothing is signed or sent.

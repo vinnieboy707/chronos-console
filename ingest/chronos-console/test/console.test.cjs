@@ -1,3 +1,4 @@
+// PURPOSE: Console.test module or file in chronos-console.
 'use strict';
 // Console rendering + policy checks. Synthetic state is used ONLY inside these tests.
 const test = require('node:test');

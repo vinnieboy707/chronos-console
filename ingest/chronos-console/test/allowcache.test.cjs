@@ -1,3 +1,4 @@
+// PURPOSE: Allowcache.test module or file in chronos-console.
 'use strict';
 // The deployed contract's allowlists are read once per TTL and shared (lib/live.cjs contractInfo), not once per block:
 // re-read when the address or market list changes, when the contract emits FactorySet / V3LookupSet / CurvePoolSet,

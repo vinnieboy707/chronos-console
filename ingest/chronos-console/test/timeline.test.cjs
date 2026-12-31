@@ -1,3 +1,4 @@
+// PURPOSE: Timeline.test module or file in chronos-console.
 'use strict';
 // The timeline is a claim about order, so every test here is an order test: the change-set sequence, the clock, and
 // the audit that refuses a phase which needs something later. If the real repository is out of order, the last test

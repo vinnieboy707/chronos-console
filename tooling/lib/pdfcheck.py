@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# PURPOSE: Measure a generated PDF: page boxes, text against margins, overlaps, and render PNGs for the eye.
 """Measure a generated PDF: page boxes, text against margins, overlaps, and render PNGs for the eye.
 
 Usage: tools/pdfcheck.py FILE.pdf [--png DIR] [--dpi N]

@@ -1,3 +1,4 @@
+// PURPOSE: Version cmd.test module or file in chronos-console.
 'use strict';
 // The runbook and every support step tell people to run `chronos version`; it must exist and name this build.
 const test = require('node:test');

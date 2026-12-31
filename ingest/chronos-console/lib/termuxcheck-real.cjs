@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Termuxcheck real module or file in chronos-console.
 'use strict';
 // The real counterpart of test/termuxcheck.test.cjs: runs the real commands on a real Termux phone and prints what is missing for
 // 24/7, with the one-line fix for each. It only READS: it starts, stops and changes nothing.

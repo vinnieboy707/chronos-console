@@ -1,0 +1,904 @@
+{
+ "repo": "chronos-console",
+ "purpose": "Chronos flash-loan arbitrage console for Arbitrum One: finds loops, shadow-tests the contract call, and trades only under the rules; also holds its sites and deployment manifests.",
+ "headerExclude": [
+  "history/"
+ ],
+ "activePrefixes": [
+  "docs/",
+  "tooling/integrity-fixtures/"
+ ],
+ "duplicatePrefixes": {
+  "history/": "Historical copy kept for reference; current source is the live tree and ingest/chronos-console."
+ },
+ "duplicateGroups": [],
+ "overrides": {
+  "archive/supabase-recovered/scripts/mirror-workspace.mjs": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path scripts/mirror-workspace.mjs); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/hc/srv.py": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path hc/srv.py); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/jobs/queue-immediate.json": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path jobs/queue-immediate.json); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/scripts/bites-1219b.mjs": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path scripts/bites-1219b.mjs); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/jobs/queue-main.json": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path jobs/queue-main.json); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/hc/mcp.py": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path hc/mcp.py); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/scripts/db-backup.mjs": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path scripts/db-backup.mjs); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/hc/README.md": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path hc/README.md); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/jobs/send-queue-next.json": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path jobs/send-queue-next.json); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/hc/httpd.py": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path hc/httpd.py); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/scripts/bites-1219a.mjs": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path scripts/bites-1219a.mjs); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/jobs/account-predictions.json": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path jobs/account-predictions.json); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/scripts/bites-1219d.mjs": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path scripts/bites-1219d.mjs); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/hc/prt.py": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path hc/prt.py); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/supabase-recovered/scripts/bites-1219c.mjs": {
+   "status": "unused",
+   "verdict": "dead: recovered from Supabase workspace_files (path scripts/bites-1219c.mjs); no caller or reader in the repo; archived and kept, not deleted."
+  },
+  "archive/org-history/org/reports/2026-12-05-board.pdf": {
+   "status": "unused",
+   "verdict": "dead: historical generated org report PDF; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical generated org report PDF (org/reports/2026-12-05-board.pdf); kept for the record and not read by any code."
+  },
+  "archive/org-history/org/reports/2026-12-05-brief.pdf": {
+   "status": "unused",
+   "verdict": "dead: historical generated org report PDF; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical generated org report PDF (org/reports/2026-12-05-brief.pdf); kept for the record and not read by any code."
+  },
+  "archive/org-history/org/reports/2026-12-05-status.pdf": {
+   "status": "unused",
+   "verdict": "dead: historical generated org report PDF; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical generated org report PDF (org/reports/2026-12-05-status.pdf); kept for the record and not read by any code."
+  },
+  "archive/org-history/org/reports/2026-12-05-weekly.pdf": {
+   "status": "unused",
+   "verdict": "dead: historical generated org report PDF; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical generated org report PDF (org/reports/2026-12-05-weekly.pdf); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T10-21-50-207Z-scout.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T10-21-50-207Z-scout.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T10-21-55-136Z-scout.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T10-21-55-136Z-scout.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T10-21-55-138Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T10-21-55-138Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T10-21-55-138Z-hunter.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T10-21-55-138Z-hunter.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T10-21-55-138Z-ops.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T10-21-55-138Z-ops.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T10-21-55-138Z-risk.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T10-21-55-138Z-risk.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T10-21-55-138Z-router.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T10-21-55-138Z-router.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T10-21-55-138Z-stealth.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T10-21-55-138Z-stealth.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T10-23-02-769Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T10-23-02-769Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T10-23-07-199Z-hunter.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T10-23-07-199Z-hunter.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T10-23-07-224Z-scout.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T10-23-07-224Z-scout.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T10-23-07-251Z-router.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T10-23-07-251Z-router.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T22-24-14-226Z-scout.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T22-24-14-226Z-scout.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T22-24-14-227Z-router.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T22-24-14-227Z-router.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T22-24-14-228Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T22-24-14-228Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T22-24-14-228Z-hunter.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T22-24-14-228Z-hunter.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T22-24-14-228Z-ops.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T22-24-14-228Z-ops.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T22-24-14-228Z-risk.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T22-24-14-228Z-risk.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-27T22-24-14-228Z-stealth.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-27T22-24-14-228Z-stealth.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-42-06-342Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-42-06-342Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-42-10-951Z-scout.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-42-10-951Z-scout.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-42-10-952Z-risk.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-42-10-952Z-risk.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-42-10-952Z-router.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-42-10-952Z-router.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-42-10-953Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-42-10-953Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-42-10-953Z-hunter.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-42-10-953Z-hunter.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-42-10-953Z-ops.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-42-10-953Z-ops.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-42-10-953Z-stealth.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-42-10-953Z-stealth.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-44-47-330Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-44-47-330Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-56-44-692Z-scout.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-56-44-692Z-scout.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-56-44-694Z-router.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-56-44-694Z-router.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-56-44-695Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-56-44-695Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-56-44-695Z-hunter.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-56-44-695Z-hunter.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-56-44-695Z-ops.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-56-44-695Z-ops.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-56-44-695Z-risk.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-56-44-695Z-risk.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T00-56-44-695Z-stealth.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T00-56-44-695Z-stealth.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T01-41-37-788Z-scout.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T01-41-37-788Z-scout.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T01-41-37-790Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T01-41-37-790Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T01-41-37-790Z-hunter.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T01-41-37-790Z-hunter.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T01-41-37-790Z-ops.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T01-41-37-790Z-ops.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T01-41-37-790Z-risk.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T01-41-37-790Z-risk.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T01-41-37-790Z-router.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T01-41-37-790Z-router.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-28T01-41-37-791Z-stealth.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-28T01-41-37-791Z-stealth.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T21-35-50-280Z-scout.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T21-35-50-280Z-scout.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T21-35-50-282Z-router.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T21-35-50-282Z-router.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T21-35-50-283Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T21-35-50-283Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T21-35-50-283Z-hunter.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T21-35-50-283Z-hunter.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T21-35-50-283Z-ops.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T21-35-50-283Z-ops.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T21-35-50-283Z-risk.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T21-35-50-283Z-risk.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T21-35-50-283Z-stealth.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T21-35-50-283Z-stealth.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T23-26-10-564Z-scout.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T23-26-10-564Z-scout.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T23-26-10-566Z-router.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T23-26-10-566Z-router.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T23-26-10-567Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T23-26-10-567Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T23-26-10-567Z-hunter.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T23-26-10-567Z-hunter.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T23-26-10-567Z-ops.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T23-26-10-567Z-ops.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T23-26-10-567Z-risk.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T23-26-10-567Z-risk.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-29T23-26-10-567Z-stealth.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-29T23-26-10-567Z-stealth.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-30T00-28-18-706Z-risk.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-30T00-28-18-706Z-risk.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-30T00-28-18-707Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-30T00-28-18-707Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-30T00-37-00-607Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-30T00-37-00-607Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-30T00-49-05-997Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-30T00-49-05-997Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-30T04-35-57-814Z-scout.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-30T04-35-57-814Z-scout.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-30T04-35-57-816Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-30T04-35-57-816Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-30T04-35-57-816Z-hunter.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-30T04-35-57-816Z-hunter.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-30T04-35-57-816Z-ops.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-30T04-35-57-816Z-ops.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-30T04-35-57-816Z-risk.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-30T04-35-57-816Z-risk.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-30T04-35-57-816Z-router.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-30T04-35-57-816Z-router.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-30T04-35-57-816Z-stealth.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-30T04-35-57-816Z-stealth.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/2026-11-30T05-27-59-276Z-auditor.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/2026-11-30T05-27-59-276Z-auditor.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/camelot-dromos-allowlist-signing-sheet.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/camelot-dromos-allowlist-signing-sheet.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/dromos-live-signing-sheet.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/dromos-live-signing-sheet.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/queue/pending-dromos-live-flip.md": {
+   "status": "unused",
+   "verdict": "dead: historical team queue record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team queue record (tooling/org/queue/pending-dromos-live-flip.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-27-bottleneck-hunt.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-27-bottleneck-hunt.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-28-policy-matrix.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-28-policy-matrix.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-28-profit-push.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-28-profit-push.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-29-policy-enforcement.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-29-policy-enforcement.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-29-strict-audit.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-29-strict-audit.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-29-test-validity.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-29-test-validity.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-30-address-helper.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-30-address-helper.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-30-autoseal.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-30-autoseal.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-30-bounded-waits.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-30-bounded-waits.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-30-consolidation.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-30-consolidation.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-30-frontier.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-30-frontier.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-30-gate-cache.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-30-gate-cache.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-30-log-and-table-audit.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-30-log-and-table-audit.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-30-log-feedback-and-playwright.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-30-log-feedback-and-playwright.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-30-mainnet-and-workspace-readiness.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-30-mainnet-and-workspace-readiness.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-30-merge-review-and-power-48.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-30-merge-review-and-power-48.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-30-provable-invariants.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-30-provable-invariants.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-30-stage-audit-and-speed.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-30-stage-audit-and-speed.md); kept for the record and not read by any code."
+  },
+  "archive/org-history/tooling/org/waves/2026-11-30-unify-lanes-gain.md": {
+   "status": "unused",
+   "verdict": "dead: historical team wave record; no code, test or doc references it; archived and kept, not deleted.",
+   "purpose": "Archived historical team wave record (tooling/org/waves/2026-11-30-unify-lanes-gain.md); kept for the record and not read by any code."
+  }
+ },
+ "missing": {},
+ "external": [
+  {
+   "path": "supabase://releases/bootstrap/device.cjs",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/bootstrap/go.sh",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.22/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.23/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.24/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.25/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.26/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.27/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.28/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.29/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.30/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.31/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.32/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.33/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.34/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.35/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.36/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.37/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.38/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.39/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.40/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.41/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.42/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.43/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.44/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.45/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.46/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.47/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.48/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.49/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.50/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.51/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.52/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.53/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.54/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.55/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.56/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.57/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.58/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.59/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.60/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.61/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.62/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.63/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.64/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.65/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.66/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.67/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.68/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.69/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.70/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.71/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.72/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.73/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.74/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.75/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.76/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.77/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  },
+  {
+   "path": "supabase://releases/v2.9.78/chronos-console.tgz",
+   "purpose": "Published Chronos console release artifact stored in Supabase storage bucket releases.",
+   "status": "duplicate",
+   "verdict": "duplicate: generated build artifact built from chronos-console source; kept in Supabase releases, not copied into git."
+  }
+ ]
+}

@@ -1,3 +1,4 @@
+// PURPOSE: Reports5.test module or file in chronos-console.
 'use strict';
 // Group "reports", fifth batch, the money readers: the price an oracle returns, the pool the chain names, whether the
 // multicall contract exists, and the payout a settled trade left. Fixed input, exact figure, and null where the input

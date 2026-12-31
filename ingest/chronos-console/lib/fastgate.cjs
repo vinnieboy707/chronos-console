@@ -1,3 +1,4 @@
+// PURPOSE: Fastgate module or file in chronos-console.
 'use strict';
 // The fast lane's start gate, out of the daemon loop so it can be tested on its own.
 //

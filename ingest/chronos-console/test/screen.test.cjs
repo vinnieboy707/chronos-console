@@ -1,3 +1,4 @@
+// PURPOSE: Screen.test module or file in chronos-console.
 'use strict';
 // Multi-size screening (lib/screen.cjs + lib/scan.cjs): every route is screened at a few sizes over the ladder,
 // ranked by its best netExpected, dead only when dead at every size; no screen size passes the contract's maxLoan;

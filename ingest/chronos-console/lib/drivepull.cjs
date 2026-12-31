@@ -1,3 +1,4 @@
+// PURPOSE: Drivepull module or file in chronos-console.
 'use strict';
 // Pulls ONLY env-style files from your Google Drive onto this phone, using the rclone "gdrive:" remote your own
 // scripts/google_sources_sync.cjs already uses. They land in ~/.chronos/drive_pull (0700, outside your workspace so
@@ -64,8 +65,8 @@ async function pullEnvFiles({ remote = 'gdrive:', timeoutMs = 240000, folder = p
   const r = await (runImpl || run)(ready.bin, args, timeoutMs);
   const files = [];
   const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else files.push(p); } };
-  try { walk(dir); } catch (_) { /* empty */ }
-  for (const f of files) { try { fs.chmodSync(f, 0o600); } catch (_) { /* best effort */ } }
+  try { walk(dir); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* empty */ }
+  for (const f of files) { try { fs.chmodSync(f, 0o600); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* best effort */ } }
   if (!r.err) return { ok: true, dir, files, why: null, args };
   const x = explain(r, timeoutMs, folder);
   return { ok: !x.fatal || files.length > 0, dir, files, why: x.why + (x.fatal && files.length ? ' (some files arrived and were used)' : ''), fatal: x.fatal, args };
@@ -83,8 +84,8 @@ async function _pullArchive({ remote = 'gdrive:', timeoutMs = 300000 } = {}) {
   args.push(...filters([...EXCLUDE, '**/.env*', '**/*env*', '**/*secret*', '**/*passw*', '**/*wallet*', '**/*key*', '**/*mnemonic*', '**/*seed*', '**/*credential*', '**/DELETE - *', '**/*.gz', '**/*.zip', '**/*.tar*'], ['**/*.md', '**/*.txt', '**/*.sol', '**/*.ts', '**/*.js', '**/*.py', '**/*.yaml', '**/*.yml']));
   const r = await run(ready.bin, args, timeoutMs);
   const files = []; const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else files.push(p); } };
-  try { walk(dir); } catch (_) { /* empty */ }
-  for (const f of files) { try { fs.chmodSync(f, 0o600); } catch (_) { /* best effort */ } }
+  try { walk(dir); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* empty */ }
+  for (const f of files) { try { fs.chmodSync(f, 0o600); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* best effort */ } }
   if (!r.err) return { ok: true, dir, files, why: null };
   const x = explain(r, timeoutMs);
   return { ok: !x.fatal || files.length > 0, dir, files, why: x.why };

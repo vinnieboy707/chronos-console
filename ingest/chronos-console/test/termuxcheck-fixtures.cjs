@@ -1,3 +1,4 @@
+// PURPOSE: Termuxcheck fixtures module or file in chronos-console.
 'use strict';
 // Command outputs the check replays. Two kinds:
 //   · the hand-written phones below, in the exact formats Android, PM2 and Termux print (written from those formats,

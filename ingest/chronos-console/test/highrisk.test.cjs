@@ -1,3 +1,4 @@
+// PURPOSE: Highrisk.test module or file in chronos-console.
 'use strict';
 // The first group of the untested program (tooling/coverage-program.json): the names that can send, sign, size a
 // trade or refuse. Nothing here touches a network: every chain answer comes from a two-line stand-in, so what is

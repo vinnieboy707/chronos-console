@@ -1,3 +1,4 @@
+// PURPOSE: Cycles.test module or file in chronos-console.
 'use strict';
 // Cycle finder: the free price screen never hides a profitable cycle (checked against exact constant-product math on
 // random pools), flips are tried, 3-4 leg routes come out as your contract's exact call, and the indicators are real.

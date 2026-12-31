@@ -1,3 +1,4 @@
+// PURPOSE: Beat.test module or file in chronos-console.
 'use strict';
 // The heartbeat's proof (lib/beat.cjs): one pass writes one row with service, mode, pass, last block and time before
 // the pass does any work, so a crash still leaves it; a failed insert is logged and the loop carries on; the stale check

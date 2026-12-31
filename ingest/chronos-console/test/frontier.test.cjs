@@ -1,3 +1,4 @@
+// PURPOSE: Frontier.test module or file in chronos-console.
 'use strict';
 // The frontier report must never quietly drop a pool, never call an unpriceable token priced, and never rank a thin
 // pool above a deep one when the gap is unknown. These are the pure decisions; the live read is `chronos frontier`.

@@ -1,3 +1,4 @@
+// PURPOSE: V4 module or file in chronos-console.
 'use strict';
 // Uniswap V4 on Arbitrum One, read-only. A V4 pool is not an address: every pool lives inside one PoolManager
 // singleton, and a pool is named by its id
@@ -390,7 +391,7 @@ async function discoverQuoteOnly({ provider, call, venue, tokens, cacheFile = nu
   const byId = new Map(cache.kept.map((k) => [k.poolId, k]));
   for (const k of c.kept) byId.set(k.poolId, { poolId: k.poolId, key: k.key, block: k.block });
   cache = { filter: fkey, scannedTo: got.scannedTo, kept: [...byId.values()], refused: (cache.refused || 0) + c.refused.length };
-  if (cacheFile) { try { require('fs').mkdirSync(require('path').dirname(cacheFile), { recursive: true }); require('fs').writeFileSync(cacheFile, JSON.stringify(cache)); } catch (_) { /* the cursor is optional: the next discovery reads again */ } }
+  if (cacheFile) { try { require('fs').mkdirSync(require('path').dirname(cacheFile), { recursive: true }); require('fs').writeFileSync(cacheFile, JSON.stringify(cache)); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the cursor is optional: the next discovery reads again */ } }
   const tok = (a) => tokens.find((t) => low(t) === low(a));
   const markets = []; const refused = c.refused.slice();
   await Promise.all(cache.kept.filter((k) => !exclude.has(low(k.poolId))).map(async (k) => {

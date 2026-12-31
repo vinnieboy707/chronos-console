@@ -1,3 +1,4 @@
+// PURPOSE: Burst.test module or file in chronos-console.
 'use strict';
 // The simulation-only flash-loan burst: 100 flash-loan attempts (each simulated by eth_call) on one route, no signing
 // and no gas. These tests prove

@@ -1,3 +1,4 @@
+// PURPOSE: Vpbrain.test module or file in chronos-console.
 'use strict';
 // The VP's brain, mind, archive and analyst. Real counterparts: chronos verify-real 'ai-agent' (your AI keys and model
 // accepted by the real services, nothing billed) and 'blockscout-witness' (the real Blockscout); the archive is

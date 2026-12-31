@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: RATE BUDGET GATE — every paced host has a budget row, every documented limit has a source and a budget below it, and.
 // RATE BUDGET GATE — every paced host has a budget row, every documented limit has a source and a budget below it, and
 // a host with no published limit is marked FAILED with its pacer gap, never guessed.
 //

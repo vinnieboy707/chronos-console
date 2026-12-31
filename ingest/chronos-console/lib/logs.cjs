@@ -1,3 +1,4 @@
+// PURPOSE: Logs module or file in chronos-console.
 'use strict';
 // Every log this device writes, in one place — and read. Before this, six of the eight were write-only: `chronos ask`
 // read engine.out/err and nothing ever opened crash.log, errors.log, notifications.log, update.log, keystore/agent.log

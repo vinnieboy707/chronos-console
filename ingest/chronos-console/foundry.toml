@@ -1,3 +1,4 @@
+# PURPOSE: Foundry root for the console's fork suite. It lives at the console root, not inside contracts/, so forge's build.
 # Foundry root for the console's fork suite. It lives at the console root, not inside contracts/, so forge's build
 # output never lands in the tree the seal and the integrity test cover.
 #

@@ -1,3 +1,4 @@
+// PURPOSE: Success.test module or file in chronos-console.
 'use strict';
 // Building on success: real wins are noticed and told (first route above the floor, closest-ever route, shadow wins,
 // profit from receipts), the playbook keeps the route patterns that worked, and every profit policy is reported with

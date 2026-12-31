@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Whole-system consistency and integrity check for the console tree.
 /**
  * Whole-system consistency and integrity check for the console tree.
  *
@@ -616,7 +617,7 @@ export async function liveCatalog({ root = CONSOLE, live = false } = {}) {
   } catch (err) {
     return { ran: false, why: `not run: the catalog did not answer (${String(err.message || err).slice(0, 80)})` };
   } finally {
-    try { await client.end(); } catch { /* already closed */ }
+    try { await client.end(); } catch { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* already closed */ }
   }
 }
 

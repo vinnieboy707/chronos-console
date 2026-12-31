@@ -1,3 +1,4 @@
+// PURPOSE: Packkit.test module or file in chronos-console.
 'use strict';
 // The deploy kit is T0 (deploy/pack.sh, deploy/worker.js, deploy/KIT.md): it is the material a device is brought up
 // from, and a credential that rides along in it is a leak that no test would otherwise catch. These proofs run the

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# PURPOSE: Removes the Chronos CI timer, cron line and `ci` helper. Your config (~/.config/chronos-ci, with the token) and the.
 # Removes the Chronos CI timer, cron line and `ci` helper. Your config (~/.config/chronos-ci, with the token) and the
 # work folder (~/chronos-ci) are kept unless you pass --purge.
 set -uo pipefail

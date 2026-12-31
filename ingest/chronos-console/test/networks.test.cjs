@@ -1,3 +1,4 @@
+// PURPOSE: Networks.test module or file in chronos-console.
 'use strict';
 // Chains are only added when the console can say something true about them: a registry entry is not a working venue,
 // so verification must fail loudly on a wrong RPC or a dead address, and no chain but Arbitrum may claim to be

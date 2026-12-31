@@ -1,3 +1,4 @@
+// PURPOSE: Github.test module or file in chronos-console.
 'use strict';
 // The GitHub settings and the Firebase ingestion are claims, so they are checked like every other claim: the workflow
 // must keep the least-privilege token, the per-ref concurrency and the manual trigger it says it has, Dependabot must

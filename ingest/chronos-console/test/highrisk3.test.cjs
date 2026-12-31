@@ -1,3 +1,4 @@
+// PURPOSE: Highrisk3.test module or file in chronos-console.
 'use strict';
 // The untested program, group "acts or refuses", third slice: the names that can move money or a key. Each test
 // drives the refusal, because the refusal is the part that stops a send: a wrong passphrase, a holding that no second

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: STATS GATE — the stored figures keep their four fields and match the tree, and every version claim matches package.json.
 // STATS GATE — the stored figures keep their four fields and match the tree, and every version claim matches package.json.
 //
 //   node tooling/lib/stats-gate.mjs [--root DIR]

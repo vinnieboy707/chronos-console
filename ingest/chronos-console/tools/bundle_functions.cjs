@@ -1,3 +1,4 @@
+// PURPOSE: Bundle functions module or file in chronos-console.
 'use strict';
 // Bundle server/functions/*/index.ts into one file per function, inlining its ./auth.ts.
 //

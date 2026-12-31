@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// PURPOSE: Solidity source Chronos Flash Arb V3 Fork.t for chronos-console.
 pragma solidity 0.8.24;
 
 // ChronosFlashArbV3 against a real Arbitrum One fork: the real Uniswap V4 PoolManager, the real Balancer V2 vault, the

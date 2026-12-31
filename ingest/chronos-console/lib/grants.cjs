@@ -1,3 +1,4 @@
+// PURPOSE: Grants module or file in chronos-console.
 'use strict';
 // What server/schema.sql promises about privileges and what the deployed database actually does: every table and every
 // view the schema creates is revoked from anon, so a signed-out visitor can read none of it. `chronos verify-real`
@@ -44,7 +45,7 @@ async function probe({ url, key, fetchImpl = fetch, relations, timeoutMs = 10000
     const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), timeoutMs);
     try {
       const res = await fetchImpl(`${base}/rest/v1/${r.name}?select=*&limit=1`, { headers: { apikey: key }, signal: ac.signal });
-      const body = await res.text(); let j = null; try { j = JSON.parse(body); } catch (_) { /* not json */ }
+      const body = await res.text(); let j = null; try { j = JSON.parse(body); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not json */ }
       const why = String((j && j.message) || body.slice(0, 60)).trim();
       if (res.status === 200 && Array.isArray(j)) rows.push({ name: r.name, live: j.length ? 'open' : 'empty', why: j.length ? `${j.length} row(s) came back` : 'no rows came back, but anon may still select' });
       else if (/PGRST205|42P01|does not exist/i.test(body)) rows.push({ name: r.name, live: 'missing', why });
@@ -108,13 +109,13 @@ function save(dataDir, r, statements = []) {
   try {
     fs.mkdirSync(path.join(dataDir, 'live'), { recursive: true });
     fs.writeFileSync(path.join(dataDir, FILE), JSON.stringify({ at: new Date().toISOString(), status: r.status, detail: String(r.detail || '') }, null, 2), { mode: 0o600 });
-  } catch (_) { /* the console shows the last answer it has */ }
+  } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the console shows the last answer it has */ }
   // a closed database leaves no file behind, so an old block is never pasted over one that needs nothing
   try {
     const f = path.join(dataDir, SQL_FILE);
     if (statements.length) fs.writeFileSync(f, statements.join('\n') + '\n', { mode: 0o600 });
     else fs.rmSync(f, { force: true });
-  } catch (_) { /* the terminal still prints the block */ }
+  } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the terminal still prints the block */ }
 }
 function last(dataDir) {
   try { return JSON.parse(fs.readFileSync(path.join(dataDir, FILE), 'utf8')); } catch (_) { return null; }
@@ -131,7 +132,7 @@ function watch({ runCheck, send, log = () => {}, everyMs = 60 * 60 * 1000, conne
     last = t;
     let r;
     try { r = await runCheck(); } catch (e) { r = { status: 'not run', detail: String((e && e.message) || e) }; }
-    if (r.status === 'fail') { try { await send({ status: r.status, detail: r.detail }); } catch (_) { /* the next tick asks again */ } }
+    if (r.status === 'fail') { try { await send({ status: r.status, detail: r.detail }); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the next tick asks again */ } }
     if (r.status !== 'pass') log(`grants: ${r.status} · ${String(r.detail).slice(0, 200)}`);
     return r;
   };

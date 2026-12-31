@@ -1,3 +1,4 @@
+// PURPOSE: Walletbridge.test module or file in chronos-console.
 'use strict';
 // MetaMask signing (lib/walletbridge.cjs): the real page, driven in a real browser (Chromium) where available, with a
 // stand-in wallet (window.ethereum, EIP-1193) that sends through a local chain set to Arbitrum One's chain id. The

@@ -1,3 +1,4 @@
+// PURPOSE: Device base.test module or file in chronos-console.
 'use strict';
 // The release address must not depend on which database a device syncs to. It used to derive from SUPABASE_URL, so a
 // phone whose .env named an older project asked that project for `latest` and never saw a newer release.

@@ -1,3 +1,4 @@
+// PURPOSE: Beat module or file in chronos-console.
 'use strict';
 // The engine's heartbeat: one row in public.heartbeats at boot, before the seal check and the config load, and one at
 // the top of every loop pass, before any other work, so a crash, a hung scan or a killed process still leaves the

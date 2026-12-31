@@ -1,3 +1,4 @@
+// PURPOSE: Racetel module or file in chronos-console.
 'use strict';
 // Race telemetry: one JSON line per sent trade, written when it settles, to data/race.jsonl.
 // Each line says how fast the engine went from seeing the swap to sending (detectToSendMs), where the trade landed

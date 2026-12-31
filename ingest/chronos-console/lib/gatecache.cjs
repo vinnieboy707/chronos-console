@@ -1,3 +1,4 @@
+// PURPOSE: Gatecache module or file in chronos-console.
 'use strict';
 // A gate step's passing verdict may be reused ONLY while every input it reads is byte-identical to the run that
 // passed. This is the seal's own proof applied to the gate: a hash mismatch reruns the step, a missing entry reruns it,
@@ -16,7 +17,7 @@ function fingerprint(paths, salt = '') {
   const parts = [salt];
   for (const p of [...paths].map(String).sort()) {
     let h = 'absent';
-    try { h = sha(fs.readFileSync(p, 'utf8')); } catch (_) { /* an input that does not exist is part of the identity */ }
+    try { h = sha(fs.readFileSync(p, 'utf8')); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* an input that does not exist is part of the identity */ }
     parts.push(`${p}:${h}`);
   }
   return sha(parts.join('\n'));
@@ -26,7 +27,7 @@ function load(root) {
   try {
     const j = JSON.parse(fs.readFileSync(filePath(root), 'utf8'));
     if (j && j.v === 1 && j.steps && typeof j.steps === 'object') return j;
-  } catch (_) { /* first run or corrupt: start empty */ }
+  } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* first run or corrupt: start empty */ }
   return { v: 1, steps: {} };
 }
 

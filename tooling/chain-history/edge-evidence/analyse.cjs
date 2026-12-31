@@ -1,3 +1,4 @@
+// PURPOSE: Analyse module or file in chronos-console.
 'use strict';
 // EDGE EVIDENCE — the numbers the document quotes, computed from the CSVs collect.cjs wrote.
 //

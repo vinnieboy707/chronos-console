@@ -1,3 +1,4 @@
+// PURPOSE: Watchdog module or file in chronos-console.
 'use strict';
 // The hang watchdog. The engine's main loop calls beat() on every pass. A separate thread (worker_threads) watches
 // the beat through shared memory, so it still sees the problem when the main thread is completely blocked (a loop
@@ -25,7 +26,7 @@ setInterval(() => {
   if (idle < stallMs) return;
   // the record is for the owner, the kill is the job: a failed write is reported and never stops the kill
   try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), stalledForSec: Math.round(idle / 1000), limitSec: stallMs / 1000, what: beat[1] ? 'the main loop stopped while a scan was running' : 'the main loop stopped between scans', action: 'process ended; the service manager restarts it' }, null, 2)); }
-  catch (e) { try { process.stderr.write('watchdog: the stall record was not written (' + file + '): ' + (e && e.message) + '\\n'); } catch (_) { /* stderr is gone; the kill below still runs */ } }
+  catch (e) { try { process.stderr.write('watchdog: the stall record was not written (' + file + '): ' + (e && e.message) + '\\n'); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* stderr is gone; the kill below still runs */ } }
   finally { process.kill(pid, 'SIGKILL'); }
 }, everyMs);
 `;

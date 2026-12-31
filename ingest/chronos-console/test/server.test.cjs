@@ -1,3 +1,4 @@
+// PURPOSE: Server.test module or file in chronos-console.
 'use strict';
 // Nothing the code sends, reads or writes has nowhere to land: every table and column the engine sends is accepted
 // by the ingest route and exists in server/schema.sql; every column the server routes use exists; every request the

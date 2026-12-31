@@ -1,3 +1,4 @@
+// PURPOSE: Reports3.test module or file in chronos-console.
 'use strict';
 // Group "reports", third batch: the .env editor, the path a run resolves to, the guarded call, the roster the genie
 // screen counts, and the mutant count. Fixed input, exact result.

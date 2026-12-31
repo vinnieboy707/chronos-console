@@ -1,3 +1,4 @@
+// PURPOSE: Profit paths: which capability earns, what unblocks it, how to prove it.
 // Profit paths: which capability earns, what unblocks it, how to prove it.
 // Names only — never values. Mirrors tooling/org/CAPABILITIES-AUDIT.md §4–§5.
 export const PROFIT_PATHS = [

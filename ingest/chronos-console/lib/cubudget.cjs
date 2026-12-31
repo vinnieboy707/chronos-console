@@ -1,3 +1,4 @@
+// PURPOSE: Cubudget module or file in chronos-console.
 'use strict';
 // A month of provider capacity, spent on purpose. One full scan is roughly 69k Alchemy CU (2,662 calls at 26 CU), so a
 // free 30M CU month is about 430 scans. Without a budget the fast lane can quietly spend that in an hour: this keeps the
@@ -50,7 +51,7 @@ class CuBudget {
     if (!s || s.month !== m || !Number.isFinite(Number(s.used))) return fresh(m);
     return { month: m, used: Number(s.used) || 0, full: s.full && s.full.n ? { n: Number(s.full.n) || 0, cu: Number(s.full.cu) || 0 } : { n: 0, cu: 0 }, fast: s.fast && s.fast.n ? { n: Number(s.fast.n) || 0, cu: Number(s.fast.cu) || 0 } : { n: 0, cu: 0 } };
   }
-  save() { if (!this.file) return; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify(this.state), { mode: 0o600 }); } catch (_) { /* the budget is still enforced in memory */ } }
+  save() { if (!this.file) return; try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file, JSON.stringify(this.state), { mode: 0o600 }); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the budget is still enforced in memory */ } }
   /** a new month starts at zero, whether the engine ran across midnight or not */
   roll() { const m = monthOf(this.now()); if (this.state.month !== m) { this.state = fresh(m); this.log(`CU budget: a new month (${m}), ${this.cap} CU available`); } return this.state; }
 

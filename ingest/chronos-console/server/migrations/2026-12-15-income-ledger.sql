@@ -1,3 +1,4 @@
+-- PURPOSE: INCOME LEDGER — every confirmed execution books one income row by business, split 30 % to the tax reserve, and says so.
 -- INCOME LEDGER — every confirmed execution books one income row by business, split 30 % to the tax reserve, and says so
 -- on the project loop (kind income_recorded). The portal reads the totals from one view.
 -- Idempotent: running it twice changes nothing. Apply with `chronos migrate` or deploy/loop-deploy.sh, or paste it into

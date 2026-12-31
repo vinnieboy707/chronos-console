@@ -1,3 +1,4 @@
+// PURPOSE: Lenders.test module or file in chronos-console.
 'use strict';
 // The scanner borrows from every lender ChronosFlashArbV4 4.2.0 supports (lib/lenders.cjs) and sizes each route
 // against the chosen lender's liquidity and fee: Aave, Balancer V2, Morpho Blue, Uniswap V4, and the three named per call

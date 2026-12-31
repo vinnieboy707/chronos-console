@@ -1,3 +1,4 @@
+-- PURPOSE: LOOP JOIN — how a new project joins the loop (one row here, one device), and the first one that does: cascade.
 -- LOOP JOIN — how a new project joins the loop (one row here, one device), and the first one that does: cascade.
 -- Idempotent: running it twice changes nothing. Apply with `chronos migrate` or deploy/loop-deploy.sh, or paste it into
 -- the Supabase SQL editor. Needs 2026-12-14-project-loop.sql and 2026-12-15-loop-devices.sql first (filename order).

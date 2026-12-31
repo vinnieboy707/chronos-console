@@ -1,3 +1,4 @@
+// PURPOSE: Uniswapx module or file in chronos-console.
 'use strict';
 // chronos uniswapx [--days 7] [--pages 5] [--history-only]: the read-only UniswapX fill measurement in
 // lib/uniswapx.cjs, printed in words and saved to data/uniswapx/report-<day>.json. Nothing is signed or sent.

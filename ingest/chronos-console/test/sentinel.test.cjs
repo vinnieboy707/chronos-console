@@ -1,3 +1,4 @@
+// PURPOSE: Sentinel.test module or file in chronos-console.
 'use strict';
 // The sentinel proposes and never acts. These tests hold it to that: a review finds what was injected, the same line
 // twice is one finding, a state file that cannot be read is reported, and apply() refuses everything it should.

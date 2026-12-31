@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Scan hardcoded prices module or file in chronos-console.
 'use strict';
 // Lists hardcoded USD price constants in a source tree, so no release or trade decision quietly runs on one.
 //   node scan-hardcoded-prices.cjs <dir> [--json] [--fail-on=production|any|none]   (default --fail-on=production)

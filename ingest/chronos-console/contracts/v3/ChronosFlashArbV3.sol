@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// PURPOSE: Solidity source Chronos Flash Arb V3 for chronos-console.
 pragma solidity 0.8.24;
 
 // ChronosFlashArbV3 — self-contained (no OpenZeppelin import) so the shipped source compiles from this file alone.

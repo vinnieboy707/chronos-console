@@ -1,3 +1,4 @@
+// PURPOSE: Burst chaos.test module or file in chronos-console.
 "use strict";
 // 3/5: burst-mode chaos test — kills one RPC mid-scan, asserts failover <30s, no duplicate execution.
 // Standalone mock of FanProvider logic (no network, no secrets). Run: node --test tooling/test/burst-chaos.test.cjs

@@ -1,3 +1,4 @@
+// PURPOSE: Sources module or file in chronos-console.
 'use strict';
 // SOURCES — the registry of outside material this console has actually read, and the audit that says what each claim
 // did to the code. An ingested article is not evidence: it is a set of statements, and every statement gets one of four

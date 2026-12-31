@@ -1,3 +1,4 @@
+// PURPOSE: Engine.test module or file in chronos-console.
 'use strict';
 // Engine math and decisions: flash premium, sizing, guardrails, run parameters, and the synthetic-pool scan pipeline.
 const test = require('node:test');

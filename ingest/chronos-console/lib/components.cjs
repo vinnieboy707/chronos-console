@@ -1,3 +1,4 @@
+// PURPOSE: Components module or file in chronos-console.
 'use strict';
 // COMPONENTS — one alphabetical index of everything Chronos talks to outside itself: chain nodes and public endpoints,
 // indexers, AI providers, data APIs, the Supabase database and its storage, Google, the phone and the tools. It is

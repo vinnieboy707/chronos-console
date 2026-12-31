@@ -1,3 +1,4 @@
+// PURPOSE: Syntax module or file in chronos-console.
 'use strict';
 // SYNTAX — one implementation of "every shipped file parses". The release gate, the trigger script and the shipReady
 // check all ask this module; three copies of the same loop is how one of them quietly stops checking shell scripts.

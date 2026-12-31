@@ -1,3 +1,4 @@
+// PURPOSE: Selfrepair.test module or file in chronos-console.
 'use strict';
 // Self-repair wiring in lib/daemon.cjs: the hang watchdog starts before start-up discovery (so a hang while connecting
 // or discovering is ended and restarted, not only a hang in the main loop), start-up init gets a bounded grace and

@@ -1,3 +1,4 @@
+// PURPOSE: Pgabid module or file in chronos-console.
 'use strict';
 // PGA-aware priority-fee bid (speed pack). Off by default: EXEC_PGA_BID=on.
 //

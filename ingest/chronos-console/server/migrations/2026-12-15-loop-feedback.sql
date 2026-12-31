@@ -1,3 +1,4 @@
+-- PURPOSE: LOOP FEEDBACK — the project loop on a timer: every 5 minutes the database reads loop_health and gives each project.
 -- LOOP FEEDBACK — the project loop on a timer: every 5 minutes the database reads loop_health and gives each project
 -- that needs it one instruction, emails you once, and expires what nobody closed in time.
 -- Idempotent: running it twice changes nothing. Apply with `chronos migrate` or deploy/loop-deploy.sh, or paste it into

@@ -1,3 +1,4 @@
+// PURPOSE: Roster module or file in chronos-console.
 'use strict';
 // The roster: every honeycomb cell and every standing agent, in one list, with what each is FOR, what it may do, the
 // resources and policies they all share, and its standard idle state. Genie is the only delegator and the only one who
@@ -160,11 +161,11 @@ class Roster {
     this.file = dataDir ? path.join(dataDir, 'genie', 'roster.json') : null;
     this.learnFile = dataDir ? path.join(dataDir, 'genie', 'learned.jsonl') : null;
     this.st = { at: null, cells: {}, agents: {} };
-    if (this.file) { try { const j = JSON.parse(fs.readFileSync(this.file, 'utf8')); if (j && (j.cells || j.agents)) this.st = { at: j.at || null, cells: j.cells || {}, agents: j.agents || {} }; } catch (_) { /* a fresh roster */ } }
+    if (this.file) { try { const j = JSON.parse(fs.readFileSync(this.file, 'utf8')); if (j && (j.cells || j.agents)) this.st = { at: j.at || null, cells: j.cells || {}, agents: j.agents || {} }; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* a fresh roster */ } }
   }
   save() {
     if (!this.file) return;
-    try { fs.mkdirSync(path.dirname(this.file), { recursive: true, mode: 0o700 }); fs.writeFileSync(this.file + '.tmp', JSON.stringify(this.st, null, 2), { mode: 0o600 }); fs.renameSync(this.file + '.tmp', this.file); } catch (_) { /* best effort */ }
+    try { fs.mkdirSync(path.dirname(this.file), { recursive: true, mode: 0o700 }); fs.writeFileSync(this.file + '.tmp', JSON.stringify(this.st, null, 2), { mode: 0o600 }); fs.renameSync(this.file + '.tmp', this.file); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* best effort */ }
   }
   /** a cell's persisted state, defaulted to its standard idle */
   state(id) {

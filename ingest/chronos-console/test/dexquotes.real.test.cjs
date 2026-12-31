@@ -1,3 +1,4 @@
+// PURPOSE: Dexquotes.real.test module or file in chronos-console.
 'use strict';
 // Real counterpart of test/dexquotes.test.cjs: the engine's quoter (lib/chain.cjs makeQuoter through lib/batch.cjs)
 // on the same venues.json contracts and the same calldata, against a live Arbitrum One node, every call pinned to one

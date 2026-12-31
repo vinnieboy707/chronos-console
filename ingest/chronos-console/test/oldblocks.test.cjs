@@ -1,3 +1,4 @@
+// PURPOSE: Oldblocks.test module or file in chronos-console.
 'use strict';
 // Old-block lessons: the aggregation must equal the rows, an anomaly must name its count and its fix, a contract's
 // capabilities must come from its real selectors, and a thin sample must produce NO lesson rather than a hedge.

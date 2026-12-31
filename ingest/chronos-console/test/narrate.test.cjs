@@ -1,3 +1,4 @@
+// PURPOSE: Narrate.test module or file in chronos-console.
 'use strict';
 // chronos narrate (2.9.17): the engine's live commentary and the narrator that reads it aloud. Speech is played by
 // fakeSpeech (it records each line and finishes when told); its real counterpart is your device's text-to-speech

@@ -1,3 +1,4 @@
+-- PURPOSE: SUPABASE TRIGGERS — your decisions pushed to the engine, and a redelivered event applied once.
 -- SUPABASE TRIGGERS — your decisions pushed to the engine, and a redelivered event applied once.
 -- Idempotent: running it twice changes nothing. Apply with `chronos migrate`, or paste it into the Supabase SQL editor.
 -- A separate file from server/schema.sql on purpose: schema.sql is the deployed baseline the release gate fingerprints,

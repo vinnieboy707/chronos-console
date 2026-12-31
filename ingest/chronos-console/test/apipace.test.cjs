@@ -1,3 +1,4 @@
+// PURPOSE: Apipace.test module or file in chronos-console.
 'use strict';
 // ApiPacer: compress + batch + offset. No network: fake clock.
 const test = require('node:test');

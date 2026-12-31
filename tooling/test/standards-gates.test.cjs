@@ -1,3 +1,4 @@
+// PURPOSE: Standards gates.test module or file in chronos-console.
 'use strict';
 // Proves each keeper-parity gate fails when the thing it guards is broken and passes when restored.
 // Every test builds a small fixture root, runs the real gate CLI against it (--root), sees exit 1 on the break,

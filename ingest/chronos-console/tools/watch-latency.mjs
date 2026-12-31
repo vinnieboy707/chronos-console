@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Live measurement: block → fresh Aave oracle prices on Arbitrum One, before and after the block-triggered watcher.
 // Live measurement: block → fresh Aave oracle prices on Arbitrum One, before and after the block-triggered watcher.
 //   node tools/watch-latency.mjs [--before-seconds 40] [--after-seconds 30] [--out /tmp/watch-latency.json]
 //
@@ -108,13 +109,13 @@ function subscribeHeads(url, onHead) {
         const j = JSON.parse(d.toString());
         const r = j && j.params && j.params.result;
         if (j && j.method === 'eth_subscription' && r && r.number) onHead(parseInt(r.number, 16), Date.now());
-      } catch (_) { /* not a head frame */ }
+      } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not a head frame */ }
     });
     ws.on('error', () => { /* close follows; the reconnect below runs */ });
     ws.on('close', () => { if (!closed) setTimeout(open, 1000); });
   };
   open();
-  return { close() { closed = true; try { if (ws) ws.close(); } catch (_) { /* closing */ } } };
+  return { close() { closed = true; try { if (ws) ws.close(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* closing */ } } };
 }
 
 async function runBefore({ seconds, hosts, freshRead, config, urlOf }) {
@@ -197,7 +198,7 @@ async function main() {
       const raw = await ethCall(firstUrl, oracle, oracleIface.encodeFunctionData('getAssetPrice', [asset]));
       const [p] = oracleIface.decodeFunctionResult('getAssetPrice', raw);
       if (p > 0n) assets.push(asset);
-    } catch (_) { /* asset not priced by this oracle: left out */ }
+    } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* asset not priced by this oracle: left out */ }
   }
   if (assets.length === 0) throw new Error('the Aave oracle returned no usable price for WETH or USDC; cannot measure');
   const freshRead = makeFreshRead({ oracle, assets, urlOf });

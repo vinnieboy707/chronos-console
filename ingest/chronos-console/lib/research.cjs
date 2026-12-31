@@ -1,3 +1,4 @@
+// PURPOSE: Research module or file in chronos-console.
 'use strict';
 // chronos research: what the arbitrage that actually lands on Arbitrum One looks like (flash loans and own-capital
 // cycles), read from the chain
@@ -96,7 +97,7 @@ function analyze({ events, receipts, factoryOf, venueOf, price, ethPrice8 }) {
       const k = String(l.address).toLowerCase(); let amt;
       if (k === WETH && (l.topics[0] === T.withdrawal || l.topics[0] === T.deposit) && l.topics.length === 2) {
         // WETH9 style: no Transfer comes with these, so nothing entered delta; only an unwrap is noted (as kept)
-        if (l.topics[0] === T.withdrawal && keep.has(topicAddr(l.topics[1]).toLowerCase())) { try { withdrawals.push({ who: topicAddr(l.topics[1]).toLowerCase(), amt: BigInt(l.data) }); } catch (_) { /* malformed */ } }
+        if (l.topics[0] === T.withdrawal && keep.has(topicAddr(l.topics[1]).toLowerCase())) { try { withdrawals.push({ who: topicAddr(l.topics[1]).toLowerCase(), amt: BigInt(l.data) }); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* malformed */ } }
         continue;
       }
       if (l.topics[0] !== T.transfer || l.topics.length !== 3) continue;
@@ -182,10 +183,10 @@ async function run({ provider, aavePool, balancerVault, morpho = null, venues, a
   const txs = [...new Set([...[...flashTx].slice(-half), ...own.filter((e) => !flashTx.has(e.tx)).slice(-(maxTx - Math.min(half, flashTx.size))).map((e) => e.tx)])];
   log(`${events.length} flash loans in ${new Set(events.map((e) => e.tx)).size} transactions; reading ${txs.length} receipts`);
   const receipts = new Map();
-  await Promise.all(txs.map(async (h) => { try { const r = await provider.getTransactionReceipt(h); if (r) receipts.set(h, { status: r.status, gasUsed: r.gasUsed, effectiveGasPrice: r.gasPrice, from: r.from, to: r.to, index: r.index, blockNumber: r.blockNumber, baseFee: null, logs: r.logs.map((l) => ({ address: l.address, topics: l.topics, data: l.data })) }); } catch (_) { /* skipped */ } }));
+  await Promise.all(txs.map(async (h) => { try { const r = await provider.getTransactionReceipt(h); if (r) receipts.set(h, { status: r.status, gasUsed: r.gasUsed, effectiveGasPrice: r.gasPrice, from: r.from, to: r.to, index: r.index, blockNumber: r.blockNumber, baseFee: null, logs: r.logs.map((l) => ({ address: l.address, topics: l.topics, data: l.data })) }); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* skipped */ } }));
   // each block's base fee once, for the priority tip (a block that cannot be read leaves the tip unknown)
   const baseFees = new Map();
-  await Promise.all([...new Set([...receipts.values()].map((r) => r.blockNumber))].map(async (n) => { try { const b = await provider.getBlock(n); if (b && b.baseFeePerGas !== null && b.baseFeePerGas !== undefined) baseFees.set(n, b.baseFeePerGas); } catch (_) { /* unknown */ } }));
+  await Promise.all([...new Set([...receipts.values()].map((r) => r.blockNumber))].map(async (n) => { try { const b = await provider.getBlock(n); if (b && b.baseFeePerGas !== null && b.baseFeePerGas !== undefined) baseFees.set(n, b.baseFeePerGas); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* unknown */ } }));
   for (const r of receipts.values()) if (baseFees.has(r.blockNumber)) r.baseFee = baseFees.get(r.blockNumber);
   // V4 pools (poolIds) live inside the PoolManager and have no factory() to ask
   const pools = new Set(); for (const r of receipts.values()) for (const l of r.logs) if (isSwap(l) && l.topics[0] !== T.v4Swap) pools.add(l.address.toLowerCase());

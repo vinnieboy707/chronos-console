@@ -1,3 +1,4 @@
+// PURPOSE: Shipready.test module or file in chronos-console.
 'use strict';
 // VOCABULARY.md §26: shipReady is a claim with four proofs, and one failing proof makes it false. Each case below is a
 // tree that looks finished and is not — the point of the word is that the gate refuses it.

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: INPUT : ingest/chronos-console/web/center/{index.html,app.js,style.css} and a telemetry snapshot written by.
 // FILE CONTRACT
 // INPUT  : ingest/chronos-console/web/center/{index.html,app.js,style.css} and a telemetry snapshot written by
 //          `node ingest/chronos-console/bin/chronos.cjs center --json`

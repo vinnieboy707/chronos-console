@@ -1,3 +1,4 @@
+// PURPOSE: Scancost.test module or file in chronos-console.
 'use strict';
 // `chronos nodes` used to print "one scan every 3161 s at most (236 requests a scan)" from a constant. That number now
 // comes from the last scan, and an unmeasured device says so instead of inventing one.

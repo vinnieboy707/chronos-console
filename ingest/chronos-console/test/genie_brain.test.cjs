@@ -1,3 +1,4 @@
+// PURPOSE: Genie brain.test module or file in chronos-console.
 'use strict';
 // Genie's brain around the answer: the honeycomb (every cell with a route out), memory (hash-chained, recalled across
 // turns), the money policy and models, the voice he speaks with, what he has learned from your own files, and the

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// PURPOSE: Solidity source Flash Liquidator V2 for chronos-console.
 pragma solidity 0.8.24;
 
 // FlashLiquidatorV2 — Chronos fork (cell C2, 2026-12-15) of the audited FlashLiquidator that is live on Ethereum

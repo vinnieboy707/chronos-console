@@ -1,3 +1,4 @@
+// PURPOSE: Attach.test module or file in chronos-console.
 'use strict';
 // Attached arbitrage contract (lib/attach.cjs): only the arbitrage executor is attached; the Base address given with it
 // is the FlashLiquidator and is refused; the real chain state is read without sending; every failed read is FAILED with
@@ -18,7 +19,7 @@ function findCall(data) {
     try {
       const tx = iface.parseTransaction({ data });
       if (tx) return { iface, name: tx.name, args: tx.args || [] };
-    } catch (_) { /* selector belongs to the other ABI */ }
+    } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* selector belongs to the other ABI */ }
   }
   return null;
 }

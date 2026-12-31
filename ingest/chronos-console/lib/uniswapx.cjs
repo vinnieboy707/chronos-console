@@ -1,3 +1,4 @@
+// PURPOSE: Uniswapx module or file in chronos-console.
 'use strict';
 // chronos uniswapx (unreleased): a READ-ONLY measurement of whether filling UniswapX orders on Arbitrum One would pay
 // Chronos. Nothing is signed, sent or deployed: GET requests to Uniswap's Trading API and Etherscan, and eth_calls.

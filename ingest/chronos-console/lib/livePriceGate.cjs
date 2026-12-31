@@ -1,3 +1,4 @@
+// PURPOSE: Live price gate module or file in chronos-console.
 'use strict';
 // Live price gate (Arbitrum One): before a scan decides anything, are the prices it is about to use live, fresh and sane?
 // Read-only: it only makes eth_call reads through an injected call(to, data) -> Promise<hexString> (and, on an overridden

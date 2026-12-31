@@ -1,3 +1,4 @@
+// PURPOSE: Uniswapx.test module or file in chronos-console.
 'use strict';
 // chronos uniswapx (lib/uniswapx.cjs): the V3 Dutch decay ported from UniswapX's own Foundry tests, cosigner and gas
 // adjustment, exclusivity, the Trading API client (key refusal, header-only key, paging, schema, errors), pricing on

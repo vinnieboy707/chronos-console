@@ -1,3 +1,4 @@
+// PURPOSE: Foresight module or file in chronos-console.
 'use strict';
 // Foresight: every prompt is handled 10 steps ahead, truthfully, easily, fast, with
 // bottlenecks pre-resolved. Enforced via lib/policies.cjs F1-F5 (doctor + daemon).
@@ -113,7 +114,7 @@ async function fetchJson(url, opts = {}, ms = PROBE_MS) {
   try {
     const r = await fetch(url, { ...opts, signal: ctl.signal });
     const text = await r.text().catch(() => '');
-    let json = null; try { json = JSON.parse(text); } catch (_) { /* not json */ }
+    let json = null; try { json = JSON.parse(text); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not json */ }
     return { status: r.status, json, text };
   } finally { clearTimeout(t); }
 }

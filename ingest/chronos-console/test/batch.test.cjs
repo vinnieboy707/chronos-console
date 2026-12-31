@@ -1,3 +1,4 @@
+// PURPOSE: Batch.test module or file in chronos-console.
 'use strict';
 // Batching + block pinning against a local chain. Proves: one scan = one block, batched requests return exactly what
 // single calls return, reverts are failures (never numbers), and a broken batch falls back at the same block.

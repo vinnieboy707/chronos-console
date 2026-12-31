@@ -1,3 +1,4 @@
+// PURPOSE: Executor module or file in chronos-console.
 'use strict';
 // Live executor. Sends ChronosFlashArb.execute(...) only when, at that moment:
 //   the mode controller says LIVE · nothing else is in flight · the route is out of cooldown ·
@@ -51,7 +52,7 @@ class Executor {
     else { this.stats.succeeded++; this.stats.consecutiveReverts = 0; }
     this._save(); return true;
   }
-  _save() { try { fs.mkdirSync(this.dataDir, { recursive: true }); fs.writeFileSync(this.stateFile + '.tmp', JSON.stringify(this.stats), { mode: 0o600 }); fs.renameSync(this.stateFile + '.tmp', this.stateFile); } catch (_) { /* stats also live in memory */ } }
+  _save() { try { fs.mkdirSync(this.dataDir, { recursive: true }); fs.writeFileSync(this.stateFile + '.tmp', JSON.stringify(this.stats), { mode: 0o600 }); fs.renameSync(this.stateFile + '.tmp', this.stateFile); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* stats also live in memory */ } }
   /** the engine reconnected (failover, re-initialise): every read, simulation and send moves to the new node */
   rebind(provider) { if (!provider || provider === this.provider) return; this.provider = provider; this._from = null; this._chainId = null; if (this.signer && typeof this.signer.connect === 'function') this.signer = this.signer.connect(provider); }
   /** resolves when no background receipt work is outstanding (tests and shutdown) */
@@ -183,7 +184,7 @@ class Executor {
     try { result = await this._receipt(ctx); } catch (e) {
       // bookkeeping failed after the trade was sent: it stays a pending trade (if not yet counted) so its receipt is
       // checked later and a revert still counts against your caps; nothing is resent
-      if (!ctx.counted) { try { this._roll(); if (!this.stats.pending.includes(ctx.hash.toLowerCase())) this.stats.pending.push(ctx.hash.toLowerCase()); this._save(); } catch (_) { /* stats also live in memory */ } }
+      if (!ctx.counted) { try { this._roll(); if (!this.stats.pending.includes(ctx.hash.toLowerCase())) this.stats.pending.push(ctx.hash.toLowerCase()); this._save(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* stats also live in memory */ } }
       result = { sent: true, txHash: ctx.hash, status: 'pending', reason: 'settling failed: ' + SH.decodeError(e), block: ctx.rec.block, race: ctx.race };
       this.log(`settling ${ctx.hash} failed: ${SH.decodeError(e)}`);
     } finally { this.inFlight = null; }

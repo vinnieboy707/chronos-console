@@ -1,3 +1,4 @@
+// PURPOSE: Definitions.test module or file in chronos-console.
 'use strict';
 // A definition is enforced only if it says what it covers, what proves it, what not to say, and which check refuses a
 // drift. This test holds VOCABULARY.md to that shape for every word, so "we have definitions" cannot quietly become a

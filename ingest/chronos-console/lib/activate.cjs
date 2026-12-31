@@ -1,3 +1,4 @@
+// PURPOSE: Activate module or file in chronos-console.
 'use strict';
 // ACTIVATE — the domino ramp: the ordered activation of the code that already exists, one domino at a time. Each domino
 // carries its own trigger (the exact command that turns it on), its preflight (a read-only check, so nothing is switched

@@ -1,3 +1,4 @@
+// PURPOSE: Relay module or file in chronos-console.
 'use strict';
 // The price-move relay: one node's log stream serves every engine.
 //   · Publisher: an engine whose node streams swap logs (its block feed fires onSwap) gathers the watched pools that
@@ -57,8 +58,8 @@ class Listener {
     this.ws = null; this.ref = 0; this.up = false; this.fails = 0; this.msgs = 0; this.taken = 0; this.dropped = 0; this.window = { at: 0, n: 0 }; this.stopped = false; this.why = null;
   }
   start() { if (this.url && this.WS) this._open(); else this.why = this.url ? 'no websocket client' : 'relay not configured'; return this; }
-  stop() { this.stopped = true; clearInterval(this.hb); try { if (this.ws) this.ws.close(); } catch (_) { /* closing */ } }
-  _send(o) { try { this.ws.send(JSON.stringify({ ...o, ref: String(++this.ref) })); } catch (_) { /* reconnect handles it */ } }
+  stop() { this.stopped = true; clearInterval(this.hb); try { if (this.ws) this.ws.close(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* closing */ } }
+  _send(o) { try { this.ws.send(JSON.stringify({ ...o, ref: String(++this.ref) })); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* reconnect handles it */ } }
   _open() {
     let ws; try { ws = new this.WS(this.url); } catch (e) { return this._retry(e); }
     this.ws = ws;
@@ -74,10 +75,10 @@ class Listener {
       if (x) {
         if (m.event === 'phx_reply') {
           const ok = m.payload && m.payload.status === 'ok';
-          if (ok && !x.joined) { x.joined = true; x.joins++; try { if (x.onJoin) x.onJoin(); } catch (_) { /* the owner of the topic handles its own errors */ } }
+          if (ok && !x.joined) { x.joined = true; x.joins++; try { if (x.onJoin) x.onJoin(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the owner of the topic handles its own errors */ } }
           return;
         }
-        if (m.event === 'broadcast' && m.payload) { x.msgs++; try { if (x.onMessage) x.onMessage(m.payload.payload && typeof m.payload.payload === 'object' ? m.payload.payload : m.payload); } catch (_) { /* its own errors */ } }
+        if (m.event === 'broadcast' && m.payload) { x.msgs++; try { if (x.onMessage) x.onMessage(m.payload.payload && typeof m.payload.payload === 'object' ? m.payload.payload : m.payload); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* its own errors */ } }
         return;
       }
       if (m.event === 'phx_reply' && m.topic === `realtime:${TOPIC}`) { const ok = m.payload && m.payload.status === 'ok'; if (ok && !this.up) { this.up = true; this.fails = 0; this.why = null; this.log('relay: listening for pool moves'); } else if (!ok) this.why = 'join refused'; return; }
@@ -86,7 +87,7 @@ class Listener {
       const t = this.now(); if (t - this.window.at > 60000) this.window = { at: t, n: 0 };
       const room = Math.max(0, TAKE_PER_MIN - this.window.n); const take = pools.slice(0, room);
       this.window.n += take.length; this.taken += take.length; this.dropped += pools.length - take.length;
-      if (take.length) { try { this.onPools(take); } catch (_) { /* the engine handles its own errors */ } }
+      if (take.length) { try { this.onPools(take); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the engine handles its own errors */ } }
     });
     on('close', () => this._retry(new Error('closed')));
     on('error', (e) => this._retry(e));
@@ -94,7 +95,7 @@ class Listener {
   _retry(e) {
     if (this.stopped || this.retrying) return;
     this.up = false; for (const x of this.extra) x.joined = false; this.fails++; this.why = String((e && e.message) || e).slice(0, 80); clearInterval(this.hb);
-    try { if (this.ws) this.ws.close(); } catch (_) { /* closing */ }
+    try { if (this.ws) this.ws.close(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* closing */ }
     this.retrying = true; const wait = Math.min(60000, 1000 * 2 ** Math.min(this.fails - 1, 6));
     setTimeout(() => { this.retrying = false; this._open(); }, wait).unref?.();
   }

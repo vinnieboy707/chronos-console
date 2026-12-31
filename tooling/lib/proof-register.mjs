@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: PROOF REGISTER GATE — every rule or claim row names its source line, its quote and its guarding test; the line still.
 // PROOF REGISTER GATE — every rule or claim row names its source line, its quote and its guarding test; the line still
 // says the quote and the test still exists.
 //

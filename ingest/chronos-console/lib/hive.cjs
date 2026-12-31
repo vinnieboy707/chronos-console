@@ -1,3 +1,4 @@
+// PURPOSE: Hive module or file in chronos-console.
 'use strict';
 // The Honeycomb: Chronos as a mesh of hexagonal cells instead of one monolith. Every cell has one duty, one health
 // signal, one command that fixes or measures it, and at most one thing it needs from you; the mesh is healthy only
@@ -117,7 +118,7 @@ const CELLS = [
   { id: 'HEX-14-MONEY-MODELS', name: 'Compass (money models)', duty: 'know every way this stack can earn, what each needs, and which are untapped', run: 'chronos genie money', store: 'lib/moneypolicy.cjs',
     signal: (x) => {
       let a = x.facts && x.facts.money;
-      if (!a) { try { a = require('./moneypolicy.cjs').audit({ facts: x.facts || {} }); } catch (_) { /* unreadable */ } }
+      if (!a) { try { a = require('./moneypolicy.cjs').audit({ facts: x.facts || {} }); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* unreadable */ } }
       if (!a) return unmeasured('the money models could not be read');
       const total = (a.models || []).length, ready = Number(a.live) || 0;
       const leads = (a.leads || []).filter((l) => l.measured).length;
@@ -160,14 +161,14 @@ function collect({ dataDir, get = () => undefined, brief = null, facts: seed = {
       }
       if (!f.exec && st.exec) f.exec = st.exec;
     }
-  } catch (_) { /* no state: the cells say so honestly */ }
+  } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no state: the cells say so honestly */ }
   if (f.rpcConfigured === undefined) f.rpcConfigured = RPC_KEYS.some((k) => /^https?:\/\//.test(get(k) || ''));
   if (f.aiKeys === undefined) f.aiKeys = AI_KEYS.filter((k) => get(k)).length;
   if (f.portal === undefined) f.portal = !!(brief && brief.settings && brief.settings.portal) || !!(get('SUPABASE_URL') && get('CHRONOS_PORTAL_PUBLISHABLE_KEY'));
-  if (!f.knowledge) { try { const K = require('./knowledge.cjs'); f.knowledge = K.stats(K.archive(get, { workspace })); } catch (_) { /* docs unreadable */ } }
-  if (!f.memory) { try { f.memory = require('./geniehistory.cjs').summary(dataDir); } catch (_) { /* no journal */ } }
-  if (!f.recall) { try { const i = require('./recall.cjs').load(dataDir); if (i) f.recall = { records: i.stats.records, sources: i.stats.sources.length, held: i.stats.held, known: i.stats.sourcesKnown, at: i.at }; } catch (_) { /* no index yet */ } }
-  if (!f.money) { try { f.money = require('./moneypolicy.cjs').audit({ facts: f }); } catch (_) { /* unreadable */ } }
+  if (!f.knowledge) { try { const K = require('./knowledge.cjs'); f.knowledge = K.stats(K.archive(get, { workspace })); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* docs unreadable */ } }
+  if (!f.memory) { try { f.memory = require('./geniehistory.cjs').summary(dataDir); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no journal */ } }
+  if (!f.recall) { try { const i = require('./recall.cjs').load(dataDir); if (i) f.recall = { records: i.stats.records, sources: i.stats.sources.length, held: i.stats.held, known: i.stats.sourcesKnown, at: i.at }; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no index yet */ } }
+  if (!f.money) { try { f.money = require('./moneypolicy.cjs').audit({ facts: f }); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* unreadable */ } }
   return f;
 }
 

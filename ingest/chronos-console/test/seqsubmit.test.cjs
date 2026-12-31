@@ -1,3 +1,4 @@
+// PURPOSE: Seqsubmit.test module or file in chronos-console.
 'use strict';
 // Direct sequencer submit (speed pack, lib/seqsubmit.cjs) and the byte reader under it (lib/rawtx.cjs).
 // R1: the lane never signs; it forwards only bytes the executor recorded in data/executions.jsonl after every check,

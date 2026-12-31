@@ -1,3 +1,4 @@
+// PURPOSE: Termuxcheck.test module or file in chronos-console.
 'use strict';
 // lib/termuxcheck.cjs, no phone needed: every command output is replayed from test/termuxcheck-fixtures.cjs (and test/fixtures/termux-recorded/ once a phone run is recorded there)
 // TERMUX247_CHECK=<path> points the tests at another copy of the check. Real counterpart: lib/termuxcheck-real.cjs and chronos phone, on the phone.

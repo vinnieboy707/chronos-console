@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Scan-run: deploy the Chronos scanner unattended, in shadow, and judge what it finds.
 // scan-run: deploy the Chronos scanner unattended, in shadow, and judge what it finds.
 //
 // Hard guarantees:

@@ -1,3 +1,4 @@
+// PURPOSE: Sizecap.test module or file in chronos-console.
 'use strict';
 // The scan never sizes a route past the deployed contract's own loan cap (maxLoan). ChronosFlashArbV4 ships with
 // 5,000 USDC and 2 WETH; before 2026-12-14 the ladder ran to $25,000 and the preflight refused every size above the cap

@@ -1,3 +1,4 @@
+// PURPOSE: Collect module or file in chronos-console.
 'use strict';
 // EDGE EVIDENCE — what a winning flash-loan arbitrage actually looked like on Arbitrum One.
 //

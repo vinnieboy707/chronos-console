@@ -1,3 +1,4 @@
+// PURPOSE: Gatecache.test module or file in chronos-console.
 'use strict';
 // The gate cache may only ever skip work on bytes it has already proved. These tests pin the three ways that could go
 // wrong: a changed input must miss, a failure must never be stored, and a missing entry must rerun.

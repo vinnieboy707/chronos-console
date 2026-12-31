@@ -1,3 +1,4 @@
+// PURPOSE: Dexquotes.test module or file in chronos-console.
 'use strict';
 // The engine's exact DEX quotes (lib/chain.cjs makeQuoter through lib/batch.cjs's Batcher) held against raw eth_call
 // replies recorded on Arbitrum One (test/fixtures/dexquotes-arbitrum-42161-2026-11-27.json, the dex-quotes patch).

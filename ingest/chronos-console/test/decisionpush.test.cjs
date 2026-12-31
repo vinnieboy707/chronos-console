@@ -1,3 +1,4 @@
+// PURPOSE: Decisionpush.test module or file in chronos-console.
 'use strict';
 // Your decisions reach the engine by a push, not a 30 s poll. A message on Supabase Realtime topic chronos-decisions
 // (sent by the approvals trigger, server/migrations/2026-12-14-supabase-triggers.sql) makes the engine read the signed

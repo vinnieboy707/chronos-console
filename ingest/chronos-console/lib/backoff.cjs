@@ -1,3 +1,4 @@
+// PURPOSE: Backoff module or file in chronos-console.
 'use strict';
 // Capped exponential backoff with jitter, for the engine's retry loops: the start-up connection, the heartbeat writer
 // the chain re-initialisation and the sync queue. A failure waits base, then 2x, 4x ... up to the cap; each wait is spread by a jitter

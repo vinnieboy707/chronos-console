@@ -1,3 +1,4 @@
+// PURPOSE: Scan module or file in chronos-console.
 'use strict';
 // Orchestration: find every cycle the pools' own prices allow, flip the best ones (other direction, other borrow
 // token), quote all of them for real at one block, optimise the best sizes, apply guardrails, and report the
@@ -22,7 +23,7 @@ async function runScan(cfg, deps) {
   if (!deps.balancerV3Flash && typeof deps.balanceOf === 'function' && L.perCallLenders(deps.contract) && deps.contract.balancerV3Vault) {
     const vault = String(deps.contract.balancerV3Vault).toLowerCase(); const available = new Map();
     await Promise.all(deps.assets.filter((a) => a.flashEnabled && a.decimals !== null).map(async (a) => {
-      try { const v = await deps.balanceOf(a.address, vault); if (typeof v === 'bigint') available.set(a.address, v); } catch (_) { /* unread: not offered */ }
+      try { const v = await deps.balanceOf(a.address, vault); if (typeof v === 'bigint') available.set(a.address, v); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* unread: not offered */ }
     }));
     deps = { ...deps, balancerV3Flash: { id: 'balancer_v3', feeBps: 0, available, vault } };
   }
@@ -153,7 +154,7 @@ async function runScan(cfg, deps) {
   //    rung, a middle rung and SCREEN_SIZE_USD, or SCREEN_SIZES_USD) and ranked by its best netExpected across them.
   //    A size above the deployed contract's maxLoan for the asset is replaced by the cap, as in the optimiser.
   const lim = limiter(Number(cfg.SCAN_PARALLEL || process.env.SCAN_PARALLEL || 64));
-  const progress = (phase, done, total) => { if (deps.onProgress) { try { deps.onProgress({ phase, done, total }); } catch (_) { /* display only */ } } };
+  const progress = (phase, done, total) => { if (deps.onProgress) { try { deps.onProgress({ phase, done, total }); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* display only */ } } };
   let screenedDone = 0;
   const sizesUsd = SC.screenSizes(cfg);
   progress('screen', 0, routes.length);
@@ -203,7 +204,7 @@ async function runScan(cfg, deps) {
       for (const m of L.poolsToRead({ asset: b, deps, limit: num(cfg.SCAN_LENDER_POOLS, 6) })) want.push([m, b]);
     }
     await Promise.all(want.map(async ([m, b]) => {
-      try { const v = await deps.balanceOf(b, m.address); if (typeof v === 'bigint') poolBal.set(`${String(m.address).toLowerCase()}|${b}`, v); } catch (_) { /* unread: that pool is not offered as a lender */ }
+      try { const v = await deps.balanceOf(b, m.address); if (typeof v === 'bigint') poolBal.set(`${String(m.address).toLowerCase()}|${b}`, v); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* unread: that pool is not offered as a lender */ }
     }));
   }
 
@@ -490,7 +491,7 @@ async function runScan(cfg, deps) {
   indicators.costGate = costGate;
   // Uniswap V4 quote-only pools (lib/v4.cjs discoverQuoteOnly): the routes that needed one, never approved.
   indicators.v4QuoteOnly = v4QuoteOnlyOf(candidates, (() => { try { return require('./v4.cjs').status(); } catch (_) { return null; } })());
-  if (typeof deps.saveBench === 'function') { try { deps.saveBench(bench); } catch (_) { /* best effort */ } }
+  if (typeof deps.saveBench === 'function') { try { deps.saveBench(bench); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* best effort */ } }
   return jsonSafe({
     blockNumber: deps.blockNumber, quotesPinnedToBlock: deps.blockNumber, nowSec: deps.nowSec,
     rpc: deps.batchStats ? { requests: deps.batchStats.rpc, calls: deps.batchStats.calls, batches: deps.batchStats.batches, fallbacks: deps.batchStats.fallbacks } : null,

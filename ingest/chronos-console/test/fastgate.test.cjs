@@ -1,3 +1,4 @@
+// PURPOSE: Fastgate.test module or file in chronos-console.
 'use strict';
 // The swap gate on the fast lane (lib/fastgate.cjs): a swap the sequencer feed saw in one of your pools starts a fast
 // re-check CHRONOS_FAST_MIN_GAP_MS (default 250) after the last one started, not before; a block or the timer keeps

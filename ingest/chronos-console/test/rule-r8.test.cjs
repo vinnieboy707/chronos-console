@@ -1,3 +1,4 @@
+// PURPOSE: R8 accuracy and persistence: the tests that can fail.
 // R8 accuracy and persistence: the tests that can fail.
 //
 // Run from the repository root:

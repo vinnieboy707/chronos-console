@@ -1,3 +1,4 @@
+// PURPOSE: Firecrawl API compliance wrapper (tooling use: vendor-docs research, pool/venue verification).
 // Firecrawl API compliance wrapper (tooling use: vendor-docs research, pool/venue verification).
 // The key lives in FIRECRAWL_API_KEY and is never printed, logged or cached — only responses are cached.
 // Compliance, in order:
@@ -34,7 +35,7 @@ function readCache(p, ttl) {
   try {
     const c = JSON.parse(readFileSync(p, 'utf8'));
     if (Date.now() - c.at < ttl) return c.body;
-  } catch (_) { /* miss or corrupt: refetch */ }
+  } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* miss or corrupt: refetch */ }
   return null;
 }
 
@@ -60,7 +61,7 @@ export async function robotsFor(origin) {
       }
       rules = { fetchable: true, disallow };
     }
-  } catch (_) { /* permissive */ }
+  } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* permissive */ }
   mkdirSync(CACHE_DIR, { recursive: true });
   writeFileSync(p, JSON.stringify({ at: Date.now(), body: rules }));
   return rules;

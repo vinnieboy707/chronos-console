@@ -1,3 +1,4 @@
+// PURPOSE: Strict.test module or file in chronos-console.
 'use strict';
 // Strict safety-net guards: every silent-failure class fails closed and is counted, never swallowed.
 const test = require('node:test');

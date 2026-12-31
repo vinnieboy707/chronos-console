@@ -1,4 +1,5 @@
 #!/bin/sh
+# PURPOSE: Rebuilds vendor/deps.tgz, the runtime libraries install.sh unpacks so installing needs no network and no npm.
 # Rebuilds vendor/deps.tgz, the runtime libraries install.sh unpacks so installing needs no network and no npm.
 # Contents: exactly the packages package-lock.json marks as runtime (ethers 6.17.0 and what it loads), installed by
 # `npm ci` (which checks every package against the sha512 recorded in the lockfile), then trimmed to the CommonJS

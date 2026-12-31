@@ -1,3 +1,4 @@
+// PURPOSE: Fan.test module or file in chronos-console.
 'use strict';
 // Burst mode (2.9.19, lib/fan.cjs): every scan read spread over all your nodes at once; a rate limit or a slow node
 // never retried on itself, the request goes to the next node at once; nodes that could bill per request and your

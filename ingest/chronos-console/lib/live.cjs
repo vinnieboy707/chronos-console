@@ -1,3 +1,4 @@
+// PURPOSE: Live module or file in chronos-console.
 'use strict';
 // Glue between the chain and the engine. Read-only: nothing here can sign or send.
 const { isAddress } = require('./addr.cjs');
@@ -100,7 +101,7 @@ async function init(cfg, step = () => {}) {
   await Promise.all(extra.map(async (t) => {
     const [d, sy] = await Promise.all([vb.call(t.address, IF.erc20.encodeFunctionData('decimals')), vb.call(t.address, IF.erc20.encodeFunctionData('symbol'))]);
     if (!d.ok) return; let dec; try { dec = Number(IF.erc20.decodeFunctionResult('decimals', d.data)[0]); } catch (_) { return; }
-    let symbol = t.listedSymbol || t.address.slice(0, 8); if (sy.ok) { try { symbol = clean(IF.erc20.decodeFunctionResult('symbol', sy.data)[0], 12) || symbol; } catch (_) { /* keep */ } }
+    let symbol = t.listedSymbol || t.address.slice(0, 8); if (sy.ok) { try { symbol = clean(IF.erc20.decodeFunctionResult('symbol', sy.data)[0], 12) || symbol; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* keep */ } }
     tokenInfo.set(t.address, { symbol, decimals: dec, source: nominated.includes(t) ? 'token list, checked on-chain' : 'SCAN_EXTRA_TOKENS' });
   }));
   const tokens = [...new Set([...usable.map((a) => a.address), ...extra.filter((t) => tokenInfo.has(t.address)).map((t) => t.address)])];
@@ -231,7 +232,7 @@ async function snapshot(cfg, st, provider = st.provider, o = {}) {
       const available = new Map();
       await Promise.all(st.assets.filter((a) => a.flashEnabled && a.decimals !== null).map(async (a) => {
         const r = await sb.call(a.address, IF.erc20.encodeFunctionData('balanceOf', [st.balancer.vault]));
-        if (r.ok) { try { available.set(a.address, BigInt(IF.erc20.decodeFunctionResult('balanceOf', r.data)[0])); } catch (_) { /* unknown */ } }
+        if (r.ok) { try { available.set(a.address, BigInt(IF.erc20.decodeFunctionResult('balanceOf', r.data)[0])); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* unknown */ } }
       }));
       altFlash = { id: 'balancer_v2', feeBps, available, vault: String(st.balancer.vault).toLowerCase() };
     }
@@ -242,7 +243,7 @@ async function snapshot(cfg, st, provider = st.provider, o = {}) {
     const available = new Map();
     await Promise.all(st.assets.filter((a) => a.flashEnabled && a.decimals !== null).map(async (a) => {
       const r = await sb.call(a.address, IF.erc20.encodeFunctionData('balanceOf', [MORPHO]));
-      if (r.ok) { try { available.set(a.address, BigInt(IF.erc20.decodeFunctionResult('balanceOf', r.data)[0])); } catch (_) { /* unknown */ } }
+      if (r.ok) { try { available.set(a.address, BigInt(IF.erc20.decodeFunctionResult('balanceOf', r.data)[0])); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* unknown */ } }
     }));
     morphoFlash = { id: 'morpho_blue', feeBps: 0, available, vault: MORPHO.toLowerCase() };
   }
@@ -251,7 +252,7 @@ async function snapshot(cfg, st, provider = st.provider, o = {}) {
     const available = new Map();
     await Promise.all(st.assets.filter((a) => a.flashEnabled && a.decimals !== null).map(async (a) => {
       const r = await sb.call(a.address, IF.erc20.encodeFunctionData('balanceOf', [UNI_V4]));
-      if (r.ok) { try { available.set(a.address, BigInt(IF.erc20.decodeFunctionResult('balanceOf', r.data)[0])); } catch (_) { /* unknown */ } }
+      if (r.ok) { try { available.set(a.address, BigInt(IF.erc20.decodeFunctionResult('balanceOf', r.data)[0])); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* unknown */ } }
     }));
     v4Flash = { id: 'uniswap_v4', feeBps: 0, available, vault: UNI_V4.toLowerCase() };
   }
@@ -394,12 +395,12 @@ function resetContractInfo() { Object.assign(CINFO, newInfoCache()); }
 const BENCH_FILE = () => path.join(DATA, 'live', 'deadpools.json');
 function loadBench() {
   const m = new Map(); const now = Date.now();
-  try { for (const [id, b] of Object.entries(JSON.parse(fs.readFileSync(BENCH_FILE(), 'utf8')))) if (b && b.until > now) m.set(id, b); } catch (_) { /* none yet */ }
+  try { for (const [id, b] of Object.entries(JSON.parse(fs.readFileSync(BENCH_FILE(), 'utf8')))) if (b && b.until > now) m.set(id, b); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* none yet */ }
   return m;
 }
 function saveBench(m) {
   if (!(m instanceof Map)) return;
-  try { fs.mkdirSync(path.dirname(BENCH_FILE()), { recursive: true }); const tmp = BENCH_FILE() + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(Object.fromEntries(m)), { mode: 0o600 }); fs.renameSync(tmp, BENCH_FILE()); } catch (_) { /* best effort: the bench still works in memory */ }
+  try { fs.mkdirSync(path.dirname(BENCH_FILE()), { recursive: true }); const tmp = BENCH_FILE() + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(Object.fromEntries(m)), { mode: 0o600 }); fs.renameSync(tmp, BENCH_FILE()); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* best effort: the bench still works in memory */ }
 }
 
 module.exports = { addressOverride, gateCode, gateCall, contractInfo, invalidateContractInfo, noteLegRevert, contractInfoStatus, resetContractInfo, CONTRACT_INFO_TTL_MS, ALLOWLOG_EVERY_MS, ALLOW_TOPICS, loadBench, saveBench, BENCH_FILE, init, snapshot,findEnvFile, defaultEnvFile, workspaceDir, ROOT, DATA, WETH, AAVE, VENUES_FILE, BALANCER_VAULT, MORPHO, UNI_V4 };

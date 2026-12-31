@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Settings-drift: compare two .env-style files on the keys that change money or risk.
 // settings-drift: compare two .env-style files on the keys that change money or risk.
 // usage: node tooling/lib/settings-drift.mjs <phone.env> <cloud.env>
 // Compares the money floor, ladder, gas, slippage, exec bounds and mode; prints DRIFT lines or ALL MATCH.

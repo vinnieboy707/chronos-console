@@ -1,3 +1,4 @@
+// PURPOSE: Backoff.test module or file in chronos-console.
 'use strict';
 // Change A of the daemon cuts: the retry loops back off instead of storming. Proves, on a fake clock: the backoff
 // doubles from its base to its cap with bounded jitter and resets on success; the start-up loop still rotates to your

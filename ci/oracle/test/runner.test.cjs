@@ -1,3 +1,4 @@
+// PURPOSE: Runner.test module or file in chronos-console.
 'use strict';
 // Unit tests for the Oracle CI runner. Stand-ins used here and their real counterparts (each also exercised for real):
 // - fake GitHub statuses API (local http server)  -> api.github.com statuses API: `ci selftest` on the VM posts a

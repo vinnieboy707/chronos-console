@@ -1,3 +1,4 @@
+// PURPOSE: Serverdeployed.test module or file in chronos-console.
 'use strict';
 // The shipped server is what was deployed (moved out of test/releasegate.test.cjs in 2.15.0, unchanged): the record in
 // server/DEPLOYED.json must equal the fingerprint of the functions and schema in this tree, and the gate's server step

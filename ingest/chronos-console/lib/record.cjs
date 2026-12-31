@@ -1,3 +1,4 @@
+// PURPOSE: Record module or file in chronos-console.
 'use strict';
 // Reads your on-chain record (data/verified_mainnet_actions.json). Only entries with a real tx hash count as transactions.
 const { isAddress } = require('./addr.cjs');

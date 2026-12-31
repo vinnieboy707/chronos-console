@@ -1,3 +1,4 @@
+// PURPOSE: Agents.test module or file in chronos-console.
 'use strict';
 // Agents inside the engine: watchdog restarts, tuner proposals through approvals, and changes applied only within policy.
 const test = require('node:test');

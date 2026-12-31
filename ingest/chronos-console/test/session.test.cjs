@@ -1,3 +1,4 @@
+// PURPOSE: Session.test module or file in chronos-console.
 'use strict';
 // chronos session: the every-session hygiene pass is read-only and reports seal, docs, env and tree.
 // No stand-ins: it calls the real checks and only asserts the report's shape.

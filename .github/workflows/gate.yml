@@ -1,3 +1,4 @@
+# PURPOSE: GitHub Actions workflow that runs gate.
 name: chronos-ci
 # The gate is the only thing that may report success for a push. Three documented GitHub settings are applied here:
 # least privilege (the job reads the repository and writes nothing, so the token gets `contents: read`), one run per

@@ -1,3 +1,4 @@
+// PURPOSE: Sources.test module or file in chronos-console.
 'use strict';
 // The registry's proof: every claim cites a source in the registry, every anchor exists and still carries its token,
 // the note on disk is the note render() produces, and the document keeps its quotations short and its sentences plain.

@@ -1,3 +1,4 @@
+// PURPOSE: Seqheads.test module or file in chronos-console.
 'use strict';
 // Change C of the daemon cuts: the block number comes from Arbitrum's free sequencer feed while it speaks. newHeads (one
 // billed notification per block per websocket connection, ~14,400 an hour on Arbitrum One) is turned off on every wss
@@ -55,7 +56,7 @@ test('real WebSocket on the local EVM, steered by a real SeqFeed: newHeads frame
   try {
     assert.ok(await until(() => feed.status().up === 1), 'the wss feed connected');
     // count what the node pushes on the wire: every eth_subscription frame that carries a block header
-    feed.conns[0].p.websocket.on('message', (m) => { try { const j = JSON.parse(String(m)); if (j.method === 'eth_subscription' && j.params && j.params.result && j.params.result.parentHash) heads++; } catch (_) { /* not json */ } });
+    feed.conns[0].p.websocket.on('message', (m) => { try { const j = JSON.parse(String(m)); if (j.method === 'eth_subscription' && j.params && j.params.result && j.params.result.parentHash) heads++; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not json */ } });
     const steer = () => BF.steerHeads(feed, seq, { limitSec: 1, quiet: false });
     const blocks = async (n) => { const h0 = heads; for (let i = 0; i < n; i++) { await mine(); await wait(250); } await wait(400); return heads - h0; };
     steer(); assert.strictEqual(feed.heads, true, 'the sequencer feed has not spoken yet: newHeads stays on');

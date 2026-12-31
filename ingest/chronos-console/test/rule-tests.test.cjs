@@ -1,3 +1,4 @@
+// PURPOSE: Rule tests.test module or file in chronos-console.
 'use strict';
 // Chenzo's standing rule: every policy and rule needs a test. One test per rule this repo carries, each written so it
 // fails when the rule is broken. The map lives in docs/skills/rule-tests.json and `node scripts/check-rule-tests.mjs`

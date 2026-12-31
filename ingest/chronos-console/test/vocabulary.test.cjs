@@ -1,3 +1,4 @@
+// PURPOSE: Vocabulary.test module or file in chronos-console.
 'use strict';
 // VOCABULARY.md is the spec and the code has to match it, not the other way round. Each test below pins one place where
 // a word was carrying two meanings, so re-introducing the old wording fails the suite instead of quietly returning.

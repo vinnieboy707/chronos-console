@@ -1,3 +1,4 @@
+// PURPOSE: V4match.test module or file in chronos-console.
 'use strict';
 // The console and ChronosFlashArbV4 must agree on every leg before anything can trade. V4 (chronos-arb-contracts
 // src/ChronosFlashArbV4.sol) keeps V3's 7-field Leg tuple, but answers version() "4.x" and splits the V3 router leg:

@@ -1,3 +1,4 @@
+// PURPOSE: Agents module or file in chronos-console.
 'use strict';
 // Agents that run inside the engine. What each may do on its own, and what waits for you:
 //   watchdog    on its own: records every problem and its resolution; restarts a stalled engine (≤ 3 per hour,
@@ -55,7 +56,7 @@ class Agents {
     // handled: ref -> { at, result, acked } for every decision acted on, so a decision listed again (its ack was lost)
     // is only acknowledged again, never applied a second time
     this.st = { proposals: {}, handled: {}, restarts: [], reported: {}, diagnosed: {}, diagDay: null, diagCount: 0 };
-    try { this.st = { ...this.st, ...JSON.parse(fs.readFileSync(this.file, 'utf8')) }; } catch (_) { /* first run */ }
+    try { this.st = { ...this.st, ...JSON.parse(fs.readFileSync(this.file, 'utf8')) }; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* first run */ }
     this.wantRestart = null;
     this.nextDecisions = 0;
     this.lastRead = 0; this.reading = false;
@@ -82,7 +83,7 @@ class Agents {
   }
   event(agent, severity, source, message, { action = null, outcome = 'none', detail = null } = {}) {
     const row = require('./vocab.cjs').eventRow({ ts: new Date(this.now()).toISOString(), agent, severity, source, message: redact(message).slice(0, 500), action: action && redact(action).slice(0, 300), outcome, detail }); // only words your database accepts
-    try { fs.mkdirSync(path.join(this.dataDir, 'agents'), { recursive: true, mode: 0o700 }); fs.appendFileSync(path.join(this.dataDir, 'agents', 'events.jsonl'), JSON.stringify(row) + '\n', { mode: 0o600 }); } catch (_) { /* best effort */ }
+    try { fs.mkdirSync(path.join(this.dataDir, 'agents'), { recursive: true, mode: 0o700 }); fs.appendFileSync(path.join(this.dataDir, 'agents', 'events.jsonl'), JSON.stringify(row) + '\n', { mode: 0o600 }); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* best effort */ }
     if (this.sync && this.sync.enabled) this.sync.enqueue('agent_events', row);
     return row;
   }

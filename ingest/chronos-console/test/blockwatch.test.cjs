@@ -1,3 +1,4 @@
+// PURPOSE: Blockwatch.test module or file in chronos-console.
 'use strict';
 // Block-triggered watcher (lib/blockwatch.cjs) and the one shared rate budget (lib/ratebudget.cjs). Proves a new block
 // starts the fresh read in the same tick (no timer in front of it), the result is read at that exact block and handed

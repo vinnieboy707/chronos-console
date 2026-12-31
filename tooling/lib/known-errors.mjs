@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: KNOWN-ERRORS LEDGER — every past fault names its fix commit, its guarding test and its source, and every one resolves.
 // KNOWN-ERRORS LEDGER — every past fault names its fix commit, its guarding test and its source, and every one resolves.
 //
 //   node tooling/lib/known-errors.mjs [--root DIR]

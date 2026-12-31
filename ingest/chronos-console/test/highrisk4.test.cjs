@@ -1,3 +1,4 @@
+// PURPOSE: Highrisk4.test module or file in chronos-console.
 'use strict';
 // The untested program, last slice of "acts" and all of "decides": version comparison and reading, the release
 // archive's version, the executor offer, doctor and the release gate on an app that is not one, the probe's two

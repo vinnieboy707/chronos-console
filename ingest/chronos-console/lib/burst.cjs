@@ -1,3 +1,4 @@
+// PURPOSE: Burst module or file in chronos-console.
 'use strict';
 // Simulation-only flash-loan burst: N flash-loan attempts (each simulated by eth_call) of execute(...) on one route.
 // Nothing is signed or sent. Every flash-loan attempt is one eth_call with from = an operator address (the sender is

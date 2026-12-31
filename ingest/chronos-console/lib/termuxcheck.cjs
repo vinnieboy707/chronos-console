@@ -1,3 +1,4 @@
+// PURPOSE: Termuxcheck module or file in chronos-console.
 'use strict';
 // The 24/7 phone check: reads (never changes) every condition the Chronos engine needs to stay up 24/7 on an Android
 // phone under Termux, and gives the exact one-line fix the owner runs for each one that is missing. lib/phone.cjs

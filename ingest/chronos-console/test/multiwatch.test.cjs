@@ -1,3 +1,4 @@
+// PURPOSE: Multiwatch.test module or file in chronos-console.
 'use strict';
 // Multi-chain price watcher wiring (lib/multiwatch.cjs + lib/daemon.cjs): one BlockWatch per registered EVM chain
 // (Arbitrum, Base, Optimism, Ethereum) over one shared RateBudget. Proves: the daemon requires and starts the

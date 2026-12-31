@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Live headroom per host from the shared rate budget (lib/ratebudget.cjs, state schema rate-budget-live/v1).
 // Live headroom per host from the shared rate budget (lib/ratebudget.cjs, state schema rate-budget-live/v1).
 // One read-only eth_blockNumber per venue-matrix host through one budget lease each: no key, no transaction, no
 // contract change. A host with no row or a stale row is refused loudly by the guard; this tool opens a fresh window

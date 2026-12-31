@@ -1,3 +1,4 @@
+// PURPOSE: Contractv3fork.test module or file in chronos-console.
 'use strict';
 // The Foundry fork suite is the only proof that a Uniswap V4 leg really executes: it runs the contract against the real
 // PoolManager on an Arbitrum fork. It cannot run inside `chronos test` (that needs forge and an RPC), so what is pinned

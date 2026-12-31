@@ -1,3 +1,4 @@
+// PURPOSE: Center.test module or file in chronos-console.
 'use strict';
 // The command center: four views over one snapshot, a server that can only read, and a payload that never carries a
 // secret. The point of the last test is the handoff — the plan names the command and says the page cannot sign.

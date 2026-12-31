@@ -1,3 +1,4 @@
+// PURPOSE: Reports4.test module or file in chronos-console.
 'use strict';
 // Group "reports", fourth batch: the three questions the genie offers, the unknowns it admits, the executor's own
 // trade hashes, and the owner's marks. Each is a fixed input with an exact answer; nothing here touches a network.

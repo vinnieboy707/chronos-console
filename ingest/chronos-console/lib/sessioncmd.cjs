@@ -1,3 +1,4 @@
+// PURPOSE: Sessioncmd module or file in chronos-console.
 'use strict';
 // `chronos session`: the every-session hygiene pass. Fully read-only: nothing is sent, signed, spent or
 // changed — it reports the four things every session needs true, and `chronos session close` adds the

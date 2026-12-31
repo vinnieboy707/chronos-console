@@ -1,3 +1,4 @@
+// PURPOSE: 2/5: chronos honeycomb-export : Honeycomb cell JSON for engine status (for MCP server).
 // 2/5: chronos honeycomb-export : Honeycomb cell JSON for engine status (for MCP server).
 // Reads sealed repo metadata only (no secrets), outputs cells mapping.
 import fs from 'node:fs';

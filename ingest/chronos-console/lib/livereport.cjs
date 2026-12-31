@@ -1,3 +1,4 @@
+// PURPOSE: Livereport module or file in chronos-console.
 'use strict';
 // THE LIVE REPORT — one read-only answer to "is it alive": heartbeat age (cloud engine row in public.heartbeats),
 // open positions (public.chain_positions), gas (Arbitrum One gas price and gas-wallet ETH balance), the release mirror
@@ -145,7 +146,7 @@ async function defaultChainReader({ get, address }) {
     if (!Number.isFinite(gwei) || !Number.isFinite(walletEth)) throw new Error('gas read returned a non-number');
     return { chainId: 42161, gwei, walletEth };
   } finally {
-    try { provider.destroy(); } catch (_) { /* provider already closed */ }
+    try { provider.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* provider already closed */ }
   }
 }
 

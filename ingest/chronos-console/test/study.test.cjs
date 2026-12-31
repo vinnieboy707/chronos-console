@@ -1,3 +1,4 @@
+// PURPOSE: Study.test module or file in chronos-console.
 'use strict';
 // chronos study (lib/study.cjs): the historical arbitrage study through Etherscan API V2. Etherscan is played by
 // fakeEtherscanStudy, built from test/fixtures/study-etherscan.json: the real winner 0xd3248f (receipt, transaction,

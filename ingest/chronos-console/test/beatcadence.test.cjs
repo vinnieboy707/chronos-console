@@ -1,3 +1,4 @@
+// PURPOSE: Beatcadence.test module or file in chronos-console.
 'use strict';
 // Change B of the daemon cuts: the heartbeat row is written when the mode, the status, the version, the paused flag or
 // the block bucket changes, and otherwise at most once per CHRONOS_BEAT_MIN_SEC (default 60 s, capped at 120 s, well

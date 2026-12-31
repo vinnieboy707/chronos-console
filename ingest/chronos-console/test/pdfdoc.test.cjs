@@ -1,3 +1,4 @@
+// PURPOSE: Pdfdoc.test module or file in chronos-console.
 'use strict';
 // The layout engine's own proof: every glyph it draws must land inside the page box, a table must never split through
 // a row, a heading must never lose the text under it, and the contents page must point at the page the section is on.

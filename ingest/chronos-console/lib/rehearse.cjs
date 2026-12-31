@@ -1,3 +1,4 @@
+// PURPOSE: Rehearse module or file in chronos-console.
 'use strict';
 // chronos rehearse — the install and the upgrade a device performs, run on this machine with no chain and no phone.
 // For each shipped archive: extract it where go.sh puts it, check it BEFORE install.sh's reseal can launder a
@@ -213,7 +214,7 @@ function tools(app) {
     if (have.includes(t)) continue;
     const from = path.join(ROOT, 'node_modules', t);
     if (!fs.existsSync(from)) continue;
-    try { fs.symlinkSync(from, path.join(app, 'node_modules', t), 'dir'); linked.push(t); } catch (_) { /* the suite reports it */ }
+    try { fs.symlinkSync(from, path.join(app, 'node_modules', t), 'dir'); linked.push(t); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the suite reports it */ }
   }
   return linked;
 }

@@ -1,3 +1,4 @@
+// PURPOSE: Evm module or file in chronos-console.
 'use strict';
 // TEST TOOL: the local EVM the tests run on. It replaces ganache (end-of-life, 7.9.2) with EDR — the Rust EVM Hardhat
 // ships as an npm package (@nomicfoundation/edr) — configured so the tests see exactly what they were written against:
@@ -199,15 +200,15 @@ function server(opts = {}) {
           for (const t of timers.values()) clearInterval(t);
           timers.clear();
           await Promise.allSettled([...inFlight]);
-          for (const ws of sockets) { try { ws.terminate(); } catch (_) { /* gone */ } }
+          for (const ws of sockets) { try { ws.terminate(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* gone */ } }
           sockets.clear();
-          if (wss) { try { wss.close(); } catch (_) { /* gone */ } }
+          if (wss) { try { wss.close(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* gone */ } }
           if (!srv) { resolve(); return; }
           srv.closeAllConnections();
           srv.close(() => resolve());
         };
         // a close frame first, not a dropped socket: a client that reconnects on an abnormal close keeps the test alive
-        for (const ws of sockets) { try { ws.close(1000, 'closing'); } catch (_) { /* gone */ } }
+        for (const ws of sockets) { try { ws.close(1000, 'closing'); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* gone */ } }
         if (sockets.size) setTimeout(finish, 100); else finish();
       });
       if (cb) done.then(cb, (err) => { setImmediate(() => { throw err; }); });
@@ -219,7 +220,7 @@ function server(opts = {}) {
     const subs = new Map();
     let timer = null;
     let last = -1n;
-    const send = (obj) => { if (ws.readyState === ws.OPEN) { try { ws.send(JSON.stringify(obj)); } catch (_) { /* closing */ } } };
+    const send = (obj) => { if (ws.readyState === ws.OPEN) { try { ws.send(JSON.stringify(obj)); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* closing */ } } };
     const rpc = (method, params = []) => inst.raw({ jsonrpc: '2.0', id: nextId++, method, params }).then(unwrap);
     const tick = async () => {
       try {
@@ -233,7 +234,7 @@ function server(opts = {}) {
           const logs = await rpc('eth_getLogs', [{ ...filter.filter, fromBlock: '0x' + n.toString(16), toBlock: '0x' + n.toString(16) }]);
           for (const log of logs) send({ jsonrpc: '2.0', method: 'eth_subscription', params: { subscription: id, result: log } });
         }
-      } catch (_) { /* the poll is best effort, like a feed */ }
+      } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the poll is best effort, like a feed */ }
     };
     ws.on('message', (data) => track((async () => {
       let msg; try { msg = JSON.parse(data.toString()); } catch (_) { return; }

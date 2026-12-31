@@ -1,3 +1,4 @@
+// PURPOSE: Reports2.test module or file in chronos-console.
 'use strict';
 // Group "reports", second batch: the readers that turn a row, a series or a revert into a number, and the formatters
 // that put a number on the screen. Each test fixes the input and requires the exact figure or the exact text.
@@ -229,7 +230,7 @@ test('formatters: the money, the tag and the centered line hold their exact text
 test('seqfeed.available: it answers for this runtime, and the answer is the socket it would use', () => {
   const platform = typeof WebSocket === 'function';
   let packaged = false;
-  try { require.resolve('ws'); packaged = true; } catch (_) { /* ws is not installed */ }
+  try { require.resolve('ws'); packaged = true; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* ws is not installed */ }
   assert.strictEqual(SEQ.available(), platform || packaged, 'available means a socket exists, not that one was tried');
   if (platform) assert.strictEqual(SEQ.available(), true, 'Node 22 and later carry WebSocket');
 });

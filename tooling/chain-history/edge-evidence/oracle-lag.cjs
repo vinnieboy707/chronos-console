@@ -1,3 +1,4 @@
+// PURPOSE: Oracle lag module or file in chronos-console.
 'use strict';
 // EDGE EVIDENCE — did the winning trades follow a Chainlink price update, or not?
 //

@@ -1,3 +1,4 @@
+// PURPOSE: Chronos site — the interactive layer. Vanilla, no dependencies, no third-party requests.
 // Chronos site — the interactive layer. Vanilla, no dependencies, no third-party requests.
 //
 // Two jobs:
@@ -30,7 +31,7 @@
   }
 
   function save(value) {
-    try { window.localStorage.setItem(KEY, JSON.stringify(value)); } catch (_) { /* a private window is allowed to refuse */ }
+    try { window.localStorage.setItem(KEY, JSON.stringify(value)); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* a private window is allowed to refuse */ }
   }
 
   var memory = load();

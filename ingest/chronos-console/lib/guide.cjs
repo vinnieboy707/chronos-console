@@ -1,3 +1,4 @@
+// PURPOSE: Guide module or file in chronos-console.
 'use strict';
 // GUIDE — the step-by-step walkthrough. Every step is derived from the same state the gates read (the env profile, the
 // open ledger, the release gate), carries a clickable link to the page where the step happens, and offers one drafted

@@ -1,3 +1,4 @@
+// PURPOSE: Milestones.test module or file in chronos-console.
 'use strict';
 // The road to cash: every milestone verified from its real source, the VP notifying you of each verified step (with
 // evidence), of any step that stops holding, and of your own steps until they are done (every few hours, outside quiet

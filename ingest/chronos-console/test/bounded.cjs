@@ -1,3 +1,4 @@
+// PURPOSE: Bounded module or file in chronos-console.
 'use strict';
 // A wait must settle on its own terms. Some promises in this suite only settle on a long production timer (the
 // MetaMask bridge gives a step 15 minutes) or on node's per-test timeout (10 minutes). A regression then reads as a

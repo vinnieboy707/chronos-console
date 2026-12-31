@@ -1,3 +1,4 @@
+// PURPOSE: Constants.test module or file in chronos-console.
 'use strict';
 // The exported constants that carry something the outside world can confirm — an address, a selector, a bigint, a
 // number, an artifact path. Each one is compared with the thing it claims, never with a number invented here:

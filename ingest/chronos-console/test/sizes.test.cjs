@@ -1,3 +1,4 @@
+// PURPOSE: Sizes.test module or file in chronos-console.
 'use strict';
 // chronos study --sizes (lib/sizes.cjs): netExpected and netRealized by trade size from the receipts journal, never
 // mixed; a fill is realizedUsd − gasUsd; the what-if counts positive quotes inside / below / above a ladder and by the

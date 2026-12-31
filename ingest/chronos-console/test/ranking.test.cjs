@@ -1,3 +1,4 @@
+// PURPOSE: Ranking.test module or file in chronos-console.
 'use strict';
 // Path-to-profit ranking: the route worth watching is the one whose spread has the fewest basis points left to widen
 // against its fees and your floor — not the one with the largest absolute net at the smallest trade size.

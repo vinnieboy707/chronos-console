@@ -1,3 +1,4 @@
+// PURPOSE: Setup.test module or file in chronos-console.
 'use strict';
 // chronos setup and chronos set: key import, validation, hidden secret entry, and safe .env edits.
 const test = require('node:test');

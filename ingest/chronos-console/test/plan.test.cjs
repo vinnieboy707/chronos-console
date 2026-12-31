@@ -1,3 +1,4 @@
+// PURPOSE: Plan.test module or file in chronos-console.
 'use strict';
 // POLICIES.md §21: a plan is dependency-ordered, longest task first, with a whole-minute estimate on every open item.
 // Each case below is a plan that looks reasonable and is not; the tool refuses it.

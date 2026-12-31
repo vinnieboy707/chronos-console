@@ -1,3 +1,4 @@
+// PURPOSE: Reports.test module or file in chronos-console.
 'use strict';
 // The untested program, group "reports". Every test here proves a NUMBER against fixed input, or a formatter against
 // exact output. A missing or zero value must not read as a real number. Nothing here reaches a network.

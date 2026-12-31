@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: One run of every read-only check this repository asks for, in the order the triggers demand, with a live.
 // One run of every read-only check this repository asks for, in the order the triggers demand, with a live
 // progress bar, per-stage telemetry and a failure block that is impossible to miss.
 //

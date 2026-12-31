@@ -1,3 +1,4 @@
+// PURPOSE: Setupcost.test module or file in chronos-console.
 'use strict';
 // `chronos deploy --plan` on a fresh deploy prices the setup calls from lib/deploy.cjs SETUP_GAS, because the calls go
 // to an address that does not exist yet and the node would price an empty account at 21,000. A table like that is only

@@ -1,3 +1,4 @@
+// PURPOSE: Pdfdoc module or file in chronos-console.
 'use strict';
 // PDFDOC — the report layout engine: A4 pages, real Helvetica metrics, a cover, a contents page with real page numbers,
 // headings that never split from the text under them, tables that repeat their header across a page break, and vector

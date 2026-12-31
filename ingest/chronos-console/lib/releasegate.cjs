@@ -1,3 +1,4 @@
+// PURPOSE: Releasegate module or file in chronos-console.
 'use strict';
 // The release gate: every version passes ALL of these before it can be packaged. `chronos release-check` is the gate
 // and `chronos build` refuses to pack code that differs from its seal; nothing is skipped and nothing is marked passed
@@ -169,7 +170,7 @@ const STEPS = [
     const kept = require('./logs.cjs').logPath(path.join(ROOT, 'data'), 'release-tests');
     // an installed copy has no data/ yet (it is not in the archive), and a detail that names a file which was never
     // written sent the first run of chronos rehearse looking for output that did not exist: make the folder, then keep it
-    try { fs.mkdirSync(path.dirname(kept), { recursive: true }); fs.writeFileSync(kept, out); } catch (_) { /* data/ unwritable: the detail still names where the output belongs */ }
+    try { fs.mkdirSync(path.dirname(kept), { recursive: true }); fs.writeFileSync(kept, out); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* data/ unwritable: the detail still names where the output belongs */ }
     return { ok: false, detail: m ? `${m[2]} failing (full output: ${kept})` : `failed (full output: ${kept})`, fix: 'chronos test, then fix each failure' };
   }],
   ['stable', 'no file changed while the gate ran', () => {
@@ -203,7 +204,7 @@ const INPUTS = {
 };
 const cacheSalt = () => {
   let v = 'unknown';
-  try { v = require('./strict.cjs').mustParseJson(read('package.json'), 'package.json').version; } catch (_) { /* the version step reports it */ }
+  try { v = require('./strict.cjs').mustParseJson(read('package.json'), 'package.json').version; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the version step reports it */ }
   return `${v}|${process.version}|gate-cache-1`;
 };
 

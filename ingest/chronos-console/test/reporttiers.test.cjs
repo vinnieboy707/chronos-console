@@ -1,3 +1,4 @@
+// PURPOSE: Reporttiers.test module or file in chronos-console.
 'use strict';
 // The report library's proof: four tiers, each a real PDF built from the same measured facts; a due calculation that
 // reads the state file rather than the clock; a schedule that names the command it schedules; and a delivery that says

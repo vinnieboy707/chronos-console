@@ -1,3 +1,4 @@
+// PURPOSE: Build module or file in chronos-console.
 'use strict';
 // DEV TOOL (needs the test tools: npm ci). Compiles contracts/v3/ChronosFlashArbV3.sol and writes
 // contracts/v3/ChronosFlashArbV3.json in the layout the console already reads (lib/deploy.loadArtifact, lib/encode.cjs,

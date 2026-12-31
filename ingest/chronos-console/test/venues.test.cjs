@@ -1,3 +1,4 @@
+// PURPOSE: Venues.test module or file in chronos-console.
 'use strict';
 // venues.json is the file the owner edits by hand. Audit 2026-11-29: seven call sites parsed it bare, so one stray
 // comma crashed the engine loop, the dashboard, deploy, research and watch-allow with a raw SyntaxError and no file

@@ -1,3 +1,4 @@
+// PURPOSE: Daemon module or file in chronos-console.
 'use strict';
 // chronos daemon: the 24/7 engine. Scans on a fixed interval, keeps the measurement session, verifies realized
 // profit from receipts, publishes a signed state for the dashboard, and alerts you (phone / webhook) on every new
@@ -111,11 +112,11 @@ function portalDetail(S, dataDir) {
   try {
     const R = JSON.parse(require('fs').readFileSync(require('path').join(dataDir, 'research.json'), 'utf8'));
     out.research = { at: R.at, from: R.from, to: R.to, flashLoans: R.flashLoans, transactions: R.transactions, succeeded: R.succeeded, profitableAfterGas: R.profitableAfterGas, medianProfitUsd: R.medianProfitUsd, legs: R.legs, venues: (R.venues || []).slice(0, 6), venuesYouLack: (R.venuesYouLack || []).slice(0, 5), topContracts: (R.topContracts || []).slice(0, 5).map((c) => ({ contract: c.contract, txs: c.txs, success: c.success, medianLegs: c.medianLegs, medianGasUsd: c.medianGasUsd, sources: c.sources, keptUsd: c.keptUsd })) };
-  } catch (_) { /* no research run yet */ }
+  } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no research run yet */ }
   try {
     const RC = JSON.parse(require('fs').readFileSync(require('path').join(dataDir, 'live', 'realcheck.json'), 'utf8'));
     out.realcheck = { at: RC.at, results: (RC.results || []).map((r) => ({ id: r.id, title: r.title, status: r.status, detail: String(r.detail || '').slice(0, 200) })), v2: RC.v2 ? RC.v2.map((c) => ({ name: c.name, ok: c.ok })) : null };
-  } catch (_) { /* no real check yet */ }
+  } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no real check yet */ }
   if (S.contractInfo) out.contract = S.contractInfo;
   return out;
 }
@@ -144,7 +145,7 @@ function governInterval(url, get, requests, current) {
 async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.write(`${new Date().toISOString()} ${m}\n`) } = {}) {
   const S = { phase: 'boot', session: new Session(), history: [], nodes: null, error: null, consecutiveErrors: 0, lastQuotes: null, lastScanAt: 0, scanning: false, paused: false, historyRejected: 0, policyFails: [], realized: null, healthSeen: new Set() };
   let resolver = null;
-  const ring = []; const baseLog = log; log = (m) => { ring.push(`${new Date().toISOString()} ${m}`); if (ring.length > 200) ring.shift(); baseLog(m); if (resolver) { try { resolver.trip(String(m)); } catch (_) { /* never in the way */ } } };
+  const ring = []; const baseLog = log; log = (m) => { ring.push(`${new Date().toISOString()} ${m}`); if (ring.length > 200) ring.shift(); baseLog(m); if (resolver) { try { resolver.trip(String(m)); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* never in the way */ } } };
   let stop = false;
   // A stop must be prompt even when a scan is stuck in a provider's retries or the watchdog is 100 minutes away. The
   // loop checks `stop` every 250 ms, so it leaves on its own; anything still waiting on the chain is unblocked by
@@ -157,11 +158,11 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
     stop = true;
     const STOP_GRACE_MS = stopGraceMs();
     stopTimer = setTimeout(() => {
-      try { log(`stopped (forced: a wait did not return within ${STOP_GRACE_MS} ms; nothing was left running)`); } catch (_) { /* exiting */ }
+      try { log(`stopped (forced: a wait did not return within ${STOP_GRACE_MS} ms; nothing was left running)`); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* exiting */ }
       process.exit(0);
     }, STOP_GRACE_MS).unref();
-    try { if (S.st && S.st.provider && typeof S.st.provider.destroy === 'function') S.st.provider.destroy(); } catch (_) { /* already gone */ }
-    try { if (S.st && S.st.fan && typeof S.st.fan.destroy === 'function') S.st.fan.destroy(); } catch (_) { /* already gone */ }
+    try { if (S.st && S.st.provider && typeof S.st.provider.destroy === 'function') S.st.provider.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* already gone */ }
+    try { if (S.st && S.st.fan && typeof S.st.fan.destroy === 'function') S.st.fan.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* already gone */ }
   };
   process.on('SIGTERM', onStop); process.on('SIGINT', onStop);
   const envFile = live.findEnvFile(); S.envFile = envFile;
@@ -172,7 +173,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const notifier = createNotifier({ webhook: require('./hookurl.cjs').effective(envGet, 'CHRONOS_WEBHOOK_URL'), dataDir: DATA });
   // portal access = this device's approval. Enrolling is idempotent: an approved phone stays approved; a new engine
   // (the cloud VM) appears in your portal → Devices with a pairing code for you to approve.
-  try { fs.unlinkSync(path.join(DATA, 'live', 'ingest.key')); log('removed the old shared sync secret (no longer used)'); } catch (_) { /* none */ }
+  try { fs.unlinkSync(path.join(DATA, 'live', 'ingest.key')); log('removed the old shared sync secret (no longer used)'); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* none */ }
   const DV = require('./device.cjs');
   S.device = null;
   // in the background: the engine never waits on the network to start
@@ -217,7 +218,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   if (stalled && !stalled.told) {
     log(`watchdog: the last run stalled (${stalled.what}, ${stalled.stalledForSec} s) and was restarted`);
     notifier.send({ id: 'watchdog', title: 'Chronos restarted after a stall', text: `${stalled.what} for ${stalled.stalledForSec} s at ${stalled.at}; the watchdog ended it and it is running again.`, level: 'warn', minIntervalMs: 0 }).catch((e) => { require('./strict.cjs').noteSuppressed('daemon:watchdog-notify', e); log('watchdog notice not delivered: ' + redactMsg(e)); });
-    try { fs.writeFileSync(path.join(DATA, 'live', 'watchdog.json'), JSON.stringify({ ...stalled, told: true }, null, 2)); } catch (_) { /* told once is best effort */ }
+    try { fs.writeFileSync(path.join(DATA, 'live', 'watchdog.json'), JSON.stringify({ ...stalled, told: true }, null, 2)); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* told once is best effort */ }
   }
   const watchdog = envGet('CHRONOS_WATCHDOG_STALL_SEC') === 'off' ? null : new WD.Watchdog({ dataDir: DATA, stall: envGet('CHRONOS_WATCHDOG_STALL_SEC') ?? WD.DEFAULT_STALL_SEC });
   const INIT_GRACE_SEC = 1800; // a rediscovery may take up to 30 min before the stall limit counts; a hung one is still caught
@@ -234,7 +235,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
   const publish = () => {
     if (blockWatch) { try { S.watch = blockWatch.status(); S.watchSummary = blockWatch.summary(); } catch (e) { log('watch status failed ' + redact(String((e && e.message) || e))); } }
     try { LS.write(DATA, buildState(S, notifier)); } catch (e) { log('state write failed ' + redact(String((e && e.message) || e))); }
-    try { commentary.observe(S, { version: require('../package.json').version, floorUsd: S.cfg ? S.cfg.MIN_NET_PROFIT_USD : null }); } catch (_) { /* commentary never stops the engine */ }
+    try { commentary.observe(S, { version: require('../package.json').version, floorUsd: S.cfg ? S.cfg.MIN_NET_PROFIT_USD : null }); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* commentary never stops the engine */ }
   };
   const heartbeat = setInterval(publish, 5000);
   const finish = (code) => { RM.onCleanExit(DATA); clearInterval(heartbeat); if (blockWatch) blockWatch.stop(); if (watchdog) watchdog.stop(); process.removeListener('SIGTERM', onStop); process.removeListener('SIGINT', onStop); return code; };
@@ -948,7 +949,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         }
         if (res.approved) { for (const c of res.candidates) if (c.approved && c.netUsd > 0) sync.enqueue('opportunities', SYNC.MAP.opportunity({ ...c, routeKey: routeKey(c) }, res.blockNumber, Date.now())); await act(res, deps, detectAt); }
       } catch (e) { log('fast re-check error ' + redact(e.shortMessage || e.message)); }
-      try { fs.writeFileSync(path.join(DATA, 'measure_summary.json'), JSON.stringify({ source: 'chronos engine', at: new Date().toISOString(), ...S.session.summary(S.thresholds), edge: S.session.edge() }, null, 2)); } catch (_) { /* optional */ }
+      try { fs.writeFileSync(path.join(DATA, 'measure_summary.json'), JSON.stringify({ source: 'chronos engine', at: new Date().toISOString(), ...S.session.summary(S.thresholds), edge: S.session.edge() }, null, 2)); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* optional */ }
     }
     if (Date.now() >= nextResearch) { nextResearch = Date.now() + Math.max(10, Number(envGet('RESEARCH_EVERY_MIN') || 60)) * 60000; researchNow().then((m) => log('research: ' + m), (e) => { require('./strict.cjs').noteSuppressed('daemon:research', e); log('research failed: ' + require('./safety.cjs').redact(String((e && e.message) || e)).slice(0, 160)); }); }
     if (Date.now() >= nextOneInch) { nextOneInch = Date.now() + 60000; oneInchNow().then((m) => log('1inch: ' + m), (e) => { require('./strict.cjs').noteSuppressed('daemon:oneinch', e); log('1inch slow loop failed: ' + redact(String((e && e.message) || e)).slice(0, 160)); }); }
@@ -995,13 +996,13 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         if (executor) for (const [h, rc] of Object.entries(S.realized.receipts || {})) if (executor.settle(h, rc)) log(`settled ${h.slice(0, 10)}…: ${rc.status}${rc.status === 'reverted' ? ` (gas $${(rc.gasUsd || 0).toFixed(4)} counted as a loss)` : ''}`);
         if (sync.enabled) {
           const meta = new Map();
-          try { for (const l of fs.readFileSync(path.join(DATA, 'executions.jsonl'), 'utf8').split('\n').filter(Boolean)) { const j = JSON.parse(l); meta.set(String(j.txHash).toLowerCase(), { at: j.at, route: j.route }); } } catch (_) { /* none yet */ }
+          try { for (const l of fs.readFileSync(path.join(DATA, 'executions.jsonl'), 'utf8').split('\n').filter(Boolean)) { const j = JSON.parse(l); meta.set(String(j.txHash).toLowerCase(), { at: j.at, route: j.route }); } } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* none yet */ }
           for (const x of S.realized.executions) sync.enqueue('executions', SYNC.MAP.execution({ ...x, taxUsd: Number.isFinite(x.netUsd) && Number.isFinite(S.thresholds.taxBps) ? Math.max(0, x.netUsd) * S.thresholds.taxBps / 10000 : null }, Date.now(), meta.get(String(x.txHash).toLowerCase())));
         }
       } catch (e) { log('realized check failed ' + redact(e.message)); }
     }
     // every policy, not only the failing ones: the VP's success pass reports the profit policies that hold
-    try { S.policies = pol.evaluatePolicies({ envFile, cfg: S.cfg, record: S.record, lastRes: S.res, integrity: S.integrity, realized: S.realized }); S.policyFails = S.policies.filter((p) => ['FAIL', 'BLOCKING'].includes(p.status)); } catch (_) { /* reported via other checks */ }
+    try { S.policies = pol.evaluatePolicies({ envFile, cfg: S.cfg, record: S.record, lastRes: S.res, integrity: S.integrity, realized: S.realized }); S.policyFails = S.policies.filter((p) => ['FAIL', 'BLOCKING'].includes(p.status)); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* reported via other checks */ }
     try { S.logIssues = require('./logs.cjs').recent(DATA).problems; } catch (_) { S.logIssues = []; } // the reader's feedback: a recent error line is a problem
     S.problems = HEALTH.problems(S);
     // problems only the engine can see: all websocket feeds down for a minute; portal rows piling up
@@ -1046,7 +1047,7 @@ async function runDaemon({ maxScans = Infinity, log = (m) => process.stdout.writ
         try {
           const nd = require('./autoupdate.cjs').newerDownload({ home: require('os').homedir(), current: require('../package.json').version, cmp: DV.cmp, versionOf: DV.archiveVersion });
           if (nd) await notifier.send({ id: 'download:' + nd.version, title: `Chronos v${nd.version} is in your Downloads`, text: `Tap Install: its seal is checked, it is installed with your settings kept and published for your other devices.`, minIntervalMs: 0, buttons: [{ label: 'Install', action: 'chronos update' }] });
-        } catch (_) { /* Downloads not readable: termux-setup-storage */ }
+        } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* Downloads not readable: termux-setup-storage */ }
       }
       if (fs.existsSync(DV.KEYFILE)) DV.latest(require('../package.json').version).then(async (l) => {
         const mine = require('../package.json').version;

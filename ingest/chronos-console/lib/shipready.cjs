@@ -1,3 +1,4 @@
+// PURPOSE: Shipready module or file in chronos-console.
 'use strict';
 // SHIP READY — VOCABULARY.md §26. `ready` is a claim about a release, not a feeling about the tree: every shipped file
 // parses, no unresolved marker is left, no ledger item is open and marked blocking, and the seal names the version

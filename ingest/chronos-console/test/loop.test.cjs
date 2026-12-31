@@ -1,3 +1,4 @@
+// PURPOSE: Loop.test module or file in chronos-console.
 'use strict';
 // The project loop, engine side (lib/loop.cjs, Agents.pollInstructions) and route side (the {loop:'event'} body of
 // server/functions/ingest and the instructions/close ops of server/functions/decisions). Proven here: the loop's mode

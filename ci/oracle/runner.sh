@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# PURPOSE: Ci`: the owner's handle on the Chronos CI runner. Installed as ~/.local/bin/ci by install.sh.
 # `ci`: the owner's handle on the Chronos CI runner. Installed as ~/.local/bin/ci by install.sh.
 #   ci status            what is running, the last results, the timer
 #   ci run <branch>      test one branch head now (add --repo=contracts for the contracts repo, --no-post to keep it local)

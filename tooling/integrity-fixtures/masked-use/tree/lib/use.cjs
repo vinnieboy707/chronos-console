@@ -1,3 +1,4 @@
+// PURPOSE: Use module or file in chronos-console.
 'use strict';
 const U = require('./urls.cjs');
 const endpoint = 'https://node.example/rpc'; // the // in this string used to blank the rest of this line

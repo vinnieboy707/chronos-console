@@ -1,3 +1,4 @@
+// PURPOSE: Inbox module or file in chronos-console.
 'use strict';
 // INBOX — a notification email arrives; this turns it into one action card: what it is, why it matters, where each link
 // really goes, the steps in order with the command or the field to fill, and the drafted answer, then copies the whole

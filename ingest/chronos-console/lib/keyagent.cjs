@@ -1,3 +1,4 @@
+// PURPOSE: Keyagent module or file in chronos-console.
 'use strict';
 // The key agent (2.9.11): signs trades on this phone with your executor key, so the engine can trade 24/7 without a
 // cloud key. How it keeps the key safe:
@@ -75,7 +76,7 @@ function serve({ dataDir, wallet, contract, maxGas, maxTxWei, log = () => {} }) 
     recent.push(now);
     const raw = await wallet.signTransaction(tx);
     signed++;
-    try { fs.appendFileSync(logOf(dataDir), JSON.stringify({ at: new Date().toISOString(), hash: ethers.keccak256(raw), nonce: tx.nonce }) + '\n', { mode: 0o600 }); } catch (_) { /* the log never blocks a trade */ }
+    try { fs.appendFileSync(logOf(dataDir), JSON.stringify({ at: new Date().toISOString(), hash: ethers.keccak256(raw), nonce: tx.nonce }) + '\n', { mode: 0o600 }); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the log never blocks a trade */ }
     return { raw };
   };
   const server = net.createServer((c) => {

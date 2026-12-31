@@ -1,3 +1,4 @@
+// PURPOSE: Liquidations.test module or file in chronos-console.
 'use strict';
 // chronos liquidations (2.9.18): Aave V3 liquidations read through Etherscan API V2 where its free plan covers the chain,
 // and through the chain's own endpoints when it does not — your node first, then the keyless endpoints measured on

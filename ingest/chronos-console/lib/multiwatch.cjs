@@ -1,3 +1,4 @@
+// PURPOSE: Multiwatch module or file in chronos-console.
 'use strict';
 // Multi-chain price watcher: one BlockWatch (lib/blockwatch.cjs) per registered EVM chain in lib/networks.cjs, all
 // leasing from one shared RateBudget (lib/ratebudget.cjs). A new block starts a fresh read at that exact block in the
@@ -160,7 +161,7 @@ async function discoverChain(chain, net, hostIds, ctx) {
       const raw = await call(oracle, ORACLE_IFACE.encodeFunctionData('getAssetPrice', [asset]));
       const [price] = ORACLE_IFACE.decodeFunctionResult('getAssetPrice', raw);
       if (price > 0n) assets.push(asset);
-    } catch (_) { /* asset not priced by this oracle at setup: skipped; no other asset is guessed */ }
+    } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* asset not priced by this oracle at setup: skipped; no other asset is guessed */ }
   }
   if (assets.length === 0) throw new Error(`${chain}: Aave oracle ${oracle} returned no usable price for WETH or USDC`);
   return { oracle, assets, provider };

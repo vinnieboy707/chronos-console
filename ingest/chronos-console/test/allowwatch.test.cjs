@@ -1,3 +1,4 @@
+// PURPOSE: Allowwatch.test module or file in chronos-console.
 'use strict';
 // lib/allowwatch.cjs: the Dromos diff — pure logic, no chain (the chain read-back is proven by the live check).
 const t = require('node:test');

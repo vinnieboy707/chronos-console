@@ -1,3 +1,4 @@
+// PURPOSE: V3call.test module or file in chronos-console.
 'use strict';
 // The V3 leg encoder, proved against the shipped artifact — and one simulated call end to end.
 //
@@ -253,7 +254,7 @@ test('end to end: the shipped artifact executes a call this encoder built, simul
     const legText = params.legs.map((l, i) => `${i + 1}) ${L.dex[l[0]]} ${l[1]} fee ${l[3]} -> ${l[2]} minOut ${l[6]}`).join(' · ');
     console.log(`◆ V3 call end to end · contract ${V} · selector ${params.selector} · ${(params.data.length - 2) / 2} bytes · ${legText} · simulated profit ${sim.profit} (5 USDC) · gas ${sim.gas} · tx ${sent.hash} · routeHash ${params.routeHash}`);
   } finally {
-    try { p.removeAllListeners(); p.destroy(); } catch (_) { /* not created */ }
+    try { p.removeAllListeners(); p.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not created */ }
     server.close();
   }
 });

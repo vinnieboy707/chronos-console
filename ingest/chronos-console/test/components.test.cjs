@@ -1,3 +1,4 @@
+// PURPOSE: Components.test module or file in chronos-console.
 'use strict';
 // COMPONENTS (lib/components.cjs): one alphabetical index of everything the console talks to outside itself, and the
 // call parameters that make each request worth making. The index is generated into COMPONENTS.md, and these tests are

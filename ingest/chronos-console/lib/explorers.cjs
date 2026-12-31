@@ -1,3 +1,4 @@
+// PURPOSE: Explorers module or file in chronos-console.
 'use strict';
 // EXPLORERS: every block explorer Chronos can ask, per chain, behind one reader that falls back when one refuses.
 //

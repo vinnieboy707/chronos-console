@@ -1,3 +1,4 @@
+// PURPOSE: Registry fix module or file in chronos-console.
 'use strict';
 // chronos registry-fix: repair the entries `chronos audit` flags, using only addresses the chain supplied and the
 // venue each pool's factory proves, after copying the file. Exits 0 only when the re-run audit is genuinely clean.

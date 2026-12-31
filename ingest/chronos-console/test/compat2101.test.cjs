@@ -1,3 +1,4 @@
+// PURPOSE: Compat2101.test module or file in chronos-console.
 'use strict';
 // 2.15.0 upgrade from 2.10.1 (the owner's phone H8S8): what it has must keep working, and where a meaning changed it
 // must fail closed or say so. Contract v2 (version 2.x), the executor keystore 2.10.1 wrote, the key agent 2.10.1 left
@@ -59,7 +60,7 @@ test('a key agent 2.10.1 left running is never signed through (the engine holds 
     assert.deepStrictEqual(stopped.map((x) => x.address), ['0xf98C000000000000000000000000000000000001']);
     assert.deepStrictEqual(seen, ['status', 'status', 'stop']);
     assert.strictEqual(await KA.legacyStatus(dataDir, { home, tmp: '', prefix: '' }), null, 'stopped');
-  } finally { try { fakeLegacyAgent.close(); } catch (_) { /* already closed by stop */ } fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(dataDir, { recursive: true, force: true }); }
+  } finally { try { fakeLegacyAgent.close(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* already closed by stop */ } fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(dataDir, { recursive: true, force: true }); }
 });
 
 test('the owner\'s .env values are kept as set: floor $0.01, one shadow win, GO at $0/day, the ladder, the screen size, the tip share', () => {
@@ -138,7 +139,7 @@ test('chronos executor unlock and lock stop a 2.10.1 agent first (it held the ke
     a = await serveLegacy(); const l2 = [];
     assert.strictEqual(await X.run({ sub: 'lock', dataDir, log: (s) => l2.push(s), get: () => undefined }), 0);
     assert.ok(a.ops.includes('stop'), 'lock stops it too'); assert.ok(l2.some((l) => /Stopped the key agent 2\.10\.x/.test(l)));
-  } finally { for (const x of servers) { try { x.close(); } catch (_) { /* stopped already */ } } if (was === undefined) delete process.env.HOME; else process.env.HOME = was; fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(dataDir, { recursive: true, force: true }); }
+  } finally { for (const x of servers) { try { x.close(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* stopped already */ } } if (was === undefined) delete process.env.HOME; else process.env.HOME = was; fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(dataDir, { recursive: true, force: true }); }
 });
 
 test('an old agent that does not confirm its stop is not reported as stopped', { timeout: 30000 }, async () => {

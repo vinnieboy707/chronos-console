@@ -1,3 +1,4 @@
+// PURPOSE: T0proof.test module or file in chronos-console.
 'use strict';
 // T0 is the money tier: the files where a defect can move money, sign something or change what the chain does
 // (tooling/lib/tiers.mjs, POLICIES.md §22). This file proves the proof exists: the manifest is the tier map exactly,

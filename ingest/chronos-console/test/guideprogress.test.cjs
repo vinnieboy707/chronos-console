@@ -1,3 +1,4 @@
+// PURPOSE: Guideprogress.test module or file in chronos-console.
 'use strict';
 // The walkthrough records what the owner confirms, and refuses to record what it does not know. These tests drive the
 // progress file directly and the run loop with a supplied ask/confirm pair, so no terminal and no model are needed.

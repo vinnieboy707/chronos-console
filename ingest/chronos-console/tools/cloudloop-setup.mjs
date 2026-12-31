@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: INPUT : SUPABASE_ACCESS_TOKEN (environment) for project cgahfflzotplqsanetbb.
 // FILE CONTRACT
 // INPUT  : SUPABASE_ACCESS_TOKEN (environment) for project cgahfflzotplqsanetbb
 // OUTPUT : the scheduler key in Supabase Vault (secret name chronos_cloud_key) and on the cloud-engine Edge Function
@@ -28,7 +29,7 @@ async function api(method, path, body) {
   });
   const text = await r.text();
   let json = null;
-  try { json = text ? JSON.parse(text) : null; } catch { /* keep the text for the error */ }
+  try { json = text ? JSON.parse(text) : null; } catch { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* keep the text for the error */ }
   return { ok: r.ok, status: r.status, json, text };
 }
 

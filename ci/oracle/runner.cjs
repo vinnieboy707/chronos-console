@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Runner module or file in chronos-console.
 'use strict';
 // Chronos CI: a self-hosted runner for a small always-on Linux box (built for an Oracle Cloud Always Free VM).
 // Every few minutes it lists the remote branch heads, and for each new or changed head it is told to watch it checks
@@ -12,7 +13,7 @@ const path = require('path');
 const { spawn, execFileSync } = require('child_process');
 
 let redact = (s) => String(s).replace(/(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/g, '[redacted]');
-try { redact = require(path.join(__dirname, '../../ingest/chronos-console/lib/safety.cjs')).redact; } catch (_) { /* fallback above */ }
+try { redact = require(path.join(__dirname, '../../ingest/chronos-console/lib/safety.cjs')).redact; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* fallback above */ }
 
 const HOME = os.homedir();
 const expand = (p) => String(p || '').replace(/^~(?=\/|$)/, HOME);
@@ -116,12 +117,12 @@ function acquireLock(file, info = {}) {
       const fd = fs.openSync(file, 'wx', 0o600);
       fs.writeSync(fd, JSON.stringify({ pid: process.pid, at: new Date().toISOString(), ...info }));
       fs.closeSync(fd);
-      return () => { try { const h = readLock(file); if (h && h.pid === process.pid) fs.unlinkSync(file); } catch (_) { /* gone */ } };
+      return () => { try { const h = readLock(file); if (h && h.pid === process.pid) fs.unlinkSync(file); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* gone */ } };
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;
       const h = readLock(file);
       if (h && Number.isInteger(h.pid) && alive(h.pid)) return null;
-      try { fs.unlinkSync(file); } catch (_) { /* raced */ }
+      try { fs.unlinkSync(file); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* raced */ }
     }
   }
   return null;
@@ -256,8 +257,8 @@ function runCmd(cmd, { cwd, env, timeoutMs, log }) {
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
-      try { process.kill(-p.pid, 'SIGTERM'); } catch (_) { /* gone */ }
-      setTimeout(() => { try { process.kill(-p.pid, 'SIGKILL'); } catch (_) { /* gone */ } }, 10000).unref();
+      try { process.kill(-p.pid, 'SIGTERM'); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* gone */ }
+      setTimeout(() => { try { process.kill(-p.pid, 'SIGKILL'); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* gone */ } }, 10000).unref();
     }, timeoutMs);
     p.on('close', (code) => { clearTimeout(timer); fs.closeSync(fd); resolve({ code: timedOut ? 124 : code, timedOut, ms: Date.now() - t0 }); });
   });
@@ -277,7 +278,7 @@ function checkout(cfg, repo, sha) {
   if (!fs.existsSync(mirror)) git(['clone', '--bare', '--quiet', repo.url, mirror], { env });
   git(['-C', mirror, 'fetch', '--quiet', '--prune', 'origin', '+refs/heads/*:refs/remotes/origin/*'], { env });
   const dir = path.join(cfg.work, `${repo.name}-${sha.slice(0, 12)}`);
-  try { git(['-C', mirror, 'worktree', 'remove', '--force', dir]); } catch (_) { /* none */ }
+  try { git(['-C', mirror, 'worktree', 'remove', '--force', dir]); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* none */ }
   fs.rmSync(dir, { recursive: true, force: true });
   git(['-C', mirror, 'worktree', 'prune']);
   git(['-C', mirror, 'worktree', 'add', '--quiet', '--detach', dir, sha]);

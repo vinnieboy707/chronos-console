@@ -1,3 +1,4 @@
+// PURPOSE: V4.test module or file in chronos-console.
 'use strict';
 // Uniswap V4 encoding, state reads and the quote. The seven ids were taken from the PoolManager's own Swap logs on
 // Arbitrum One and are reproduced here from their keys: if the sort order, the fee width or the tick-spacing field ever

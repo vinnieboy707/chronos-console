@@ -1,3 +1,4 @@
+// PURPOSE: Update reason.test module or file in chronos-console.
 'use strict';
 // A phone can sit on an old build and say only "nothing to download". The reason line now names why, read-only: a
 // release base that is not the canonical service, a device the portal has not approved, automatic updates off — or

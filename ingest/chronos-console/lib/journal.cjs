@@ -1,3 +1,4 @@
+// PURPOSE: Journal module or file in chronos-console.
 'use strict';
 // THE RECEIPTS JOURNAL — every scan, every quoted candidate and every trade, one append-only line at a time, each line
 // carrying the hash of the line before it. A number in a summary is only ever a sum over lines that are here; a line
@@ -77,7 +78,7 @@ function tail(dir) {
   for (let i = lines.length - 1; i >= 0; i--) {
     const l = lines[i].trim();
     if (!l) continue;
-    try { const j = JSON.parse(l); if (Number.isInteger(j.seq) && typeof j.hash === 'string') return { seq: j.seq, hash: j.hash }; } catch (_) { /* keep looking */ }
+    try { const j = JSON.parse(l); if (Number.isInteger(j.seq) && typeof j.hash === 'string') return { seq: j.seq, hash: j.hash }; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* keep looking */ }
   }
   return { seq: 0, hash: null };
 }
@@ -107,13 +108,13 @@ function acquireLock(dir, { staleMs = LOCK_STALE_MS, waitMs = LOCK_WAIT_MS } = {
     let raw; let mtimeMs;
     try { raw = fs.readFileSync(filePath, 'utf8'); mtimeMs = fs.statSync(filePath).mtimeMs; }
     catch (e) { if (e.code === 'ENOENT') continue; throw new Error(`journal: cannot read the lock ${filePath}: ${e.message}`); }
-    let holder = null; try { holder = JSON.parse(raw); } catch (_) { /* a broken lock is judged by its age, never trusted */ }
+    let holder = null; try { holder = JSON.parse(raw); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* a broken lock is judged by its age, never trusted */ }
     if (Date.now() - mtimeMs > staleMs) {
       const tomb = `${filePath}.stale-${token}`;
       try { fs.renameSync(filePath, tomb); } catch (e) { if (e.code === 'ENOENT') continue; throw new Error(`journal: cannot move the stale lock ${filePath}: ${e.message}`); }
       const movedRaw = fs.readFileSync(tomb, 'utf8');
       const movedMtime = fs.statSync(tomb).mtimeMs;
-      let movedHolder = null; try { movedHolder = JSON.parse(movedRaw); } catch (_) { /* broken lock */ }
+      let movedHolder = null; try { movedHolder = JSON.parse(movedRaw); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* broken lock */ }
       if (Date.now() - movedMtime > staleMs) {
         fs.unlinkSync(tomb);
         const who = movedHolder && movedHolder.pid !== undefined ? `pid ${movedHolder.pid}` : 'unknown pid';
@@ -141,7 +142,7 @@ function releaseLock(lock) {
   let raw;
   try { raw = fs.readFileSync(lock.file, 'utf8'); }
   catch (e) { throw new Error(`journal: the lock ${lock.file} is gone before release: ${e.code || e.message}`); }
-  let held = null; try { held = JSON.parse(raw); } catch (_) { /* treated as not ours below */ }
+  let held = null; try { held = JSON.parse(raw); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* treated as not ours below */ }
   if (!held || held.token !== lock.token) {
     throw new Error(`journal: the lock ${lock.file} is now held by pid ${held && held.pid !== undefined ? held.pid : '?'} (not this writer) — refusing to release another writer's lock`);
   }

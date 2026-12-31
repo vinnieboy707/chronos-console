@@ -1,3 +1,4 @@
+// PURPOSE: Loops.test module or file in chronos-console.
 'use strict';
 // The loop registry's proof: every path it names is a real file, every gate is a real trigger moment, the audit finds
 // nothing missing in this repository, and a missing file or an out-of-date artifact is reported rather than skipped.

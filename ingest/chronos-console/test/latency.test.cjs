@@ -1,3 +1,4 @@
+// PURPOSE: Latency.test module or file in chronos-console.
 'use strict';
 // chronos latency (speed pack, lib/latency.cjs): read-only round trips to your nodes, Arbitrum's public RPC and the
 // direct sequencer endpoint, and the sequencer feed's open time, frame gap and frame age. Stand-ins: fakeRpcNode (any

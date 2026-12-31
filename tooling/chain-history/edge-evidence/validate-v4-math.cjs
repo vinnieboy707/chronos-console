@@ -1,3 +1,4 @@
+// PURPOSE: Validate v4 math module or file in chronos-console.
 'use strict';
 // Is the quote math right? Take consecutive Swap events from one V4 pool on Arbitrum One: the first gives the state
 // before the second (price and liquidity after swap i are the state swap i+1 starts from, as long as no liquidity

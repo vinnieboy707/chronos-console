@@ -1,3 +1,4 @@
+// PURPOSE: Poolstate module or file in chronos-console.
 'use strict';
 // POOL STATES: the fast lane re-reads only pools whose Swap/Sync logs moved, and keeps the last-read state of the rest.
 // Through 2.9.99 every fast-lane tick (live.snapshot) re-read all ~421 pools' price state (slot0, getReserves, get_dy …) although the websocket log subscription (lib/blockfeed.cjs)

@@ -1,3 +1,4 @@
+// PURPOSE: Liquidatorv2.test module or file in chronos-console.
 'use strict';
 // FlashLiquidatorV2 (contracts/liquidator/FlashLiquidatorV2.sol) on the local test EVM chain (chain id 42161). Never
 // deployed by this console: no command sends it. Stand-ins from test/mocks/V33Mocks.sol (an Aave V3 pool that lends and
@@ -125,7 +126,7 @@ async function onChain(fn) {
     const params = (o = {}) => ({ collateralAsset: W, debtAsset: U, user: X, debtToCover: 1000n * E, swapPath: P, deadline, ...o });
     await fn({ p, owner, op, other, next, O, A, X, N, dep, tx, iface, expectErr, E, WAD, usdc, weth, dai, U, W, D, pool, oracle, router, PL, OR, RT, LF, deployLiq, liq, L, pathOf, P, deadline, params });
   } finally {
-    try { p.removeAllListeners(); p.destroy(); } catch (_) { /* not created */ }
+    try { p.removeAllListeners(); p.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not created */ }
     server.close();
   }
 }

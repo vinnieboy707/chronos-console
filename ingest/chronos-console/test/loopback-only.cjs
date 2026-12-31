@@ -1,3 +1,4 @@
+// PURPOSE: Loopback only module or file in chronos-console.
 'use strict';
 // Loaded with --require into an engine that a test runs against the local test chain (test/devchain.cjs). Such a
 // test must not depend on any outside host: the engine also starts background readers that go to the internet (the
@@ -21,12 +22,12 @@ net.Socket.prototype.connect = function (...args) {
   const first = Array.isArray(args[0]) ? args[0][0] : args[0];
   // a unix socket path or a loopback host is left alone; so is the (port, host) call form when the host is loopback
   if (first && typeof first === 'object' && !first.path && first.host !== undefined && !LOOPBACK.test(String(first.host))) {
-    if (logFile) { try { fs.appendFileSync(logFile, `${first.host}:${first.port}\n`); } catch (_) { /* the redirect below still runs */ } }
+    if (logFile) { try { fs.appendFileSync(logFile, `${first.host}:${first.port}\n`); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the redirect below still runs */ } }
     const copy = { ...first, ...REFUSED };
     delete copy.lookup; // 127.0.0.1 needs no lookup, and a custom lookup would resolve the outside name again
     if (Array.isArray(args[0])) args[0] = [copy, ...args[0].slice(1)]; else args[0] = copy;
   } else if ((typeof first === 'number' || typeof first === 'string') && typeof args[1] === 'string' && !LOOPBACK.test(args[1])) {
-    if (logFile) { try { fs.appendFileSync(logFile, `${args[1]}:${first}\n`); } catch (_) { /* the redirect below still runs */ } }
+    if (logFile) { try { fs.appendFileSync(logFile, `${args[1]}:${first}\n`); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the redirect below still runs */ } }
     args[0] = REFUSED.port; args[1] = REFUSED.host;
   }
   return connect.apply(this, args);

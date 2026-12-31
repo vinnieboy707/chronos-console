@@ -1,3 +1,4 @@
+// PURPOSE: T0proof module or file in chronos-console.
 'use strict';
 // T0 SWEEP — tooling/lib/tiers.mjs calls its T0 files "money and chain": a defect in one of them can move money, sign
 // something, or change what the chain does. A tier is a claim, so each of them carries a proof here:

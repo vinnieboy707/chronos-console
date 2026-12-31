@@ -1,3 +1,4 @@
+// PURPOSE: Loops module or file in chronos-console.
 'use strict';
 // LOOPS — the closed-loop registry: every artifact this repository produces, the consumer that reads it, the checker
 // that proves it and the gate that runs the checker, as one graph. A loop is closed when all of that exists; it is

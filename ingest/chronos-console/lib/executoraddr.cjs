@@ -1,3 +1,4 @@
+// PURPOSE: Executoraddr module or file in chronos-console.
 'use strict';
 // Which address signs a trade. It is the one in .env, or this device's executor keystore (its address is public: it is
 // read without the passphrase), or none. Two signers are supported and either one is enough — the Cloud KMS HSM key on a

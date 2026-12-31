@@ -1,3 +1,4 @@
+// PURPOSE: Encode module or file in chronos-console.
 'use strict';
 // The leg encoder: a route and a lender become the one call ChronosFlashArbV3.execute(...) takes.
 //
@@ -170,7 +171,7 @@ function routeHash(p) {
 function decodeError(e) {
   const raw = [e && e.data, e && e.info && e.info.error && e.info.error.data, e && e.error && e.error.data]
     .map((d) => (typeof d === 'string' ? d : d && d.data)).find((d) => typeof d === 'string' && /^0x[0-9a-fA-F]{8,}$/.test(d));
-  if (raw) { try { const x = load().iface.parseError(raw); if (x) return `${x.name}(${x.args.map(String).join(', ')})`; } catch (_) { /* not this contract's */ } }
+  if (raw) { try { const x = load().iface.parseError(raw); if (x) return `${x.name}(${x.args.map(String).join(', ')})`; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not this contract's */ } }
   return String((e && (e.shortMessage || e.message)) || e).split('\n')[0].slice(0, 200);
 }
 

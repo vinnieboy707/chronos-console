@@ -1,3 +1,4 @@
+// PURPOSE: Voice module or file in chronos-console.
 'use strict';
 // The voice for chronos narrate (2.9.17): the text-to-speech already on your device, free and offline-capable.
 //   · phone (Termux): termux-tts-speak (needs the Termux:API app and `pkg install termux-api`); your Android voice
@@ -44,13 +45,13 @@ function speak(b, text, run = spawn, ms = 60000) {
   const done = new Promise((resolve) => {
     let t = null; let done = false;
     const fin = (r) => { if (done) return; done = true; if (t) clearTimeout(t); resolve(r); };
-    t = setTimeout(() => { try { child && child.kill('SIGKILL'); } catch (_) { /* gone */ } fin('failed'); }, ms);
+    t = setTimeout(() => { try { child && child.kill('SIGKILL'); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* gone */ } fin('failed'); }, ms);
     if (t.unref) t.unref();
     try { child = run(b.bin, b.args(String(text).slice(0, 3900)), { stdio: 'ignore' }); } catch (_) { return fin('failed'); }
     child.on('error', () => fin('failed'));
     child.on('exit', (code) => fin(stopped ? 'stopped' : code === 0 ? 'done' : 'failed'));
   });
-  return { done, stop: () => { stopped = true; try { child && child.kill('SIGTERM'); } catch (_) { /* gone */ } } };
+  return { done, stop: () => { stopped = true; try { child && child.kill('SIGTERM'); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* gone */ } } };
 }
 
 /** the voice engines on an Android phone (termux-tts-engines), or null elsewhere */

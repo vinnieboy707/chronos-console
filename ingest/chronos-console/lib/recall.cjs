@@ -1,3 +1,4 @@
+// PURPOSE: Recall module or file in chronos-console.
 'use strict';
 // Genie's photographic memory: every record this device already holds is ingested verbatim — field by field, chunked
 // but never summarised or truncated — and every entry keeps its provenance (source, exact location, sha256), so an

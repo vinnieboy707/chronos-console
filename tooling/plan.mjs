@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: PLAN — every prompt starts with a time-boxed plan, and the plan is ordered by dependency first, then longest first.
 // PLAN — every prompt starts with a time-boxed plan, and the plan is ordered by dependency first, then longest first.
 //
 // The rule (POLICIES.md §21): a task is worked only after the tasks it depends on, and among the tasks that are ready

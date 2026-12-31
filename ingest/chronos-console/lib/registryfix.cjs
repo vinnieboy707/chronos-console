@@ -1,3 +1,4 @@
+// PURPOSE: Registryfix module or file in chronos-console.
 'use strict';
 // chronos registry-fix: repair the entries the audit flags, using addresses the chain itself supplied, and refuse to
 // report success unless a second audit comes back clean. The original file is copied before anything is written.

@@ -1,3 +1,4 @@
+// PURPOSE: Walletbalances.test module or file in chronos-console.
 'use strict';
 // chronos balances (lib/walletbalances.cjs): addresses from your settings and keystores, ETH and main tokens on Arbitrum One,
 // Base and Ethereum, EIP-7702 smart accounts and contracts marked, one network failing never stopping the others,

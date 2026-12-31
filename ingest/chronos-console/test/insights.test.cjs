@@ -1,3 +1,4 @@
+// PURPOSE: Insights.test module or file in chronos-console.
 'use strict';
 // Path to profit: the closest routes of each scan are uploaded with their full cost breakdown and the one thing that
 // stopped them; the insights answer is turned into plain lines for the daily report and the dashboard. Only measured

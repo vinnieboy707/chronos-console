@@ -1,3 +1,4 @@
+// PURPOSE: Activate.test module or file in chronos-console.
 'use strict';
 // Every claim the activation ramp makes, proved without a chain, a key or a terminal: the order, the preflights, the
 // failure playbook, the gauge, the resume, and that a refusal is returned instead of thrown. Fast: no sleeps, no network.

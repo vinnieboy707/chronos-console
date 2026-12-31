@@ -1,3 +1,4 @@
+// PURPOSE: Lenders module or file in chronos-console.
 'use strict';
 // The flash lenders ChronosFlashArbV4 4.2.0 can borrow from, as one table the scanner sizes against
 // (chronos-arb-contracts src/ChronosFlashArbV4.sol, enum Source, and docs/LENDERS.md on branch lenders/all-arbitrum).

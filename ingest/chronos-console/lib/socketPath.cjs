@@ -1,3 +1,4 @@
+// PURPOSE: Socket path module or file in chronos-console.
 'use strict';
 // A short, owner-only Unix socket path for the key agent (the fix for "listen EINVAL" on agent.sock, first in 2.9.20).
 //

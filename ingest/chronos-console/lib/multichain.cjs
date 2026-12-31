@@ -1,3 +1,4 @@
+// PURPOSE: Multichain module or file in chronos-console.
 'use strict';
 // Multichain read and quote: every chain in lib/networks.cjs (Ethereum, Arbitrum One, Base, OP Mainnet) is read from
 // its own registry entry and quoted through the Uniswap V3 QuoterV2 address that entry carries. Read-only: this file

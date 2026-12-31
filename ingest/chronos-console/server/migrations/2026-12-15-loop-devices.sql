@@ -1,3 +1,4 @@
+-- PURPOSE: LOOP DEVICES — each approved device speaks for one project. The ingest function's loop path and the decisions.
 -- LOOP DEVICES — each approved device speaks for one project. The ingest function's loop path and the decisions
 -- function's instruction ops take the project from the signing device's row, never from the request body.
 -- Idempotent: running it twice changes nothing. Apply with `chronos migrate` or deploy/loop-deploy.sh, or paste it into

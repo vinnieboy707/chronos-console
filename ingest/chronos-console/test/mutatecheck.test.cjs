@@ -1,3 +1,4 @@
+// PURPOSE: Mutatecheck.test module or file in chronos-console.
 'use strict';
 // The planted-bug check (2.10.2 cell V hardening, ported in 2.15.0): an escaped planted bug (its anchor gone, its bug
 // text left in the code) and an ambiguous anchor (found more than once) both fail MUTANT_CHECK=1 and with it the release

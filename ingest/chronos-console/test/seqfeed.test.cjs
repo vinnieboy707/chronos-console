@@ -1,3 +1,4 @@
+// PURPOSE: Seqfeed.test module or file in chronos-console.
 'use strict';
 // The scan trigger (2.9.26, lib/seqfeed.cjs): Arbitrum's own sequencer feed, free and key-less, starts a full scan the
 // moment a swap in one of your pools is sequenced; the RPC block poll stays behind it as the watchdog. The frames here

@@ -1,3 +1,4 @@
+// PURPOSE: Pack exclusions.test module or file in chronos-console.
 'use strict';
 // chronos build: what may not travel inside the release. A settings backup (.env.bak-<timestamp>) is written next to
 // the code by setup and holds live credentials; the packer named only .env and its three variants, so every archive

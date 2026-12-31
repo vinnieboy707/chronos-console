@@ -1,3 +1,4 @@
+// PURPOSE: Genie chat.test module or file in chronos-console.
 'use strict';
 // Genie's conversation and letter, held to what they may say: facts from the briefing, a made number only from a
 // receipt, a command for every next step, and a fallback answer when no AI key can answer.

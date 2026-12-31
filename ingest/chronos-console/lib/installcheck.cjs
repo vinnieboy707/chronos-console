@@ -1,3 +1,4 @@
+// PURPOSE: Installcheck module or file in chronos-console.
 'use strict';
 // One question, asked by the release gate and by anyone testing the install path: does the archive a device downloads
 // verify against the seal it carries, once its library bundle is unpacked? A plain `verify` — no --install, no

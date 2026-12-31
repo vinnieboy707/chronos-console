@@ -1,3 +1,4 @@
+// PURPOSE: Alerts.test module or file in chronos-console.
 'use strict';
 // Where alerts go by default (your project's alerts function, device-signed), how `off` and your own url win, and
 // how the AI agent's model is chosen from OpenRouter's own list when you set none. Real counterparts: alert-webhook,

@@ -1,3 +1,4 @@
+// PURPOSE: Rawtx module or file in chronos-console.
 'use strict';
 // Read a signed transaction's bytes without a library: Keccak-256 (the hash Ethereum uses) and the RLP envelope of an
 // EIP-1559 (type 2) transaction. Read-only: nothing here signs, holds a key, or talks to a network. It exists so the

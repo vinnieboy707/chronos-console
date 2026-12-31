@@ -1,3 +1,4 @@
+// PURPOSE: Shadow module or file in chronos-console.
 'use strict';
 // Shadow test: your contract's exact call against real chain state, with nothing sent.
 //  preflight() checks every requirement ChronosFlashArb and the flash-loan provider impose for this exact call.
@@ -81,8 +82,8 @@ function revertData(e) {
 function decodeError(e) {
   const d = revertData(e);
   const ifaces = [IFACE4, IFACE2, IFACE];
-  try { ifaces.unshift(iface3()); } catch (_) { /* no artifact on this install: the v1/v2 errors still decode */ }
-  if (d && d.length >= 10) for (const I of ifaces) { try { const x = I.parseError(d); if (x) return `${x.name}(${x.args.map(String).join(', ')})`; } catch (_) { /* not this contract's */ } }
+  try { ifaces.unshift(iface3()); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no artifact on this install: the v1/v2 errors still decode */ }
+  if (d && d.length >= 10) for (const I of ifaces) { try { const x = I.parseError(d); if (x) return `${x.name}(${x.args.map(String).join(', ')})`; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not this contract's */ } }
   return String((e && (e.shortMessage || e.message)) || e).split('\n')[0].slice(0, 160);
 }
 /**

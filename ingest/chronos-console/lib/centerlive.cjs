@@ -1,3 +1,4 @@
+// PURPOSE: Centerlive module or file in chronos-console.
 'use strict';
 // Where the command center gets its numbers: the same files the CLI already writes, read-only.
 //   data/live/state.json      the engine's signed state (verified before use)

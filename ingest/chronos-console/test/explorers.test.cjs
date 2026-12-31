@@ -1,3 +1,4 @@
+// PURPOSE: Explorers.test module or file in chronos-console.
 'use strict';
 // Every block explorer Chronos can ask (lib/explorers.cjs): the catalog per chain, the fallback when one refuses, the
 // second-route confirm, the parsing of each read, and that a key never leaves the request it signs. The explorers are

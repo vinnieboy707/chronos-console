@@ -1,3 +1,4 @@
+// PURPOSE: The receiver's side of a Chronos alert webhook: HMAC-SHA256 over "<timestamp>.<raw body>", sent by.
 // The receiver's side of a Chronos alert webhook: HMAC-SHA256 over "<timestamp>.<raw body>", sent by
 // ingest/chronos-console/lib/webhook.cjs in x-chronos-signature as t=<unix seconds>,v1=<hex>. A changed body, another
 // secret, a stale timestamp, a truncated signature or a non-numeric timestamp is refused (false), never thrown: a

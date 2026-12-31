@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// PURPOSE: Org: the Chronos operating company. Owner -> VP -> specialist roles.
 // org: the Chronos operating company. Owner -> VP -> specialist roles.
 // usage:
 //   node tooling/org/org.mjs chart

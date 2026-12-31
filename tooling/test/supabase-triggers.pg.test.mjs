@@ -1,3 +1,4 @@
+// PURPOSE: The Supabase triggers migration (ingest/chronos-console/server/migrations/2026-12-14-supabase-triggers.sql) run on a.
 // The Supabase triggers migration (ingest/chronos-console/server/migrations/2026-12-14-supabase-triggers.sql) run on a
 // real Postgres, not read as text. A throwaway cluster is started in a temp folder. The approvals, reports and devices
 // tables are taken from server/schema.sql itself (the deployed baseline), so the trigger and the functions are tested

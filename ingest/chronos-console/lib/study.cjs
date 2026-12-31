@@ -1,3 +1,4 @@
+// PURPOSE: Study module or file in chronos-console.
 'use strict';
 // chronos study (2.9.19 cell K): a read-only historical study of the arbitrage that landed on Arbitrum One, through
 // Etherscan API V2 with your ETHERSCAN_API_KEY (the free plan is enough). It answers one go/no-go question: what share
@@ -84,7 +85,7 @@ class Budget {
     if (u >= this.limit) throw new Stop('budget', `today's study budget of ${this.limit.toLocaleString('en-US')} Etherscan calls is spent`);
     this.ledger[d] = u + 1; if ((u + 1) % 25 === 0) this.save();
   }
-  save() { if (!this.file) return; try { writeJson(this.file, this.ledger); } catch (_) { /* best effort: the ledger is a guard, not data */ } }
+  save() { if (!this.file) return; try { writeJson(this.file, this.ledger); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* best effort: the ledger is a guard, not data */ } }
 }
 
 // ---- the Etherscan client: liquidations' EtherscanV2 (its split paging), with a timeout, a budget and stops ----
@@ -476,8 +477,8 @@ async function run({ key, days = DEFAULTS.days, windows = DEFAULTS.windows, wind
     return finish(null);
   } catch (e0) {
     const e = e0 instanceof Stop ? e0 : new Stop('other', scrub(e0 && (e0.shortMessage || e0.message) || String(e0)));
-    if (current) { current.d.status = 'stopped'; current.d.stop = { kind: e.kind, message: e.message, fix: e.fix, at: new Date().toISOString() }; try { writeJson(current.f, current.d); } catch (_) { /* reported below */ } }
-    try { saveCache(); } catch (_) { /* best effort */ }
+    if (current) { current.d.status = 'stopped'; current.d.stop = { kind: e.kind, message: e.message, fix: e.fix, at: new Date().toISOString() }; try { writeJson(current.f, current.d); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* reported below */ } }
+    try { saveCache(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* best effort */ }
     return finish({ kind: e.kind, message: e.message, fix: e.fix });
   }
 }

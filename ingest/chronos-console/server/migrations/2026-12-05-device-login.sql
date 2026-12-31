@@ -1,3 +1,4 @@
+-- PURPOSE: OWNER LOGIN — one email, one register of devices, one session per approved device.
 -- OWNER LOGIN — one email, one register of devices, one session per approved device.
 -- Idempotent: running it twice changes nothing. Apply with `chronos migrate`, or paste it into the Supabase SQL editor.
 -- It builds on public.devices (the register the release service already fills at enrollment) instead of creating a

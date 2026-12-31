@@ -1,3 +1,4 @@
+// PURPOSE: Solpolicy module or file in chronos-console.
 'use strict';
 // The policy a Solana route must pass before anyone may act on it, and the measurement each number comes from.
 //

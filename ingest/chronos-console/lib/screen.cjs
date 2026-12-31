@@ -1,3 +1,4 @@
+// PURPOSE: Screen module or file in chronos-console.
 'use strict';
 // Multi-size screening: the sizes every route is screened at, the rule that calls a route dead, and the tally the scan
 // reports. Pure: no network, no clock. Ported from the 2.10 line (handoff cZ) onto main.

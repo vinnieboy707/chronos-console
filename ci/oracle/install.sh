@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# PURPOSE: Installs the Chronos CI runner on this machine (built for an Oracle Cloud Always Free Ampere A1 VM: Ubuntu or Oracle.
 # Installs the Chronos CI runner on this machine (built for an Oracle Cloud Always Free Ampere A1 VM: Ubuntu or Oracle
 # Linux, arm64 or x86_64). Safe to run again. It installs Node 24, git, jq and curl; the `ci` helper in ~/.local/bin;
 # a systemd user timer every CI_INTERVAL_MIN minutes (default 5), or a cron line when systemd user units are not

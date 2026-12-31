@@ -1,3 +1,4 @@
+// PURPOSE: Verify venues module or file in chronos-console.
 'use strict';
 // Read-only venue verification against public Arbitrum One. No key, no signing, no funding: eth_call and eth_getCode only.
 // Prints each call and what came back, so the registry entry can quote a call that actually answered.

@@ -1,3 +1,4 @@
+// PURPOSE: Dydx module or file in chronos-console.
 'use strict';
 // dYdX v4 market data, read-only, from the public indexer at indexer.dydx.trade.
 //

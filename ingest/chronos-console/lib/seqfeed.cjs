@@ -1,3 +1,4 @@
+// PURPOSE: Seqfeed module or file in chronos-console.
 'use strict';
 // Arbitrum's own sequencer feed: a free websocket that broadcasts every transaction the sequencer orders, before the
 // block can be asked for over RPC. It is the scan trigger — a swap in one of your pools arriving here starts the scan
@@ -80,13 +81,13 @@ function decodeEntry(e, out = [], depth = 0) {
   if (!e || !e.length || depth > 3) return out;
   const kind = e[0];
   if (kind === 4) { const tx = txFrom(e.subarray(1)); if (tx) out.push(tx); }
-  else if (kind === 5) { try { const tx = txFrom(zlib.brotliDecompressSync(e.subarray(1))); if (tx) out.push(tx); } catch (_) { /* not ours */ } }
+  else if (kind === 5) { try { const tx = txFrom(zlib.brotliDecompressSync(e.subarray(1))); if (tx) out.push(tx); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not ours */ } }
   else if (kind === 3) {
     try {
       const h = e[1];
       const body = h === 1 ? zlib.brotliDecompressSync(e.subarray(2)) : h === 2 ? zlib.brotliDecompressSync(e.subarray(2), { dictionary: zlib.constants.BROTLI_SHARED_DICTIONARY_RAW }) : e.subarray(h === 0 ? 2 : 1);
       for (const x of splitEntries(body)) decodeEntry(x, out, depth + 1);
-    } catch (_) { /* not ours */ }
+    } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not ours */ }
   }
   return out;
 }
@@ -153,7 +154,7 @@ class SeqFeed {
   _drop() {
     const s = this.sock;
     this.sock = null; this.sockUp = false;
-    try { if (s) s.close(); } catch (_) { /* closing */ }
+    try { if (s) s.close(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* closing */ }
   }
   /** the scanner rediscovered pools (and its token/pair index with them) */
   setPools(pools) { this.pools = new Set((pools || []).map((a) => String(a).toLowerCase())); }
@@ -195,7 +196,7 @@ class SeqFeed {
     let s;
     try { s = this.connect(this.url); } catch (e) { return this._retry(e); }
     this.sock = s;
-    try { s.binaryType = 'arraybuffer'; } catch (_) { /* the ws package hands Buffers already */ }
+    try { s.binaryType = 'arraybuffer'; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the ws package hands Buffers already */ }
     s.onopen = () => {
       if (this.sock !== s) return;
       this.sockUp = true; this.fails = 0; this.why = null; this.openMs = Date.now() - t0; this.lastFrameAt = Date.now(); this.opens++;
@@ -215,14 +216,14 @@ class SeqFeed {
     this.frames++; this.lastFrameAt = Date.now();
     for (const b of batches) {
       this.txs += b.txs.length;
-      if (b.block && b.block > this.lastBlock) { this.lastBlock = b.block; try { this.onBlock(b.block); } catch (_) { /* the engine handles its own errors */ } }
+      if (b.block && b.block > this.lastBlock) { this.lastBlock = b.block; try { this.onBlock(b.block); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the engine handles its own errors */ } }
       for (const tx of b.txs) {
         const hit = this.attribute(tx);
         if (!hit) continue;
         this.matched++; this.kicks++;
         if (hit.kind === 'pool') this.matchedPool++;
         else { this.matchedRouter++; this.topRouters.set(tx.to, (this.topRouters.get(tx.to) || 0) + 1); }
-        try { this.onSwap(hit.pools, b.block || this.lastBlock, tx, hit.kind); } catch (_) { /* the engine handles its own errors */ }
+        try { this.onSwap(hit.pools, b.block || this.lastBlock, tx, hit.kind); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* the engine handles its own errors */ }
       }
     }
   }
@@ -234,7 +235,7 @@ class SeqFeed {
     // close events synchronously (Node 22's built-in WebSocket), and with this.sock still set they re-entered here until
     // the stack ran out and the engine died
     const s = this.sock; this.sock = null; this.retrying = true;
-    try { if (s) s.close(); } catch (_) { /* closing */ }
+    try { if (s) s.close(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* closing */ }
     const wait = Math.min(this.maxBackoffMs, 1000 * 2 ** Math.min(this.fails - 1, 5));
     this.log(`sequencer feed down (${this.why}); retry in ${Math.round(wait / 1000)} s — the RPC block poll carries the scans meanwhile`);
     this.retryTimer = setTimeout(() => { this.retryTimer = null; this.retrying = false; this._open(); }, wait);

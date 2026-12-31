@@ -1,3 +1,4 @@
+// PURPOSE: Blockfeed.test module or file in chronos-console.
 'use strict';
 // Websocket block feed against a real websocket node (a local chain on chain id 42161 serving ws://), plus a wrong-chain
 // feed and a dropped connection. Nothing here touches mainnet.

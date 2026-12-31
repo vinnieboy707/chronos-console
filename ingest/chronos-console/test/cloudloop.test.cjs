@@ -1,3 +1,4 @@
+// PURPOSE: Cloudloop.test module or file in chronos-console.
 'use strict';
 // The cloud engine loop: the scheduled Supabase pass that keeps Chronos alive with every device off. These tests
 // prove the pass fails closed (no heartbeat when a chain read fails), writes one heartbeat and one scan row and only

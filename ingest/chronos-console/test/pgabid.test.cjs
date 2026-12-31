@@ -1,3 +1,4 @@
+// PURPOSE: Pgabid.test module or file in chronos-console.
 'use strict';
 // PGA-aware priority-fee bid (speed pack, lib/pgabid.cjs). The guard: the bid never exceeds the surplus of the fresh
 // net above your floor, so a trade that lands keeps at least the floor after its gas and bid (never net-negative), and

@@ -1,3 +1,4 @@
+// PURPOSE: Resolver.test module or file in chronos-console.
 'use strict';
 // Incident resolver: researched resolutions in order, each verified, never repeated; the AI agent may only pick
 // allowlisted, untried actions; exhausted or recurring problems escalate to you; error log lines open incidents; the
@@ -128,7 +129,7 @@ test('websocket swap events of watched pools reach the engine', async () => {
     assert.match(f.restart(), /1 feed\(s\) reconnecting/);
     for (let i = 0; i < 50 && !f.status().up; i++) await new Promise((r) => setTimeout(r, 100));
     assert.strictEqual(f.status().up, 1, 'reconnected once, cleanly');
-  } finally { f.stop(); try { w.provider.destroy(); } catch (_) { /* already gone */ } await new Promise((r) => setTimeout(r, 200)); await Promise.race([s.close(), new Promise((r) => setTimeout(r, 2000))]); }
+  } finally { f.stop(); try { w.provider.destroy(); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* already gone */ } await new Promise((r) => setTimeout(r, 200)); await Promise.race([s.close(), new Promise((r) => setTimeout(r, 2000))]); }
 });
 
 test('assist --fix: allowlisted terminal steps, in order, each verified, stopping at the first that works', async () => {

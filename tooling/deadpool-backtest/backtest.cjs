@@ -1,3 +1,4 @@
+// PURPOSE: Backtest module or file in chronos-console.
 'use strict';
 // Dead-pool bench backtest — read-only audit of the depth bench (DEPTH_MIN_FILL / DEPTH_BENCH_HOURS).
 //

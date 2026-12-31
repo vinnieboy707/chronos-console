@@ -1,3 +1,4 @@
+// PURPOSE: Liqpolicy module or file in chronos-console.
 'use strict';
 // LIQPOLICY — the contested-liquidation policy: every parameter and its bounds, the arithmetic of a bid, and the honest
 // ceiling. Two rules hold without exception:

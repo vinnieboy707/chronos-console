@@ -1,3 +1,4 @@
+// PURPOSE: Build module or file in chronos-console.
 'use strict';
 // DEV TOOL (needs the test tools: npm ci). Compiles contracts/liquidator/FlashLiquidatorV2.sol and writes
 // contracts/liquidator/FlashLiquidatorV2.json (same layout as contracts/v3/ChronosFlashArbV3.json). It compiles only:

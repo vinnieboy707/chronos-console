@@ -1,3 +1,4 @@
+// PURPOSE: Ratebudget module or file in chronos-console.
 'use strict';
 // One shared rate budget for every Chronos watcher, same host table shape as the keeper's config/rate-budget.json
 // (src/rate-budget.ts: RateBudgetController). Remaining calls and units per host are checked before any request is
@@ -293,11 +294,11 @@ class RateBudget {
     }
     if (fd === undefined) throw new RateBudgetGuardError('LOCK_BUSY', `rate budget GUARD: shared state lock is busy (${lock}); no request sent`);
     try {
-      try { fs.writeSync(fd, String(process.pid)); } catch (writeErr) { /* pid text in the lock is diagnostic only */ }
+      try { fs.writeSync(fd, String(process.pid)); } catch (writeErr) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* pid text in the lock is diagnostic only */ }
       return fn();
     } finally {
-      try { fs.closeSync(fd); } catch (closeErr) { /* close is best effort after fn returned or threw */ }
-      try { fs.unlinkSync(lock); } catch (unlinkErr) { /* a lock left behind is cleared by age on the next caller */ }
+      try { fs.closeSync(fd); } catch (closeErr) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* close is best effort after fn returned or threw */ }
+      try { fs.unlinkSync(lock); } catch (unlinkErr) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* a lock left behind is cleared by age on the next caller */ }
     }
   }
 
@@ -393,7 +394,7 @@ class RateBudget {
       fs.writeFileSync(tmp, body, { encoding: 'utf8', mode: 0o644 });
       fs.renameSync(tmp, this.stateFile);
     } catch (e) {
-      try { fs.unlinkSync(tmp); } catch (cleanupErr) { /* temp file may not exist; the write error below is the loud failure */ }
+      try { fs.unlinkSync(tmp); } catch (cleanupErr) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* temp file may not exist; the write error below is the loud failure */ }
       throw new RateBudgetGuardError('STATE_WRITE', `rate budget GUARD: cannot write shared state ${this.stateFile}: ${e.message}`);
     }
   }

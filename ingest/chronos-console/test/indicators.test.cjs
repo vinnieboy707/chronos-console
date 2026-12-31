@@ -1,3 +1,4 @@
+// PURPOSE: Indicators.test module or file in chronos-console.
 'use strict';
 // The 100 indicators: exactly 50 success and 50 failure, each measured from a real source or null (never a stand-in
 // 0); robust z-scores; the learned correlation that makes an indicator proven; the forecast equation; retirement of

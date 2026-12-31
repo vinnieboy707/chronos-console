@@ -1,3 +1,4 @@
+// PURPOSE: Capability module or file in chronos-console.
 'use strict';
 // Can this codebase use the contract it deploys?
 //

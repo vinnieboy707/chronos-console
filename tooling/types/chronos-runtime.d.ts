@@ -1,3 +1,4 @@
+// PURPOSE: Minimal runtime declarations for the Chronos TypeScript edge functions.
 // Minimal runtime declarations for the Chronos TypeScript edge functions
 // (Deno runtime, Supabase client and the Next.js scrape route).
 declare namespace Deno {
@@ -12,7 +13,9 @@ declare module "next/server" {
 }
 
 declare module "npm:@supabase/supabase-js@2.45.4" {
-  type Reply = { data: any; error: any; count?: number | null };
+  export type DbError = { message: string; code?: string } | null;
+  export type DbRow = Record<string, unknown>;
+  type Reply = { data: DbRow | DbRow[] | null; error: DbError; count?: number | null };
   interface Query extends PromiseLike<Reply> {
     select(columns?: string, opts?: unknown): Query;
     insert(rows: unknown): Query;
@@ -32,9 +35,9 @@ declare module "npm:@supabase/supabase-js@2.45.4" {
     single(): Promise<Reply>;
   }
   interface StorageBucket {
-    download(path: string): Promise<{ data: Blob | null; error: any }>;
-    createSignedUrl(path: string, expires: number): Promise<{ data: { signedUrl: string } | null; error: any }>;
-    upload(path: string, body: Uint8Array | ArrayBuffer | Blob, opts?: unknown): Promise<{ data: any; error: any }>;
+    download(path: string): Promise<{ data: Blob | null; error: DbError }>;
+    createSignedUrl(path: string, expires: number): Promise<{ data: { signedUrl: string } | null; error: DbError }>;
+    upload(path: string, body: Uint8Array | ArrayBuffer | Blob, opts?: unknown): Promise<{ data: DbRow | null; error: DbError }>;
   }
   interface Client {
     from(table: string): Query;

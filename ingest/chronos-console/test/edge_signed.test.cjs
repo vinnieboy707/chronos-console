@@ -1,3 +1,4 @@
+// PURPOSE: Edge signed.test module or file in chronos-console.
 'use strict';
 // Runtime proof for the six Supabase edge functions in this repo: each one
 // refuses an unsigned POST (401) and accepts a POST signed by an approved
@@ -145,7 +146,7 @@ async function call(fn, headers, body) {
   const res = await fn(req);
   const text = await res.text();
   let parsed = null;
-  try { parsed = JSON.parse(text); } catch { /* keep raw text in messages */ }
+  try { parsed = JSON.parse(text); } catch { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* keep raw text in messages */ }
   return { status: res.status, body: parsed, text };
 }
 

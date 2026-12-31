@@ -1,4 +1,5 @@
 #!/bin/sh
+# PURPOSE: INPUT : ingest/chronos-console/server/migrations/*.sql, ingest/chronos-console/server/functions/*,.
 # FILE CONTRACT
 # INPUT  : ingest/chronos-console/server/migrations/*.sql, ingest/chronos-console/server/functions/*,
 #          ingest/chronos-console/server/DEPLOYED.json, supabase/functions/* (links to the real code),

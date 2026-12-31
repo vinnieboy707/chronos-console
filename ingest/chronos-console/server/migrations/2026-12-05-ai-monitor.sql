@@ -1,3 +1,4 @@
+-- PURPOSE: AI MONITOR — one row per finding, one row per adjustment the owner approved.
 -- AI MONITOR — one row per finding, one row per adjustment the owner approved.
 -- Idempotent: running it twice changes nothing. Apply with `chronos migrate`, or paste it into the Supabase SQL editor.
 -- It is a separate file from server/schema.sql on purpose: schema.sql is the deployed baseline the release gate

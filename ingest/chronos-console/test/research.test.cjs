@@ -1,3 +1,4 @@
+// PURPOSE: Research.test module or file in chronos-console.
 'use strict';
 // chronos research: the analysis of real flash-loan transactions, checked on a hand-built receipt whose numbers are
 // known, and the live reader run against a local chain (no flash loans there: it must report none, not invent any).

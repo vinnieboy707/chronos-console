@@ -1,3 +1,4 @@
+// PURPOSE: Bundle functions.test module or file in chronos-console.
 'use strict';
 // A bundle is what gets deployed. It must contain no relative imports (nothing else is uploaded), must carry the
 // shared auth helpers, and — for `release` — must still be byte-identical to what is deployed, so a stale function

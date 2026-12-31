@@ -1,3 +1,4 @@
+// PURPOSE: Oldblocks module or file in chronos-console.
 'use strict';
 // What old blocks teach, stated as things that can be implemented and checked.
 //

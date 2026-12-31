@@ -1,3 +1,4 @@
+// PURPOSE: Execbackground.test module or file in chronos-console.
 'use strict';
 // The live executor's send path without a network: execute() returns as soon as a node accepts the bytes, the receipt is
 // settled in the background while the in-flight hold stays, the bytes are broadcast once per node and never again, and

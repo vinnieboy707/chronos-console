@@ -1,3 +1,4 @@
+// PURPOSE: Venues module or file in chronos-console.
 'use strict';
 // One fail-closed loader for venues.json, the file the owner edits by hand.
 // Audit 2026-11-29: seven call sites parsed it bare, so a single stray comma crashed the engine loop, the

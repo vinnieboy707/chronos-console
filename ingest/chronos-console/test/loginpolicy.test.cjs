@@ -1,3 +1,4 @@
+// PURPOSE: Loginpolicy.test module or file in chronos-console.
 'use strict';
 // The door's proof: one email, one approved device, one session. These tests drive the decision function with every
 // combination that matters and read the migration from disk, because a policy that says one thing and a schema that

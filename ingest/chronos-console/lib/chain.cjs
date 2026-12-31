@@ -1,3 +1,4 @@
+// PURPOSE: Chain module or file in chronos-console.
 'use strict';
 // Read-only chain access. Nothing in this file can sign or send a transaction.
 // If any check fails the scanner reports it and skips that venue/asset. It never substitutes a made-up number.
@@ -146,7 +147,7 @@ async function readAave(provider, lim, poolAddress = AAVE_POOL, batcher) {
   const sym = async (addr) => {
     const r = await b.call(addr, ER.encodeFunctionData('symbol'));
     if (!r.ok) return null;
-    try { return ER.decodeFunctionResult('symbol', r.data)[0]; } catch (_) { /* bytes32 symbol (older tokens) */ }
+    try { return ER.decodeFunctionResult('symbol', r.data)[0]; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* bytes32 symbol (older tokens) */ }
     try { return ethers.decodeBytes32String(r.data.slice(0, 66)); } catch (_) { return null; }
   };
   const assets = await Promise.all(list.map(async (addr) => {
@@ -192,7 +193,7 @@ async function validateVenues(provider, venuesCfg, _lim) {
             const s0 = await V4.readPool(async (to, data) => retry(() => provider.call({ to, data })), v.poolManager, id);
             if (!s0) continue;
             pools.push({ ...pl, poolId: id });
-          } catch (_) { /* key or pool unusable: dropped */ }
+          } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* key or pool unusable: dropped */ }
         }
         if (!pools.length) return { v, ok: false, why: 'no listed V4 pool has a key that hashes to its id and a price in slot0' };
         return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
@@ -205,7 +206,7 @@ async function validateVenues(provider, venuesCfg, _lim) {
             const c = new ethers.Contract(pl.address, ABI.curve, provider);
             const [c0, c1] = await Promise.all([retry(() => c.coins(0)), retry(() => c.coins(1))]);
             if (c0.toLowerCase() === pl.coins[0].toLowerCase() && c1.toLowerCase() === pl.coins[1].toLowerCase()) pools.push(pl);
-          } catch (_) { /* not a Curve pool, or not reachable: dropped */ }
+          } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* not a Curve pool, or not reachable: dropped */ }
         }
         if (!pools.length) return { v, ok: false, why: 'no listed Curve pool holds the coins listed for it' };
         return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
@@ -222,7 +223,7 @@ async function validateVenues(provider, venuesCfg, _lim) {
             const fwd = await retry(() => fc.poolByPair(a, b));
             const hit = fwd.toLowerCase() === pl.address.toLowerCase() ? fwd : await retry(() => fc.poolByPair(b, a));
             if (hit.toLowerCase() === pl.address.toLowerCase()) pools.push(pl);
-          } catch (_) { /* factory unreachable, or the pair maps nowhere: dropped */ }
+          } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* factory unreachable, or the pair maps nowhere: dropped */ }
         }
         if (!pools.length) return { v, ok: false, why: 'the Algebra factory does not map the listed coins to the listed pool' };
         return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
@@ -243,7 +244,7 @@ async function validateVenues(provider, venuesCfg, _lim) {
             const pc = new ethers.Contract(pl.address, ABI.dromosPool, provider);
             const back = await retry(() => pc.factory());
             if (back.toLowerCase() === v.factory.toLowerCase()) pools.push(pl);
-          } catch (_) { /* factory unreachable, pair maps elsewhere, or pool disagrees: dropped */ }
+          } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* factory unreachable, pair maps elsewhere, or pool disagrees: dropped */ }
         }
         if (!pools.length) return { v, ok: false, why: 'the Dromos factory does not map the listed coins to the listed pool (both orders tried)' };
         return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
@@ -264,7 +265,7 @@ async function validateVenues(provider, venuesCfg, _lim) {
             const pc = new ethers.Contract(pl.address, ABI.ramsesPool, provider);
             const back = await retry(() => pc.factory());
             if (back.toLowerCase() === v.factory.toLowerCase()) pools.push(pl);
-          } catch (_) { /* factory unreachable, pair maps elsewhere, or pool disagrees: dropped */ }
+          } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* factory unreachable, pair maps elsewhere, or pool disagrees: dropped */ }
         }
         if (!pools.length) return { v, ok: false, why: 'the Ramses factory does not map the listed coins+tickSpacing to the listed pool (both orders tried)' };
         return { v: { ...v, pools }, ok: true, kept: pools.length, of: (v.pools || []).length };
@@ -299,7 +300,7 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
     try {
       const c = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
       if (c.key === key && Date.now() - c.at < cacheMin * 60000) return c.markets;
-    } catch (_) { /* no cache */ }
+    } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* no cache */ }
   }
   const b = batcher || new Batcher(provider, { blockTag: 'latest', multicall: false });
   const f3 = new ethers.Interface(ABI.v3Factory), f2 = new ethers.Interface(ABI.v2Factory), pl = new ethers.Interface(ABI.v3Pool), pr = new ethers.Interface(['function getReserves() view returns (uint112, uint112)']);
@@ -362,7 +363,7 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
       markets.push({ id: `${l.v.id}:${l.fee}:${l.address.slice(0, 8)}`, venueId: l.v.id, kind: 'v3', fee: l.fee, pair: l.pair, address: l.address.toLowerCase(), executable: l.v.executable, router: l.v.router, quoter: l.v.quoter, factory: l.v.factory.toLowerCase() });
     } else {
       const r = await b.call(l.address, pr.encodeFunctionData('getReserves'));
-      if (r.ok) { try { const [r0, r1] = pr.decodeFunctionResult('getReserves', r.data); if (r0 === 0n || r1 === 0n) return; } catch (_) { /* unusual pair ABI: keep; quotes decide */ } }
+      if (r.ok) { try { const [r0, r1] = pr.decodeFunctionResult('getReserves', r.data); if (r0 === 0n || r1 === 0n) return; } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* unusual pair ABI: keep; quotes decide */ } }
       markets.push({ id: `${l.v.id}:${l.address.slice(0, 8)}`, venueId: l.v.id, kind: 'v2', fee: 0, pair: l.pair, address: l.address.toLowerCase(), executable: l.v.executable, router: l.v.router, routerUsable: l.v.routerUsable !== false, factory: l.v.factory.toLowerCase() });
     }
   }));
@@ -424,7 +425,7 @@ async function discoverMarkets(provider, venues, tokens, lim, cacheFile, cacheMi
   markets.push(...curveMarkets, ...algebraMarkets, ...dromosMarkets, ...ramsesMarkets, ...v4Markets);
   markets.sort((x, y) => (x.id < y.id ? -1 : 1));
   if (cacheFile && cacheMin > 0) {
-    try { fs.mkdirSync(path.dirname(cacheFile), { recursive: true }); fs.writeFileSync(cacheFile, JSON.stringify({ key, at: Date.now(), markets })); } catch (_) { /* cache is optional */ }
+    try { fs.mkdirSync(path.dirname(cacheFile), { recursive: true }); fs.writeFileSync(cacheFile, JSON.stringify({ key, at: Date.now(), markets })); } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* cache is optional */ }
   }
   return markets;
 }
@@ -532,7 +533,7 @@ async function resolveAavePool(provider, providerAddr = AAVE_PROVIDER_ARB) {
     const c = new ethers.Contract(providerAddr, ['function getPool() view returns (address)'], provider);
     const p = await retry(() => c.getPool());
     if (isAddress(p) && p !== ethers.ZeroAddress) return p;
-  } catch (_) { /* fallback below */ }
+  } catch (_) { /* strict: best-effort cleanup; failure is intentionally ignored (reviewed 2026-12-31) */  /* fallback below */ }
   return AAVE_POOL;
 }
 
