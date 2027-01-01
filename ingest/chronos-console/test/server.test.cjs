@@ -88,7 +88,7 @@ test('every column the release and decisions routes use exists; every request th
   const rel = read('server/functions/release/index.ts'); const dec = read('server/functions/decisions/index.ts'); const auth = read('server/functions/ingest/auth.ts');
   const used = { devices: ['id', 'status', 'code', 'can_publish', 'pubkey', 'name', 'last_seen', 'version', 'created_at', 'executor_address', 'kms_key', 'executor_at'], releases: ['version', 'sha256', 'size_bytes', 'notes', 'created_at', 'path', 'published_by'], approvals: ['ref', 'status', 'decided_at', 'applied_at', 'applied_result'] };
   for (const [t, cols] of Object.entries(used)) for (const c of cols) { assert.ok(tables[t].includes(c), `${t}.${c}`); assert.ok((rel + dec + auth).includes(c), `${c} is listed but no route uses it`); }
-  const relOps = [...rel.matchAll(/b\?\.op === '(\w+)'/g)].map((m) => m[1]); const decOps = [...dec.matchAll(/b\?\.op === '(\w+)'/g)].map((m) => m[1]);
+  const relOps = [...rel.matchAll(/b\??\.op === '(\w+)'/g)].map((m) => m[1]); const decOps = [...dec.matchAll(/b\??\.op === '(\w+)'/g)].map((m) => m[1]);
   const engineOps = [...read('lib/device.cjs').matchAll(/op: '(\w+)'/g)].map((m) => m[1]);
   for (const o of engineOps) assert.ok(relOps.includes(o), `the engine asks the release route for ${o}, which it does not have`);
   for (const o of relOps) assert.ok(engineOps.includes(o), `the release route has ${o}, which nothing calls (dead route)`);
@@ -137,7 +137,7 @@ test('every server function is called by the engine (no dead routes), and the in
   const s = schema(); const all = { ...s.tables, ...s.views };
   const ins = read('server/functions/insights/index.ts');
   for (const m of ins.matchAll(/from\('(\w+)'\)\.select\('([\w,]+)'\)/g)) for (const c of m[2].split(',')) assert.ok((all[m[1]] || []).includes(c), `insights reads ${m[1]}.${c}, which the schema does not have`);
-  assert.match(read('server/functions/ingest/index.ts'), /if \(body\.table === 'route_stats'\) \{\n.*\n    for \(const r of rows\) r\.device = a\.device;/, 'route stats are tied to the approved engine that sent them, never to what the row claims');
+  assert.match(read('server/functions/ingest/index.ts'), /if \((?:body\.)?table === 'route_stats'\) \{\n    if \([^\n]*\n    for \(const r of rows\) r\.device = a\.device;/, 'route stats are tied to the approved engine that sent them, never to what the row claims');
   assert.ok(!read('server/functions/ingest/index.ts').match(/route_stats: \{ cols: \[[^\]]*'device'/), 'the engine cannot choose the device');
   for (const t of ['chain_trades', 'pool_moves']) assert.ok(!read('server/functions/ingest/index.ts').match(new RegExp(`${t}: \\{ cols: \\[[^\\]]*'device'`)), `${t}: the engine cannot choose the device`);
   assert.strictEqual(read('server/functions/insights/auth.ts'), read('server/functions/ingest/auth.ts'), 'insights checks devices exactly as ingest does');

@@ -34,7 +34,8 @@ const RULES = [
   ['T1', /^MAP\.json$/, 'the generated input/output map the integrity check reads'],
   ['T1', /^docs\/skills\//, 'the rule maps a commit claims to have tested'],
   ['T1', /^(\.agents\/(handoff\.mjs|config\.json|test\/)|\.githooks\/|\.claude\/settings\.json$|handoff\/(baseline\.json$|log\/|releases\/))/, 'the shared handoff gate: claims, entries, hooks and the release check every agent runs'],
-  ['T1', /^scripts\/(check-rule-tests|conformance-check|check-all)\.mjs$/, 'the rule-test, AGENTS.md conformance and check-all gates; a false pass claims a rule is tested'],
+  ['T1', /^scripts\/(check-rule-tests|conformance-check|check-all)\.mjs$|^scripts\/(file_purposes|agents_rules)\.py$/, 'the rule-test, AGENTS.md conformance, file-purpose and check-all gates; a false pass claims a rule is tested'],
+  ['T1', /^docs\/(file-purposes|agents-rules)\.json$/, 'the rule maps the file-purpose and agent-rule gates read'],
   ['T1', /^(POLICIES|VOCABULARY|ENTERPRISE|AGENTS)\.md$/, 'the rules and the claims about them'],
   ['T1', /^(OPEN-WORK|MAINNET-STATE|LAUNCH-PROMPT|ENV-LEDGER)\.md?$|^OPEN-WORK\.json$/, 'the road, the state and the environment ledger'],
   // T2 — data, integrations and serving: a defect loses data or a feature, not the truth
@@ -56,7 +57,7 @@ const RULES = [
   ['T3', new RegExp(`^${C}(README|CHANGELOG)\\.md$`), 'documentation'],
   ['T3', /^scripts\/check-agent-rules\.mjs$/, 'the agent rule guard'],
   ['T3', /^tooling\/(org|chain-history|deadpool-backtest)\//, 'records, waves and research logs'],
-  ['T3', /^org\/reports\//, 'status reports'],
+  ['T3', /^(org\/reports|archive\/org-history)\//, 'status reports and archived records'],
   ['T3', /^history\//, 'read-only copies of retired repositories; nothing here runs'],
   ['T3', /\.md$/, 'documentation'],
   ['T3', /^handoff\/[^/]+\/[^/]+\.patch$/, 'handoff patches: partial work for an open-work item, ported by hand; nothing here runs'],

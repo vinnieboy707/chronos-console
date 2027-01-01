@@ -21,11 +21,11 @@
       "plain": "Every journal write holds an exclusive lock; a lock older than 30 s is stale and removed with a loud line.",
       "source": {
         "file": "ingest/chronos-console/lib/journal.cjs",
-        "line": 25,
-        "readAt": "2026-12-27 12:25 PT"
+        "line": 26,
+        "readAt": "2027-01-01 00:50 PT"
       },
       "quote": "const LOCK_STALE_MS = 30 * 1000;",
-      "link": "ingest/chronos-console/lib/journal.cjs#L25",
+      "link": "ingest/chronos-console/lib/journal.cjs#L26",
       "test": "ingest/chronos-console/test/journallock.test.cjs :: two writers at once (daemon trade writer + one-off scan writer): no row lost, no duplicate sequence, chain intact"
     },
     {
@@ -34,11 +34,11 @@
       "plain": "chronos journal import keeps every executions.jsonl row and field and refuses a bad or repeated import.",
       "source": {
         "file": "ingest/chronos-console/lib/journal.cjs",
-        "line": 314,
-        "readAt": "2026-12-27 12:25 PT"
+        "line": 315,
+        "readAt": "2027-01-01 00:50 PT"
       },
       "quote": "function importExecutions(dir, srcFile, opts) {",
-      "link": "ingest/chronos-console/lib/journal.cjs#L314",
+      "link": "ingest/chronos-console/lib/journal.cjs#L315",
       "test": "ingest/chronos-console/test/journal.test.cjs :: importExecutions reads executions.jsonl in full: every field kept, every row kept, duplicate tx hashes not merged"
     },
     {
@@ -47,11 +47,11 @@
       "plain": "chronos journal returns a non-zero exit status when the command fails.",
       "source": {
         "file": "ingest/chronos-console/bin/chronos.cjs",
-        "line": 496,
-        "readAt": "2026-12-28 10:20 PT"
+        "line": 497,
+        "readAt": "2027-01-01 00:50 PT"
       },
       "quote": "process.exitCode = require('../lib/journal.cjs').cli(live.DATA, rest);",
-      "link": "ingest/chronos-console/bin/chronos.cjs#L496",
+      "link": "ingest/chronos-console/bin/chronos.cjs#L497",
       "test": "ingest/chronos-console/test/journal.test.cjs :: chronos journal import and chronos journal exit 0 and list the old trades through the CLI"
     },
     {
@@ -60,11 +60,11 @@
       "plain": "The cloud engine loop writes the heartbeat row chronos-engine@supabase-cloud.",
       "source": {
         "file": "ingest/chronos-console/server/functions/cloud-engine/engine.mjs",
-        "line": 15,
-        "readAt": "2026-12-27 12:25 PT"
+        "line": 16,
+        "readAt": "2027-01-01 00:50 PT"
       },
       "quote": "export const SERVICE = 'chronos-engine@supabase-cloud';",
-      "link": "ingest/chronos-console/server/functions/cloud-engine/engine.mjs#L15",
+      "link": "ingest/chronos-console/server/functions/cloud-engine/engine.mjs#L16",
       "test": "ingest/chronos-console/test/cloudloop.test.cjs :: cloud pass writes one heartbeat, one scan row and only a positive-net opportunity"
     },
     {
@@ -73,11 +73,11 @@
       "plain": "The cloud engine pass is read-only SHADOW and cannot send.",
       "source": {
         "file": "ingest/chronos-console/server/functions/cloud-engine/engine.mjs",
-        "line": 268,
-        "readAt": "2026-12-27 12:25 PT"
+        "line": 269,
+        "readAt": "2027-01-01 00:50 PT"
       },
       "quote": "pass, lastBlock: block, role: 'primary', acting: 'primary', cloud: true, sends: false, chainId,",
-      "link": "ingest/chronos-console/server/functions/cloud-engine/engine.mjs#L268",
+      "link": "ingest/chronos-console/server/functions/cloud-engine/engine.mjs#L269",
       "test": "ingest/chronos-console/test/cloudloop.test.cjs :: the Edge Function door requires the scheduler key and the pass cannot send"
     },
     {
@@ -86,11 +86,11 @@
       "plain": "Strict scrutiny covers every console file and finds nothing on this tree.",
       "source": {
         "file": "ingest/chronos-console/lib/strict.cjs",
-        "line": 2,
-        "readAt": "2026-12-27 12:25 PT"
+        "line": 3,
+        "readAt": "2027-01-01 00:50 PT"
       },
       "quote": "// Strict-mode safety net: every silent failure class gets one fail-closed helper.",
-      "link": "ingest/chronos-console/lib/strict.cjs#L2",
+      "link": "ingest/chronos-console/lib/strict.cjs#L3",
       "test": "ingest/chronos-console/test/strict.test.cjs :: strict scrutiny covers every CommonJS file and finds nothing on this tree"
     },
     {
@@ -99,11 +99,11 @@
       "plain": "Chronos signs an alert webhook with HMAC-SHA256 over the timestamp and body; the receiver refuses a changed body.",
       "source": {
         "file": "ingest/chronos-console/lib/webhook.cjs",
-        "line": 4,
-        "readAt": "2026-12-27 12:25 PT"
+        "line": 5,
+        "readAt": "2027-01-01 00:50 PT"
       },
       "quote": "// set (header x-chronos-signature: t=<unix seconds>,v1=<hex>). Text is redacted before it leaves; the same event is",
-      "link": "ingest/chronos-console/lib/webhook.cjs#L4",
+      "link": "ingest/chronos-console/lib/webhook.cjs#L5",
       "test": "tooling/test/webhooks.test.mjs :: a signature Chronos sends is accepted"
     },
     {

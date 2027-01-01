@@ -7,12 +7,18 @@ const test = require('node:test');
 
 const ROOT = path.resolve(__dirname, '../../..');
 
-for (const script of ['file_purposes.py', 'agents_rules.py']) {
-  test(`${script} --check passes`, () => {
-    const result = spawnSync('python3', [path.join(ROOT, 'scripts', script), '--check', '--root', ROOT], {
-      encoding: 'utf8',
-      env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
-    });
-    assert.equal(result.status, 0, `${script} failed:\n${result.stdout}\n${result.stderr}`);
+function runScript(script) {
+  const result = spawnSync('python3', [path.join(ROOT, 'scripts', script), '--check', '--root', ROOT], {
+    encoding: 'utf8',
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
   });
+  assert.equal(result.status, 0, `${script} failed:\n${result.stdout}\n${result.stderr}`);
 }
+
+test('file_purposes.py --check passes', () => {
+  runScript('file_purposes.py');
+});
+
+test('agents_rules.py --check passes', () => {
+  runScript('agents_rules.py');
+});

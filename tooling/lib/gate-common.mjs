@@ -41,4 +41,4 @@ export function norm(s) {
   return String(s).replace(/\s+/g, ' ').trim();
 }
 
-export const PT_TIME = /2026-\d{2}-\d{2} \d{1,2}:\d{2}(?::\d{2})?\s*(?:PST|PDT|PT)\b/;
+export const PT_TIME = /\d{4}-\d{2}-\d{2} \d{1,2}:\d{2}(?::\d{2})?\s*(?:PST|PDT|PT)\b/;

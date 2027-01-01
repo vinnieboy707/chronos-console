@@ -16,6 +16,7 @@ declare module "npm:@supabase/supabase-js@2.45.4" {
   export type DbError = { message: string; code?: string } | null;
   export type DbRow = Record<string, unknown>;
   type Reply = { data: DbRow | DbRow[] | null; error: DbError; count?: number | null };
+  type SingleReply = { data: DbRow | null; error: DbError; count?: number | null };
   interface Query extends PromiseLike<Reply> {
     select(columns?: string, opts?: unknown): Query;
     insert(rows: unknown): Query;
@@ -31,8 +32,8 @@ declare module "npm:@supabase/supabase-js@2.45.4" {
     lte(column: string, value: unknown): Query;
     order(column: string, opts?: unknown): Query;
     limit(count: number): Query;
-    maybeSingle(): Promise<Reply>;
-    single(): Promise<Reply>;
+    maybeSingle(): Promise<SingleReply>;
+    single(): Promise<SingleReply>;
   }
   interface StorageBucket {
     download(path: string): Promise<{ data: Blob | null; error: DbError }>;

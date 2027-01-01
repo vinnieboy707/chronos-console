@@ -249,236 +249,236 @@ Every venue is checked on-chain at engine start (factory, router and quoter must
 <!-- GENERATED:modules -->
 | File | Purpose |
 | --- | --- |
-| `bin/chronos.cjs` | chronos — one command for the whole console. |
-| `lib/accuracy.cjs` | accuracy.cjs — R8 accuracy and persistence, in one place. |
-| `lib/actions.cjs` | Things only you can do, with exact steps. Where the console can see the result itself it checks automatically; |
-| `lib/activate.cjs` | ACTIVATE — the domino ramp: the ordered activation of the code that already exists, one domino at a time. Each domino |
-| `lib/addr.cjs` | The one 0x-address pattern. This module exists because 22 files each carried their own copy, which is how a rule |
-| `lib/agentllm.cjs` | AI diagnosis of a new engine problem through OpenRouter. Read-only by design: it returns an explanation and a |
-| `lib/agentmodel.cjs` | Which OpenRouter model the AI agent uses. CHRONOS_AGENT_MODEL if you set one; otherwise the newest Claude Sonnet |
-| `lib/agents.cjs` | Agents that run inside the engine. What each may do on its own, and what waits for you: |
-| `lib/allowwatch.cjs` | Allowlist watcher (read-only, never sends): what your deployed contract allows versus what your |
-| `lib/apipace.cjs` | Central API pacer: compress + batch + offset all outbound third-party calls so no |
-| `lib/artifactsrc.cjs` | Is a compiled contract artifact a build of the source file it names? A contract source can change on a machine that |
-| `lib/assist.cjs` | chronos assist: a help agent you can run at any time. It checks this device and its engine, maps what it finds to |
-| `lib/attach.cjs` | The attached arbitrage contract: read-only state from the chain, never a transaction and never a change. |
-| `lib/audit.cjs` | Registry audit as a function: is each pool in src/registry.ts the exchange, pair and fee tier it claims? |
-| `lib/autopilot.cjs` | chronos autopilot: does every step that does not need you, in order, checks each one, and ends with a report |
-| `lib/autoseal.cjs` | Staggered change-set publisher: seal → gate (cached when inputs are unchanged) → commit TRACKED changes only. |
-| `lib/autoupdate.cjs` | Automatic updates on the phone. When your release service has a newer release (published only by a device you |
-| `lib/backoff.cjs` | Capped exponential backoff with jitter, for the engine's retry loops: the start-up connection, the heartbeat writer |
-| `lib/balances.cjs` | Balances, shown only when they are verified by a second, independent source: |
-| `lib/basis.cjs` | Cross-system basis: what a dYdX v4 perpetual is priced at against Arbitrum spot. |
-| `lib/batch.cjs` | Read-only call batching. Many eth_calls are packed into one Multicall3.aggregate3 eth_call, so a scan costs a |
-| `lib/beat.cjs` | The engine's heartbeat: one row in public.heartbeats at boot, before the seal check and the config load, and one at |
-| `lib/blockfeed.cjs` | Live block feed over websockets. Every wss:// url you set is connected at once; whichever announces a new block |
-| `lib/blockscout.cjs` | Blockscout: an index of Arbitrum One that Chronos does not run and your node providers do not feed, so it is the |
-| `lib/blockwatch.cjs` | Block-triggered fresh price watcher: a new block starts a fresh read at that exact block at once and hands the |
-| `lib/build.cjs` | chronos build: the archive a device installs, made from the sealed sources. |
-| `lib/burst.cjs` | Simulation-only flash-loan burst: N flash-loan attempts (each simulated by eth_call) of execute(...) on one route. |
-| `lib/cadence.cjs` | The real gap between scans and, when a gap is long, what the engine was waiting on or failing at in between — read-only from the log it wrote, never a send and never a guess. |
-| `lib/callmeter.cjs` | CALL METER: how many external calls this process really makes, per provider host. RPC posts come from lib/chain.cjs |
-| `lib/capabilities.cjs` | What each key unlocks. "built here" = the console uses it now. Otherwise the key makes your own services |
-| `lib/capability.cjs` | Can this codebase use the contract it deploys? |
-| `lib/catalog.cjs` | Every key and setting the setup screen knows about: what it is for, whether it is secret, how it is checked. |
-| `lib/center.cjs` | Command center telemetry: ONE snapshot for four views — readiness (page 1), heartbeat (page 2), deploy plan (page 5) |
-| `lib/centerlive.cjs` | Where the command center gets its numbers: the same files the CLI already writes, read-only. |
-| `lib/centerserver.cjs` | The command center's only network surface: read-only HTTP, loopback by default and another address only when the |
-| `lib/chain.cjs` | Read-only chain access. Nothing in this file can sign or send a transaction. |
-| `lib/chainsignals.cjs` | Chain signals: what successful flash-loan arbitrage on Arbitrum One has in common, measured from real transactions |
-| `lib/cloudpack.cjs` | chronos cloud-pack: the settings file for the Google Cloud engine. It carries your scanner settings, limits and |
-| `lib/company.cjs` | The company: AI departments that report to a VP, who reports to you (the owner). |
-| `lib/components.cjs` | COMPONENTS — one alphabetical index of everything Chronos talks to outside itself: chain nodes and public endpoints, |
-| `lib/config.cjs` | Loads .env (read-only, never printed) and validates every number the scanner uses. |
-| `lib/contractinfo.cjs` | Which contract is deployed at your address, read from the chain: v1 (ChronosFlashArb: Aave + routers) or v2 |
-| `lib/costbreak.cjs` | Where a route's cost actually goes, in bps of the trade size. The scan used to print a flash-loan column that is |
-| `lib/cubudget.cjs` | A month of provider capacity, spent on purpose. One full scan is roughly 69k Alchemy CU (2,662 calls at 26 CU), so a |
-| `lib/cycles.cjs` | Cycle finder. Pure math on pool state read from the chain at the scan's block: no network, no clock, no randomness. |
-| `lib/daemon.cjs` | chronos daemon: the 24/7 engine. Scans on a fixed interval, keeps the measurement session, verifies realized |
-| `lib/daycap.cjs` | DAY CAP — a per-host limit on calls a UTC day to the data APIs that publish a daily allowance but are not chain nodes. |
-| `lib/deploy.cjs` | chronos deploy: puts YOUR ChronosFlashArb on Arbitrum One and sets it up for the engine, from this phone. |
-| `lib/device.cjs` | This device's identity and your private releases. Node built-ins only: it also runs on a brand-new device before |
-| `lib/direction.cjs` | Which way prices are moving, measured. For every pair the scanner prices (the median across its pools, each block it |
-| `lib/docs.cjs` | Documentation that cannot drift from the code. Reference sections of the docs are GENERATED from the code itself |
-| `lib/drivepull.cjs` | Pulls ONLY env-style files from your Google Drive onto this phone, using the rclone "gdrive:" remote your own |
-| `lib/dydx.cjs` | dYdX v4 market data, read-only, from the public indexer at indexer.dydx.trade. |
-| `lib/emailreport.cjs` | The daily report as an email (2.9.12): a professional HTML page that reads well in Gmail, Outlook and phone mail |
-| `lib/encode.cjs` | The leg encoder: a route and a lender become the one call ChronosFlashArbV3.execute(...) takes. |
-| `lib/engine.cjs` | Pure math + decision logic. No network, no clock, no randomness: everything here is unit-tested. |
-| `lib/envfile.cjs` | Safe .env editing. Keeps every line, comment and order you already have; changes only the keys you set. |
-| `lib/envkeys.cjs` | Every environment variable the code reads that is NOT one of your settings (those are in lib/catalog.cjs, the |
-| `lib/envprofile.cjs` | ENV PROFILE — every name `chronos set` accepts, sorted into what it buys for a mainnet run, in the order the money |
-| `lib/etherscan.cjs` | Etherscan API V2 on Arbitrum One (chainid 42161), with your ETHERSCAN_API_KEY: a second independent witness of the |
-| `lib/execpolicy.cjs` | Execution policy: every limit the live executor and the automatic shadow ↔ live switch obey. Values come from |
-| `lib/executor.cjs` | Live executor. Sends ChronosFlashArb.execute(...) only when, at that moment: |
-| `lib/executoraddr.cjs` | Which address signs a trade. It is the one in .env, or this device's executor keystore (its address is public: it is |
-| `lib/explorers.cjs` | EXPLORERS: every block explorer Chronos can ask, per chain, behind one reader that falls back when one refuses. |
-| `lib/fan.cjs` | Burst mode (2.9.13): every read a scan makes is spread over all your nodes at once, as fast as they answer. |
-| `lib/fastgate.cjs` | The fast lane's start gate, out of the daemon loop so it can be tested on its own. |
-| `lib/fixers.cjs` | Automatic fixes for the checklist. Every fix keeps a backup and checks its own result; if anything is uncertain |
-| `lib/foresight.cjs` | Foresight: every prompt is handled 10 steps ahead, truthfully, easily, fast, with |
-| `lib/frontier.cjs` | Frontier: the pools the scanner cannot value, priced from their own contracts. |
-| `lib/gas.cjs` | The gas specialist. On Arbitrum gas is paid in ETH only (no other token can pay it), and a flash loan needs no |
-| `lib/gatecache.cjs` | A gate step's passing verdict may be reused ONLY while every input it reads is byte-identical to the run that |
-| `lib/gates.cjs` | Two gates and one signal, from the flash-loan study (docs/EDGE-EVIDENCE.md). |
-| `lib/genie.cjs` | The brain's front door: every section of Chronos in one read-only briefing, with the next real actions — what the |
-| `lib/geniechat.cjs` | Genie's voice: a conversation over the same facts as `chronos genie` — grounded, varied, and honest about what it cannot do. |
-| `lib/genieemail.cjs` | The genie's letter to you: one enterprise-formatted email (inline styles only, tables, no scripts, no images, no |
-| `lib/geniehistory.cjs` | Genie's memory: every exchange kept in a tamper-evident journal on this device (data/genie/memory.jsonl, one |
-| `lib/genievoice.cjs` | Genie's speaking voice: a sex and an accent you choose once, saved in your .env, applied to the speech engine that |
-| `lib/grants.cjs` | What server/schema.sql promises about privileges and what the deployed database actually does: every table and every |
-| `lib/guide.cjs` | GUIDE — the step-by-step walkthrough. Every step is derived from the same state the gates read (the env profile, the |
-| `lib/handoff.cjs` | The executor hand-off between your engines. The cloud engine holds the Cloud KMS HSM key; it derives its address |
-| `lib/handoffreport.cjs` | Files a handoff note in the Supabase reports table (kind 'handoff'). Read-only-safe: it reads one markdown file, |
-| `lib/health.cjs` | "Fail loudly until running smoothly": every problem the console can see, in one list. |
-| `lib/history.cjs` | Scan history with a per-install HMAC on every line, so nothing typed or pasted into the file by hand can show up |
-| `lib/hive.cjs` | The Honeycomb: Chronos as a mesh of hexagonal cells instead of one monolith. Every cell has one duty, one health |
-| `lib/hookurl.cjs` | Where alerts go when you have not set a webhook of your own: your Supabase project's `alerts` function (the same |
-| `lib/importer.cjs` | Finds API keys already sitting in env-style files on this device (your workspace, Drive-synced folders, |
-| `lib/inbox.cjs` | INBOX — a notification email arrives; this turns it into one action card: what it is, why it matters, where each link |
-| `lib/indicators.cjs` | The VP's indicators: 40 success and 32 failure (from 50 + 50, with every duplicate removed: see DUPLICATES), every one |
-| `lib/insights.cjs` | Path to profit, measured: the routes that came closest in a scan, each with its whole cost breakdown and the one |
-| `lib/installcheck.cjs` | One question, asked by the release gate and by anyone testing the install path: does the archive a device downloads |
-| `lib/integrity.cjs` | Tamper / accident protection for the console's own code. |
-| `lib/journal.cjs` | THE RECEIPTS JOURNAL — every scan, every quoted candidate and every trade, one append-only line at a time, each line |
-| `lib/keyagent.cjs` | The key agent (2.9.11): signs trades on this phone with your executor key, so the engine can trade 24/7 without a |
-| `lib/keystore.cjs` | Persistence without plaintext. Two encrypted files, both unlocked by a passphrase only you know: |
-| `lib/kms.cjs` | Executor signer backed by Google Cloud KMS. The key is an HSM-protected secp256k1 key (Cloud KMS supports that |
-| `lib/knowledge.cjs` | The VP's documentation archive: every Chronos document (README, CHANGELOG, docs/*.md, docs/reference/*.md: the |
-| `lib/latency.cjs` | chronos latency — how fast this device reaches the chain, read-only (speed pack). It measures, from where it runs: |
-| `lib/lenders.cjs` | The flash lenders ChronosFlashArbV4 4.2.0 can borrow from, as one table the scanner sizes against |
-| `lib/liqpolicy.cjs` | LIQPOLICY — the contested-liquidation policy: every parameter and its bounds, the arithmetic of a bid, and the honest |
-| `lib/liquidations.cjs` | chronos liquidations (2.9.18): a read-only measurement of Aave V3 liquidations on Arbitrum One and Base, before |
-| `lib/live.cjs` | Glue between the chain and the engine. Read-only: nothing here can sign or send. |
-| `lib/livePriceGate.cjs` | Live price gate (Arbitrum One): before a scan decides anything, are the prices it is about to use live, fresh and sane? |
-| `lib/livereport.cjs` | THE LIVE REPORT — one read-only answer to "is it alive": heartbeat age (cloud engine row in public.heartbeats), |
-| `lib/livestate.cjs` | The background engine publishes its state here; the dashboard follows it. Every write is HMAC-signed with the |
-| `lib/llm.cjs` | The VP's AI brain: every AI key you set, used in turn, each one the fallback of the others. |
-| `lib/loginpolicy.cjs` | LOGIN POLICY — who may sign in to this tool: exactly one owner email, and a device row in public.devices that says |
-| `lib/logs.cjs` | Every log this device writes, in one place — and read. Before this, six of the eight were write-only: `chronos ask` |
-| `lib/logwatch.cjs` | §15 of POLICIES.md, in code: every 30 minutes an agent reads the engine's narration, its incidents, the daemon's |
-| `lib/loop.cjs` | PROJECT LOOP — the engine's side of server/migrations/2026-12-14-project-loop.sql. Every heartbeat the engine writes |
-| `lib/loops.cjs` | LOOPS — the closed-loop registry: every artifact this repository produces, the consumer that reads it, the checker |
-| `lib/milestones.cjs` | The road to cash, driven by the VP. Eight milestones in order (each is the version it unlocks in the version map, |
-| `lib/mind.cjs` | The VP's honeycomb mind-state: what the company knows right now, one cell per topic (a blocker, a route, a pool, a |
-| `lib/mirror.cjs` | Every failure, mirrored. When a route fails, the price gap that made it lose points the other way: the same pools in |
-| `lib/mode.cjs` | Automatic shadow ↔ live switching. SHADOW simulates every approved opportunity with your contract's exact call. |
-| `lib/money.cjs` | The money view: are we making money, what is stopping it right now, how to fix that, and how long it should take. |
-| `lib/moneypolicy.cjs` | Real money, in writing: the handling rules this stack enforces, every way it can earn (with the maths and the |
-| `lib/monitor.cjs` | MONITOR — the AI watch over every table the engine writes. It reads rows, turns them into findings, and applies an |
-| `lib/multichain.cjs` | Multichain read and quote: every chain in lib/networks.cjs (Ethereum, Arbitrum One, Base, OP Mainnet) is read from |
-| `lib/multiwatch.cjs` | Multi-chain price watcher: one BlockWatch (lib/blockwatch.cjs) per registered EVM chain in lib/networks.cjs, all |
-| `lib/narrate.cjs` | Live commentary (2.9.17): the engine explains what it is doing, in plain words, as it happens, and `chronos narrate` |
-| `lib/networks.cjs` | The chains this console knows, and what it can honestly say about each. |
-| `lib/nodepool.cjs` | Every Arbitrum node you set works, staggered. Each scan goes to the node with the most room that is free right now: |
-| `lib/notify.cjs` | Alerts that reach you without the dashboard open: an Android notification (Termux:API) and/or your webhook |
-| `lib/oldblocks.cjs` | What old blocks teach, stated as things that can be implemented and checked. |
-| `lib/oneinch.cjs` | 1inch as a slow-loop helper only: the routable-source diff against venues.json and the fee-on-transfer token list, |
-| `lib/pages.cjs` | PAGES — every page and screen this product has, discovered from the files that define them, plus the enterprise page |
-| `lib/payout.cjs` | chronos payout: moves the profit your contract holds to your wallets, Policy T1 applied. |
-| `lib/pdfdoc.cjs` | PDFDOC — the report layout engine: A4 pages, real Helvetica metrics, a cover, a contents page with real page numbers, |
-| `lib/pgabid.cjs` | PGA-aware priority-fee bid (speed pack). Off by default: EXEC_PGA_BID=on. |
-| `lib/phone.cjs` | `chronos phone`: keeps the engine running on an Android phone, checked and fixed in one go. |
-| `lib/policies.cjs` | Your policy baseline (POLICIES_AND_PROCEDURES_FLASHLOAN_ARB.md, POLICY_P0.md) as live checks. |
-| `lib/poolstate.cjs` | POOL STATES: the fast lane re-reads only pools whose Swap/Sync logs moved, and keeps the last-read state of the rest. |
-| `lib/profit.cjs` | "Running smoothly" means profiting. This is the path from where you are to verified on-chain profit. |
-| `lib/provenance.cjs` | Where the deployed ChronosFlashArbV2 came from: compile the shipped artifact's own source with the pinned compiler |
-| `lib/providers.cjs` | What each node provider can do for Chronos, from its own documentation (sources below, checked 2026-11-25), so the |
-| `lib/racetel.cjs` | Race telemetry: one JSON line per sent trade, written when it settles, to data/race.jsonl. |
-| `lib/ratebudget.cjs` | One shared rate budget for every Chronos watcher, same host table shape as the keeper's config/rate-budget.json |
-| `lib/rawtx.cjs` | Read a signed transaction's bytes without a library: Keccak-256 (the hash Ethereum uses) and the RLP envelope of an |
-| `lib/realcheck.cjs` | The real counterpart of every stand-in in the test suite. The tests use local stand-ins (a local chain, test |
-| `lib/realized.cjs` | Realized profit, from receipts only. A transaction counts when it is confirmed (status 1) and YOUR ChronosFlashArb |
-| `lib/recall.cjs` | Genie's photographic memory: every record this device already holds is ingested verbatim — field by field, chunked |
-| `lib/record.cjs` | Reads your on-chain record (data/verified_mainnet_actions.json). Only entries with a real tx hash count as transactions. |
-| `lib/registryfix.cjs` | chronos registry-fix: repair the entries the audit flags, using addresses the chain itself supplied, and refuse to |
-| `lib/rehearse.cjs` | chronos rehearse — the install and the upgrade a device performs, run on this machine with no chain and no phone. |
-| `lib/relay.cjs` | The price-move relay: one node's log stream serves every engine. |
-| `lib/releasebranch.cjs` | The default branch must not fall behind the version being released. The gate reads the version in the default |
-| `lib/releasegate.cjs` | The release gate: every version passes ALL of these before it can be packaged. `chronos release-check` is the gate |
-| `lib/remedy.cjs` | Pre-coded resolutions for every known problem. Each one is either AUTOMATIC (safe and reversible: the engine does it |
-| `lib/reporttiers.cjs` | REPORT TIERS — four documents from one set of measured facts, each written for a different reader and a different |
-| `lib/research.cjs` | chronos research: what the arbitrage that actually lands on Arbitrum One looks like (flash loans and own-capital |
-| `lib/resolver.cjs` | Incident resolver: every problem the engine detects, or an error line in its log, opens an INCIDENT. The resolver |
-| `lib/roles.cjs` | Device roles: one primary (your laptop) does the heavy work, the others stand by. |
-| `lib/roster.cjs` | The roster: every honeycomb cell and every standing agent, in one list, with what each is FOR, what it may do, the |
-| `lib/safety.cjs` | Safety helpers used everywhere text from outside reaches the screen or a log. |
-| `lib/scan-hardcoded-prices.cjs` | Lists hardcoded USD price constants in a source tree, so no release or trade decision quietly runs on one. |
-| `lib/scan.cjs` | Orchestration: find every cycle the pools' own prices allow, flip the best ones (other direction, other borrow |
-| `lib/scancost.cjs` | What one scan really costs the scanning node (RPC requests = `posts`, logical calls, quotes), measured by the last |
-| `lib/screen.cjs` | Multi-size screening: the sizes every route is screened at, the rule that calls a route dead, and the tally the scan |
-| `lib/sentinel.cjs` | SENTINEL — the review that runs when nothing else is happening. It is not a daemon and does not pretend to be one: |
-| `lib/seqfeed.cjs` | Arbitrum's own sequencer feed: a free websocket that broadcasts every transaction the sequencer orders, before the |
-| `lib/seqsubmit.cjs` | Direct submission to Arbitrum One's sequencer (speed pack). Off by default: EXEC_SEQUENCER_SUBMIT=on adds ONE more |
-| `lib/service.cjs` | Runs the engine as a background service with PM2 (which you already use), starts it again at phone boot with |
-| `lib/session.cjs` | Counts opportunity EPISODES across scans: a route that stays approved for several scans is one opportunity, not many. |
-| `lib/sessioncmd.cjs` | `chronos session`: the every-session hygiene pass. Fully read-only: nothing is sent, signed, spent or |
-| `lib/settingswatch.cjs` | One workspace on every device (sync/workspace-sync.sh): when your .env changes because you edited it on another |
-| `lib/shadow.cjs` | Shadow test: your contract's exact call against real chain state, with nothing sent. |
-| `lib/shipready.cjs` | SHIP READY — VOCABULARY.md §26. `ready` is a claim about a release, not a feeling about the tree: every shipped file |
-| `lib/sizes.cjs` | chronos study --sizes: where the money sits by trade size, read offline from this device's own receipts journal |
-| `lib/socketPath.cjs` | A short, owner-only Unix socket path for the key agent (the fix for "listen EINVAL" on agent.sock, first in 2.9.20). |
-| `lib/solana.cjs` | Solana, read-only: the net of a SOL/USDC or SOL/USDT round trip across two venues, after the fees it can measure. |
-| `lib/solpolicy.cjs` | The policy a Solana route must pass before anyone may act on it, and the measurement each number comes from. |
-| `lib/sources.cjs` | SOURCES — the registry of outside material this console has actually read, and the audit that says what each claim |
-| `lib/spend.cjs` | The daily spending cap you approved: one ledger for every cost that a profit does not pay back, per UTC day. |
-| `lib/startup.cjs` | The engine's start-up connection loop (lib/daemon.cjs): a dead node or no network is retried, never fatal. Each |
-| `lib/statusreport.cjs` | STATUS REPORT — the full-disclosure document: where the code is, what it achieved, how complete each part is, what it |
-| `lib/strict.cjs` | Strict-mode safety net: every silent failure class gets one fail-closed helper. |
-| `lib/study.cjs` | chronos study (2.9.19 cell K): a read-only historical study of the arbitrage that landed on Arbitrum One, through |
-| `lib/success.cjs` | Building on success, with the same care as handling failure. Every cycle the VP spends one pass on problems |
-| `lib/sync.cjs` | Engine -> Supabase sync. One-way, signed, and never in the way of trading: a failure here is logged and |
-| `lib/syntax.cjs` | SYNTAX — one implementation of "every shipped file parses". The release gate, the trigger script and the shipReady |
-| `lib/system.cjs` | Real system inventory: RPC nodes from your .env (names only, never URLs), PM2 services, capabilities. |
-| `lib/t0proof.cjs` | T0 SWEEP — tooling/lib/tiers.mjs calls its T0 files "money and chain": a defect in one of them can move money, sign |
-| `lib/team.cjs` | The VP's standing team: eight stationary specialists, one per angle, designed by the VP's charter. Every VP cycle |
-| `lib/telemetry.cjs` | TELEMETRY — one append-only record of every credential the console uses, every report it writes and every activation |
-| `lib/tempo.cjs` | Tempo: the engine works harder exactly when there is something to win, and eases off when there is not. |
-| `lib/termuxcheck-real.cjs` | The real counterpart of test/termuxcheck.test.cjs: runs the real commands on a real Termux phone and prints what is missing for |
-| `lib/termuxcheck.cjs` | The 24/7 phone check: reads (never changes) every condition the Chronos engine needs to stay up 24/7 on an Android |
-| `lib/thresholds.cjs` | GO thresholds and scan interval from .env (interval: TUI_REFRESH_SEC, else MEASURE_INTERVAL_SEC, else 20 s). |
-| `lib/timeline.cjs` | TIMELINE — the order of operations, written twice and proved once. |
-| `lib/tokens.cjs` | Token discovery: which tokens to look for pools between, beyond Aave's own reserves. |
-| `lib/uniswapx.cjs` | chronos uniswapx (unreleased): a READ-ONLY measurement of whether filling UniswapX orders on Arbitrum One would pay |
-| `lib/upgradenotes.cjs` | Upgrade notes (2.15.0): one line each for a setting whose MEANING changed while your value stayed in your .env. |
-| `lib/v2probe.cjs` | Contract v2's real-protocol probe (source: the contract project's test/ForkProbe.sol). Sent as ONE eth_call with no |
-| `lib/v3real.cjs` | Real counterparts (chronos verify-real) of the contract v3 3.3.0 and FlashLiquidatorV2 stand-ins in |
-| `lib/v4.cjs` | Uniswap V4 on Arbitrum One, read-only. A V4 pool is not an address: every pool lives inside one PoolManager |
-| `lib/venues.cjs` | One fail-closed loader for venues.json, the file the owner edits by hand. |
-| `lib/vocab.cjs` | The words your database accepts (its CHECK constraints). The engine only sends these: agents.event() maps a severity |
-| `lib/voice.cjs` | The voice for chronos narrate (2.9.17): the text-to-speech already on your device, free and offline-capable. |
-| `lib/vpagent.cjs` | The VP's analyst: an AI agent (lib/llm.cjs: every AI key in turn) that works a question to a decision with real |
-| `lib/vpaudit.cjs` | The VP's audit after every task it completes (a setting applied or verified, a delegation done, a milestone gained or |
-| `lib/walletbalances.cjs` | chronos balances: read-only. ETH and the main tokens held by your owner wallet, your executor, your contract (and |
-| `lib/walletbridge.cjs` | MetaMask (or any browser wallet) as your owner wallet, without your private key ever leaving the wallet. |
-| `lib/watchdog.cjs` | The hang watchdog. The engine's main loop calls beat() on every pass. A separate thread (worker_threads) watches |
-| `lib/webhook.cjs` | Alert webhook: incidents, resolution attempts, verifications and escalations are POSTed as JSON to the https url you |
-| `tui/ansi.cjs` | Minimal ANSI toolkit: colour (truecolor with 256-colour fallback), width-safe truncation and padding. |
-| `tui/app.cjs` | Chronos console: a full-screen terminal dashboard over the read-only scanner. |
-| `tui/assist.cjs` | `chronos assist ["question"]`: the help agent on the command line. Checks this device and its engine, lists every |
-| `tui/deploy.cjs` | `chronos deploy` screen. All reads are live; every transaction is listed with its gas estimate and worst-case cost |
-| `tui/executorkey.cjs` | `chronos executor import \| unlock \| lock \| status` (2.9.11): your own operator key signs trades on this phone. |
-| `tui/hd.cjs` | High-resolution terminal graphics for the dashboard: braille charts (2×4 dots per character, so a 40×8 chart has |
-| `tui/keys.cjs` | `chronos keys`: every wallet address and key Chronos uses, in one sitting, in order. Each is typed (secrets hidden), |
-| `tui/liquidations.cjs` | chronos liquidations [days] [--arbitrum\|--base]: the read-only measurement in lib/liquidations.cjs, printed in |
-| `tui/mainnet.cjs` | `chronos mainnet`: every remaining step to trade on Arbitrum One, in order, from this phone or computer. Safe to run again: it |
-| `tui/narrate.cjs` | chronos narrate (2.9.17): reads the engine's live commentary aloud, as it happens. |
-| `tui/owner.cjs` | The owner wallet for an action you start (deploy, venue settings, operator, payouts): MetaMask when you ask for it |
-| `tui/payout.cjs` | `chronos payout`: profit in your contract → T1 reserve + payout wallet. See lib/payout.cjs for the rules. |
-| `tui/prompt.cjs` | Small interactive prompts for the setup screens: arrow-key menus, masked secret entry, validated input. |
-| `tui/research.cjs` | `chronos research [hours]`: the flash-loan arbitrage that actually landed on Arbitrum One recently, read through your |
-| `tui/setup.cjs` | chronos setup — guided, interactive setup in the terminal. |
-| `tui/study.cjs` | chronos study --winners [--days 30] [--windows 24] [--window-blocks 240] [--budget 20000] [--resume]: the read-only historical |
-| `tui/tune.cjs` | chronos tune small-trades \| undo (2.9.19): research change #1 (2026-11-26), as one decision you approve. |
-| `tui/uniswapx.cjs` | chronos uniswapx [--days 7] [--pages 5] [--history-only]: the read-only UniswapX fill measurement in |
-| `tui/widgets.cjs` | Dashboard building blocks: boxes, tables, bars, money and status chips drawn with the shared ANSI theme. |
-| `go.sh` | Chronos in one command, on any device you approve: |
-| `install.sh` | Chronos console installer for Termux (also works on Linux/macOS). Offline: the one runtime library (ethers and |
-| `cloud/gcp-setup.sh` | Chronos on Google Cloud in one script. Run it in Google Cloud Shell (shell.cloud.google.com), which is already |
-| `scan.cjs` | One read-only scan: real on-chain quotes, real Aave premium, real oracle prices. Sends nothing. |
-| `measure.cjs` | Measurement run: scan for a fixed window, count distinct opportunity episodes (one per cycle), print GO / NO-GO. |
-| `registry_audit.cjs` | Checks every pool in your src/registry.ts against the chain: is it really the exchange, pair and fee tier it claims? |
-| `calibrate_gas.cjs` | Turns your real confirmed transactions into measured gas numbers. Usage: node calibrate_gas.cjs 0xHASH [0xHASH ...] |
+| `bin/chronos.cjs` | PURPOSE: Chronos module or file in chronos-console. |
+| `lib/accuracy.cjs` | PURPOSE: Accuracy module or file in chronos-console. |
+| `lib/actions.cjs` | PURPOSE: Actions module or file in chronos-console. |
+| `lib/activate.cjs` | PURPOSE: Activate module or file in chronos-console. |
+| `lib/addr.cjs` | PURPOSE: Addr module or file in chronos-console. |
+| `lib/agentllm.cjs` | PURPOSE: Agentllm module or file in chronos-console. |
+| `lib/agentmodel.cjs` | PURPOSE: Agentmodel module or file in chronos-console. |
+| `lib/agents.cjs` | PURPOSE: Agents module or file in chronos-console. |
+| `lib/allowwatch.cjs` | PURPOSE: Allowwatch module or file in chronos-console. |
+| `lib/apipace.cjs` | PURPOSE: Apipace module or file in chronos-console. |
+| `lib/artifactsrc.cjs` | PURPOSE: Artifactsrc module or file in chronos-console. |
+| `lib/assist.cjs` | PURPOSE: Assist module or file in chronos-console. |
+| `lib/attach.cjs` | PURPOSE: Attach module or file in chronos-console. |
+| `lib/audit.cjs` | PURPOSE: Audit module or file in chronos-console. |
+| `lib/autopilot.cjs` | PURPOSE: Autopilot module or file in chronos-console. |
+| `lib/autoseal.cjs` | PURPOSE: Autoseal module or file in chronos-console. |
+| `lib/autoupdate.cjs` | PURPOSE: Autoupdate module or file in chronos-console. |
+| `lib/backoff.cjs` | PURPOSE: Backoff module or file in chronos-console. |
+| `lib/balances.cjs` | PURPOSE: Balances module or file in chronos-console. |
+| `lib/basis.cjs` | PURPOSE: Basis module or file in chronos-console. |
+| `lib/batch.cjs` | PURPOSE: Batch module or file in chronos-console. |
+| `lib/beat.cjs` | PURPOSE: Beat module or file in chronos-console. |
+| `lib/blockfeed.cjs` | PURPOSE: Blockfeed module or file in chronos-console. |
+| `lib/blockscout.cjs` | PURPOSE: Blockscout module or file in chronos-console. |
+| `lib/blockwatch.cjs` | PURPOSE: Blockwatch module or file in chronos-console. |
+| `lib/build.cjs` | PURPOSE: Build module or file in chronos-console. |
+| `lib/burst.cjs` | PURPOSE: Burst module or file in chronos-console. |
+| `lib/cadence.cjs` | PURPOSE: Cadence module or file in chronos-console. |
+| `lib/callmeter.cjs` | PURPOSE: Callmeter module or file in chronos-console. |
+| `lib/capabilities.cjs` | PURPOSE: Capabilities module or file in chronos-console. |
+| `lib/capability.cjs` | PURPOSE: Capability module or file in chronos-console. |
+| `lib/catalog.cjs` | PURPOSE: Catalog module or file in chronos-console. |
+| `lib/center.cjs` | PURPOSE: Center module or file in chronos-console. |
+| `lib/centerlive.cjs` | PURPOSE: Centerlive module or file in chronos-console. |
+| `lib/centerserver.cjs` | PURPOSE: Centerserver module or file in chronos-console. |
+| `lib/chain.cjs` | PURPOSE: Chain module or file in chronos-console. |
+| `lib/chainsignals.cjs` | PURPOSE: Chainsignals module or file in chronos-console. |
+| `lib/cloudpack.cjs` | PURPOSE: Cloudpack module or file in chronos-console. |
+| `lib/company.cjs` | PURPOSE: Company module or file in chronos-console. |
+| `lib/components.cjs` | PURPOSE: Components module or file in chronos-console. |
+| `lib/config.cjs` | PURPOSE: Config module or file in chronos-console. |
+| `lib/contractinfo.cjs` | PURPOSE: Contractinfo module or file in chronos-console. |
+| `lib/costbreak.cjs` | PURPOSE: Costbreak module or file in chronos-console. |
+| `lib/cubudget.cjs` | PURPOSE: Cubudget module or file in chronos-console. |
+| `lib/cycles.cjs` | PURPOSE: Cycles module or file in chronos-console. |
+| `lib/daemon.cjs` | PURPOSE: Daemon module or file in chronos-console. |
+| `lib/daycap.cjs` | PURPOSE: Daycap module or file in chronos-console. |
+| `lib/deploy.cjs` | PURPOSE: Deploy module or file in chronos-console. |
+| `lib/device.cjs` | PURPOSE: Device module or file in chronos-console. |
+| `lib/direction.cjs` | PURPOSE: Direction module or file in chronos-console. |
+| `lib/docs.cjs` | PURPOSE: Docs module or file in chronos-console. |
+| `lib/drivepull.cjs` | PURPOSE: Drivepull module or file in chronos-console. |
+| `lib/dydx.cjs` | PURPOSE: Dydx module or file in chronos-console. |
+| `lib/emailreport.cjs` | PURPOSE: Emailreport module or file in chronos-console. |
+| `lib/encode.cjs` | PURPOSE: Encode module or file in chronos-console. |
+| `lib/engine.cjs` | PURPOSE: Engine module or file in chronos-console. |
+| `lib/envfile.cjs` | PURPOSE: Envfile module or file in chronos-console. |
+| `lib/envkeys.cjs` | PURPOSE: Envkeys module or file in chronos-console. |
+| `lib/envprofile.cjs` | PURPOSE: Envprofile module or file in chronos-console. |
+| `lib/etherscan.cjs` | PURPOSE: Etherscan module or file in chronos-console. |
+| `lib/execpolicy.cjs` | PURPOSE: Execpolicy module or file in chronos-console. |
+| `lib/executor.cjs` | PURPOSE: Executor module or file in chronos-console. |
+| `lib/executoraddr.cjs` | PURPOSE: Executoraddr module or file in chronos-console. |
+| `lib/explorers.cjs` | PURPOSE: Explorers module or file in chronos-console. |
+| `lib/fan.cjs` | PURPOSE: Fan module or file in chronos-console. |
+| `lib/fastgate.cjs` | PURPOSE: Fastgate module or file in chronos-console. |
+| `lib/fixers.cjs` | PURPOSE: Fixers module or file in chronos-console. |
+| `lib/foresight.cjs` | PURPOSE: Foresight module or file in chronos-console. |
+| `lib/frontier.cjs` | PURPOSE: Frontier module or file in chronos-console. |
+| `lib/gas.cjs` | PURPOSE: Gas module or file in chronos-console. |
+| `lib/gatecache.cjs` | PURPOSE: Gatecache module or file in chronos-console. |
+| `lib/gates.cjs` | PURPOSE: Gates module or file in chronos-console. |
+| `lib/genie.cjs` | PURPOSE: Genie module or file in chronos-console. |
+| `lib/geniechat.cjs` | PURPOSE: Geniechat module or file in chronos-console. |
+| `lib/genieemail.cjs` | PURPOSE: Genieemail module or file in chronos-console. |
+| `lib/geniehistory.cjs` | PURPOSE: Geniehistory module or file in chronos-console. |
+| `lib/genievoice.cjs` | PURPOSE: Genievoice module or file in chronos-console. |
+| `lib/grants.cjs` | PURPOSE: Grants module or file in chronos-console. |
+| `lib/guide.cjs` | PURPOSE: Guide module or file in chronos-console. |
+| `lib/handoff.cjs` | PURPOSE: Handoff module or file in chronos-console. |
+| `lib/handoffreport.cjs` | PURPOSE: Handoffreport module or file in chronos-console. |
+| `lib/health.cjs` | PURPOSE: Health module or file in chronos-console. |
+| `lib/history.cjs` | PURPOSE: History module or file in chronos-console. |
+| `lib/hive.cjs` | PURPOSE: Hive module or file in chronos-console. |
+| `lib/hookurl.cjs` | PURPOSE: Hookurl module or file in chronos-console. |
+| `lib/importer.cjs` | PURPOSE: Importer module or file in chronos-console. |
+| `lib/inbox.cjs` | PURPOSE: Inbox module or file in chronos-console. |
+| `lib/indicators.cjs` | PURPOSE: Indicators module or file in chronos-console. |
+| `lib/insights.cjs` | PURPOSE: Insights module or file in chronos-console. |
+| `lib/installcheck.cjs` | PURPOSE: Installcheck module or file in chronos-console. |
+| `lib/integrity.cjs` | PURPOSE: Integrity module or file in chronos-console. |
+| `lib/journal.cjs` | PURPOSE: Journal module or file in chronos-console. |
+| `lib/keyagent.cjs` | PURPOSE: Keyagent module or file in chronos-console. |
+| `lib/keystore.cjs` | PURPOSE: Keystore module or file in chronos-console. |
+| `lib/kms.cjs` | PURPOSE: Kms module or file in chronos-console. |
+| `lib/knowledge.cjs` | PURPOSE: Knowledge module or file in chronos-console. |
+| `lib/latency.cjs` | PURPOSE: Latency module or file in chronos-console. |
+| `lib/lenders.cjs` | PURPOSE: Lenders module or file in chronos-console. |
+| `lib/liqpolicy.cjs` | PURPOSE: Liqpolicy module or file in chronos-console. |
+| `lib/liquidations.cjs` | PURPOSE: Liquidations module or file in chronos-console. |
+| `lib/live.cjs` | PURPOSE: Live module or file in chronos-console. |
+| `lib/livePriceGate.cjs` | PURPOSE: Live price gate module or file in chronos-console. |
+| `lib/livereport.cjs` | PURPOSE: Livereport module or file in chronos-console. |
+| `lib/livestate.cjs` | PURPOSE: Livestate module or file in chronos-console. |
+| `lib/llm.cjs` | PURPOSE: Llm module or file in chronos-console. |
+| `lib/loginpolicy.cjs` | PURPOSE: Loginpolicy module or file in chronos-console. |
+| `lib/logs.cjs` | PURPOSE: Logs module or file in chronos-console. |
+| `lib/logwatch.cjs` | PURPOSE: Logwatch module or file in chronos-console. |
+| `lib/loop.cjs` | PURPOSE: Loop module or file in chronos-console. |
+| `lib/loops.cjs` | PURPOSE: Loops module or file in chronos-console. |
+| `lib/milestones.cjs` | PURPOSE: Milestones module or file in chronos-console. |
+| `lib/mind.cjs` | PURPOSE: Mind module or file in chronos-console. |
+| `lib/mirror.cjs` | PURPOSE: Mirror module or file in chronos-console. |
+| `lib/mode.cjs` | PURPOSE: Mode module or file in chronos-console. |
+| `lib/money.cjs` | PURPOSE: Money module or file in chronos-console. |
+| `lib/moneypolicy.cjs` | PURPOSE: Moneypolicy module or file in chronos-console. |
+| `lib/monitor.cjs` | PURPOSE: Monitor module or file in chronos-console. |
+| `lib/multichain.cjs` | PURPOSE: Multichain module or file in chronos-console. |
+| `lib/multiwatch.cjs` | PURPOSE: Multiwatch module or file in chronos-console. |
+| `lib/narrate.cjs` | PURPOSE: Narrate module or file in chronos-console. |
+| `lib/networks.cjs` | PURPOSE: Networks module or file in chronos-console. |
+| `lib/nodepool.cjs` | PURPOSE: Nodepool module or file in chronos-console. |
+| `lib/notify.cjs` | PURPOSE: Notify module or file in chronos-console. |
+| `lib/oldblocks.cjs` | PURPOSE: Oldblocks module or file in chronos-console. |
+| `lib/oneinch.cjs` | PURPOSE: Oneinch module or file in chronos-console. |
+| `lib/pages.cjs` | PURPOSE: Pages module or file in chronos-console. |
+| `lib/payout.cjs` | PURPOSE: Payout module or file in chronos-console. |
+| `lib/pdfdoc.cjs` | PURPOSE: Pdfdoc module or file in chronos-console. |
+| `lib/pgabid.cjs` | PURPOSE: Pgabid module or file in chronos-console. |
+| `lib/phone.cjs` | PURPOSE: Phone module or file in chronos-console. |
+| `lib/policies.cjs` | PURPOSE: Policies module or file in chronos-console. |
+| `lib/poolstate.cjs` | PURPOSE: Poolstate module or file in chronos-console. |
+| `lib/profit.cjs` | PURPOSE: Profit module or file in chronos-console. |
+| `lib/provenance.cjs` | PURPOSE: Provenance module or file in chronos-console. |
+| `lib/providers.cjs` | PURPOSE: Providers module or file in chronos-console. |
+| `lib/racetel.cjs` | PURPOSE: Racetel module or file in chronos-console. |
+| `lib/ratebudget.cjs` | PURPOSE: Ratebudget module or file in chronos-console. |
+| `lib/rawtx.cjs` | PURPOSE: Rawtx module or file in chronos-console. |
+| `lib/realcheck.cjs` | PURPOSE: Realcheck module or file in chronos-console. |
+| `lib/realized.cjs` | PURPOSE: Realized module or file in chronos-console. |
+| `lib/recall.cjs` | PURPOSE: Recall module or file in chronos-console. |
+| `lib/record.cjs` | PURPOSE: Record module or file in chronos-console. |
+| `lib/registryfix.cjs` | PURPOSE: Registryfix module or file in chronos-console. |
+| `lib/rehearse.cjs` | PURPOSE: Rehearse module or file in chronos-console. |
+| `lib/relay.cjs` | PURPOSE: Relay module or file in chronos-console. |
+| `lib/releasebranch.cjs` | PURPOSE: Releasebranch module or file in chronos-console. |
+| `lib/releasegate.cjs` | PURPOSE: Releasegate module or file in chronos-console. |
+| `lib/remedy.cjs` | PURPOSE: Remedy module or file in chronos-console. |
+| `lib/reporttiers.cjs` | PURPOSE: Reporttiers module or file in chronos-console. |
+| `lib/research.cjs` | PURPOSE: Research module or file in chronos-console. |
+| `lib/resolver.cjs` | PURPOSE: Resolver module or file in chronos-console. |
+| `lib/roles.cjs` | PURPOSE: Roles module or file in chronos-console. |
+| `lib/roster.cjs` | PURPOSE: Roster module or file in chronos-console. |
+| `lib/safety.cjs` | PURPOSE: Safety module or file in chronos-console. |
+| `lib/scan-hardcoded-prices.cjs` | PURPOSE: Scan hardcoded prices module or file in chronos-console. |
+| `lib/scan.cjs` | PURPOSE: Scan module or file in chronos-console. |
+| `lib/scancost.cjs` | PURPOSE: Scancost module or file in chronos-console. |
+| `lib/screen.cjs` | PURPOSE: Screen module or file in chronos-console. |
+| `lib/sentinel.cjs` | PURPOSE: Sentinel module or file in chronos-console. |
+| `lib/seqfeed.cjs` | PURPOSE: Seqfeed module or file in chronos-console. |
+| `lib/seqsubmit.cjs` | PURPOSE: Seqsubmit module or file in chronos-console. |
+| `lib/service.cjs` | PURPOSE: Service module or file in chronos-console. |
+| `lib/session.cjs` | PURPOSE: Session module or file in chronos-console. |
+| `lib/sessioncmd.cjs` | PURPOSE: Sessioncmd module or file in chronos-console. |
+| `lib/settingswatch.cjs` | PURPOSE: Settingswatch module or file in chronos-console. |
+| `lib/shadow.cjs` | PURPOSE: Shadow module or file in chronos-console. |
+| `lib/shipready.cjs` | PURPOSE: Shipready module or file in chronos-console. |
+| `lib/sizes.cjs` | PURPOSE: Sizes module or file in chronos-console. |
+| `lib/socketPath.cjs` | PURPOSE: Socket path module or file in chronos-console. |
+| `lib/solana.cjs` | PURPOSE: Solana module or file in chronos-console. |
+| `lib/solpolicy.cjs` | PURPOSE: Solpolicy module or file in chronos-console. |
+| `lib/sources.cjs` | PURPOSE: Sources module or file in chronos-console. |
+| `lib/spend.cjs` | PURPOSE: Spend module or file in chronos-console. |
+| `lib/startup.cjs` | PURPOSE: Startup module or file in chronos-console. |
+| `lib/statusreport.cjs` | PURPOSE: Statusreport module or file in chronos-console. |
+| `lib/strict.cjs` | PURPOSE: Strict module or file in chronos-console. |
+| `lib/study.cjs` | PURPOSE: Study module or file in chronos-console. |
+| `lib/success.cjs` | PURPOSE: Success module or file in chronos-console. |
+| `lib/sync.cjs` | PURPOSE: Sync module or file in chronos-console. |
+| `lib/syntax.cjs` | PURPOSE: Syntax module or file in chronos-console. |
+| `lib/system.cjs` | PURPOSE: System module or file in chronos-console. |
+| `lib/t0proof.cjs` | PURPOSE: T0proof module or file in chronos-console. |
+| `lib/team.cjs` | PURPOSE: Team module or file in chronos-console. |
+| `lib/telemetry.cjs` | PURPOSE: Telemetry module or file in chronos-console. |
+| `lib/tempo.cjs` | PURPOSE: Tempo module or file in chronos-console. |
+| `lib/termuxcheck-real.cjs` | PURPOSE: Termuxcheck real module or file in chronos-console. |
+| `lib/termuxcheck.cjs` | PURPOSE: Termuxcheck module or file in chronos-console. |
+| `lib/thresholds.cjs` | PURPOSE: Thresholds module or file in chronos-console. |
+| `lib/timeline.cjs` | PURPOSE: Timeline module or file in chronos-console. |
+| `lib/tokens.cjs` | PURPOSE: Tokens module or file in chronos-console. |
+| `lib/uniswapx.cjs` | PURPOSE: Uniswapx module or file in chronos-console. |
+| `lib/upgradenotes.cjs` | PURPOSE: Upgradenotes module or file in chronos-console. |
+| `lib/v2probe.cjs` | PURPOSE: V2probe module or file in chronos-console. |
+| `lib/v3real.cjs` | PURPOSE: V3real module or file in chronos-console. |
+| `lib/v4.cjs` | PURPOSE: V4 module or file in chronos-console. |
+| `lib/venues.cjs` | PURPOSE: Venues module or file in chronos-console. |
+| `lib/vocab.cjs` | PURPOSE: Vocab module or file in chronos-console. |
+| `lib/voice.cjs` | PURPOSE: Voice module or file in chronos-console. |
+| `lib/vpagent.cjs` | PURPOSE: Vpagent module or file in chronos-console. |
+| `lib/vpaudit.cjs` | PURPOSE: Vpaudit module or file in chronos-console. |
+| `lib/walletbalances.cjs` | PURPOSE: Walletbalances module or file in chronos-console. |
+| `lib/walletbridge.cjs` | PURPOSE: Walletbridge module or file in chronos-console. |
+| `lib/watchdog.cjs` | PURPOSE: Watchdog module or file in chronos-console. |
+| `lib/webhook.cjs` | PURPOSE: Webhook module or file in chronos-console. |
+| `tui/ansi.cjs` | PURPOSE: Ansi module or file in chronos-console. |
+| `tui/app.cjs` | PURPOSE: App module or file in chronos-console. |
+| `tui/assist.cjs` | PURPOSE: Assist module or file in chronos-console. |
+| `tui/deploy.cjs` | PURPOSE: Deploy module or file in chronos-console. |
+| `tui/executorkey.cjs` | PURPOSE: Executorkey module or file in chronos-console. |
+| `tui/hd.cjs` | PURPOSE: Hd module or file in chronos-console. |
+| `tui/keys.cjs` | PURPOSE: Keys module or file in chronos-console. |
+| `tui/liquidations.cjs` | PURPOSE: Liquidations module or file in chronos-console. |
+| `tui/mainnet.cjs` | PURPOSE: Mainnet module or file in chronos-console. |
+| `tui/narrate.cjs` | PURPOSE: Narrate module or file in chronos-console. |
+| `tui/owner.cjs` | PURPOSE: Owner module or file in chronos-console. |
+| `tui/payout.cjs` | PURPOSE: Payout module or file in chronos-console. |
+| `tui/prompt.cjs` | PURPOSE: Prompt module or file in chronos-console. |
+| `tui/research.cjs` | PURPOSE: Research module or file in chronos-console. |
+| `tui/setup.cjs` | PURPOSE: Setup module or file in chronos-console. |
+| `tui/study.cjs` | PURPOSE: Study module or file in chronos-console. |
+| `tui/tune.cjs` | PURPOSE: Tune module or file in chronos-console. |
+| `tui/uniswapx.cjs` | PURPOSE: Uniswapx module or file in chronos-console. |
+| `tui/widgets.cjs` | PURPOSE: Widgets module or file in chronos-console. |
+| `go.sh` | PURPOSE: Chronos in one command, on any device you approve. |
+| `install.sh` | PURPOSE: Chronos console installer for Termux (also works on Linux/macOS). Offline: the one runtime library (ethers and. |
+| `cloud/gcp-setup.sh` | PURPOSE: Chronos on Google Cloud in one script. Run it in Google Cloud Shell (shell.cloud.google.com), which is already. |
+| `scan.cjs` | PURPOSE: Scan module or file in chronos-console. |
+| `measure.cjs` | PURPOSE: Measure module or file in chronos-console. |
+| `registry_audit.cjs` | PURPOSE: Registry audit module or file in chronos-console. |
+| `calibrate_gas.cjs` | PURPOSE: Calibrate gas module or file in chronos-console. |
 <!-- /GENERATED:modules -->
 
 ---

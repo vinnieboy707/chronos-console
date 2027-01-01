@@ -251,7 +251,8 @@ test('both routes take the project from the signing device row, never from the b
   assert.match(ing, /const lp = await loopProjectOf\(db, a\.device\);\n\s+if \('error' in lp\) return out\(503,/);
   assert.match(ing, /db\.rpc\('loop_event_write', \{\n\s+p_project: lp\.project,/);
   assert.match(ing, /body\.rows\.length === 0 \|\| body\.rows\.length > 100\) return out\(400, \{ error: 'rows 1\.\.100' \}\)/);
-  assert.match(ing, /p_payload: \{ \.\.\.\(r\.payload \?\? \{\}\), device: a\.device \}/, 'the device is the signer, never what the row claims');
+  assert.match(ing, /p_payload: \{ \.\.\.payload, device: a\.device \}/, 'the device is the signer, never what the row claims');
+  assert.match(ing, /const payload = row\.payload && [^\n]*row\.payload as DbRow : \{\}/, 'the payload comes from the signed row, with the device overwritten');
   assert.doesNotMatch(ing + dec, /(body|b|r)\.project\b|project_of_device|LOOP_PROJECT/, 'no route reads a project from the body');
   assert.match(dec, /from\('project_instructions'\)\.select\('id,action,reason,payload,created_at'\)\.eq\('to_project', loopProject\)\.eq\('status', 'open'\)[^\n]*\.limit\(20\)/);
   assert.match(dec, /db\.rpc\('loop_instruction_close', \{ p_id: b\.id, p_project: loopProject, p_status: b\.status, p_result: result \}\)/);

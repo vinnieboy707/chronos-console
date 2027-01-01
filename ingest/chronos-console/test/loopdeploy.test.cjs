@@ -70,7 +70,7 @@ function fakeApi({ fail = null, jwt = false } = {}) {
         return send(201, []);
       }
       if (req.method === 'GET' && req.url === `/v1/projects/${REF}/functions`) {
-        return send(200, ['alerts', 'decisions', 'ingest', 'insights', 'release', 'vault'].map((slug, i) => ({ slug, name: slug, status: 'ACTIVE', version: 4 + i, verify_jwt: jwt })));
+        return send(200, ['alerts', 'cloud-engine', 'decisions', 'ingest', 'insights', 'release', 'vault'].map((slug, i) => ({ slug, name: slug, status: 'ACTIVE', version: 4 + i, verify_jwt: jwt })));
       }
       return send(404, { message: 'not found' });
     });

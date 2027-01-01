@@ -23,6 +23,6 @@ export async function authentic(req: Request, maxBody = 1_000_000): Promise<{ ra
   if (!ok) return out(401, { error: 'bad signature' });
   const { data: dev } = await service().from('devices').select('id,status,code').eq('pubkey', pub).maybeSingle();
   if (!dev) return out(403, { error: 'unknown device: run chronos device' });
-  if (dev.status !== 'approved') return out(403, { error: `device ${dev.status}: approve it in the portal (code ${dev.code})` });
-  return { raw, device: dev.id };
+  if (dev.status !== 'approved') return out(403, { error: `device ${String(dev.status)}: approve it in the portal (code ${String(dev.code)})` });
+  return { raw, device: String(dev.id) };
 }
