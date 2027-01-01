@@ -159,3 +159,59 @@ test('the keeper words are defined here, with the meaning the keeper gives them'
   assert.ok(/MAX_SLIPPAGE_BPS/.test(text), 'the slippage cap is named where slippage is defined');
   assert.ok(/GAS_CEILING_GWEI/.test(text), 'the gas ceiling is named where it is defined');
 });
+
+// VOCABULARY.md §44: complete is a claim about a full check, not about a merge, a push or one passing test. The
+// definition below is the only allowed meaning; a status line may use the word only with the check evidence on it.
+const COMPLETE_CLAUSES = [
+  'full check was run on the current code',
+  'exited 0',
+  'every test passed',
+  'strict lint clean',
+  'strict TypeScript clean',
+  'strict Python clean',
+  'means **not complete**',
+  'out of date'
+];
+
+function completeSection(text) {
+  const at = text.indexOf('## 44. complete');
+  if (at < 0) return null;
+  const end = text.indexOf('\n## ', at + 5);
+  return text.slice(at, end < 0 ? text.length : end);
+}
+
+function completeDefinitionProblems(text) {
+  const section = completeSection(text);
+  if (section === null) return ['§44 complete is missing from VOCABULARY.md'];
+  return COMPLETE_CLAUSES.filter((clause) => !section.includes(clause))
+    .map((clause) => `§44 complete is missing "${clause}"`);
+}
+
+function completeStatusProblems(readme) {
+  const problems = [];
+  const lines = readme.split('\n').filter((line) => /\bStatus\b/.test(line) && /\bCOMPLETE\b/.test(line));
+  for (const line of lines) {
+    for (const clause of ['exit 0', 'every test passed', 'strict lint clean', 'strict TypeScript clean', 'strict Python clean']) {
+      if (!line.includes(clause)) problems.push(`a status line claims COMPLETE without "${clause}": ${line.slice(0, 80)}`);
+    }
+  }
+  return problems;
+}
+
+test('§44 complete means the full check ran and exited 0, and the definition cannot be weakened', (t) => {
+  const v = path.join(ROOT, '..', '..', 'VOCABULARY.md');
+  if (!fs.existsSync(v)) return t.skip('installed copy: VOCABULARY.md is not shipped');
+  const text = fs.readFileSync(v, 'utf8');
+  assert.deepStrictEqual(completeDefinitionProblems(text), [], 'VOCABULARY.md §44 must hold the full strict definition of complete');
+  const weakened = text.replace('exited 0', 'finished');
+  assert.notStrictEqual(weakened, text, 'the red fixture must change the definition');
+  assert.ok(completeDefinitionProblems(weakened).some((problem) => /exited 0/.test(problem)), 'a definition that loses exit 0 must fail');
+  const agents = fs.readFileSync(path.join(ROOT, '..', '..', 'AGENTS.md'), 'utf8');
+  assert.ok(agents.includes('full check was run on the current code, exited 0'), 'AGENTS.md repeats the strict rule');
+  const readme = fs.readFileSync(path.join(ROOT, '..', '..', 'README.md'), 'utf8');
+  assert.deepStrictEqual(completeStatusProblems(readme), [], 'README status must not claim complete without the check evidence');
+  const bad = '> **Status, verified today:** **COMPLETE.** Merged and pushed.\n';
+  assert.ok(completeStatusProblems(bad).length > 0, 'a complete claim with no exit 0 evidence must be refused');
+  const good = '> **Status, verified today:** **COMPLETE.** Full check ran on the current code, exit 0; every test passed; strict lint clean; strict TypeScript clean; strict Python clean.\n';
+  assert.deepStrictEqual(completeStatusProblems(good), [], 'a complete claim with full check evidence passes');
+});

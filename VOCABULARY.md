@@ -64,6 +64,7 @@ Every entry below states its anchor. An entry whose anchor cannot be produced is
 | 41 | day cap | per host, per UTC day | `lib/daycap.cjs` | the call counter on this device |
 | 42 | escaped / ambiguous planted bug | per planted bug | `test/mutate.cjs` | the file on disk |
 | 43 | legacy key agent | per device | `lib/keyagent.cjs` (`legacyStatus`) | its socket answering `status` |
+| 44 | complete | per project, component or item, at one commit | `test/vocabulary.test.cjs`, `scripts/conformance-check.mjs` | the full check's exit 0 result at that commit |
 
 **Words 28–37 are shared with the keeper.** They arrived with the liquidation bid (`lib/liqpolicy.cjs`) and the executor, and their definitions here are the same meaning as `docs/VOCABULARY.md` in the aave-keeper-base repository. A change to one is a change to both in one commit series.
 
@@ -736,12 +737,23 @@ strict mode; any unqualified `strict` as a status word (say **strict mode**, so 
 
 **Banned.** `unlocked` for a legacy key agent.
 
+## 44. complete
+
+**Definition.** A project, component or item is **complete** only when its full check was run on the current code, exited 0, and showed every test passed, strict lint clean, strict TypeScript clean and strict Python clean (each where the project uses that language or tool). A check that was not run, was skipped, or did not exit 0 means **not complete**. A code change after the check makes the claim out of date until the check is run again. Complete never means merged, pushed, written, green in CI, or that one test passed.
+
+**Scope.** Per project, component or item, at one commit and one recorded run.
+
+**Anchor.** The recorded output of the full check for that commit: its command, its date and exit code 0. `node tooling/verify.mjs verify` is this repository's full check; its result is recorded in `README.md`.
+
+**Banned.** `complete` for a scan or a result (§9; §21 kills it for a broadcast transaction); `complete` for a change that was merged or pushed without a run; `complete` when a test was skipped and reported as passed, or when strict lint, strict TypeScript or strict Python failed or did not run.
+
 ## Enforcement
 
 This file is checked, not trusted:
 
 - `test/vocabulary.test.cjs` — fails when a banned synonym is reintroduced in code, UI strings, alerts or docs, and fails
-  when a defined word gains a second meaning at a new call site.
+  when a defined word gains a second meaning at a new call site. For §44 it fails when the definition of `complete`
+  loses a required clause, or when a status file marks the project complete without a full-check exit 0 result.
 - `chronos docs --check` — the docs must not describe these words differently from this file.
 - `chronos release-check --fresh` — a vocabulary failure blocks packaging like any other gate check.
 

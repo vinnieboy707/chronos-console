@@ -334,11 +334,18 @@ check('R54', TITLES.R54, typeof scripts['check:all'] === 'string' && scripts['ch
   const enumerated = [...policies.matchAll(/`((?:ingest\/chronos-console\/)?(?:lib|test|server|tooling)\/[A-Za-z0-9_./*-]+\.(?:cjs|mjs|ts|json|sql))`/g)]
     .map((m) => m[1]).filter((p) => !/\*/.test(p));
   const missingEnforcers = enumerated.filter((p) => !isFile(p) && !isFile(`ingest/chronos-console/${p}`));
+  const completeAt = vocab.indexOf('## 44. complete');
+  const completeEnd = completeAt < 0 ? -1 : vocab.indexOf('\n## ', completeAt + 5);
+  const completeBody = completeAt < 0 ? '' : vocab.slice(completeAt, completeEnd < 0 ? vocab.length : completeEnd);
+  const completeMissing = ['exited 0', 'every test passed', 'strict lint clean', 'strict TypeScript clean', 'strict Python clean', 'not complete', 'out of date']
+    .filter((clause) => !completeBody.includes(clause));
+  const completeOk = completeAt >= 0 && completeMissing.length === 0 && vocabTest.includes('§44 complete');
   check('R52', TITLES.R52,
-    idxRows.length >= 40 && missingTerms.length === 0 && vocabTest.length > 0
+    idxRows.length >= 40 && missingTerms.length === 0 && vocabTest.length > 0 && completeOk
       && policyRows.length >= 25 && badPolicy.length === 0 && missingEnforcers.length === 0
       && ruleMap !== null && isFile('docs/skills/rule-tests.json'),
     [
+      completeOk ? '' : `VOCABULARY.md §44 complete is missing or weakened: ${completeMissing.join(', ') || 'no enforcing test'}`,
       missingTerms.length ? `vocabulary terms with no definition section: ${missingTerms.map((r) => `${r.n} ${r.word}`).join(', ')}` : '',
       policyRows.length < 25 ? `policy table has only ${policyRows.length} rows` : '',
       badPolicy.length ? `policy rows missing an enforcer or proof: ${badPolicy.map((r) => r.id).join(', ')}` : '',

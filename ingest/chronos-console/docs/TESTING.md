@@ -62,7 +62,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 ## Suite
 
 <!-- GENERATED:tests -->
-**1523 tests in 214 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
+**1524 tests in 214 files; 635 planted bugs in `test/mutate.cjs`.** Run `chronos test`; run the planted-bug check with `node test/mutate.cjs "$PWD"`.
 
 | Test file | Tests | Covers |
 | --- | --- | --- |
@@ -210,7 +210,7 @@ with the exact command to run, and the rest of the suite is unaffected.
 | `test/packkit.test.cjs` | 2 | PURPOSE: Packkit.test module or file in chronos-console. |
 | `test/centerapp.test.cjs` | 3 | PURPOSE: Centerapp.test module or file in chronos-console. |
 | `test/loopdeploy.test.cjs` | 6 | PURPOSE: Loopdeploy.test module or file in chronos-console. |
-| `test/vocabulary.test.cjs` | 13 | PURPOSE: Vocabulary.test module or file in chronos-console. |
+| `test/vocabulary.test.cjs` | 14 | PURPOSE: Vocabulary.test module or file in chronos-console. |
 | `test/shipready.test.cjs` | 6 | PURPOSE: Shipready.test module or file in chronos-console. |
 | `test/enterprise.test.cjs` | 4 | PURPOSE: Enterprise.test module or file in chronos-console. |
 | `test/v3legs.test.cjs` | 6 | PURPOSE: V3legs.test module or file in chronos-console. |

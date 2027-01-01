@@ -10,9 +10,9 @@
    "bound": "exact count of test files registered in the one run list"
   },
   "declared_tests": {
-   "value": 1523,
+   "value": 1524,
    "n": 214,
-   "window": "ingest/chronos-console/test/manifest.cjs at 2026-12-30",
+   "window": "ingest/chronos-console/test/manifest.cjs at 2027-01-01",
    "source": "ingest/chronos-console/test/manifest.cjs",
    "bound": "counts top-level test( and t( declarations in the registered files; the runtime run count is checked by chronos test"
   },

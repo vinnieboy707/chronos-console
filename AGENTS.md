@@ -304,6 +304,8 @@ Three raw signing keys (`GAS_WALLET_PRIVATE_KEY`, `TAX_RESERVE_WALLET_PRIVATE_KE
 A thing is complete only when it is as complete as it can get. Nothing is left that can be done to finish it. If
 anything can still be completed, it is not complete.
 
+A thing is also complete only when its full check was run on the current code, exited 0, and showed every test passed, strict lint clean, strict TypeScript clean and strict Python clean (each where the project uses that language or tool). A check that was not run, was skipped, or did not exit 0 means not complete. A code change after the check makes the claim out of date until the check is run again. VOCABULARY.md §44 defines this word.
+
 The standard for all work:
 1. Identify the gaps.
 2. Make the codebase match its claims: docs, README, CHANGELOG and reports must say what the code really does.
@@ -402,7 +404,7 @@ missing, the answer is refusal, not a default.
 - **acknowledge**: one short line that I have the task and am on it. Not a plan, not questions.
 - **push it**: carry the task through every step to a named artifact and a passed check, without stopping for
   permission.
-- **complete**: every item closed, or dropped by his word, each with evidence.
+- **complete**: every item closed, or dropped by his word, each with evidence; and the full check was run on the current code, exited 0, and showed every test passed, strict lint clean, strict TypeScript clean and strict Python clean (each where used).
 - **to the T**: nothing left half-done and unlabelled. No loose ends, no "later", no quiet omission.
 - **everything**: the whole queue and the whole surface, not the first item and not the easy part.
 - **best**: the best result I can prove today, not the best imaginable. Proven beats clever.
