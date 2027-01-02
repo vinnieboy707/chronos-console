@@ -1,6 +1,6 @@
 {
-  "sealedAt": "2027-01-01T09:23:05.893Z",
-  "node": "v24.22.1",
+  "sealedAt": "2027-01-02T01:35:15.406Z",
+  "node": "v20.19.2",
   "files": {
     "bin/chronos.cjs": "abf2f18769b7c24f011b43b749d5951d5bd50fe0781ed3e8ddc057349bf93bb7",
     "calibrate_gas.cjs": "6fcf1ae97b2a4a41bd0d2953497d80dbf24e7c0c6d1c4eb28d097d0c9f06dd32",
@@ -233,7 +233,7 @@
     "registry_audit.cjs": "0220db0e445f3f0a8171df73053ef4586a4ead1d1dbdda518c197e7a6e625c1d",
     "registry_fix.cjs": "fa7762efd9885753c9d0e5f098da440f983caefc6beb703822cc47b0ff06c14d",
     "scan.cjs": "5fe00fb582504895096b1e3f9ffe7d16b034e6bf97fea1169f03f6a97ce0695a",
-    "server/DEPLOYED.json": "75ee129cb9b7d0e7f5ec9c5fe4f22a84f6ceafbd25199d7234b7927156a7bc91",
+    "server/DEPLOYED.json": "03003dec2489ef4aea2a8a5e88d29a6e2611ab14e22e89965f7e0cc9c7349b59",
     "server/functions/alerts/auth.ts": "1e94fb08636d7dd1c5158a08ee99d16b8e569a304d8acc5dbc70a80392180364",
     "server/functions/alerts/index.ts": "bd3debbe95055e7d43c0e9a0c4075916bceb4b8405d77c9d3af9026a7119b90e",
     "server/functions/cloud-engine/engine.mjs": "bed66f96e5d46090dec0790ac8fcb0575f5ef638ba07341b60bf8b2d582fb357",
@@ -288,7 +288,7 @@
     "web/center/style.css": "49c80018161f433b2f6cef924ec2cd0add500a0ffd65404440fc26866da45d95"
   },
   "deps": {
-    "digest": "63e145219f22678d5a55ce7de0361afb52347bedf24a99f6f52368ae858f6c6f",
+    "digest": "0eb9f62311655f29cc96a0c6cd5998ce247f6bc53d1f36a6a2be66ec510d7010",
     "packages": 7,
     "paths": [
       "node_modules/@adraffy/ens-normalize",

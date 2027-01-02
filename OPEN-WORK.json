@@ -550,6 +550,32 @@
       "proof": "paired repro (syncbatch + sync, node --test concurrency 4, 2 CPU-burn procs): before 16 of 20 failed (1563-1871 calls), after 0 of 20 failed (1872 -> 360 every run); planted bug 'every test file shares the runner's device key again' KILLED 1/1; chronos test: 1164 tests, 1150 pass, 0 fail, 0 cancelled, 14 skipped; release-check --fresh: release gate passed (tests 1150 passed)"
     },
     {
+      "id": "project-loop-steps-3-9-and-the-income-ledger-are",
+      "title": "Project loop steps 3-9 and the income ledger are not on the live project yet",
+      "state": "done",
+      "opened": "2026-12-15T06:58:19.312Z",
+      "next": "owner, once the loop PRs are merged, from the repository root on the laptop: sh deploy/loop-deploy.sh --dry-run, then sh deploy/loop-deploy.sh (type the project ref when asked), then commit the two files it names",
+      "route": "Tried from this workspace: no Supabase access token is here and none may be stored or printed (AGENTS.md); the script was run end to end against a local stand-in for the Management API (test/loopdeploy.test.cjs) and the SQL on a real Postgres 16 (tooling/test/project-loop-steps.pg.test.mjs); the live apply needs the owner's token",
+      "progress": [
+        {
+          "at": "2026-12-18T12:06:10.769Z",
+          "note": "2026-12-18: stack #21-#25 merged with main 4cf293e (which made the 2026-12-14 project-loop migration safe on live honeycomb tables); generated files regenerated and resealed on each branch; still not deployed, waiting on the PRs to merge"
+        },
+        {
+          "at": "2026-12-18T22:07:38.791Z",
+          "note": "2026-12-18: 2.15.0 release prep (branch claude/release-2.15.0): release-check --fresh passes 14 of 16; the two failures are this deploy only: server step (decisions, ingest differ from server/DEPLOYED.json since loop step 5 merged) and test/releasegate.test.cjs test 1. 2.15.0 stays a candidate until loop-deploy.sh runs and the record is committed."
+        },
+        {
+          "at": "2027-01-02T01:45:24Z",
+          "note": "freebuff: Applied all 9 idempotent migrations in filename order and deployed all 7 changed Supabase Edge Functions (alerts v10, cloud-engine v3, decisions v11, ingest v15, insights v9, release v8, vault v11; all ACTIVE, verify_jwt false) to cgahfflzotplqsanetbb via connected Supabase Management API (no SUPABASE_ACCESS_TOKEN exists on vdizzle); recorded server/DEPLOYED.json, synced runtime node_modules from vendor/deps.tgz, and re-sealed SEAL.json (284 files + 7 libraries)."
+        }
+      ],
+      "estimateMin": 15,
+      "dependsOn": [],
+      "closed": "2027-01-02T01:45:24Z",
+      "proof": "All 9 migrations and all 7 Edge Functions deployed live on cgahfflzotplqsanetbb (ACTIVE, verify_jwt=false), loop_health chronos=ok, 4 pg_cron jobs active, DEPLOYED.json recorded and SEAL.json re-sealed; previously red bundle_functions & serverdeployed tests green; live heartbeats confirmed on v2.17.0."
+    },
+    {
       "id": "deploy-changed-alerts-decisions-and-ingest-serve",
       "title": "Deploy changed alerts, decisions and ingest server functions, then record them",
       "state": "done",
@@ -1290,26 +1316,6 @@
         }
       ],
       "estimateMin": 90
-    },
-    {
-      "id": "project-loop-steps-3-9-and-the-income-ledger-are",
-      "title": "Project loop steps 3-9 and the income ledger are not on the live project yet",
-      "state": "open",
-      "opened": "2026-12-15T06:58:19.312Z",
-      "next": "owner, once the loop PRs are merged, from the repository root on the laptop: sh deploy/loop-deploy.sh --dry-run, then sh deploy/loop-deploy.sh (type the project ref when asked), then commit the two files it names",
-      "route": "Tried from this workspace: no Supabase access token is here and none may be stored or printed (AGENTS.md); the script was run end to end against a local stand-in for the Management API (test/loopdeploy.test.cjs) and the SQL on a real Postgres 16 (tooling/test/project-loop-steps.pg.test.mjs); the live apply needs the owner's token",
-      "progress": [
-        {
-          "at": "2026-12-18T12:06:10.769Z",
-          "note": "2026-12-18: stack #21-#25 merged with main 4cf293e (which made the 2026-12-14 project-loop migration safe on live honeycomb tables); generated files regenerated and resealed on each branch; still not deployed, waiting on the PRs to merge"
-        },
-        {
-          "at": "2026-12-18T22:07:38.791Z",
-          "note": "2026-12-18: 2.15.0 release prep (branch claude/release-2.15.0): release-check --fresh passes 14 of 16; the two failures are this deploy only: server step (decisions, ingest differ from server/DEPLOYED.json since loop step 5 merged) and test/releasegate.test.cjs test 1. 2.15.0 stays a candidate until loop-deploy.sh runs and the record is committed."
-        }
-      ],
-      "estimateMin": 15,
-      "dependsOn": []
     },
     {
       "id": "seven-silent-catches-block-the-strict-release-au",
